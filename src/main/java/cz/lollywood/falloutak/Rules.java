@@ -769,28 +769,31 @@ public final class Rules {
      * (the lowest 2 rows of the body, the middle 4 wide) [mine]. Null = off the silhouette.
      */
     /**
-     * Where an unaimed strike lands (04d §1, RULED 11-28, Marek: *"option (a), but based by body area from this side. +arms should be
-     * more likely then chest if ta least one arm is empty, because it is reflex to use hand to protect body."*): each part's share is
-     * the area of its box in the aiming model ({@link #part}: Minecraft's, in 32nds; head 8 x 8 x 8, the body 8 wide 4 deep 12 high,
-     * each arm and leg 4 x 4 x 12) seen from the attacker's side. {@code phi} = the attacker's direction from where the target faces,
-     * in degrees (0 in front, + toward his own right, 180 behind). A face is seen x |cos| (front or back) or x |sin| (the near side;
-     * the near arm hides the body's side, the near leg the far leg's); the groin only from the front half. From the front: legs 27 %,
-     * arms 27 %, torso 25 %, groin 2 %, head 18 %; from the side: the head 40 %, the near arm and the near leg 30 % each. A free hand
-     * (the reflex, from the front half only) takes {@value #REFLEX} of the torso's share onto its arm [EXAMPLE: one free arm then
-     * more likely than the chest].
+     * Where an unaimed strike or shot lands (04d §1, RULED 11-28, Marek: *"option (a), but based by body area from this side. +arms
+     * should be more likely then chest if ta least one arm is empty, because it is reflex to use hand to protect body."*; 11-28
+     * evening: *"use real body proportion and not the MC ones"*, *"unaimed leads to random places shot"*): each part's share is
+     * its projected area seen from the attacker's side, the REAL body's ({@link #AREA_FRONT}, {@link #AREA_SIDE}: the US Army's
+     * ANSUR II means of men and women, `_tools/fallout_body_areas.py`; a standing adult's front 0.55 m2). {@code phi} = the
+     * attacker's direction from where the target faces, in degrees (0 in front, + toward his own right, 180 behind); a part is
+     * seen as its front area x |cos| + its side area x |sin| (the near side: the near arm hides the torso's side where it hangs,
+     * the near leg the far leg, the torso the far arm); the groin only from the front half (from behind it is the buttocks, the
+     * torso). From the front: the legs 18 % each, the arms 12 % each, the torso 31 %, the groin 1 %, the head 7 %; from the side:
+     * the near leg 36 %, the torso 26 %, the near arm 25 %, the head 14 %. A free hand (the reflex, from the front half only) takes
+     * {@value #REFLEX} of the torso's share onto its arm [EXAMPLE: one free arm then more likely than the chest]; a shot has no
+     * reflex (both hands busy). The creature's height: TODO 32.
      */
     public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight) {
         double r = Math.toRadians(phi), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
         boolean front = Math.cos(r) > 1e-9, rightNear = Math.sin(r) > 0;
         java.util.EnumMap<Part, Double> a = new java.util.EnumMap<>(Part.class);
-        double groin = front ? 4 * c * 2 : 0;
-        a.put(Part.HEAD, 64 * (c + sn));
-        a.put(Part.TORSO, 96 * c - groin);
-        a.put(Part.GROIN, groin);
-        a.put(Part.RIGHT_ARM, 48 * c + (rightNear ? 48 * sn : 0));
-        a.put(Part.LEFT_ARM, 48 * c + (rightNear ? 0 : 48 * sn));
-        a.put(Part.RIGHT_LEG, 48 * c + (rightNear ? 48 * sn : 0));
-        a.put(Part.LEFT_LEG, 48 * c + (rightNear ? 0 : 48 * sn));
+        double[] f = AREA_FRONT, s = AREA_SIDE;
+        a.put(Part.HEAD, f[0] * c + s[0] * sn);
+        a.put(Part.TORSO, f[1] * c + s[1] * sn + (front ? 0 : f[2] * c));   // from behind the groin's patch is the buttocks
+        a.put(Part.GROIN, front ? f[2] * c : 0);
+        a.put(Part.RIGHT_ARM, f[3] * c + (rightNear ? s[3] * sn : 0));
+        a.put(Part.LEFT_ARM, f[3] * c + (rightNear ? 0 : s[3] * sn));
+        a.put(Part.RIGHT_LEG, f[4] * c + (rightNear ? s[4] * sn : 0));
+        a.put(Part.LEFT_LEG, f[4] * c + (rightNear ? 0 : s[4] * sn));
         if (front) {   // the reflex: each free hand's arm raised before the body
             double torso = a.get(Part.TORSO), take = torso * REFLEX;
             if (freeLeft) { a.merge(Part.LEFT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
@@ -801,6 +804,11 @@ public final class Rules {
         for (Part p : a.keySet()) a.put(p, a.get(p) / sum);
         return a;
     }
+
+    /** The real body's projected areas in cm2 (head and neck, torso, groin, one arm, one leg), from the front and from the near
+     *  side (the near arm and leg; the far ones hidden): ANSUR II 2012, men's and women's means averaged, by
+     *  `_tools/fallout_body_areas.py` (the shapes there) [the shapes mine]. */
+    public static final double[] AREA_FRONT = {363, 1732, 72, 669, 1002}, AREA_SIDE = {437, 794, 0, 760, 1099};
 
     /** The share of the torso a free hand's arm takes before the body (the reflex) [EXAMPLE]. */
     public static final double REFLEX = 1.0 / 3;

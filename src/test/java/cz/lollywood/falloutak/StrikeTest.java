@@ -10,38 +10,45 @@ import java.util.EnumMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 04d §1 (TODO 29, RULED 11-28, Marek: *"option (a), but based by body area from this side. +arms should be more likely then chest if
- * ta least one arm is empty"*): an unaimed strike lands by the aiming model's boxes seen from the attacker's side; a free hand's arm
- * shields the chest.
+ * 04d §1 (TODO 29 and 31, RULED 11-28, Marek: *"option (a), but based by body area from this side. +arms should be more likely then
+ * chest if ta least one arm is empty"*; 11-28 evening: *"use real body proportion and not the MC ones"*): an unaimed strike or shot
+ * lands by the real body's projected area (ANSUR II) seen from the attacker's side; a free hand's arm shields the chest.
  */
 class StrikeTest extends MockGame {
 
     private static double sum(EnumMap<Rules.Part, Double> a) { return a.values().stream().mapToDouble(Double::doubleValue).sum(); }
 
+    private static final double FRONT = 363 + 1732 + 72 + 2 * 669 + 2 * 1002, SIDE = 437 + 794 + 760 + 1099;
+
     @Test
-    void fromTheFrontTheModelsFrontArea() {
+    void fromTheFrontTheRealBodysFrontArea() {
+        assertEquals(5509, FRONT, 1e-9, "a standing adult's front: 0.55 m2 (the literature: about 0.5-0.6)");
         EnumMap<Rules.Part, Double> a = Rules.strikeShares(0, false, false);
         assertEquals(1, sum(a), 1e-9);
-        assertEquals(64 / 352.0, a.get(Rules.Part.HEAD), 1e-9);
-        assertEquals(88 / 352.0, a.get(Rules.Part.TORSO), 1e-9);
-        assertEquals(8 / 352.0, a.get(Rules.Part.GROIN), 1e-9);
-        for (Rules.Part p : new Rules.Part[]{Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM, Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG})
-            assertEquals(48 / 352.0, a.get(p), 1e-9, p.label);
+        assertEquals(363 / FRONT, a.get(Rules.Part.HEAD), 1e-9);
+        assertTrue(a.get(Rules.Part.HEAD) < 0.07, "the head 7 %, not Minecraft's 18 %");
+        assertEquals(1732 / FRONT, a.get(Rules.Part.TORSO), 1e-9);
+        assertEquals(72 / FRONT, a.get(Rules.Part.GROIN), 1e-9);
+        for (Rules.Part p : new Rules.Part[]{Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM})
+            assertEquals(669 / FRONT, a.get(p), 1e-9, p.label);
+        for (Rules.Part p : new Rules.Part[]{Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG})
+            assertEquals(1002 / FRONT, a.get(p), 1e-9, p.label);
         assertEquals(0, a.getOrDefault(Rules.Part.EYES, 0.0), 1e-9, "the eyes are an aimed shot's only");
     }
 
     @Test
-    void fromTheSideTheNearLimbsAndTheHead() {
+    void fromTheSideTheNearLimbsTheTorsoAndTheHead() {
         EnumMap<Rules.Part, Double> right = Rules.strikeShares(90, true, true);
-        assertEquals(0.4, right.get(Rules.Part.HEAD), 1e-9);
-        assertEquals(0.3, right.get(Rules.Part.RIGHT_ARM), 1e-9, "the near arm hides the body's side");
-        assertEquals(0.3, right.get(Rules.Part.RIGHT_LEG), 1e-9, "the near leg hides the far one");
-        assertEquals(0, right.get(Rules.Part.TORSO), 1e-9);
-        assertEquals(0, right.get(Rules.Part.LEFT_ARM), 1e-9);
+        assertEquals(437 / SIDE, right.get(Rules.Part.HEAD), 1e-9);
+        assertTrue(right.get(Rules.Part.HEAD) < 0.15, "the head 14 % from the side, not 40 %");
+        assertEquals(760 / SIDE, right.get(Rules.Part.RIGHT_ARM), 1e-9, "the near arm");
+        assertEquals(1099 / SIDE, right.get(Rules.Part.RIGHT_LEG), 1e-9, "the near leg hides the far one");
+        assertEquals(794 / SIDE, right.get(Rules.Part.TORSO), 1e-9, "the torso's side less where the near arm hangs");
+        assertEquals(0, right.get(Rules.Part.LEFT_ARM), 1e-9, "the torso hides the far arm");
         assertEquals(0, right.get(Rules.Part.GROIN), 1e-9);
         EnumMap<Rules.Part, Double> left = Rules.strikeShares(-90, false, false);
-        assertEquals(0.3, left.get(Rules.Part.LEFT_ARM), 1e-9);
-        assertEquals(0.3, left.get(Rules.Part.LEFT_LEG), 1e-9);
+        assertEquals(760 / SIDE, left.get(Rules.Part.LEFT_ARM), 1e-9);
+        assertEquals(1099 / SIDE, left.get(Rules.Part.LEFT_LEG), 1e-9);
         assertEquals(0, left.get(Rules.Part.RIGHT_LEG), 1e-9);
         EnumMap<Rules.Part, Double> oblique = Rules.strikeShares(45, false, false);
         assertTrue(oblique.get(Rules.Part.RIGHT_ARM) > oblique.get(Rules.Part.LEFT_ARM) * 1.9, "the near arm twice the far one at 45 degrees");
@@ -52,8 +59,8 @@ class StrikeTest extends MockGame {
     void fromBehindNoGroinAndNoReflex() {
         EnumMap<Rules.Part, Double> back = Rules.strikeShares(180, true, true);
         assertEquals(0, back.get(Rules.Part.GROIN), 1e-9);
-        assertEquals(96 / 352.0, back.get(Rules.Part.TORSO), 1e-9, "the hands cannot shield what he does not see");
-        assertEquals(48 / 352.0, back.get(Rules.Part.LEFT_ARM), 1e-9);
+        assertEquals((1732 + 72) / FRONT, back.get(Rules.Part.TORSO), 1e-9, "the buttocks are the torso's; the hands cannot shield what he does not see");
+        assertEquals(669 / FRONT, back.get(Rules.Part.LEFT_ARM), 1e-9);
     }
 
     @Test
@@ -78,7 +85,7 @@ class StrikeTest extends MockGame {
         assertEquals(Rules.Part.TORSO, Rules.strikePart(0, false, false, a.get(Rules.Part.HEAD) + 1e-6));
         assertEquals(Rules.Part.RIGHT_LEG, Rules.strikePart(0, false, false, 0.999999), "the last share");
         assertEquals(Rules.Part.RIGHT_LEG, Rules.strikePart(90, false, false, 0.999999), "from his right: the near leg last");
-        assertNotEquals(Rules.Part.TORSO, Rules.strikePart(90, false, false, 0.45), "from the side never the chest");
+        assertEquals(Rules.Part.TORSO, Rules.strikePart(90, false, false, 0.2), "from the side: past the head (14 %), the torso");
     }
 
     @Test

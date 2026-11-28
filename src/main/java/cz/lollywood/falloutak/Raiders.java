@@ -806,10 +806,13 @@ final class Raiders {
             Sfx.at(p.getLocation(), "bullet.miss");
         } else {
             int deg = r.crit() ? r.degree() : 0;
-            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));
+            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table
             double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
             double base = (w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
-            // the piece over the torso (an unaimed shot, Fallout 2), Normal damage; it wears when the hit beats its DT (05c)
+            // TODO 31 (RULED 11-28 evening: *"unaimed leads to random places shot"*): it lands by the body's area seen from him, no
+            // reflex; the piece over that part, Normal damage; it wears when the hit beats its DT (05c)
+            double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
+            Rules.Part hitAt = Rules.strikePart(phi, false, false, b.rnd.nextDouble());
             boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
             String kind = arc ? "Isolation" : "Normal";
             StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
@@ -817,23 +820,23 @@ final class Raiders {
             boolean bullet = w.skill.equals("Guns") || w.skill.equals("Energy Weapons");
             if (!arc) raw = b.wallTake(p, le.getLocation(), raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
             if (!arc) raw = b.shieldTake(p, s, c, le.getLocation(), raw, w.ammoPenetration, bullet, held);
-            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(Rules.Part.TORSO, kind), c.drAt(Rules.Part.TORSO, kind), fx.bypass());
+            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), fx.bypass());
             int elec = arc ? dmg : 0;
             if (w.shockMax > 0) {   // a stun weapon's shock (round 3), through the Isolation
-                int zap = Combat.damage(w.shockMin + b.rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(Rules.Part.TORSO, "Isolation"), c.drAt(Rules.Part.TORSO, "Isolation"), false);
+                int zap = Combat.damage(w.shockMin + b.rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(hitAt, "Isolation"), c.drAt(hitAt, "Isolation"), false);
                 dmg += zap;
                 elec += zap;
             }
-            String wear = c.wearArmour(Rules.Part.TORSO, (int) Math.round(raw));
+            String wear = c.wearArmour(hitAt, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
-            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(", ").append(dmg)
-                    .append(" HP (").append(w.minDmg).append("-").append(w.maxDmg).append(", ").append(w.ammo).append("; your DT ").append(c.dtAt(Rules.Part.TORSO, "Normal")).append(", DR ").append(Math.round(c.drAt(Rules.Part.TORSO, "Normal") * 100))
-                    .append(" %").append(c.armourAt(Rules.Part.TORSO) == null ? ", no armour" : ", " + c.armourAt(Rules.Part.TORSO).set()).append(").").append(held).append(wear);
+            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(hitAt.label).append(", ").append(dmg)
+                    .append(" HP (").append(w.minDmg).append("-").append(w.maxDmg).append(", ").append(w.ammo).append("; your DT ").append(c.dtAt(hitAt, "Normal")).append(", DR ").append(Math.round(c.drAt(hitAt, "Normal") * 100))
+                    .append(" %").append(c.armourAt(hitAt) == null ? ", no armour" : ", " + c.armourAt(hitAt).set()).append(").").append(held).append(wear);
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
             result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
             if (elec > 0) log.append(b.shockPlayer(p, s, c, elec, p.isInWaterOrRain()));   // 05d round 5
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
-            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log);
+            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, "gunshot", hitAt);
             if (r.crit()) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);   // he hears "you..."
         }
         p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
