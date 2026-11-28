@@ -248,6 +248,8 @@ public final class Battle implements Listener {
         boolean venom;
         /** 05 §5 (RULED 11-14, Fallout 2's AI packets; 0.120.0): it breaks and runs under this % of its HP max (0 = never). */
         int runAway;
+        /** 05 §5 (TODO 13, 0.125.0): its group gave up (hands raised): out of the fight, surrendered at its end ({@link Morale}). */
+        boolean gaveUp;
         /** The battle map's ground (null in the demo): a running animal at its edge is gone. */
         org.bukkit.util.BoundingBox field;
         /** Its group on the battle map (09d round 3: *"dangers should also attack each other"*): figures of other groups are its prey,
@@ -284,7 +286,7 @@ public final class Battle implements Listener {
             this.hp = hpMax; this.blood = 4.0 * hpMax;
         }
         /** Can still take part: neither dead, dying, beaten (a raider's gun gone) nor escaped. */
-        boolean inFight() { return !escaped && !asleep && (melee ? !dead && !dying() : canFight(this)); }
+        boolean inFight() { return !escaped && !asleep && !gaveUp && (melee ? !dead && !dying() : canFight(this)); }
         /** Out of the fight for its end (Marek 11-27, verbatim: *"I think fight should end (should players choose that they do not want to
          *  just kill them) when all enemies are unable to fight (paralysed, asleep, dying, in too much pain etc.). I would say that in that
          *  case, they all count as surrendered."*): not in it, knocked out, or in the net. */
@@ -296,6 +298,7 @@ public final class Battle implements Listener {
             else if (dying()) st.add("dying");
             if (!dead && breathStopAt >= 0) st.add("NOT BREATHING");
             if (!dead && asleep) st.add("asleep"); else if (!dead && out) st.add("out");
+            if (!dead && gaveUp) st.add("gave up");
             if (!dead && drowsy && !asleep) st.add("drowsy"); else if (!dead && inPit) st.add("in a pit");
             else if (!dead && down) st.add("down"); else if (!dead && stance == 1) st.add("crouched");
             if (blind) st.add("blind");
@@ -417,6 +420,8 @@ public final class Battle implements Listener {
         final List<Trap> traps = new ArrayList<>();
         final Map<UUID, Target> targets = new HashMap<>();
         final List<UUID> dummies = new ArrayList<>();
+        /** 05 §5 (TODO 13): the GM forced the attack in the talk: a weaker group fights anyway (it still gives up under a third). */
+        boolean forced;
         final List<UUID> players = new ArrayList<>();
         final Set<UUID> done = new HashSet<>();
         final Deque<Runnable> pending = new ArrayDeque<>();
@@ -864,6 +869,15 @@ public final class Battle implements Listener {
         Icons.model(meta, Icons.slug(id));
         it.setItemMeta(meta);
         return it;
+    }
+
+    /** The weapons he carries into the fight (his inventory's), his fists at least: 05 §5's power (TODO 13). */
+    List<Weapon> carried(Player p) {
+        List<Weapon> l = new ArrayList<>();
+        for (ItemStack it : p.getInventory().getContents()) { Weapon w = weapon(id(it)); if (w != null && !l.contains(w)) l.add(w); }
+        Weapon fists = GEAR.get("Fists");
+        if (fists != null && !l.contains(fists)) l.add(fists);
+        return l;
     }
 
     String id(ItemStack it) {
@@ -2099,7 +2113,7 @@ public final class Battle implements Listener {
         if (!ps.contains(p)) ps.add(p);
         List<String> why = new ArrayList<>();
         for (Target t : f.targets.values())
-            why.add(t.name + ": " + (t.escaped ? "got away" : t.dead ? "dead" : t.dying() ? "dying" : t.asleep ? "asleep" : t.out ? "knocked out"
+            why.add(t.name + ": " + (t.escaped ? "got away" : t.dead ? "dead" : t.dying() ? "dying" : t.asleep ? "asleep" : t.gaveUp ? "gave up" : t.out ? "knocked out"
                     : t.entangled == 2 ? "in the net" : t.broken ? "gun destroyed" : "gun broken"));
         boolean alive = false;
         for (Target t : f.targets.values()) if (!t.dead && !t.escaped && !t.ally) alive = true;
@@ -2930,6 +2944,7 @@ public final class Battle implements Listener {
         Talk k = f.talk;
         if (k == null || f.over) return "! no talk is going on";
         k.failAt = Math.max(1, f.round);
+        f.forced = true;   // 05 §5: the GM's word: they attack even a stronger party
         tell(f, "THE GM: the talk breaks off at once. " + k.who + " go for their weapons.", NamedTextColor.RED);
         for (Player q : players(f)) if (!f.done.contains(q.getUniqueId())) endTurnFor(q);
         return "The talk breaks off: they act first.";

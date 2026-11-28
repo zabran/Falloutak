@@ -60,6 +60,7 @@ final class Raiders {
      * or the fight is over.
      */
     void run(Battle.Fight f, Runnable done) {
+        if (weigh(f)) return;   // 05 §5 (TODO 13): every group gave up or backed off: the fight is over (as the loop does on f.over)
         List<UUID> order = new ArrayList<>(f.dummies);
         order.sort(Comparator.comparingInt((UUID u) -> { Battle.Target t = f.targets.get(u); return t == null ? 0 : -2 * t.a[Rules.P]; }));
         Iterator<UUID> it = order.iterator();
@@ -81,6 +82,47 @@ final class Raiders {
             }
             f.pending.poll().run();
         }, TICKS, TICKS);
+    }
+
+    /**
+     * THE SURRENDER (05 §5, TODO 13, RULED 11-28; {@link Morale}): at the start of the enemies' turn each sapient group weighs its
+     * power against the party's (its allies of convenience with it): under a third it gives up as a whole, weaker and not yet struck
+     * it backs off. True when that left no enemy in the fight (it is then over).
+     */
+    boolean weigh(Battle.Fight f) {
+        List<Player> ps = b.players(f);
+        if (ps.isEmpty() || f.over) return false;
+        List<Morale.Guard> gs = new ArrayList<>();
+        for (Player p : ps) gs.add(Morale.guard(b.pl.character(p)));
+        Morale.Guard partyGuard = Morale.mean(gs);
+        boolean changed = false;
+        for (List<Battle.Target> g : Morale.sapientGroups(f)) {
+            if (g.stream().noneMatch(Morale::able)) continue;
+            Morale.Guard theirs = Morale.guard(g);
+            double party = 0, group = 0;
+            for (Player p : ps) party += Morale.power(b.pl.character(p), b.carried(p), theirs);
+            for (Battle.Target a : f.targets.values()) if (a.ally) party += Morale.power(a, theirs);
+            for (Battle.Target t : g) group += Morale.power(t, partyGuard);
+            Morale.Choice ch = Morale.choose(group, party, g.stream().anyMatch(t -> t.touched), f.forced);
+            if (ch == Morale.Choice.FIGHT) continue;
+            List<String> names = new ArrayList<>();
+            for (var en : f.targets.entrySet()) {
+                Battle.Target t = en.getValue();
+                if (!g.contains(t) || !Morale.able(t)) continue;
+                if (ch == Morale.Choice.GIVE_UP) t.gaveUp = true; else t.flees = true;
+                names.add(t.name);
+                if (b.pl.getServer().getEntity(en.getKey()) instanceof LivingEntity le) b.label(le, t);
+            }
+            changed = true;
+            String why = "their power " + Txt.f(Math.round(group * 10) / 10.0) + " against yours " + Txt.f(Math.round(party * 10) / 10.0);
+            b.tell(f, ch == Morale.Choice.GIVE_UP
+                    ? String.join(", ", names) + " GIVE UP: weapons down, hands raised (" + why + ", under a third). At the fight's end take them alive, or finish them."
+                    : String.join(", ", names) + " think better of it and back off (" + why + ": a group never attacks a stronger one).",
+                    ch == Morale.Choice.GIVE_UP ? NamedTextColor.GREEN : NamedTextColor.YELLOW);
+        }
+        if (!changed) return false;
+        Player q0 = ps.get(0);
+        return b.checkOver(q0, b.state(q0), b.pl.character(q0));
     }
 
     /**
@@ -254,6 +296,7 @@ final class Raiders {
         if (t == null || t.dead || !(e instanceof LivingEntity le) || le.isDead()) return;
         Deque<Runnable> q = s.pending;
         if (t.dying()) { q.add(() -> say(p, t.name + " lies dying.")); return; }
+        if (t.gaveUp) { q.add(() -> say(p, t.name + " has given up: hands raised, his weapon down.")); return; }
         if (breathEnds(t, s.fight != null ? s.fight.round : s.round)) {   // `04j` §7h: the double dose, and no naloxone reached him
             q.add(() -> { say(p, t.name + " stops breathing for good: the double dose, and no naloxone. Dead."); b.label(le, t); });
             return;
