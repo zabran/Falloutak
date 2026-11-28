@@ -835,7 +835,7 @@ public final class Rules {
     }
 
     /** A part's area seen in a stance below {@code h} (of the STANDING height), a share of its standing area: standing = {@link #below};
-     *  crouched by {@link #BANDS_CROUCHED} (the legs from the front 0.55 of theirs); prone 1 (all within reach, as standing). */
+     *  crouched by {@link #BANDS_CROUCHED} (the legs from the front 0.45 of theirs); prone 1 (all within reach, as standing). */
     public static double seen(int part, double h, boolean side, int stance) {
         if (stance <= 0) return below(part, h, side);
         if (stance >= 2) return 1;
@@ -848,7 +848,7 @@ public final class Rules {
     /**
      * How much of a blast a man takes in his stance, against standing, from that bearing (Marek 11-28 night: *"in case of
      * explosion, smaller overall profil should help from getting hit"*): his presented area seen from the burst over a standing
-     * man's. Crouched (the kneel): the legs' fronts hidden, 0.84 from the front, 1 from the side. Prone, the published areas of a
+     * man's. Crouched (the squat): the thighs hidden, 0.80 from the front, 1 from the side. Prone, the published areas of a
      * prone soldier: head or feet toward the burst {@value #PRONE_FRONT} m2, side-on {@value #PRONE_SIDE} m2 (Akesson 2021, "A
      * Simplified Method for Computing the Lethality of Fragmenting Munitions Based on Physical Properties", Table 2, after
      * Saarelainen 2007) against standing 0.55 and 0.31: 0.15 head-on, 0.54 at 45 degrees, 1.23 side-on (his whole length faces it),
@@ -898,18 +898,20 @@ public final class Rules {
         {{0.0000, 0.0400, 0.0511, 0.1358}, {0.0400, 0.2830, 0.0569, 0.0569}, {0.2830, 0.4810, 0.0966, 0.0966}}};
 
     /**
-     * The crouch as an upright kneel (Marek 11-28 night: *"Crouching+crowling stance - please research it"*), the same layout in
-     * the STANDING stature, by `_tools/fallout_body_areas.py` from ANSUR II: the knee on the floor, everything above it lowered by
-     * its height (his top at {@link #KNEEL}, 0.717 of his height: men 126 cm, women 116), the thighs upright, the shins and feet folded
-     * back along the floor (hidden from the front, their side as standing; the kneecap's few cm ignored).
+     * The crouch (Marek 11-28 night: *"Crouching+crowling stance - please research it"*; *"When not moving, both knees face up. So
+     * it should be femurs that are hidden"*): the still crouch, a deep squat with both knees up (a hit comes in the enemies' turn,
+     * when he stands still), the same layout in the STANDING stature, by `_tools/fallout_body_areas.py` from ANSUR II: the hips as
+     * low as in a kneel, everything above them lowered by the knee's height (his top at {@link #KNEEL}, 0.717 of his height: men 126
+     * cm, women 116), the shins and feet upright as standing, the thighs folded forward from the hips up to the knees (hidden
+     * end-on from the front, their side kept).
      */
     public static final double[][][] BANDS_CROUCHED = kneel();
 
     /** A kneeling man's height, of his standing one (ANSUR II: the stature less the knee's height, 0.717). */
     public static final double KNEEL = 1 - BANDS[4][2][0];
 
-    /** The kneel from {@link #BANDS} exactly (the tool prints the same to 4 places): the head, torso, groin and arms lowered by the
-     *  knee's height; the foot and the shin flat behind (no front; the shin's side = its length x its width); the thigh upright. */
+    /** The crouch from {@link #BANDS} exactly (the tool prints the same to 4 places): the head, torso, groin and arms lowered by the
+     *  knee's height; the foot and the shin as standing; the thigh from the hips up to the knee, no front, its side area kept. */
     private static double[][][] kneel() {
         double knee = BANDS[4][2][0];
         double[][][] k = new double[5][][];
@@ -918,8 +920,8 @@ public final class Rules {
             for (int j = 0; j < BANDS[i].length; j++) { double[] b = BANDS[i][j]; k[i][j] = new double[]{b[0] - knee, b[1] - knee, b[2], b[3]}; }
         }
         double[] foot = BANDS[4][0], shin = BANDS[4][1], thigh = BANDS[4][2];
-        k[4] = new double[][]{{0, foot[1] - foot[0], 0, foot[3]}, {0, shin[2], 0, (shin[1] - shin[0]) * shin[3] / shin[2]},
-                {0, thigh[1] - thigh[0], thigh[2], thigh[3]}};
+        double hips = thigh[1] - knee, rise = knee - hips;
+        k[4] = new double[][]{foot.clone(), shin.clone(), {hips, knee, 0, (thigh[1] - thigh[0]) * thigh[3] / rise}};
         return k;
     }
 

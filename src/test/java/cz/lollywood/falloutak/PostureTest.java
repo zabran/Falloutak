@@ -18,26 +18,27 @@ class PostureTest extends MockGame {
     @Test
     void theKneelFromTheBody() {
         assertEquals(Rules.KNEEL, Rules.BANDS_CROUCHED[0][1][1], 1e-9, "his top is the head's top band");
-        assertEquals(0.717, Rules.KNEEL, 0.005, "the stature less the knee's height: men 126 cm, women 116");
+        assertEquals(0.717, Rules.KNEEL, 0.005, "the hips as low as a kneel's: men 126 cm, women 116");
         double[][][] tool = {{{0.5348, 0.5894, 0.0683, 0.0683}, {0.5894, 0.7170, 0.0701, 0.0904}},   // the tool's own print
             {{0.1980, 0.2335, 0.1147, 0.0870}, {0.2335, 0.3309, 0.1857, 0.0870}, {0.3309, 0.5371, 0.1857, 0.0786}},
             {{0.1980, 0.2335, 0.0710, 0.0000}},
             {{0.0699, 0.1805, 0.0207, 0.0491}, {0.1805, 0.3309, 0.0539, 0.0539}, {0.3309, 0.5371, 0.0623, 0.0623}},
-            {{0.0000, 0.0400, 0.0000, 0.1358}, {0.0000, 0.0569, 0.0000, 0.2430}, {0.0000, 0.1980, 0.0966, 0.0966}}};
+            {{0.0000, 0.0400, 0.0511, 0.1358}, {0.0400, 0.2830, 0.0569, 0.0569}, {0.1980, 0.2830, 0.0000, 0.2260}}};
         for (int i = 0; i < 5; i++) for (int j = 0; j < tool[i].length; j++) for (int q = 0; q < 4; q++)
-            assertEquals(tool[i][j][q], Rules.BANDS_CROUCHED[i][j][q], 2e-4, "band " + i + "/" + j + "/" + q);
+            assertEquals(tool[i][j][q], Rules.BANDS_CROUCHED[i][j][q], i == 4 && j == 2 && q == 3 ? 2e-3 : 2e-4,   // the folded thigh's
+                    "band " + i + "/" + j + "/" + q);   // side width is a ratio: per sex then averaged (the tool) or of the means (here)
         for (int i = 0; i < 4; i++) {
             assertEquals(1, Rules.seen(i, 1, false, 1), 1e-9, "part " + i + " keeps its front, only lower");
             if (i != 2) assertEquals(1, Rules.seen(i, 1, true, 1), 1e-9);
         }
-        assertEquals(0.55, Rules.seen(4, 1, false, 1), 0.01, "a leg from the front: the thigh only, the shin and foot folded behind");
-        assertEquals(1, Rules.seen(4, 1, true, 1), 1e-9, "from the side the shin lies along the floor, as long as it stood");
+        assertEquals(0.45, Rules.seen(4, 1, false, 1), 0.01, "a leg from the front: the shin and foot only, the thigh folded forward (Marek: \"it should be femurs that are hidden\")");
+        assertEquals(1, Rules.seen(4, 1, true, 1), 1e-9, "from the side the folded thigh shows as much as it stood");
         assertEquals(1, Rules.seen(4, 0.3, false, 2), 1e-9, "lying down, all of him within reach");
     }
 
     @Test
     void theCrouchHidesALittleFromTheFrontNothingFromTheSide() {
-        assertEquals(0.84, Rules.exposure(1, 0), 0.01);
+        assertEquals(0.80, Rules.exposure(1, 0), 0.01);
         assertEquals(1, Rules.exposure(1, 90), 1e-9);
         assertEquals(1, Rules.exposure(0, 37), 1e-9, "standing is the measure");
         EnumMap<Rules.Part, Double> kneel = Rules.strikeShares(0, false, false, 1, 1), stand = Rules.strikeShares(0, false, false);
