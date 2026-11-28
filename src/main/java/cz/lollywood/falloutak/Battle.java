@@ -601,7 +601,7 @@ public final class Battle implements Listener {
         inv.setItem(9, tagged(Material.IRON_NUGGET, "ammo", "10mm ball x60", "in the pack: E opens it (4 AP on the first click)"));
         inv.setItem(10, tagged(Material.POTION, "water", "Water bottle", "in the pack"));
         inv.setItem(11, tagged(Material.COOKED_BEEF, "food", "Dried meat", "in the pack"));
-        inv.setItem(12, tagged(Material.SHEARS, "kit", "Weapon repair kit x2", "in the pack · /sheet repair: on the weapon in hand, 4 AP",
+        inv.setItem(12, tagged(Material.SHEARS, "kit", "Weapon repair kit x2", "in the pack · Q, Repair: on the weapon in hand, 4 AP",
                 "Fallout: New Vegas: +10 to +30 % condition by your repair skill (Crafting)"));
         inv.setHeldItemSlot(0);
         return s;
@@ -1153,7 +1153,7 @@ public final class Battle implements Listener {
     /** /sheet pavise: his standing shield set down a block in front of him, facing where he looks (4 AP), or taken up again (4 AP). */
     String pavise(Player p, Character c) {
         State s = state(p);
-        if (s == null || s.fight == null) return "! a pavise is set down in a fight (/sheet pavise)";
+        if (s == null || s.fight == null) return "! a pavise is set down in a fight (Q: the fight's actions)";
         Data.Shield sd = s.shield == null ? null : Data.SHIELDS.get(s.shield);
         if (sd == null || !sd.stands()) return "! no standing shield (a pavise) with you";
         if (s.wall != null) {
@@ -1343,7 +1343,7 @@ public final class Battle implements Listener {
     /** /sheet trap [name]: sets the first trap of his own (or the one named) on the block he looks at, within 2 blocks, its AP. */
     String setTrap(Player p, Character c, String[] args) {
         State s = state(p);
-        if (s == null || s.fight == null) return "! traps are set in a fight (/sheet trap); a pit or a deadfall is dug before one (the encounter's menu: Dig)";
+        if (s == null || s.fight == null) return "! traps are set in a fight (Q: the fight's actions); a pit or a deadfall is dug before one (the encounter's menu: Dig)";
         String want = args.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)).toLowerCase(Locale.ROOT) : "";
         Production.Design pick = null;
         for (ItemStack it : s.saved) {
@@ -1820,7 +1820,7 @@ public final class Battle implements Listener {
             if (pay(p, s, c, 2, "picking the weapon up")) { Sfx.at(p.getLocation(), "weapon.pickup"); s.dropped.remove(w.name); show(p, s, c, "picked the " + w.name + " up again (2 AP)"); }
             return;
         }
-        if (Combat.broken(health(s, w))) { show(p, s, c, "the " + w.name + " is broken: /sheet repair (a kit) first"); return; }
+        if (Combat.broken(health(s, w))) { show(p, s, c, "the " + w.name + " is broken: a repair kit first (Q: the fight's actions)"); return; }
         if (!w.melee() && s.jammed.contains(w.name)) {   // 05 §9 (round 11): firing a jammed gun is the clearing check (JA2), the attack's AP
             if (!pay(p, s, c, apOf(c, w, m), "clearing the jam")) return;
             int d = d100.getAsInt(), need = Combat.clearJam(c.skill("Crafting"));
@@ -1969,7 +1969,7 @@ public final class Battle implements Listener {
             if (w.wears && !Combat.broken(h) && !signature(c, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
                 Production.Design ld = s.own ? loaded(s, w) : null;   // 05d round 1: black-powder loads foul x3
                 s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * spent * (ld != null ? ld.foul : 1)));
-                if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): /sheet repair.");
+                if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): a repair kit (Q).");
             }
             s.ammo.put(w.tag, Math.max(0, ammoOf(s, w) - spent));
             if (w.powder && spent > 0) {   // 05d round 7: black powder fouls the bore and hangs a white cloud over the shooter for the round
@@ -2278,7 +2278,7 @@ public final class Battle implements Listener {
         else if (f.weaponDamaged()) {
             s.health.put(w.name, Combat.damaged(health(s, w), w.maxHealth));
             log.append(" The ").append(w.name).append(" is damaged: condition ").append(Math.round(cond(s, w) * 100)).append(" % (a tenth of its health, EXAMPLE)")
-                    .append(Combat.broken(health(s, w)) ? ", BROKEN: /sheet repair." : ".");
+                    .append(Combat.broken(health(s, w)) ? ", BROKEN: a repair kit (Q)." : ".");
         }
         if (f.weaponDestroyed() && !signature(c, w)) { s.broken.add(w.name); log.append(" The " + w.name + " is destroyed."); }
         if (f.hitsRandom()) {
@@ -3162,6 +3162,16 @@ public final class Battle implements Listener {
     @EventHandler
     public void onDummyHurt(EntityDamageEvent e) {
         for (State s : states.values()) if (s.dummies.contains(e.getEntity().getUniqueId())) { e.setCancelled(true); return; }
+    }
+
+    /** TODO 33 (every player action without a typed command): Q (the drop key) in a fight opens the fight's own actions (the pavise,
+     *  a trap, a repair kit), and no control is dropped. */
+    @EventHandler
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent e) {
+        State s = states.get(e.getPlayer().getUniqueId());
+        if (s == null || s.env) return;
+        e.setCancelled(true);
+        Menus.fightActions(e.getPlayer());
     }
 
     @EventHandler

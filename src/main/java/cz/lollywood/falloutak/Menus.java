@@ -168,6 +168,84 @@ final class Menus {
         return l;
     }
 
+    // ------------------------------------------------------------------ TODO 33: what was only typed
+    /** The accessories of the gun or bow in the main hand, or the upgrades of the armour piece there: fitted and taken off by
+     *  buttons (the same as {@code /sheet fit}, {@link Accessories#command}). */
+    static void fitPage(Player p, Character c) {
+        org.bukkit.inventory.ItemStack hand = p.getInventory().getItemInMainHand();
+        Character.Worn piece = Items.worn(hand);
+        Production.Design gun = piece == null ? Accessories.held(p) : null;
+        if (piece == null && gun == null) { say(p, "! hold a gun, a bow or an armour piece in your main hand"); actions(p); return; }
+        String what = piece != null ? piece.set() + " (" + piece.slot().toLowerCase(Locale.ROOT) + ")" : gun.name;
+        Map<String, String> on = piece != null ? Upgrades.decode(piece.upgrades()) : Accessories.fitted(hand);
+        List<Ui.Btn> b = new ArrayList<>();
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(what + ": " + (on.isEmpty() ? "nothing fitted" : String.join(", ", on.values())), NamedTextColor.GOLD));
+        for (Map.Entry<String, String> e : on.entrySet()) {
+            String[] args = ("fit off " + e.getKey()).split(" ");
+            b.add(btn("Take off the " + e.getValue(), "back into your pack (" + e.getKey() + ")", x -> { say(x, Accessories.command(x, c, args)); fitPage(x, c); }));
+        }
+        Battle.Weapon w = gun == null ? null : Battle.GEAR.get(gun.name);
+        for (int i = 0; i < p.getInventory().getSize(); i++) {
+            org.bukkit.inventory.ItemStack it = p.getInventory().getItem(i);
+            if (it == null) continue;
+            Production.Design a = piece != null ? Upgrades.design(Items.id(it)) : Accessories.design(Items.id(it));
+            if (a == null || piece == null && !Accessories.fits(a.name, w, gun)) continue;
+            String slot = String.valueOf(i);
+            b.add(btn("Fit the " + a.name + (on.containsKey(a.category) ? " (for the " + on.get(a.category) + ")" : ""),
+                    a.category + " · Crafting " + Accessories.FIT_CRAFTING, x -> { say(x, Accessories.command(x, c, new String[]{"fit", slot})); fitPage(x, c); }));
+        }
+        if (b.isEmpty()) lines.add(line("Nothing of yours fits it, and nothing is on it.", NamedTextColor.DARK_GRAY));
+        menu(p, "Fit: " + what, lines, b, Menus::actions);
+    }
+
+    /** Starts the creation form for a new character (the template page on; {@code /sheet create} too). */
+    static void startCreation(Player p, Character c) {
+        Character draft = Character.sample(p.getName());
+        draft.name = p.getName();
+        draft.group = c.group;          // the premium templates he may pick follow him (03b §2b)
+        draft.unlocked.addAll(c.unlocked);
+        Forms.create(p, pl, draft);
+    }
+
+    /** New character: asked once more, since the finished form replaces the character. */
+    static void newCharacter(Player p, Character c) {
+        List<Ui.Btn> b = new ArrayList<>();
+        b.add(btn("Yes, open the form", "from the template page on; " + c.name + " is replaced when you finish it", x -> startCreation(x, c)));
+        menu(p, "New character?", List.of(line("When you finish the form, it replaces " + c.name + ".", NamedTextColor.RED)), b, Menus::actions);
+    }
+
+    /**
+     * A fight's own actions (TODO 33), opened by Q (the drop key) in a fight: the standing shield set down or taken up, a trap of his
+     * own set on the block he looks at, a repair kit on the weapon in hand (the same as {@code /sheet pavise}, {@code trap},
+     * {@code repair}).
+     */
+    static void fightActions(Player p) {
+        Character c = pl.character(p);
+        Battle.State s = pl.battle.state(p);
+        if (s == null || s.fight == null) { actions(p); return; }
+        List<Ui.Btn> b = new ArrayList<>();
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("AP " + s.ap + " · the fight's own actions (Q)", NamedTextColor.WHITE));
+        Data.Shield sd = s.shield == null ? null : Data.SHIELDS.get(s.shield);
+        if (sd != null && sd.stands())
+            b.add(btn(s.wall == null ? "Set down the " + sd.name() : "Take up the " + sd.name(), Battle.PAVISE_AP + " AP: " + (s.wall == null
+                    ? "a wall a block in front of you, facing where you look" : "within 2 blocks of it"), x -> { say(x, pl.battle.pavise(x, c)); fightActions(x); }));
+        Set<String> kinds = new LinkedHashSet<>();
+        if (s.saved != null) for (org.bukkit.inventory.ItemStack it : s.saved) {
+            Production.Design d = it == null ? null : Items.made(Items.id(it));
+            if (d != null && Data.TRAPS.containsKey(d.name)) kinds.add(d.name);
+        }
+        for (String k : kinds) {
+            String[] args = ("trap " + k.toLowerCase(Locale.ROOT)).split(" ");
+            b.add(btn("Set a " + k, "on the block you look at, within 2 blocks (its AP)", x -> { say(x, pl.battle.setTrap(x, c, args)); fightActions(x); }));
+        }
+        if (pl.battle.heldWeapon(p) != null)
+            b.add(btn("Repair the weapon in hand", "a weapon repair kit: 4 AP", x -> { say(x, pl.battle.repair(x, c)); fightActions(x); }));
+        if (b.isEmpty()) lines.add(line("Nothing here now: no standing shield, no trap, no weapon in hand.", NamedTextColor.DARK_GRAY));
+        menu(p, "In the fight", lines, b, null);
+    }
+
     // ------------------------------------------------------------------ the player's own actions
     static void actions(Player p) {
         Character c = pl.character(p);
@@ -188,6 +266,10 @@ final class Menus {
         if (!pl.battle.inBattle(p)) b.add(btn("Rounds ON", "time stands still between your rounds: move by AP, act, end each round here", x -> { say(x, pl.battle.roundsOn(x, c)); actions(x); }));
         else b.add(btn("Rounds OFF", "only when no enemy that can fight is within " + (int) Battle.ENEMY_NEAR + " blocks and nothing hurts you", x -> { say(x, pl.battle.roundsOff(x, c)); actions(x); }));
         if (able) { gear(p, c, carry, b, cannot); armourRepair(p, c, carry, b, cannot); }
+        // TODO 33 (RULED 11-28 evening: every player action without a typed command)
+        if (able && (Accessories.held(p) != null || Items.worn(p.getInventory().getItemInMainHand()) != null))
+            b.add(btn("Fit to what you hold", "a gun's or a bow's accessories, an armour piece's upgrades: fit or take off (Crafting "
+                    + Accessories.FIT_CRAFTING + ")", x -> fitPage(x, c)));
         if (able) {
             if (c.bleeding > 0 || (c.hp < c.hpMax() && c.inSlot("treatment:dressing") == null))
                 b.add(btn(c.bleeding > 0 ? "First aid (stop your bleeding)" : "Dress your wounds", c.bleeding > 0 ? "the bleeding stops"
@@ -288,6 +370,10 @@ final class Menus {
         b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
         b.add(btn("Production", "the base's buildings, their jobs and crews (part 7): any player runs them", Works::main));
         b.add(btn("My sheet", "your character sheet", x -> SheetView.open(x, c, SheetView.Page.OVERVIEW)));
+        boolean all = pl.hud.showAll.contains(p.getUniqueId());
+        b.add(btn(all ? "Sidebar: all stats" : "Sidebar: only the stats past stage 0", "click to switch what the sidebar shows",
+                x -> { if (!pl.hud.showAll.remove(x.getUniqueId())) pl.hud.showAll.add(x.getUniqueId()); actions(x); }));
+        b.add(btn("New character…", "the creation form: when you finish it, it REPLACES this character (ask the GM first)", x -> newCharacter(x, c)));
         if (p.hasPermission("falloutak.gm")) b.add(btn("GM menu", "the game master's tools", Menus::gm));
         if (!cannot.isEmpty()) {
             lines.add(line("Not now:", NamedTextColor.DARK_GRAY));

@@ -296,13 +296,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         switch (a) {
             case "" -> SheetView.open(p, c, SheetView.Page.OVERVIEW);
             case "actions", "a" -> Menus.actions(p);
-            case "create" -> {
-                Character draft = Character.sample(p.getName());
-                draft.name = p.getName();
-                draft.group = c.group;          // the premium templates he may pick follow him (03b §2b)
-                draft.unlocked.addAll(c.unlocked);
-                Forms.create(p, this, draft);
-            }
+            case "create" -> Menus.startCreation(p, c);   // also the Actions menu's New character (TODO 33)
             case "spend" -> Forms.spend(p, this, c);
             case "hud" -> toggle(p, hud.showAll, "the sidebar shows all nine stats", "the sidebar shows only the stats past stage 0");
             case "demo" -> toggle(p, hud.demo, "demo clock ON: one second = one game hour (rads +25 an hour here)", "demo clock OFF");
