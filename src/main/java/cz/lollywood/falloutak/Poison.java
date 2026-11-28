@@ -101,15 +101,6 @@ final class Poison {
      * Minecraft's body: the legs and the arms 27 % each, the torso 25 %, the groin 2 %, the head 19 %]. The strike's damage and crit still
      * use the torso's numbers (part 5 decides the creatures' hit places: OPEN).
      */
-    static String strikePart(Random rnd) {
-        int d = 1 + rnd.nextInt(100);
-        if (d <= 27) return d <= 13 ? "left_leg" : "right_leg";
-        if (d <= 54) return d <= 40 ? "left_arm" : "right_arm";
-        if (d <= 79) return "torso";
-        if (d <= 81) return GROIN;
-        return "head";
-    }
-
     /** The part an aimed hit's {@link Rules.Part} is for the venom. */
     static String part(Rules.Part p) {
         return switch (p) {

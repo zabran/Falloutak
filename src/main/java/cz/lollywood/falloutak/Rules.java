@@ -768,6 +768,68 @@ public final class Rules {
      * right; {@code facing} = the target faces the shooter (the eyes only then). The eye band (rows 27-29 of 32) and the groin
      * (the lowest 2 rows of the body, the middle 4 wide) [mine]. Null = off the silhouette.
      */
+    /**
+     * Where an unaimed strike lands (04d §1, RULED 11-28, Marek: *"option (a), but based by body area from this side. +arms should be
+     * more likely then chest if ta least one arm is empty, because it is reflex to use hand to protect body."*): each part's share is
+     * the area of its box in the aiming model ({@link #part}: Minecraft's, in 32nds; head 8 x 8 x 8, the body 8 wide 4 deep 12 high,
+     * each arm and leg 4 x 4 x 12) seen from the attacker's side. {@code phi} = the attacker's direction from where the target faces,
+     * in degrees (0 in front, + toward his own right, 180 behind). A face is seen x |cos| (front or back) or x |sin| (the near side;
+     * the near arm hides the body's side, the near leg the far leg's); the groin only from the front half. From the front: legs 27 %,
+     * arms 27 %, torso 25 %, groin 2 %, head 18 %; from the side: the head 40 %, the near arm and the near leg 30 % each. A free hand
+     * (the reflex, from the front half only) takes {@value #REFLEX} of the torso's share onto its arm [EXAMPLE: one free arm then
+     * more likely than the chest].
+     */
+    public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight) {
+        double r = Math.toRadians(phi), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+        boolean front = Math.cos(r) > 1e-9, rightNear = Math.sin(r) > 0;
+        java.util.EnumMap<Part, Double> a = new java.util.EnumMap<>(Part.class);
+        double groin = front ? 4 * c * 2 : 0;
+        a.put(Part.HEAD, 64 * (c + sn));
+        a.put(Part.TORSO, 96 * c - groin);
+        a.put(Part.GROIN, groin);
+        a.put(Part.RIGHT_ARM, 48 * c + (rightNear ? 48 * sn : 0));
+        a.put(Part.LEFT_ARM, 48 * c + (rightNear ? 0 : 48 * sn));
+        a.put(Part.RIGHT_LEG, 48 * c + (rightNear ? 48 * sn : 0));
+        a.put(Part.LEFT_LEG, 48 * c + (rightNear ? 0 : 48 * sn));
+        if (front) {   // the reflex: each free hand's arm raised before the body
+            double torso = a.get(Part.TORSO), take = torso * REFLEX;
+            if (freeLeft) { a.merge(Part.LEFT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
+            if (freeRight) { a.merge(Part.RIGHT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
+        }
+        double sum = 0;
+        for (double v : a.values()) sum += v;
+        for (Part p : a.keySet()) a.put(p, a.get(p) / sum);
+        return a;
+    }
+
+    /** The share of the torso a free hand's arm takes before the body (the reflex) [EXAMPLE]. */
+    public static final double REFLEX = 1.0 / 3;
+
+    /** The part a strike lands on, {@code roll} in [0, 1) over {@link #strikeShares}. */
+    public static Part strikePart(double phi, boolean freeLeft, boolean freeRight, double roll) {
+        java.util.EnumMap<Part, Double> a = strikeShares(phi, freeLeft, freeRight);
+        double acc = 0;
+        Part last = Part.TORSO;
+        for (Map.Entry<Part, Double> e : a.entrySet()) {
+            if (e.getValue() <= 0) continue;
+            acc += e.getValue();
+            last = e.getKey();
+            if (roll < acc) return e.getKey();
+        }
+        return last;
+    }
+
+    /**
+     * The attacker's direction from where the target faces, in degrees (0 in front, + toward the target's own right, 180 behind):
+     * Minecraft's yaw 0 faces +z, and facing +z one's right hand points to -x.
+     */
+    public static double bearing(float yaw, double tx, double tz, double ax, double az) {
+        double r = Math.toRadians(yaw), fx = -Math.sin(r), fz = Math.cos(r), rx = -Math.cos(r), rz = -Math.sin(r);
+        double dx = ax - tx, dz = az - tz;
+        if (Math.hypot(dx, dz) < 1e-6) return 0;
+        return Math.toDegrees(Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz));
+    }
+
     public static Part part(double h, double lat, boolean facing) {
         double a = Math.abs(lat);
         if (h < 0 || h > 1.02) return null;

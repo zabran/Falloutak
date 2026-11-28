@@ -963,27 +963,31 @@ final class Raiders {
             Sfx.at(p.getLocation(), "bullet.miss");
         } else {
             int deg = r.crit() ? r.degree() : 0;
-            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));
+            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
             double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
             double base = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
+            // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest
+            boolean[] free = b.freeHands(p, s);
+            double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
+            Rules.Part at = Rules.strikePart(phi, free[0], free[1], b.rnd.nextDouble());
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
-            int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(Rules.Part.TORSO, "Normal"), c.drAt(Rules.Part.TORSO, "Normal"), fx.bypass());
-            String wear = c.wearArmour(Rules.Part.TORSO, (int) Math.round(raw));
+            int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, "Normal"), c.drAt(at, "Normal"), fx.bypass());
+            String wear = c.wearArmour(at, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
-            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(", ").append(dmg).append(" HP (")
-                    .append(t.minDmg).append("-").append(t.maxDmg).append("; your DT ").append(c.dtAt(Rules.Part.TORSO, "Normal")).append(", DR ")
-                    .append(Math.round(c.drAt(Rules.Part.TORSO, "Normal") * 100)).append(" %).").append(onShield).append(wear);
+            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
+                    .append(t.minDmg).append("-").append(t.maxDmg).append("; your DT ").append(c.dtAt(at, "Normal")).append(", DR ")
+                    .append(Math.round(c.drAt(at, "Normal") * 100)).append(" %).").append(onShield).append(wear);
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
             result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
             Sfx.at(p.getLocation(), "knife.flesh");
             // 04b §5: a bite 40 %, a tusk's gore a dirty wound, claws and blades a cut
-            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut");
+            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut", at);
             // `09b` §4 (Marek: *"radiation has made them several times bigger"*; 11-24: the small ticks are out, only the giant tick):
             // its bite carries what a tick carries (04b §5)
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);
             if (dmg > 0 && t.venom && !c.dead) {   // 04d §1 (RULED): the attack's roll is the only one that adds poison
-                String v = Poison.bite(c, Poison.strikePart(b.rnd), dmg, b.rnd);
+                String v = Poison.bite(c, Poison.part(at), dmg, b.rnd);   // the venom where it struck (a limb's depot)
                 if (!v.isEmpty()) p.sendMessage(Component.text(v.trim(), NamedTextColor.DARK_GREEN));
             }
             if (r.crit()) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);

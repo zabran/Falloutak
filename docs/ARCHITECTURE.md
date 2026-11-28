@@ -29,7 +29,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   played on a battle map (`Arena`) with `Battle` and `Raiders` → the field after it (`Loot`).
 - **A battle turn:** the player spends AP in `Battle`; a shot or blow goes through `Combat` (to-hit, the d100, crits, damage after
   DT and DR); a hit on a player goes through `Battle.hitPlayer` (HP, Pain, bleeding, the wound opened by its class:
-  `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where `Poison.strikePart` lands it). A gun takes its calibre's rounds (a
+  `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where the strike lands it; every melee strike on a player lands by `Rules.strikePart`, the body's area seen from the attacker's side with the free hands' reflex, `Battle.freeHands`). A gun takes its calibre's rounds (a
   rounds category a calibre); each magazine holds one load, whose damage modifier, penetration and fouling hit (`Battle.reload`,
   `Battle.ammoMods`; old round items map to their calibre by `Production.RENAMED`).
   The person behind the weapon (05d rounds 3-5): `Battle.handBonus` (Strength by GURPS, the skill; Unarmed twice), `piercing`

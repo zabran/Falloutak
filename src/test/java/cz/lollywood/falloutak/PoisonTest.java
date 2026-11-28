@@ -420,17 +420,17 @@ class PoisonTest {
     }
 
     @Test
-    void theStrikesPartsByTheSilhouette() {
+    void theStrikesPartsByTheSilhouette() {   // TODO 29: from the front, no hand free, the old EXAMPLE's shares
         int[] n = new int[5];
         Random r = new Random(5);
         for (int i = 0; i < 10000; i++) {
-            String p = Poison.strikePart(r);
+            String p = Poison.part(Rules.strikePart(0, false, false, r.nextDouble()));
             n[p.endsWith("leg") ? 0 : p.endsWith("arm") ? 1 : p.equals("torso") ? 2 : p.equals("groin") ? 3 : 4]++;
         }
-        assertEquals(2700, n[0], 150);
-        assertEquals(2700, n[1], 150);
+        assertEquals(2727, n[0], 150);
+        assertEquals(2727, n[1], 150);
         assertEquals(2500, n[2], 150);
-        assertEquals(200, n[3], 60);
-        assertEquals(1900, n[4], 150);
+        assertEquals(227, n[3], 60);
+        assertEquals(1818, n[4], 150);
     }
 }

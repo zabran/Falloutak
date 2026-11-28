@@ -2152,6 +2152,21 @@ public final class Battle implements Listener {
     /** The weapon in the player's main hand, or null. */
     Weapon heldWeapon(Player p) { return weapon(id(p.getInventory().getItemInMainHand())); }
 
+    /**
+     * His free hands for the reflex (04d §1, TODO 29): {left, right}. A hand is free when it holds nothing: the main hand empty, the
+     * off hand empty with no shield held (one set down frees it) and no two-handed weapon; a crippled arm is one free hand fewer, the
+     * off hand's first [mine: the state does not say which arm].
+     */
+    boolean[] freeHands(Player p, State s) {
+        Weapon held = heldWeapon(p);
+        boolean main = p.getInventory().getItemInMainHand().getType().isAir();
+        boolean off = p.getInventory().getItemInOffHand().getType().isAir() && (s.shield == null || s.wall != null) && (held == null || !held.twoHanded);
+        if (s.armCrippled) { if (off) off = false; else main = false; }
+        boolean rightMain = true;
+        try { rightMain = p.getMainHand() != org.bukkit.inventory.MainHand.LEFT; } catch (RuntimeException ignored) { }
+        return rightMain ? new boolean[]{off, main} : new boolean[]{main, off};
+    }
+
     /** The player died in the demo: the battle ends and the character is given back as it began (a demo death is not kept). */
     void died(Player p, State s, Character c, boolean outright) {
         Sfx.at(p.getLocation(), Sfx.body(outright || c.dead ? "death" : "dying", c.female));
@@ -2479,12 +2494,18 @@ public final class Battle implements Listener {
 
     /** The same, the wound's class named (04b §5: a cut, a gunshot or a blast's fragments, a dirty wound or a bite) for its infection. */
     void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound) {
+        hitPlayer(p, s, c, from, dmg, fx, crit, deg, log, wound, Rules.Part.TORSO);
+    }
+
+    /** The same on the part struck (04d §1, TODO 29: a strike by the area seen from the attacker's side): its clothes wear. */
+    void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound,
+                   Rules.Part part) {
         if (dmg > 0) Wounds.open(c, wound, false);   // 04c §2 (0.119.0): open for its first hour, then its roll (silent: the GM's)
         boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
         log.append(" You: ").append(Hud.hit(c, dmg, crit ? (strong ? "stab" : "crit") : "normal")).append(".");
         if (c.hp > 0 && (fx.knockedDown() || fx.knockedOut())) Sfx.fall(p.getLocation(), Sfx.body("down", c.female), c.female);
         else Sfx.at(p.getLocation(), Sfx.body(c.hp <= 0 ? "dying" : "hurt", c.female));
-        log.append(c.wearOnHit(Rules.Part.TORSO, dmg, crit));
+        log.append(c.wearOnHit(part, dmg, crit));
         Location here = p.getLocation().toBlockLocation();
         boolean psycho = c.other("no_knockdown") > 0;   // 04i §6a (RULED 11-27): Psycho ignores being knocked down and stunned
         if (fx.knockedDown() && psycho) log.append(" Psycho: you stay on your feet.");
