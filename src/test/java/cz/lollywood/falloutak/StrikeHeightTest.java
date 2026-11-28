@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * 04d §1, TODO 32 (RULED 11-28 evening, Marek: *"good point for melee attacks from smaller creatures"*): a creature smaller than
  * the man reaches only the parts below its height (the real body's bands by height, ANSUR II); a man lying down is all within reach;
- * the Radmie's tail strikes from above.
+ * the Radmie (the radioactive adder) rears up to lunge at the whole body.
  */
 class StrikeHeightTest extends MockGame {
 
@@ -64,10 +64,13 @@ class StrikeHeightTest extends MockGame {
         assertTrue(Rules.reach(1.95, Battle.MAN_HEIGHT, 0, false) >= 1, "a man (a drowned's 1.95) or a bigger creature reaches all");
         assertEquals(Rules.strikeShares(0, true, false), Rules.strikeShares(0, true, false, 1.08), "over his height = the whole body");
         double dog = 0.85 * 0.85;
-        assertEquals(dog / (Battle.MAN_HEIGHT * Rules.CROUCHED), Rules.reach(dog, Battle.MAN_HEIGHT, 1, false), 1e-9, "crouched, he is lower");
+        assertEquals(dog / Battle.MAN_HEIGHT, Rules.reach(dog, Battle.MAN_HEIGHT, 1, false), 1e-9, "in his standing height: his kneel lowers his parts");
+        java.util.EnumMap<Rules.Part, Double> kneel = Rules.strikeShares(0, false, false, dog / Battle.MAN_HEIGHT, 1);
+        assertTrue(kneel.get(Rules.Part.TORSO) > 0.2, "a dog reaches a kneeling man's chest: " + kneel.get(Rules.Part.TORSO));
+        assertEquals(0, kneel.get(Rules.Part.HEAD), 1e-9, "not yet his head (from 0.53)");
         assertEquals(1, Rules.reach(dog, Battle.MAN_HEIGHT, 2, false), 1e-9, "lying down, all of him is within reach");
-        assertEquals(1, Rules.reach(0.6, Battle.MAN_HEIGHT, 0, true), 1e-9, "a tail from above");
-        assertTrue(Arena.FOES.get("radmie").fromAbove(), "the Radmie strikes with its tail from above");
+        assertEquals(1, Rules.reach(0.6, Battle.MAN_HEIGHT, 0, true), 1e-9, "a creature that rears up");
+        assertTrue(Arena.FOES.get("radmie").fromAbove(), "the Radmie, the radioactive adder, rears up and lunges at the whole body");
         assertFalse(Arena.FOES.get("dogs").fromAbove());
         assertFalse(Arena.FOES.get("raider-melee").fromAbove());
     }

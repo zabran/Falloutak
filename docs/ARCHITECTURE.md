@@ -29,7 +29,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   played on a battle map (`Arena`) with `Battle` and `Raiders` → the field after it (`Loot`).
 - **A battle turn:** the player spends AP in `Battle`; a shot or blow goes through `Combat` (to-hit, the d100, crits, damage after
   DT and DR); a hit on a player goes through `Battle.hitPlayer` (HP, Pain, bleeding, the wound opened by its class:
-  `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where the strike lands it; every melee strike on a player lands by `Rules.strikePart`, the body's area seen from the attacker's side with the free hands' reflex, `Battle.freeHands`, in the shield's eight directions, `Rules.octant`, only the parts below a smaller creature's height, `Rules.reach` and `Rules.BANDS`; a blast strikes every part at once by its share, each through its own piece, `Character.blastHit`). A gun takes its calibre's rounds (a
+  `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where the strike lands it; every melee strike on a player lands by `Rules.strikePart`, the body's area seen from the attacker's side with the free hands' reflex, `Battle.freeHands`, in the shield's eight directions, `Rules.octant`, only the parts below a smaller creature's height, `Rules.reach` and `Rules.BANDS`, a crouched or prone man by his stance's body, `Rules.BANDS_CROUCHED` and `Rules.exposure`; a blast strikes every part at once by its share, each through its own piece, `Character.blastHit`). A gun takes its calibre's rounds (a
   rounds category a calibre); each magazine holds one load, whose damage modifier, penetration and fouling hit (`Battle.reload`,
   `Battle.ammoMods`; old round items map to their calibre by `Production.RENAMED`).
   The person behind the weapon (05d rounds 3-5): `Battle.handBonus` (Strength by GURPS, the skill; Unarmed twice), `piercing`
@@ -122,7 +122,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
 | `Battle` | 3305 | the turn-based battle: state, the player's actions and AP, hits on players, the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
-| `Character` | 3226 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
+| `Character` | 3232 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
 | `Combat` | 423 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
@@ -152,7 +152,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Raiders` | 1087 | the enemies' turn: choosing, moving, shooting, melee and bites |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 525 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
-| `Rules` | 920 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll), survival stages |
+| `Rules` | 1000 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll), survival stages |
 | `Saves` | 134 | saved games (the whole state copied and restored) |
 | `Sfx` | 149 | every action's sound |
 | `SheetView` | 482 | the character sheet as a text screen, its pages |
@@ -169,5 +169,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 368 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **53 classes** | **28570** | |
+| **53 classes** | **28656** | |
 <!-- /CLASSES -->

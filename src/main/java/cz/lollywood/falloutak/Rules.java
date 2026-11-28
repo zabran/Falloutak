@@ -793,6 +793,24 @@ public final class Rules {
      * ({@link #below}; a dog at 0.4 the legs' lower three quarters and the hands); 1 or more = the whole body.
      */
     public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight, double reach) {
+        return strikeShares(phi, freeLeft, freeRight, reach, 0);
+    }
+
+    /**
+     * The same on a man in a stance ({@link #STANCES}; Marek 11-28 night: *"Crouching+crowling stance - please research it"*):
+     * crouched = an upright kneel ({@link #BANDS_CROUCHED}: everything above the knee lowered, the shins and feet folded back,
+     * hidden from the front); prone: every part within reach, the shares as standing (no published split by part).
+     */
+    public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight, double reach, int stance) {
+        java.util.EnumMap<Part, Double> a = areasSeen(phi, freeLeft, freeRight, reach, stance);
+        double sum = 0;
+        for (double v : a.values()) sum += v;
+        for (Part p : a.keySet()) a.put(p, a.get(p) / sum);
+        return a;
+    }
+
+    /** Each part's area seen (cm2) from the bearing, below the reach, in the stance, the reflex applied; {@link #strikeShares} unscaled. */
+    static java.util.EnumMap<Part, Double> areasSeen(double phi, boolean freeLeft, boolean freeRight, double reach, int stance) {
         phi = octant(phi);
         reach = Math.max(BANDS[4][0][1], reach);   // at least the feet
         double r = Math.toRadians(phi), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
@@ -800,7 +818,7 @@ public final class Rules {
         java.util.EnumMap<Part, Double> a = new java.util.EnumMap<>(Part.class);
         double[] f = AREA_FRONT, s = AREA_SIDE;
         double[] bf = new double[5], bs = new double[5];
-        for (int i = 0; i < 5; i++) { bf[i] = f[i] * below(i, reach, false); bs[i] = s[i] * below(i, reach, true); }
+        for (int i = 0; i < 5; i++) { bf[i] = f[i] * seen(i, reach, false, stance); bs[i] = s[i] * seen(i, reach, true, stance); }
         a.put(Part.HEAD, bf[0] * c + bs[0] * sn);
         a.put(Part.TORSO, bf[1] * c + bs[1] * sn + (front ? 0 : bf[2] * c));   // from behind the groin's patch is the buttocks
         a.put(Part.GROIN, front ? bf[2] * c : 0);
@@ -813,11 +831,45 @@ public final class Rules {
             if (freeLeft) { a.merge(Part.LEFT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
             if (freeRight) { a.merge(Part.RIGHT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
         }
-        double sum = 0;
-        for (double v : a.values()) sum += v;
-        for (Part p : a.keySet()) a.put(p, a.get(p) / sum);
         return a;
     }
+
+    /** A part's area seen in a stance below {@code h} (of the STANDING height), a share of its standing area: standing = {@link #below};
+     *  crouched by {@link #BANDS_CROUCHED} (the legs from the front 0.55 of theirs); prone 1 (all within reach, as standing). */
+    public static double seen(int part, double h, boolean side, int stance) {
+        if (stance <= 0) return below(part, h, side);
+        if (stance >= 2) return 1;
+        double all = 0, low = 0;
+        for (double[] b : BANDS[part]) all += (side ? b[3] : b[2]) * (b[1] - b[0]);
+        for (double[] b : BANDS_CROUCHED[part]) low += (side ? b[3] : b[2]) * Math.max(0, Math.min(h, b[1]) - b[0]);
+        return all <= 0 ? 0 : low / all;
+    }
+
+    /**
+     * How much of a blast a man takes in his stance, against standing, from that bearing (Marek 11-28 night: *"in case of
+     * explosion, smaller overall profil should help from getting hit"*): his presented area seen from the burst over a standing
+     * man's. Crouched (the kneel): the legs' fronts hidden, 0.84 from the front, 1 from the side. Prone, the published areas of a
+     * prone soldier: head or feet toward the burst {@value #PRONE_FRONT} m2, side-on {@value #PRONE_SIDE} m2 (Akesson 2021, "A
+     * Simplified Method for Computing the Lethality of Fragmenting Munitions Based on Physical Properties", Table 2, after
+     * Saarelainen 2007) against standing 0.55 and 0.31: 0.15 head-on, 0.54 at 45 degrees, 1.23 side-on (his whole length faces it),
+     * 0.53 over all bearings; the burst on the ground, so his top (0.61 m2) is not seen [mine].
+     */
+    public static double exposure(int stance, double phi) {
+        if (stance <= 0) return 1;
+        double r = Math.toRadians(octant(phi)), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
+        double fs = 0, ss = 0;
+        for (int i = 0; i < 5; i++) { int n = i >= 3 ? 2 : 1; fs += n * AREA_FRONT[i]; ss += AREA_SIDE[i]; }
+        double standing = fs * c + ss * sn;
+        if (stance >= 2) return (PRONE_FRONT * c + PRONE_SIDE * sn) * 1e4 / standing;
+        double seen = 0;
+        for (double v : areasSeen(phi, false, false, 1, stance).values()) seen += v;
+        double st = 0;
+        for (double v : areasSeen(phi, false, false, 1, 0).values()) st += v;
+        return seen / st;
+    }
+
+    /** A prone soldier's presented area, head or feet toward the burst and side-on, m2 (Akesson 2021 after Saarelainen 2007). */
+    public static final double PRONE_FRONT = 0.08, PRONE_SIDE = 0.38;
 
     /**
      * The eight directions of a hit (front, front-right, right, back-right, back and the left's three), as the shield's: a bearing
@@ -845,6 +897,32 @@ public final class Rules {
         {{0.3529, 0.4635, 0.0207, 0.0491}, {0.4635, 0.6139, 0.0539, 0.0539}, {0.6139, 0.8201, 0.0623, 0.0623}},
         {{0.0000, 0.0400, 0.0511, 0.1358}, {0.0400, 0.2830, 0.0569, 0.0569}, {0.2830, 0.4810, 0.0966, 0.0966}}};
 
+    /**
+     * The crouch as an upright kneel (Marek 11-28 night: *"Crouching+crowling stance - please research it"*), the same layout in
+     * the STANDING stature, by `_tools/fallout_body_areas.py` from ANSUR II: the knee on the floor, everything above it lowered by
+     * its height (his top at {@link #KNEEL}, 0.717 of his height: men 126 cm, women 116), the thighs upright, the shins and feet folded
+     * back along the floor (hidden from the front, their side as standing; the kneecap's few cm ignored).
+     */
+    public static final double[][][] BANDS_CROUCHED = kneel();
+
+    /** A kneeling man's height, of his standing one (ANSUR II: the stature less the knee's height, 0.717). */
+    public static final double KNEEL = 1 - BANDS[4][2][0];
+
+    /** The kneel from {@link #BANDS} exactly (the tool prints the same to 4 places): the head, torso, groin and arms lowered by the
+     *  knee's height; the foot and the shin flat behind (no front; the shin's side = its length x its width); the thigh upright. */
+    private static double[][][] kneel() {
+        double knee = BANDS[4][2][0];
+        double[][][] k = new double[5][][];
+        for (int i = 0; i < 4; i++) {
+            k[i] = new double[BANDS[i].length][];
+            for (int j = 0; j < BANDS[i].length; j++) { double[] b = BANDS[i][j]; k[i][j] = new double[]{b[0] - knee, b[1] - knee, b[2], b[3]}; }
+        }
+        double[] foot = BANDS[4][0], shin = BANDS[4][1], thigh = BANDS[4][2];
+        k[4] = new double[][]{{0, foot[1] - foot[0], 0, foot[3]}, {0, shin[2], 0, (shin[1] - shin[0]) * shin[3] / shin[2]},
+                {0, thigh[1] - thigh[0], thigh[2], thigh[3]}};
+        return k;
+    }
+
     /** The share of a part's front (or side) area below {@code h} of the height (the part's index in {@link #BANDS}). */
     public static double below(int part, double h, boolean side) {
         double all = 0, low = 0;
@@ -857,17 +935,14 @@ public final class Rules {
     }
 
     /**
-     * How high an attacker's strike reaches on the target, a share of his height (TODO 32): the attacker's own height against his
-     * (a crouched man {@value #CROUCHED} of his standing height [EXAMPLE]); a man lying down is all within reach; a creature that
-     * rears or strikes from above (the Radmie's tail) reaches all.
+     * How high an attacker's strike reaches on the target, a share of his STANDING height (TODO 32): the attacker's own height
+     * against his (a crouched man's parts lie lower by {@link #BANDS_CROUCHED}); a man lying down is all within reach; a creature
+     * that rears up to strike reaches all (the Radmie, the radioactive adder: a whole-body lunge, `01`).
      */
     public static double reach(double attackerHeight, double targetHeight, int stance, boolean fromAbove) {
         if (fromAbove || stance >= 2 || targetHeight <= 0) return 1;
-        return attackerHeight / (targetHeight * (stance == 1 ? CROUCHED : 1));
+        return attackerHeight / targetHeight;
     }
-
-    /** A crouched man's height, of his standing one [EXAMPLE]. */
-    public static final double CROUCHED = 0.7;
 
     /** The share of the torso a free hand's arm takes before the body (the reflex) [EXAMPLE]. */
     public static final double REFLEX = 1.0 / 3;
@@ -879,7 +954,12 @@ public final class Rules {
 
     /** The same from an attacker reaching {@code reach} of the target's height ({@link #reach}). */
     public static Part strikePart(double phi, boolean freeLeft, boolean freeRight, double reach, double roll) {
-        java.util.EnumMap<Part, Double> a = strikeShares(phi, freeLeft, freeRight, reach);
+        return strikePart(phi, freeLeft, freeRight, reach, 0, roll);
+    }
+
+    /** The same on a man in a stance ({@link #strikeShares(double, boolean, boolean, double, int)}). */
+    public static Part strikePart(double phi, boolean freeLeft, boolean freeRight, double reach, int stance, double roll) {
+        java.util.EnumMap<Part, Double> a = strikeShares(phi, freeLeft, freeRight, reach, stance);
         double acc = 0;
         Part last = Part.TORSO;
         for (Map.Entry<Part, Double> e : a.entrySet()) {

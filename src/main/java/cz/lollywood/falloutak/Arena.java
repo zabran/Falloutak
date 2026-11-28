@@ -563,7 +563,7 @@ final class Arena {
                 t.flees = g.flees();
                 t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
                 t.venom = foe.venom();   // 04d §1: its strike carries venom
-                t.fromAbove = foe.fromAbove();   // TODO 32: it strikes from above (the Radmie's tail), its height no limit
+                t.fromAbove = foe.fromAbove();   // TODO 32: it reaches the whole body (the Radmie, an adder, rears up to lunge), its height no limit
                 t.runAway = foe.runAway();   // 05 §5: Fallout 2's run-away level (TODO 25)
                 t.field = lay.box();
                 t.group = gi;

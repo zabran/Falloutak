@@ -3069,8 +3069,14 @@ public final class Character {
      * front (7 %). Each piece wears by its parts' shares, the implants in each part by that part's damage. {@code phi} = the
      * burst's direction from where he faces ({@link Rules#bearing}).
      */
-    public BlastHit blastHit(double phi, double raw) {
-        EnumMap<Rules.Part, Double> shares = Rules.strikeShares(phi, false, false), got = new EnumMap<>(Rules.Part.class);
+    public BlastHit blastHit(double phi, double raw) { return blastHit(phi, raw, 0); }
+
+    /** The same in a stance (Marek 11-28 night: *"smaller overall profil should help from getting hit"*): the parts' shares as he
+     *  is seen, the whole × his presented area against a standing man's from the burst ({@link Rules#exposure}). */
+    public BlastHit blastHit(double phi, double raw, int stance) {
+        EnumMap<Rules.Part, Double> shares = Rules.strikeShares(phi, false, false, 1, stance), got = new EnumMap<>(Rules.Part.class);
+        double ex = Rules.exposure(stance, phi);
+        for (Rules.Part p : shares.keySet()) shares.put(p, shares.get(p) * ex);
         double sum = 0;
         for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
             if (e.getValue() <= 0) continue;

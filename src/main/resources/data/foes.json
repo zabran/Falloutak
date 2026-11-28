@@ -3,7 +3,7 @@
   "rows": [
     {"name": "Raiders", "kind": "foe", "note": "everywhere, because taking is easiest (01); the battle's raiders"},
     {"name": "Ghouls", "kind": "foe", "note": "irradiated and mutated people, mostly in Moravia, near Prague and Plzeň (01)"},
-    {"name": "Radmie", "kind": "foe", "note": "the Czech radscorpion (01)"},
+    {"name": "Radmie", "kind": "foe", "note": "the radioactive adder (radioaktivní zmije), our radscorpion's place (01)"},
     {"name": "Trhač", "kind": "foe", "note": "the rapeseed boar (01)"},
     {"name": "Der Protector", "kind": "foe", "note": "the two-tailed white lion of Prague (01)"},
     {"name": "Robots and androids", "kind": "foe", "note": "the Union's bureaucratic androids and other machines (01)"},

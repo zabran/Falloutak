@@ -812,7 +812,7 @@ final class Raiders {
             // TODO 31 (RULED 11-28 evening: *"unaimed leads to random places shot"*): it lands by the body's area seen from him, no
             // reflex; the piece over that part, Normal damage; it wears when the hit beats its DT (05c)
             double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
-            Rules.Part hitAt = Rules.strikePart(phi, false, false, b.rnd.nextDouble());
+            Rules.Part hitAt = Rules.strikePart(phi, false, false, 1, s.stance(), b.rnd.nextDouble());   // crouched: his legs hidden from the front
             boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
             String kind = arc ? "Isolation" : "Normal";
             StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
@@ -1017,7 +1017,7 @@ final class Raiders {
             boolean[] free = b.freeHands(p, s);
             double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
             double reach = Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
-            Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, b.rnd.nextDouble());
+            Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, s.stance(), b.rnd.nextDouble());
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, "Normal"), c.drAt(at, "Normal"), fx.bypass());

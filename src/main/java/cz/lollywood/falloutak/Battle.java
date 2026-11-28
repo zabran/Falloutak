@@ -246,7 +246,7 @@ public final class Battle implements Listener {
         String attack = "bite";
         /** 04d §1: its hit carries venom (the Radmie's): {@link Poison#bite} where it lands. */
         boolean venom;
-        /** It strikes from above whatever its own height (the Radmie's tail; `from_above` in arena-foes.json, TODO 32). */
+        /** It reaches the whole body whatever its own height (the Radmie rears up to lunge; `from_above` in arena-foes.json, TODO 32). */
         boolean fromAbove;
         /** 05 §5 (RULED 11-14, Fallout 2's AI packets; 0.120.0): it breaks and runs under this % of its HP max (0 = never). */
         int runAway;
@@ -2691,7 +2691,7 @@ public final class Battle implements Listener {
                 State ps = states.get(pp.getUniqueId());
                 float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
                 double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
-                Character.BlastHit bh = pc.blastHit(phi, base);
+                Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0);   // crouched or prone, less of him to hit
                 int dmg = bh.dmg();
                 if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
                 hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
