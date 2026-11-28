@@ -176,6 +176,12 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Battle.cosmetic(() -> p.addResourcePack(id, url, hash, prompt == null || prompt.isBlank() ? null : prompt, required));
     }
 
+    /** TODO 22 (0.121.0): our items' durability is their condition, kept by the plugin: vanilla wear never touches it. */
+    @EventHandler(ignoreCancelled = true)
+    public void onItemWear(org.bukkit.event.player.PlayerItemDamageEvent e) {
+        if (Items.id(e.getItem()) != null) e.setCancelled(true);
+    }
+
     @EventHandler
     public void onPackStatus(org.bukkit.event.player.PlayerResourcePackStatusEvent e) {
         if (PACK_ID.equals(e.getID())) {   // the public pack: the Pip-Boy pictures in the sheet

@@ -86,9 +86,9 @@ final class Items {
         im.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id);
         if (id.equals("gear:Stimpak")) try { im.setMaxStackSize(64); } catch (RuntimeException | NoSuchMethodError ignored) { }   // 04i: easy to stack
         im.displayName(Component.text(title(id), color(k[0])).decoration(TextDecoration.ITALIC, false));
-        if (k[0].equals("armour")) {   // its condition in the item; no vanilla wear; dyed leather [mine]
+        if (k[0].equals("armour")) {   // its condition in the item and on its durability bar (TODO 22); no vanilla wear; dyed leather [mine]
             im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, 100.0);
-            im.setUnbreakable(true);
+            bar(im, 100);
             im.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES, org.bukkit.inventory.ItemFlag.HIDE_UNBREAKABLE, org.bukkit.inventory.ItemFlag.HIDE_DYE);
             Data.Armour a = Data.ARMOUR.get(k[1].replaceAll("\\|.*", ""));
             if (a != null && !a.colour().isEmpty() && im instanceof org.bukkit.inventory.meta.LeatherArmorMeta lm)
@@ -165,11 +165,35 @@ final class Items {
         if (COND == null || cond >= Base.UNDAMAGED) return it;
         ItemMeta im = it.getItemMeta();
         im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, Math.max(0, Math.min(100, cond)));
+        bar(im, cond);
         List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
         lore.add(0, Component.text("condition " + Math.round(cond) + " % (assembled from worn parts)", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         im.lore(lore);
         it.setItemMeta(im);
         return it;
+    }
+
+    /** The durability bar's scale: an item's health shown as Minecraft's own damage out of this (TODO 22) [the scale mine]. */
+    static final int BAR = 1000;
+
+    /** The bar's damage for a condition in % (never the whole scale: vanilla would count the item broken). */
+    static int barDamage(double cond) {
+        return (int) Math.min(BAR - 1, Math.round((1 - Math.max(0, Math.min(100, cond)) / 100.0) * BAR));
+    }
+
+    /**
+     * The item's health on its durability bar (RULED 11-28, Marek: *"best would be to use MC condition of the item"*; TODO 22,
+     * 0.121.0): its own max damage and damage, so the bar shows the condition (full = no bar); breakable, one to a stack (Minecraft
+     * draws no bar on an unbreakable item, and a damageable one does not stack); vanilla wear is cancelled ({@code onItemWear}).
+     */
+    static void bar(ItemMeta im, double cond) {
+        if (!(im instanceof org.bukkit.inventory.meta.Damageable d)) return;
+        try {
+            im.setUnbreakable(false);
+            im.setMaxStackSize(1);
+            d.setMaxDamage(BAR);
+            d.setDamage(barDamage(cond));
+        } catch (RuntimeException | NoSuchMethodError ignored) { }   // the mock server and old clients: the condition stays in the item
     }
 
     /** An assembled item's condition (100 without a mark). */
@@ -361,6 +385,7 @@ final class Items {
         if (w == null) return;
         ItemMeta im = it.getItemMeta();
         im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, Math.max(0, Math.min(100, cond)));
+        bar(im, cond);
         List<Component> lore = new ArrayList<>();
         String text = pieceText(w.set(), w.slot(), cond) + (w.fitName().equals(Character.STANDARD) ? "" : "\nmade for a " + w.fitName() + " body");
         for (String line : text.split("\n"))
