@@ -139,7 +139,7 @@ final class Arena {
     /** One enemy's statblock (`data/arena-foes.json`). */
     record Foe(String key, String name, String mob, String creature, double scale, int hp, int ac, int dt, double dr, int[] a, int skill,
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
-               List<String> weapons, int reserve, List<Part> parts, boolean venom) {}
+               List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -169,7 +169,7 @@ final class Arena {
                         o.has("gun") && o.get("gun").getAsBoolean(), o.has("nemesis") ? o.get("nemesis").getAsString() : "",
                         o.has("meat_kg") ? o.get("meat_kg").getAsDouble() : 0, o.has("hides") ? o.get("hides").getAsInt() : 0,
                         strings(o, "weapons"), o.has("reserve") ? o.get("reserve").getAsInt() : 99, parts(o),
-                        o.has("venom") && o.get("venom").getAsBoolean()));
+                        o.has("venom") && o.get("venom").getAsBoolean(), o.has("run_away") ? o.get("run_away").getAsInt() : 0));
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -562,6 +562,7 @@ final class Arena {
                 t.flees = g.flees();
                 t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
                 t.venom = foe.venom();   // 04d §1: its strike carries venom
+                t.runAway = foe.runAway();   // 05 §5: Fallout 2's run-away level (TODO 25)
                 t.field = lay.box();
                 t.group = gi;
                 t.peaceable = foe.key().equals("patrol") || foe.key().equals("trader");

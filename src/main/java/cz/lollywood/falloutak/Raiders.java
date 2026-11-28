@@ -317,7 +317,9 @@ final class Raiders {
         }
         // the mirage and the echo: his head (round 10: "Raiders inside could get insanity effect")
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
-        if (t.melee) { beast(p, s, c, le, t, u, inZone); return; }
+        String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
+        if (broke != null) q.add(() -> say(p, broke));
+        if (t.melee || t.flees) { beast(p, s, c, le, t, u, inZone); return; }   // a broken gunman runs as the hunted animal does
         if (t.dropped) {
             if (t.ap < 2) { q.add(() -> say(p, t.name + " reaches for his dropped gun.")); return; }
             t.ap -= 2;
@@ -422,6 +424,21 @@ final class Raiders {
      * [the raider's forms mine, EXAMPLE; the dice 09c §2's].
      */
     /** The tells he sees, among the anomalies within his search. */
+    /**
+     * Morale per creature (05 §5, RULED 11-14: Fallout 2's AI packets, `combat_ai.cc`; TODO 25, 0.120.0): at the start of its turn a
+     * figure with a run-away level breaks and runs when its HP falls below that share of its maximum (75 / 60 / 40 / 25 %, by its
+     * statblock's {@code run_away} [EXAMPLE]) or when it is blinded or a leg is crippled (F2's hurt_too_much); never at 0. Running, it
+     * goes as the hunted animal does: away from the party, out at the map's edge. The news, or null.
+     */
+    static String morale(Battle.Target t) {
+        if (t.flees || t.runAway <= 0 || t.dead || t.dying()) return null;
+        boolean low = t.hp < t.runAway / 100.0 * t.hpMax;
+        if (!low && !t.blind && !t.legCrippled) return null;
+        t.flees = true;
+        return t.name + " breaks and runs (" + (low ? "HP " + t.hp + " of " + t.hpMax + ", under its " + t.runAway + " %"
+                : t.blind ? "blinded" : "a leg crippled") + ")";
+    }
+
     void notice(LivingEntity le, Battle.Target t) {
         Location me = le.getLocation();
         for (Zones.Zone z : b.pl.zones.list) {

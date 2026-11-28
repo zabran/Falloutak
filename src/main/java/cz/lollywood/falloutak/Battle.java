@@ -246,6 +246,8 @@ public final class Battle implements Listener {
         String attack = "bite";
         /** 04d §1: its hit carries venom (the Radmie's): {@link Poison#bite} where it lands. */
         boolean venom;
+        /** 05 §5 (RULED 11-14, Fallout 2's AI packets; 0.120.0): it breaks and runs under this % of its HP max (0 = never). */
+        int runAway;
         /** The battle map's ground (null in the demo): a running animal at its edge is gone. */
         org.bukkit.util.BoundingBox field;
         /** Its group on the battle map (09d round 3: *"dangers should also attack each other"*): figures of other groups are its prey,
