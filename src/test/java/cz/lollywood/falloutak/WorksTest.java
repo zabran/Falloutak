@@ -96,8 +96,8 @@ class WorksTest extends MockGame {
         // round 4 (Marek 11-20): "creating just the parts and the item assembled out of them when going out"
         PlayerMock p = player();
         plugin.character(p).applyTemplate("Orc");
-        plugin.base.addUnits("Soft armour parts", 2, 1, 2);
-        plugin.base.addUnits("Hard armour parts", 2, 1, 8);
+        plugin.base.addUnits("Soft armour parts", 2, 1, 4);   // TODO 18 (0.122.0): the orc's chest takes twice the parts
+        plugin.base.addUnits("Hard armour parts", 2, 1, 16);
         plugin.base.addUnits("Ammo", 1, 1, 30);
         Menus.actions(p);
         click("Production");
@@ -107,7 +107,7 @@ class WorksTest extends MockGame {
         assertTrue(pg.labels().contains("✔ Metal Armor (II) · 1 ready"), pg.labels().toString());
         assertTrue(pg.labels().contains("Leather Armor (I R2) · locked"), pg.labels().toString());
         click("✔ Metal Armor (II) · 1 ready");
-        assertTrue(said(p).contains("Assembled: 1 × Metal Armor (chest), made for a large body."), said(p));
+        assertTrue(said(p).contains("Assembled: 1 × Metal Armor (chest), made for a large body from twice the parts."), said(p));
         Character.Worn got = null;
         for (ItemStack it : p.getInventory().getStorageContents()) if (Items.worn(it) != null) got = Items.worn(it);
         assertEquals(new Character.Worn("Metal Armor", "Chest", 100, "large"), got);

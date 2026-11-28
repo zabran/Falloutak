@@ -2789,6 +2789,18 @@ public final class Character {
             "small", Set.of("Head", "Chest", "Legs", "Feet"), "tailed", Set.of("Head", "Legs"), "winged", Set.of("Chest"),
             "huge", Set.of("Head", "Chest", "Legs", "Feet"));
 
+    /** 05b §5 (TODO 18, Marek 11-28): a large or huge body's piece takes twice the material where its shape differs; others once. */
+    public static int fitMaterial(String fit, String slot) {
+        return ("large".equals(fit) || "huge".equals(fit)) && FIT_SLOTS.getOrDefault(fit, Set.of()).contains(slot) ? 2 : 1;
+    }
+
+    /** The work a refit for this body takes, × the piece's kg in hours: large twice, the trivial changes (tailed, winged, small) a
+     *  quarter more [EXAMPLE: Marek's "only bit more work"], a standard slot once. */
+    public static double fitWork(String fit, String slot) {
+        if (!FIT_SLOTS.getOrDefault(fit, Set.of()).contains(slot)) return 1;
+        return "large".equals(fit) || "huge".equals(fit) ? 2 : 1.25;
+    }
+
     public String fit() {
         for (Data.Gene g : tpl().genes()) if (g.name().equals("Laron")) return "small";
         return TEMPLATE_FIT.getOrDefault(template, STANDARD);
@@ -2818,8 +2830,9 @@ public final class Character {
         int need = craftingFor(a.tier());
         if (skill("Crafting") < need) return "refitting the " + w.set() + " needs Crafting " + need;
         armour.put(slot, new Worn(w.set(), slot, w.condition(), fit()));
-        return "the " + w.set() + " (" + slot.toLowerCase(Locale.ROOT) + ") refitted for your body: " + (int) Math.ceil(a.pieceWeight(slot))
-                + " h of work (the GM passes them)";
+        double k = fitWork(fit(), slot);   // TODO 18: a large body twice, the trivial changes a quarter more
+        return "the " + w.set() + " (" + slot.toLowerCase(Locale.ROOT) + ") refitted for your body: " + (int) Math.ceil(a.pieceWeight(slot) * k - 1e-9)
+                + " h of work (the GM passes them)" + (k >= 2 ? "; a large body: twice the work" : k > 1 ? "; a little more work for the change" : "");
     }
 
 

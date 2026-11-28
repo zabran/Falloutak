@@ -289,15 +289,18 @@ final class Works {
         for (Production.Category c : Production.CATEGORIES) cats.add(c.name);
         pick(p, "Assemble to take out", "Instant: the parts come out of the store as the item, at the parts' condition. Back through the Mess "
                         + "Chest it comes apart into all its parts again, at its condition.", cats,
-                c -> c + " · " + ready(c) + " ready", Works::about, Works::category, Works::main);
+                c -> c + " · " + ready(c, pl.character(p).fit()) + " ready", Works::about, Works::category, Works::main);
     }
 
-    /** How many of a category's items the store's parts make now. */
-    static int ready(String cat) {
+    /** How many of a category's items the store's parts make now, for this body (TODO 18: a large one's pieces take twice the parts). */
+    static int ready(String cat, String fit) {
         int n = 0;
-        for (Production.Design d : Production.DESIGNS.values()) if (d.category.equals(cat) && pl.base.canAssemble(d) > 0) n++;
+        for (Production.Design d : Production.DESIGNS.values()) if (d.category.equals(cat) && can(d, fit) > 0) n++;
         return n;
     }
+
+    /** The batches of {@code d} the store makes for this body (a large or huge body's piece: twice the parts). */
+    static int can(Production.Design d, String fit) { return pl.base.canAssemble(d) / (d.armour() ? Character.fitMaterial(fit, d.slot) : 1); }
 
     static String about(String cat) {
         for (Production.Category c : Production.CATEGORIES)
@@ -312,12 +315,13 @@ final class Works {
         List<String> keys = new ArrayList<>();
         for (Production.Design d : ds) keys.add(d.key());
         pick(p, cat, "Unlocked first; the number = how many the store's parts make now. Hover for the parts.", keys,
-                k -> label(Production.DESIGNS.get(k)), k -> tip(Production.DESIGNS.get(k)), Works::assembleForm, y -> assemble(y));
+                k -> label(Production.DESIGNS.get(k), pl.character(p).fit()), k -> tip(Production.DESIGNS.get(k)), Works::assembleForm, y -> assemble(y));
     }
 
-    static String label(Production.Design d) {
+    static String label(Production.Design d, String fit) {
         if (!pl.base.unlocked(d)) return d.label() + " · locked";
-        int can = pl.base.canAssemble(d), fresh = pl.base.canAssembleFresh(d);
+        int m = d.armour() ? Character.fitMaterial(fit, d.slot) : 1;
+        int can = pl.base.canAssemble(d) / m, fresh = pl.base.canAssembleFresh(d) / m;
         return (can > 0 ? "✔ " : "") + d.label() + " · " + can * d.makes + " ready" + (can > fresh ? " (" + fresh * d.makes + " undamaged)" : "");
     }
 
@@ -364,9 +368,10 @@ final class Works {
      * ({@code fresh}) the undamaged: the items come out at the parts' average (round 5). Returns what he is told.
      */
     static String give(Player p, Production.Design d, int n, boolean fresh) {
-        double cond = pl.base.assemble(d, n, fresh);
-        if (cond < 0) return "! not enough parts in the store: " + pl.base.missing(d);
         String fit = pl.character(p).fit();
+        int mult = d.armour() ? Character.fitMaterial(fit, d.slot) : 1;   // TODO 18: a large body's piece, twice the parts
+        double cond = pl.base.assemble(d, n * mult, fresh);
+        if (cond < 0) return "! not enough parts in the store" + (mult > 1 ? " (a " + fit + " body: twice the parts)" : "") + ": " + pl.base.missing(d);
         if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(new Character.Worn(d.set, d.slot, cond, fit)));
         else Items.giveStack(p, Items.made(d, n * d.makes, cond));
         Sfx.to(p, "store.take");
@@ -374,7 +379,7 @@ final class Works {
         Research.assembled(pl.production, d, n * d.makes, research);   // part 8 round 4: items assembled for going out count
         if (!research.isEmpty()) { pl.production.save(); research.forEach(m -> say(p, m)); }
         return "Assembled: " + n * d.makes + " × " + d.name + (d.armour() ? " (" + d.slot.toLowerCase(java.util.Locale.ROOT) + ")"
-                + (Character.STANDARD.equals(fit) ? "" : ", made for a " + fit + " body") : "")
+                + (Character.STANDARD.equals(fit) ? "" : ", made for a " + fit + " body" + (mult > 1 ? " from twice the parts" : "")) : "")
                 + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + ".";
     }
 
