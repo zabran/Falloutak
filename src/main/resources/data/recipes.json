@@ -2097,7 +2097,11 @@
      "tier": 1,
      "count": 10,
      "items": [
-      "Dirty water"
+      "Dirty water",
+      "Sewer water",
+      "Cellar water",
+      "Black rain water",
+      "Crater-lake water"
      ]
     }
    ],

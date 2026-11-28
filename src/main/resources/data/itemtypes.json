@@ -635,6 +635,30 @@
      "id": ""
     },
     {
+     "name": "Sewer water",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Cellar water",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Black rain water",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Crater-lake water",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Boiled water",
      "tier": 2,
      "rarity": 1,
@@ -648,6 +672,12 @@
     },
     {
      "name": "Chlorinated water",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "River water",
      "tier": 2,
      "rarity": 1,
      "id": ""

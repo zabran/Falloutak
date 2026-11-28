@@ -35,6 +35,44 @@ final class Meals {
     static final Object[][] WATER_T1 = {{"Food poisoning", 60.0}, {"Dysentery", 20.0}, {"Hepatitis A", 8.0}, {"Typhoid", 7.0}};
     /** A spring's two [the shares mine]. */
     static final Object[][] WATER_T2 = {{"Food poisoning", 75.0}, {"Dysentery", 25.0}};
+    /** A sewer's or a latrine's (the faecal diseases heavier) [the shares mine]. */
+    static final Object[][] WATER_SEWER = {{"Food poisoning", 45.0}, {"Dysentery", 30.0}, {"Typhoid", 13.0}, {"Hepatitis A", 12.0}};
+    /** A pond's or a flooded cellar's: the rats' leptospirosis (04b) [the shares mine]. */
+    static final Object[][] WATER_CELLAR = {{"Food poisoning", 50.0}, {"Leptospirosis", 30.0}, {"Dysentery", 20.0}};
+
+    /** A water's harms: the germs' roll (% a day for 2 l), rads a litre, the diseases on a failed roll. */
+    record Source(double germs, double rads, Object[][] mix) {}
+
+    /**
+     * The water sources as names of the water rows, each with its own harms, for the water carried (04b §4, RULED 11-28 to me: in the
+     * base a row is one item and the player picks the name he takes out). A row's names form a vector with no name better in every
+     * harm than another (THE TTR's condition 1: each taken for the harm its drinker bears best), and each Water I name about as bad
+     * as Dirty water by 1 % a day = 1.7 rads a litre [mine]; hotter water (the first black rain, a reactor's pond) is no drinking
+     * water: the GM's rads as a hazard [the numbers EXAMPLE].
+     */
+    static final Map<String, Source> SOURCES = new java.util.LinkedHashMap<>();
+    static {
+        SOURCES.put("Dirty water", new Source(GERMS_T1, RADS_WATER, WATER_T1));        // a river below a town
+        SOURCES.put("Sewer water", new Source(25, 0, WATER_SEWER));                    // a sewer or a latrine
+        SOURCES.put("Cellar water", new Source(8, 20, WATER_CELLAR));                  // a pond or a flooded cellar, the fallout washed in
+        SOURCES.put("Black rain water", new Source(2, 36, WATER_T2));                  // the autumn's black rain, caught
+        SOURCES.put("Crater-lake water", new Source(1, 40, WATER_T2));                 // a crater's lake
+        SOURCES.put("Boiled water", new Source(0, RADS_WATER, WATER_T2));              // the germs gone, the rads stay
+        SOURCES.put("Chlorinated water", new Source(0, RADS_WATER, WATER_T2));
+        SOURCES.put("River water", new Source(2, 5, WATER_T2));                        // a river above any settlement (Marek: T2)
+        SOURCES.put("Filtered water", new Source(GERMS_T2, 0, WATER_T2));              // the rads gone, a spring's roll stays
+    }
+
+    /** A litre's harms by its name, or by its tier (I Dirty water, II filtered unless boiled); null = clean. */
+    static Source source(int tier, String name) {
+        Source s = name == null ? null : SOURCES.get(name);
+        if (s != null) return s;
+        return switch (tier) {
+            case 1 -> SOURCES.get("Dirty water");
+            case 2 -> SOURCES.get(boiled(name) ? "Boiled water" : "Filtered water");
+            default -> null;
+        };
+    }
 
     /** The tier a named food or water is MADE at (the catalogue's), so a stale portion is known by its name; 0 if unknown. */
     static int homeTier(String type, String name) {
@@ -62,12 +100,13 @@ final class Meals {
     /** What a portion or a litre does, for the menu's line. */
     static String harmText(String type, int tier, int rarity, String name) {
         int home = homeTier(type, name);
-        if (type.equals("Water")) return switch (tier) {
-            case 1 -> "+18 rads a litre and the germs' roll (" + GERMS_T1 + " % a day)";
-            case 2 -> boiled(name) ? "+18 rads a litre (boiled: the germs gone)" : "the germs' roll (" + GERMS_T2 + " % a day), no rads";
-            case 3 -> "clean";
-            default -> "clean (a bonus: the item rounds)";
-        };
+        if (type.equals("Water")) {
+            Source w = tier <= 2 ? source(tier, name) : null;
+            if (w == null) return tier == 3 ? "clean" : "clean (a bonus: the item rounds)";
+            if (w.germs() <= 0) return "+" + Txt.f(w.rads()) + " rads a litre (" + (name != null && name.startsWith("Chlorinated") ? "chlorinated" : "boiled") + ": the germs gone)";
+            return (w.rads() > 0 ? "+" + Txt.f(w.rads()) + " rads a litre and the germs' roll (" : "the germs' roll (") + Txt.f(w.germs()) + " % a day)"
+                    + (w.rads() > 0 ? "" : ", no rads") + (w.mix() == WATER_CELLAR ? ", leptospirosis among them" : "");
+        }
         return switch (tier) {
             case 1 -> "+3 rads and food poisoning " + (raw(home) ? RAW : SPOILED) + " %";
             case 2 -> home >= 3 ? "stale: food poisoning " + SPOILED + " %, no rads" : "+3 rads";
@@ -125,10 +164,10 @@ final class Meals {
         StringJoiner j = new StringJoiner("; ");
         j.add("Drank a litre of " + (name.isEmpty() ? "Water " + Rules.roman(tier) : name) + ": Water +" + Math.round(got)
                 + (plainWaterShare(c) < 1 ? " (too dry for plain water to count in full: rehydration salts or an IV)" : ""));
-        switch (tier) {
-            case 1 -> { rads(c, RADS_WATER, j); germs(c, GERMS_T1, 1, WATER_T1, j, rnd); }
-            case 2 -> { if (boiled(name)) rads(c, RADS_WATER, j); else germs(c, GERMS_T2, 1, WATER_T2, j, rnd); }
-            default -> { }
+        Source w = tier <= 2 ? source(tier, name) : null;   // 04b §4: the name's own harms (0.124.0)
+        if (w != null) {
+            if (w.rads() > 0) rads(c, w.rads(), j);
+            if (w.germs() > 0) germs(c, w.germs(), 1, w.mix(), j, rnd);
         }
         return j.toString();
     }
