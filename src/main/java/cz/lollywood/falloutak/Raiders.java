@@ -1012,10 +1012,12 @@ final class Raiders {
             Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
             double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
             double base = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
-            // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest
+            // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest;
+            // TODO 32 (RULED 11-28 evening): a creature smaller than him reaches only what is below its height
             boolean[] free = b.freeHands(p, s);
             double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
-            Rules.Part at = Rules.strikePart(phi, free[0], free[1], b.rnd.nextDouble());
+            double reach = Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
+            Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, b.rnd.nextDouble());
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, "Normal"), c.drAt(at, "Normal"), fx.bypass());

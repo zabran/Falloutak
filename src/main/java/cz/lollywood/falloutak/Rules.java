@@ -780,22 +780,34 @@ public final class Rules {
      * torso). From the front: the legs 18 % each, the arms 12 % each, the torso 31 %, the groin 1 %, the head 7 %; from the side:
      * the near leg 36 %, the torso 26 %, the near arm 25 %, the head 14 %. A free hand (the reflex, from the front half only) takes
      * {@value #REFLEX} of the torso's share onto its arm [EXAMPLE: one free arm then more likely than the chest]; a shot has no
-     * reflex (both hands busy). The creature's height: TODO 32. **In eight directions** ({@link #octant}; Marek 11-28 evening:
+     * reflex (both hands busy). **In eight directions** ({@link #octant}; Marek 11-28 evening:
      * *"since shield already uses 8 directions, we should probably also use 8 directions for hit probabilities"*).
      */
     public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight) {
+        return strikeShares(phi, freeLeft, freeRight, 1);
+    }
+
+    /**
+     * The same from an attacker that reaches only up to {@code reach} of the target's height (TODO 32, Marek 11-28 evening:
+     * *"good point for melee attacks from smaller creatures"*): each part counts only its area below that height
+     * ({@link #below}; a dog at 0.4 the legs' lower three quarters and the hands); 1 or more = the whole body.
+     */
+    public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight, double reach) {
         phi = octant(phi);
+        reach = Math.max(BANDS[4][0][1], reach);   // at least the feet
         double r = Math.toRadians(phi), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
         boolean front = Math.cos(r) > 1e-9, rightNear = Math.sin(r) > 0;
         java.util.EnumMap<Part, Double> a = new java.util.EnumMap<>(Part.class);
         double[] f = AREA_FRONT, s = AREA_SIDE;
-        a.put(Part.HEAD, f[0] * c + s[0] * sn);
-        a.put(Part.TORSO, f[1] * c + s[1] * sn + (front ? 0 : f[2] * c));   // from behind the groin's patch is the buttocks
-        a.put(Part.GROIN, front ? f[2] * c : 0);
-        a.put(Part.RIGHT_ARM, f[3] * c + (rightNear ? s[3] * sn : 0));
-        a.put(Part.LEFT_ARM, f[3] * c + (rightNear ? 0 : s[3] * sn));
-        a.put(Part.RIGHT_LEG, f[4] * c + (rightNear ? s[4] * sn : 0));
-        a.put(Part.LEFT_LEG, f[4] * c + (rightNear ? 0 : s[4] * sn));
+        double[] bf = new double[5], bs = new double[5];
+        for (int i = 0; i < 5; i++) { bf[i] = f[i] * below(i, reach, false); bs[i] = s[i] * below(i, reach, true); }
+        a.put(Part.HEAD, bf[0] * c + bs[0] * sn);
+        a.put(Part.TORSO, bf[1] * c + bs[1] * sn + (front ? 0 : bf[2] * c));   // from behind the groin's patch is the buttocks
+        a.put(Part.GROIN, front ? bf[2] * c : 0);
+        a.put(Part.RIGHT_ARM, bf[3] * c + (rightNear ? bs[3] * sn : 0));
+        a.put(Part.LEFT_ARM, bf[3] * c + (rightNear ? 0 : bs[3] * sn));
+        a.put(Part.RIGHT_LEG, bf[4] * c + (rightNear ? bs[4] * sn : 0));
+        a.put(Part.LEFT_LEG, bf[4] * c + (rightNear ? 0 : bs[4] * sn));
         if (front) {   // the reflex: each free hand's arm raised before the body
             double torso = a.get(Part.TORSO), take = torso * REFLEX;
             if (freeLeft) { a.merge(Part.LEFT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
@@ -822,12 +834,52 @@ public final class Rules {
      *  `_tools/fallout_body_areas.py` (the shapes there) [the shapes mine]. */
     public static final double[] AREA_FRONT = {363, 1732, 72, 669, 1002}, AREA_SIDE = {437, 794, 0, 760, 1099};
 
+    /**
+     * The same shapes by height (TODO 32): each part's bands from the floor up {bottom, top, front width, side width} in fractions
+     * of the stature (head and neck, torso, groin, one arm, one leg), ANSUR II's men and women each by their own stature, averaged,
+     * by `_tools/fallout_body_areas.py` (the hands hang to 0.35, the crotch at 0.48, the shoulders at 0.82).
+     */
+    public static final double[][][] BANDS = {{{0.8178, 0.8725, 0.0683, 0.0683}, {0.8725, 1.0000, 0.0701, 0.0904}},
+        {{0.4810, 0.5165, 0.1147, 0.0870}, {0.5165, 0.6139, 0.1857, 0.0870}, {0.6139, 0.8201, 0.1857, 0.0786}},
+        {{0.4810, 0.5165, 0.0710, 0.0000}},
+        {{0.3529, 0.4635, 0.0207, 0.0491}, {0.4635, 0.6139, 0.0539, 0.0539}, {0.6139, 0.8201, 0.0623, 0.0623}},
+        {{0.0000, 0.0400, 0.0511, 0.1358}, {0.0400, 0.2830, 0.0569, 0.0569}, {0.2830, 0.4810, 0.0966, 0.0966}}};
+
+    /** The share of a part's front (or side) area below {@code h} of the height (the part's index in {@link #BANDS}). */
+    public static double below(int part, double h, boolean side) {
+        double all = 0, low = 0;
+        for (double[] b : BANDS[part]) {
+            double w = side ? b[3] : b[2];
+            all += w * (b[1] - b[0]);
+            low += w * Math.max(0, Math.min(h, b[1]) - b[0]);
+        }
+        return all <= 0 ? 0 : Math.min(1, low / all);
+    }
+
+    /**
+     * How high an attacker's strike reaches on the target, a share of his height (TODO 32): the attacker's own height against his
+     * (a crouched man {@value #CROUCHED} of his standing height [EXAMPLE]); a man lying down is all within reach; a creature that
+     * rears or strikes from above (the Radmie's tail) reaches all.
+     */
+    public static double reach(double attackerHeight, double targetHeight, int stance, boolean fromAbove) {
+        if (fromAbove || stance >= 2 || targetHeight <= 0) return 1;
+        return attackerHeight / (targetHeight * (stance == 1 ? CROUCHED : 1));
+    }
+
+    /** A crouched man's height, of his standing one [EXAMPLE]. */
+    public static final double CROUCHED = 0.7;
+
     /** The share of the torso a free hand's arm takes before the body (the reflex) [EXAMPLE]. */
     public static final double REFLEX = 1.0 / 3;
 
     /** The part a strike lands on, {@code roll} in [0, 1) over {@link #strikeShares}. */
     public static Part strikePart(double phi, boolean freeLeft, boolean freeRight, double roll) {
-        java.util.EnumMap<Part, Double> a = strikeShares(phi, freeLeft, freeRight);
+        return strikePart(phi, freeLeft, freeRight, 1, roll);
+    }
+
+    /** The same from an attacker reaching {@code reach} of the target's height ({@link #reach}). */
+    public static Part strikePart(double phi, boolean freeLeft, boolean freeRight, double reach, double roll) {
+        java.util.EnumMap<Part, Double> a = strikeShares(phi, freeLeft, freeRight, reach);
         double acc = 0;
         Part last = Part.TORSO;
         for (Map.Entry<Part, Double> e : a.entrySet()) {

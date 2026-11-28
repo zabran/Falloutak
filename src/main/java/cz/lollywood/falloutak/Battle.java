@@ -246,6 +246,8 @@ public final class Battle implements Listener {
         String attack = "bite";
         /** 04d §1: its hit carries venom (the Radmie's): {@link Poison#bite} where it lands. */
         boolean venom;
+        /** It strikes from above whatever its own height (the Radmie's tail; `from_above` in arena-foes.json, TODO 32). */
+        boolean fromAbove;
         /** 05 §5 (RULED 11-14, Fallout 2's AI packets; 0.120.0): it breaks and runs under this % of its HP max (0 = never). */
         int runAway;
         /** `04d` §3.7 (TODO 12, 0.127.0): the poison in him from the darts (his bar: {@link #poisonMax}); his attributes before it. */
@@ -1048,6 +1050,9 @@ public final class Battle implements Listener {
         double after = Math.max(0, raw - dt) * (1 - Math.max(0, Math.min(1, (1 - pen) * dr)));
         return new double[]{after, raw - after};
     }
+
+    /** A player's standing height in blocks (Minecraft's hitbox): what a creature's height is set against (TODO 32). */
+    static final double MAN_HEIGHT = 1.8;
 
     /** His shield covers this attack: held (not with a two-handed weapon), whole (50 % and over), from the front. */
     private Data.Shield covering(Player p, State s, Location from) {
