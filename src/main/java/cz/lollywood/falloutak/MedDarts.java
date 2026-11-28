@@ -85,31 +85,25 @@ final class MedDarts {
         return "naloxone into " + t.name + ": " + (t.melee ? "it" : "he") + " breathes again and sleeps on";
     }
 
-    /** Where a dart lands, by the parts' shares (any scale) and a roll in [0, 1). */
-    static Rules.Part pick(Map<Rules.Part, Double> shares, double roll) {
-        double all = 0;
-        for (double v : shares.values()) all += Math.max(0, v);
-        double acc = 0;
-        Rules.Part last = Rules.Part.TORSO;
-        for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
-            if (e.getValue() <= 0) continue;
-            acc += e.getValue() / all;
-            last = e.getKey();
-            if (roll < acc) return e.getKey();
-        }
-        return last;
+    /** The sites a medic aims a dart at (the big muscles; not the head, the eyes, the groin), the easiest to hit first. */
+    static final List<Rules.Part> SITES = List.of(Rules.Part.TORSO, Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG, Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM);
+
+    /** Where he aims (RULED 11-28: *"you can only aim at body part without armor/with low armor"*): the least armoured site, the easiest among equals. */
+    static Rules.Part aim(Function<Rules.Part, Integer> dt) {
+        Rules.Part best = Rules.Part.TORSO;
+        int b = Integer.MAX_VALUE;
+        for (Rules.Part p : SITES) { int v = dt.apply(p); if (v < b) { b = v; best = p; } }
+        return best;
+    }
+
+    /** The share of the gun's blows (each of min..max alike) that beat a DT: the dose gets in (*"if it penetrates through armor, it gets the dose in"*). */
+    static double odds(int min, int max, int dt) {
+        int n = 0, all = 0;
+        for (int r = min; r <= max; r++) { all++; if (through(r, dt)) n++; }
+        return all == 0 ? 0 : n / (double) all;
     }
 
     /** A dart's dose gets in when its blow beats what is worn where it lands (the poison darts' rule: only through the armour). */
     static boolean through(int raw, int dt) { return raw > dt; }
 
-    /** The share of the body a dart of this highest blow gets into (the parts where it beats the DT worn), by the parts' shares. */
-    static double throughShare(Map<Rules.Part, Double> shares, Function<Rules.Part, Integer> dt, int maxRaw) {
-        double in = 0, all = 0;
-        for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
-            all += e.getValue();
-            if (through(maxRaw, dt.apply(e.getKey()))) in += e.getValue();
-        }
-        return all <= 0 ? 0 : in / all;
-    }
 }

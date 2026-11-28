@@ -447,6 +447,8 @@ public final class Hud {
                 : "BREATHING STOPPED (an opioid and a second depressant): naloxone, or a medic breathes for you");
         if (c.holding) l.add("held HP: " + Math.max(0, c.hp - c.heldReal) + " go when the hour ends");
         if (c.oxygenExtra > 0) l.add("the O-Shot: " + c.oxygenExtra + " rounds of breath");
+        String emp = Emp.line(c);   // TODO 27
+        if (emp != null) l.add(emp);
         if (c.riotUntil > c.now() && (g == null || !g.name().equals("riot gas"))) l.add("riot gas in the eyes");
         if (c.deaf()) l.add("DEAF (P −2)");
         else if (c.burstEars() > 0) l.add("a burst eardrum (P −1)");

@@ -651,6 +651,7 @@ public final class Battle implements Listener {
             switch (d.name) {
                 case "Frag grenade", "Military frag grenade", "Pipe grenade", "Fire bottle" -> { s.quick.merge("grenade", n, Integer::sum); continue; }
                 case "Riot gas grenade" -> { s.quick.merge("gasgren", n, Integer::sum); continue; }
+                case EMP_GRENADE -> { s.quick.merge("empgren", n, Integer::sum); continue; }   // TODO 27
                 default -> { }
             }
             Weapon w = GEAR.get(d.name);
@@ -691,7 +692,7 @@ public final class Battle implements Listener {
             if (kind.startsWith("item:")) inv.setItem(i, it.clone());   // his own item: used from here, taken from his gear after the fight
             else { placedKinds.add(kind); quick(inv, s, i, kind); }
         }
-        for (String kind : List.of("stim", "grenade", "gasgren")) {
+        for (String kind : List.of("stim", "grenade", "gasgren", "empgren")) {
             if (placedKinds.contains(kind) || s.quick.getOrDefault(kind, 0) <= 0) continue;
             int at = BELT_HOME.get(kind);
             if (taken[at]) { at = -1; for (int i = BELT_FIRST; i <= BELT_LAST; i++) if (!taken[i]) { at = i; break; } }
@@ -709,13 +710,17 @@ public final class Battle implements Listener {
     }
 
     /** The belt's counted kinds and their usual slot (before 0.109.0 their fixed one). */
-    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "gasgren", 5);
+    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "empgren", 4, "gasgren", 5);
+    /** TODO 27: the EMP's source (weapons round 2: the pulse grenade, Tier IV R3). */
+    static final String EMP_GRENADE = "Pulse grenade";
 
     private void quick(org.bukkit.inventory.PlayerInventory inv, State s, int slot, String id) {
         int n = s.quick.getOrDefault(id, 0);
         switch (id) {
             case "stim" -> inv.setItem(slot, tagged(Material.HONEY_BOTTLE, id, "Stimpak x" + n, "quick item (belt): 2 AP: right click, on yourself", "your own"));
             case "grenade" -> inv.setItem(slot, tagged(Material.FIRE_CHARGE, id, "Grenade x" + n, "quick item (belt): 4 AP: right click throws it (3 × Strength, at most 15) · Grenades", "your own"));
+            case "empgren" -> inv.setItem(slot, tagged(Material.HEART_OF_THE_SEA, id, "Pulse grenade x" + n, "quick item (belt): 4 AP: right click throws it: an EMP "
+                    + Emp.MIN + "-" + Emp.MAX + " (no harm to flesh; powered armour and implants off until mended)", "your own"));
             default -> inv.setItem(slot, tagged(Material.SLIME_BALL, id, "Riot gas grenade x" + n, "quick item (belt): 4 AP: right click throws it", "your own"));
         }
     }
@@ -729,6 +734,7 @@ public final class Battle implements Listener {
         if (d != null) switch (d.name) {
             case "Frag grenade", "Military frag grenade", "Pipe grenade", "Fire bottle" -> { return "grenade"; }
             case "Riot gas grenade" -> { return "gasgren"; }
+            case EMP_GRENADE -> { return "empgren"; }
             default -> { }
         }
         return beltUsable(id) ? "item:" + id : null;
@@ -757,6 +763,7 @@ public final class Battle implements Listener {
                 case "stim" -> removeIds(p, id -> id.equals("gear:Stimpak"), n);
                 case "grenade" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && (d.name.equals("Frag grenade") || d.name.equals("Military frag grenade") || d.name.equals("Pipe grenade") || d.name.equals("Fire bottle")); }, n);
                 case "gasgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals("Riot gas grenade"); }, n);
+                case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
                 case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_SHOTS - 1) / CELL_SHOTS);
                 default -> {
                     if (k.startsWith("item:")) { String want = k.substring(5); removeIds(p, id -> id.equals(want), n); }   // the belt's own items
@@ -1571,7 +1578,7 @@ public final class Battle implements Listener {
         return true;
     }
 
-    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("gasgren") || id.equals("flare"); }
+    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("gasgren") || id.equals("empgren") || id.equals("flare"); }
 
     // ------------------------------------------------------------------ the belt (Marek 11-27, verbatim: *"it should be possible for players
     // to change what is on their belts by getting it from inventory."*)
@@ -1689,35 +1696,27 @@ public final class Battle implements Listener {
         return n;
     }
 
-    /** A medic's dart: filling a plain dart with the dose and loading it (the gun's reload), then its single shot. */
-    static int dartAp(Character c, Weapon w) { return reloadAp(c, w, false) + apOf(c, w, w.modes.get(0)); }
+    /** A medic's dart: filling a plain dart with the dose and loading it (the gun's reload), then its single shot, aimed (+1 AP). */
+    static int dartAp(Character c, Weapon w) { return reloadAp(c, w, false) + apOf(c, w, w.modes.get(0)) + 1; }
 
-    /** The medic's dart at him: the chance to hit as any shot (a player does not dodge his medic's dart: no AC [mine]); -1 = out of range or sight. */
-    int dartChance(Player p, State s, Character c, Weapon w, Entity to) {
+    /** Where the medic aims a dart at him: the site with the least armour (RULED 11-28). */
+    Rules.Part dartPart(Patient o) { return MedDarts.aim(x -> dtOn(o, x)); }
+
+    /** The medic's dart at that part of him: the chance to hit as an aimed shot (a player does not dodge his medic's dart: no AC [mine]); -1 = out of range or sight. */
+    int dartChance(Player p, State s, Character c, Weapon w, Entity to, Rules.Part part) {
         if (!(to instanceof LivingEntity le) || !le.getWorld().equals(p.getWorld())) return -1;
         Location eye = p.getEyeLocation();
         Vector v = le.getEyeLocation().toVector().subtract(eye.toVector());
         double d = v.length();
         if (d > w.range) return -1;
         if (d > 1e-6 && p.getWorld().rayTraceBlocks(eye, v.clone().normalize(), d, FluidCollisionMode.NEVER, true) != null) return -1;
-        Combat.ToHit th = Combat.toHit(shot(p, s, c, w, w.modes.get(0), new Aim(le, Rules.Part.TORSO, d), movePenalty(s, w, p.getLocation().toBlockLocation())));
+        Combat.Shot sh = shot(p, s, c, w, w.modes.get(0), new Aim(le, part, d), movePenalty(s, w, p.getLocation().toBlockLocation()));
+        sh.aimed = true;
+        Combat.ToHit th = Combat.toHit(sh);
         return th.outOfRange() ? -1 : Math.max(0, th.chance());
     }
 
-    /** The parts' shares where a dart lands on him: by area from the medic's side, his stance and his free hands (an asleep enemy lies). */
-    private EnumMap<Rules.Part, Double> sharesOn(Player p, Patient o) {
-        Location at = o.e().getLocation();
-        double phi = Rules.bearing(at.getYaw(), at.getX(), at.getZ(), p.getLocation().getX(), p.getLocation().getZ());
-        if (o.enemy()) return Rules.strikeShares(phi, false, false, 1, o.t().lying() ? 2 : o.t().stance);
-        State os = states.get(o.e().getUniqueId());
-        boolean[] free = o.e() instanceof Player q && os != null ? freeHands(q, os) : new boolean[]{false, false};
-        return Rules.strikeShares(phi, free[0], free[1], 1, os == null ? 0 : os.stance());
-    }
-
-    private static int dtOn(Patient o, Rules.Part part) { return o.enemy() ? o.t().dt : o.c().dtAt(part, "Normal"); }
-
-    /** The share of him a dart of this gun gets into (where its highest blow beats what he wears), for the button. */
-    double throughShare(Player p, Patient o, Weapon w) { return MedDarts.throughShare(sharesOn(p, o), part -> dtOn(o, part), w.maxDmg); }
+    static int dtOn(Patient o, Rules.Part part) { return o.enemy() ? o.t().dt : o.c().dtAt(part, "Normal"); }
 
     /** A dose by hand (TODO 15): within {@link MedDarts#HAND_REACH} blocks, {@link MedDarts#HAND_AP} AP, no roll. */
     String helpHand(Player p, State s, Character c, Patient o, String drug) {
@@ -1739,8 +1738,9 @@ public final class Battle implements Listener {
 
     /**
      * A dose by dart (TODO 15): a Plain dart filled on the spot and loaded (the gun's reload; a dart in the gun goes back to what he
-     * carries), then the shot: its chance as any shot, a miss loses the dose; a hit lands by area from the medic's side and gets in only
-     * where it beats what he wears there (the poison darts' rule); the dart does him no harm [mine, EXAMPLE]. The gun is empty after it.
+     * carries), then a shot AIMED at his least armoured site (RULED 11-28: *"you can only aim at body part without armor/with low armor"*),
+     * a miss loses the dose; the dose gets in only when the gun's blow beats the DT there (*"if it penetrates through armor, it gets the
+     * dose in"*: a dart's 1-3 beats DT 1 at most); the dart does him no harm [mine, EXAMPLE]. The gun is empty after it.
      */
     String helpDart(Player p, State s, Character c, Patient o, String drug) {
         if (s.enemyTurn) return "! the raiders' turn: wait";
@@ -1751,7 +1751,8 @@ public final class Battle implements Listener {
         if (no != null) return "! " + no;
         if (doses(p, s, drug) <= 0) return "! no " + drug + " on you";
         if (plainDarts(s, w) <= 0) return "! no Plain darts to fill (a dart with a dose of its own takes no other)";
-        int chance = dartChance(p, s, c, w, o.e());
+        Rules.Part part = dartPart(o);
+        int chance = dartChance(p, s, c, w, o.e(), part);
         if (chance < 0) return "! " + o.name() + " is out of the " + w.name + "'s range (" + w.range + ") or out of sight";
         int ap = dartAp(c, w);
         if (!pay(p, s, c, ap, "a " + drug + " dart")) return "! not enough AP for a " + drug + " dart (" + ap + ")";
@@ -1763,9 +1764,8 @@ public final class Battle implements Listener {
         takeDose(p, s, drug);
         Sfx.at(p.getLocation(), w.skill.equals("Bows") ? "bow.shot" : "pistol.single");
         Combat.Roll r = Combat.roll(chance, 0, 0, c.attrs(false)[Rules.L], 0, jinxed(c), d100);
-        String head = "a " + drug + " dart at " + o.name() + " (" + ap + " AP): to hit " + chance + " %, d100 " + r.d100();
+        String head = "a " + drug + " dart at " + o.name() + "'s " + part.label + " (" + ap + " AP): to hit " + chance + " %, d100 " + r.d100();
         if (!r.hit()) { show(p, s, c, "the " + drug + " dart missed"); return "! " + head + ": MISSED, the dose lost"; }
-        Rules.Part part = MedDarts.pick(sharesOn(p, o), rnd.nextDouble());
         int raw = w.minDmg + rnd.nextInt(Math.max(1, w.maxDmg - w.minDmg + 1)), dt = dtOn(o, part);
         if (!MedDarts.through(raw, dt)) {
             show(p, s, c, "the " + drug + " dart did not get through");
@@ -1788,19 +1788,23 @@ public final class Battle implements Listener {
         Location a = watcher.getLocation(), o = other.getLocation();
         double d = a.distance(o);
         float yaw = orElse(watcher::getBodyYaw, a::getYaw);
-        boolean front = Senses.inFront(yaw, a.getX(), a.getZ(), o.getX(), o.getZ());
-        boolean clear = front && clearLine(watcher.getEyeLocation(), other.getEyeLocation());
-        Senses.Sneaker sn = null;
+        double phiW = Rules.bearing(yaw, a.getX(), a.getZ(), o.getX(), o.getZ());
+        boolean clear = Senses.facing(phiW) > 0 && clearLine(watcher.getEyeLocation(), other.getEyeLocation());
+        int stance = 0, sound = Senses.MOVED;   // another figure: standing, moving [mine]
+        Double sneak = null;
+        float hisYaw = o.getYaw();
         if (other instanceof Player q) {
+            hisYaw = orElse(q::getBodyYaw, o::getYaw);
             State qs = states.get(q.getUniqueId());
-            if (qs != null && qs.sneaking) {
-                int sound = qs.loud ? Senses.LOUD : qs.attacked || qs.turnFrom != null && blocks(qs.turnFrom, o) > 0 ? Senses.MOVED : Senses.SILENT;
-                double phiW = Rules.bearing(yaw, a.getX(), a.getZ(), o.getX(), o.getZ());
-                double phiH = Rules.bearing(orElse(q::getBodyYaw, o::getYaw), o.getX(), o.getZ(), a.getX(), a.getZ());
-                sn = Senses.Sneaker.of(t.a[Rules.P], pl.character(q).skill("Sneak"), phiW, other.getEyeLocation().getBlock().getLightLevel(), qs.stance(), phiH, sound);
+            if (qs != null) {
+                stance = qs.stance();
+                sound = qs.loud ? Senses.LOUD : qs.attacked || qs.turnFrom != null && blocks(qs.turnFrom, o) > 0 ? Senses.MOVED : Senses.SILENT;
+                if (qs.sneaking) sneak = pl.character(q).skill("Sneak");
             }
         }
-        return Senses.perceives(t.a[Rules.P], t.blind, d, front, clear, sn);
+        double phiH = Rules.bearing(hisYaw, o.getX(), o.getZ(), a.getX(), a.getZ());
+        Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, other.getEyeLocation().getBlock().getLightLevel(), stance, phiH, sound, sneak);
+        return Senses.perceives(t.a[Rules.P], t.blind, d, clear, seen);
     }
 
     /** The weapons a shot of which is heard within hearing whatever the shooter's Sneak (TODO 26) [mine]: the firearms, not a dart. */
@@ -2685,7 +2689,7 @@ public final class Battle implements Listener {
      * reads the sheet's list for a grenade [mine]: no ammo = a dud, dropped or hit himself = it bursts at his feet, a random hit =
      * it flies at someone else.
      */
-    private void grenade(Player p, State s, Character c, int range, boolean gas) {
+    private void grenade(Player p, State s, Character c, int range, String kind) {
         Aim a = aim(p, range);
         LivingEntity te = a != null && a.part() != null ? a.target() : null;
         Location aimAt;
@@ -2724,7 +2728,7 @@ public final class Battle implements Listener {
         s.attacked = true;
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
                 c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100);
-        StringBuilder log = new StringBuilder("Threw the " + (gas ? "riot gas" : "frag") + " grenade at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
+        StringBuilder log = new StringBuilder("Threw the " + (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (4 AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(": ");
@@ -2751,7 +2755,8 @@ public final class Battle implements Listener {
             boom = ground(aimAt.clone().add(Math.cos(ang) * off, 0, Math.sin(ang) * off));
             log.append("MISS: it lands ").append(off).append(" block(s) off.");
         }
-        if (gas) {   // 03b §3c (Marek 11-18: "the gas granade also hits specific space"): a cloud where it lands
+        if (kind.equals("emp")) emp(p, s, c, boom, log);   // TODO 27: no blast, the EMP
+        else if (kind.equals("gas")) {   // 03b §3c (Marek 11-18: "the gas granade also hits specific space"): a cloud where it lands
             Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), GAS_RADIUS, "riot gas", 1, GAS_ROUNDS, "a grenade's cloud");
             s.clouds.add(z);
             Sfx.at(boom, "gas.release");
@@ -2770,6 +2775,25 @@ public final class Battle implements Listener {
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
         show(p, s, c, "the grenade burst" + (direct != null ? " on " + name(direct) : ""));
         checkOver(p, s, c);
+    }
+
+    /**
+     * TODO 27 (05b §2, RULED 11-18): the Pulse grenade's burst: everyone of the fight within its blast whom no block shields takes the
+     * EMP ({@link Emp#hit}): no HP; the figures have nothing powered yet (robots and drones: TODO 28).
+     */
+    void emp(Player p, State s, Character c, Location boom, StringBuilder log) {
+        int power = Emp.MIN + rnd.nextInt(Emp.MAX - Emp.MIN + 1);
+        Sfx.at(boom, "gas.release");   // a dull pop, no blast [mine]
+        log.append(" The pulse: EMP ").append(power).append(" within ").append(Combat.GRENADE_RADIUS).append(" blocks.");
+        List<Player> ps = s.fight != null ? players(s.fight) : List.of(p);
+        Location mid = boom.clone().add(0, 1, 0);
+        for (Player q : ps) {
+            Location at = q.getLocation().clone().add(0, 1, 0);
+            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + 0.5 || !clearLine(mid, at)) continue;
+            String r = Emp.hit(pl.character(q), power);
+            log.append(" ").append(q.equals(p) ? "You" : q.getName()).append(": ").append(r).append(".");
+            if (!q.equals(p)) q.sendMessage(Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
+        }
     }
 
     /** The highest standing spot at or below a point (a missed grenade rolls to the ground). */
@@ -2967,7 +2991,7 @@ public final class Battle implements Listener {
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
-        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("gasgren"))) {
+        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("gasgren") || id.equals("empgren"))) {
             if (s.quick.getOrDefault(id, 0) <= 0) { show(p, s, c, "none left"); return; }
             int ap0 = s.ap;
             useItemNow(p, s, c, id);
@@ -2992,8 +3016,9 @@ public final class Battle implements Listener {
                 Sfx.at(p.getLocation(), "stimpak");
                 show(p, s, c, r + " (2 AP)");
             }
-            case "grenade" -> grenade(p, s, c, throwRange(c), false);
-            case "gasgren" -> grenade(p, s, c, throwRange(c), true);
+            case "grenade" -> grenade(p, s, c, throwRange(c), "frag");
+            case "gasgren" -> grenade(p, s, c, throwRange(c), "gas");
+            case "empgren" -> grenade(p, s, c, throwRange(c), "emp");   // TODO 27
             case "flare" -> {
                 int range = throwRange(c), ap = 2;
                 Aim a = aim(p, range);

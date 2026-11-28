@@ -284,7 +284,8 @@ final class Menus {
         double d = p.getLocation().distance(o.e().getLocation());
         lines.add(line(o.name() + " · " + patientState(o) + " · " + Txt.f(Math.round(d * 10) / 10.0) + " blocks · your AP " + s.ap, NamedTextColor.WHITE));
         Battle.Weapon w = pl.battle.dartWeapon(p);
-        int chance = w == null ? -1 : pl.battle.dartChance(p, s, c, w, o.e());
+        Rules.Part part = pl.battle.dartPart(o);
+        int chance = w == null ? -1 : pl.battle.dartChance(p, s, c, w, o.e(), part);
         boolean near = d <= MedDarts.HAND_REACH + 1e-9, darts = w != null && Battle.plainDarts(s, w) > 0;
         boolean any = false;
         for (String drug : MedDarts.DRUGS) {
@@ -295,8 +296,9 @@ final class Menus {
             if (no != null) { cannot.add(drug + ": " + no); continue; }
             if (near) b.add(btn(drug + " by hand (" + n + ")", MedDarts.HAND_AP + " AP, no roll",
                     x -> { say(x, pl.battle.helpHand(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
-            if (darts && chance >= 0) b.add(btn(drug + " by dart (" + n + ")", Battle.dartAp(c, w) + " AP (a plain dart filled and loaded, the shot): to hit "
-                    + chance + " %, it gets through what he wears on " + Math.round(pl.battle.throughShare(p, o, w) * 100) + " % of him; a miss loses the dose",
+            if (darts && chance >= 0) b.add(btn(drug + " by dart (" + n + ")", Battle.dartAp(c, w) + " AP (a plain dart filled and loaded, a shot aimed at his "
+                    + part.label + ", DT " + Battle.dtOn(o, part) + "): to hit " + chance + " %, through it "
+                    + Math.round(MedDarts.odds(w.minDmg, w.maxDmg, Battle.dtOn(o, part)) * 100) + " %; a miss loses the dose",
                     x -> { say(x, pl.battle.helpDart(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
         }
         if (!any) cannot.add("You carry none of " + String.join(", ", MedDarts.DRUGS));
@@ -328,6 +330,11 @@ final class Menus {
         if (!pl.battle.inBattle(p)) b.add(btn("Rounds ON", "time stands still between your rounds: move by AP, act, end each round here", x -> { say(x, pl.battle.roundsOn(x, c)); actions(x); }));
         else b.add(btn("Rounds OFF", "only when no enemy that can fight is within " + (int) Battle.ENEMY_NEAR + " blocks and nothing hurts you", x -> { say(x, pl.battle.roundsOff(x, c)); actions(x); }));
         if (able) { gear(p, c, carry, b, cannot); armourRepair(p, c, carry, b, cannot); }
+        if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
+            if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
+            else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "
+                    + Emp.MEND_PER_TIER + " a tier (an hour, no roll)", x -> { say(x, Emp.mend(c, c.skill("Engineering"))); actions(x); }));
+        }
         // TODO 33 (RULED 11-28 evening: every player action without a typed command)
         if (able && (Accessories.held(p) != null || Items.worn(p.getInventory().getItemInMainHand()) != null))
             b.add(btn("Fit to what you hold", "a gun's or a bow's accessories, an armour piece's upgrades: fit or take off (Crafting "

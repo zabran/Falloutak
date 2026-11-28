@@ -400,7 +400,7 @@ final class Travel {
             sceneTerrain = map.terrainAt(c0[0], c0[1]);
             dayWeather(lead.day(), rnd);
             int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
-            double scout = Math.min(95, best(cs, "Survival")), avoid = Math.min(95, best(cs, "Survival") + AVOID_BONUS);
+            double scout = best(cs, "Survival"), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
             scene.clear();
             dug.clear();
             sceneDifficulty = cond;
@@ -409,11 +409,10 @@ final class Travel {
                 boolean fight = e.type().equals("fight");
                 boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth();
                 int diff = cond + targetTerm(e.kind(), e.count(), sneaking);
-                int roll = fight ? rnd.nextInt(100) : 0;
-                boolean seen = !fight || roll < scout - diff, glimpsed = !fight || roll < avoid - diff;
+                boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
                 // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
                 // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
-                if (!glimpsed && !sneaking && rnd.nextInt(100) >= Math.min(95, e.kind().notice()) - (cond + partyTerm(cs.size()))) {
+                if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size())) {   // its senses against the same, no roll
                     passed.add(e.text());
                     continue;
                 }

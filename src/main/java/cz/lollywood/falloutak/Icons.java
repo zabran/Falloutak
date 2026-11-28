@@ -71,6 +71,7 @@ final class Icons {
             case "stim", "gear:Stimpak" -> "stimpak";
             case "grenade" -> "grenade_frag";
             case "gasgren" -> "grenade_gas";
+            case "empgren" -> "grenade";
             case "end" -> "end_turn";
             case "kit" -> "weapon_repair_kit";
             default -> id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;

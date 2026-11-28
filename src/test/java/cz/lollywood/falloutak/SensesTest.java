@@ -27,17 +27,21 @@ class SensesTest extends MockGame {
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
 
     @Test
-    void notSneakingFallout2sRanges() {
-        assertTrue(Senses.perceives(5, false, 25, true, true, null), "seen in front within Perception × 5");
-        assertFalse(Senses.perceives(5, false, 25.5, true, true, null));
-        assertFalse(Senses.perceives(5, false, 12, false, true, null), "behind him: not seen ...");
-        assertTrue(Senses.perceives(5, false, 10, false, true, null), "... but heard within Perception × 2");
-        assertFalse(Senses.perceives(5, false, 12, true, false, null), "a wall between: not seen");
-        assertTrue(Senses.perceives(5, false, 9, true, false, null), "heard through it");
-        assertFalse(Senses.perceives(5, true, 12, true, true, null), "a blinded watcher sees nothing");
-        assertTrue(Senses.inFront(0, 0, 0, 0, 5), "yaw 0 faces +z");
-        assertTrue(Senses.inFront(0, 0, 0, 5, 0.01), "at his side: the front half");
-        assertFalse(Senses.inFront(0, 0, 0, 0, -5));
+    void notSneakingTheRangesByFacingLightAndSize() {
+        Senses.Seen day = Senses.Seen.of(5, 0, 15, 0, 0, Senses.SILENT, null);
+        assertEquals(25, day.sight(), 1e-9, "Perception × 5 straight ahead in daylight");
+        assertEquals(10, day.hear(), 1e-9, "heard within × 2 even standing still, when not sneaking");
+        assertTrue(Senses.perceives(5, false, 25, true, day));
+        assertFalse(Senses.perceives(5, false, 25.5, true, day));
+        assertFalse(Senses.perceives(5, false, 12, false, day), "a wall between: not seen ...");
+        assertTrue(Senses.perceives(5, false, 9, false, day), "... but heard through it");
+        assertFalse(Senses.perceives(5, true, 12, true, day), "a blinded watcher sees nothing");
+        Senses.Seen night = Senses.Seen.of(5, 0, 4, 0, 0, Senses.SILENT, null);
+        assertEquals(25 * 0.43, night.sight(), 1e-9, "the light for everyone (Marek 11-28: sneaking only increases the odds)");
+        assertFalse(Senses.perceives(5, false, 12, true, night));
+        assertEquals(25 * 0.571, Senses.Seen.of(5, 90, 15, 0, 0, Senses.SILENT, null).sight(), 1e-9, "at his side");
+        assertEquals(0, Senses.Seen.of(5, 180, 15, 0, 0, Senses.SILENT, null).sight(), 1e-9, "behind him: not seen at all");
+        assertEquals(25 * Math.sqrt(Rules.exposure(2, 0)), Senses.Seen.of(5, 0, 15, 2, 0, Senses.SILENT, null).sight(), 1e-9, "prone head-on");
     }
 
     @Test
@@ -51,42 +55,44 @@ class SensesTest extends MockGame {
         assertEquals(0.43, Senses.light(4), 1e-9, "moonlight = JA2's normal night");
         assertEquals(0.09, Senses.light(0), 1e-9, "darkness = JA2's darkest");
         assertEquals(1, Senses.size(0, 0), 1e-9);
-        assertEquals(Math.sqrt(Rules.exposure(2, 0)), Senses.size(2, 0), 1e-9);
         assertTrue(Senses.size(2, 0) < Senses.size(1, 0) && Senses.size(1, 0) < 1, "prone smaller than crouched, crouched than standing, head-on");
     }
 
     @Test
-    void theCheckIsAComparisonInsideFallout2sCuts() {
-        double r = 25;
-        assertTrue(Senses.within(6, r, 50), "within a quarter: always perceived");
-        assertFalse(Senses.within(17, r, 0), "beyond two thirds: never, whatever his Sneak");
-        assertEquals(60, Senses.need(10, r), 1e-9);
-        assertTrue(Senses.within(10, r, 50), "Sneak 50 against 60: perceived");
-        assertFalse(Senses.within(13, r, 50), "Sneak 50 against 48: not");
-        assertTrue(Senses.within(10, r, 50) == Senses.within(10, r, 50), "no roll: the same every time");
-        assertTrue(Senses.within(6, r, 120));
-        assertFalse(Senses.within(6, r, 121), "over 120 the quarter is a block less (F2's)");
+    void sneakingHalvesTheRangeEvery75AndNeverToNothing() {
+        assertEquals(25 * 2.0 / 3, Senses.reach(25, 0.0), 1e-9, "sneaking with no skill: two thirds (F2's failing Sneak)");
+        assertEquals(25 * 2.0 / 3 / 2, Senses.reach(25, 75.0), 1e-9, "every 75 halves it");
+        double f2 = Senses.reach(25, 100.0);
+        assertTrue(f2 > 25 / 4.0 && f2 < 25 / 4.0 + 0.5, "Sneak 100 ≈ F2's working Sneak, a quarter: " + f2);
+        double top = Senses.reach(25, 300.0);
+        assertEquals(25 * 2.0 / 3 / 16, top, 1e-9);
+        assertTrue(top > 1 && top < 1.1, "300: about a block straight ahead in daylight: crazy, not invisible (" + top + ")");
+        assertTrue(Senses.reach(25, 1000.0) > 0, "never nothing");
+        assertEquals(25, Senses.reach(25, null), 1e-9, "not sneaking: all of it");
+        assertEquals(0, Senses.need(17, 25), 1e-9, "beyond two thirds no Sneak is needed");
+        assertEquals(75, Senses.need(25 / 3.0, 25), 1e-9, "a third of the range needs 75");
+        assertEquals(Double.POSITIVE_INFINITY, Senses.need(0, 25), "touching him: no Sneak is enough");
+        assertTrue(Senses.need(1, 25) > Senses.need(5, 25), "no roll: the closer, the more it needs");
     }
 
     @Test
     void theMoreVisibleOrHeardTheHarder() {
-        double sneak = 40, d = 12;
-        Senses.Sneaker day = Senses.Sneaker.of(5, sneak, 0, 15, 0, 0, Senses.SILENT);
-        assertEquals(25, day.sight(), 1e-9);
-        assertTrue(Senses.perceives(5, false, d, true, true, day), "standing in daylight, straight ahead: seen (need " + Senses.need(d, 25) + ")");
-        Senses.Sneaker night = Senses.Sneaker.of(5, sneak, 0, 4, 0, 0, Senses.SILENT);
-        assertFalse(Senses.perceives(5, false, d, true, true, night), "the same at night: unseen (" + night.sight() + " blocks of sight)");
-        Senses.Sneaker prone = Senses.Sneaker.of(5, sneak, 0, 15, 2, 0, Senses.SILENT);
-        assertFalse(Senses.perceives(5, false, d, true, true, prone), "prone head-on: unseen");
-        Senses.Sneaker side = Senses.Sneaker.of(5, sneak, 90, 15, 0, 0, Senses.SILENT);
-        assertFalse(Senses.perceives(5, false, d, true, true, side), "at his side: unseen");
-        // hearing (behind him, so not seen): silent, walking, crawling, a gunshot
-        assertFalse(Senses.perceives(5, false, 3, false, true, Senses.Sneaker.of(5, sneak, 180, 15, 0, 0, Senses.SILENT)), "standing still: no sound");
-        Senses.Sneaker walk = Senses.Sneaker.of(5, sneak, 180, 15, 0, 0, Senses.MOVED), crawl = Senses.Sneaker.of(5, sneak, 180, 15, 2, 0, Senses.MOVED);
-        assertTrue(Senses.perceives(5, false, 5, false, true, walk), "walking, 5 blocks: heard (need 50)");
-        assertFalse(Senses.perceives(5, false, 5, false, true, crawl), "crawling, 5 blocks: not (JA2: two ninths quieter)");
-        assertTrue(Senses.perceives(5, false, 9.9, false, true, Senses.Sneaker.of(5, 200, 180, 15, 2, 0, Senses.LOUD)), "a gunshot: heard whatever his Sneak");
-        assertFalse(Senses.perceives(5, false, 10.5, false, true, Senses.Sneaker.of(5, 0, 180, 15, 0, 0, Senses.LOUD)), "beyond hearing even a gunshot");
+        double sneak = 40, d = 9;
+        Senses.Seen day = Senses.Seen.of(5, 0, 15, 0, 0, Senses.SILENT, sneak);
+        assertTrue(Senses.perceives(5, false, d, true, day), "standing in daylight, straight ahead, 9 blocks: seen (reach " + Senses.reach(25, sneak) + ")");
+        assertFalse(Senses.perceives(5, false, d, true, Senses.Seen.of(5, 0, 4, 0, 0, Senses.SILENT, sneak)), "the same at night: unseen");
+        assertFalse(Senses.perceives(5, false, d, true, Senses.Seen.of(5, 0, 15, 2, 0, Senses.SILENT, sneak)), "prone head-on: unseen");
+        assertFalse(Senses.perceives(5, false, d, true, Senses.Seen.of(5, 90, 15, 0, 0, Senses.SILENT, sneak)), "at his side: unseen");
+        assertTrue(Senses.perceives(5, false, d, true, Senses.Seen.of(5, 0, 15, 0, 0, Senses.SILENT, null)), "not sneaking, the same spot: seen");
+        // hearing (behind him, so not seen): a sneaker still, walking, crawling, a gunshot
+        assertFalse(Senses.perceives(5, false, 3, true, Senses.Seen.of(5, 180, 15, 0, 0, Senses.SILENT, sneak)), "a sneaker standing still: no sound");
+        assertTrue(Senses.perceives(5, false, 3, true, Senses.Seen.of(5, 180, 15, 0, 0, Senses.SILENT, null)), "not sneaking he is heard even still");
+        Senses.Seen walk = Senses.Seen.of(5, 180, 15, 0, 0, Senses.MOVED, sneak), crawl = Senses.Seen.of(5, 180, 15, 2, 0, Senses.MOVED, sneak);
+        double w = Senses.reach(10, sneak), c = Senses.reach(10 * 7.0 / 9, sneak);
+        assertTrue(Senses.perceives(5, false, (w + c) / 2, true, walk), "walking: heard at " + (w + c) / 2);
+        assertFalse(Senses.perceives(5, false, (w + c) / 2, true, crawl), "crawling: not (JA2: two ninths quieter)");
+        assertTrue(Senses.perceives(5, false, 9.9, true, Senses.Seen.of(5, 180, 15, 2, 0, Senses.LOUD, 300.0)), "a gunshot: heard whatever his Sneak");
+        assertFalse(Senses.perceives(5, false, 10.5, true, Senses.Seen.of(5, 180, 15, 0, 0, Senses.LOUD, 0.0)), "beyond hearing even a gunshot");
     }
 
     /** Places a figure in clear air facing +z (yaw 0). */
@@ -132,6 +138,9 @@ class SensesTest extends MockGame {
         double sneak = plugin.character(a).skill("Sneak"), d = e1.getLocation().distance(a.getLocation()), need = Senses.need(d, p * Senses.HEAR);
         assertTrue(sneak < need, "the test is not empty: Sneak " + sneak + " against " + need);
         assertTrue(plugin.battle.perceives(t1, e1, a), "a block walked: heard (Sneak " + sneak + " against " + need + ")");
+        plugin.character(a).points[Rules.skillIndex("Sneak")] += 300;   // a master sneaker: the same walk unheard
+        assertFalse(plugin.battle.perceives(t1, e1, a), "Sneak " + plugin.character(a).skill("Sneak") + ": unheard at " + d);
+        plugin.character(a).points[Rules.skillIndex("Sneak")] -= 300;
         s.sneaking = false;
         // nobody perceived: the one shot at by an unseen attacker runs (F2's _combat_ai), the other holds
         a.teleport(x.clone().add(30, 0, -40));

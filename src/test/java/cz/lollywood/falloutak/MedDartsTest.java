@@ -101,16 +101,14 @@ class MedDartsTest extends MockGame {
         assertTrue(MedDarts.isDose("chem:Naloxone", "Naloxone"));
         assertTrue(MedDarts.isDose(Meds.id("Atropine"), "Atropine"));
         assertFalse(MedDarts.isDose("chem:Naloxone", "Antidote"));
-        EnumMap<Rules.Part, Double> sh = new EnumMap<>(Rules.Part.class);
-        sh.put(Rules.Part.HEAD, 1.0);
-        sh.put(Rules.Part.TORSO, 3.0);
-        assertEquals(Rules.Part.HEAD, MedDarts.pick(sh, 0.2), "a quarter of him is the head");
-        assertEquals(Rules.Part.TORSO, MedDarts.pick(sh, 0.3));
         assertFalse(MedDarts.through(3, 3), "the blow must beat the DT");
         assertTrue(MedDarts.through(3, 2));
-        Map<Rules.Part, Integer> dt = Map.of(Rules.Part.HEAD, 0, Rules.Part.TORSO, 3);
-        assertEquals(0.25, MedDarts.throughShare(sh, dt::get, 3), 1e-9, "only the bare head lets a 3 in");
-        assertEquals(1.0, MedDarts.throughShare(sh, dt::get, 4), 1e-9);
+        assertEquals(Rules.Part.TORSO, MedDarts.aim(p -> 0), "bare everywhere: the easiest to hit");
+        Map<Rules.Part, Integer> vest = Map.of(Rules.Part.TORSO, 4, Rules.Part.LEFT_ARM, 4, Rules.Part.RIGHT_ARM, 4, Rules.Part.LEFT_LEG, 1, Rules.Part.RIGHT_LEG, 1);
+        assertEquals(Rules.Part.LEFT_LEG, MedDarts.aim(vest::get), "a vest and light trousers: the leg");
+        assertEquals(2.0 / 3, MedDarts.odds(1, 3, 1), 1e-9, "the Dart gun's 1-3 beats DT 1 on a 2 or a 3");
+        assertEquals(0.5, MedDarts.odds(1, 2, 1), 1e-9, "the Blowgun's 1-2 only on a 2");
+        assertEquals(0, MedDarts.odds(1, 3, 3), 1e-9, "DT 3: never (Marek: about 1 DT is the most it gets through)");
     }
 
     private static String labelStarting(Ui.Page pg, String start) {
@@ -158,7 +156,7 @@ class MedDartsTest extends MockGame {
         Battle.Weapon bg = null;
         for (int i = 0; i < 2 && bg == null; i++) { a.getInventory().setHeldItemSlot(i); bg = plugin.battle.dartWeapon(a); }
         assertNotNull(bg, "the blowgun in his hand");
-        assertTrue(plugin.battle.dartChance(a, s, me, bg, b) > 0, "in range and sight");
+        assertTrue(plugin.battle.dartChance(a, s, me, bg, b, plugin.battle.dartPart(plugin.battle.patient(a, s, b.getUniqueId()))) > 0, "in range and sight");
         assertNotNull(plugin.battle.patient(a, s, b.getUniqueId()));
         Menus.helpOn(a, b.getUniqueId());
         assertNull(page().button("Naloxone by hand (1)"), "three blocks: not by hand");

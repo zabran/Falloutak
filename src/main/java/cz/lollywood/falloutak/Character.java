@@ -2966,7 +2966,18 @@ public final class Character {
     public static final double PA_SELF_HOURS = 100, PA_TAUGHT_HOURS = 10, PA_ENGINEERING = 50;
 
     /** A set's power runs: anything but power armour, or power armour with the training (untrained it is dead weight). */
-    public boolean runs(Data.Armour a) { return !a.powerArmour() || paTrained; }
+    public boolean runs(Data.Armour a) { return !armourOff.contains(a.name()) && (!a.powerArmour() || paTrained); }   // TODO 27: an EMP stops it too
+
+    /** TODO 27 ({@link Emp}): the powered sets an EMP switched off, and the powered implants it switched off (out of his effects until mended). */
+    public final Set<String> armourOff = new LinkedHashSet<>();
+    public final List<Effect> implantsOff = new ArrayList<>();
+
+    /** The powered sets he wears whole that still run (a power armour, a cooled suit). */
+    public List<Data.Armour> poweredSets() {
+        List<Data.Armour> l = new ArrayList<>();
+        for (Data.Armour a : completeSets()) if ((a.powerArmour() || a.cooled()) && !armourOff.contains(a.name())) l.add(a);
+        return l;
+    }
 
     /** The armour's worn weight in kg; a power armour that runs counts half (its servos carry it). */
     public double wornKg() {
