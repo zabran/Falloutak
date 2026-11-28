@@ -2679,14 +2679,19 @@ public final class Battle implements Listener {
                 if (!t.dead) knockback(boom, le, Combat.knockback(dmg), sub);
                 log.append(sub);
             } else if (le instanceof Player pp) {
-                // a player in the blast is hit like a raider's shot hits him: HP, Pain, knockback from the burst, death (Marek 11-14)
+                // a player in the blast is hit like a raider's shot hits him: HP, Pain, knockback from the burst, death (Marek 11-14);
+                // every part at once by its share seen from the burst, each through its own piece (Marek 11-28 evening: *"it should
+                // hit all parts with the direction-ration"*; `Character.blastHit`)
                 Character pc = pl.character(pp);
-                int dmg = Combat.damage(base, 1, 0, 0, pc.dtAt(Rules.Part.TORSO, "Normal"), pc.drAt(Rules.Part.TORSO, "Normal"), false);   // the chest piece (05c)
-                if (!pc.wearArmour(Rules.Part.TORSO, base).isEmpty()) Items.writeArmour(pp, pc);
-                hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
                 State ps = states.get(pp.getUniqueId());
-                StringBuilder sub = new StringBuilder();
-                if (ps != null) hitPlayer(pp, ps, pc, boom, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, sub);
+                float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
+                double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
+                Character.BlastHit bh = pc.blastHit(phi, base);
+                int dmg = bh.dmg();
+                if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
+                hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
+                StringBuilder sub = new StringBuilder(bh.log());
+                if (ps != null) hitPlayer(pp, ps, pc, boom, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, sub, "gunshot", null);
                 else sub.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
                 if (pp.equals(p)) log.append(sub);
                 else pp.sendMessage(Component.text("A grenade's blast:" + sub, NamedTextColor.RED));

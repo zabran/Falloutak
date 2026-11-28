@@ -3043,16 +3043,58 @@ public final class Character {
      */
     public String wearArmour(Rules.Part part, double raw) { return wearArmour(part, raw, "Normal"); }
 
-    public String wearArmour(Rules.Part part, double raw, String type) {
+    public String wearArmour(Rules.Part part, double raw, String type) { return wearArmour(part, raw, type, 1); }
+
+    /** The same for a part's share of a hit spread over the body (a blast: {@link #blastHit}): the wear × the share. */
+    public String wearArmour(Rules.Part part, double raw, String type, double ofHit) {
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        if (a == null) return "";
+        if (a == null || ofHit <= 0) return "";
         double share = conditionShare(w.condition()), dt = pieceDt(a, w, type) * share, dr = Math.max(0, pieceDr(a, w, type)) / 100 * share;
         if (raw <= dt || dr <= 0) return "";
-        double loss = (raw - dt) * dr / a.pieceHealth(w.slot()) * 100;
+        double loss = (raw - dt) * dr / a.pieceHealth(w.slot()) * 100 * ofHit;
         double c = Math.max(0, w.condition() - loss);
         armour.put(w.slot(), w.at(c));
         return " Your " + w.set() + " (" + w.slot().toLowerCase(Locale.ROOT) + "): " + Math.round(w.condition()) + " → " + Math.round(c) + " %.";
+    }
+
+    /** A blast's hit on him: the HP it takes, what each part took, the wear's note (the pieces, the implants). */
+    public record BlastHit(int dmg, EnumMap<Rules.Part, Double> parts, String log) {}
+
+    /**
+     * A blast strikes every part at once (Marek 11-28 evening: *"I think it should hit all parts with the direction-ration"*): each
+     * part takes its share of the body seen from the burst ({@link Rules#strikeShares}, the eight directions, no reflex) of the
+     * whole blast through its own piece, share × max(0, raw − its DT) × (1 − its DR), Normal damage; the HP = the sum. Even armour
+     * gives what the chest piece alone gave before; a helmet alone stops more of a blast from the side (the head 14 %) than from the
+     * front (7 %). Each piece wears by its parts' shares, the implants in each part by that part's damage. {@code phi} = the
+     * burst's direction from where he faces ({@link Rules#bearing}).
+     */
+    public BlastHit blastHit(double phi, double raw) {
+        EnumMap<Rules.Part, Double> shares = Rules.strikeShares(phi, false, false), got = new EnumMap<>(Rules.Part.class);
+        double sum = 0;
+        for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
+            if (e.getValue() <= 0) continue;
+            double dr = Math.max(0, Math.min(1, drAt(e.getKey(), "Normal")));
+            double d = e.getValue() * Math.max(0, raw - dtAt(e.getKey(), "Normal")) * (1 - dr);
+            got.put(e.getKey(), d);
+            sum += d;
+        }
+        Map<String, Double> before = new LinkedHashMap<>();
+        for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
+            Worn w = armourAt(e.getKey());
+            if (w == null || e.getValue() <= 0) continue;
+            before.putIfAbsent(w.slot(), w.condition());
+            wearArmour(e.getKey(), raw, "Normal", e.getValue());
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, Double> e : before.entrySet()) {
+            Worn w = armour.get(e.getKey());
+            if (w != null && Math.round(w.condition()) < Math.round(e.getValue()))
+                sb.append(" Your ").append(w.set()).append(" (").append(w.slot().toLowerCase(Locale.ROOT)).append("): ")
+                        .append(Math.round(e.getValue())).append(" → ").append(Math.round(w.condition())).append(" %.");
+        }
+        for (Map.Entry<Rules.Part, Double> e : got.entrySet()) sb.append(wearOnHit(e.getKey(), (int) Math.round(e.getValue()), false));
+        return new BlastHit((int) Math.round(sum), got, sb.toString());
     }
 
     /**

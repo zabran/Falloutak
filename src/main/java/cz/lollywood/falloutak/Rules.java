@@ -780,9 +780,11 @@ public final class Rules {
      * torso). From the front: the legs 18 % each, the arms 12 % each, the torso 31 %, the groin 1 %, the head 7 %; from the side:
      * the near leg 36 %, the torso 26 %, the near arm 25 %, the head 14 %. A free hand (the reflex, from the front half only) takes
      * {@value #REFLEX} of the torso's share onto its arm [EXAMPLE: one free arm then more likely than the chest]; a shot has no
-     * reflex (both hands busy). The creature's height: TODO 32.
+     * reflex (both hands busy). The creature's height: TODO 32. **In eight directions** ({@link #octant}; Marek 11-28 evening:
+     * *"since shield already uses 8 directions, we should probably also use 8 directions for hit probabilities"*).
      */
     public static java.util.EnumMap<Part, Double> strikeShares(double phi, boolean freeLeft, boolean freeRight) {
+        phi = octant(phi);
         double r = Math.toRadians(phi), c = Math.abs(Math.cos(r)), sn = Math.abs(Math.sin(r));
         boolean front = Math.cos(r) > 1e-9, rightNear = Math.sin(r) > 0;
         java.util.EnumMap<Part, Double> a = new java.util.EnumMap<>(Part.class);
@@ -803,6 +805,16 @@ public final class Rules {
         for (double v : a.values()) sum += v;
         for (Part p : a.keySet()) a.put(p, a.get(p) / sum);
         return a;
+    }
+
+    /**
+     * The eight directions of a hit (front, front-right, right, back-right, back and the left's three), as the shield's: a bearing
+     * to the nearest 45 degrees, a tie toward the front (the shield covers the front three, out to 67.5 degrees: `Battle.frontal`).
+     */
+    public static double octant(double phi) {
+        double a = ((phi % 360) + 540) % 360 - 180;   // into [-180, 180)
+        double q = Math.floor((Math.abs(a) + 22.5 - 1e-9) / 45) * 45;
+        return a < 0 ? -q : q;
     }
 
     /** The real body's projected areas in cm2 (head and neck, torso, groin, one arm, one leg), from the front and from the near
