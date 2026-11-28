@@ -3204,6 +3204,226 @@
    "note": "wormwood in spirit: nausea off"
   },
   {
+   "id": "refine-poison",
+   "name": "Refine poison",
+   "building": "Workshop",
+   "tier": 2,
+   "skill": "Chemistry",
+   "min": 30,
+   "hours": 4,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Refined aconite"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "any Tier I poison, 2 -> 1 in spirit: the dose doubled (15 -> 30)"
+  },
+  {
+   "id": "refine-poison-further",
+   "name": "Refine poison further",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 50,
+   "hours": 6,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Refined venom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "any Tier II poison (the Radmie's venom too), 2 -> 1 in a solvent: 30 -> 60"
+  },
+  {
+   "id": "grow-poison-plants",
+   "name": "Grow poison plants",
+   "building": "Grow room",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 30,
+   "hours": 4,
+   "days": 60,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 3,
+     "rarity": 3,
+     "items": [
+      "Moonseed vine",
+      "Strychnos seedling"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Poison plants",
+   "note": "from a found living plant, the mother plant kept (the ephedra's way)"
+  },
+  {
+   "id": "extract-poison",
+   "name": "Extract poison",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 50,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Moonseed extract",
+      "Strychnos extract"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 2,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Poison plants",
+   "note": "the bark or the roots in a solvent: a Tier III poison (60)"
+  },
+  {
+   "id": "purify-toxin",
+   "name": "Purify toxin",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 80,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Purified toxin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Toxin purification",
+   "note": "the special refining: 60 -> 120, as the Pirates' lab makes it"
+  },
+  {
    "id": "grow-ephedra",
    "name": "Grow ephedra",
    "building": "Field",

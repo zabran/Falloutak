@@ -472,9 +472,7 @@
     "model": "Build a Workshop → Industrialization",
     "auto": true
    },
-   "notes": [
-    "1 Chemicals III: found only (no way makes it)"
-   ],
+   "notes": [],
    "experiment": {
     "electronics": 2,
     "machinery": 2
@@ -576,9 +574,7 @@
     "model": "Build 2 Mines → Apprenticeship",
     "auto": true
    },
-   "notes": [
-    "1 Chemicals III: found only (no way makes it)"
-   ],
+   "notes": [],
    "experiment": {
     "electronics": 1,
     "machinery": 2
@@ -614,9 +610,7 @@
     "model": "Build 2 Mines → Apprenticeship",
     "auto": true
    },
-   "notes": [
-    "1 Chemicals III: found only (no way makes it)"
-   ],
+   "notes": [],
    "experiment": {
     "electronics": 1,
     "machinery": 2
@@ -656,6 +650,83 @@
    "better": "",
    "parked": false,
    "basic": false
+  },
+  {
+   "id": "poison-plants",
+   "name": "Poison plants",
+   "recipes": [
+    "grow-poison-plants",
+    "extract-poison"
+   ],
+   "science": "Biology",
+   "tier": 3,
+   "rarity": 3,
+   "points": 2700,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "chems",
+    "poisons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "Find a living moonseed vine (an old garden's fence) or a strychnos seedling (a botanical glasshouse) and keep it",
+    "model": "— (the arrow poisons of the Menispermaceae and Strychnos)",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "toxin-purification",
+   "name": "Toxin purification",
+   "recipes": [
+    "purify-toxin"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 2,
+   "points": 3200,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chems",
+    "poisons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "Find the Pirates' poison laboratory, or question its chemist",
+    "model": "—",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "",
+   "parked": false,
+   "basic": true
   },
   {
    "id": "ephedra",
@@ -715,9 +786,7 @@
     "model": "— (the Czech home kitchens since the 1970s)",
     "auto": false
    },
-   "notes": [
-    "1 Chemicals III: found only (no way makes it)"
-   ],
+   "notes": [],
    "experiment": {
     "electronics": 1,
     "machinery": 2

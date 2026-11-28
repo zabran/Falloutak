@@ -248,6 +248,9 @@ public final class Battle implements Listener {
         boolean venom;
         /** 05 §5 (RULED 11-14, Fallout 2's AI packets; 0.120.0): it breaks and runs under this % of its HP max (0 = never). */
         int runAway;
+        /** `04d` §3.7 (TODO 12, 0.127.0): the poison in him from the darts (his bar: {@link #poisonMax}); his attributes before it. */
+        double poison;
+        int[] unpoisoned;
         /** 05 §5 (TODO 13, 0.125.0): its group gave up (hands raised): out of the fight, surrendered at its end ({@link Morale}). */
         boolean gaveUp;
         /** The battle map's ground (null in the demo): a running animal at its edge is gone. */
@@ -1239,6 +1242,44 @@ public final class Battle implements Listener {
     /** The double dose's chance to stop his breathing: 25 % on a person's body, more on a smaller one, less on a bigger [EXAMPLE]. */
     static double breathRisk(int hpMax) { return Math.max(0.05, Math.min(0.75, 0.25 * PERSON_HP / (double) Math.max(1, hpMax))); }
 
+    /** `04d` §3.7, 07-ITEMS §4 (TODO 12, RULED 11-28): the poison darts' doses, the poison's own by its tier (15 / 30 / 60 / 120). */
+    static final Map<String, Integer> POISON_DARTS = Map.of("Aconite darts", 15, "Venom darts", 30, "Poison darts", 60, "Toxin darts", 120);
+
+    /** The poison a dart's load ({@code "Darts|<design>"}) carries, 0 for none. */
+    static int poisonDose(String load) {
+        if (load == null) return 0;
+        for (Map.Entry<String, Integer> e : POISON_DARTS.entrySet()) if (load.endsWith("|" + e.getKey())) return e.getValue();
+        return 0;
+    }
+
+    /** A figure's poison bar: a man's 40 (`04d`, 40 + 3 x the species' HP bonus, a human none), a bigger body more, by its HP [mine]. */
+    static double poisonMax(Target t) { return 40.0 * Math.max(1, t.hpMax) / 30.0; }
+
+    /**
+     * A poison dart's dose in a figure (`04d` §3.7, TODO 12, RULED 11-28: *"by the survival system's own poison"*, no new damage): his
+     * bar fills, its stage takes its attributes as on a character (the stage's row in effects.json: Perception, Agility, Strength ...;
+     * the stages' hourly HP do not come in a fight's minutes), and a full bar stops his heart. Only a dart that got through his armour
+     * (Marek: Tier IV *"should not ignore armor"*): the caller's damage > 0.
+     */
+    static void poisonDart(Target t, int dose, StringBuilder log) {
+        if (t.dead || dose <= 0) return;
+        if (t.unpoisoned == null) t.unpoisoned = t.a.clone();
+        t.poison += dose;
+        double max = poisonMax(t);
+        String him = t.melee ? "it" : "him";
+        if (t.poison >= max) {
+            t.dead = true;
+            log.append(" The dart's poison fills ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
+                    .append(", the heart stops. Dead.");
+            return;
+        }
+        String st = Rules.stage(Rules.Stat.POISON, t.poison, max);
+        Data.EffectRow r = st == null ? null : Data.EFFECTS.get(st);
+        for (int i = 0; i < t.a.length; i++) t.a[i] = Math.max(1, t.unpoisoned[i] + (r == null || i >= r.mods().length ? 0 : r.mods()[i]));
+        log.append(" The dart's poison in ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
+                .append(st == null ? "" : " (" + st + ")").append(".");
+    }
+
     /** A dart's dose lands in {@code tg} at {@code round}. */
     static void dart(Target tg, Dose d, int round, Random rnd, StringBuilder log) {
         if (d == null || tg.dead || tg.asleep) return;
@@ -1915,6 +1956,8 @@ public final class Battle implements Listener {
                     }
                     if (!tg.dead && w.ammoKind.equals("Darts"))   // the sleep darts' ladder (`04j` §7h)
                         dart(tg, dose(s.load.getOrDefault(w.tag, "")), s.fight != null ? s.fight.round : s.round, rnd, log);
+                    if (!tg.dead && w.ammoKind.equals("Darts") && total > 0)   // TODO 12: the poison darts, only through his armour
+                        poisonDart(tg, poisonDose(s.load.getOrDefault(w.tag, "")), log);
                     int kb = Combat.knockback(total);
                     if (kb > 0 && !tg.dead) knockback(p.getLocation(), a.target(), kb, log);
                     result += " · " + tg.label().substring(tg.name.length() + 3);

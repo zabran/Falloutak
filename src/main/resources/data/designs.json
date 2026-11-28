@@ -7038,6 +7038,33 @@
    "category": "Darts",
    "group": "Rounds",
    "skill": "Bows",
+   "name": "Aconite darts",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 1,
+     "count": 1
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 3,
+     "rarity": 2
+    }
+   ],
+   "makes": 3,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "Darts",
+   "group": "Rounds",
+   "skill": "Bows",
    "name": "Opium darts",
    "tier": 2,
    "rarity": 1,
@@ -7049,6 +7076,33 @@
     },
     {
      "type": "Chems",
+     "tier": 2,
+     "count": 3,
+     "rarity": 2
+    }
+   ],
+   "makes": 3,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "Darts",
+   "group": "Rounds",
+   "skill": "Bows",
+   "name": "Venom darts",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 2,
+     "count": 1
+    },
+    {
+     "type": "Chemicals",
      "tier": 2,
      "count": 3,
      "rarity": 2
@@ -7153,6 +7207,33 @@
    "category": "Darts",
    "group": "Rounds",
    "skill": "Bows",
+   "name": "Poison darts",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 3,
+     "rarity": 2
+    }
+   ],
+   "makes": 3,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "Darts",
+   "group": "Rounds",
+   "skill": "Bows",
    "name": "Knockout darts",
    "tier": 4,
    "rarity": 1,
@@ -7166,6 +7247,33 @@
      "type": "Chems",
      "tier": 4,
      "count": 3
+    }
+   ],
+   "makes": 3,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "Darts",
+   "group": "Rounds",
+   "skill": "Bows",
+   "name": "Toxin darts",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 3,
+     "rarity": 2
     }
    ],
    "makes": 3,

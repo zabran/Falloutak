@@ -375,6 +375,24 @@
      "id": ""
     },
     {
+     "name": "Aconite",
+     "tier": 1,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Moonseed vine",
+     "tier": 1,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Strychnos seedling",
+     "tier": 1,
+     "rarity": 3,
+     "id": ""
+    },
+    {
      "name": "Spirit",
      "tier": 2,
      "rarity": 1,
@@ -407,6 +425,36 @@
     {
      "name": "Radmie venom",
      "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Refined aconite",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Refined venom",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Moonseed extract",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Strychnos extract",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Purified toxin",
+     "tier": 4,
      "rarity": 2,
      "id": ""
     }
