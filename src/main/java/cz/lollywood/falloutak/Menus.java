@@ -218,7 +218,7 @@ final class Menus {
     /**
      * A fight's own actions (TODO 33), opened by Q (the drop key) in a fight: the standing shield set down or taken up, a trap of his
      * own set on the block he looks at, a repair kit on the weapon in hand (the same as {@code /sheet pavise}, {@code trap},
-     * {@code repair}).
+     * {@code repair}); a medic's dose to another (TODO 15: {@link #helpPick}).
      */
     static void fightActions(Player p) {
         Character c = pl.character(p);
@@ -242,8 +242,67 @@ final class Menus {
         }
         if (pl.battle.heldWeapon(p) != null)
             b.add(btn("Repair the weapon in hand", "a weapon repair kit: 4 AP", x -> { say(x, pl.battle.repair(x, c)); fightActions(x); }));
-        if (b.isEmpty()) lines.add(line("Nothing here now: no standing shield, no trap, no weapon in hand.", NamedTextColor.DARK_GRAY));
+        if (!pl.battle.patients(p, s).isEmpty())   // TODO 15
+            b.add(btn("Help another (a medic's dose)", "by hand within " + Txt.f(MedDarts.HAND_REACH) + " blocks (" + MedDarts.HAND_AP
+                    + " AP), or a plain dart filled with the dose and shot (a Dart gun or a Blowgun in hand)", Menus::helpPick));
+        if (b.isEmpty()) lines.add(line("Nothing here now: no standing shield, no trap, no weapon in hand, nobody to help.", NamedTextColor.DARK_GRAY));
         menu(p, "In the fight", lines, b, null);
+    }
+
+    /** TODO 15: the others a medic can help in this fight (Q → Help another). */
+    static void helpPick(Player p) {
+        Battle.State s = pl.battle.state(p);
+        if (s == null || s.fight == null) { actions(p); return; }
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Battle.Patient o : pl.battle.patients(p, s)) {
+            double d = p.getLocation().distance(o.e().getLocation());
+            b.add(btn(o.name() + " · " + Txt.f(Math.round(d * 10) / 10.0) + " blocks", patientState(o), x -> helpOn(x, o.e().getUniqueId())));
+        }
+        menu(p, "Help whom?", List.of(line(b.isEmpty() ? "Nobody here to help." : "By hand within " + Txt.f(MedDarts.HAND_REACH) + " blocks ("
+                + MedDarts.HAND_AP + " AP), or a plain dart filled with the dose and shot (a Dart gun or a Blowgun in hand).", NamedTextColor.GRAY)), b, Menus::fightActions);
+    }
+
+    static String patientState(Battle.Patient o) {
+        if (o.enemy()) return "NOT BREATHING (the double dose): naloxone takes him alive";
+        Character t = o.c();
+        return t.dead ? "dead" : t.inArrest() ? "CLINICAL DEATH" : "HP " + t.hp + "/" + t.hpMax() + (t.hp <= 0 ? " (dying)" : "") + (t.bleeding > 0 ? " · bleeding" : "")
+                + (t.breathingStage() ? " · BREATHING STOPPED" : "") + (Poison.poisoned(t) ? " · poisoned" : "");
+    }
+
+    /** TODO 15: the doses for one of them: by hand within reach, by dart with a dart weapon in hand (the chance and the share it gets into). */
+    static void helpOn(Player p, java.util.UUID id) {
+        Battle.State s = pl.battle.state(p);
+        Battle.Patient o = s == null ? null : pl.battle.patient(p, s, id);
+        if (o == null) { fightActions(p); return; }
+        Character c = pl.character(p);
+        List<Ui.Btn> b = new ArrayList<>();
+        List<Component> lines = new ArrayList<>();
+        List<String> cannot = new ArrayList<>();
+        double d = p.getLocation().distance(o.e().getLocation());
+        lines.add(line(o.name() + " · " + patientState(o) + " · " + Txt.f(Math.round(d * 10) / 10.0) + " blocks · your AP " + s.ap, NamedTextColor.WHITE));
+        Battle.Weapon w = pl.battle.dartWeapon(p);
+        int chance = w == null ? -1 : pl.battle.dartChance(p, s, c, w, o.e());
+        boolean near = d <= MedDarts.HAND_REACH + 1e-9, darts = w != null && Battle.plainDarts(s, w) > 0;
+        boolean any = false;
+        for (String drug : MedDarts.DRUGS) {
+            int n = pl.battle.doses(p, s, drug);
+            if (n <= 0) continue;
+            any = true;
+            String no = Battle.refuse(o, drug, c);
+            if (no != null) { cannot.add(drug + ": " + no); continue; }
+            if (near) b.add(btn(drug + " by hand (" + n + ")", MedDarts.HAND_AP + " AP, no roll",
+                    x -> { say(x, pl.battle.helpHand(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
+            if (darts && chance >= 0) b.add(btn(drug + " by dart (" + n + ")", Battle.dartAp(c, w) + " AP (a plain dart filled and loaded, the shot): to hit "
+                    + chance + " %, it gets through what he wears on " + Math.round(pl.battle.throughShare(p, o, w) * 100) + " % of him; a miss loses the dose",
+                    x -> { say(x, pl.battle.helpDart(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
+        }
+        if (!any) cannot.add("You carry none of " + String.join(", ", MedDarts.DRUGS));
+        if (!near) cannot.add("By hand: within " + Txt.f(MedDarts.HAND_REACH) + " blocks (step next to him)");
+        if (w == null) cannot.add("By dart: a Dart gun or a Blowgun in hand");
+        else if (!darts) cannot.add("By dart: no Plain darts (a dart with a dose of its own takes no other)");
+        else if (chance < 0) cannot.add("By dart: out of the " + w.name + "'s range (" + w.range + ") or out of sight");
+        for (String x : cannot) lines.add(line(x, NamedTextColor.DARK_GRAY));
+        menu(p, "Help " + o.name(), lines, b, Menus::helpPick);
     }
 
     // ------------------------------------------------------------------ the player's own actions

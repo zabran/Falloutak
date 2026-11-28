@@ -143,6 +143,8 @@ public final class Character {
      */
     public boolean holding = false;
     public int heldReal = 0;
+    /** The rounds a round-hold has left (the medic's adrenaline, TODO 15; 0 = an hour's hold or none). */
+    public int heldRounds = 0;
     /**
      * 0.108.0 (Marek 11-27, verbatim: *""The Trauma pack's splint is text only." - why? We do have broken legs and splinting, right?"*):
      * the game hour each splinted broken leg was splinted; a splinted leg knits in {@link #SPLINT_HOURS}. Cateye's flash: until when
@@ -1902,6 +1904,16 @@ public final class Character {
         return n;
     }
 
+    /**
+     * A hold of {@code rounds} fight rounds instead of an hour (TODO 15, the medic's adrenaline: a dying man held at 1 HP for 3 rounds):
+     * released at the end of his last round ({@code Hud.round}). Returns the gain.
+     */
+    public int holdRounds(int n, int rounds) {
+        int g = hold(n);
+        heldRounds = rounds;
+        return g;
+    }
+
     /** Real HP while a hold runs (a Stimpak's): the floor rises too. */
     public void healReal(int n) {
         hp += n;
@@ -1912,6 +1924,7 @@ public final class Character {
     public String releaseHeld() {
         if (!holding) return null;
         holding = false;
+        heldRounds = 0;
         int before = hp;
         hp = Math.min(hp, heldReal);
         effects.removeIf(e -> e.slot().equals("held_hp"));

@@ -1602,6 +1602,176 @@ public final class Battle implements Listener {
         return what;
     }
 
+    // ------------------------------------------------------------------ the medic's doses (TODO 15, `MedDarts`)
+    /** One a medic can help in this fight: another player of it ({@code c}), or an enemy the double dose left not breathing ({@code t}). */
+    record Patient(Entity e, String name, Character c, Target t) {
+        boolean enemy() { return t != null; }
+    }
+
+    /** Those he can help now: the fight's other players and the enemies not breathing from the double dose (naloxone takes them alive). */
+    List<Patient> patients(Player p, State s) {
+        List<Patient> l = new ArrayList<>();
+        if (s == null || s.fight == null) return l;
+        for (Player q : players(s.fight)) if (!q.equals(p)) l.add(new Patient(q, q.getName(), pl.character(q), null));
+        for (Map.Entry<UUID, Target> e : s.fight.targets.entrySet()) {
+            Target t = e.getValue();
+            if (t.dead || t.breathStopAt < 0) continue;
+            Entity en = pl.getServer().getEntity(e.getKey());
+            if (en != null) l.add(new Patient(en, t.name, null, t));
+        }
+        return l;
+    }
+
+    /** The patient by his entity's id, or null (healed past needing it, gone, dead). */
+    Patient patient(Player p, State s, UUID id) {
+        for (Patient o : patients(p, s)) if (o.e().getUniqueId().equals(id)) return o;
+        return null;
+    }
+
+    /** Why this dose cannot go into him, or null (an enemy takes only naloxone, for the double dose's breathing). */
+    static String refuse(Patient o, String drug, Character medic) {
+        if (o.enemy()) return drug.equals("Naloxone") ? null : "only naloxone for " + o.name() + " (the double dose stopped his breathing)";
+        return MedDarts.refuse(o.c(), drug, medic.skill("Medicine"));
+    }
+
+    private String dose(Patient o, String drug, Character medic) {
+        return o.enemy() ? MedDarts.naloxone(o.t()) : MedDarts.give(o.c(), drug, medic.skill("Medicine"), rnd);
+    }
+
+    /** His doses of a drug in the fight: the Stimpaks counted at its start, the rest in his inventory now (the belt and the pack). */
+    int doses(Player p, State s, String drug) {
+        if (drug.equals("Stimpak")) return s.own ? s.quick.getOrDefault("stim", 0) : 0;
+        int n = 0;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && MedDarts.isDose(Items.id(it), drug)) n += it.getAmount();
+        return n;
+    }
+
+    /** Takes one dose: gone from his gear at the fight's end, as the belt's. */
+    boolean takeDose(Player p, State s, String drug) {
+        if (drug.equals("Stimpak")) {
+            if (!s.own || s.quick.getOrDefault("stim", 0) <= 0) return false;
+            s.quick.merge("stim", -1, Integer::sum);
+            s.used.merge("stim", 1, Integer::sum);
+            if (s.quick.getOrDefault("stim", 0) <= 0)
+                for (int i = 0; i < 9; i++) if ("stim".equals(id(p.getInventory().getItem(i))))
+                    p.getInventory().setItem(i, tagged(Material.GRAY_STAINED_GLASS_PANE, "locked", "none left", "used up in this fight"));
+            return true;
+        }
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            String iid = Items.id(it);
+            if (it == null || !MedDarts.isDose(iid, drug)) continue;
+            it.setAmount(it.getAmount() - 1);
+            inv.setItem(i, it.getAmount() > 0 ? it : null);
+            if (s.own) s.used.merge("item:" + iid, 1, Integer::sum);
+            return true;
+        }
+        return false;
+    }
+
+    /** The dart weapon in his hand (a Dart gun, a Blowgun), or null. */
+    Weapon dartWeapon(Player p) {
+        Weapon w = heldWeapon(p);
+        return w != null && w.ammoKind.equals("Darts") ? w : null;
+    }
+
+    /** The plain darts he has for a dose: those he carries and the one in the gun if it is plain. */
+    static int plainDarts(State s, Weapon w) {
+        int n = s.reserve.getOrDefault(MedDarts.PLAIN, 0);
+        if (MedDarts.PLAIN.equals(s.load.get(w.tag))) n += ammoOf(s, w);
+        return n;
+    }
+
+    /** A medic's dart: filling a plain dart with the dose and loading it (the gun's reload), then its single shot. */
+    static int dartAp(Character c, Weapon w) { return reloadAp(c, w, false) + apOf(c, w, w.modes.get(0)); }
+
+    /** The medic's dart at him: the chance to hit as any shot (a player does not dodge his medic's dart: no AC [mine]); -1 = out of range or sight. */
+    int dartChance(Player p, State s, Character c, Weapon w, Entity to) {
+        if (!(to instanceof LivingEntity le) || !le.getWorld().equals(p.getWorld())) return -1;
+        Location eye = p.getEyeLocation();
+        Vector v = le.getEyeLocation().toVector().subtract(eye.toVector());
+        double d = v.length();
+        if (d > w.range) return -1;
+        if (d > 1e-6 && p.getWorld().rayTraceBlocks(eye, v.clone().normalize(), d, FluidCollisionMode.NEVER, true) != null) return -1;
+        Combat.ToHit th = Combat.toHit(shot(p, s, c, w, w.modes.get(0), new Aim(le, Rules.Part.TORSO, d), movePenalty(s, w, p.getLocation().toBlockLocation())));
+        return th.outOfRange() ? -1 : Math.max(0, th.chance());
+    }
+
+    /** The parts' shares where a dart lands on him: by area from the medic's side, his stance and his free hands (an asleep enemy lies). */
+    private EnumMap<Rules.Part, Double> sharesOn(Player p, Patient o) {
+        Location at = o.e().getLocation();
+        double phi = Rules.bearing(at.getYaw(), at.getX(), at.getZ(), p.getLocation().getX(), p.getLocation().getZ());
+        if (o.enemy()) return Rules.strikeShares(phi, false, false, 1, o.t().lying() ? 2 : o.t().stance);
+        State os = states.get(o.e().getUniqueId());
+        boolean[] free = o.e() instanceof Player q && os != null ? freeHands(q, os) : new boolean[]{false, false};
+        return Rules.strikeShares(phi, free[0], free[1], 1, os == null ? 0 : os.stance());
+    }
+
+    private static int dtOn(Patient o, Rules.Part part) { return o.enemy() ? o.t().dt : o.c().dtAt(part, "Normal"); }
+
+    /** The share of him a dart of this gun gets into (where its highest blow beats what he wears), for the button. */
+    double throughShare(Player p, Patient o, Weapon w) { return MedDarts.throughShare(sharesOn(p, o), part -> dtOn(o, part), w.maxDmg); }
+
+    /** A dose by hand (TODO 15): within {@link MedDarts#HAND_REACH} blocks, {@link MedDarts#HAND_AP} AP, no roll. */
+    String helpHand(Player p, State s, Character c, Patient o, String drug) {
+        if (s.enemyTurn) return "! the raiders' turn: wait";
+        double d = p.getLocation().distance(o.e().getLocation());
+        if (d > MedDarts.HAND_REACH + 1e-9)
+            return "! " + o.name() + " is " + Txt.f(Math.round(d * 10) / 10.0) + " blocks away: by hand within " + Txt.f(MedDarts.HAND_REACH) + " (step next to him), or by dart";
+        String no = refuse(o, drug, c);
+        if (no != null) return "! " + no;
+        if (doses(p, s, drug) <= 0) return "! no " + drug + " on you";
+        if (!pay(p, s, c, MedDarts.HAND_AP, drug + " by hand")) return "! not enough AP for " + drug + " by hand (" + MedDarts.HAND_AP + ")";
+        takeDose(p, s, drug);
+        String r = dose(o, drug, c);
+        Sfx.at(o.e().getLocation(), "stimpak");
+        show(p, s, c, drug + " into " + o.name() + " by hand (" + MedDarts.HAND_AP + " AP)");
+        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + " gives you " + drug + " by hand: " + r, NamedTextColor.GREEN));
+        return drug + " into " + o.name() + " by hand (" + MedDarts.HAND_AP + " AP): " + r;
+    }
+
+    /**
+     * A dose by dart (TODO 15): a Plain dart filled on the spot and loaded (the gun's reload; a dart in the gun goes back to what he
+     * carries), then the shot: its chance as any shot, a miss loses the dose; a hit lands by area from the medic's side and gets in only
+     * where it beats what he wears there (the poison darts' rule); the dart does him no harm [mine, EXAMPLE]. The gun is empty after it.
+     */
+    String helpDart(Player p, State s, Character c, Patient o, String drug) {
+        if (s.enemyTurn) return "! the raiders' turn: wait";
+        Weapon w = dartWeapon(p);
+        if (w == null) return "! a Dart gun or a Blowgun in hand";
+        if (s.broken.contains(w.name) || s.dropped.contains(w.name) || Combat.broken(health(s, w))) return "! the " + w.name + " cannot fire";
+        String no = refuse(o, drug, c);
+        if (no != null) return "! " + no;
+        if (doses(p, s, drug) <= 0) return "! no " + drug + " on you";
+        if (plainDarts(s, w) <= 0) return "! no Plain darts to fill (a dart with a dose of its own takes no other)";
+        int chance = dartChance(p, s, c, w, o.e());
+        if (chance < 0) return "! " + o.name() + " is out of the " + w.name + "'s range (" + w.range + ") or out of sight";
+        int ap = dartAp(c, w);
+        if (!pay(p, s, c, ap, "a " + drug + " dart")) return "! not enough AP for a " + drug + " dart (" + ap + ")";
+        String in = s.load.get(w.tag);
+        int loaded = ammoOf(s, w);
+        if (loaded > 0 && in != null) { s.reserve.merge(in, loaded, Integer::sum); s.ammo.put(w.tag, 0); }
+        s.reserve.merge(MedDarts.PLAIN, -1, Integer::sum);
+        if (s.own) s.used.merge(MedDarts.PLAIN, 1, Integer::sum);
+        takeDose(p, s, drug);
+        Sfx.at(p.getLocation(), w.skill.equals("Bows") ? "bow.shot" : "pistol.single");
+        Combat.Roll r = Combat.roll(chance, 0, 0, c.attrs(false)[Rules.L], 0, jinxed(c), d100);
+        String head = "a " + drug + " dart at " + o.name() + " (" + ap + " AP): to hit " + chance + " %, d100 " + r.d100();
+        if (!r.hit()) { show(p, s, c, "the " + drug + " dart missed"); return "! " + head + ": MISSED, the dose lost"; }
+        Rules.Part part = MedDarts.pick(sharesOn(p, o), rnd.nextDouble());
+        int raw = w.minDmg + rnd.nextInt(Math.max(1, w.maxDmg - w.minDmg + 1)), dt = dtOn(o, part);
+        if (!MedDarts.through(raw, dt)) {
+            show(p, s, c, "the " + drug + " dart did not get through");
+            return "! " + head + ": hit the " + part.label + ", but the dart (" + raw + ") does not get through what is worn there (DT " + dt + "): the dose lost";
+        }
+        String news = dose(o, drug, c);
+        Sfx.at(o.e().getLocation(), "stimpak");
+        show(p, s, c, "the " + drug + " dart is in " + o.name());
+        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + "'s " + drug + " dart in your " + part.label + ": " + news, NamedTextColor.GREEN));
+        return head + ": in the " + part.label + ": " + news;
+    }
+
     /** Cateye's flash (04i §6a): every player with Cateye in his eyes who sees a blast within this many blocks [mine]. */
     static final double FLASH_RANGE = 32;
 

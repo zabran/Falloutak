@@ -411,6 +411,10 @@ public final class Hud {
 
     /** One round of the body (6 s): bleeding, then breathing and the gas (03b §3c); its news goes to the character's news. */
     static void round(Character c, Random rnd) {
+        if (c.heldRounds > 0 && --c.heldRounds == 0) {   // TODO 15: the medic's adrenaline wears off
+            String h = c.releaseHeld();
+            if (h != null) c.news.add("the adrenaline wears off: " + h);
+        }
         bleedRound(c);
         String r = c.breathRound(rnd);
         if (r != null) c.news.add(r);
