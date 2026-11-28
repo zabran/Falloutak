@@ -159,8 +159,10 @@ final class Accessories {
     /** {@code /sheet fit}: what is on the gun in hand and what of his fits it, as clickable lines; {@code /sheet fit <slot>} fits the
      *  accessory in that inventory slot; {@code /sheet fit off <slot name>} takes one off. */
     static String command(Player p, Character c, String[] args) {
+        Character.Worn piece = Items.worn(p.getInventory().getItemInMainHand());
+        if (piece != null) return armour(p, c, args, piece);   // 05b §3 (TODO 30): an armour piece in hand takes its upgrades
         Production.Design gun = held(p);
-        if (gun == null) return "! hold the gun or bow in your main hand";
+        if (gun == null) return "! hold the gun or bow (or an armour piece) in your main hand";
         Battle.Weapon w = Battle.GEAR.get(gun.name);
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (args.length >= 3 && args[1].equals("off")) {
@@ -203,6 +205,60 @@ final class Accessories {
         }
         return n == 0 ? "none of your accessories fits it" : "click one to fit it (Crafting " + FIT_CRAFTING + ")";
     }
+
+    /**
+     * THE ARMOUR UPGRADES (05b §3, TODO 30, RULED 11-28; {@link Upgrades}): {@code /sheet fit} with an armour piece in the main hand,
+     * as for a gun: what is on it and the upgrades of his that fit it; {@code /sheet fit <slot>} fits one (Crafting
+     * {@value #FIT_CRAFTING}), {@code /sheet fit off <slot name>} takes one off. A piece is a stack of one (its durability bar).
+     */
+    static String armour(Player p, Character c, String[] args, Character.Worn piece) {
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        String what = "the " + piece.set() + " (" + piece.slot().toLowerCase(Locale.ROOT) + ")";
+        Map<String, String> on = Upgrades.decode(piece.upgrades());
+        if (args.length >= 3 && args[1].equals("off")) {
+            String slot = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            String name = on.remove(slot);
+            if (name == null) return "! nothing in its " + slot;
+            rewrite(hand, piece, on);
+            give(p, back(name));
+            return "Took the " + name + " off " + what + ".";
+        }
+        if (args.length >= 2) {
+            int slot;
+            try { slot = Integer.parseInt(args[1]); } catch (NumberFormatException ex) { return "! /sheet fit [inventory slot | off <slot>]"; }
+            ItemStack it = p.getInventory().getItem(slot);
+            Production.Design a = it == null ? null : Upgrades.design(Items.id(it));
+            if (a == null) return "! no armour upgrade in that slot";
+            if (c.skill("Crafting") < FIT_CRAFTING) return "! fitting needs Crafting " + FIT_CRAFTING + " (you have " + Math.round(c.skill("Crafting")) + ")";
+            String old = on.put(a.category, a.name);
+            it.setAmount(it.getAmount() - 1);
+            rewrite(hand, piece, on);
+            if (old != null) give(p, back(old));
+            return "Fitted the " + a.name + " to " + what + (old != null ? " (the " + old + " came off)" : "") + ".";
+        }
+        p.sendMessage(Component.text(cap(what) + ": " + (on.isEmpty() ? "no upgrade" : String.join(", ", on.values())), NamedTextColor.GOLD));
+        for (Map.Entry<String, String> e : on.entrySet())
+            p.sendMessage(Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/sheet fit off " + e.getKey())));
+        int n = 0;
+        for (int i = 0; i < p.getInventory().getSize(); i++) {
+            ItemStack it = p.getInventory().getItem(i);
+            Production.Design a = it == null ? null : Upgrades.design(Items.id(it));
+            if (a == null) continue;
+            n++;
+            p.sendMessage(Component.text("  [fit] " + a.name + " (" + a.category + ")" + (on.containsKey(a.category) ? ", replacing the " + on.get(a.category) : ""), NamedTextColor.GREEN)
+                    .clickEvent(ClickEvent.runCommand("/sheet fit " + i)));
+        }
+        return n == 0 ? "none of your armour upgrades is in your pack" : "click one to fit it (Crafting " + FIT_CRAFTING + ")";
+    }
+
+    /** The piece's item with these upgrades: kept in its data, shown in its description. */
+    private static void rewrite(ItemStack hand, Character.Worn piece, Map<String, String> on) {
+        set(hand, on);
+        Items.setCondition(hand, piece.condition());
+    }
+
+    private static String cap(String s) { return s.isEmpty() ? s : java.lang.Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
     /** The accessories onto ONE weapon of the stack in the main hand; the others of the stack go back to the pack as they were. */
     private static void apply(Player p, Map<String, String> acc) {

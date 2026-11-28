@@ -116,6 +116,18 @@
    "note": "the under-barrel slot"
   },
   {
+   "name": "Armour shells",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "note": "the shell slot of an armour piece"
+  },
+  {
+   "name": "Armour linings",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "note": "the inside slot of an armour piece"
+  },
+  {
    "name": "Grenades",
    "group": "Grenades and traps",
    "skill": "Grenades",
@@ -641,6 +653,24 @@
     {
      "type": "Light weapon parts",
      "count": 1
+    }
+   ],
+   "per": 1
+  },
+  "Armour shells": {
+   "parts": [
+    {
+     "type": "Hard armour parts",
+     "count": 2
+    }
+   ],
+   "per": 1
+  },
+  "Armour linings": {
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "count": 2
     }
    ],
    "per": 1
@@ -4372,6 +4402,78 @@
      "type": "Machinery",
      "tier": 4,
      "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Armour shells",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Reinforced plates",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard armour parts",
+     "tier": 1,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Armour shells",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Lightweight cut",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 2,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Armour linings",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Padded lining",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 1,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Armour linings",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Hide backing",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 2,
+     "count": 2
     }
    ],
    "makes": 1,

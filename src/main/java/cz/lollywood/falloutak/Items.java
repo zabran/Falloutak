@@ -349,7 +349,7 @@ final class Items {
         var pdc = it.getItemMeta().getPersistentDataContainer();
         Double c = pdc.get(COND, PersistentDataType.DOUBLE);
         String f = FIT == null ? null : pdc.get(FIT, PersistentDataType.STRING);
-        return new Character.Worn(set, slot, c == null ? 100 : c, f == null ? Character.STANDARD : f);
+        return new Character.Worn(set, slot, c == null ? 100 : c, f == null ? Character.STANDARD : f, Upgrades.encode(Accessories.fitted(it)));   // 05b §3
     }
 
     /** What the player wears, slot by slot (a piece only counts in its own slot). */
@@ -387,7 +387,8 @@ final class Items {
         im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, Math.max(0, Math.min(100, cond)));
         bar(im, cond);
         List<Component> lore = new ArrayList<>();
-        String text = pieceText(w.set(), w.slot(), cond) + (w.fitName().equals(Character.STANDARD) ? "" : "\nmade for a " + w.fitName() + " body");
+        String text = pieceText(w.set(), w.slot(), cond) + (w.fitName().equals(Character.STANDARD) ? "" : "\nmade for a " + w.fitName() + " body")
+                + (w.upgrades().isEmpty() ? "" : "\nfitted: " + String.join(", ", Upgrades.decode(w.upgrades()).values()));   // 05b §3
         for (String line : text.split("\n"))
             if (!line.isBlank()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         im.lore(lore);
@@ -402,6 +403,7 @@ final class Items {
             im.getPersistentDataContainer().set(FIT, PersistentDataType.STRING, w.fitName());
             it.setItemMeta(im);
         }
+        if (!w.upgrades().isEmpty()) Accessories.set(it, Upgrades.decode(w.upgrades()));   // 05b §3: its upgrades stay on it
         setCondition(it, w.condition());
         return it;
     }

@@ -2773,10 +2773,13 @@ public final class Character {
     // ------------------------------------------------------------------ armour (05c-ARMOUR.md; 05 §6b RULED 11-18)
     /** A piece worn: its set (`data/armour.json`), its slot (Head, Chest, Legs, Feet) and its condition 0-100 %. */
     /** A worn piece: its set, slot, condition and the body it is made for (05c §9.5; null in old saves = standard). */
-    public record Worn(String set, String slot, double condition, String fit) {
-        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD); }
+    /** A piece worn: its set, slot, condition, the body it is made for, and its upgrades (05b §3, {@link Upgrades}: "slot=name;..."). */
+    public record Worn(String set, String slot, double condition, String fit, String upgrades) {
+        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD, ""); }
+        public Worn(String set, String slot, double condition, String fit) { this(set, slot, condition, fit, ""); }
+        public Worn { upgrades = upgrades == null ? "" : upgrades; }
         public String fitName() { return fit == null ? STANDARD : fit; }
-        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit); }
+        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit, upgrades); }
     }
 
     // ------------------------------------------------------------------ body fits (05c §9.5, RULED in principle 11-18; the table mine)
@@ -2829,7 +2832,7 @@ public final class Character {
         if (w.fitName().equals("huge") || fit().equals("huge")) return "a huge body's piece cannot be refitted: a new one must be made";
         int need = craftingFor(a.tier());
         if (skill("Crafting") < need) return "refitting the " + w.set() + " needs Crafting " + need;
-        armour.put(slot, new Worn(w.set(), slot, w.condition(), fit()));
+        armour.put(slot, new Worn(w.set(), slot, w.condition(), fit(), w.upgrades()));
         double k = fitWork(fit(), slot);   // TODO 18: a large body twice, the trivial changes a quarter more
         return "the " + w.set() + " (" + slot.toLowerCase(Locale.ROOT) + ") refitted for your body: " + (int) Math.ceil(a.pieceWeight(slot) * k - 1e-9)
                 + " h of work (the GM passes them)" + (k >= 2 ? "; a large body: twice the work" : k > 1 ? "; a little more work for the change" : "");
@@ -2902,7 +2905,7 @@ public final class Character {
     public int dtAt(Rules.Part part, String type) {
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        return (type.equals("Normal") ? dt() : 0) + (a == null ? 0 : (int) Math.round(a.dt(type) * conditionShare(w.condition())));
+        return (type.equals("Normal") ? dt() : 0) + (a == null ? 0 : (int) Math.round(pieceDt(a, w, type) * conditionShare(w.condition())));
     }
 
     /** DR (a fraction) against a hit on this part of this type: the body's resistance + the piece's by its condition, at most 90 %. */
@@ -2911,9 +2914,15 @@ public final class Character {
         double body = i < 0 ? 0 : resistances()[i];
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        double piece = a == null ? 0 : a.dr(type) * conditionShare(w.condition());
+        double piece = a == null ? 0 : pieceDr(a, w, type) * conditionShare(w.condition());
         return Math.max(-1, Math.min(0.9, (body + piece) / 100));
     }
+
+    /** The piece's own DT of a type with its upgrades (05b §3; never under 0). */
+    static double pieceDt(Data.Armour a, Worn w, String type) { return Math.max(0, a.dt(type) + Upgrades.dt(w, type)); }
+
+    /** The piece's own DR (in %) of a type with its upgrades (05b §3: a lining's Fire DR may go under 0: it burns). */
+    static double pieceDr(Data.Armour a, Worn w, String type) { return a.dr(type) + Upgrades.dr(w, type); }
 
     /** A whole set's attribute changes (the power armours' Strength): temporary, never read by level-up. */
     int armourMod(int i) {
@@ -2925,6 +2934,7 @@ public final class Character {
     double armourRes(boolean rad) {
         double s = 0;
         for (Data.Armour a : completeSets()) s += rad ? a.radRes() : a.poisonRes();
+        if (rad) for (Worn w : armour.values()) if (setOf(w) != null) s += Upgrades.rad(w);   // 05b §3: a hide backing
         return s;
     }
 
@@ -2950,7 +2960,8 @@ public final class Character {
         double kg = 0;
         for (Worn w : armour.values()) {
             Data.Armour a = Data.ARMOUR.get(w.set());   // a misfit piece still weighs
-            if (a != null) kg += a.weightKg() * a.shares().getOrDefault(w.slot(), 0.0) * (a.powerArmour() && runs(a) && fits(w) ? 0.5 : 1);
+            if (a != null) kg += a.weightKg() * a.shares().getOrDefault(w.slot(), 0.0) * (a.powerArmour() && runs(a) && fits(w) ? 0.5 : 1)
+                    * Upgrades.weight(w);   // 05b §3: reinforced x 1.2, lightweight x 0.7
         }
         return kg;
     }
@@ -2999,10 +3010,10 @@ public final class Character {
             Data.Armour a = setOf(w);
             if (a == null) { o[0] += sh * CLOTHES_ISOLATION_DT; if (slot.equals("Feet")) o[1] += sh * SHOES_ISOLATION_DR; continue; }
             double c = conditionShare(w.condition());
-            o[0] += sh * a.dt("Isolation") * c;
-            o[1] += sh * a.dr("Isolation") * c;
-            o[2] += sh * a.dt("Heat") * c;
-            o[3] += sh * a.dr("Heat") * c;
+            o[0] += sh * pieceDt(a, w, "Isolation") * c;   // 05b §3: a lining warms
+            o[1] += sh * pieceDr(a, w, "Isolation") * c;
+            o[2] += sh * pieceDt(a, w, "Heat") * c;
+            o[3] += sh * pieceDr(a, w, "Heat") * c;
         }
         return o;
     }
@@ -3022,7 +3033,7 @@ public final class Character {
         Data.Armour a = setOf(w);
         if (a == null) return SHOES_ISOLATION_DR / 100;
         if (a.sealed() && complete(a.name())) return 1;
-        return Math.max(0, Math.min(1, a.dr("Isolation") / 100));
+        return Math.max(0, Math.min(1, pieceDr(a, w, "Isolation") / 100));
     }
 
     /**
@@ -3036,7 +3047,7 @@ public final class Character {
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
         if (a == null) return "";
-        double share = conditionShare(w.condition()), dt = a.dt(type) * share, dr = Math.max(0, a.dr(type)) / 100 * share;
+        double share = conditionShare(w.condition()), dt = pieceDt(a, w, type) * share, dr = Math.max(0, pieceDr(a, w, type)) / 100 * share;
         if (raw <= dt || dr <= 0) return "";
         double loss = (raw - dt) * dr / a.pieceHealth(w.slot()) * 100;
         double c = Math.max(0, w.condition() - loss);
