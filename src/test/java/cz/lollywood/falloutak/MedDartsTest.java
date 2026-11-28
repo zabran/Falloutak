@@ -135,7 +135,8 @@ class MedDartsTest extends MockGame {
         assertEquals(2, s.quick.get("stim"));
         assertEquals(3, Battle.plainDarts(s, Battle.GEAR.get("Blowgun")));
         Character me = plugin.character(a), him = plugin.character(b);
-        Location at = a.getLocation();
+        Location at = a.getLocation().clone().add(0, 120, 0);   // clear air: the random map's cover never stands between them
+        a.teleport(at);
         b.teleport(at.clone().add(1, 0, 0));
         him.hp = 10;
         him.bleeding = 1;
@@ -175,7 +176,8 @@ class MedDartsTest extends MockGame {
         Battle.Target t1 = s.fight.targets.get(ids[0]), t2 = s.fight.targets.get(ids[1]);
         for (Battle.Target t : new Battle.Target[]{t1, t2}) { t.asleep = true; t.out = true; t.breathStopAt = s.fight.round + Battle.BREATH_ROUNDS; }
         a.getInventory().setItem(20, Items.make("chem:Naloxone", 2));
-        a.teleport(server.getEntity(ids[0]).getLocation().clone().add(1, 0, 0));
+        server.getEntity(ids[0]).teleport(at.clone().add(20, 0, 0));
+        a.teleport(at.clone().add(21, 0, 0));
         Menus.helpPick(a);
         Ui.Page who2 = page();
         Ui.Page on1 = click(labelStarting(who2, t1.name + " · "));
@@ -186,7 +188,8 @@ class MedDartsTest extends MockGame {
         assertNull(plugin.battle.patient(a, s, ids[0]), "no longer to help");
         plugin.battle.d100 = () -> 100;   // a roll of 100 always misses
         int used = s.used.get("item:chem:Naloxone");
-        a.teleport(server.getEntity(ids[1]).getLocation().clone().add(3, 0, 0));
+        server.getEntity(ids[1]).teleport(at.clone().add(40, 0, 0));
+        a.teleport(at.clone().add(43, 0, 0));
         String miss = plugin.battle.helpDart(a, s, me, plugin.battle.patient(a, s, ids[1]), "Naloxone");
         assertTrue(miss.contains("MISSED"), miss);
         assertTrue(t2.breathStopAt >= 0, "still not breathing");

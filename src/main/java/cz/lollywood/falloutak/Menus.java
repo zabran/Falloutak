@@ -242,6 +242,9 @@ final class Menus {
         }
         if (pl.battle.heldWeapon(p) != null)
             b.add(btn("Repair the weapon in hand", "a weapon repair kit: 4 AP", x -> { say(x, pl.battle.repair(x, c)); fightActions(x); }));
+        b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
+                + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
+                + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
         if (!pl.battle.patients(p, s).isEmpty())   // TODO 15
             b.add(btn("Help another (a medic's dose)", "by hand within " + Txt.f(MedDarts.HAND_REACH) + " blocks (" + MedDarts.HAND_AP
                     + " AP), or a plain dart filled with the dose and shot (a Dart gun or a Blowgun in hand)", Menus::helpPick));

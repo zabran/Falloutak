@@ -143,7 +143,7 @@ class RoundTenTest extends MockGame {
         p.performCommand("sheet battle");
         Battle.State s = plugin.battle.state(p);
         Battle.Target mad = s.targets.get(s.dummies.get(0)), calm = s.targets.get(s.dummies.get(1));
-        mad.a[Rules.P] = 0;     // 10 × 0 − 20: never keeps it
+        mad.a[Rules.P] = 2;     // 10 × 2 − 20 = 0: never keeps it; Perception 2 still sees the player 8 blocks ahead (× 5, TODO 26)
         calm.a[Rules.P] = 12;   // 10 × 12 − 20 = 100: always
         calm.broken = true;     // he goes first (the higher Perception) and must not end the demo by killing the player
         for (UUID u : s.dummies) plugin.zones.anomaly(server.getEntity(u).getLocation().add(0, 1, 0), 1, "mirage");

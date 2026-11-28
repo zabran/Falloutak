@@ -74,6 +74,15 @@ final class Raiders {
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
                 Object prey = prey(f, u, ps);
+                if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
+                    if (tu.hurtSinceTurn && tu.byParty) {
+                        tu.flees = true;
+                        b.tell(f, tu.name + ": somebody is shooting at " + (tu.melee ? "it" : "him") + " that " + (tu.melee ? "it" : "he")
+                                + " cannot see or hear: " + (tu.melee ? "it runs" : "he runs") + ".", NamedTextColor.YELLOW);
+                        prey = pick(f, u, ps, false);
+                    } else b.tell(f, tu.name + " sees and hears none of you: " + (tu.melee ? "it holds" : "he holds") + ".", NamedTextColor.GRAY);
+                }
+                if (tu != null) tu.hurtSinceTurn = false;
                 if (prey != null && f.talk != null && tu != null && !tu.flees && !tu.ally && tu.inFight()) b.allies(f, tu.group);   // 09d round 5
                 if (tu != null && tu.ally && prey instanceof Player) return;   // an ally of convenience never goes for the party
                 if (prey instanceof Player p) plan(p, b.state(p), b.pl.character(p), u);
@@ -134,7 +143,8 @@ final class Raiders {
         Battle.Target t = f.targets.get(u);
         Entity e = b.pl.getServer().getEntity(u);
         Player near = t != null && t.ally ? null : pick(f, u, ps);
-        if (t == null || t.flees || !(e instanceof LivingEntity le)) return near;
+        if (t != null && t.flees) return pick(f, u, ps, false);   // a runner runs from the nearest, seen or not (F2's _ai_run_away)
+        if (t == null || !(e instanceof LivingEntity le)) return near;
         Location at = le.getLocation();
         Object best = near, bestNow = null;
         double bd = near == null || !near.getWorld().equals(at.getWorld()) ? Double.MAX_VALUE : near.getLocation().distanceSquared(at), bn = Double.MAX_VALUE;
@@ -145,6 +155,7 @@ final class Raiders {
             if (v.equals(u) || o == null || o.group == t.group || !o.inFight() || (t.peaceable && o.peaceable) || (t.ally && o.ally) || o.talking) continue;
             Entity oe = b.pl.getServer().getEntity(v);
             if (!(oe instanceof LivingEntity ol) || !ol.getWorld().equals(at.getWorld())) continue;
+            if (!b.perceives(t, le, ol)) continue;   // TODO 26
             double d = ol.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = v; }
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0 : canShootAt(at.getWorld(), at, le.getEyeHeight(), ol, t.gun.range);
@@ -252,7 +263,10 @@ final class Raiders {
     }
 
     /** Whom an enemy goes for: the nearest player he can shoot (a gun) or reach (a creature) from where he stands, else the nearest. */
-    Player pick(Battle.Fight f, UUID u, List<Player> ps) {
+    Player pick(Battle.Fight f, UUID u, List<Player> ps) { return pick(f, u, ps, true); }
+
+    /** The same; {@code sensed} = only the players it perceives (TODO 26: F2's {@code _ai_danger_source}), else any (a runner's). */
+    Player pick(Battle.Fight f, UUID u, List<Player> ps, boolean sensed) {
         Entity e = b.pl.getServer().getEntity(u);
         Battle.Target t = f.targets.get(u);
         if (!(e instanceof LivingEntity le) || t == null) return ps.isEmpty() ? null : ps.get(0);
@@ -261,6 +275,7 @@ final class Raiders {
         double bd = Double.MAX_VALUE, bn = Double.MAX_VALUE;
         for (Player q : ps) {
             if (b.pl.character(q).dead || !q.getWorld().equals(at.getWorld())) continue;
+            if (sensed && !b.perceives(t, le, q)) continue;   // TODO 26: only those it sees or hears
             double d = q.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = q; }
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0

@@ -209,16 +209,17 @@ class EncounterRoundThreeTest extends MockGame {
         for (UUID u : f.dummies) if (f.targets.get(u).foe.equals("boar")) boar = u; else raider = u;   // a raider may fight in melee too
         assertNotNull(raider); assertNotNull(boar);
         assertNotEquals(f.targets.get(raider).group, f.targets.get(boar).group);
-        // the boar right next to the raider, both far from the player: each goes for the other
+        // the boar right next to the raider, the player a block further (TODO 26: within its hearing): it goes for the nearer
         Entity re = server.getEntity(raider), be = server.getEntity(boar);
-        Location l = re.getLocation().clone();
-        be.teleport(l.clone().add(1, 0, 0));
+        Location l = a.getLocation().clone();
+        be.teleport(l.clone().add(2, 0, 0));
+        re.teleport(l.clone().add(3, 0, 0));
         Object prey = plugin.battle.raiders.prey(f, boar, plugin.battle.players(f));
         assertEquals(raider, prey, "the boar goes for the raider beside it");
         // a patrol and a caravan leave each other be
         f.targets.get(raider).peaceable = true;
         f.targets.get(boar).peaceable = true;
-        assertTrue(plugin.battle.raiders.prey(f, boar, plugin.battle.players(f)) instanceof org.bukkit.entity.Player);
+        assertTrue(plugin.battle.raiders.prey(f, boar, plugin.battle.players(f)) instanceof org.bukkit.entity.Player, "the player it hears beside it");
         f.targets.get(raider).peaceable = false;
         f.targets.get(boar).peaceable = false;
         // what another danger killed counts too (round 4, Marek 11-24: "I would count that")

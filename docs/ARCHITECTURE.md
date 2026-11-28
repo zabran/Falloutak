@@ -120,7 +120,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
 | `Arena` | 831 | the battle maps of world-map encounters (terrain, size, placing the sides) |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 3475 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 3542 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 146 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
@@ -143,7 +143,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Meals` | 313 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
 | `MedDarts` | 115 | the medic's doses in a fight (TODO 15): what each dose does by hand or by dart (the injectors, naloxone, the antidote, antivenom, atropine, adrenaline's 3-round hold), where a dart lands and whether it gets through what is worn |
 | `Meds` | 372 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
-| `Menus` | 2335 | every menu: actions, the patient's menu, pass time, the GM's buttons |
+| `Menus` | 2338 | every menu: actions, the patient's menu, pass time, the GM's buttons |
 | `Morale` | 118 | the surrender of sapients (05 §5, 0.125.0): a side's power = its able fighters' firepower against the other side's armour; at the enemies' turn (`Raiders.weigh`) a group under a third of the party's gives up, one weaker and unstruck backs off (`Fight.forced` = the GM's attack) |
 | `Narrator` | 165 | the narrator's lines on critical hits and failures |
 | `Npcs` | 204 | the GM's NPC tools: a figurant's side (hostile, neutral, the party's), following a player, joining his faction, the fight where they stand |
@@ -152,11 +152,12 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 196 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1409 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
-| `Raiders` | 1087 | the enemies' turn: choosing, moving, shooting, melee and bites |
+| `Raiders` | 1102 | the enemies' turn: choosing, moving, shooting, melee and bites |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 525 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1002 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll), survival stages |
 | `Saves` | 134 | saved games (the whole state copied and restored) |
+| `Senses` | 89 | seeing and hearing in a fight (TODO 26): Fallout 2's ranges (Perception x 5 in front, x 2 heard), the sneak check without a roll against how deep inside the range he is, the ranges shrunk by JA2's facing and light and the army's seen area |
 | `Sfx` | 149 | every action's sound |
 | `SheetView` | 482 | the character sheet as a text screen, its pages |
 | `Spoil` | 116 | food spoiling by tier, rarity and place |
@@ -172,5 +173,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 368 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **56 classes** | **29385** | |
+| **57 classes** | **29559** | |
 <!-- /CLASSES -->

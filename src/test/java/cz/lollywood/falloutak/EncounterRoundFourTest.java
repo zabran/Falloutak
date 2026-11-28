@@ -92,10 +92,10 @@ class EncounterRoundFourTest extends MockGame {
         assertTrue(f.targets.get(raider).talking);
         assertFalse(f.targets.get(boar).talking, "the boar does not talk");
         Entity re = server.getEntity(raider), be = server.getEntity(boar);
-        be.teleport(re.getLocation().clone().add(1, 0, 0));
-        plugin.battle.endTurnFor(a);   // the talk goes on; the boar's turn: it falls on the raider
+        be.teleport(a.getLocation().clone().add(1, 0, 0));   // TODO 26: beside the player, who it hears (the talkers it leaves be)
+        plugin.battle.endTurnFor(a);   // the talk goes on; the boar's turn: it falls on the party
         server.getScheduler().performTicks(400);
-        assertNull(f.talk, "the boar fell on the raider: the talk is over (round 5: a good talk makes them allies)");
+        assertNull(f.talk, "the boar fell on the party: the talk is over (round 5: a good talk makes them allies)");
         if (plugin.battle.inBattle(a)) plugin.battle.stop(a);
     }
 

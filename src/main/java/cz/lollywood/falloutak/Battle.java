@@ -263,6 +263,8 @@ public final class Battle implements Listener {
         boolean peaceable;
         /** The party hurt it (touched) / the last hit was the party's (its kill XP is the party's: Fallout 2 pays the player's kills). */
         boolean touched, byParty;
+        /** TODO 26: hurt since its last turn (a shot from someone it cannot perceive makes it run: F2's {@code _combat_ai}). */
+        boolean hurtSinceTurn;
         /** What its body gives the party that holds the field (09d round 3: food from a hunt): raw meat in kg, raw hides. */
         double meatKg;
         int hides;
@@ -343,6 +345,9 @@ public final class Battle implements Listener {
         List<UUID> dummies = new ArrayList<>();
         Map<UUID, Target> targets = new HashMap<>();
         final Set<String> dropped = new HashSet<>(), broken = new HashSet<>();
+        /** TODO 26 ({@link Senses}): sneaking (a mode, free); the block his turn began on and whether he attacked since (a sneaker's sound). */
+        boolean sneaking, attacked, loud;
+        Location turnFrom;
         /** Each weapon's item health (FNV); missing = new. */
         final Map<String, Double> health = new HashMap<>();
         int kits = 2;
@@ -579,6 +584,7 @@ public final class Battle implements Listener {
         s.faceYaw = p.getLocation().getYaw();
         s.legs.add(new Leg(0, p.getLocation().toBlockLocation()));
         s.ammo.put("smg", SMG.magazine);
+        s.turnFrom = p.getLocation().toBlockLocation();
         s.hp0 = c.hp; s.bleeding0 = c.bleeding; s.legs0 = c.brokenLegs; s.survival0.putAll(c.survival);
         s.bar = BossBar.bossBar(Component.text(""), 1f, BossBar.Color.BLUE, BossBar.Overlay.NOTCHED_10);
         Sfx.to(p, "combat.start");
@@ -1772,6 +1778,57 @@ public final class Battle implements Listener {
         return head + ": in the " + part.label + ": " + news;
     }
 
+    // ------------------------------------------------------------------ seeing and hearing (TODO 26, `Senses`)
+    /**
+     * Does a figure perceive another entity (F2's {@code isWithinPerception}, {@link Senses})? A player of a fight counts his sneaking
+     * (his Sneak, how visible he is at his spot and from that side, and whether he made a sound since his turn began).
+     */
+    boolean perceives(Target t, LivingEntity watcher, LivingEntity other) {
+        if (t == null || watcher == null || other == null || !watcher.getWorld().equals(other.getWorld())) return false;
+        Location a = watcher.getLocation(), o = other.getLocation();
+        double d = a.distance(o);
+        float yaw = orElse(watcher::getBodyYaw, a::getYaw);
+        boolean front = Senses.inFront(yaw, a.getX(), a.getZ(), o.getX(), o.getZ());
+        boolean clear = front && clearLine(watcher.getEyeLocation(), other.getEyeLocation());
+        Senses.Sneaker sn = null;
+        if (other instanceof Player q) {
+            State qs = states.get(q.getUniqueId());
+            if (qs != null && qs.sneaking) {
+                int sound = qs.loud ? Senses.LOUD : qs.attacked || qs.turnFrom != null && blocks(qs.turnFrom, o) > 0 ? Senses.MOVED : Senses.SILENT;
+                double phiW = Rules.bearing(yaw, a.getX(), a.getZ(), o.getX(), o.getZ());
+                double phiH = Rules.bearing(orElse(q::getBodyYaw, o::getYaw), o.getX(), o.getZ(), a.getX(), a.getZ());
+                sn = Senses.Sneaker.of(t.a[Rules.P], pl.character(q).skill("Sneak"), phiW, other.getEyeLocation().getBlock().getLightLevel(), qs.stance(), phiH, sound);
+            }
+        }
+        return Senses.perceives(t.a[Rules.P], t.blind, d, front, clear, sn);
+    }
+
+    /** The weapons a shot of which is heard within hearing whatever the shooter's Sneak (TODO 26) [mine]: the firearms, not a dart. */
+    static final Set<String> LOUD = Set.of("Guns", "Energy Weapons", "Rockets");
+
+    /** No block on the line between two points (the sight's line, as a shot's). */
+    static boolean clearLine(Location from, Location to) {
+        Vector v = to.toVector().subtract(from.toVector());
+        double d = v.length();
+        return d < 1e-6 || from.getWorld().rayTraceBlocks(from, v.normalize(), d, FluidCollisionMode.NEVER, true) == null;
+    }
+
+    /** The figure neither sees nor hears him: unaware of him (05d round 5's crit ×2) [mine, TODO 26]. */
+    boolean unseen(State s, Entity e, Player p) {
+        Target t = e == null ? null : s.targets.get(e.getUniqueId());
+        return t != null && e instanceof LivingEntity le && !perceives(t, le, p);
+    }
+
+    /** Sneak on or off (free, F2's): the line for him. */
+    String sneak(Player p, State s, Character c) {
+        s.sneaking = !s.sneaking;
+        show(p, s, c, s.sneaking ? "sneaking" : "no longer sneaking");
+        return s.sneaking ? "You sneak (Sneak " + Math.round(c.skill("Sneak")) + "): each enemy sees or hears you only when your Sneak falls short of how deep "
+                + "inside his range you are and how visible (the dark, a low stance and his side or back help; standing still and not attacking you "
+                + "make no sound, a gunshot is heard)."
+                : "You no longer sneak: seen within Perception × " + Senses.SEE + " blocks in front of them, heard within × " + Senses.HEAR + ".";
+    }
+
     /** Cateye's flash (04i §6a): every player with Cateye in his eyes who sees a blast within this many blocks [mine]. */
     static final double FLASH_RANGE = 32;
 
@@ -1846,6 +1903,7 @@ public final class Battle implements Listener {
         if (st == 1) b.append(" · AC +2 · ranged +5 · melee −20");
         if (st == 2) b.append(" · AC +4 · ranged +15 · no melee · +20 to be hit at short range");
         if (c.brokenLegs > 0) b.append(" · ").append(c.brokenLegs).append(c.brokenLegs == 1 ? " leg" : " legs").append(" broken");
+        if (s.sneaking) b.append(" · SNEAKING");   // TODO 26
         return b.toString();
     }
 
@@ -2023,7 +2081,9 @@ public final class Battle implements Listener {
         }
         Sfx.at(p.getLocation(), w.melee() ? (m.name().startsWith("Thrust") ? "knife.thrust" : "knife.swing") : w.skill.equals("Bows") ? "bow.shot" : m.ammo() > 1 ? "pistol.burst" : "pistol.single");
         int[] me = c.attrs(false);
-        boolean off = unaware(s.fight, s.targets.get(a.target().getUniqueId()));
+        boolean off = unaware(s.fight, s.targets.get(a.target().getUniqueId())) || unseen(s, a.target(), p);   // TODO 26: unseen = unaware
+        s.attacked = true;   // TODO 26: a sound; a gunshot is heard whatever his Sneak
+        if (!w.melee() && !w.thrown && LOUD.contains(w.skill) && !w.ammoKind.equals("Darts")) s.loud = true;
         double cc = Rules.critChance(me, c.skill("Sneak")) * (off ? 2 : 1);   // 05d round 5: the unaware
         int better = c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0;
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
@@ -2263,6 +2323,7 @@ public final class Battle implements Listener {
     /** Damage, the crit's effects and the wound on a target dummy; its name shows the state. */
     void hurt(LivingEntity e, Target t, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log) {
         t.touched = true; t.byParty = true;   // a danger's own hit puts both back (Raiders.cross)
+        if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
         t.hp -= dmg;
         if (fx.knockedDown()) t.down = true;
         if (fx.knockedOut()) { t.out = true; t.outRounds = 1; }
@@ -2566,6 +2627,7 @@ public final class Battle implements Listener {
         s.ap = s.apAtAnchor = c.apMax();
         s.faceYaw = p.getLocation().getYaw();
         s.legs.add(new Leg(0, p.getLocation().toBlockLocation()));
+        s.turnFrom = p.getLocation().toBlockLocation();
         s.bar = BossBar.bossBar(Component.text(""), 1f, BossBar.Color.YELLOW, BossBar.Overlay.NOTCHED_10);
         p.showBossBar(s.bar);
         states.put(p.getUniqueId(), s);
@@ -2658,7 +2720,9 @@ public final class Battle implements Listener {
         sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? -10 : 0;
         sh.range = range;
         Combat.ToHit th = Combat.toHit(sh);
-        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware(s.fight, tg) ? 2 : 1), 0, me[Rules.L],
+        boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
+        s.attacked = true;
+        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
                 c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100);
         StringBuilder log = new StringBuilder("Threw the " + (gas ? "riot gas" : "frag") + " grenade at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (4 AP). To hit " + th.chance() + " % =");
@@ -3274,6 +3338,9 @@ public final class Battle implements Listener {
         int st = s.stance();
         s.legs.clear();
         s.legs.add(new Leg(st, p.getLocation().toBlockLocation()));
+        s.turnFrom = p.getLocation().toBlockLocation();   // TODO 26: a sneaker's sound counts from here
+        s.attacked = false;
+        s.loud = false;
         boolean out = c.unconscious();   // Oxygen 0 (03b §3c): no turn while it lasts
         boolean lost = s.lostTurns > 0 || out;
         if (s.lostTurns > 0) s.lostTurns--;
