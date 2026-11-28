@@ -50,6 +50,14 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     Character sb = sheets.computeIfAbsent(p.group.toLowerCase(java.util.Locale.ROOT), g -> roster.statblock(p.group));
                     l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb));
                 }
+                // TODO 14: a slave works as the base's people do, still guarded, at 25 % + the best guard's Leadership / 4 % of his skill
+                double share = Captives.slaveShare(Captives.watch(roster.pop.people, roster::statblock).leadership());
+                for (Population.Person p : roster.pop.people) {
+                    if (!p.captive || !p.slave) continue;
+                    String a = p.activity == null ? "" : p.activity.trim().toLowerCase(java.util.Locale.ROOT);
+                    if (!(a.isEmpty() || a.equals("idling") || a.equals("bound") || a.equals("production") || a.equals("gathering"))) continue;
+                    l.add(new Production.Worker("person:" + p.name, p.name + " (a slave, " + Math.round(share * 100) + " %)", Captives.sheet(p), share));
+                }
                 for (Player pl : getServer().getOnlinePlayers()) {
                     Character c = character(pl);
                     if (c.working && !c.dead) l.add(new Production.Worker("pc:" + pl.getUniqueId(), c.name.isBlank() ? pl.getName() : c.name, c));

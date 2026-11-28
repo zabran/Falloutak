@@ -1,0 +1,146 @@
+package cz.lollywood.falloutak;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static cz.lollywood.falloutak.Menus.btn;
+import static cz.lollywood.falloutak.Menus.line;
+import static cz.lollywood.falloutak.Menus.menu;
+import static cz.lollywood.falloutak.Menus.say;
+import static cz.lollywood.falloutak.Menus.tellGm;
+
+/**
+ * The captives' pages (TODO 14, {@link Captives}): every player action a button (Marek 11-28: *"make sure that all plugin player actions
+ * can be done without using console"*). Actions → Captives: the watch, each captive, the guards set and relieved.
+ */
+final class CaptiveMenus {
+    private CaptiveMenus() { }
+
+    private static FalloutakPlugin pl() { return Menus.pl; }
+
+    static void captives(Player p) {
+        Population pop = pl().roster.pop;
+        List<Population.Person> caps = Captives.of(pop);
+        Captives.Watch w = Captives.watch(pop.people, pl().roster::statblock);
+        double now = pop.worldHours;
+        List<Component> lines = new ArrayList<>();
+        int free = caps.size() - w.holds();
+        lines.add(line(caps.size() + (caps.size() == 1 ? " captive" : " captives") + "; " + w.guards() + (w.guards() == 1 ? " guard" : " guards")
+                + " on duty hold " + w.holds() + " (each 1 + Survival / 25)." + (free > 0 ? " " + free + " UNGUARDED: each may escape this week ("
+                + (w.guards() == 0 ? "nobody watches them" : "his Sneak against the best guard's Survival " + Math.round(w.survival())) + ")." : ""),
+                free > 0 ? NamedTextColor.RED : NamedTextColor.WHITE));
+        lines.add(line("A slave works at " + Math.round(Captives.slaveShare(w.leadership()) * 100) + " % of his own skill (25 % + the best guard's Leadership "
+                + Math.round(w.leadership()) + " / 4, at most all). The captives eat and drink with the base's people.", NamedTextColor.GRAY));
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Population.Person c : caps) b.add(btn(c.name + (c.slave ? " · a slave" : ""), Captives.describe(c, now), x -> captive(x, c.name)));
+        b.add(btn("Set a guard", "a group member on guard duty over the captives: he holds 1 + Survival / 25 of them, his group's Leadership sets the slaves' work", CaptiveMenus::guardPick));
+        if (w.guards() > 0) b.add(btn("Relieve a guard", "one of the guards back to the base's work", CaptiveMenus::guardRelieve));
+        menu(p, "Captives", lines, b, Menus::actions);
+    }
+
+    static void guardPick(Player p) {
+        Population pop = pl().roster.pop;
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Population.Person m : pop.people) {
+            if (m.captive || m.group.isBlank() || Captives.guarding(m)) continue;
+            Character sb = pl().roster.statblock(m.group);
+            double sv = sb == null ? 0 : sb.skill("Survival");
+            b.add(btn(m.name + " (" + m.group + ")", "now: " + m.activity + "; Survival " + Math.round(sv) + ": holds " + Captives.holds(sv) + " captives",
+                    x -> { m.activity = Captives.GUARDING; pl().roster.save(); say(x, m.name + " stands guard over the captives."); captives(x); }));
+        }
+        menu(p, "Set a guard", List.of(line(b.isEmpty() ? "Nobody in the groups is free to guard." : "Who guards the captives?", NamedTextColor.GRAY)), b, CaptiveMenus::captives);
+    }
+
+    static void guardRelieve(Player p) {
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Population.Person m : pl().roster.pop.people)
+            if (Captives.guarding(m))
+                b.add(btn(m.name + " (" + m.group + ")", "back to the base's work (idling until a job takes him)",
+                        x -> { m.activity = "Idling"; pl().roster.save(); say(x, m.name + " leaves the guard."); captives(x); }));
+        menu(p, "Relieve a guard", List.of(), b, CaptiveMenus::captives);
+    }
+
+    static void captive(Player p, String name) {
+        Population pop = pl().roster.pop;
+        Population.Person c = pop.person(name);
+        if (c == null || !c.captive) { captives(p); return; }
+        double now = pop.worldHours;
+        Character pc = pl().character(p);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(Captives.describe(c, now), NamedTextColor.WHITE));
+        List<Ui.Btn> b = new ArrayList<>();
+        String why = Captives.notYet(c, now, pl().production.shortDay);
+        int need = Captives.recruitNeed(c.loyalty);
+        if (why == null)
+            b.add(btn("Talk him into joining", "your Rhetorics " + Math.round(pc.skill("Rhetorics")) + " against " + need + " (50 + 10 x his loyalty " + c.loyalty
+                    + "); a failed try waits a week", x -> talk(x, c)));
+        else lines.add(line("Talk him round: not yet, " + why + ".", NamedTextColor.DARK_GRAY));
+        b.add(btn(c.slave ? "Take him off work" : "Put him to work (a slave)", c.slave ? "bound again, idle"
+                : "he works in the base as its people do, still guarded, at 25 % + the guard's Leadership / 4 % of his skill", x -> {
+            c.slave = !c.slave;
+            c.activity = c.slave ? "Idling" : "Bound";
+            pl().roster.save();
+            say(x, c.name + (c.slave ? " is put to work." : " is bound again."));
+            captive(x, c.name);
+        }));
+        b.add(btn("Draw his blood (a bag)", "a Blood bag into the base's store (a quarter of his Blood, a week between bags); it harms him: his week before "
+                + "talking starts again", x -> {
+            String r = Captives.bleed(c, pop.worldHours);
+            if (r != null) { say(x, "! " + r); captive(x, c.name); return; }
+            pl().base.putThing("Medicine", 3, 1, "Blood bag", 1);
+            pl().roster.save();
+            say(x, "You draw a bag of " + c.name + "'s blood" + (c.blood.isBlank() ? "" : " (" + c.blood + ")") + ": a Blood bag in the base's store.");
+            captive(x, c.name);
+        }));
+        b.add(btn("Hand him over (ransom or sale)", "he leaves the base; the GM settles what you get for him (until the trade part)", x -> confirm(x, c,
+                "Hand " + c.name + " over?", "ransomed or sold: the GM settles the price", "handed over for ransom or sale (the GM settles the price)")));
+        b.add(btn("Set him free", "he walks away", x -> confirm(x, c, "Set " + c.name + " free?", "he walks away", "set free")));
+        b.add(btn("Harvest his organs (he dies)", "kidneys, liver, heart, lungs, corneas for the grafts (the GM's transplant; blood " + (c.blood.isBlank() ? "?" : c.blood) + ")",
+                x -> confirm(x, c, "Harvest " + c.name + "'s organs?", "HE DIES: his organs go to the grafts (the GM's transplant)",
+                        "killed for his organs: kidneys, liver, heart, lungs, corneas, blood group " + (c.blood.isBlank() ? "?" : c.blood) + " (the GM's transplant)")));
+        menu(p, "Captive " + c.name, lines, b, CaptiveMenus::captives);
+    }
+
+    private static void talk(Player p, Population.Person c) {
+        Character pc = pl().character(p);
+        int need = Captives.recruitNeed(c.loyalty);
+        long rh = Math.round(pc.skill("Rhetorics"));
+        if (!Captives.talk(c, rh, pl().roster.pop.worldHours)) {
+            pl().roster.save();
+            say(p, "! " + c.name + " will not join you (Rhetorics " + rh + " of " + need + "): try again in a week.");
+            captive(p, c.name);
+            return;
+        }
+        say(p, c.name + " agrees to join you (Rhetorics " + rh + " of " + need + "). " + pl().roster.award(p, need, "a captive talked into joining (Rhetorics, difficulty " + need + ")"));
+        joinPick(p, c);
+    }
+
+    private static void joinPick(Player p, Population.Person c) {
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Population.Group g : pl().roster.pop.groups)
+            b.add(btn(g.name, pl().roster.pop.members(g.name) + " people", x -> {
+                Captives.join(c, g.name);
+                pl().roster.save();
+                tellGm(x.getName() + " talked " + c.name + " (" + c.from + ") into joining: now one of " + g.name);
+                say(x, c.name + " is one of " + g.name + " now.");
+                captives(x);
+            }));
+        menu(p, "Which group does " + c.name + " join?", List.of(line("He has agreed; he stays bound until he is placed.", NamedTextColor.GRAY)), b, CaptiveMenus::captives);
+    }
+
+    private static void confirm(Player p, Population.Person c, String title, String what, String done) {
+        List<Ui.Btn> b = new ArrayList<>();
+        b.add(btn("Yes", what, x -> {
+            pl().roster.pop.people.remove(c);
+            pl().roster.save();
+            tellGm(x.getName() + ": the captive " + c.name + " (" + c.from + ") " + done);
+            say(x, c.name + ": " + done + ".");
+            captives(x);
+        }));
+        menu(p, title, List.of(line(what, NamedTextColor.RED)), b, x -> captive(x, c.name));
+    }
+}

@@ -402,8 +402,11 @@ final class Production {
     }
 
     /** A worker: a PC (his own sheet) or a group's member (his group's statblock, part 6). */
-    record Worker(String id, String label, Character sheet) {
-        double skill(String name) { return sheet == null ? 0 : sheet.skill(name); }
+    record Worker(String id, String label, Character sheet, double share) {
+        Worker(String id, String label, Character sheet) { this(id, label, sheet, 1); }
+
+        /** His skill at the work: a slave at his {@code share} of it (TODO 14: 25 % + the guard's Leadership / 4 %, at most all). */
+        double skill(String name) { return sheet == null ? 0 : sheet.skill(name) * share; }
 
         boolean perk(String name) { return sheet != null && (sheet.hasPerk(name) || hasTrait(name)); }
 
@@ -464,6 +467,9 @@ final class Production {
      * should make infections and wounds/healing worse."*): each day (1 − the share washed) × (yesterday's + 1) [mine].
      */
     double unwashed;
+    /** The last day (the world's day number) the base's people went short of food: a captive is talked round only after a
+     *  whole week fed (TODO 14). */
+    long shortDay = -1_000_000;
     int nextId = 1;
     /** Part 8: the research projects by card id, and the failed rarity-1 prototypes for the GM to rule. */
     final Map<String, Research.Project> research = new LinkedHashMap<>();
@@ -995,6 +1001,7 @@ final class Production {
                     what.add(n + " Food " + Rules.roman(t) + (r > 1 ? " R" + r : ""));
                     if (t <= 2) harm = true;
                 }
+            if (left > 0) shortDay = d;   // TODO 14: a captive is talked round only after a whole week fed
             out.add("Food: the people ate " + (what.length() == 0 ? "nothing" : what) + " (" + Math.round(eat) + " portions for " + people
                     + (people == 1 ? " person" : " people") + ")" + (left > 0 ? ", " + left + " portions short" : "")
                     + (harm ? " (Tier II = one harm, Tier I both: 04 §3.9)" : ""));

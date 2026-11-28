@@ -89,10 +89,12 @@ final class Loot {
         final Set<String> organs = new java.util.HashSet<>();
         /** A person's blood group (the donor organ's match), drawn by Central Europe's shares [EXAMPLE]. */
         final String blood;
+        /** His attributes (a captive's own sheet, TODO 14). */
+        final int[] a;
 
         Body(Battle.Target t, Random rnd) {
             name = t.name; foe = t.foe; person = PEOPLE.contains(t.foe); dead = t.dead; meatKg = t.meatKg; hides = t.hides; hpMax = t.hpMax;
-            hp = t.hp; endurance = Math.max(1, t.a[Rules.E]);
+            hp = t.hp; endurance = Math.max(1, t.a[Rules.E]); a = t.a.clone();
             weapon = person ? t.weaponName : "";
             bow = t.gun != null && t.gun.skill.equals("Bows") && !t.weaponName.equals(Battle.KNIFE.name) && t.weaponName.equals(t.gun.name);
             boolean ranged = t.gun != null && t.weaponName.equals(t.gun.name);
@@ -374,9 +376,17 @@ final class Loot {
         if (x.breathless) return "! " + x.name + " is not breathing: naloxone first";
         x.taken = true;
         String how = x.asleep ? "asleep from a dart" : "surrendered";
-        tellGm("the field: " + p.getName() + " took " + x.name + " (" + x.foe + ") alive, " + how + ": " + (x.person ? "a captive" : "for the pens or the lab"));
-        return "You bind " + x.name + " and take " + (x.person ? "him" : "it") + " alive, " + (x.asleep ? "still asleep" : "surrendered") + ": " + (x.person ? "a captive" : "for the pens or the lab")
-                + "; the GM places " + (x.person ? "him" : "it") + "." + spend(pl.character(p), 10);
+        tellGm("the field: " + p.getName() + " took " + x.name + " (" + x.foe + ") alive, " + how + ": " + (x.person ? "a captive in the base" : "for the pens or the lab"));
+        if (x.person) captive(pl, x);   // TODO 14: one of the base's captives (Actions -> Captives)
+        return "You bind " + x.name + " and take " + (x.person ? "him" : "it") + " alive, " + (x.asleep ? "still asleep" : "surrendered") + ": "
+                + (x.person ? "a captive: he goes to the base (Actions, Captives: guard him, feed him, talk him round, put him to work)" : "for the pens or the lab; the GM places it")
+                + "." + spend(pl.character(p), 10);
+    }
+
+    /** A person taken alive or kept alive becomes one of the base's captives (TODO 14), at the HP he has (at least 1). */
+    static void captive(FalloutakPlugin pl, Body x) {
+        Captives.take(pl.roster.pop, x.name, x.foe, x.a, x.hp, x.hpMax, x.blood, pl.roster.pop.worldHours);
+        pl.roster.save();
     }
 
     /** Treating a dying one: 30 + 20 x how deep below 0 HP he is (to −Endurance) [mine, EXAMPLE]. */
@@ -389,8 +399,9 @@ final class Loot {
         int need = treatNeed(x);
         long med = Math.round(c.skill("Medicine"));
         if (med < need) { x.dead = true; return "You try to keep " + x.name + " alive (Medicine " + med + " of " + need + "): " + (x.person ? "he dies" : "it dies") + " under your hands." + spend(c, 20); }
-        tellGm("the field: " + p.getName() + " stabilised " + x.name + " (" + x.foe + "): a captive, yours to question, recruit as a new group or set free");
-        return "You stabilise " + x.name + " (Medicine " + med + " of " + need + "): " + (x.person ? "he lives, a captive" : "it lives") + "; the GM decides what comes of it. "
+        tellGm("the field: " + p.getName() + " stabilised " + x.name + " (" + x.foe + ")" + (x.person ? ": a captive in the base" : ": it lives"));
+        if (x.person) captive(pl, x);   // TODO 14
+        return "You stabilise " + x.name + " (Medicine " + med + " of " + need + "): " + (x.person ? "he lives, a captive in the base (Actions, Captives)" : "it lives; the GM decides what comes of it") + ". "
                 + pl.roster.award(p, need, "a wounded enemy stabilised (the Medicine check, difficulty " + need + ")") + spend(c, 20);
     }
 

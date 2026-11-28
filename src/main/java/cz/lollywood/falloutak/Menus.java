@@ -368,6 +368,9 @@ final class Menus {
             b.add(btn("The last-minute haul", "day D, the prologue: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
         b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
+        int caps = Captives.of(pl.roster.pop).size();
+        if (caps > 0) b.add(btn("Captives (" + caps + ")", "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
+                CaptiveMenus::captives));
         b.add(btn("Production", "the base's buildings, their jobs and crews (part 7): any player runs them", Works::main));
         b.add(btn("My sheet", "your character sheet", x -> SheetView.open(x, c, SheetView.Page.OVERVIEW)));
         boolean all = pl.hud.showAll.contains(p.getUniqueId());
@@ -1551,6 +1554,13 @@ final class Menus {
                     say(x, s.trim() + " passed" + (all ? " for everyone" : " for " + only.name()) + ".");
                     double before = pl.roster.pop.worldHours;
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
+                    if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
+                        Captives.Watch cw = Captives.watch(pl.roster.pop.people, pl.roster::statblock);
+                        for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd)) {
+                            say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
+                            for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
+                        }
+                    }
                     if (all) {   // part 7: the buildings' jobs, power and water by the day, upkeep by the week
                         int hurt = (int) pl.roster.pop.people.stream().filter(p -> p.hpMax > 0 && p.hp < p.hpMax).count();
                         List<Who> inBase = pl.production.buildings.isEmpty() ? List.of()

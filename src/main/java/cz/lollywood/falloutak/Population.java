@@ -26,6 +26,14 @@ final class Population {
         String name = "", state = "", species = "Human", armor = "", weapon1 = "", weapon2 = "", activity = "Idling";
         int hp, hpMax, born;
         List<String> traits = new ArrayList<>();
+        /** A captive (TODO 14, {@link Captives}): outside any group, guarded; a slave works in the base. */
+        boolean captive, slave;
+        /** What he was (an arena-foes key), his loyalty to it, his attributes (his own sheet), his blood group. */
+        String from = "", blood = "";
+        int loyalty;
+        int[] a;
+        /** The world's hours: taken or last harmed (a week before talking), the last try at talking him round, his blood last taken. */
+        double since, lastTalk = -1e9, bledAt = -1e9;
     }
 
     /** A group: the workbook's Factions columns that are not derived (its count comes from the people). */
