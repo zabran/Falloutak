@@ -104,10 +104,22 @@ final class Meals {
         return j.toString();
     }
 
+    /** 04 §3 (RULED): by mouth at most 1.25 l an hour (the UK MoD's ceiling): a litre every 48 game minutes. */
+    static final double DRINK_GAP = 1 / 1.25;
+
+    /** The game hours until the next litre may be drunk (0 = now). */
+    static double drinkWait(Character c) { return Math.max(0, DRINK_GAP - (c.now() - c.lastDrinkAt)); }
+
+    static String drinkWaitText(Character c) {
+        return "the stomach takes at most 1.25 l an hour: the next litre in " + Math.max(1, Math.round(drinkWait(c) * 60)) + " min";
+    }
+
     /** He drinks a litre from his pack. */
     static String drink(Character c, int tier, String name, Random rnd) {
         String no = cannotDrink(c);
         if (no != null) return "! " + no;
+        if (drinkWait(c) > 1e-9) return "! " + drinkWaitText(c);
+        c.lastDrinkAt = c.now();
         double got = LITRE * (1 + c.skill("Survival") / 100) * plainWaterShare(c);
         bump(c, Rules.Stat.WATER, got);
         StringJoiner j = new StringJoiner("; ");

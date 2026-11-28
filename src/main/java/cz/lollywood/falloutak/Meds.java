@@ -124,6 +124,7 @@ final class Meds {
             }
             case "sedation" -> { return takeChem(medic, "Diazepam") ? "a dose of diazepam" : "! sedation needs a sedative (diazepam)"; }
             case "honey" -> { return take(medic, "Honey", 1) == 1 ? "honey" : "! no honey"; }
+            case "vinegar" -> { return Wounds.takeOne(medic, "Vinegar") ? "vinegar" : "! no vinegar (Chemicals I)"; }   // 04c §2
             case "antitoxin" -> {
                 if (take(medic, "Antitoxin", 1) == 1) return "the antitoxin";
                 return take(medic, "Crude antiserum", 1) == 1 ? "the crude antiserum (its allergy: the GM's)" : "! no antitoxin or crude antiserum";

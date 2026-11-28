@@ -244,6 +244,10 @@ public final class Character {
      *  bottled oxygen until (CO's halved cure, 03b §3c). */
     public double poisonTendedUntil = -1, antivenomHours = 0, antivenomGuardUntil = -1, varesHours = 0, oxygenUntil = -1;
     public boolean plasmaExchange = false, poisonBreathing = false, ivFluids = false;
+    /** 04c §2 (0.119.0): the wounds still open (their first hour: the infection roll waits for the care, {@link Wounds}). */
+    public final List<Wounds.Wound> openWounds = new ArrayList<>();
+    /** 04 §3 (0.119.0): the game hour of the last litre drunk (by mouth at most 1.25 l an hour). */
+    public double lastDrinkAt = -99;
     /** This hour's roll cured: the Poisoning stage's drain halved ({@link #stageHour}). */
     public transient boolean poisonHalved = false;
 

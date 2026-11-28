@@ -405,7 +405,7 @@ class PoisonTest {
             for (int i = 0; i < 8; i++) Hud.heal(h);
             assertEquals(1 + 3 * rate, h.hp, "no proc: the rate");
         } finally {
-            Hud.dice = null;
+            Hud.dice = QuietDice.QUIET;
         }
         Character s = body();
         s.hp = 1;

@@ -335,8 +335,8 @@ final class Poison {
                 if (v <= 0) return "! no venom in the " + where(limb);
                 c.depots.put(limb, v * 0.95);
                 bump(c, Rules.Stat.BLOOD, -0.10 * c.max(Rules.Stat.BLOOD));
-                String inf = Diseases.wound(c, "dirty", rnd);
-                return "the " + where(limb) + " cut and bled: 5 % of its venom out (" + Txt.f(0.05 * v) + "), 10 % of the Blood; a dirty wound" + (inf == null ? "" : " (the GM's: an infection)");
+                Wounds.open(c, "dirty", false);
+                return "the " + where(limb) + " cut and bled: 5 % of its venom out (" + Txt.f(0.05 * v) + "), 10 % of the Blood; a dirty wound (open for its first hour: irrigate it)";
             }
             case "excise" -> {
                 double v = c.depots.getOrDefault(limb, 0.0);
@@ -348,7 +348,7 @@ final class Poison {
                 bump(c, Rules.Stat.BLOOD, -blood / 100 * c.max(Rules.Stat.BLOOD));
                 c.hp -= (int) Math.round(hp);
                 c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 40);
-                Diseases.wound(c, SURGICAL, rnd);
+                Wounds.open(c, SURGICAL, true);
                 return "the bite in the " + where(limb) + " cut out (Medicine " + Math.round(med) + ", " + Txt.f(since) + " h after the bite): "
                         + Math.round(100 * share) + " % of its venom (" + Txt.f(v * share) + ")" + (share <= 0 ? ", too late: nothing" : "")
                         + "; Blood −" + Txt.f(blood) + " %, HP −" + Math.round(hp) + ", Pain +40, an infection roll";
@@ -402,7 +402,7 @@ final class Poison {
                 double v = c.depots.remove(GROIN);
                 bump(c, Rules.Stat.BLOOD, -0.25 * c.max(Rules.Stat.BLOOD));
                 c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 80);
-                Diseases.wound(c, SURGICAL, rnd);
+                Wounds.open(c, SURGICAL, true);
                 c.add(new Character.Effect("Unmanned (Wild Wasteland)", "injury", "injury:groin", true, new int[7], new LinkedHashMap<>(), 0, null, 100));
                 return "WILD WASTELAND: the bitten male parts cut away, the venom with them (" + Txt.f(v) + "); a quarter of the Blood, Pain +80, a wound-infection roll; for good";
             }
@@ -472,7 +472,7 @@ final class Poison {
         c.hp -= 5;
         bump(c, Rules.Stat.BLOOD, -0.25 * c.max(Rules.Stat.BLOOD));
         if (!anaesthetic) c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 60);
-        Diseases.wound(c, SURGICAL, rnd);
+        Wounds.open(c, SURGICAL, true);
         return "HP −5, a quarter of the Blood" + (anaesthetic ? "" : ", Pain +60") + ", an infection roll; the " + where(limb) + " is missing (a prosthesis later)";
     }
 

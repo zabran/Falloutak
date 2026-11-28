@@ -2477,7 +2477,7 @@ public final class Battle implements Listener {
 
     /** The same, the wound's class named (04b §5: a cut, a gunshot or a blast's fragments, a dirty wound or a bite) for its infection. */
     void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound) {
-        if (dmg > 0) Diseases.wound(c, wound, rnd);   // silent: the incubation is the GM's
+        if (dmg > 0) Wounds.open(c, wound, false);   // 04c §2 (0.119.0): open for its first hour, then its roll (silent: the GM's)
         boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
         log.append(" You: ").append(Hud.hit(c, dmg, crit ? (strong ? "stab" : "crit") : "normal")).append(".");
         if (c.hp > 0 && (fx.knockedDown() || fx.knockedOut())) Sfx.fall(p.getLocation(), Sfx.body("down", c.female), c.female);

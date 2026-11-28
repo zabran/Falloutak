@@ -227,6 +227,7 @@ public final class Hud {
         c.radsSeen = radsNow;
         String sick = Diseases.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // 04b: the diseases' race (09e round 3)
         if (sick != null) c.news.add(sick);
+        Wounds.hour(c, rnd());   // 04c §2: the wounds past their first hour roll their infection (silent: the incubation is the GM's)
         String cond = Conditions.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // 04b §3c: trench foot, scabies, latent TB
         if (cond != null) c.news.add(cond);
         c.gasHour();       // 03b §3c: mercury vapour

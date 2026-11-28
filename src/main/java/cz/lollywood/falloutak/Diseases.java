@@ -347,13 +347,18 @@ final class Diseases {
 
     /** 04b §5: a wound through the skin rolls its infection by its class, and tetanus at 1 % (the vaccine keeps it off); null if none. */
     static String wound(Character c, String cls, Random rnd) {
+        // round 9 (Marek 11-21: *"it should make infections and wounds/healing worse"*): Filthy (7 days unwashed) doubles the roll
+        return woundRoll(c, cls, WOUND.getOrDefault(cls, 15.0) * (c.unwashedDays >= 7 ? 2 : 1), true, rnd);
+    }
+
+    /** A wound's infection roll at {@code pct} (its class after the care, {@link Wounds}), and tetanus at 1 % ({@code tetanus}: not for
+     *  a cut or an operation's wound); null if none caught. */
+    static String woundRoll(Character c, String cls, double pct, boolean tetanus, Random rnd) {
         if (c.dead) return null;
         StringJoiner j = new StringJoiner("; ");
-        // round 9 (Marek 11-21: *"it should make infections and wounds/healing worse"*): Filthy (7 days unwashed) doubles the roll
-        double pct = WOUND.getOrDefault(cls, 15.0) * (c.unwashedDays >= 7 ? 2 : 1);
         String w = expose(c, "Wound infection", pct, false, false, rnd);
         if (w.contains("CAUGHT")) j.add(w);
-        if (!cls.equals("cut")) {
+        if (tetanus && !cls.equals("cut")) {
             String t = expose(c, "Tetanus", 1, false, false, rnd);
             if (t.contains("CAUGHT")) j.add(t);
         }
@@ -450,6 +455,7 @@ final class Diseases {
             case "antitoxin" -> "the antitoxin: the growth × " + f(d.acts().get(act).x());
             case "maggots" -> "maggots in the wound: the growth × 0.5 while it is local";
             case "honey" -> "honey or sugar packed in: the growth × 0.8 while it is local";
+            case "vinegar" -> "vinegar on a wound with green pus: the growth × 0.8 while it is local";
             case "debride" -> "cut away the dead and dirty tissue: the severity −" + f(100 * d.debride()) + " % at once; Pain 30, 5 % of the Blood";
             case "amputate" -> "the limb off: the infection gone; 5 HP, a quarter of the Blood, Pain 60";
             case "vaccine" -> "the vaccine series in the incubation: it never shows (two doses if vaccinated before)";

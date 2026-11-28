@@ -565,6 +565,10 @@
     "honey": {
      "x": 0.8,
      "up_to": 1
+    },
+    "vinegar": {
+     "x": 0.8,
+     "up_to": 1
     }
    },
    "debride": 0.3,

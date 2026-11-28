@@ -56,6 +56,7 @@ class MealsTest {
         Meals.drink(c, 2, "Boiled water", always(0.0));
         assertEquals(18 * rr(c), rads(c), 1e-6, "boiled: the rads stay, the germs gone");
         assertTrue(c.diseases.isEmpty(), "no roll for boiled water");
+        c.clock += 1;   // 04 §3 (0.119.0): by mouth a litre every 48 minutes
         Meals.drink(c, 2, "Filtered water", always(0.0));
         assertEquals(18 * rr(c), rads(c), 1e-6, "filtered: no rads");
         assertFalse(c.diseases.isEmpty(), "the germs' roll, failed at 0: a disease of the spring's two");

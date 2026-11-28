@@ -213,6 +213,7 @@ final class Menus {
                 if (th[0].equals("Water")) waters.add(id);
             }
             String noEat = Meals.cannotEat(c), noDrink = Meals.cannotDrink(c);
+            if (noDrink == null && Meals.drinkWait(c) > 1e-9) noDrink = Meals.drinkWaitText(c);   // 04 §3: 1.25 l an hour
             if (!foods.isEmpty() && noEat == null) b.add(btn("Eat", "a portion: Food +" + Math.round(Meals.PORTION) + " (a light meal; "
                     + "the tier is the harm, 04 §3.9)", x -> eat(x, c, false)));
             else cannot.add("Eat: " + (noEat != null ? noEat : "you carry no food"));
@@ -485,6 +486,39 @@ final class Menus {
                     b.add(btn("Treat: " + d.name() + " (" + st + ")", d.real(), x -> treatDisease(x, whoOf(o.entity()), d.name())));
             }
         // 04d §1 (0.117.0): the poison, its depots and what holds them
+        // 04c §2 (0.119.0): the wounds still open (their first hour): irrigate, an antiseptic, the stitches
+        if (!t.dead && !t.openWounds.isEmpty()) {
+            for (String s : Wounds.show(t).split("\n")) lines.add(line(s, NamedTextColor.RED));
+            for (int k = 0; k < t.openWounds.size(); k++) {
+                int wi = k;
+                String wn = t.openWounds.size() > 1 ? " " + (k + 1) : "";
+                String water = Wounds.waterOf(p), anti = Wounds.antisepticOf(p);
+                if (water != null) b.add(btn("Irrigate the wound" + wn, "clean water (" + water + "): the infection roll one class better", x -> {
+                    String r = Wounds.treat(t, wi, "irrigate", 0, me.skill("Medicine"), pl.rnd);
+                    if (!r.startsWith("!")) Wounds.takeOne(x, water);
+                    say(x, o.name() + ": " + r);
+                    if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
+                    on(x, whoOf(o.entity()));
+                }));
+                else cannot.add("Irrigate the wound: no clean water (boiled, chlorinated, purified, saline)");
+                if (anti != null) b.add(btn("Antiseptic on the wound" + wn, anti + " (" + Math.round(Wounds.ANTISEPTICS.get(anti)) + " %): one class better;"
+                        + " on an operation's cut no roll at all; it stings", x -> {
+                    String r = Wounds.treat(t, wi, "antiseptic", Wounds.ANTISEPTICS.get(anti), me.skill("Medicine"), pl.rnd);
+                    if (!r.startsWith("!")) Wounds.takeOne(x, anti);
+                    say(x, o.name() + ": " + r);
+                    if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
+                    on(x, whoOf(o.entity()));
+                }));
+                else cannot.add("Antiseptic on the wound: none (povidone-iodine, antiseptic, spirit)");
+                b.add(btn("Sew the wound" + wn, "your Medicine " + Math.round(me.skill("Medicine")) + " (" + Wounds.SEW_NEED + " needed): a clean wound heals"
+                        + " faster; a dirty one sewn shut at once gets worse", x -> {
+                    String r = Wounds.treat(t, wi, "sew", 0, me.skill("Medicine"), pl.rnd);
+                    say(x, o.name() + ": " + r);
+                    if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
+                    on(x, whoOf(o.entity()));
+                }));
+            }
+        }
         if (!t.dead && Poison.poisoned(t)) {
             for (String s : Poison.show(t).split("\n")) lines.add(line(s, NamedTextColor.DARK_GREEN));
             b.add(btn("Treat the poison", "keep the venom in the limb, take it out, help the body (04d)", x -> treatPoison(x, whoOf(o.entity()))));

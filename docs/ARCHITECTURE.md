@@ -5,7 +5,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
 
 ## The layers
 1. **Rules, pure Java** (no server needed, the tests call them directly): `Rules`, `Combat`, `Data`, `Diseases`, `Conditions`,
-   `Poison`, `Meals`, `Spoil`, most of `Character`, `Production`, `Population`, `Research`, `WorldMap`, `Tick`.
+   `Poison`, `Wounds`, `Meals`, `Spoil`, most of `Character`, `Production`, `Population`, `Research`, `WorldMap`, `Tick`.
 2. **State** (saved as JSON in `plugins/Falloutak/`, all through `Store.write` / `Store.save` / `Store.read`, so a file is written
    whole and an unreadable one is kept aside as `<name>.bad-<time>.json`): `Character` (one file each), `Base`, `Production`,
    `Population`, `Zones`, `Travel`, `Tick`, `Saves`.
@@ -18,7 +18,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
 - **A game hour of a character** (`Hud.hour`): `Character.readAttributes` (the hour's maxima from the current attributes, `lagAttrs`; the bars and HP keep their share, 0.115.0) → the hour's body heat once (`Character.thermo` → `Rules.thermo`: the air of `Travel.air`, set by the GM, against the outfit's comfort interval moved down by `Character.activity`; 04 DRAFT 2, 0.114.0) → the survival bars move by `Character.hourly` (the sweat off the water, food by activity and the Starvation stage, sleep only to the maximum minus `sleepDebt`; `sleepDay` each morning) → `Poison.hour` (the antidotes at work, each bitten limb's depot into the bar by its hold, the tourniquets' ischemia, the hourly roll that only takes away, the sweat; 0.117.0) → the stages' HP (the Poisoning's × `Poison.drain`) → the sun → the radiation
   crisis and the glowing one → once a day the mutation episode and the carried food's spoiling (`Spoil.carried`) → healing
   (`Hud.heal`) → the radiation rolls, therapies, grafts → the lifetime rads → `Diseases.hour` (cancer's year, the sick nearby, every
-  disease's race) → `Conditions.hour` (trench foot, scabies, latent tuberculosis, scurvy's HP) → gases, power armour, the heart's
+  disease's race) → `Wounds.hour` (a wound past its first hour rolls its infection by its care, 0.119.0) → `Conditions.hour` (trench foot, scabies, latent tuberculosis, scurvy's HP) → gases, power armour, the heart's
   arrest → the timed effects count down.
 - **The GM passes time** (the pass-time page in `Menus`): the groups work (`Roster.work`) → the base's people's factors by species
   and their group's Survival (`Meals.npcFactors`) → `Production.advance` runs the buildings hour by hour and, each new day, the water,
@@ -28,8 +28,8 @@ outside the game; the game itself is for the look and feel. The rules' text live
   the party → the weekly world tick (`Tick`) catches up → an encounter becomes a scene (talk, toll, go round, ambush) → a fight is
   played on a battle map (`Arena`) with `Battle` and `Raiders` → the field after it (`Loot`).
 - **A battle turn:** the player spends AP in `Battle`; a shot or blow goes through `Combat` (to-hit, the d100, crits, damage after
-  DT and DR); a hit on a player goes through `Battle.hitPlayer` (HP, Pain, bleeding, the wound's infection by its class:
-  `Diseases.wound`); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where `Poison.strikePart` lands it). A gun takes its calibre's rounds (a
+  DT and DR); a hit on a player goes through `Battle.hitPlayer` (HP, Pain, bleeding, the wound opened by its class:
+  `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where `Poison.strikePart` lands it). A gun takes its calibre's rounds (a
   rounds category a calibre); each magazine holds one load, whose damage modifier, penetration and fouling hit (`Battle.reload`,
   `Battle.ammoMods`; old round items map to their calibre by `Production.RENAMED`).
   The person behind the weapon (05d rounds 3-5): `Battle.handBonus` (Strength by GURPS, the skill; Unarmed twice), `piercing`
@@ -122,25 +122,25 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
 | `Battle` | 3204 | the turn-based battle: state, the player's actions and AP, hits on players, the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
-| `Character` | 3156 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
+| `Character` | 3160 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
 | `Combat` | 423 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
-| `Diseases` | 616 | the diseases' race, catching, vaccines, the treatments and the tending check |
-| `FalloutakPlugin` | 441 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
+| `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
+| `FalloutakPlugin` | 442 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
-| `Hud` | 481 | each character's game hour and passing time, healing, the action bar |
+| `Hud` | 482 | each character's game hour and passing time, healing, the action bar |
 | `Icons` | 129 | pictures in hover texts |
 | `Items` | 553 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Labs` | 218 | the research pages |
 | `Loot` | 431 | the field after a fight: bodies, gear, what can be taken |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
-| `Meals` | 262 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
-| `Meds` | 371 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
-| `Menus` | 2146 | every menu: actions, the patient's menu, pass time, the GM's buttons |
+| `Meals` | 274 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
+| `Meds` | 372 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
+| `Menus` | 2180 | every menu: actions, the patient's menu, pass time, the GM's buttons |
 | `Narrator` | 165 | the narrator's lines on critical hits and failures |
 | `Npcs` | 204 | the GM's NPC tools: a figurant's side (hostile, neutral, the party's), following a player, joining his faction, the fight where they stand |
 | `Part3` | 308 | the species and modification commands (templates, genes, implants) |
@@ -165,6 +165,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Works` | 417 | the production pages |
 | `WorldMap` | 368 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
+| `Wounds` |  | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **50 classes** | **27544** | |
+| **51 classes** | **27798** | |
 <!-- /CLASSES -->
