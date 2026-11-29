@@ -184,13 +184,19 @@ class Part3Test {
         assertTrue(c.mutate(300, fixed(0.5, 50)).startsWith("you hold only"));
         assertTrue(c.mutate(200, fixed(0.5, 60)).contains("NEUTRAL"));          // Luck 9: 60 + (9 − 5) × 4 − 10 = 66
         assertEquals(50, c.survival.get(Rules.Stat.RADS), 1e-9);
-        // surgery (03b §4's examples): 48 % and the 98 % cap
+        // surgery (03b §4's examples; a check since TODO 36, RULED 11-29): below the need the workbook's 48 %, at it sure, no roll
         assertEquals(48, Rules.surgeryChance(80, 1.0, 1.0, Rules.operationFactor("brain")), 1e-9);
-        assertEquals(98, Rules.surgeryChance(150, 1.2, 1.3, 1.0), 1e-9);
+        assertEquals(100, Rules.surgeryChance(150, 1.2, 1.3, 1.0), 1e-9, "234 ≥ 100: sure (the old 98 % cap gone)");
+        assertTrue(Rules.sure(Rules.surgeryChance(100, 1.0, 1.0, 1.0)), "Medicine 100 in a clinic with factory supplies: a limb is sure");
+        assertFalse(Rules.sure(Rules.surgeryChance(99, 1.0, 1.0, 1.0)));
+        assertEquals(500.0 / 3, Rules.surgeryMedicine(1.0, 1.0, Rules.operationFactor("brain")), 1e-9, "the brain needs Medicine 167");
         assertEquals("minor", Rules.surgeryFailure(96, 100));
-        // revival (03b §5's examples): 4 % and 53 %
-        assertEquals(4.3, Rules.revivalChance(50, 0.2, 2, 0, 1), 1e-9);
-        assertEquals(52.8, Rules.revivalChance(120, 1.0, 0, 4, 1), 1e-9);
+        // revival (03b §5's examples, the need rising 7 % a minute since TODO 36): 4 % and 54 %
+        assertEquals(100.0 * 5 / 114, Rules.revivalChance(50, 0.2, 2, 0, 1), 1e-9, "5 against 114");
+        assertEquals(100.0 * 60 / 112, Rules.revivalChance(120, 1.0, 0, 4, 1), 1e-9, "60 against 112 (CPR 3 % a minute)");
+        assertEquals(149, Rules.revivalNeed(7, 0, 1), 1e-9, "seven minutes untouched: 100 + 7 × 7");
+        assertEquals(100, Rules.revivalChance(200, 1.0, 0, 0, 1), 1e-9, "Medicine 200 with a defibrillator at once: sure");
+        assertFalse(Rules.sure(Rules.revivalChance(200, 1.0, 1, 0, 1)), "a minute later the need is 107: a roll");
         assertEquals(0, Rules.revivalChance(120, 1.5, 15, 0, 1), 1e-9);        // ~14 minutes untouched: final
         assertTrue(Rules.revivalChance(120, 1.5, 15, 0, 4) > 0);               // Coldvein's window × 4
         assertEquals(1, Rules.brainPrice(8, 1));
@@ -346,7 +352,7 @@ class Part3Test {
         assertTrue(d.inArrest());
         assertEquals(60 * 0.2, d.revivalChance(120, 0.2), 1e-6);                // no game time has passed: no loss
         Hud.pass(d, 2);
-        assertEquals(60 * 0.2 * (1 - 0.07 * 2), d.revivalChance(120, 0.2), 1e-6);
+        assertEquals(100 * 60 * 0.2 / (100 * (1 + 0.07 * 2)), d.revivalChance(120, 0.2), 1e-6);   // TODO 36: the need 114
         Character e = Store.fromJson(Store.toJson(d));
         e.cprFrom = e.arrestAt;                                                 // CPR from the start: ~33 minutes
         assertNull(Hud.pass(e, 13));

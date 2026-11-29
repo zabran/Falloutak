@@ -65,6 +65,8 @@ public final class Battle implements Listener {
         /** 05d round 4 (Marek: *"lets follow GURPS here"*): the damage a point of Strength over 5 adds (under 5 takes), GURPS's
          *  thrust or swing slope x the wound; the armour's DR a 2040s edge ignores (titanium 0.2, diamond 0.4, monomolecular 0.8). */
         double strDmg, pen;
+        /** TODO 38: the dart's penetration, added to its blow only when it decides whether the dose gets in (MedDarts.through). */
+        int dartPen;
         /** 05d round 7 (Marek 11-27: the Plasma saber *"Powerful, but with large energy needs - user may need to reload in middle of
          *  fight."*): a melee weapon's blows on one Power cell (0 = none); the cell is its magazine, swapped as a reload. */
         int cell;
@@ -163,6 +165,7 @@ public final class Battle implements Listener {
                     w.crossbow = o.has("crossbow") && o.get("crossbow").getAsBoolean();
                     w.strDmg = o.has("str_dmg") ? o.get("str_dmg").getAsDouble() : 0;
                     w.pen = o.has("pen") ? o.get("pen").getAsDouble() : 0;
+                    w.dartPen = o.has("dart_pen") ? o.get("dart_pen").getAsInt() : 0;
                     w.cell = o.has("cell") ? o.get("cell").getAsInt() : 0;
                     w.reload = o.has("reload") ? o.get("reload").getAsInt() : 0;
                     w.lock = o.has("lock") ? o.get("lock").getAsString() : "";
@@ -1477,14 +1480,16 @@ public final class Battle implements Listener {
     String shockPlayer(Player p, State s, Character c, int passed, boolean wet) {
         int e = (int) Math.round(passed * (wet ? 1.5 : 1));
         if (e <= 0) return "";
+        String surge = Emp.surge(c, passed, rnd);   // TODO 40 (RULED 11-29: *"the electrical damage should act as EMP"*)
+        String emp = surge.isEmpty() ? "" : " The current as an EMP (" + passed + ")" + surge + ".";
         int need = c.attrs(false)[Rules.E] * 10 + 20 - 10 * e, roll = d100.getAsInt();
-        if (roll <= need) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + " <= " + need + ").";
+        if (roll <= need) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + " <= " + need + ")." + emp;
         int lose = Math.max(2, e);
         s.apLoss = Math.max(s.apLoss, lose);
         boolean down = e >= 8 && !c.has("Stonewall");
         if (down) { s.legs.clear(); s.legs.add(new Leg(2, p.getLocation().toBlockLocation())); }
         return " The shock: " + e + " Electrical, you do not endure it (d100 " + roll + " > " + Math.max(0, need) + "): AP -" + lose + " next turn"
-                + (down ? ", knocked down" : "") + ".";
+                + (down ? ", knocked down" : "") + "." + emp;
     }
 
     /**
@@ -1767,9 +1772,10 @@ public final class Battle implements Listener {
         String head = "a " + drug + " dart at " + o.name() + "'s " + part.label + " (" + ap + " AP): to hit " + chance + " %, d100 " + r.d100();
         if (!r.hit()) { show(p, s, c, "the " + drug + " dart missed"); return "! " + head + ": MISSED, the dose lost"; }
         int raw = w.minDmg + rnd.nextInt(Math.max(1, w.maxDmg - w.minDmg + 1)), dt = dtOn(o, part);
-        if (!MedDarts.through(raw, dt)) {
+        if (!MedDarts.through(raw, w.dartPen, dt)) {
             show(p, s, c, "the " + drug + " dart did not get through");
-            return "! " + head + ": hit the " + part.label + ", but the dart (" + raw + ") does not get through what is worn there (DT " + dt + "): the dose lost";
+            return "! " + head + ": hit the " + part.label + ", but the dart (" + raw + (w.dartPen > 0 ? " + " + w.dartPen + " penetration" : "") + ") does not get through what is worn there (DT "
+                    + dt + (dt >= MedDarts.PLATE ? ", a plate" : "") + "): the dose lost";
         }
         String news = dose(o, drug, c);
         Sfx.at(o.e().getLocation(), "stimpak");
@@ -1943,7 +1949,8 @@ public final class Battle implements Listener {
                     .append(Component.text(m.toHit() != 0 ? " · to hit " + sign(m.toHit()) : "", NamedTextColor.YELLOW))
                     .append(Component.text(pen != 0 ? " · moved " + pen + " (steady: 1 AP)" : "", NamedTextColor.RED))
                     .append(Component.text(!w.melee() ? (w.thrown ? " · " + ammoOf(s, w) + " to throw" : " · ammo " + ammoOf(s, w) + "/" + cap(s, w) + (s.own ? loadName(s, w) + " (+" + reserveOf(s, w.ammoKind) + ")" : "")) : "", NamedTextColor.GRAY))
-                    .append(Component.text(s.jammed.contains(w.name) ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP)" : "", NamedTextColor.RED))
+                    .append(Component.text(!s.jammed.contains(w.name) ? "" : Combat.clearJam(c.skill("Crafting")) >= Combat.jamNeed(cond(s, w))
+                            ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP)" : " · JAMMED (beyond your Crafting in a fight)", NamedTextColor.RED))
                     .append(Component.text(" · cond " + Math.round(cond(s, w) * 100) + " %" + (Combat.broken(health(s, w)) ? " BROKEN" : ""),
                             cond(s, w) >= 0.75 ? NamedTextColor.GRAY : NamedTextColor.GOLD))
                     .append(Component.text("  » " + look, a != null && a.part() != null ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY));
@@ -2058,11 +2065,18 @@ public final class Battle implements Listener {
             return;
         }
         if (Combat.broken(health(s, w))) { show(p, s, c, "the " + w.name + " is broken: a repair kit first (Q: the fight's actions)"); return; }
-        if (!w.melee() && s.jammed.contains(w.name)) {   // 05 §9 (round 11): firing a jammed gun is the clearing check (JA2), the attack's AP
+        if (!w.melee() && s.jammed.contains(w.name)) {   // 05 §9 (round 11): firing a jammed gun clears it, the attack's AP; a check (TODO 37, RULED 11-29)
+            int have = Combat.clearJam(c.skill("Crafting")), need = Combat.jamNeed(cond(s, w));
+            if (have < need) {
+                Sfx.at(p.getLocation(), "pistol.empty");
+                show(p, s, c, "this jam is beyond you in a fight (30 + Crafting / 2 = " + have + " < " + need + " for a gun at " + Math.round(cond(s, w) * 100)
+                        + " %): another weapon; it is cleared after the fight");
+                return;
+            }
             if (!pay(p, s, c, apOf(c, w, m), "clearing the jam")) return;
-            int d = d100.getAsInt(), need = Combat.clearJam(c.skill("Crafting"));
-            if (d <= need) { s.jammed.remove(w.name); Sfx.at(p.getLocation(), "pistol.reload"); show(p, s, c, "the jam cleared (d100 " + d + " ≤ " + need + ": 30 + Crafting / 2)"); }
-            else { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, "still jammed (d100 " + d + " > " + need + ": 30 + Crafting / 2)"); }
+            s.jammed.remove(w.name);
+            Sfx.at(p.getLocation(), "pistol.reload");
+            show(p, s, c, "the jam cleared (30 + Crafting / 2 = " + have + " ≥ " + need + ", no roll)");
             return;
         }
         if (s.fight != null && s.fight.talk != null && s.ap >= apOf(c, w, m)) breakTalk(s.fight, p);
@@ -2077,7 +2091,7 @@ public final class Battle implements Listener {
         if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + w.range + " blocks)"); return; }
         if (w.lock.equals("match") && p.isInWaterOrRain()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
         if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
-        if (misfire(w.lock, p.isInWaterOrRain(), rnd.nextDouble())) {   // 05d round 7: a flash in the pan; the charge stays in
+        if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble())) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
             Sfx.at(p.getLocation(), "pistol.empty");
             p.getWorld().spawnParticle(org.bukkit.Particle.SMOKE, p.getEyeLocation(), 8, 0.2, 0.2, 0.2, 0.01);
             show(p, s, c, "MISFIRE: a flash in the pan, the " + w.name + " stays loaded (" + apOf(c, w, m) + " AP)");
@@ -2107,7 +2121,8 @@ public final class Battle implements Listener {
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
         String result;
         if (!w.melee() && shots == 0) {
-            log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again tries to clear it, 30 + Crafting / 2).");
+            log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again clears it if 30 + Crafting / 2 reaches ")
+                    .append(Combat.jamNeed(cond(s, w))).append(").");
             result = "JAMMED";
             Sfx.at(p.getLocation(), "pistol.empty");
         } else if (Anomalies.figure(a.target())) {   // 09c §2, round 10: a mirage's figure; the shot or the blow is spent on nothing
@@ -2156,6 +2171,7 @@ public final class Battle implements Listener {
                 int total = 0;
                 List<Integer> each = new ArrayList<>();
                 StringBuilder shocks = new StringBuilder();   // 05d §2e: what the shocks did
+                boolean dosed = false;   // TODO 38: a dart got its dose through his armour
                 for (int i = 0; i < hits; i++) {
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
                             * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
@@ -2168,6 +2184,7 @@ public final class Battle implements Listener {
                     int elec = arc ? dmg : 0;
                     if (w.shockMax > 0) { int zap = w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1); dmg += zap; elec += zap; }   // round 3
                     if (elec > 0 && tg != null && !tg.dead) shocks.append(shock(tg, elec, machine(tg), a.target().isInWaterOrRain(), d100));
+                    if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dt)) dosed = true;
                     each.add(dmg);
                     total += dmg;
                 }
@@ -2193,10 +2210,17 @@ public final class Battle implements Listener {
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
                         log.append(" ENTANGLED (").append(tg.entangled == 2 ? "the net" : "the bolas").append("): his turns go on tearing free (d100 <= 10 x Strength).");
                     }
-                    if (!tg.dead && w.ammoKind.equals("Darts"))   // the sleep darts' ladder (`04j` §7h)
-                        dart(tg, dose(s.load.getOrDefault(w.tag, "")), s.fight != null ? s.fight.round : s.round, rnd, log);
-                    if (!tg.dead && w.ammoKind.equals("Darts") && total > 0)   // TODO 12: the poison darts, only through his armour
-                        poisonDart(tg, poisonDose(s.load.getOrDefault(w.tag, "")), log);
+                    if (!tg.dead && w.ammoKind.equals("Darts")) {   // the sleep darts' ladder (`04j` §7h), the poison darts (TODO 12): only through his armour (TODO 38: the dart's penetration)
+                        String ld = s.load.getOrDefault(w.tag, "");
+                        Dose sd = dose(ld);
+                        int pd = poisonDose(ld);
+                        if (!dosed && (sd != null || pd > 0))
+                            log.append(" The dart does not get through his armour (DT ").append(tg.dt).append(tg.dt >= MedDarts.PLATE ? ", a plate" : "").append("): no dose.");
+                        else if (dosed) {
+                            dart(tg, sd, s.fight != null ? s.fight.round : s.round, rnd, log);
+                            if (!tg.dead) poisonDart(tg, pd, log);
+                        }
+                    }
                     int kb = Combat.knockback(total);
                     if (kb > 0 && !tg.dead) knockback(p.getLocation(), a.target(), kb, log);
                     result += " · " + tg.label().substring(tg.name.length() + 3);
@@ -2218,7 +2242,8 @@ public final class Battle implements Listener {
                 if (s.fired.get(w.tag) == FOUL_SHOTS) log.append(" The bore is FOULED: each reload +50 % AP until it is cleaned (a mode, ").append(CLEAN_AP).append(" AP).");
             }
             if (s.own) s.used.merge(w.thrown ? "thrown:" + (w.throwsName.isEmpty() ? w.name : w.throwsName) : s.load.getOrDefault(w.tag, w.ammoKind), spent, Integer::sum);
-            if (jamRound > 0) { log.append(" THE GUN JAMS after ").append(shots).append(" round(s), the next one lost (firing again tries to clear it)."); result += " · JAMMED"; }
+            if (jamRound > 0) { log.append(" THE GUN JAMS after ").append(shots).append(" round(s), the next one lost (firing again clears it if 30 + Crafting / 2 reaches ")
+                    .append(Combat.jamNeed(cond(s, w))).append(")."); result += " · JAMMED"; }
             if (ammoOf(s, w) <= 0 && !s.broken.contains(w.name) && !w.thrown) {   // reload automatic when out of ammo (Marek 11-14), 2 AP (Fallout 2)
                 int rap = reloadAp(c, w, Accessories.fastReload(s.acc.get(w.tag)), fouled(s, w));   // 05d §5 taped magazines, a speed loader; round 5 the skill
                 if (s.ap >= rap && (!s.own || reserveOf(s, w.ammoKind) > 0)) { s.ap -= rap; s.apAtAnchor = s.ap; reload(s, w); log.append(" Reloaded automatically (" + rap + " AP)."); Sfx.at(p.getLocation(), "pistol.reload"); }
@@ -2790,7 +2815,7 @@ public final class Battle implements Listener {
         for (Player q : ps) {
             Location at = q.getLocation().clone().add(0, 1, 0);
             if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + 0.5 || !clearLine(mid, at)) continue;
-            String r = Emp.hit(pl.character(q), power);
+            String r = Emp.hit(pl.character(q), power, rnd);
             log.append(" ").append(q.equals(p) ? "You" : q.getName()).append(": ").append(r).append(".");
             if (!q.equals(p)) q.sendMessage(Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
         }

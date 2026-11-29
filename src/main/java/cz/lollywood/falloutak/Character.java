@@ -2173,10 +2173,11 @@ public final class Character {
         StringBuilder sb = new StringBuilder(" The implanted defibrillator shocks:");
         cues.add("defib");
         for (int i = 1; i <= shocks; i++) {
-            double ch = revivalChance(100, Rules.EQUIPMENT.get("defibrillator"));
-            int d = 1 + rnd.nextInt(100);
-            sb.append(" ").append(i).append(". ").append(Math.round(ch)).append(" %, rolled ").append(d);
-            if (d <= ch) { revived(); cues.add("revived"); return sb.append(": the heart beats again (HP ").append(hp).append(").").toString(); }
+            double ch = revivalChance(100, Rules.EQUIPMENT.get("defibrillator"));   // TODO 36: a machine below the need rolls, no fumble
+            boolean sure = Rules.sure(ch);
+            int d = sure ? 0 : 1 + rnd.nextInt(100);
+            sb.append(" ").append(i).append(". ").append(sure ? "sure" : Math.round(ch) + " %, rolled " + d);
+            if (sure || d <= ch) { revived(); cues.add("revived"); return sb.append(": the heart beats again (HP ").append(hp).append(").").toString(); }
         }
         return sb.append(": no rhythm.").toString();
     }
@@ -2303,11 +2304,49 @@ public final class Character {
         return new double[]{all - cpr, cpr};
     }
 
-    /** A revival's chance in % now, with the medic's Medicine and this equipment (a vampire's torpor has no time penalty). */
+    /** A revival's chance in % now (100 = sure, no roll), with the medic's Medicine and this equipment (a vampire's torpor has no time penalty). */
     public double revivalChance(double medicine, double equipment) {
         double[] m = arrestMinutes();
-        if (tpl().atDeath().equals("torpor")) return medicine / 2 * equipment;
+        if (tpl().atDeath().equals("torpor")) return Rules.criticalChance(medicine / 2 * equipment, 100);
         return Rules.revivalChance(medicine, equipment, m[0], m[1], deathWindow());
+    }
+
+    /** The revival's need now (100 rising 7 % a minute, 3 % with CPR, ÷ the window; infinite past it; torpor 100). */
+    public double revivalNeed() {
+        if (tpl().atDeath().equals("torpor")) return 100;
+        double[] m = arrestMinutes();
+        return Rules.revivalNeed(m[0], m[1], deathWindow());
+    }
+
+    /**
+     * A revival failed below its need (TODO 36, {@link Rules#revivalFailure}): the minute lost; a fumble breaks his ribs or burns him
+     * (Pain +30) and loses the next minute too; a ridiculous one is the GM's. The news.
+     */
+    public String reviveFailed(String kind) {
+        return switch (kind) {
+            case "minor" -> "failed, the minute lost (one try a game minute)";
+            case "fumble" -> {
+                survival.put(Rules.Stat.PAIN, Math.min(100, survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 30));
+                lastReviveTry = now() + 1.0 / 60;
+                yield "failed and FUMBLED: his ribs broken by the compressions or a paddle's burn (Pain +30), the next try a minute later";
+            }
+            default -> {
+                lastReviveTry = now() + 1.0 / 60;
+                yield "failed, RIDICULOUS: the GM's absurd mistake (the paddles on the medic himself, the adrenaline into his own thumb), the next try a minute later";
+            }
+        };
+    }
+
+    /** Back from the arrest with the brain's price for the minutes (Intelligence −1 for every 3 beyond 5 × the window; none in torpor): the news. */
+    public String reviveWithPrice() {
+        double[] m = arrestMinutes();
+        int price = tpl().atDeath().equals("torpor") ? 0 : Rules.brainPrice(m[0] + m[1] / 2, deathWindow());
+        revived();
+        if (price <= 0) return "";
+        int[] mods = new int[7];
+        mods[Rules.I] = -price;
+        add(new Effect("Brain damage (clinical death)", "trait", "", true, mods, new LinkedHashMap<>(), 0, null, 100));
+        return "; the brain's price: Intelligence −" + price;
     }
 
     /** True when the window has run out (the time term at 0) for a body that does not keep (torpor, self-mending). */
@@ -2617,6 +2656,8 @@ public final class Character {
 
     /** What still stops the heart, so a revival cannot hold yet (03b §3c: *"the cause dealt with first where it lasts"*); null = none. */
     public String arrestBlock() {
+        Effect pump = Emp.pumpOff(this);   // TODO 39: an EMP stopped the Artificial Heart
+        if (pump != null) return "the " + Emp.base(pump.name()) + " is switched off (an EMP): restart it first (Engineering " + Emp.need(Emp.tier(pump.name())) + ")";
         if (noAir()) return "no air: out of the water or the sealed place first";
         if (survival.getOrDefault(Rules.Stat.BLOOD, 1.0) <= 0) return "Blood 0: a transfusion first";
         if (atEnd(Rules.Stat.HYPOTHERMIA)) return "the cold at its end: warm him first";
@@ -2651,6 +2692,8 @@ public final class Character {
     public String electricHazard(int dmg, Random rnd) {
         cues.add("electric");
         String r = Hud.hit(this, dmg, "normal");
+        String emp = Emp.surge(this, dmg, rnd);   // TODO 40 (RULED 11-29): the current acts as an EMP too
+        if (!emp.isEmpty()) r += "; the current as an EMP (" + dmg + ")" + emp;
         if (dmg < Rules.ELECTRIC_HAZARD || dead || inArrest()) return r;
         int d = 1 + rnd.nextInt(10), en = attrs(false)[Rules.E];
         if (Rules.attributeRoll(en, d)) return r + "; the Endurance roll " + d + " ≤ " + en + ": the heart holds";

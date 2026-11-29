@@ -2,6 +2,7 @@ package cz.lollywood.falloutak;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -18,8 +19,12 @@ final class Emp {
     static final int MIN = 100, MAX = 150;
     /** The implants with nothing powered in them: plates, weaves, lacing, studs, a magnet, a coloured iris. */
     static final Set<String> PASSIVE = Set.of("Subdermal Plating", "Dermal Weave", "Bone Lacing", "Subdermal Studs", "Fingertip Magnet", "Iris Implant");
-    /** Medical implants taken as hardened (a pump or a defibrillator switched off would stop the heart) [mine: OPEN 12]. */
+    /** The hardened medical implants (TODO 39, RULED 11-29: *"They should be hardened, but still possible to switch off with enough EMP damage."*). */
     static final Set<String> SHIELDED = Set.of("Artificial Heart", "Defibrillator");
+    /** What switches a powered thing off: the strong current of 03b §3c (an EMP's or an Electrical hit's, through the armour) [mine, EXAMPLE; TODO 40]. */
+    static final int POWER_OFF = Rules.ELECTRIC_HAZARD;
+    /** What switches a hardened one off: the pulse grenade's middle on a bare chest [EXAMPLE]. */
+    static final int HARDENED = 125;
     /** The Engineering a mend needs: 25 a tier (the refit's own steps, 05b §9.5) [EXAMPLE]. */
     static final int MEND_PER_TIER = 25;
 
@@ -28,8 +33,11 @@ final class Emp {
 
     static String base(String effectName) { return effectName.replaceAll(" · Tier.*", ""); }
 
-    /** An implant an EMP switches off. */
-    static boolean powered(Character.Effect e) { String b = base(e.name()); return !PASSIVE.contains(b) && !SHIELDED.contains(b); }
+    /** An implant an EMP of {@code left} (through the armour) switches off: a powered one at {@link #POWER_OFF}, a hardened one at {@link #HARDENED}. */
+    static boolean off(Character.Effect e, int left) {
+        String b = base(e.name());
+        return !PASSIVE.contains(b) && left >= (SHIELDED.contains(b) ? HARDENED : POWER_OFF);
+    }
 
     /** The tier in an effect's name ("… · Tier III"), 1 if none. */
     static int tier(String name) {
@@ -40,21 +48,67 @@ final class Emp {
     }
 
     /** The EMP on a character: the news. */
-    static String hit(Character c, int power) {
+    static String hit(Character c, int power) { return hit(c, power, new Random()); }
+
+    static String hit(Character c, int power, Random rnd) {
         int dt = c.dtAt(Rules.Part.TORSO, "Isolation");
         double dr = c.drAt(Rules.Part.TORSO, "Isolation");
         int left = passes(power, dt, dr);
         String head = "EMP " + power + " − Isolation DT " + dt + ", × (1 − DR " + Math.round(dr * 100) + " %) = " + left;
-        if (left <= 0) return head + ": kept out";
+        if (left < POWER_OFF) return head + ": kept out" + (left > 0 ? " (under " + POWER_OFF + ")" : "");
+        String r = surge(c, left, rnd);
+        return head + (r.isEmpty() ? ": nothing powered on him" : r);
+    }
+
+    /**
+     * What got through switches things off (TODO 27; TODO 40, RULED 11-29: *"the electrical damage should act as EMP"*: an Electrical
+     * hit's or hazard's current that passed its armour too): at {@link #POWER_OFF} the powered sets and implants, at {@link #HARDENED}
+     * the hardened ones as well; the Artificial Heart's pump then stops (clinical death until it is restarted), the Defibrillator
+     * gives no shock. The news, "" when nothing went off.
+     */
+    static String surge(Character c, int left, Random rnd) {
+        if (left < POWER_OFF) return "";
         List<String> off = new ArrayList<>();
         for (Data.Armour a : c.poweredSets()) { c.armourOff.add(a.name()); off.add("the " + a.name() + (a.powerArmour() ? " (dead weight)" : " (no cooling)")); }
+        boolean pump = false;
         for (Character.Effect e : new ArrayList<>(c.implants())) {
-            if (!powered(e)) continue;
+            if (!off(e, left)) continue;
             c.effects.remove(e);
             c.implantsOff.add(e);
-            off.add(base(e.name()));
+            String b = base(e.name());
+            off.add(b + (SHIELDED.contains(b) ? " (hardened, but " + left + " ≥ " + HARDENED + ")" : ""));
+            if (e.other().getOrDefault("pump", 0.0) > 0) pump = true;
         }
-        return head + (off.isEmpty() ? ": nothing powered on him" : ": OFF until mended (Engineering): " + String.join(", ", off));
+        if (off.isEmpty()) return "";
+        String r = ": OFF until mended (Engineering): " + String.join(", ", off);
+        if (pump) r += "; " + c.stopHeart("the Artificial Heart switched off (an EMP)", false, rnd);
+        return r;
+    }
+
+    /** The pump an EMP stopped, or null. */
+    static Character.Effect pumpOff(Character c) {
+        for (Character.Effect e : c.implantsOff) if (e.other().getOrDefault("pump", 0.0) > 0) return e;
+        return null;
+    }
+
+    /**
+     * Restarting a stopped Artificial Heart (TODO 39): Engineering against the mend's need ({@link #need}, 25 a tier), a critical
+     * action ({@link Rules#criticalChance}: below the need a roll); it beats again at once, the revival's brain price for the minutes.
+     * The news, "! …" when it failed.
+     */
+    static String restart(Character t, double engineering, Random rnd) {
+        Character.Effect e = pumpOff(t);
+        if (e == null || !t.inArrest()) return "! no stopped pump";
+        int n = need(tier(e.name()));
+        double ch = Rules.criticalChance(engineering, n);
+        boolean sure = Rules.sure(ch);
+        int d = sure ? 0 : 1 + rnd.nextInt(100);
+        String head = "The " + base(e.name()) + " restarted by Engineering " + Math.round(engineering) + " against " + n + (sure ? ", sure (no roll)" : ": a roll at "
+                + Math.round(ch) + " %, rolled " + d);
+        if (!sure && d > ch) return "! " + head + ": it does not start; one try a game minute";
+        t.implantsOff.remove(e);
+        t.effects.add(e);
+        return head + ": it pumps again" + t.reviveWithPrice() + ".";
     }
 
     static boolean anyOff(Character c) { return !c.armourOff.isEmpty() || !c.implantsOff.isEmpty(); }

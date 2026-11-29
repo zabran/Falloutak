@@ -381,6 +381,13 @@ public final class Combat {
     /** Clearing a jam: JA2's UNJAM_GUN_CHECK, 30 + Mechanical / 2, with our Crafting for its Mechanical (no reliability column yet). */
     static int clearJam(double crafting) { return (int) Math.floor(30 + crafting / 2); }
 
+    /**
+     * What clearing a jam needs (TODO 37, RULED 11-29: *"The jam - just a check."*): 50 + (75 − the gun's condition %) / 2, so a gun
+     * just under New Vegas's 75 % needs 50 (Crafting 40) and a wreck 88 (Crafting 116) [EXAMPLE]; {@link #clearJam} at it clears the
+     * jam, no roll; short of it the gun stays jammed for the fight. {@code condition} 0-1.
+     */
+    static int jamNeed(double condition) { return (int) Math.ceil(50 + Math.max(0, 75 - condition * 100) / 2 - 1e-9); }
+
     public static int damage(double base, double critMult, double ammoDamageMod, double ammoPenetration, int dt, double dr, boolean bypass) {
         double dm = Math.max(1, critMult) * (1 + ammoDamageMod);
         double dtE = dt / (bypass ? 5.0 : 1.0);

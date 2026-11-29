@@ -101,7 +101,20 @@ class RoundElevenTest extends MockGame {
         assertTrue(s.jammed.contains(Battle.SMG.name));
         s.ap = s.apAtAnchor = c.apMax();
         int ap = s.ap;
-        use(p, 0, Action.LEFT_CLICK_AIR);       // firing again is the clearing check (d100 1 ≤ 30 + Crafting / 2)
+        // TODO 37 (RULED 11-29: *"The jam - just a check."*): a gun at ~2 % needs 30 + Crafting / 2 ≥ 87
+        int need = Combat.jamNeed(2.0 / Battle.SMG.maxHealth);
+        assertEquals(87, need);
+        c.points[Rules.skillIndex("Crafting")] = 0;
+        c.points[Rules.skillIndex("Crafting")] = 100 - c.skill("Crafting");
+        assertEquals(80, Combat.clearJam(c.skill("Crafting")));
+        plugin.battle.d100 = () -> 100;         // the dice no longer matter
+        use(p, 0, Action.LEFT_CLICK_AIR);
+        String beyond = said(p);
+        assertTrue(s.jammed.contains(Battle.SMG.name), "Crafting 100 cannot clear a wreck's jam in a fight: " + beyond);
+        assertEquals(ap, s.ap, "nothing spent on a check he cannot pass");
+        c.points[Rules.skillIndex("Crafting")] = 0;
+        c.points[Rules.skillIndex("Crafting")] = 120 - c.skill("Crafting");
+        use(p, 0, Action.LEFT_CLICK_AIR);       // firing again is the clearing check: 30 + 120 / 2 = 90 ≥ 87, no roll
         assertFalse(s.jammed.contains(Battle.SMG.name), "cleared");
         assertTrue(s.ap < ap, "the attack's AP spent on it");
         if (plugin.battle.inBattle(p)) p.performCommand("sheet battle");

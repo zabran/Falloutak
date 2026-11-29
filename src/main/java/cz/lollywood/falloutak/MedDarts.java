@@ -96,14 +96,22 @@ final class MedDarts {
         return best;
     }
 
-    /** The share of the gun's blows (each of min..max alike) that beat a DT: the dose gets in (*"if it penetrates through armor, it gets the dose in"*). */
-    static double odds(int min, int max, int dt) {
+    /** The share of the gun's blows (each of min..max alike) that get its dose through a DT (*"if it penetrates through armor, it gets the dose in"*). */
+    static double odds(int min, int max, int pen, int dt) {
         int n = 0, all = 0;
-        for (int r = min; r <= max; r++) { all++; if (through(r, dt)) n++; }
+        for (int r = min; r <= max; r++) { all++; if (through(r, pen, dt)) n++; }
         return all == 0 ? 0 : n / (double) all;
     }
 
-    /** A dart's dose gets in when its blow beats what is worn where it lands (the poison darts' rule: only through the armour). */
-    static boolean through(int raw, int dt) { return raw > dt; }
+    /** A plate: from this DT on no needle gets through (metal armour, a brigandine, combat armour) [mine, EXAMPLE]. */
+    static final int PLATE = 4;
+
+    /**
+     * A dart's dose gets in when its blow plus the gun's penetration beats what is worn where it lands (TODO 38, RULED 11-29: *"increase
+     * the damage a bit (but only for penetration)? Dart guns do not seem to have issue penetrating even resistant skin, like that of an
+     * elephant."*: a dart gun's 1-3 + 3 always beats an elephant's hide, DT 3), never a {@link #PLATE}. The medic's and the poison and
+     * sleep darts alike.
+     */
+    static boolean through(int raw, int pen, int dt) { return dt < PLATE && raw + pen > dt; }
 
 }

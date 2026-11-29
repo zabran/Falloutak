@@ -116,7 +116,7 @@ final class Part3 {
     static String surgery(Character c, String[] a, Random rnd) {
         if (a.length < 5)
             return "! /sheet surgery <implant> <the surgeon's Medicine> <field|clean|clinic|prewar> <none|improvised|tier3|tier4> [IV|III|II] [skill]"
-                    + "\n! chance = min(98 %, Medicine × room × supplies × the operation) (03b §4, RimWorld's form)";
+                    + "\n! sure at Medicine × room × supplies × the operation ≥ 100; below it a roll at that %, a failure may fumble (03b §4, TODO 36)";
         Data.Implant im = Data.find(Data.IMPLANTS, a[1]);
         if (im == null) return "! no implant " + a[1];
         double med = num(a, 2, 0);
@@ -125,11 +125,12 @@ final class Part3 {
         int t = a.length > 5 ? tier(a[5]) : im.maxTier();
         double op = Rules.operationFactor(im.slot());
         double chance = Rules.surgeryChance(med, room, sup, op);
-        int d = 1 + rnd.nextInt(100);
-        String head = "Surgery, " + im.name() + ": " + Math.round(med) + " × " + room + " × " + sup + " × " + op + " = " + Txt.f(Math.round(chance * 10) / 10.0)
-                + " %, rolled " + d + ": ";
+        boolean sure = Rules.sure(chance);
+        int d = sure ? 0 : 1 + rnd.nextInt(100);
+        String head = "Surgery, " + im.name() + ": " + Math.round(med) + " × " + room + " × " + sup + " × " + op + " = " + Txt.f(Math.round(med * room * sup * op * 10) / 10.0)
+                + checkText(chance, d, room, sup, op);
         String always = "\nAlways (part 4): the infection roll (a cut 2 %; cleaned with alcohol, none), the anaesthesia's own risk, Pain without it.";
-        if (d <= chance) {
+        if (sure || d <= chance) {
             String why = c.fit(im, t, skillName(a.length > 6 ? a[6] : null));
             return head + (why == null ? "SUCCESS, fitted." : "success, but: " + why) + always;
         }
@@ -161,7 +162,7 @@ final class Part3 {
     static String transplant(Character c, String[] a, Random rnd) {
         if (a.length < 6)
             return "! /sheet transplant <kidney|liver|heart|lungs|corneas|arm> <the donor's blood group> <the surgeon's Medicine> <field|clean|clinic|prewar> "
-                    + "<none|improvised|tier3|tier4> [left_arm|right_arm]\n! chance = min(98 %, Medicine × room × supplies × the operation) (03b §4); "
+                    + "<none|improvised|tier3|tier4> [left_arm|right_arm]\n! sure at Medicine × room × supplies × the operation ≥ 100, below it a roll (03b §4, TODO 36); "
                     + "then a month's anti-rejection course at a time (Tacrolimus, Azathioprine), the corneas none";
         Character.Graft g = Character.graftOf(a[1]);
         if (g == null) return "! a donor organ: kidney, liver, heart, lungs, corneas, arm";
@@ -173,13 +174,14 @@ final class Part3 {
         if (g.drugs() && !Character.aboMatch(donor, c.bloodGroup(rnd)))   // checked before the knife: the GM's blood test
             return "! the donor's blood group " + donor + " does not match " + c.blood + " (O gives to all, AB takes from all): no operation";
         double chance = Rules.surgeryChance(med, room, sup, g.op());
-        int d = 1 + rnd.nextInt(100);
+        boolean sure = Rules.sure(chance);
+        int d = sure ? 0 : 1 + rnd.nextInt(100);
         String head = "Transplant, the donor's " + g.organ() + ": " + Math.round(med) + " × " + room + " × " + sup + " × " + g.op() + " = "
-                + Txt.f(Math.round(chance * 10) / 10.0) + " %, rolled " + d + ": ";
+                + Txt.f(Math.round(med * room * sup * g.op() * 10) / 10.0) + checkText(chance, d, room, sup, g.op());
         String always = "\nAlways (part 4): the infection roll (a cut 2 %), the anaesthesia's own risk"
                 + (g.drugs() ? "; from today a month's anti-rejection course at a time (Tacrolimus the pre-war rate, Azathioprine the made one), "
                 + "Immunity −30 % while taken, two weeks without it = rejected" : "; the corneas need no drugs");
-        if (d <= chance) {
+        if (sure || d <= chance) {
             String why = c.graft(g.organ(), donor, limb, rnd);
             return head + (why == null ? "SUCCESS, the " + g.organ() + " is in." : "success, but: " + why) + always;
         }
@@ -203,6 +205,13 @@ final class Part3 {
         };
     }
 
+    /** The check's words (TODO 36): " ≥ 100, sure (no roll): " or " < 100 (Medicine N needed here): a roll at X %, rolled d: ". */
+    static String checkText(double chance, int d, double room, double sup, double op) {
+        if (Rules.sure(chance)) return " ≥ " + Math.round(Rules.SURGERY_NEED) + ", sure (no roll): ";
+        return " < " + Math.round(Rules.SURGERY_NEED) + " (Medicine " + Math.round(Math.ceil(Rules.surgeryMedicine(room, sup, op) - 1e-9)) + " needed here): a roll at "
+                + Txt.f(Math.round(chance * 10) / 10.0) + " %, rolled " + d + ": ";
+    }
+
     // ------------------------------------------------------------------ /sheet revive
     /**
      * /sheet revive <the medic's Medicine> <minutes since the arrest> [of them with CPR] <hands|adrenaline|defibrillator|icu> (03b §5,
@@ -211,7 +220,7 @@ final class Part3 {
     static String revive(Character c, String[] a, Random rnd) {
         if (a.length < 4)
             return "! /sheet revive <the medic's Medicine> <minutes since the arrest> [of them with CPR] <hands|adrenaline|defibrillator|icu>"
-                    + "\n! chance = Medicine / 2 % × the equipment × (1 − 7 % a minute, 3 % a minute with CPR), the minutes ÷ the template's window (03b §5)";
+                    + "\n! Medicine / 2 × the equipment against the need 100 + 7 % a minute (3 % with CPR), the minutes ÷ the template's window: sure at it, below it a roll that may fumble (03b §5, TODO 36)";
         double med = num(a, 1, 0), min = num(a, 2, 0);
         double cpr = a.length >= 5 ? num(a, 3, 0) : 0;
         Double eq = Rules.EQUIPMENT.get(a[a.length - 1].toLowerCase(Locale.ROOT));
@@ -220,13 +229,16 @@ final class Part3 {
         Data.Template t = c.tpl();
         double w = c.deathWindow();
         boolean torpor = t.atDeath().equals("torpor");
-        double chance = torpor ? med / 2 * eq : Rules.revivalChance(med, eq, min - cpr, cpr, w);
+        double chance = torpor ? Rules.criticalChance(med / 2 * eq, 100) : Rules.revivalChance(med, eq, min - cpr, cpr, w);
         if (chance <= 0) return "! FINAL DEATH: " + Txt.f(min) + " minutes is past the window (× " + Txt.f(w) + " for a " + c.template + ").";
-        int d = 1 + rnd.nextInt(100);
-        String head = "Revival of a " + c.template + (torpor ? " in torpor (no time penalty)" : ", window × " + Txt.f(w)) + ": " + Txt.f(Math.round(chance * 10) / 10.0)
-                + " %, rolled " + d + ": ";
+        boolean sure = Rules.sure(chance);
+        int d = sure ? 0 : 1 + rnd.nextInt(100);
+        double need = torpor ? 100 : Rules.revivalNeed(min - cpr, cpr, w);
+        String head = "Revival of a " + c.template + (torpor ? " in torpor (no time penalty)" : ", window × " + Txt.f(w)) + ": Medicine / 2 × " + eq + " = "
+                + Txt.f(Math.round(med / 2 * eq * 10) / 10.0) + " against the need " + Math.round(need)
+                + (sure ? ", sure (no roll): " : ": a roll at " + Txt.f(Math.round(chance * 10) / 10.0) + " %, rolled " + d + ": ");
         if (c.has("Medical Marvel")) return "! " + head + "Medical Marvel: nobody can revive you (02c).";
-        if (d > chance) return "! " + head + "failed; one attempt a minute.";
+        if (!sure && d > chance) return "! " + head + c.reviveFailed(Rules.revivalFailure(1 + rnd.nextInt(100), med)) + ".";
         int price = torpor ? 0 : Rules.brainPrice(min - cpr + cpr / 2, w);
         int floor = Rules.deathFloor(c.attrs(false));
         if (c.hp < floor) c.hp = floor;

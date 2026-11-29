@@ -208,7 +208,19 @@ class FieldCraftTest extends MockGame {
         Battle.Fight f = plugin.battle.fightOf(a);
         java.util.UUID u = f.dummies.get(0);
         Battle.Target t = f.targets.get(u);
-        Location at = a.getLocation().clone().add(0, 0, 10).toBlockLocation().add(0.5, 0, 0.5);   // 10 blocks off (a far start can be gone at once)
+        // a stone floor in clear air (the battle map is random per run: a hill between them hid the party from the boar, which then held:
+        // the boar flees only from what it perceives, 0.136.0), the party facing it, the boar 10 blocks off (a far start can be gone at once)
+        Location me = a.getLocation().clone().add(0, 120, 0).toBlockLocation().add(0.5, 0, 0.5);
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -4; dz <= 18; dz++) {
+                world.getBlockAt(me.getBlockX() + dx, me.getBlockY() - 1, me.getBlockZ() + dz).setType(org.bukkit.Material.STONE);
+                for (int dy = 0; dy <= 2; dy++) world.getBlockAt(me.getBlockX() + dx, me.getBlockY() + dy, me.getBlockZ() + dz).setType(org.bukkit.Material.AIR);
+            }
+        me.setYaw(0);
+        me.setPitch(0);
+        a.teleport(me);
+        Location at = me.clone().add(0, 0, 10);
+        at.setYaw(180);
         server.getEntity(u).teleport(at);
         // pits on every cell round it, dug by a master (it cannot spot them)
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)

@@ -2671,6 +2671,29 @@
    "category": "Rifles",
    "group": "Ranged weapons",
    "skill": "Guns",
+   "name": "Air dart rifle",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 2,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 2,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
    "name": "Inline muzzle-loader",
    "tier": 2,
    "rarity": 2,
@@ -2833,6 +2856,29 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Hunting rifle",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 4,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 4,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "Smart dart rifle",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -3408,6 +3454,29 @@
    "group": "Ranged weapons",
    "skill": "Energy Weapons",
    "name": "Gauss pistol",
+   "tier": 4,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Energy weapons",
+   "group": "Ranged weapons",
+   "skill": "Energy Weapons",
+   "name": "Pulse pistol",
    "tier": 4,
    "rarity": 3,
    "parts": [

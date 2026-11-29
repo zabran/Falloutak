@@ -601,9 +601,31 @@ public final class Rules {
         };
     }
 
-    /** Chance in % = min(98, Medicine × room × supplies × the operation). */
+    /**
+     * A CRITICAL action (TODO 36, RULED 11-29, Marek: *"for these critical things like medical etc., I would allow to try it with lower
+     * skill level than required, but it then becomes a roll, which you may fail and fumble."*): at or above its need it succeeds, no
+     * roll; below it, a roll at score ÷ need. The chance in % (100 = sure, no roll).
+     */
+    public static double criticalChance(double score, double need) {
+        if (need <= 0 || score >= need - 1e-9) return 100;
+        return Math.max(0, 100 * score / need);
+    }
+
+    /** A chance of 100 % = the check passed: no roll. */
+    public static boolean sure(double chance) { return chance >= 100 - 1e-9; }
+
+    /** Surgery's need (TODO 36, RULED 11-29: *"only allow the roll with fumbles bellow the required skill level"*): the product at 100 = sure. */
+    public static final double SURGERY_NEED = 100;
+
+    /** Surgery: sure at Medicine × room × supplies × the operation ≥ {@link #SURGERY_NEED}; below it the workbook's chance, that product in %. */
     public static double surgeryChance(double medicine, double room, double supplies, double operation) {
-        return Math.max(0, Math.min(98, medicine * room * supplies * operation));
+        return criticalChance(medicine * room * supplies * operation, SURGERY_NEED);
+    }
+
+    /** The Medicine a surgery needs there to be sure (the room, the supplies, the operation). */
+    public static double surgeryMedicine(double room, double supplies, double operation) {
+        double f = room * supplies * operation;
+        return f <= 0 ? Double.POSITIVE_INFINITY : SURGERY_NEED / f;
     }
 
     /** A failed operation's d100: 1-70 minor, 71-95 catastrophic, 96-100 ridiculous (at Medicine 100+ a ridiculous one counts as minor). */
@@ -617,12 +639,32 @@ public final class Rules {
     public static double salvageLoss(double medicine) { return Math.max(0, 50 - medicine / 3); }
 
     /**
-     * Revival from clinical death (03b §5, ACCEPTED 11-16): Medicine / 2 % × the equipment × (1 − 7 % a minute since the arrest,
-     * 3 % a minute while CPR runs), the minutes ÷ the template's window (Coldvein 4, dhampir 2). In %; 0 = final death.
+     * Revival from clinical death (03b §5, ACCEPTED 11-16; a check since TODO 36, RULED 11-29: *"I would increase the dificulty every
+     * minute by 7%"*): the score Medicine / 2 × the equipment against the need 100, which rises 7 % a minute since the arrest (3 % a
+     * minute while CPR runs; added, not compounded [mine]), the minutes ÷ the template's window (Coldvein 4, dhampir 2); sure at the
+     * need, below it a roll at score ÷ need. The window still ends where the old chance reached nothing (a rise of 100 %): final
+     * death. In %; 0 = final death.
      */
     public static double revivalChance(double medicine, double equipment, double minutesWithout, double minutesCpr, double window) {
-        double time = 1 - (0.07 * minutesWithout + 0.03 * minutesCpr) / Math.max(1e-9, window);
-        return time <= 0 ? 0 : Math.max(0, medicine / 2 * equipment * time);
+        double need = revivalNeed(minutesWithout, minutesCpr, window);
+        return Double.isInfinite(need) ? 0 : criticalChance(medicine / 2 * equipment, need);
+    }
+
+    /** The revival's need now: 100 × (1 + the rise); infinite once the window is gone. */
+    public static double revivalNeed(double minutesWithout, double minutesCpr, double window) {
+        double rise = (0.07 * minutesWithout + 0.03 * minutesCpr) / Math.max(1e-9, window);
+        return rise >= 1 - 1e-12 ? Double.POSITIVE_INFINITY : 100 * (1 + rise);
+    }
+
+    /**
+     * A failed revival below the need (TODO 36: *"a roll, which you may fail and fumble"*), its d100 [surgery's table, the harms mine]:
+     * 1-70 the minute lost; 71-95 a fumble (ribs broken by the compressions, a paddle's burn); 96-100 ridiculous (the GM's absurd
+     * mistake), at Medicine 100+ a fumble.
+     */
+    public static String revivalFailure(int d100, double medicine) {
+        if (d100 <= 70) return "minor";
+        if (d100 <= 95) return "fumble";
+        return medicine >= 100 ? "fumble" : "ridiculous";
     }
 
     /** The brain's price: Intelligence −1 for every 3 minutes beyond the first 5 (× the window) [mine]. */

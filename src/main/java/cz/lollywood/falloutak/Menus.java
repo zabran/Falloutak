@@ -298,7 +298,7 @@ final class Menus {
                     x -> { say(x, pl.battle.helpHand(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
             if (darts && chance >= 0) b.add(btn(drug + " by dart (" + n + ")", Battle.dartAp(c, w) + " AP (a plain dart filled and loaded, a shot aimed at his "
                     + part.label + ", DT " + Battle.dtOn(o, part) + "): to hit " + chance + " %, through it "
-                    + Math.round(MedDarts.odds(w.minDmg, w.maxDmg, Battle.dtOn(o, part)) * 100) + " %; a miss loses the dose",
+                    + Math.round(MedDarts.odds(w.minDmg, w.maxDmg, w.dartPen, Battle.dtOn(o, part)) * 100) + " %; a miss loses the dose",
                     x -> { say(x, pl.battle.helpDart(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
         }
         if (!any) cannot.add("You carry none of " + String.join(", ", MedDarts.DRUGS));
@@ -625,10 +625,20 @@ final class Menus {
             if (carry.containsKey("gear:Adrenaline")) eq.add("adrenaline");
             if (carry.containsKey("gear:Defibrillator")) eq.add("defibrillator");
             String block = t.arrestBlock();   // 03b §3c: "the cause dealt with first where it lasts"
-            if (block != null) { cannot.add("Revive: " + block); eq.clear(); }
+            Character.Effect pump = Emp.pumpOff(t);   // TODO 39: an EMP stopped his Artificial Heart: restarting it IS the revival
+            if (pump != null) {
+                eq.clear();
+                double eng = me.skill("Engineering");
+                int need = Emp.need(Emp.tier(pump.name()));
+                double ch = Rules.criticalChance(eng, need);
+                if (pl.battle.inBattle(p)) cannot.add("Restart the " + Emp.base(pump.name()) + ": not in rounds");
+                else b.add(btn("! Restart the " + Emp.base(pump.name()) + " " + (Rules.sure(ch) ? "(sure)" : pct(ch)), "your Engineering " + Math.round(eng) + " against " + need
+                        + " (25 a tier): sure at it, below it a roll; one try a game minute", x -> restart(x, whoOf(o.entity()))));
+            } else if (block != null) { cannot.add("Revive: " + block); eq.clear(); }
             for (String e : eq) {
                 double ch = t.revivalChance(med, Rules.EQUIPMENT.get(e));
-                b.add(btn("! Revive (" + e + ") " + pct(ch), "Medicine " + Math.round(med) + " / 2 × " + Rules.EQUIPMENT.get(e) + " × the time; one try a game minute"
+                b.add(btn("! Revive (" + e + ") " + (Rules.sure(ch) ? "(sure)" : pct(ch)), "Medicine " + Math.round(med) + " / 2 × " + Rules.EQUIPMENT.get(e) + " against the need "
+                        + Math.round(t.revivalNeed()) + " (100 + 7 % a minute, 3 % with CPR): sure at it, below it a roll that may fumble; one try a game minute"
                         + (e.equals("adrenaline") ? "; the adrenaline is used up" : ""), x -> revive(x, whoOf(o.entity()), e)));
             }
             if (!carry.containsKey("gear:Defibrillator")) cannot.add("Revive with a defibrillator: you carry none");
@@ -824,9 +834,12 @@ final class Menus {
         if (eq.equals("adrenaline") && !Items.take(p, "gear:Adrenaline")) return;
         t.lastReviveTry = t.now();
         double ch = t.revivalChance(me.skill("Medicine"), Rules.EQUIPMENT.get(eq));
-        int d = 1 + pl.rnd.nextInt(100);
-        if (t.has("Medical Marvel") || d > ch) {
-            String r = "Revival of " + o.name() + " (" + eq + "): " + pct(ch) + ", rolled " + d + ": failed" + (t.has("Medical Marvel") ? " (Medical Marvel: nobody can)" : "") + ".";
+        boolean sure = Rules.sure(ch);   // TODO 36: a check, a roll below the need
+        int d = sure ? 0 : 1 + pl.rnd.nextInt(100);
+        String how = sure ? "sure (no roll)" : pct(ch) + ", rolled " + d;
+        if (t.has("Medical Marvel") || (!sure && d > ch)) {
+            String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (t.has("Medical Marvel") ? "failed (Medical Marvel: nobody can)"
+                    : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine")))) + ".";
             say(p, "! " + r);
             o.tell(r, NamedTextColor.RED);
             tellGm(p.getName() + ": " + r);
@@ -840,10 +853,23 @@ final class Menus {
             mods[Rules.I] = -price;
             t.add(new Character.Effect("Brain damage (clinical death)", "trait", "", true, mods, new LinkedHashMap<>(), 0, null, 100));
         }
-        String r = "Revival of " + o.name() + " (" + eq + "): " + pct(ch) + ", rolled " + d + ": the heart beats again, HP " + t.hp
+        String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": the heart beats again, HP " + t.hp
                 + " (still dying: a doctor, or 8 hours of rest if nothing worsens)" + (price > 0 ? "; Intelligence −" + price : "") + ".";
         say(p, r);
         o.tell(r, NamedTextColor.GREEN);
+        tellGm(p.getName() + ": " + r);
+    }
+
+    /** TODO 39: restarting the Artificial Heart an EMP stopped (Engineering, a critical action; one try a game minute). */
+    static void restart(Player p, Who o) {
+        if (o == null) return;
+        Character me = pl.character(p), t = o.c();
+        if (Emp.pumpOff(t) == null || !t.inArrest()) { say(p, "! " + o.name() + "'s heart is not stopped by an EMP"); return; }
+        if (t.now() - t.lastReviveTry < 1.0 / 60 - 1e-9) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
+        t.lastReviveTry = t.now();
+        String r = Emp.restart(t, me.skill("Engineering"), pl.rnd);
+        say(p, o.name() + ": " + r);
+        o.tell(r, r.startsWith("!") ? NamedTextColor.RED : NamedTextColor.GREEN);
         tellGm(p.getName() + ": " + r);
     }
 
@@ -1110,8 +1136,8 @@ final class Menus {
     static void transplantConfirm(Player p, Who o, String item, Character.Graft g, String donorBlood, Character me, String room, String s, String limb) {
         double chance = Rules.surgeryChance(me.skill("Medicine"), Rules.ROOMS.get(room), s.equals("none") ? 0.3 : Rules.SUPPLIES.get(s), g.op());
         ask(p, "Transplant into " + o.name(), "The donor " + g.organ() + (donorBlood.isEmpty() ? "" : ", blood group " + donorBlood) + (limb == null ? "" : ", the " + limb.replace('_', ' '))
-                        + ", in a " + room + " room with " + s + " supplies: " + pct(chance) + " (your Medicine " + Math.round(me.skill("Medicine")) + " × room × supplies × "
-                        + g.op() + "). " + (g.drugs() ? "Then a month's anti-rejection course at a time." : "The corneas need no drugs."),
+                        + ", in a " + room + " room with " + s + " supplies: " + (Rules.sure(chance) ? "sure, no roll" : pct(chance) + ", a roll") + " (your Medicine "
+                        + Math.round(me.skill("Medicine")) + " × room × supplies × " + g.op() + " against 100). " + (g.drugs() ? "Then a month's anti-rejection course at a time." : "The corneas need no drugs."),
                 List.of(),
                 form(o.npc() ? "Operate" : "Ask him", "the transplant", (v, x) -> consent(o, x.getName() + " wants to transplant", "The donor's " + g.organ() + " into you: "
                         + pct(chance) + " (" + room + ", " + s + "). " + (g.drugs() ? "Then the anti-rejection drugs a month at a time, Immunity −30 %." : ""), () -> {
@@ -1129,12 +1155,13 @@ final class Menus {
 
     static void operateConfirm(Player p, Who o, String implant, Data.Implant im, int tier, Character me, String room, String s, String skill) {
         ask(p, "Operate on " + o.name(), im.name() + " (" + Part3.numbers(im) + ") in a " + room + " room with " + s + " supplies" + (skill == null ? "" : ", the chip's skill " + skill)
-                        + ". Chance = min(98 %, your Medicine " + Math.round(me.skill("Medicine")) + " × room × supplies × " + Rules.operationFactor(im.slot()) + " for the " + im.slot() + ").",
+                        + ". Sure at your Medicine " + Math.round(me.skill("Medicine")) + " × room × supplies × " + Rules.operationFactor(im.slot()) + " for the " + im.slot()
+                        + " ≥ 100; below it a roll at that %, a failure may fumble.",
                 List.of(),
                 form(o.npc() ? "Operate" : "Ask him", "the operation", (v, x) -> {
                     double chance = Rules.surgeryChance(me.skill("Medicine"), Rules.ROOMS.get(room), s.equals("none") ? 0.3 : Rules.SUPPLIES.get(s), Rules.operationFactor(im.slot()));
                     consent(o, x.getName() + " wants to operate", "To fit " + im.name() + " into your " + im.slot() + ": " + pct(chance) + " (" + room + ", " + s
-                            + "). A failure: minor 70 %, catastrophic 25 %, ridiculous 5 %.", () -> {
+                            + ")" + (Rules.sure(chance) ? ", sure" : ". A failure: minor 70 %, catastrophic 25 %, ridiculous 5 %") + ".", () -> {
                         if (!Items.has(x, "implant:" + implant)) { say(x, "! you no longer have it"); return; }
                         if (!s.equals("none") && !Items.take(x, "supplies:" + s)) { say(x, "! the supplies are gone"); return; }
                         String[] args = {"surgery", im.name(), String.valueOf(me.skill("Medicine")), room, s,

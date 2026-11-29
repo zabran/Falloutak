@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -101,14 +102,30 @@ class MedDartsTest extends MockGame {
         assertTrue(MedDarts.isDose("chem:Naloxone", "Naloxone"));
         assertTrue(MedDarts.isDose(Meds.id("Atropine"), "Atropine"));
         assertFalse(MedDarts.isDose("chem:Naloxone", "Antidote"));
-        assertFalse(MedDarts.through(3, 3), "the blow must beat the DT");
-        assertTrue(MedDarts.through(3, 2));
+        assertFalse(MedDarts.through(3, 0, 3), "the blow must beat the DT");
+        assertTrue(MedDarts.through(3, 0, 2));
+        assertTrue(MedDarts.through(1, 3, 3), "TODO 38: a dart gun's penetration +3 through an elephant's hide (DT 3) even on its weakest blow");
+        assertFalse(MedDarts.through(6, 3, MedDarts.PLATE), "a plate stops every needle");
         assertEquals(Rules.Part.TORSO, MedDarts.aim(p -> 0), "bare everywhere: the easiest to hit");
         Map<Rules.Part, Integer> vest = Map.of(Rules.Part.TORSO, 4, Rules.Part.LEFT_ARM, 4, Rules.Part.RIGHT_ARM, 4, Rules.Part.LEFT_LEG, 1, Rules.Part.RIGHT_LEG, 1);
         assertEquals(Rules.Part.LEFT_LEG, MedDarts.aim(vest::get), "a vest and light trousers: the leg");
-        assertEquals(2.0 / 3, MedDarts.odds(1, 3, 1), 1e-9, "the Dart gun's 1-3 beats DT 1 on a 2 or a 3");
-        assertEquals(0.5, MedDarts.odds(1, 2, 1), 1e-9, "the Blowgun's 1-2 only on a 2");
-        assertEquals(0, MedDarts.odds(1, 3, 3), 1e-9, "DT 3: never (Marek: about 1 DT is the most it gets through)");
+        assertEquals(2.0 / 3, MedDarts.odds(1, 3, 0, 1), 1e-9, "a blow of 1-3 alone beats DT 1 on a 2 or a 3");
+        assertEquals(0.5, MedDarts.odds(1, 2, 0, 1), 1e-9, "the Blowgun's 1-2 only on a 2");
+        // TODO 38 (RULED 11-29: the Tier II and IV dart guns, the damage up only for penetration): each tier further, a plate stops all
+        Battle.Weapon blow = Battle.GEAR.get("Blowgun"), air = Battle.GEAR.get("Air dart rifle"), gun = Battle.GEAR.get("Dart gun"), smart = Battle.GEAR.get("Smart dart rifle");
+        assertNotNull(air, "the Tier II dart gun");
+        assertNotNull(smart, "the Tier IV dart gun");
+        assertEquals("Darts", air.ammoKind);
+        assertEquals("Darts", smart.ammoKind);
+        assertEquals(0, blow.dartPen);
+        assertEquals(0.5, MedDarts.odds(blow.minDmg, blow.maxDmg, blow.dartPen, 1), 1e-9, "the Blowgun: DT 1 half the time, as before");
+        assertEquals(2.0 / 3, MedDarts.odds(air.minDmg, air.maxDmg, air.dartPen, 2), 1e-9, "the air dart rifle: leather (DT 2) two times in three");
+        assertEquals(1.0, MedDarts.odds(gun.minDmg, gun.maxDmg, gun.dartPen, 3), 1e-9, "the Dart gun: an elephant's hide (DT 3) always");
+        assertEquals(1.0, MedDarts.odds(smart.minDmg, smart.maxDmg, smart.dartPen, 3), 1e-9);
+        assertTrue(smart.range > gun.range && gun.range > air.range && air.range > blow.range, "the reach grows by the tier");
+        assertEquals(1, gun.minDmg, "the harm stays the dart's 1-3: only its penetration grew");
+        assertEquals(3, gun.maxDmg);
+        for (Battle.Weapon w : List.of(blow, air, gun, smart)) assertEquals(0, MedDarts.odds(w.minDmg, w.maxDmg, w.dartPen, MedDarts.PLATE), 1e-9, w.name + " at a plate");
     }
 
     private static String labelStarting(Ui.Page pg, String start) {

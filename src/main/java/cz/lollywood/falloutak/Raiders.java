@@ -386,14 +386,19 @@ final class Raiders {
         }
         if (t.broken) { q.add(() -> say(p, t.name + "'s gun is destroyed: he has nothing to fight with.")); return; }
         if (Combat.broken(t.gunHealth)) { q.add(() -> say(p, t.name + "'s gun is broken: he has nothing to fight with.")); return; }
-        while (t.jammed && t.ap >= SHOT_AP) {   // 05 §9 (round 11): clearing his jam, JA2's check with his skill for its Mechanical [EXAMPLE]
+        if (t.jammed) {   // 05 §9 (round 11): clearing his jam with his skill for JA2's Mechanical [EXAMPLE]; a check (TODO 37, RULED 11-29)
+            int have = Combat.clearJam(t.skill), need = Combat.jamNeed(t.gunHealth / t.gun.maxHealth);
+            if (have < need) {   // beyond him in a fight: the knife, as when his rounds run out
+                drawKnife(t);
+                q.add(() -> { say(p, t.name + " cannot clear his jammed gun (" + have + " < " + need + "): he draws his knife."); b.label(le, t); });
+                beast(p, s, c, le, t, u, inZone);
+                return;
+            }
+            if (t.ap < SHOT_AP) { q.add(() -> say(p, t.name + "'s gun is still jammed.")); return; }
             t.ap -= SHOT_AP;
-            int d = 1 + b.rnd.nextInt(100), need = Combat.clearJam(t.skill);
-            if (d <= need) t.jammed = false;
-            boolean ok = !t.jammed;
-            q.add(() -> say(p, t.name + (ok ? " clears his jammed gun" : " fails to clear his jammed gun") + " (d100 " + d + (ok ? " ≤ " : " > ") + need + ", " + SHOT_AP + " AP)."));
+            t.jammed = false;
+            q.add(() -> say(p, t.name + " clears his jammed gun (" + have + " ≥ " + need + ", " + SHOT_AP + " AP)."));
         }
-        if (t.jammed) { q.add(() -> say(p, t.name + "'s gun is still jammed.")); return; }
         if (t.ammo <= 0 && t.reserve <= 0) {   // 09d round 5: his hoard is spent; he draws his knife
             drawKnife(t);
             q.add(() -> { say(p, t.name + " is out of " + (t.gun.skill.equals("Bows") ? "arrows" : "rounds") + ": he draws his knife."); b.label(le, t); });

@@ -13,6 +13,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -57,7 +58,7 @@ class EmpTest extends MockGame {
         assertTrue(r.contains("Cyber Eyes"), r);
         assertEquals(p0, c.attrs(false)[Rules.P], "the eyes are off");
         assertTrue(c.implants().stream().anyMatch(e -> e.name().startsWith("Subdermal Plating")), "a plate has nothing to switch off");
-        assertTrue(c.implants().stream().anyMatch(e -> e.name().startsWith("Artificial Heart")), "the heart taken as hardened (OPEN 12)");
+        assertTrue(c.implants().stream().anyMatch(e -> e.name().startsWith("Artificial Heart")), "the heart hardened: 120 < " + Emp.HARDENED);
         assertTrue(Emp.anyOff(c));
         assertTrue(Emp.line(c).contains("Cyber Eyes"));
         assertTrue(Emp.mend(c, 99).startsWith("!"), "Tier IV needs Engineering 100: a check, no roll");
@@ -142,5 +143,89 @@ class EmpTest extends MockGame {
             if (d != null && d.name.equals(Battle.EMP_GRENADE)) left += e.getValue();
         }
         assertEquals(1, left, "the thrown one is gone from his gear");
+    }
+
+    /** The best dice for a check below its need: every nextInt(n) gives 0 (a d100 of 1). */
+    private static Random best() { return new Random() { @Override public int nextInt(int bound) { return 0; } }; }
+
+    @Test
+    void theHardenedHeartGoesOffOnlyAtItsHardeningAndThePumpStops() {
+        // TODO 39 (RULED 11-29: *"hardened, but still possible to switch off with enough EMP damage"*)
+        Character c = AirTest.human();
+        assertNull(c.fit(Data.IMPLANTS.get("Artificial Heart"), 3, null));
+        assertTrue(c.hasPump(), "the test is not empty: a pump in his chest");
+        assertEquals(0, c.dtAt(Rules.Part.TORSO, "Isolation"), "a bare chest");
+        String r = Emp.hit(c, Emp.HARDENED - 1, best());
+        assertTrue(c.hasPump(), "one short of the hardening: it pumps on: " + r);
+        assertFalse(c.inArrest());
+        r = Emp.hit(c, Emp.HARDENED, best());
+        assertTrue(r.contains("Artificial Heart (hardened"), r);
+        assertTrue(c.inArrest(), "the pump stopped: clinical death");
+        assertNotNull(c.arrestBlock());
+        assertTrue(c.arrestBlock().contains("restart it first (Engineering 75)"), c.arrestBlock());
+        // the restart: Engineering 75 for Tier III; below it a roll (the worst dice fail), at it sure
+        String no = Emp.restart(c, 40, CriticalChecksTest.worst());
+        assertTrue(no.startsWith("!") && no.contains("a roll at 53"), no);
+        assertTrue(c.inArrest());
+        String ok = Emp.restart(c, 75, CriticalChecksTest.worst());
+        assertTrue(ok.contains("sure (no roll)") && ok.contains("pumps again"), ok);
+        assertFalse(c.inArrest());
+        assertTrue(c.hasPump());
+        // the Defibrillator: hardened the same; switched off it gives no shock
+        Character d = AirTest.human();
+        assertNull(d.fit(Data.IMPLANTS.get("Defibrillator"), 3, null));
+        assertEquals(2, d.other("defib_shocks"), 1e-9);
+        Emp.hit(d, Emp.MAX, best());
+        assertEquals(0, d.other("defib_shocks"), 1e-9, "off: no shock");
+    }
+
+    @Test
+    void electricalDamageActsAsAnEmpFromAStrongCurrent() {
+        // TODO 40 (RULED 11-29: *"the electrical damage should act as EMP"*): what passed the Isolation, from the strong current (10) on
+        Character c = AirTest.human();
+        assertNull(c.fit(Data.IMPLANTS.get("Cyber Eyes"), 4, null));
+        c.electricHazard(Emp.POWER_OFF - 1, best());
+        assertFalse(Emp.anyOff(c), "a weak current: the eyes stay on");
+        String r = c.electricHazard(Emp.POWER_OFF, best());
+        assertTrue(Emp.anyOff(c), r);
+        assertTrue(r.contains("the current as an EMP") && r.contains("Cyber Eyes"), r);
+    }
+
+    @Test
+    void aShockThatPassesTheArmourSwitchesPoweredThingsOffInAFight() {
+        PlayerMock a = player();
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 1), true));
+        Travel.sceneTerrain = "field";
+        assertFalse(Travel.battleMap(plugin, a, Arena.Mode.AMBUSH).startsWith("!"));
+        Battle.State s = plugin.battle.state(a);
+        Character c = plugin.character(a);
+        assertNull(c.fit(Data.IMPLANTS.get("Neural Link"), 2, null));
+        assertEquals("", plugin.battle.shockPlayer(a, s, c, 0, false));
+        String weak = plugin.battle.shockPlayer(a, s, c, Emp.POWER_OFF - 1, false);
+        assertFalse(Emp.anyOff(c), weak);
+        String strong = plugin.battle.shockPlayer(a, s, c, 32, false);
+        assertTrue(Emp.anyOff(c), strong);
+        assertTrue(strong.contains("The current as an EMP (32)") && strong.contains("Neural Link"), strong);
+        plugin.battle.stop(a);
+    }
+
+    @Test
+    void thePulsePistolIsFallout2sElectricalPistol() {
+        // TODO 35 (RULED 11-29: *"pulse pistol - electrical damage"*): the YK32's numbers, Tier IV R3
+        Battle.Weapon w = Battle.GEAR.get("Pulse pistol");
+        assertNotNull(w);
+        assertEquals("Electrical", w.damageType);
+        assertEquals(32, w.minDmg);
+        assertEquals(46, w.maxDmg);
+        assertTrue(w.pierce, "Fallout 2's Weapon Penetrate");
+        assertEquals(15, w.range);
+        assertEquals(5, w.magazine);
+        assertEquals(4, w.modes.get(0).ap());
+        assertEquals("Power", w.ammoKind);
+        Production.Design d = Production.design("Energy weapons", "Pulse pistol");
+        assertNotNull(d);
+        assertEquals(4, d.tier);
+        assertEquals(3, d.rarity);
+        assertTrue(w.minDmg >= Emp.POWER_OFF, "every hit that gets through a bare chest switches powered things off");
     }
 }
