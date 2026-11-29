@@ -1495,13 +1495,15 @@ final class Menus {
 
     static void xpKill(Player g) {
         List<Ui.In> in = teamInputs();
-        in.add(Ui.In.text("hp", Component.text("The enemies' HP (one number each, commas)")).initial("30, 30, 30").maxLength(200).build());
+        in.add(Ui.In.text("hp", Component.text("The enemies: a statblock each (raider, boar, security-robot ...) or its kill XP, commas")).initial("raider, raider, raider").maxLength(200).build());
         ask(g, "Enemies beaten", "Tick the team. Each gets the sum × his share: 1 / (1 + (n − 1) × max(0, 1 − Leadership / 250)), the best Leadership in the team.", in,
                 form("Award", "the kill XP", (v, x) -> {
-                    List<Double> hps = new ArrayList<>();
+                    List<Long> hps = new ArrayList<>();
                     for (String t : v.getText("hp").split("[,; ]+")) {
                         if (t.isBlank()) continue;
-                        try { hps.add(Double.parseDouble(t.trim())); } catch (NumberFormatException e) { say(x, "! not a number: " + t); return; }
+                        long xp = Arena.xpOfKey(t.trim());
+                        if (xp < 0) { say(x, "! no statblock or number: " + t); return; }
+                        hps.add(xp);
                     }
                     say(x, pl.roster.killAward(teamOf(v), hps, "enemies beaten"));
                     xpMenu(x);

@@ -112,12 +112,14 @@ class PoisonDartsTest {
     void aBiggerBodyHoldsMore() {
         Battle.Target beast = body("Radmie", 90);
         beast.melee = true;
+        beast.massKg = 70 * 27;   // TODO 41: the bar by the body's mass, 27 × a man's = 3 × his 40
         assertEquals(120, Battle.poisonMax(beast), 1e-9);
         StringBuilder log = new StringBuilder();
         Battle.poisonDart(beast, 30, log);
         assertFalse(beast.dead);
         assertTrue(log.toString().contains("in it") && log.toString().contains("Advanced"), log.toString());
         Battle.Target other = body("Radmie 2", 90);
+        other.massKg = 70 * 27;
         Battle.poisonDart(other, 120, log);
         assertTrue(other.dead, "the Tier IV dose: very hard to survive (Marek)");
     }

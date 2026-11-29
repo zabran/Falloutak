@@ -54,16 +54,20 @@ class ExperienceTest extends MockGame {
         Character a = plugin.character(gm), b = plugin.character(p);
         long xa = a.xp, xb = b.xp;
         double lead = Math.max(a.skill("Leadership"), b.skill("Leadership"));
-        long each = Math.round(3 * 126 * Rules.xpShare(2, lead));
-        gm.performCommand("xp kill all 30 30 30");
+        // TODO 41: each enemy by its statblock (a raider 138: 5 × the harm he can do before he dies) or the GM's own number
+        long each = Math.round(3 * 138 * Rules.xpShare(2, lead));
+        gm.performCommand("xp kill all raider raider raider");
         assertEquals(xa + each, a.xp);
         assertEquals(xb + each, b.xp);
         // the same from the menu, a peaceful end counts the same
         Menus.gm(gm);
         click("Award XP");
         click("Enemies beaten");
-        click("Award", "p0", false, "p1", true, "hp", "10");
-        assertEquals(xb + each + 38, b.xp);                           // alone: his share is whole
+        click("Award", "p0", false, "p1", true, "hp", "dogs, 40");
+        assertEquals(xb + each + Arena.xpOfKey("dogs") + 40, b.xp);   // alone: his share is whole
+        long xb2 = b.xp;
+        gm.performCommand("xp kill " + p.getName() + " nonsense");
+        assertEquals(xb2, b.xp, "no statblock, no number: nothing paid");
     }
 
     @Test

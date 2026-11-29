@@ -39,10 +39,17 @@ class RulesTest {
         assertEquals(10, Rules.levelFor(27762));
         assertEquals(3.0, Rules.levelExact(957), 1e-9);
         assertEquals(3.5, Rules.levelExact((957 + 2256) / 2.0), 1e-9);
-        // kills: 3.1 x HP^1.09 (a raider of 30 HP 126)
-        assertEquals(126, Rules.killXp(30));
-        assertEquals(38, Rules.killXp(10));
-        assertEquals(0, Rules.killXp(0));
+        // kills (TODO 41, RULED 11-29): 5 x the hits a 5.56 carbine needs x its damage a turn; a raider of 26 HP, 8 a hit, 8.5 a turn = 138
+        assertEquals(138, Rules.killXp(26, 8, 8.5));
+        assertEquals(250, Rules.killXp(10, 0, 5), "a hit takes at least 1");
+        assertEquals(0, Rules.killXp(0, 8, 8.5));
+        assertEquals(0, Rules.killXp(30, 8, 0), "no harm, no XP");
+        // the body's HP from its mass (TODO 41): a 70 kg man IS a character; 8 x the mass = 2 x the HP
+        int[] man = {5, 6, 3, 5, 5, 4, 5};
+        assertEquals(Rules.hpMax(man, 15), Rules.bodyHp(70, man, 15));
+        assertEquals(26, Rules.bodyHp(70, man, 15));
+        assertEquals(52, Rules.bodyHp(560, man, 15));
+        assertEquals(0, Rules.bodyHp(0, man, 15));
         // the split: Mark's 2023 rule on his four points for six people, the leader included
         assertEquals(1.0 / 6, Rules.xpShare(6, 0), 1e-9);
         assertEquals(1.0 / 4, Rules.xpShare(6, 100), 1e-9);

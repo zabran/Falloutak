@@ -68,7 +68,7 @@ class TickTest {
             assertTrue(now / e.getValue() > 0.2 && now / e.getValue() < 2.5, e.getKey() + ": " + now + " of " + e.getValue());
             assertTrue(n <= (int) (lairs0.get(e.getKey()) * 1.6) + 1, e.getKey() + " lairs " + n);
         }
-        for (WorldMap.Src l : m.lairs) if (l.boss) assertEquals(4.0, l.animals, 1e-9, "a boss lair does not breed");
+        for (WorldMap.Src l : m.lairs) if (l.boss) assertEquals(l.type.equals("robot") ? 2.0 : 4.0, l.animals, 1e-9, l.key + ": a boss lair (the tigers, the test plant's robots) does not breed");
         assertTrue(t.summary().contains("week 260"), t.summary());
     }
 
@@ -117,7 +117,20 @@ class TickTest {
         }
         assertEquals(m.lairs.size(), m2.lairs.size());
         assertTrue(t2.held[3 * m2.w + 3]);
+        // a save from before a newer map's robots (TODO 28): the map's fixed lairs come back, once
+        WorldMap old = map();
+        old.lairs.removeIf(l -> l.type.equals("robot"));
+        Tick t3 = new Tick(old, new Random(8));
+        Path g = Files.createTempFile("worldmap-state-old", ".json");
+        t3.save(g);
+        WorldMap m3 = map();
+        Tick.load(m3, g, new Random(9));
+        assertEquals(1, m3.lairs.stream().filter(l -> l.key.equals("robot:lifter-robot@testplant")).count(), "the robots' lair added to the old save");
+        WorldMap m4 = map();
+        Tick.load(m4, f, new Random(9));
+        assertEquals(m.lairs.size(), m4.lairs.size(), "a save that has it: not twice");
         Files.deleteIfExists(f);
+        Files.deleteIfExists(g);
     }
 
     @Test

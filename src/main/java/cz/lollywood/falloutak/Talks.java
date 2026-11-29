@@ -45,8 +45,8 @@ final class Talks {
 
     static final int SEEN_FIRST = 20, HOSTILE = -20, TOLL_TALK = -10, TOLL_A_HEAD = 10, NEWS_KM = 15, NEWS_PRICE = 20, NEWS_TALK = -10;
 
-    /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures. */
-    static boolean talks(WorldMap.Kind k) { return !k.key().startsWith("creature:"); }
+    /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures nor the robots (TODO 28). */
+    static boolean talks(WorldMap.Kind k) { return !k.key().startsWith("creature:") && !k.key().startsWith("robot:"); }
 
     static boolean raiderKind(WorldMap.Kind k) { return k.key().startsWith("raiders:") || k.key().equals("bands"); }
 

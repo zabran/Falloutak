@@ -49,7 +49,7 @@ class EncounterRoundThreeTest extends MockGame {
         String r = Travel.goRound(plugin, a);
         assertTrue(r.contains("Survival check"), r);
         assertEquals(40, c.xp - xp0, "the check's difficulty: " + r);
-        assertTrue(c.xp - xp0 < 8 * Rules.killXp(30), "far less than their kill XP");
+        assertTrue(c.xp - xp0 < 8 * Arena.xpOfKey("raider-melee"), "far less than their kill XP");
         assertEquals(10, Travel.dodgeXp(0), "at least 10");
         assertEquals(20, Travel.dodgeXp(20));
     }
@@ -73,10 +73,12 @@ class EncounterRoundThreeTest extends MockGame {
         assertNotNull(f, "the talk is on the battle map");
         assertNotNull(f.talk);
         assertFalse(f.enemiesFirst, "the party moves first: into position");
-        for (Battle.Target t : f.targets.values()) assertTrue(t.talking);
+        long want = 0;
+        for (Battle.Target t : f.targets.values()) { assertTrue(t.talking); want += Battle.xpOf(t); }
+        assertEquals(4, f.targets.size());
         for (int k = 0; k < Battle.TALK_ROUNDS && plugin.battle.inBattle(a); k++) endRound(a);
         assertFalse(plugin.battle.inBattle(a), "talked down: the fight is over");
-        assertTrue(c.xp - xp0 >= Math.round(4 * Rules.killXp(30) * 0.99), "their full kill XP: " + (c.xp - xp0));
+        assertTrue(c.xp - xp0 >= Math.round(want * 0.99), "their full kill XP: " + (c.xp - xp0) + " of " + want);
         assertTrue(Travel.scene.isEmpty());
         // the chance: Rhetorics + 20 (seen first) − 20 (they came to fight)
         Talks.Check k = Talks.check(c, Talks.SEEN_FIRST + Talks.HOSTILE, d100(1));
@@ -189,11 +191,13 @@ class EncounterRoundThreeTest extends MockGame {
         assertNotNull(f.field);
         assertTrue(Battle.atEdge(f.field, new Location(world, f.field.getMinX() + 1, Arena.Y, f.field.getMinZ() + 20)));
         assertFalse(Battle.atEdge(f.field, new Location(world, f.field.getCenterX(), Arena.Y, f.field.getCenterZ())));
-        long xp0 = c.xp;
+        long xp0 = c.xp, theirs = 0;
+        for (Battle.Target t : f.targets.values()) theirs += Battle.xpOf(t);
+        assertEquals(3, f.targets.size());
         assertTrue(plugin.battle.leaveAtEdge(a));
         assertFalse(plugin.battle.inBattle(a));
         assertEquals(was.getBlockX(), a.getLocation().getBlockX(), "back on the world map's spot");
-        long want = Math.round(3 * Rules.killXp(30) * Rules.xpShare(1, 0));
+        long want = Math.round(theirs * Rules.xpShare(1, 0));
         assertTrue(Math.abs(c.xp - xp0 - want) <= 3 || c.xp - xp0 >= want * 0.9, "slipped past three: their kill XP (" + (c.xp - xp0) + " vs " + want + ")");
         assertTrue(Travel.scene.isEmpty());
     }
@@ -227,7 +231,10 @@ class EncounterRoundThreeTest extends MockGame {
         for (Battle.Target x : f.targets.values()) { x.dead = true; x.byParty = false; }
         long xp0 = plugin.character(a).xp;
         plugin.battle.checkOver(a, plugin.battle.state(a), plugin.character(a));
-        assertTrue(plugin.character(a).xp - xp0 >= Math.round((Rules.killXp(30) + Rules.killXp(Arena.FOES.get("boar").hp())) * 0.99) - 2,
+        long both = 0;
+        for (Battle.Target x : f.targets.values()) both += Battle.xpOf(x);
+        assertTrue(both >= Arena.xpOfKey("boar"), "the boar's among them");
+        assertTrue(plugin.character(a).xp - xp0 >= Math.round(both * 0.99) - 2,
                 "killed by each other: their XP is the party's (" + (plugin.character(a).xp - xp0) + ")");
         assertTrue(t.dead);
         server.getScheduler().performTicks(60);

@@ -318,7 +318,8 @@ class FieldCraftTest extends MockGame {
         String r = Loot.track(plugin, a, y);
         assertTrue(r.contains("asleep"), r);
         assertTrue(y.asleep);
-        assertTrue(c.xp - xp0 >= Loot.TRAIL_NEED + Math.round(Rules.killXp(30) * 0.99), "the check and the kill: " + (c.xp - xp0));
+        assertTrue(y.xp > 0);
+        assertTrue(c.xp - xp0 >= Loot.TRAIL_NEED + Math.round(y.xp * 0.99), "the check and the kill: " + (c.xp - xp0));
         assertFalse(Loot.takeAlive(plugin, a, y).startsWith("!"));
     }
 }

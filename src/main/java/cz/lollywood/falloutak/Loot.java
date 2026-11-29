@@ -70,6 +70,8 @@ final class Loot {
         boolean dead;
         final double meatKg;
         final int hides, hpMax, hp, endurance;
+        /** Its kill XP by its statblock (TODO 41). */
+        final long xp;
         /** His weapon (its name, condition in %, 0 = none or destroyed) and the rounds or arrows he had (09d round 5). */
         final String weapon;
         final boolean bow;
@@ -86,6 +88,8 @@ final class Loot {
         double breathUntil = Double.NaN;
         /** Out of the fight at its end and alive (knocked out, in the net, his gun gone): surrendered (Marek 11-27), taken alive or finished. */
         boolean surrendered;
+        /** A robot (TODO 28): wrecked, not dead; stopped by its EMP = whole, for salvage. */
+        boolean machine, stopped;
         final Set<String> organs = new java.util.HashSet<>();
         /** A person's blood group (the donor organ's match), drawn by Central Europe's shares [EXAMPLE]. */
         final String blood;
@@ -94,7 +98,7 @@ final class Loot {
 
         Body(Battle.Target t, Random rnd) {
             name = t.name; foe = t.foe; person = PEOPLE.contains(t.foe); dead = t.dead; meatKg = t.meatKg; hides = t.hides; hpMax = t.hpMax;
-            hp = t.hp; endurance = Math.max(1, t.a[Rules.E]); a = t.a.clone();
+            hp = t.hp; endurance = Math.max(1, t.a[Rules.E]); a = t.a.clone(); xp = Battle.xpOf(t);
             weapon = person ? t.weaponName : "";
             bow = t.gun != null && t.gun.skill.equals("Bows") && !t.weaponName.equals(Battle.KNIFE.name) && t.weaponName.equals(t.gun.name);
             boolean ranged = t.gun != null && t.weaponName.equals(t.gun.name);
@@ -102,7 +106,8 @@ final class Loot {
             rounds = person && ranged ? Math.max(0, t.ammo) + Math.max(0, Math.min(99, t.reserve)) : 0;
             blood = person ? bloodGroup(rnd) : "";
             asleep = !t.dead && t.asleep;
-            surrendered = !t.dead && !t.escaped && !t.asleep && !t.dying() && t.outOfIt();
+            surrendered = !t.machine && !t.dead && !t.escaped && !t.asleep && !t.dying() && t.outOfIt();   // TODO 28: a robot is no captive
+            stopped = t.machine && t.stopped && !t.dead; machine = t.machine;
             trail = t.escaped && !t.dead && t.sedatedAt >= 0;
         }
 
@@ -111,7 +116,8 @@ final class Loot {
         String state() {
             List<String> l = new ArrayList<>();
             if (trail && !asleep && !dead) return lost ? "the trail lost" : "ran off with your dart in " + (person ? "him" : "it") + ": a trail to follow";
-            l.add(dead ? "dead" : taken ? "taken alive" : breathless ? "asleep, NOT BREATHING (the double dose): naloxone now" : asleep ? "asleep"
+            l.add(dead ? (machine ? "wrecked" : "dead") : stopped ? "stopped, whole (for salvage)" : taken ? "taken alive"
+                    : breathless ? "asleep, NOT BREATHING (the double dose): naloxone now" : asleep ? "asleep"
                     : surrendered ? "surrendered" : treated ? "stabilised" : "dying");
             if (searched) l.add("searched");
             if (butchered) l.add("butchered");
@@ -365,7 +371,7 @@ final class Loot {
         List<Player> on = new ArrayList<>();
         for (java.util.UUID u : team) { Player q = pl.getServer().getPlayer(u); if (q != null) on.add(q); }
         if (on.isEmpty()) on.add(p);
-        String kill = pl.roster.killAward(on, List.of((double) x.hpMax), x.name + " found asleep");
+        String kill = pl.roster.killAward(on, List.of(x.xp), x.name + " found asleep");
         return "You follow " + x.name + "'s trail (Survival " + sv + " of " + TRAIL_NEED + ") and find " + (x.person ? "him" : "it") + " asleep under the dart's dose. "
                 + xp + " Beaten: " + kill + spend(c, 20);
     }

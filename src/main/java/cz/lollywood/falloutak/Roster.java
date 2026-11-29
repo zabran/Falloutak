@@ -216,13 +216,15 @@ final class Roster implements CommandExecutor {
     }
 
     /**
-     * Enemies beaten (killed, or the encounter resolved peacefully: the same, 06b §5.4.3): the sum of their kill XP to the whole team,
-     * each his share by the team leader's Leadership, the leader included (06b §5.4.1). Returns a line for the GM.
+     * Enemies beaten (killed, or the encounter resolved peacefully: the same, 06b §5.4.3): the sum of their kill XP ({@code xps}, each
+     * by its statblock: {@link Battle#killXp}, TODO 41) to the whole team, each his share by the team leader's Leadership, the leader
+     * included (06b §5.4.1). Returns a line for the GM.
      */
-    String killAward(List<Player> team, List<Double> hps, String why) {
-        if (team.isEmpty() || hps.isEmpty()) return "nobody to award";
+    String killAward(List<Player> team, List<Long> xps, String why) {
+        if (team.isEmpty() || xps.isEmpty()) return "nobody to award";
         long total = 0;
-        for (double hp : hps) total += Rules.killXp(hp);
+        for (long x : xps) total += Math.max(0, x);
+        List<Long> hps = xps;
         double lead = teamLeadership(team), share = Rules.xpShare(team.size(), lead);
         long each = Math.round(total * share);
         List<String> out = new ArrayList<>();
@@ -271,10 +273,14 @@ final class Roster implements CommandExecutor {
                     say(s, String.join(" · ", out), NamedTextColor.GREEN);
                 }
                 case "kill" -> {
-                    if (a.length < 3) { say(s, "/xp kill <team> <enemy HP> [HP ...]: their kill XP (3.1 × HP^1.09) shared by the team leader's Leadership", NamedTextColor.GRAY); return; }
-                    List<Double> hps = new ArrayList<>();
-                    for (int i = 2; i < a.length; i++) hps.add(Double.parseDouble(a[i]));
-                    say(s, killAward(team(a[1], missing), hps, "enemies beaten"), NamedTextColor.GREEN);
+                    if (a.length < 3) { say(s, "/xp kill <team> <enemy> [enemy ...]: a statblock's key (raider, boar, security-robot ...) or its kill XP; shared by the team leader's Leadership", NamedTextColor.GRAY); return; }
+                    List<Long> xps = new ArrayList<>();
+                    for (int i = 2; i < a.length; i++) {
+                        long x = Arena.xpOfKey(a[i]);
+                        if (x < 0) { say(s, "! no statblock or number: " + a[i], NamedTextColor.RED); return; }
+                        xps.add(x);
+                    }
+                    say(s, killAward(team(a[1], missing), xps, "enemies beaten"), NamedTextColor.GREEN);
                 }
                 case "check" -> {
                     if (a.length < 3) { say(s, "/xp check <player> <difficulty: the penalty in %> [doctor]: at least " + Rules.CHECK_XP_MIN + ", Doctor doubled", NamedTextColor.GRAY); return; }

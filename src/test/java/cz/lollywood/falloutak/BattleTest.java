@@ -114,6 +114,7 @@ class BattleTest extends MockGame {
                 // a raider's crit can kill him outright even at full HP (the head destroyed), and the demo ends by itself: the test
                 // is about the raiders' end, so a new demo starts (this was the test's flakiness, 11-21)
                 deaths++;
+                xp0 = c.xp;   // the raiders he beat before he fell were paid then: count from the new demo
                 p.performCommand("sheet battle");
                 s = plugin.battle.state(p);
             }
@@ -135,8 +136,9 @@ class BattleTest extends MockGame {
             s.armCrippled = false;
         }
         assertTrue(s.over || s.targets.values().stream().noneMatch(Battle::canFight), "the fight ends when no raider can fight (deaths " + deaths + ")");
-        // part 6: each raider beaten gives his kill XP (3.1 x 30^1.09 = 126) to the one player
-        if (s.over) assertEquals(xp0 + 126L * s.targets.size(), c.xp);
+        // part 6: each raider beaten gives his kill XP (TODO 41: 5 × the harm he can do before he dies, a raider 138) to the one player
+        if (s.over) assertEquals(xp0 + s.targets.values().stream().mapToLong(Battle::xpOf).sum(), c.xp);
+        if (s.over) assertEquals(138, Battle.xpOf(s.targets.values().iterator().next()));
         Sfx.recorder = null;
         // every action is heard (Marek 11-19): his shots, the hits or misses, the clock, his turns, the raiders' shots and the end
         assertTrue(heard.containsAll(List.of("pistol.single", "turn.end", "turn.start", "combat.end")), heard.toString());

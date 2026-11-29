@@ -85,6 +85,17 @@ public final class Rules {
 
     // ------------------------------------------------------------------ derived
     public static int hpMax(int[] a, int speciesHp) { return a[S] + 2 * a[E] + speciesHp; }
+    /** A human's own HP in that formula (species.json's human, 15): the template HP of a creature or robot that has none of its own. */
+    public static final int BODY_TEMPLATE_HP = 15;
+    /**
+     * A creature's or robot's HP from its mass (TODO 41 and 28, RULED 11-29: the mass the base, *"only change it slightly with some
+     * modifier based on related issues"*; the robots *"fit right in at ×1"*): our own character formula (S + 2 E + the template's HP,
+     * {@link #hpMax}) scaled by GURPS's cube-root law, ∛(mass ÷ 70 kg), the realism model of the weapons' √ energy: a 70 kg human IS a
+     * character. Rounded.
+     */
+    public static int bodyHp(double massKg, int[] a, int templateHp) {
+        return (int) Math.round(Math.cbrt(Math.max(0, massKg) / BODY_KG) * hpMax(a, templateHp));
+    }
     public static int ap(int[] a) { return 5 + a[A] / 2; }
     public static int ac(int[] a) { return a[A]; }
     public static int initiative(int[] a) { return 2 * a[P]; }
@@ -139,8 +150,17 @@ public final class Rules {
         double a = xpForLevel(n), b = xpForLevel(n + 1);
         return n + Math.max(0, xp - a) / (b - a);
     }
-    /** A kill: 3.1 × HP^1.09 (06b §5.4.1: Fallout 1/2's own creature XP, fitted; Marek 11-20: *"OK, I am in"*). */
-    public static long killXp(double hp) { return hp <= 0 ? 0 : Math.round(3.1 * Math.pow(hp, 1.09)); }
+    /** The kill XP's factor (TODO 41, RULED 11-29: *"5x seems to be about good, agreed"*). */
+    public static final double KILL_XP = 5;
+    /**
+     * A kill (TODO 41, RULED 11-29; it replaced 06b §5.4.1's 3.1 × HP^1.09, fitted on Fallout 2, whose HP grew with the danger):
+     * {@value #KILL_XP} × the harm it can do before it dies = 5 × (its HP ÷ the HP a 5.56 carbine's hit takes through its DT and DR,
+     * {@code hit}: the hits it needs) × its damage a turn ({@code perTurn}). A hit takes at least 1 [mine]. Rounded; 0 for nothing.
+     */
+    public static long killXp(double hp, double hit, double perTurn) {
+        if (hp <= 0 || perTurn <= 0) return 0;
+        return Math.round(KILL_XP * hp / Math.max(1, hit) * perTurn);
+    }
     /**
      * Each one's share of the team's XP: 1 / (1 + (n − 1) × max(0, 1 − L / 250)), L the team leader's Leadership, the leader
      * included (06b §5.4.1: Mark's own rule of 2023, fitted on his four points; RULED *"This leadership effect should work on the
@@ -641,7 +661,7 @@ public final class Rules {
     /**
      * Revival from clinical death (03b §5, ACCEPTED 11-16; a check since TODO 36, RULED 11-29: *"I would increase the dificulty every
      * minute by 7%"*): the score Medicine / 2 × the equipment against the need 100, which rises 7 % a minute since the arrest (3 % a
-     * minute while CPR runs; added, not compounded [mine]), the minutes ÷ the template's window (Coldvein 4, dhampir 2); sure at the
+     * minute while CPR runs; RULED 11-29: *"the difficulty as base +7*minute"*), the minutes ÷ the template's window (Coldvein 4, dhampir 2); sure at the
      * need, below it a roll at score ÷ need. The window still ends where the old chance reached nothing (a rise of 100 %): final
      * death. In %; 0 = final death.
      */

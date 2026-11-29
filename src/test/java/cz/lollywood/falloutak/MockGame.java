@@ -62,7 +62,13 @@ abstract class MockGame {
             double bestD = Double.MAX_VALUE;
             for (org.bukkit.entity.Entity e : getEntities()) {
                 if (filter != null && !filter.test(e)) continue;
-                org.bukkit.util.RayTraceResult r = e.getBoundingBox().clone().expand(size).rayTrace(start.toVector(), dir, max);
+                org.bukkit.util.BoundingBox box;
+                try { box = e.getBoundingBox(); }
+                catch (org.mockbukkit.mockbukkit.exception.UnimplementedOperationException x) {   // a mob MockBukkit has no size for (the copper golem): a man's box
+                    Location l = e.getLocation();
+                    box = new org.bukkit.util.BoundingBox(l.getX() - 0.3, l.getY(), l.getZ() - 0.3, l.getX() + 0.3, l.getY() + 1.8, l.getZ() + 0.3);
+                }
+                org.bukkit.util.RayTraceResult r = box.clone().expand(size).rayTrace(start.toVector(), dir, max);
                 if (r == null) continue;
                 double d = r.getHitPosition().distanceSquared(start.toVector());
                 if (d < bestD) { bestD = d; best = new org.bukkit.util.RayTraceResult(r.getHitPosition(), e, r.getHitBlockFace()); }

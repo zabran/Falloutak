@@ -288,15 +288,39 @@ public final class Battle implements Listener {
         boolean held, frozen;
         /** His gun jammed (05 §9, round 11): his next turn begins by clearing it. */
         boolean jammed;
-        /** The Battle tab's raider (the demo's). */
-        Target(String name) { this(name, 30, 5, 2, 0.2, new int[]{5, 6, 3, 5, 5, 4, 5}, 50); }
+        /** Its body's mass (TODO 41: its HP and its poison bar grow with it), a man's unless its statblock says. */
+        double massKg = Rules.BODY_KG;
+        /**
+         * A ROBOT (TODO 28, RULED 11-29, `05c-WEAPONS` §10): no blood, no pain, no morale, no surrender, no doses; Electrical and EMP
+         * through its own Isolation ({@code isoDt}, {@code isoDr}, the DR may be negative: no clothes), and no shock but its systems
+         * switched off by the part hit ({@link Emp#robotOff}): its sensors (blind), its gun, its melee arm, its legs, or stopped (out
+         * of the fight, whole). A shooter's right arm holds its gun; out of ammo or with the gun off it fights with its own melee.
+         * Fixed = it never moves (a turret).
+         */
+        boolean machine, shooter, gunOff, meleeOff, legsOff, stopped, fixed;
+        int isoDt;
+        double isoDr;
+        /** Its own attack's damage type: an electric arm's Electrical goes through the player's Isolation and shocks him (TODO 28). */
+        String attackType = "Normal";
+        /** Its kill XP, set from its statblock as it was made (TODO 41: {@link Battle#killXp}); -1 = work it out when paid. */
+        long xp = -1;
+        static final int[] RAIDER_A = {5, 6, 3, 5, 5, 4, 5};
+        /** The Battle tab's raider (the demo's): Nájezdník 2's statblock, his HP by his mass (TODO 41: a man's 70 kg, S5 E3 = 26). */
+        Target(String name) { this(name, Rules.bodyHp(Rules.BODY_KG, RAIDER_A, Rules.BODY_TEMPLATE_HP), 5, 2, 0.2, RAIDER_A, 50); }
         Target(String name, int hpMax, int ac, int dt, double dr, int[] a, int skill) {
             this.byParty = true;   // the demo's raiders fall only to the player
             this.name = name; this.hpMax = hpMax; this.ac = ac; this.dt = dt; this.dr = dr; this.a = a.clone(); this.skill = skill;
             this.hp = hpMax; this.blood = 4.0 * hpMax;
         }
         /** Can still take part: neither dead, dying, beaten (a raider's gun gone) nor escaped. */
-        boolean inFight() { return !escaped && !asleep && !gaveUp && (melee ? !dead && !dying() : canFight(this)); }
+        boolean inFight() {
+            if (machine) return !escaped && !stopped && !dead && (gunWorks() || armWorks());
+            return !escaped && !asleep && !gaveUp && (melee ? !dead && !dying() : canFight(this));
+        }
+        /** A robot's gun still fires: not off, not broken, rounds loaded or carried. */
+        boolean gunWorks() { return shooter && !gunOff && !broken && !Combat.broken(gunHealth) && (ammo > 0 || reserve > 0); }
+        /** A robot's own melee still strikes. */
+        boolean armWorks() { return !meleeOff && maxDmg > 0; }
         /** Out of the fight for its end (Marek 11-27, verbatim: *"I think fight should end (should players choose that they do not want to
          *  just kill them) when all enemies are unable to fight (paralysed, asleep, dying, in too much pain etc.). I would say that in that
          *  case, they all count as surrendered."*): not in it, knocked out, or in the net. */
@@ -311,7 +335,11 @@ public final class Battle implements Listener {
             if (!dead && gaveUp) st.add("gave up");
             if (!dead && drowsy && !asleep) st.add("drowsy"); else if (!dead && inPit) st.add("in a pit");
             else if (!dead && down) st.add("down"); else if (!dead && stance == 1) st.add("crouched");
-            if (blind) st.add("blind");
+            if (!dead && stopped) st.add("STOPPED");
+            if (blind) st.add(machine ? "sensors off" : "blind");
+            if (!dead && gunOff) st.add("gun off");
+            if (!dead && machine && meleeOff) st.add("arm off");
+            if (!dead && legsOff) st.add("legs off");
             if (armCrippled) st.add("arm crippled");
             if (legCrippled) st.add("leg crippled");
             if (!dead && jammed) st.add("gun jammed");
@@ -1237,8 +1265,8 @@ public final class Battle implements Listener {
     static final int PERSON_HP = 30;
     /** Over this many HP a creature is LARGE: only the Tier IV knockout puts it to sleep (Marek: *"work on even large"*) [EXAMPLE]. */
     static final int LARGE_HP = 60;
-    /** The opium dart's body: a small animal (the dogs, the ticks) [EXAMPLE]. */
-    static final int SMALL_HP = 15;
+    /** The opium dart's body: a small animal (the dogs 19 HP, the ticks 17 by their mass, TODO 41) [EXAMPLE]. */
+    static final int SMALL_HP = 20;
     /** The double dose's breathing stage: dead in this many rounds unless naloxone reaches him [EXAMPLE]. */
     static final int BREATH_ROUNDS = 10;
 
@@ -1273,8 +1301,9 @@ public final class Battle implements Listener {
         return 0;
     }
 
-    /** A figure's poison bar: a man's 40 (`04d`, 40 + 3 x the species' HP bonus, a human none), a bigger body more, by its HP [mine]. */
-    static double poisonMax(Target t) { return 40.0 * Math.max(1, t.hpMax) / 30.0; }
+    /** A figure's poison bar: a man's 40 (`04d`, 40 + 3 x the species' HP bonus, a human none), a bigger body more, by the cube root of
+     *  its mass as its HP (TODO 41) [mine]. */
+    static double poisonMax(Target t) { return 40.0 * Math.cbrt(Math.max(1, t.massKg) / Rules.BODY_KG); }
 
     /**
      * A poison dart's dose in a figure (`04d` §3.7, TODO 12, RULED 11-28: *"by the survival system's own poison"*, no new damage): his
@@ -1283,7 +1312,7 @@ public final class Battle implements Listener {
      * (Marek: Tier IV *"should not ignore armor"*): the caller's damage > 0.
      */
     static void poisonDart(Target t, int dose, StringBuilder log) {
-        if (t.dead || dose <= 0) return;
+        if (t.dead || dose <= 0 || t.machine) return;
         if (t.unpoisoned == null) t.unpoisoned = t.a.clone();
         t.poison += dose;
         double max = poisonMax(t);
@@ -1303,7 +1332,7 @@ public final class Battle implements Listener {
 
     /** A dart's dose lands in {@code tg} at {@code round}. */
     static void dart(Target tg, Dose d, int round, Random rnd, StringBuilder log) {
-        if (d == null || tg.dead || tg.asleep) return;
+        if (d == null || tg.dead || tg.asleep || tg.machine) return;
         int n = sleepRounds(d, tg.hpMax);
         String him = tg.melee ? "it" : "him";
         if (n < 0) {
@@ -1497,15 +1526,16 @@ public final class Battle implements Listener {
      * and the target does not endure it. Try to make it somewhat realistic."*) [the numbers mine]: the Electrical damage that passed the
      * armour's Isolation (a weapon's arc jumps cloth: an NPC's clothes stop none) x2 on a robot or drone, x1.5 wet; a living target
      * endures it on d100 <= End x 10 + 20 - 10 x the damage (a strong current locks the muscles whoever you are); not endured: it loses
-     * that many AP next turn (at least 2), and 8+ knocks it down; a machine has no roll: 4+ resets it the same way. Returns the log's part.
+     * that many AP next turn (at least 2), and 8+ knocks it down. A machine is not shocked (TODO 28, RULED 11-29: *"Robot shock - I think
+     * they should not be shocked and instead have EMP effect in the hit part"*: {@link Emp#robotHit}): "". Returns the log's part.
      */
     static String shock(Target t, int passed, boolean machine, boolean wet, java.util.function.IntSupplier d100) {
-        int e = (int) Math.round(passed * (machine ? 2 : 1) * (wet ? 1.5 : 1));
+        if (machine) return "";
+        int e = (int) Math.round(passed * (wet ? 1.5 : 1));
         if (e <= 0) return "";
         boolean hit;
         String why;
-        if (machine) { hit = e >= 4; why = hit ? "its electronics reset" : "it shrugs it off"; }
-        else {
+        {
             int need = t.a[Rules.E] * 10 + 20 - 10 * e, roll = d100.getAsInt();
             hit = roll > need;
             why = hit ? "he does not endure it (d100 " + roll + " > " + Math.max(0, need) + ")" : "he endures it (d100 " + roll + " <= " + need + ")";
@@ -1516,7 +1546,35 @@ public final class Battle implements Listener {
         return " The shock: " + e + " Electrical, " + why + ": AP -" + Math.max(2, e) + " next turn" + (e >= 8 ? ", knocked down" : "") + ".";
     }
 
-    static boolean machine(Target t) { String k = t.kind.toLowerCase(Locale.ROOT); return k.contains("robot") || k.contains("drone"); }
+    static boolean machine(Target t) { if (t.machine) return true; String k = t.kind.toLowerCase(Locale.ROOT); return k.contains("robot") || k.contains("drone"); }
+
+    /** The gun the kill XP measures by (TODO 41, RULED 11-29): the hits a 5.56 carbine needs. */
+    static final String KILL_XP_GUN = "5.56 assault carbine";
+
+    /** The HP a hit of the 5.56 carbine takes through this DT and DR, averaged over its damage range (the game's own {@link Combat#damage}). */
+    static double carbineHit(int dt, double dr) {
+        Weapon w = GEAR.get(KILL_XP_GUN);
+        int lo = w == null ? 8 : w.minDmg, hi = w == null ? 16 : w.maxDmg;
+        double sum = 0;
+        for (int d = lo; d <= hi; d++) sum += Combat.damage(d, 1, 0, 0, dt, dr, false);
+        return sum / (hi - lo + 1);
+    }
+
+    /** Its damage a turn: its gun's average a shot × the shots its AP allow, or its own attack's average × the attacks (at least one). */
+    static double perTurn(Target t) {
+        int ap = Rules.ap(t.a);
+        if (!t.melee && t.gun != null && !t.gun.modes.isEmpty()) {
+            int shot = Math.max(1, t.gun.modes.get(0).ap());
+            return (t.gun.minDmg + t.gun.maxDmg) / 2.0 * Math.max(1, ap / shot);
+        }
+        return (t.minDmg + t.maxDmg) / 2.0 * Math.max(1, ap / Math.max(1, t.attackAp));
+    }
+
+    /** A figure's kill XP by its statblock (TODO 41: {@link Rules#killXp}, 5 × the harm it can do before it dies). */
+    static long killXp(Target t) { return Rules.killXp(t.hpMax, carbineHit(t.dt, t.dr), perTurn(t)); }
+
+    /** The kill XP it was made with, else worked out now. */
+    static long xpOf(Target t) { return t.xp >= 0 ? t.xp : killXp(t); }
 
     /** The magazine with its accessory (05d §5: an extended magazine x2, a drum x3). */
     static int cap(State s, Weapon w) { return (w.cell > 0 ? w.cell : w.magazine) * Accessories.magazine(s.acc.get(w.tag)); }
@@ -2176,14 +2234,21 @@ public final class Battle implements Listener {
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
                             * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
                     double[] am = ammoMods(s, w);
-                    boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (an NPC's: none yet)
+                    boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
+                    boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
                     int dtv = tg != null && !arc ? tg.dt : 0;
                     if (piercing(c, w)) dtv = (int) Math.round(dtv / 5.0);   // round 5: Unarmed 150 pierces (Fallout 2's Force Punch)
-                    int dmg = Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.dr : 0, fx.bypass() || w.pierce);
+                    int dmg = robot && arc ? Emp.passes((int) Math.round(Math.max(1, base) * Math.max(1, mult) * (1 + am[0])), tg.isoDt, tg.isoDr)
+                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.dr : 0, fx.bypass() || w.pierce);
                     if (w.maxDmg <= 0) dmg = 0;   // 05d round 7: the net does no harm, it entangles
                     int elec = arc ? dmg : 0;
-                    if (w.shockMax > 0) { int zap = w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1); dmg += zap; elec += zap; }   // round 3
-                    if (elec > 0 && tg != null && !tg.dead) shocks.append(shock(tg, elec, machine(tg), a.target().isInWaterOrRain(), d100));
+                    if (w.shockMax > 0) {   // round 3
+                        int zap = w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1);
+                        if (robot) zap = Emp.passes(zap, tg.isoDt, tg.isoDr);
+                        dmg += zap; elec += zap;
+                    }
+                    // TODO 28 (RULED 11-29): a robot's systems by the part hit, the HP once; a living target's shock
+                    if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, part, elec) : shock(tg, elec, false, a.target().isInWaterOrRain(), d100));
                     if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dt)) dosed = true;
                     each.add(dmg);
                     total += dmg;
@@ -2210,7 +2275,8 @@ public final class Battle implements Listener {
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
                         log.append(" ENTANGLED (").append(tg.entangled == 2 ? "the net" : "the bolas").append("): his turns go on tearing free (d100 <= 10 x Strength).");
                     }
-                    if (!tg.dead && w.ammoKind.equals("Darts")) {   // the sleep darts' ladder (`04j` §7h), the poison darts (TODO 12): only through his armour (TODO 38: the dart's penetration)
+                    if (!tg.dead && tg.machine && w.ammoKind.equals("Darts")) log.append(" A machine: no flesh for the dose.");   // TODO 28
+                    else if (!tg.dead && w.ammoKind.equals("Darts")) {   // the sleep darts' ladder (`04j` §7h), the poison darts (TODO 12): only through his armour (TODO 38: the dart's penetration)
                         String ld = s.load.getOrDefault(w.tag, "");
                         Dose sd = dose(ld);
                         int pd = poisonDose(ld);
@@ -2355,10 +2421,16 @@ public final class Battle implements Listener {
         if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
         t.hp -= dmg;
         if (fx.knockedDown()) t.down = true;
-        if (fx.knockedOut()) { t.out = true; t.outRounds = 1; }
+        if (fx.knockedOut() && !t.machine) { t.out = true; t.outRounds = 1; }   // TODO 28: a machine is not knocked out
         if (fx.blinded()) t.blind = true;
         if (fx.crippledArm()) t.armCrippled = true;
         if (fx.crippledLeg()) t.legCrippled = true;
+        if (t.machine) {   // TODO 28: no blood, no heart; wrecked at 0 HP
+            if (fx.dies() || t.hp <= 0) { t.dead = true; log.append(" WRECKED."); }
+            label(e, t);
+            Sfx.at(e.getLocation(), t.dead ? "robot.wreck" : "robot.hurt");
+            return;
+        }
         if (crit && dmg > 0) {   // a crit of normal damage opens a wound (the workbook's Blood note); strong from degree 4 or a cripple [mine]
             boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
             double before = t.bleeding;
@@ -2804,7 +2876,8 @@ public final class Battle implements Listener {
 
     /**
      * TODO 27 (05b §2, RULED 11-18): the Pulse grenade's burst: everyone of the fight within its blast whom no block shields takes the
-     * EMP ({@link Emp#hit}): no HP; the figures have nothing powered yet (robots and drones: TODO 28).
+     * EMP ({@link Emp#hit}): no HP to flesh; a robot (TODO 28, RULED 11-29: *"robots should get HP damage from EMP"*) takes what passed
+     * its Isolation as HP and on every part ({@link Emp#robotPulse}).
      */
     void emp(Player p, State s, Character c, Location boom, StringBuilder log) {
         int power = Emp.MIN + rnd.nextInt(Emp.MAX - Emp.MIN + 1);
@@ -2818,6 +2891,18 @@ public final class Battle implements Listener {
             String r = Emp.hit(pl.character(q), power, rnd);
             log.append(" ").append(q.equals(p) ? "You" : q.getName()).append(": ").append(r).append(".");
             if (!q.equals(p)) q.sendMessage(Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
+        }
+        Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
+        for (Map.Entry<UUID, Target> en : new ArrayList<>(ts.entrySet())) {
+            Target t = en.getValue();
+            if (!t.machine || t.dead || t.escaped) continue;
+            Entity e = pl.getServer().getEntity(en.getKey());
+            if (!(e instanceof LivingEntity le)) continue;
+            Location at = le.getLocation().clone().add(0, 1, 0);
+            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + 0.5 || !clearLine(mid, at)) continue;
+            int left = Emp.robotLeft(t, power);
+            log.append(" ").append(t.name).append(": ").append(Emp.robotPulse(t, power)).append(".");
+            hurt(le, t, left, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
         }
     }
 
@@ -3153,7 +3238,7 @@ public final class Battle implements Listener {
         f.settled = true;
         List<Player> team = new ArrayList<>();
         for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) team.add(q); }
-        List<Double> hps = new ArrayList<>();
+        List<Long> hps = new ArrayList<>();   // their kill XP (TODO 41)
         Map<Integer, Boolean> groupTouched = new HashMap<>(), groupStanding = new HashMap<>();
         for (Target t : f.targets.values()) {
             groupTouched.merge(t.group, t.touched, Boolean::logicalOr);
@@ -3163,8 +3248,8 @@ public final class Battle implements Listener {
         for (Target t : f.targets.values()) {
             if (t.escaped || t.paid) continue;   // an ally of convenience was paid when he turned (09d round 5)
             boolean beaten = t.outOfIt();
-            if (beaten) { hps.add((double) t.hpMax); if (!t.byParty) byOthers++; }
-            else if (slippedPast && !t.flees && !groupTouched.getOrDefault(t.group, false) && groupStanding.getOrDefault(t.group, false)) { hps.add((double) t.hpMax); slipped++; }
+            if (beaten) { hps.add(xpOf(t)); if (!t.byParty) byOthers++; }
+            else if (slippedPast && !t.flees && !groupTouched.getOrDefault(t.group, false) && groupStanding.getOrDefault(t.group, false)) { hps.add(xpOf(t)); slipped++; }
         }
         if (pl.roster != null && !hps.isEmpty() && !team.isEmpty()) {
             String r = pl.roster.killAward(team, hps, slipped > 0 ? "an encounter slipped past on the battle map" : f.them + " beaten");
@@ -3230,11 +3315,11 @@ public final class Battle implements Listener {
             return false;
         }
         if (k.failAt == 0 && f.round >= TALK_ROUNDS) {
-            List<Double> hps = new ArrayList<>();
+            List<Long> hps = new ArrayList<>();
             for (var en : f.targets.entrySet()) {
                 Target t = en.getValue();
                 if (!t.talking) continue;
-                hps.add((double) t.hpMax);
+                hps.add(xpOf(t));
                 t.talking = false;
                 t.escaped = true;   // they go their way
                 Entity e = pl.getServer().getEntity(en.getKey());
@@ -3296,7 +3381,7 @@ public final class Battle implements Listener {
     void allies(Fight f, int attacker) {
         Talk k = f.talk;
         if (k == null) return;
-        List<Double> hps = new ArrayList<>();
+        List<Long> hps = new ArrayList<>();
         int g = -1;
         for (var en : f.targets.entrySet()) {
             Target t = en.getValue();
@@ -3305,7 +3390,7 @@ public final class Battle implements Listener {
             t.ally = true;
             t.paid = true;
             g = t.group;
-            hps.add((double) t.hpMax);
+            hps.add(xpOf(t));
             Entity e = pl.getServer().getEntity(en.getKey());
             if (e instanceof LivingEntity le) label(le, t);
         }

@@ -40,9 +40,10 @@ final class Raiders {
     /** The sound of his shot: a bow's or a gun's. */
     static String shotSound(Battle.Target t) { return t.gun.skill.equals("Bows") ? "bow.shot" : "pistol.single"; }
 
-    /** His hoard is spent (09d round 5): he fights on with his knife, as a melee fighter. */
+    /** His hoard is spent (09d round 5): he fights on with his knife, as a melee fighter; a robot with its own melee (TODO 28). */
     static void drawKnife(Battle.Target t) {
         t.melee = true;
+        if (t.machine) return;
         t.minDmg = Battle.KNIFE.minDmg;
         t.maxDmg = Battle.KNIFE.maxDmg;
         t.reach = 1;
@@ -75,12 +76,12 @@ final class Raiders {
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
                 Object prey = prey(f, u, ps);
                 if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
-                    if (tu.hurtSinceTurn && tu.byParty) {
+                    if (tu.hurtSinceTurn && tu.byParty && !tu.machine) {   // a robot has no morale (TODO 28): it holds
                         tu.flees = true;
                         b.tell(f, tu.name + ": somebody is shooting at " + (tu.melee ? "it" : "him") + " that " + (tu.melee ? "it" : "he")
                                 + " cannot see or hear: " + (tu.melee ? "it runs" : "he runs") + ".", NamedTextColor.YELLOW);
                         prey = pick(f, u, ps, false);
-                    } else b.tell(f, tu.name + " sees and hears none of you: " + (tu.melee ? "it holds" : "he holds") + ".", NamedTextColor.GRAY);
+                    } else b.tell(f, tu.name + (tu.machine ? " senses" : " sees and hears") + " none of you: " + (tu.melee || tu.machine ? "it holds" : "he holds") + ".", NamedTextColor.GRAY);
                 }
                 if (tu != null) tu.hurtSinceTurn = false;
                 if (prey != null && f.talk != null && tu != null && !tu.flees && !tu.ally && tu.inFight()) b.allies(f, tu.group);   // 09d round 5
@@ -377,6 +378,11 @@ final class Raiders {
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
+        if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
+            if (!t.armWorks()) { q.add(() -> say(p, t.name + " has nothing left to fight with.")); return; }
+            t.melee = true;
+            q.add(() -> { say(p, t.name + (t.gunOff ? "'s gun is off" : "'s gun is done") + ": it fights with its " + t.attack + "."); b.label(le, t); });
+        }
         if (t.melee || t.flees) { beast(p, s, c, le, t, u, inZone); return; }   // a broken gunman runs as the hunted animal does
         if (t.dropped) {
             if (t.ap < 2) { q.add(() -> say(p, t.name + " reaches for his dropped gun.")); return; }
@@ -390,7 +396,8 @@ final class Raiders {
             int have = Combat.clearJam(t.skill), need = Combat.jamNeed(t.gunHealth / t.gun.maxHealth);
             if (have < need) {   // beyond him in a fight: the knife, as when his rounds run out
                 drawKnife(t);
-                q.add(() -> { say(p, t.name + " cannot clear his jammed gun (" + have + " < " + need + "): he draws his knife."); b.label(le, t); });
+                q.add(() -> { say(p, t.name + " cannot clear " + (t.machine ? "its" : "his") + " jammed gun (" + have + " < " + need + "): "
+                        + (t.machine ? "it fights with its " + t.attack : "he draws his knife") + "."); b.label(le, t); });
                 beast(p, s, c, le, t, u, inZone);
                 return;
             }
@@ -422,6 +429,10 @@ final class Raiders {
         Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
         double eyeH = le.getEyeHeight();
         if (t.held) q.add(() -> say(p, t.name + " is held where he stands: he cannot move."));
+        else if ((t.legsOff || t.fixed) && !canShoot(w, start, eyeH, p, t.gun.range)) {   // TODO 28: a turret, or its legs off
+            q.add(() -> say(p, t.name + (t.fixed ? " has no shot at you from where it stands." : " cannot move (its legs are off) and has no shot at you.")));
+            return;
+        }
         else if (!canShoot(w, start, eyeH, p, t.gun.range)) {
             Set<Path.P> taken = taken(s, u, p);
             notice(le, t);   // the tells he sees: he walks round those, into the others
@@ -900,6 +911,7 @@ final class Raiders {
         Deque<Runnable> q = s.pending;
         if (b.pl.anomalies.hidden(p.getLocation(), le.getLocation())) { q.add(() -> say(p, t.name + " cannot find you (a blind spot hides you).")); return; }
         if (t.held) { q.add(() -> say(p, t.name + " is held where it stands.")); return; }
+        if (t.machine && !t.armWorks()) { q.add(() -> say(p, t.name + " has nothing left to strike with.")); return; }   // TODO 28
         Location at = le.getLocation();
         World w = at.getWorld();
         Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
@@ -950,6 +962,7 @@ final class Raiders {
             return;
         }
         if (le.getLocation().distance(p.getLocation()) > t.reach + 1.0) {
+            if (t.legsOff || t.fixed) { q.add(() -> say(p, t.name + " cannot move to you (" + (t.fixed ? "it never moves" : "its legs are off") + ").")); return; }   // TODO 28
             List<Path.P> path = Path.find(world, start, (x, y, z) -> reaches(new Location(w, x + 0.5, y, z + 0.5), p, t), SEARCH);
             if (path == null) { q.add(() -> say(p, t.name + " finds no way to you.")); return; }
             int steps = Math.min(can, path.size());
@@ -1040,12 +1053,15 @@ final class Raiders {
             Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, s.stance(), b.rnd.nextDouble());
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
-            int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, "Normal"), c.drAt(at, "Normal"), fx.bypass());
+            boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation
+            String kind = arc ? "Isolation" : "Normal";
+            int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, kind), c.drAt(at, kind), fx.bypass());
             String wear = c.wearArmour(at, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
             log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
-                    .append(t.minDmg).append("-").append(t.maxDmg).append("; your DT ").append(c.dtAt(at, "Normal")).append(", DR ")
-                    .append(Math.round(c.drAt(at, "Normal") * 100)).append(" %).").append(onShield).append(wear);
+                    .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : "").append("; your ").append(arc ? "Isolation " : "").append("DT ").append(c.dtAt(at, kind)).append(", DR ")
+                    .append(Math.round(c.drAt(at, kind) * 100)).append(" %).").append(onShield).append(wear);
+            if (arc && dmg > 0) log.append(b.shockPlayer(p, s, c, dmg, Battle.orElse(p::isInWaterOrRain, () -> false)));   // 05d §2e, TODO 40
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
             result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
             Sfx.at(p.getLocation(), "knife.flesh");

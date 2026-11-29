@@ -125,13 +125,15 @@ class EncounterRoundFiveTest extends MockGame {
             else boarGroup = en.getValue().group;
         }
         assertTrue(boarGroup > 0 && raiderGroup > 0 && boarGroup != raiderGroup);
-        long xp0 = c.xp;
+        long xp0 = c.xp, allyXp = 0, boarXp = 0;
+        for (Battle.Target t : f.targets.values()) if (t.group == raiderGroup) allyXp += Battle.xpOf(t); else boarXp += Battle.xpOf(t);
+        assertTrue(allyXp > 0 && boarXp > 0);
         plugin.battle.allies(f, boarGroup);
         assertNull(f.talk);
         int allies = 0;
         for (Battle.Target t : f.targets.values()) if (t.group == raiderGroup) { assertTrue(t.ally && t.paid); allies++; }
         assertEquals(2, allies);
-        assertTrue(c.xp - xp0 >= Math.round(2 * Rules.killXp(30) * 0.99), "resolved without killing: their full kill XP, " + (c.xp - xp0));
+        assertTrue(c.xp - xp0 >= Math.round(allyXp * 0.99), "resolved without killing: their full kill XP, " + (c.xp - xp0) + " of " + allyXp);
         // an ally never goes for the party
         Object prey = plugin.battle.raiders.prey(f, raider, plugin.battle.players(f));
         assertFalse(prey instanceof org.bukkit.entity.Player, "an ally's prey: " + prey);
@@ -139,7 +141,7 @@ class EncounterRoundFiveTest extends MockGame {
         long xp1 = c.xp;
         for (Battle.Target t : f.targets.values()) if (t.group == boarGroup) { t.dead = true; t.byParty = true; }
         assertTrue(plugin.battle.checkOver(a, plugin.battle.state(a), c));
-        assertTrue(c.xp - xp1 < Math.round(2 * Rules.killXp(30)), "only the boar's: " + (c.xp - xp1));
+        assertTrue(c.xp - xp1 < boarXp + allyXp && c.xp - xp1 >= Math.round(boarXp * 0.99), "only the boar's (" + boarXp + "): " + (c.xp - xp1));
         server.getScheduler().performTicks(60);
     }
 

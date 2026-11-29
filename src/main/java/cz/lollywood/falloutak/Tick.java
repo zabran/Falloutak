@@ -351,14 +351,22 @@ final class Tick {
         return l;
     }
 
-    /** The saved state onto the map (its bases and lairs replaced), or a new tick from the map's start. */
+    /**
+     * The saved state onto the map (its bases and lairs replaced), or a new tick from the map's start. The fixed lairs (the bosses, the
+     * robots' places, TODO 28) are the map's, never the tick's (it neither breeds nor removes them): one a newer map has and the save
+     * lacks is added.
+     */
     static Tick load(WorldMap m, Path file, Random rnd) {
         Tick t = new Tick(m, rnd);
         if (file == null || !Files.isRegularFile(file)) return t;
+        List<WorldMap.Src> fixed = new ArrayList<>();
+        for (WorldMap.Src l : m.lairs) if (l.boss) fixed.add(l);
         try {
             JsonObject o = JsonParser.parseString(Store.readText(file)).getAsJsonObject();
             m.bases.clear(); m.bases.addAll(unlist(o.getAsJsonArray("bases")));
             m.lairs.clear(); m.lairs.addAll(unlist(o.getAsJsonArray("lairs")));
+            for (WorldMap.Src f : fixed)
+                if (m.lairs.stream().noneMatch(l -> l.boss && l.key.equals(f.key) && l.i == f.i && l.j == f.j)) m.lairs.add(f);
             t.week = o.get("week").getAsInt();
             t.need = o.get("need").getAsDouble(); t.raiders0 = o.get("raiders0").getAsDouble(); t.clearedShare = o.get("clearedShare").getAsDouble();
             t.startCount.clear(); t.startAnimals.clear();

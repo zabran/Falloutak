@@ -21,7 +21,7 @@ final class Emp {
     static final Set<String> PASSIVE = Set.of("Subdermal Plating", "Dermal Weave", "Bone Lacing", "Subdermal Studs", "Fingertip Magnet", "Iris Implant");
     /** The hardened medical implants (TODO 39, RULED 11-29: *"They should be hardened, but still possible to switch off with enough EMP damage."*). */
     static final Set<String> SHIELDED = Set.of("Artificial Heart", "Defibrillator");
-    /** What switches a powered thing off: the strong current of 03b §3c (an EMP's or an Electrical hit's, through the armour) [mine, EXAMPLE; TODO 40]. */
+    /** What switches a powered thing off: the strong current of 03b §3c (an EMP's or an Electrical hit's, through the armour; RULED 11-29: *"only from 10 that gets through - yes"*). */
     static final int POWER_OFF = Rules.ELECTRIC_HAZARD;
     /** What switches a hardened one off: the pulse grenade's middle on a bare chest [EXAMPLE]. */
     static final int HARDENED = 125;
@@ -45,6 +45,60 @@ final class Emp {
         if (i < 0) return 1;
         String r = name.substring(i + 8).trim().split(" ")[0];
         return switch (r) { case "IV" -> 4; case "III" -> 3; case "II" -> 2; default -> 1; };
+    }
+
+    // ------------------------------------------------------------------ robots (TODO 28)
+    /** What switches a robot's hit part off (RULED 11-29: *"they should not be shocked and instead have EMP effect in the hit part -
+     *  just like implants"*): the strong current's {@link #POWER_OFF}, as on an implant. */
+    static final int ROBOT_PART = POWER_OFF;
+    /** What stops its CPU and power (*"With the most critical systems (CPU, power) hardened a bit to not be taken out easily"*) [EXAMPLE]. */
+    static final int ROBOT_CORE = 40;
+
+    /**
+     * What passed a robot's Isolation switches the hit part's system off (TODO 28, `05c-WEAPONS` §10, RULED 11-29): the head and the eyes
+     * = its sensors (blind), the right arm = its gun (a robot with none: its melee), the left arm = its melee, a leg = what moves it;
+     * the torso and the groin = its CPU and power, only from {@link #ROBOT_CORE}: it stops, out of the fight, whole. The parts it
+     * switched off (none: empty).
+     */
+    static List<String> robotOff(Battle.Target t, Rules.Part part, int left) {
+        List<String> off = new ArrayList<>();
+        if (!t.machine || t.dead || t.stopped || left < ROBOT_PART) return off;
+        switch (part) {
+            case EYES, HEAD -> { if (!t.blind) { t.blind = true; off.add("its sensors (blind)"); } }
+            case RIGHT_ARM -> {
+                if (t.shooter && !t.gunOff) {
+                    t.gunOff = true;
+                    off.add("its gun (the " + t.gun.name + ")" + (t.meleeOff || t.maxDmg <= 0 ? "" : ": it fights on with its " + t.attack));
+                } else if (!t.shooter && !t.meleeOff) { t.meleeOff = true; off.add("its " + t.attack); }
+            }
+            case LEFT_ARM -> { if (!t.meleeOff && t.maxDmg > 0) { t.meleeOff = true; off.add("its " + t.attack); } }
+            case LEFT_LEG, RIGHT_LEG -> { if (!t.legsOff && !t.fixed) { t.legsOff = true; off.add("what moves it (it cannot move)"); } }
+            default -> { if (left >= ROBOT_CORE) { t.stopped = true; off.add("its CPU and power: IT STOPS (out of the fight, whole)"); } }
+        }
+        return off;
+    }
+
+    /** An Electrical hit on a robot (it acts as an EMP, RULED 11-29, *"not removing HP twice for robots, but disabling in the same
+     *  way"*): the hit part's system; the news ("" when nothing went off). */
+    static String robotHit(Battle.Target t, Rules.Part part, int left) {
+        List<String> off = robotOff(t, part, left);
+        return off.isEmpty() ? "" : " The current (" + left + " through its Isolation) switches off " + String.join(", ", off) + ".";
+    }
+
+    /** What an EMP of {@code power} leaves through a robot's Isolation (its DR may be negative: no clothes, bare circuits). */
+    static int robotLeft(Battle.Target t, int power) { return passes(power, t.isoDt, t.isoDr); }
+
+    /**
+     * The pulse grenade's burst on a robot (RULED 11-29: *"a pulse grenade's burst reaches every part"*): what passed its Isolation
+     * takes that many HP (the caller's) and every part's system at once. The news.
+     */
+    static String robotPulse(Battle.Target t, int power) {
+        int left = robotLeft(t, power);
+        String head = "EMP " + power + " − its Isolation DT " + t.isoDt + ", × (1 − DR " + Math.round(t.isoDr * 100) + " %) = " + left + " HP";
+        List<String> off = new ArrayList<>();
+        for (Rules.Part p : new Rules.Part[]{Rules.Part.HEAD, Rules.Part.RIGHT_ARM, Rules.Part.LEFT_ARM, Rules.Part.LEFT_LEG, Rules.Part.TORSO})
+            off.addAll(robotOff(t, p, left));
+        return head + (off.isEmpty() ? "" : "; OFF: " + String.join(", ", off));
     }
 
     /** The EMP on a character: the news. */

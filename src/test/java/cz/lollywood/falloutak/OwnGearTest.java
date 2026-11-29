@@ -195,8 +195,9 @@ class OwnGearTest extends MockGame {
         assertTrue(Battle.shock(wet, 6, false, true, () -> 1).contains("knocked down"), "9 when wet: the muscles lock whoever you are");
         assertTrue(wet.down);
         Battle.Target bot = new Battle.Target("robot");
-        assertTrue(Battle.shock(bot, 2, true, false, () -> 1).contains("electronics reset"), "a machine x2, no roll");
-        assertEquals("", Battle.shock(bot, 0, true, false, () -> 1), "nothing passed the armour: nothing");
+        assertEquals("", Battle.shock(bot, 9, true, false, () -> 100), "a machine is not shocked (TODO 28): its systems go off by the part hit");
+        assertEquals(0, bot.apLoss);
+        assertFalse(bot.down);
     }
 
     @Test

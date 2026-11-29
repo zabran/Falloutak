@@ -177,8 +177,9 @@ final class WorldMap {
         for (JsonElement e : o.getAsJsonArray("lairs")) {
             JsonObject l = e.getAsJsonObject();
             String kind = l.get("kind").getAsString();
-            Kind k = kinds.get("creature:" + kind);
-            Src sl = new Src("creature:" + kind, kind, "", "creature", l.get("i").getAsInt(), l.get("j").getAsInt(), 0, l.get("animals").getAsDouble(),
+            String type = l.has("type") ? l.get("type").getAsString() : "creature";   // TODO 28: a robots' lair, robot:<statblock>@<place>
+            Kind k = kinds.get(type + ":" + kind);
+            Src sl = new Src(type + ":" + kind, kind, "", type, l.get("i").getAsInt(), l.get("j").getAsInt(), 0, l.get("animals").getAsDouble(),
                     k == null ? 1 : k.group(), k == null ? 1 : k.range(), true, true);
             if (l.has("boss")) sl.boss = l.get("boss").getAsBoolean();
             if (l.has("cap")) sl.cap = l.get("cap").getAsDouble();
@@ -331,7 +332,7 @@ final class WorldMap {
         for (Row r : rows) { if (u < r.all()) { pick = r; break; } u -= r.all(); }
         boolean fight = rnd.nextDouble() * pick.all() < pick.fight();
         Kind k = pick.kind();
-        int n = k.key().startsWith("creature:") ? (int) Math.max(1, Math.round(k.group())) : Math.max(1, k.party());
+        int n = k.key().startsWith("creature:") || k.key().startsWith("robot:") ? (int) Math.max(1, Math.round(k.group())) : Math.max(1, k.party());
         return new Encounter(k, fight ? "fight" : k.peace(), n);
     }
 

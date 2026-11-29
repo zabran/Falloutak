@@ -136,10 +136,12 @@ final class Arena {
         org.bukkit.util.BoundingBox box() { return new org.bukkit.util.BoundingBox(x0, y0, z0, x0 + size, y1, z0 + size); }
     }
 
-    /** One enemy's statblock (`data/arena-foes.json`). */
+    /** One enemy's statblock (`data/arena-foes.json`): its HP from its mass ({@link Rules#bodyHp}, TODO 41), never typed; a robot's
+     *  Isolation, whether it is fixed (a turret) and its own attack's damage type (TODO 28). */
     record Foe(String key, String name, String mob, String creature, double scale, int hp, int ac, int dt, double dr, int[] a, int skill,
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
-               List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove) {}
+               List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
+               double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -160,9 +162,12 @@ final class Arena {
                 int[] a = new int[7];
                 for (int k = 0; k < 7; k++) a[k] = aa.get(k).getAsInt();
                 JsonArray d = o.has("dmg") ? o.getAsJsonArray("dmg") : null;
+                double mass = o.has("mass_kg") ? o.get("mass_kg").getAsDouble() : Rules.BODY_KG;
+                int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
+                JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
                 m.put(o.get("key").getAsString(), new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                         o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
-                        o.has("scale") ? o.get("scale").getAsDouble() : 1, o.has("hp") ? o.get("hp").getAsInt() : 0, o.get("ac").getAsInt(),
+                        o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
                         o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
                         d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
                         o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",
@@ -170,7 +175,9 @@ final class Arena {
                         o.has("meat_kg") ? o.get("meat_kg").getAsDouble() : 0, o.has("hides") ? o.get("hides").getAsInt() : 0,
                         strings(o, "weapons"), o.has("reserve") ? o.get("reserve").getAsInt() : 99, parts(o),
                         o.has("venom") && o.get("venom").getAsBoolean(), o.has("run_away") ? o.get("run_away").getAsInt() : 0,
-                        o.has("from_above") && o.get("from_above").getAsBoolean()));
+                        o.has("from_above") && o.get("from_above").getAsBoolean(), mass, tplHp,
+                        o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
+                        o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal"));
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -192,9 +199,15 @@ final class Arena {
         return l;
     }
 
-    /** The statblock of a world map kind: raiders:* and bands = the raider, patrol:* the guard, traders the caravan's, creature:x its own. */
+    /** The statblock of a world map kind: raiders:* and bands = the raider, patrol:* the guard, traders the caravan's, creature:x its own,
+     *  robot:x@place the robot x's (TODO 28: a robots' lair at a fixed place). */
     static Foe foe(String kindKey) {
         if (kindKey.startsWith("creature:")) { Foe f = FOES.get(kindKey.substring(9)); if (f != null) return f; }
+        if (kindKey.startsWith("robot:")) {
+            String k = kindKey.substring(6);
+            Foe f = FOES.get(k.contains("@") ? k.substring(0, k.indexOf('@')) : k);
+            if (f != null) return f;
+        }
         if (kindKey.startsWith("patrol:")) return FOES.get("patrol");
         if (kindKey.equals("traders")) return FOES.get("trader");
         return FOES.get("raider");
@@ -558,24 +571,13 @@ final class Arena {
                 stand.add(((long) sp.x() << 32) ^ (sp.z() & 0xffffffffL));
                 String name = (g.count() > 1 ? foe.name() + " " + (n + 1) : foe.name());
                 LivingEntity e = spawn(w, foe, at, name);
-                Battle.Target t = new Battle.Target(name, foe.hp() > 0 ? foe.hp() : (int) Math.round(g.kind().hp()), foe.ac(), foe.dt(), foe.dr(), foe.a(), foe.skill());
-                t.melee = !foe.gun();
-                t.flees = g.flees();
-                t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
-                t.venom = foe.venom();   // 04d §1: its strike carries venom
-                t.fromAbove = foe.fromAbove();   // TODO 32: it reaches the whole body (the Radmie, an adder, rears up to lunge), its height no limit
-                t.runAway = foe.runAway();   // 05 §5: Fallout 2's run-away level (TODO 25)
+                Battle.Target t = target(foe, name, r);
+                t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
                 t.group = gi;
                 t.peaceable = foe.key().equals("patrol") || foe.key().equals("trader");
                 t.byParty = false;
-                t.meatKg = foe.meatKg();
-                t.hides = foe.hides();
-                t.foe = foe.key();
-                arm(t, foe, r);
                 t.talking = talk != null && g.kind().key().equals(talkKey);
-                if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
-                if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
                 f.dummies.add(e.getUniqueId());
                 f.targets.put(e.getUniqueId(), t);
                 pl.battle.label(e, t);
@@ -685,6 +687,38 @@ final class Arena {
         }
         if (best != null) used.add(((long) best[0] << 32) ^ (best[2] & 0xffffffffL));
         return best;
+    }
+
+    /**
+     * A figure from its statblock (09d; TODO 41 its HP and mass, TODO 28 a robot's Isolation, its systems and its own gun kept in good
+     * order [mine]), armed ({@link #arm}) and its kill XP set ({@link Battle#killXp}). Its group, its field and the talk are the caller's.
+     */
+    static Battle.Target target(Foe foe, String name, Random r) {
+        Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), foe.dt(), foe.dr(), foe.a(), foe.skill());
+        t.melee = !foe.gun();
+        t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
+        t.venom = foe.venom();   // 04d §1: its strike carries venom
+        t.fromAbove = foe.fromAbove();   // TODO 32: it reaches the whole body (the Radmie, an adder, rears up to lunge), its height no limit
+        t.runAway = foe.runAway();   // 05 §5: Fallout 2's run-away level (TODO 25)
+        t.meatKg = foe.meatKg();
+        t.hides = foe.hides();
+        t.foe = foe.key();
+        t.massKg = foe.massKg();
+        t.machine = foe.machine(); t.isoDt = foe.isoDt(); t.isoDr = foe.isoDr(); t.fixed = foe.fixed(); t.attackType = foe.attackType();
+        arm(t, foe, r);
+        if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
+        if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
+        if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
+        t.xp = Battle.killXp(t);
+        return t;
+    }
+
+    /** A kill XP the GM names (06b; TODO 41): a statblock's key (its figure's kill XP) or the number itself; -1 = neither. */
+    static long xpOfKey(String s) {
+        String k = s.trim();
+        Foe f = FOES.get(k);
+        if (f != null) return Battle.killXp(target(f, f.name(), new Random(0)));
+        try { return Math.max(0, Math.round(Double.parseDouble(k))); } catch (NumberFormatException e) { return -1; }
     }
 
     /**

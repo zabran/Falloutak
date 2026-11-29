@@ -554,6 +554,28 @@
     "MABRANAQ",
     "MABRANAA"
    ]
+  },
+  {
+   "key": "robot.hurt",
+   "what": "a robot is hit (TODO 28)",
+   "mc": "entity.iron_golem.hurt",
+   "volume": 0.9,
+   "pitch": 1.0,
+   "f2": [
+    "MAROBTAO",
+    "MAROBTAP"
+   ]
+  },
+  {
+   "key": "robot.wreck",
+   "what": "a robot is wrecked (TODO 28)",
+   "mc": "entity.iron_golem.death",
+   "volume": 1.0,
+   "pitch": 1.0,
+   "f2": [
+    "MAROBTZA",
+    "MAROBTZB"
+   ]
   }
  ]
 }

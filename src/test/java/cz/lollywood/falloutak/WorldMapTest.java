@@ -36,7 +36,9 @@ class WorldMapTest {
     @Test
     void theFixtureLoads() {
         assertEquals(40, m.w); assertEquals(30, m.h);
-        assertEquals(3, m.bases.size()); assertEquals(5, m.lairs.size()); assertEquals(4, m.places.size()); assertTrue(m.places.get(3).depot());
+        assertEquals(3, m.bases.size()); assertEquals(6, m.lairs.size()); assertEquals(4, m.places.size()); assertTrue(m.places.get(3).depot());
+        assertTrue(m.kinds.containsKey("robot:lifter-robot@testplant"), "TODO 28: a robots' lair, its own kind");
+        assertEquals(1, m.lairs.stream().filter(l -> l.type.equals("robot")).count());
         assertEquals("road", m.terrainAt(13, 0)); assertEquals("forest", m.terrainAt(20, 30)); assertEquals("town", m.terrainAt(2, 2));
         assertEquals(2, m.groundAt(25, 35));
         assertTrue(m.kinds.containsKey("raiders:pond") && m.kinds.containsKey("creature:boar") && m.kinds.containsKey("traders"));
