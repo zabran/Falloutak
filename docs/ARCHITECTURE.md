@@ -67,7 +67,8 @@ outside the game; the game itself is for the look and feel. The rules' text live
   that ran off darted a trail (`Loot.Body.trail`, `Loot.track`: Survival `TRAIL_NEED`, found = its kill XP, `Loot.team`).
 - **A body's HP and its kill XP** (TODO 41, 0.139.0): `Arena.loadFoes` gives each statblock `Rules.bodyHp` from its `mass_kg` (the cube
   root of mass / 70 kg x `Rules.hpMax`, `template_hp` or a human's `BODY_TEMPLATE_HP`); `Arena.target` builds the figure and sets
-  `Target.xp = Battle.killXp` (`Rules.killXp`: 5 x its HP / `carbineHit` (the 5.56 carbine through its DT and DR) x `perTurn`); every
+  `Target.xp = Battle.killXp` (`Rules.killXp`: 9 x its HP / `yardstickHit` (the hunting rifle, `KILL_XP_GUN`, through its DT and DR; 0.140.0)
+  x `perTurn`); every
   award pays `Battle.xpOf` (`Battle.settle`, `endTalk`, `allies`, `Loot.track`) through `Roster.killAward`; the GM names a statblock or a
   number (`Arena.xpOfKey`: `/xp kill`, the menu's Enemies beaten). The poison bar `Battle.poisonMax` by `Target.massKg`.
 - **A robot in the fight** (TODO 28, 0.139.0): `Target.machine` (`arena-foes.json` `machine`, `iso`, `fixed`, `attack_type`); an
@@ -76,7 +77,10 @@ outside the game; the game itself is for the look and feel. The rules' text live
   (`Battle.emp`) takes its HP and every part (`Emp.robotPulse`); `Battle.hurt` wrecks it at 0 (no blood, no knock-out); no doses
   (`dart`, `poisonDart`), no morale (`runAway` 0, an unseen shooter does not make it run, `Raiders.run`); its turn (`Raiders.plan`): the
   gun off or empty = its own melee (`gunWorks`, `armWorks`), legs off or fixed = it does not move; the pacifier's arm `attackType`
-  Electrical through the player's Isolation and `shockPlayer` (`Raiders.bite`); on the field `Loot.Body.stopped` (no captive). Its lairs:
+  Electrical through the player's Isolation and `shockPlayer` (`Raiders.bite`); on the field `Loot.Body.stopped` (no captive); what it
+  leaves (0.140.0, `Machines`): `Loot.strip` (Salvage of its `salvage_tier` by its mass, twice whole, its gun and rounds) or `Loot.keep`
+  (a stopped one whole: a `Population.Person.machine`, woken on `CaptiveMenus.machine` by power, Engineering and Computer Science into a
+  group as a Basic Robot, or stripped there). Its lairs:
   kind `robot:<statblock>@<place>` (`WorldMap` lairs' `type`, `Arena.foe`), fixed like a boss (`Tick.load` adds a fixed lair a save lacks).
 - **A medicine used** (04i round 1): every dose an item (`thing:Medicine|tier|rarity|name` or a chem); `Menus.treatDisease` asks
   `Meds.forAct` for the action's items (an oxygen cylinder for 10 hours, diazepam, honey, the antitoxin or the crude antiserum, the
@@ -131,11 +135,11 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 865 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 867 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 3677 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 3679 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
-| `CaptiveMenus` | 146 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved |
+| `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
 | `Character` | 3299 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
 | `Combat` | 430 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
@@ -151,7 +155,8 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Icons` | 130 | pictures in hover texts |
 | `Items` | 580 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Labs` | 218 | the research pages |
-| `Loot` | 448 | the field after a fight: bodies, gear, what can be taken |
+| `Loot` | 494 | the field after a fight: bodies, gear, what can be taken |
+| `Machines` | 109 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
 | `Meals` | 313 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
@@ -164,12 +169,12 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Part3` | 320 | the species and modification commands (templates, genes, implants) |
 | `Path` | 71 | how an enemy walks on the battle map |
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
-| `Population` | 196 | the base's people and their groups (the workbook's Population and Factions) |
+| `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1409 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
 | `Raiders` | 1123 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
-| `Rules` | 1064 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
+| `Rules` | 1065 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
 | `Saves` | 134 | saved games (the whole state copied and restored) |
 | `Senses` | 79 | seeing and hearing in a fight (TODO 26): Fallout 2's ranges (Perception x 5 in front, x 2 heard), the sneak check without a roll against how deep inside the range he is, the ranges shrunk by JA2's facing and light and the army's seen area |
 | `Sfx` | 149 | every action's sound |
@@ -187,5 +192,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **58 classes** | **30131** | |
+| **59 classes** | **30348** | |
 <!-- /CLASSES -->

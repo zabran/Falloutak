@@ -40,8 +40,8 @@ class RulesTest {
         assertEquals(3.0, Rules.levelExact(957), 1e-9);
         assertEquals(3.5, Rules.levelExact((957 + 2256) / 2.0), 1e-9);
         // kills (TODO 41, RULED 11-29): 5 x the hits a 5.56 carbine needs x its damage a turn; a raider of 26 HP, 8 a hit, 8.5 a turn = 138
-        assertEquals(138, Rules.killXp(26, 8, 8.5));
-        assertEquals(250, Rules.killXp(10, 0, 5), "a hit takes at least 1");
+        assertEquals(138, Rules.killXp(26, 245 / 17.0, 8.5), "9 × 26 / 14.41 (the hunting rifle through a raider's DT 2, DR 20 %) × 8.5");
+        assertEquals(450, Rules.killXp(10, 0, 5), "a hit takes at least 1");
         assertEquals(0, Rules.killXp(0, 8, 8.5));
         assertEquals(0, Rules.killXp(30, 8, 0), "no harm, no XP");
         // the body's HP from its mass (TODO 41): a 70 kg man IS a character; 8 x the mass = 2 x the HP

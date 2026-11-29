@@ -68,11 +68,11 @@ class BodiesAndRobotsTest extends MockGame {
     }
 
     @Test
-    void theKillXpIsFiveTimesTheHarmItCanDoBeforeItDies() {
-        assertEquals(8.0, Battle.carbineHit(2, 0.2), 1e-9, "the 5.56 carbine 8-16 through a raider's DT 2, DR 20 %");
+    void theKillXpIsNineTimesTheHarmItCanDoBeforeItDies() {
+        assertEquals(245 / 17.0, Battle.yardstickHit(2, 0.2), 1e-9, "the hunting rifle 12-28 through a raider's DT 2, DR 20 %");
         Battle.Target raider = Arena.target(Arena.FOES.get("raider"), "raider", new Random(1));
         assertEquals(8.5, Battle.perTurn(raider), 1e-9, "his SMG's 5-12 once a turn (7 AP, 5 a shot)");
-        assertEquals(138, Battle.killXp(raider), "5 × 26 / 8 × 8.5");
+        assertEquals(138, Battle.killXp(raider), "9 × 26 / 14.41 × 8.5");
         assertEquals(138, raider.xp, "set as it was made");
         assertEquals(138, Arena.xpOfKey("raider"));
         assertEquals(250, Arena.xpOfKey("250"), "the GM's own number");

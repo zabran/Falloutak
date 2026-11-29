@@ -521,6 +521,18 @@
      "tier": 2,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "Machine wreck",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Military wreck",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
     }
    ]
   },

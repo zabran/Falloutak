@@ -150,11 +150,12 @@ public final class Rules {
         double a = xpForLevel(n), b = xpForLevel(n + 1);
         return n + Math.max(0, xp - a) / (b - a);
     }
-    /** The kill XP's factor (TODO 41, RULED 11-29: *"5x seems to be about good, agreed"*). */
-    public static final double KILL_XP = 5;
+    /** The kill XP's factor (TODO 41, RULED 11-29 as 5 with the 5.56 carbine: *"5x seems to be about good, agreed"*; OPEN 21, the yardstick
+     *  a hunting rifle since 11-29, *"something stronger than 5.56 carbine"*: 9 keeps a raider at the 138 he agreed [the gun mine]). */
+    public static final double KILL_XP = 9;
     /**
      * A kill (TODO 41, RULED 11-29; it replaced 06b §5.4.1's 3.1 × HP^1.09, fitted on Fallout 2, whose HP grew with the danger):
-     * {@value #KILL_XP} × the harm it can do before it dies = 5 × (its HP ÷ the HP a 5.56 carbine's hit takes through its DT and DR,
+     * {@value #KILL_XP} × the harm it can do before it dies = 9 × (its HP ÷ the HP a hunting rifle's hit takes through its DT and DR,
      * {@code hit}: the hits it needs) × its damage a turn ({@code perTurn}). A hit takes at least 1 [mine]. Rounded; 0 for nothing.
      */
     public static long killXp(double hp, double hit, double perTurn) {

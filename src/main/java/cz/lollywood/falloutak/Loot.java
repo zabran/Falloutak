@@ -88,8 +88,11 @@ final class Loot {
         double breathUntil = Double.NaN;
         /** Out of the fight at its end and alive (knocked out, in the net, his gun gone): surrendered (Marek 11-27), taken alive or finished. */
         boolean surrendered;
-        /** A robot (TODO 28): wrecked, not dead; stopped by its EMP = whole, for salvage. */
-        boolean machine, stopped;
+        /** A robot (TODO 28): wrecked, not dead; stopped by its EMP = whole, for salvage; stripped or taken whole (OPEN 22). */
+        boolean machine, stopped, stripped, kept;
+        /** Its mass and its Salvage tier (OPEN 22, {@link Machines}). */
+        final double massKg;
+        final int salvageTier;
         final Set<String> organs = new java.util.HashSet<>();
         /** A person's blood group (the donor organ's match), drawn by Central Europe's shares [EXAMPLE]. */
         final String blood;
@@ -99,11 +102,13 @@ final class Loot {
         Body(Battle.Target t, Random rnd) {
             name = t.name; foe = t.foe; person = PEOPLE.contains(t.foe); dead = t.dead; meatKg = t.meatKg; hides = t.hides; hpMax = t.hpMax;
             hp = t.hp; endurance = Math.max(1, t.a[Rules.E]); a = t.a.clone(); xp = Battle.xpOf(t);
-            weapon = person ? t.weaponName : "";
+            weapon = person || t.machine ? t.weaponName : "";   // OPEN 22: a robot's gun stays with its wreck
             bow = t.gun != null && t.gun.skill.equals("Bows") && !t.weaponName.equals(Battle.KNIFE.name) && t.weaponName.equals(t.gun.name);
             boolean ranged = t.gun != null && t.weaponName.equals(t.gun.name);
-            gunCond = !person || t.broken ? 0 : ranged ? Math.max(1, 100 * t.gunHealth / t.gun.maxHealth) : 30 + rnd.nextInt(41);
-            rounds = person && ranged ? Math.max(0, t.ammo) + Math.max(0, Math.min(99, t.reserve)) : 0;
+            gunCond = !person && !(t.machine && ranged) || t.broken ? 0 : ranged ? Math.max(1, 100 * t.gunHealth / t.gun.maxHealth) : 30 + rnd.nextInt(41);
+            rounds = (person || t.machine) && ranged ? Math.max(0, t.ammo) + Math.max(0, Math.min(99, t.reserve)) : 0;
+            massKg = t.massKg;
+            salvageTier = t.machine ? Machines.tier(t.foe) : 0;
             blood = person ? bloodGroup(rnd) : "";
             asleep = !t.dead && t.asleep;
             surrendered = !t.machine && !t.dead && !t.escaped && !t.asleep && !t.dying() && t.outOfIt();   // TODO 28: a robot is no captive
@@ -119,6 +124,8 @@ final class Loot {
             l.add(dead ? (machine ? "wrecked" : "dead") : stopped ? "stopped, whole (for salvage)" : taken ? "taken alive"
                     : breathless ? "asleep, NOT BREATHING (the double dose): naloxone now" : asleep ? "asleep"
                     : surrendered ? "surrendered" : treated ? "stabilised" : "dying");
+            if (stripped) l.add("stripped");
+            if (kept) l.add("taken whole to the base");
             if (searched) l.add("searched");
             if (butchered) l.add("butchered");
             if (sampled) l.add("sampled");
@@ -200,7 +207,8 @@ final class Loot {
         for (Body x : bodies) if (settleBreath(pl.character(p), x)) say(p, x.name + " stopped breathing for good: the double dose, and no naloxone. Dead.");
         lines.add(line("The field after the fight: " + bodies.size() + " bod" + (bodies.size() == 1 ? "y" : "ies") + ". Each can be searched or butchered, "
                 + "treated or sampled once; the time it takes is yours. Your skill decides how much you get, and what.", NamedTextColor.GOLD));
-        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs" : "a creature: butcher, treat, samples",
+        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
+                : "a creature: butcher, treat, samples",
                 q -> body(pl, q, x)));
         b.add(btn("Leave the field", "the bodies stay behind", q -> { clear(); say(q, "You leave the field."); Travel.menu(pl, q); }));
         Menus.menu(p, "The field", lines, b, q -> Travel.menu(pl, q));
@@ -227,6 +235,15 @@ final class Loot {
         if ((x.asleep || x.surrendered) && !x.dead && !x.breathless)
             b.add(btn("Take " + (x.person ? "him" : "it") + " alive (bound)", (x.person ? "a captive" : "for the pens or the lab") + ": the GM places " + (x.person ? "him" : "it"),
                     q -> { say(q, takeAlive(pl, q, x)); body(pl, q, x); }));
+        if (x.machine && !x.stripped && !x.kept) {   // OPEN 22
+            int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
+            b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(x.salvageTier) + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + ")"
+                    + (x.gunCond > 0 && !x.weapon.isEmpty() ? ", its " + x.weapon : "") + (x.rounds > 0 ? ", " + x.rounds + " rounds" : "") + "; half an hour",
+                    q -> { say(q, strip(pl, q, x)); body(pl, q, x); }));
+            if (x.stopped && !x.dead)
+                b.add(btn("Take it whole to the base", "it waits there to be woken (a battery, Engineering and Computer Science " + Machines.need(x.salvageTier)
+                        + "): a Basic Robot for a group; its " + Math.round(x.massKg) + " kg: the big ones need a cart, the GM's", q -> { say(q, keep(pl, q, x)); body(pl, q, x); }));
+        }
         if (x.person && !x.searched)
             b.add(btn("Search him", "his " + (x.weapon.isEmpty() ? "weapon" : x.weapon) + " and what he had left", q -> { say(q, search(pl, q, x)); body(pl, q, x); }));
         if (x.creature() && !x.butchered && (x.meatKg > 0 || !parts(x).isEmpty())) {
@@ -244,7 +261,7 @@ final class Loot {
         }
         if (!x.dead && !x.treated)
             b.add(btn("Finish " + (x.person ? "him" : "it") + " off", "dead", q -> { x.dead = true; say(q, x.name + " is dead."); body(pl, q, x); }));
-        if (!x.sampled)
+        if (!x.sampled && !x.machine)
             b.add(btn("Take a tissue sample (Medicine " + SAMPLE_NEED + ")", "15 minutes: its genes for the base's research", q -> { say(q, sample(pl, q, x)); body(pl, q, x); }));
         if (x.person && !x.treated) {
             List<String> beyond = new ArrayList<>();
@@ -298,6 +315,35 @@ final class Loot {
         give(p, got);
         return got.isEmpty() ? "Nothing on " + x.name + " worth taking." : "On " + x.name + ": " + (x.gunCond > 0 && gun != null ? "his " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "no weapon")
                 + (x.rounds > 0 ? ", " + x.rounds + (x.bow ? " arrows" : " rounds") : "") + ".";
+    }
+
+    /** OPEN 22: a robot stripped on the field: its Salvage (twice from a stopped one), its gun and its rounds into the pack. */
+    static String strip(FalloutakPlugin pl, Player p, Body x) {
+        if (!x.machine || x.stripped || x.kept) return "! nothing to strip";
+        x.stripped = true;
+        int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
+        String name = Machines.wreckName(x.salvageTier);
+        List<ItemStack> got = new ArrayList<>();
+        for (int k = n; k > 0; k -= 64) got.add(Items.make(Items.thingId(Machines.SALVAGE, x.salvageTier, 1, name), Math.min(64, k)));
+        Production.Design gun = x.weapon.isEmpty() ? null : named(x.weapon);
+        Production.Design rounds = roundsFor(x.weapon);
+        if (x.gunCond > 0 && gun != null) got.add(Items.made(gun, 1, x.gunCond));
+        if (x.rounds > 0 && rounds != null) for (int k = x.rounds; k > 0; k -= 64) got.add(Items.made(rounds, Math.min(64, k), 100));
+        give(p, got);
+        return "You strip " + x.name + (x.stopped && !x.dead ? " (whole, so twice the parts)" : "") + ": " + n + " " + name + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + ")"
+                + (x.gunCond > 0 && gun != null ? ", its " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "") + (x.rounds > 0 && rounds != null ? ", " + x.rounds + " rounds" : "")
+                + "." + spend(pl.character(p), 30);
+    }
+
+    /** OPEN 22: a stopped robot taken whole: one of the base's people, stopped, until a character wakes it ({@link Machines}). */
+    static String keep(FalloutakPlugin pl, Player p, Body x) {
+        if (!x.machine || !x.stopped || x.dead || x.stripped || x.kept) return "! nothing whole to take";
+        x.kept = true;
+        Machines.keep(pl.roster.pop, x.name, x.foe, x.a, x.hp, x.hpMax, pl.roster.pop.worldHours);
+        pl.roster.save();
+        tellGm("the field: " + p.getName() + " took the stopped " + x.name + " (" + x.foe + ", " + Math.round(x.massKg) + " kg) whole to the base");
+        return "You take " + x.name + " whole: in the base it waits to be woken (Actions, Captives and machines: a battery, Engineering and Computer Science "
+                + Machines.need(x.salvageTier) + "), a Basic Robot for a group; or strip it there." + spend(pl.character(p), 20);
     }
 
     /** What the butcher's Survival takes from this body, with no priority (the menu's preview). */

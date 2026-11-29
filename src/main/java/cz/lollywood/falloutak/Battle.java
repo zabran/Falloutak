@@ -1548,13 +1548,15 @@ public final class Battle implements Listener {
 
     static boolean machine(Target t) { if (t.machine) return true; String k = t.kind.toLowerCase(Locale.ROOT); return k.contains("robot") || k.contains("drone"); }
 
-    /** The gun the kill XP measures by (TODO 41, RULED 11-29): the hits a 5.56 carbine needs. */
-    static final String KILL_XP_GUN = "5.56 assault carbine";
+    /** The gun the kill XP measures by (TODO 41; OPEN 21, Marek 11-29: *"something stronger than 5.56 carbine"*, one way for all):
+     *  the hits a hunting rifle needs (12-28, Tier IV R1, the common long gun) [the gun mine; the carbine's 0.4-2.4 through DT 8-13
+     *  made the armoured robots' XP explode, the 12.7 rifle he found excessive]. */
+    static final String KILL_XP_GUN = "Hunting rifle";
 
-    /** The HP a hit of the 5.56 carbine takes through this DT and DR, averaged over its damage range (the game's own {@link Combat#damage}). */
-    static double carbineHit(int dt, double dr) {
+    /** The HP a hit of the yardstick gun takes through this DT and DR, averaged over its damage range (the game's own {@link Combat#damage}). */
+    static double yardstickHit(int dt, double dr) {
         Weapon w = GEAR.get(KILL_XP_GUN);
-        int lo = w == null ? 8 : w.minDmg, hi = w == null ? 16 : w.maxDmg;
+        int lo = w == null ? 12 : w.minDmg, hi = w == null ? 28 : w.maxDmg;
         double sum = 0;
         for (int d = lo; d <= hi; d++) sum += Combat.damage(d, 1, 0, 0, dt, dr, false);
         return sum / (hi - lo + 1);
@@ -1571,7 +1573,7 @@ public final class Battle implements Listener {
     }
 
     /** A figure's kill XP by its statblock (TODO 41: {@link Rules#killXp}, 5 × the harm it can do before it dies). */
-    static long killXp(Target t) { return Rules.killXp(t.hpMax, carbineHit(t.dt, t.dr), perTurn(t)); }
+    static long killXp(Target t) { return Rules.killXp(t.hpMax, yardstickHit(t.dt, t.dr), perTurn(t)); }
 
     /** The kill XP it was made with, else worked out now. */
     static long xpOf(Target t) { return t.xp >= 0 ? t.xp : killXp(t); }

@@ -37,6 +37,9 @@ final class CaptiveMenus {
                 + Math.round(w.leadership()) + " / 4, at most all). The captives eat and drink with the base's people.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         for (Population.Person c : caps) b.add(btn(c.name + (c.slave ? " · a slave" : ""), Captives.describe(c, now), x -> captive(x, c.name)));
+        List<Population.Person> ms = Machines.of(pop);   // OPEN 22: the stopped robots taken whole
+        if (!ms.isEmpty()) lines.add(line(ms.size() + (ms.size() == 1 ? " stopped machine waits" : " stopped machines wait") + " to be woken or stripped.", NamedTextColor.GRAY));
+        for (Population.Person m : ms) b.add(btn(m.name + " · stopped", Machines.describe(m), x -> machine(x, m.name)));
         b.add(btn("Set a guard", "a group member on guard duty over the captives: he holds 1 + Survival / 25 of them, his group's Leadership sets the slaves' work", CaptiveMenus::guardPick));
         if (w.guards() > 0) b.add(btn("Relieve a guard", "one of the guards back to the base's work", CaptiveMenus::guardRelieve));
         menu(p, "Captives", lines, b, Menus::actions);
@@ -103,6 +106,58 @@ final class CaptiveMenus {
                 x -> confirm(x, c, "Harvest " + c.name + "'s organs?", "HE DIES: his organs go to the grafts (the GM's transplant)",
                         "killed for his organs: kidneys, liver, heart, lungs, corneas, blood group " + (c.blood.isBlank() ? "?" : c.blood) + " (the GM's transplant)")));
         menu(p, "Captive " + c.name, lines, b, CaptiveMenus::captives);
+    }
+
+    /** OPEN 22: a stopped machine: woken (power, Engineering, Computer Science: sure at the need) into a group, or stripped. */
+    static void machine(Player p, String name) {
+        Population pop = pl().roster.pop;
+        Population.Person m = pop.person(name);
+        if (m == null || !m.machine) { captives(p); return; }
+        Character pc = pl().character(p);
+        int tier = Machines.tier(m.from), need = Machines.need(tier), n = Machines.salvage(Machines.mass(m.from), true);
+        String why = Machines.cannotWake(tier, pc.skill("Engineering"), pc.skill("Computer Science"), power() > 0);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(Machines.describe(m) + ".", NamedTextColor.WHITE));
+        if (why != null) lines.add(line("Waking it: " + why + ".", NamedTextColor.DARK_GRAY));
+        List<Ui.Btn> b = new ArrayList<>();
+        if (why == null)
+            b.add(btn("Wake it (a battery from the store)", "your Engineering " + Math.round(pc.skill("Engineering")) + " mends it, your Computer Science "
+                    + Math.round(pc.skill("Computer Science")) + " changes its order (each " + need + "): a Basic Robot for a group, it needs power, not food",
+                    x -> wakePick(x, m, need)));
+        b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + ") into the store; it is gone", x -> {
+            pl().base.putThing(Machines.SALVAGE, tier, 1, Machines.wreckName(tier), n);
+            pop.people.remove(m);
+            pl().roster.save();
+            say(x, "You strip " + m.name + ": " + n + " " + Machines.wreckName(tier) + " in the base's store.");
+            captives(x);
+        }));
+        menu(p, "Machine " + m.name, lines, b, CaptiveMenus::captives);
+    }
+
+    /** The power units in the store a waking may take (Power II or better). */
+    private static int power() {
+        int n = 0;
+        for (int t = Machines.POWER_TIER; t <= 4; t++) n += pl().base.count("Power", t, 0);
+        return n;
+    }
+
+    private static void wakePick(Player p, Population.Person m, int need) {
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Population.Group g : pl().roster.pop.groups)
+            b.add(btn(g.name, pl().roster.pop.members(g.name) + " people", x -> {
+                boolean took = false;
+                for (int t = Machines.POWER_TIER; t <= 4 && !took; t++) took = pl().base.takeUnits("Power", t, 0, 1) > 0;
+                if (!took) { say(x, "! no power in the store (Power II or better)"); machine(x, m.name); return; }
+                Machines.wake(m, g.name);
+                pl().roster.save();
+                tellGm(x.getName() + " woke the stopped " + m.name + " (" + m.from + "): a Basic Robot of " + g.name);
+                say(x, m.name + " wakes: a Basic Robot of " + g.name + " now (it needs power, not food). "
+                        + pl().roster.award(x, need, "a machine mended (Engineering, difficulty " + need + ")") + " "
+                        + pl().roster.award(x, need, "a machine's order changed (Computer Science, difficulty " + need + ")"));
+                captives(x);
+            }));
+        menu(p, "Which group does " + m.name + " work for?", List.of(line("Its new order: that group's work.", NamedTextColor.GRAY)), b,
+                x -> machine(x, m.name));
     }
 
     private static void talk(Player p, Population.Person c) {

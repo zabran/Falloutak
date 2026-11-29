@@ -141,7 +141,8 @@ final class Arena {
     record Foe(String key, String name, String mob, String creature, double scale, int hp, int ac, int dt, double dr, int[] a, int skill,
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
-               double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType) {}
+               double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
+               int salvageTier) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -177,7 +178,8 @@ final class Arena {
                         o.has("venom") && o.get("venom").getAsBoolean(), o.has("run_away") ? o.get("run_away").getAsInt() : 0,
                         o.has("from_above") && o.get("from_above").getAsBoolean(), mass, tplHp,
                         o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
-                        o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal"));
+                        o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
+                        o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0));   // OPEN 22: what its wreck strips to
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;

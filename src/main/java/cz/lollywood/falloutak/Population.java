@@ -28,6 +28,8 @@ final class Population {
         List<String> traits = new ArrayList<>();
         /** A captive (TODO 14, {@link Captives}): outside any group, guarded; a slave works in the base. */
         boolean captive, slave;
+        /** A stopped robot taken whole (OPEN 22, {@link Machines}): in no group, doing nothing until a character wakes it. */
+        boolean machine;
         /** What he was (an arena-foes key), his loyalty to it, his attributes (his own sheet), his blood group. */
         String from = "", blood = "";
         int loyalty;
