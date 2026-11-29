@@ -6181,6 +6181,76 @@
    "note": "a car's or a generator's"
   },
   {
+   "id": "strip-a-machine-wreck",
+   "name": "Strip a machine wreck",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 40,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 3,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a robot's working boards and motors"
+  },
+  {
+   "id": "strip-a-military-wreck",
+   "name": "Strip a military wreck",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 4,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Machinery",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 4,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a military robot's working chips and servos"
+  },
+  {
    "id": "lathe-jigs",
    "name": "Lathe jigs",
    "building": "Workshop",

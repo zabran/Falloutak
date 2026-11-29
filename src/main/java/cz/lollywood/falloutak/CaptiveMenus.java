@@ -124,8 +124,8 @@ final class CaptiveMenus {
             b.add(btn("Wake it (a battery from the store)", "your Engineering " + Math.round(pc.skill("Engineering")) + " mends it, your Computer Science "
                     + Math.round(pc.skill("Computer Science")) + " changes its order (each " + need + "): a Basic Robot for a group, it needs power, not food",
                     x -> wakePick(x, m, need)));
-        b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + ") into the store; it is gone", x -> {
-            pl().base.putThing(Machines.SALVAGE, tier, 1, Machines.wreckName(tier), n);
+        b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + " R2) into the store; it is gone", x -> {
+            pl().base.putThing(Machines.SALVAGE, tier, Machines.RARITY, Machines.wreckName(tier), n);
             pop.people.remove(m);
             pl().roster.save();
             say(x, "You strip " + m.name + ": " + n + " " + Machines.wreckName(tier) + " in the base's store.");

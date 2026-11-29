@@ -237,7 +237,7 @@ final class Loot {
                     q -> { say(q, takeAlive(pl, q, x)); body(pl, q, x); }));
         if (x.machine && !x.stripped && !x.kept) {   // OPEN 22
             int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
-            b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(x.salvageTier) + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + ")"
+            b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(x.salvageTier) + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + " R2: its parts work)"
                     + (x.gunCond > 0 && !x.weapon.isEmpty() ? ", its " + x.weapon : "") + (x.rounds > 0 ? ", " + x.rounds + " rounds" : "") + "; half an hour",
                     q -> { say(q, strip(pl, q, x)); body(pl, q, x); }));
             if (x.stopped && !x.dead)
@@ -324,13 +324,14 @@ final class Loot {
         int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
         String name = Machines.wreckName(x.salvageTier);
         List<ItemStack> got = new ArrayList<>();
-        for (int k = n; k > 0; k -= 64) got.add(Items.make(Items.thingId(Machines.SALVAGE, x.salvageTier, 1, name), Math.min(64, k)));
+        for (int k = n; k > 0; k -= 64) got.add(Items.make(Items.thingId(Machines.SALVAGE, x.salvageTier, Machines.RARITY, name), Math.min(64, k)));
         Production.Design gun = x.weapon.isEmpty() ? null : named(x.weapon);
         Production.Design rounds = roundsFor(x.weapon);
         if (x.gunCond > 0 && gun != null) got.add(Items.made(gun, 1, x.gunCond));
         if (x.rounds > 0 && rounds != null) for (int k = x.rounds; k > 0; k -= 64) got.add(Items.made(rounds, Math.min(64, k), 100));
         give(p, got);
-        return "You strip " + x.name + (x.stopped && !x.dead ? " (whole, so twice the parts)" : "") + ": " + n + " " + name + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + ")"
+        return "You strip " + x.name + (x.stopped && !x.dead ? " (whole, so twice the parts)" : "") + ": " + n + " " + name + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + " R2: in the base two strip to Electronics and Machinery "
+                + (x.salvageTier >= 4 ? "IV" : "III") + ")"
                 + (x.gunCond > 0 && gun != null ? ", its " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "") + (x.rounds > 0 && rounds != null ? ", " + x.rounds + " rounds" : "")
                 + "." + spend(pl.character(p), 30);
     }

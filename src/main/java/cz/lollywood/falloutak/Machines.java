@@ -7,7 +7,10 @@ import java.util.List;
  * What a robot leaves (OPEN 22, RULED 11-29: Marek *"your ideas are good. Yes, it works."*; `05c-WEAPONS` §10, `09h` §4c) [the numbers
  * mine, EXAMPLE]. Pure Java: the tests run it.
  * <ul>
- *   <li><b>a wreck</b> (0 HP) is stripped for Salvage of its tier ({@code salvage_tier} in `arena-foes.json`: III the work, security,
+ *   <li><b>a wreck</b> (0 HP) is stripped for Salvage of its tier at R2 ({@value #RARITY}: it still ran, so it was shielded from the EMP
+ *   and its parts work, Marek 11-29: *"there should be possible to find T4 electronics and machinery in that salvage"*; the base's
+ *   recipes *Strip a machine wreck* and *Strip a military wreck* take two units into Electronics and Machinery of its tier;
+ *   {@code salvage_tier} in `arena-foes.json`: III the work, security,
  *   scurry, hover and lifter robots, "vehicles, machines"; IV the humanoids, the pacifier, the tracked, the behemoth and the turret,
  *   "electronics, military hardware"), one unit a {@value #KG_A_UNIT} kg of its mass (at least one), with its gun at its condition and
  *   its rounds;</li>
@@ -24,6 +27,8 @@ final class Machines {
     /** The mass a unit of Salvage stands for. */
     static final double KG_A_UNIT = 50;
     static final String SALVAGE = "Salvage";
+    /** A wreck's rarity: its parts work (the world's own Salvage, R1, is fried by the EMP). */
+    static final int RARITY = 2;
     /** The activity of a stopped machine kept in the base. */
     static final String STOPPED = "Stopped";
     /** The power a waking takes: a unit of this tier or better. */
@@ -37,7 +42,7 @@ final class Machines {
         return whole ? 2 * n : n;
     }
 
-    /** The name its Salvage goes by (the catalogue's rows: Salvage III R1, IV R1). */
+    /** The name its Salvage goes by (the catalogue's rows: Salvage III R2, IV R2). */
     static String wreckName(int tier) { return tier >= 4 ? "Military wreck" : "Machine wreck"; }
 
     /** Waking it: Engineering and Computer Science of at least this, by its Salvage tier (III 40, IV 60). */
@@ -104,6 +109,6 @@ final class Machines {
         int t = tier(p.from);
         return "a stopped " + (Arena.FOES.containsKey(p.from) ? Arena.FOES.get(p.from).name() : "machine") + ", " + Math.round(mass(p.from))
                 + " kg: wake it (a battery, Engineering and Computer Science " + need(t) + ") or strip it for " + salvage(mass(p.from), true)
-                + " " + SALVAGE + " " + (t >= 4 ? "IV" : "III");
+                + " " + SALVAGE + " " + (t >= 4 ? "IV" : "III") + " R" + RARITY;
     }
 }

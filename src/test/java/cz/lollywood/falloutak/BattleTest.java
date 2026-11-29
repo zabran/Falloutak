@@ -118,6 +118,7 @@ class BattleTest extends MockGame {
                 p.performCommand("sheet battle");
                 s = plugin.battle.state(p);
             }
+            aimAtOneStillIn(p, s);   // a raider who drew his knife and came round his side was never in his sights (the flake of 11-29)
             for (int k = 0; k < 4 && s.ap > 0 && !s.enemyTurn; k++) use(p, 0, Action.LEFT_CLICK_AIR);
             if (!plugin.battle.inBattle(p) || s.over) continue;
             use(p, 8, Action.RIGHT_CLICK_AIR);
@@ -135,15 +136,40 @@ class BattleTest extends MockGame {
             s.blind = false;
             s.armCrippled = false;
         }
-        assertTrue(s.over || s.targets.values().stream().noneMatch(Battle::canFight), "the fight ends when no raider can fight (deaths " + deaths + ")");
+        StringBuilder why = new StringBuilder();   // a failure says where each raider was and what he was doing
+        for (java.util.Map.Entry<java.util.UUID, Battle.Target> e : s.targets.entrySet()) {
+            org.bukkit.entity.Entity en = server.getEntity(e.getKey());
+            why.append(" | ").append(e.getValue().name).append(" hp ").append(e.getValue().hp).append(" [").append(e.getValue().label()).append("]")
+                    .append(en == null ? " gone" : " at " + en.getLocation().toVector().subtract(p.getLocation().toVector()).toString());
+        }
+        assertTrue(s.over || s.targets.values().stream().noneMatch(Battle::canFight), "the fight ends when no raider can fight (deaths " + deaths
+                + ", round " + s.round + ", his yaw " + p.getLocation().getYaw() + ")" + why);
         // part 6: each raider beaten gives his kill XP (TODO 41: 5 × the harm he can do before he dies, a raider 138) to the one player
         if (s.over) assertEquals(xp0 + s.targets.values().stream().mapToLong(Battle::xpOf).sum(), c.xp);
-        if (s.over) assertEquals(138, Battle.xpOf(s.targets.values().iterator().next()));
+        // each by its own statblock: the SMG raider 138 (the targets' order is a HashMap's: the 0.139.0 test took a random one)
+        for (Battle.Target t : s.targets.values()) assertEquals(Battle.killXp(t), Battle.xpOf(t), t.name);
+        assertTrue(s.targets.values().stream().anyMatch(t -> Battle.xpOf(t) == 138), "the pistol raider's 138");
         Sfx.recorder = null;
         // every action is heard (Marek 11-19): his shots, the hits or misses, the clock, his turns, the raiders' shots and the end
         assertTrue(heard.containsAll(List.of("pistol.single", "turn.end", "turn.start", "combat.end")), heard.toString());
         assertTrue(heard.contains("bullet.flesh") || heard.contains("bullet.miss"), heard.toString());
         assertTrue(heard.stream().anyMatch(k -> k.endsWith(".male")), "the raiders' bodies: " + heard);
+    }
+
+    /** Turns him to the nearest raider still in the fight, his eyes on its chest, as a player aims. */
+    void aimAtOneStillIn(PlayerMock p, Battle.State s) {
+        Location best = null;
+        for (java.util.Map.Entry<java.util.UUID, Battle.Target> e : s.targets.entrySet()) {
+            if (e.getValue().outOfIt()) continue;
+            org.bukkit.entity.Entity en = server.getEntity(e.getKey());
+            if (en == null) continue;
+            Location l = en.getLocation().add(0, 1.0, 0);
+            if (best == null || l.distanceSquared(p.getLocation()) < best.distanceSquared(p.getLocation())) best = l;
+        }
+        if (best == null) return;
+        Location me = p.getLocation();
+        me.setDirection(best.toVector().subtract(p.getEyeLocation().toVector()));
+        p.teleport(me);
     }
 
     @Test
