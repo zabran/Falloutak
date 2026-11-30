@@ -3,7 +3,7 @@ package cz.lollywood.falloutak;
 import java.util.*;
 
 /**
- * One character, saved as one JSON file ({@link Store}). Part 3 (`_notes/Fallout/03b-SPECIES-RULES.md`, RULED 11-16): the template's
+ * One character, saved as one JSON file ({@link Store}). Part 3 (`_notes/Fallout/03-BODY.md`, RULED 11-16): the template's
  * numbers reach every derived value, and everything else that changes a character is an {@link Effect} record (§9).
  */
 public final class Character {

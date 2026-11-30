@@ -3,7 +3,7 @@ package cz.lollywood.falloutak;
 import java.util.*;
 
 /**
- * Part 3's commands (`_notes/Fallout/03b-SPECIES-RULES.md`, RULED 11-16): implants, surgery, revival from clinical death, chems,
+ * Part 3's commands (`_notes/Fallout/03c-IMPLANTS-SURGERY.md`, RULED 11-16): implants, surgery, revival from clinical death, chems,
  * the yearly mutation roll, prostheses and falls. Pure Java (each returns the text to show), so the tests run them; a line that
  * starts with "!" is shown in red.
  */

@@ -10,7 +10,7 @@ import java.util.Random;
 import java.util.StringJoiner;
 
 /**
- * THE WOUND CARE (part 4, `_notes/Fallout2/04c-MEDICINE.md` §2, RULED rounds 5-7; TODO 17, BUILT 0.119.0). A wound through the skin
+ * THE WOUND CARE (part 4, `_notes/Fallout/04c-MEDICINE.md` §2, RULED rounds 5-7; TODO 17, BUILT 0.119.0). A wound through the skin
  * stays OPEN for its first hour ({@value #WINDOW} h: "at once" [EXAMPLE]); what is done to it then moves its class on the ladder of the
  * infection roll ({@link #LADDER}: `04b` §4's cut 2 %, gunshot 15 %, dirty or bite 40 %), and the roll comes when the hour is over
  * ({@link #hour}):

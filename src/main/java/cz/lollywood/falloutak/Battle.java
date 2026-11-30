@@ -2180,6 +2180,8 @@ public final class Battle implements Listener {
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? wskill + " " + v : sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
         String result;
+        SprayLines sprayAt = null;   // TODO 42: a burst's lines and what each body on them took
+        int[] sprayHits = null;
         if (!w.melee() && shots == 0) {
             log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again clears it if 30 + Crafting / 2 reaches ")
                     .append(Combat.jamNeed(cond(s, w))).append(").");
@@ -2210,17 +2212,19 @@ public final class Battle implements Listener {
         } else {
             int hits;
             String spray = "";
-            if (burst) {   // Fallout 2's spray: one roll for the burst; each round at the target rolls again (+20 on a crit)
-                int[] sp = Combat.burstSplit(shots);
-                int acc = th.chance() + (r.crit() ? 20 : 0);
-                hits = 0;
-                for (int i = 0; i < sp[0]; i++) if (d100.getAsInt() <= acc) hits++;
-                spray = " " + hits + " of " + sp[0] + " round(s) at him hit; " + (sp[1] + sp[2] + sp[3]) + " flew past (" + sp[1] + " on along the line, "
-                        + sp[2] + " left, " + sp[3] + " right).";
-                if (!r.hit()) hits = 0;
+            if (burst) {   // Fallout 2's spray (Combat.spray, TODO 42): the rounds at him (+20 on a crit), the centre's misses on through him, the side lines
+                sprayAt = sprayLines(p.getEyeLocation(), a.target(), w.range, p,
+                        x -> x instanceof Player q ? inBattle(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
+                int[] chance = new int[sprayAt.bodies().size()];
+                Arrays.fill(chance, th.chance());   // the others' own to-hit taken as his [mine: F2 works each one's out]
+                sprayHits = Combat.spray(shots, r.crit(), sprayAt.lines(), chance, d100);
+                hits = sprayHits[0];
+                int others = 0;
+                for (int i = 1; i < sprayHits.length; i++) others += sprayHits[i];
+                spray = " " + hits + " of the " + shots + " round(s) hit him" + (others > 0 ? ", " + others + " others" : "") + ", " + (shots - hits - others) + " flew wide.";
             } else hits = r.hit() ? 1 : 0;
             if (hits == 0) {
-                log.append(r.hit() ? "the burst missed him." : "MISS.").append(spray);
+                log.append(burst ? "the burst misses him." : "MISS.").append(spray);
                 result = "missed";
                 Sfx.at(a.target().getLocation(), w.melee() ? "melee.miss" : "bullet.miss");
             } else {
@@ -2292,6 +2296,30 @@ public final class Battle implements Listener {
                     int kb = Combat.knockback(total);
                     if (kb > 0 && !tg.dead) knockback(p.getLocation(), a.target(), kb, log);
                     result += " · " + tg.label().substring(tg.name.length() + 3);
+                }
+            }
+        }
+        if (sprayHits != null && inBattle(p)) {   // TODO 42: the others on the burst's lines (no crit on them, F2): the enemies and the party alike
+            Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
+            double cfx = Combat.conditionDamage(cond(s, w));
+            double[] am = ammoMods(s, w);
+            for (int i = 1; i < sprayHits.length && inBattle(p); i++) {
+                if (sprayHits[i] == 0) continue;
+                LivingEntity x = sprayAt.bodies().get(i);
+                if (x instanceof Player q) {
+                    State qs = states.get(q.getUniqueId());
+                    if (qs == null) continue;
+                    StringBuilder ql = new StringBuilder(p.getName() + "'s burst catches you:");
+                    int d = roundsOnPlayer(q, qs, pl.character(q), p.getLocation(), w, sprayHits[i], cfx, 1, none, false, 0, ql);
+                    q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
+                    log.append(" It catches ").append(q.getName()).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
+                } else {
+                    Target o = s.targets.get(x.getUniqueId());
+                    int d = 0;
+                    for (int k = 0; k < sprayHits[i]; k++)
+                        d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cfx), 1, am[0], am[1], o.dt, o.dr, false);
+                    log.append(" It catches ").append(o.name).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
+                    hurt(x, o, d, none, false, 0, log);
                 }
             }
         }
@@ -2415,6 +2443,108 @@ public final class Battle implements Listener {
             if (hit != null) n++;
         }
         return n;
+    }
+
+    /** A burst's lines through the world (TODO 42): the bodies met, by index into {@code bodies} (0 = the target): {centre, left, right}. */
+    record SprayLines(List<LivingEntity> bodies, int[][] lines) {}
+
+    /**
+     * The lines of a burst from {@code eye} at {@code target}, out to the weapon's range or the first block (Fallout 2's `_compute_spray`,
+     * its hexes as blocks): the centre line through the target's middle and on; the two side lines toward the points a block either side
+     * of the centre point, which is the target, or 3 blocks out along the line when he is within 3 (F2's `centerTile`). On each line the
+     * living bodies its ray passes, nearest first; {@code counts} keeps those of the fight (a mirage's figures are never met).
+     */
+    static SprayLines sprayLines(Location eye, LivingEntity target, int range, Entity shooter, java.util.function.Predicate<LivingEntity> counts) {
+        org.bukkit.World w = eye.getWorld();
+        Vector from = eye.toVector();
+        Vector mid = target.getLocation().add(0, target.getHeight() / 2, 0).toVector();
+        Vector dir = mid.clone().subtract(from);
+        double dist = dir.length();
+        dir = dist < 1e-6 ? eye.getDirection().clone().normalize() : dir.multiply(1 / dist);
+        Vector centre = dist <= 3 ? from.clone().add(dir.clone().multiply(3)) : mid;
+        Vector side = new Vector(-dir.getZ(), 0, dir.getX());
+        side = side.lengthSquared() < 1e-9 ? new Vector(1, 0, 0) : side.normalize();
+        List<LivingEntity> bodies = new ArrayList<>(List.of(target));
+        int[] c = sprayLine(w, from, dir, range, shooter, counts, bodies);
+        int[] l = sprayLine(w, from, centre.clone().add(side).subtract(from).normalize(), range, shooter, counts, bodies);
+        int[] r = sprayLine(w, from, centre.clone().subtract(side).subtract(from).normalize(), range, shooter, counts, bodies);
+        return new SprayLines(bodies, new int[][]{c, l, r});
+    }
+
+    private static int[] sprayLine(org.bukkit.World w, Vector from, Vector dir, double range, Entity shooter, java.util.function.Predicate<LivingEntity> counts,
+                                   List<LivingEntity> bodies) {
+        Location start = new Location(w, from.getX(), from.getY(), from.getZ());
+        RayTraceResult wall = w.rayTraceBlocks(start, dir, range, FluidCollisionMode.NEVER, true);
+        double stop = wall != null ? wall.getHitPosition().distance(from) : range;
+        Location c = start.clone().add(dir.clone().multiply(stop / 2));
+        List<Map.Entry<LivingEntity, Double>> met = new ArrayList<>();
+        for (Entity e : w.getNearbyEntities(c, stop / 2 + 1, stop / 2 + 1, stop / 2 + 1)) {
+            if (e.equals(shooter) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e) || !counts.test(le)) continue;
+            RayTraceResult hit = e.getBoundingBox().rayTrace(from, dir, stop);
+            if (hit != null) met.add(Map.entry(le, hit.getHitPosition().distance(from)));
+        }
+        met.sort(Map.Entry.comparingByValue());
+        int[] idx = new int[met.size()];
+        for (int i = 0; i < idx.length; i++) {
+            int k = bodies.indexOf(met.get(i).getKey());
+            if (k < 0) { bodies.add(met.get(i).getKey()); k = bodies.size() - 1; }
+            idx[i] = k;
+        }
+        return idx;
+    }
+
+    /**
+     * Rounds of an enemy's gun on a player (TODO 42, and TODO 31's unaimed shots): each lands by the body's area seen from {@code from}, goes
+     * through the pavise, the shield and the piece over its part and wears them; an arc and a stun gun's shock through the Isolation; then
+     * the whole as one hit (HP, Pain, the crit's effects once, knockback by the whole: F2 sums a burst's). Appends what each round did,
+     * from " on your ..." on, and returns the damage.
+     */
+    int roundsOnPlayer(Player p, State s, Character c, Location from, Weapon w, int rounds, double cf, double mult, Combat.CritEffects fx,
+                       boolean crit, int deg, StringBuilder log) {
+        double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), from.getX(), from.getZ());
+        boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
+        String kind = arc ? "Isolation" : "Normal";
+        boolean bullet = w.skill.equals("Guns") || w.skill.equals("Energy Weapons");
+        int total = 0, elec = 0;
+        Rules.Part first = null;
+        List<String> each = new ArrayList<>();
+        Set<String> notes = new LinkedHashSet<>();   // the shield, the wall, the wear: each said once
+        for (int i = 0; i < rounds; i++) {
+            Rules.Part hitAt = Rules.strikePart(phi, false, false, 1, s.stance(), rnd.nextDouble());   // crouched: his legs hidden from the front
+            if (first == null) first = hitAt;
+            double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
+            StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
+            double raw = base * Math.max(1, mult) * (1 + w.ammoDamage);
+            if (!arc) raw = wallTake(p, from, raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
+            if (!arc) raw = shieldTake(p, s, c, from, raw, w.ammoPenetration, bullet, held);
+            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), fx.bypass());
+            if (arc) elec += dmg;
+            if (w.shockMax > 0) {   // a stun weapon's shock (round 3), through the Isolation
+                int zap = Combat.damage(w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(hitAt, "Isolation"), c.drAt(hitAt, "Isolation"), false);
+                dmg += zap;
+                elec += zap;
+            }
+            String wear = c.wearArmour(hitAt, (int) Math.round(raw));
+            if (!wear.isEmpty()) Items.writeArmour(p, c);
+            if (rounds > 1) wear += c.wearOnHit(hitAt, dmg, crit && i == 0);   // the clothes of each part struck (one round: hitPlayer's own)
+            if (!held.isEmpty()) notes.add(held.toString());
+            if (!wear.isEmpty()) notes.add(wear);
+            each.add(hitAt.label + " " + dmg);
+            total += dmg;
+        }
+        if (first == null) return 0;
+        if (rounds == 1) log.append(" on your ").append(first.label).append(", ").append(total).append(" HP (");
+        else log.append(" ").append(rounds).append(" rounds, ").append(total).append(" HP: ").append(String.join(", ", each)).append(" (");
+        log.append(w.minDmg).append("-").append(w.maxDmg).append(rounds > 1 ? " a round, " : ", ").append(w.ammo).append("; your DT ").append(c.dtAt(first, "Normal"))
+                .append(", DR ").append(Math.round(c.drAt(first, "Normal") * 100)).append(" %")
+                .append(c.armourAt(first) == null ? ", no armour" : ", " + c.armourAt(first).set()).append(rounds > 1 ? " on the " + first.label : "").append(").");
+        notes.forEach(log::append);
+        if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
+        if (elec > 0) log.append(shockPlayer(p, s, c, elec, p.isInWaterOrRain()));   // 05d round 5
+        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT, 1f, 1f);
+        hitPlayer(p, s, c, from, total, fx, crit, deg, log, "gunshot", rounds == 1 ? first : null);
+        if (crit) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);   // he hears "you..."
+        return total;
     }
 
     /** Damage, the crit's effects and the wound on a target dummy; its name shows the state. */
@@ -3025,7 +3155,9 @@ public final class Battle implements Listener {
         return "the beam: " + (hit.isEmpty() ? "nobody hit" : hit.size() + " hit");
     }
 
-    private void explode(Player p, State s, Character c, Location boom, LivingEntity direct, int critDegree, StringBuilder log, int dmgMin, int dmgMax) {
+    /** A blast of {@code dmgMin}-{@code dmgMax} at {@code boom} (a grenade, a rocket: the player's or an enemy's, TODO 42); {@code p} is
+     *  the player the log is for (the thrower, or the one the enemy fired at). */
+    void explode(Player p, State s, Character c, Location boom, LivingEntity direct, int critDegree, StringBuilder log, int dmgMin, int dmgMax) {
         org.bukkit.World w = boom.getWorld();
         w.spawnParticle(org.bukkit.Particle.EXPLOSION, boom.clone().add(0, 0.5, 0), 1);
         Sfx.at(boom, "explosion");

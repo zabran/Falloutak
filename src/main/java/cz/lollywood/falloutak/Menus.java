@@ -26,7 +26,7 @@ import java.util.function.Function;
 /**
  * The menus (Marek 11-16: *"I will need some DM menu and all players will need some actions options. Finding all actions by
  * instruction and not being sure which you shuld use at the time is bad. Please, think about how it should work in a game."*).
- * The design (`_notes/Fallout/10-PLUGIN-MENUS.md`): nobody types a command. The Pip-Boy (right click) opens YOUR actions, only
+ * The design (`_notes/Fallout/10-PLUGIN.md`): nobody types a command. The Pip-Boy (right click) opens YOUR actions, only
  * those you can take now, the urgent ones first, each with what it does and its chance; right-clicking another character opens the
  * actions ON HIM; what you cannot do now is listed with the reason. Players choose what they do; time passes by the GM (his
  * menu's clock) or the demo clock. The GM's menu: pick a character, then body, items, changes, time.

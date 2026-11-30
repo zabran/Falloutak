@@ -9,7 +9,7 @@ import java.util.Random;
 import java.util.StringJoiner;
 
 /**
- * POISON (part 4, `_notes/Fallout2/04d-POISON-RADIATION.md` §1, RULED rounds 1-8, 11-14..11-16; found unbuilt at the notes' rebuild on
+ * POISON (part 4, `_notes/Fallout/04d-POISON-RADIATION.md` §1, RULED rounds 1-8, 11-14..11-16; found unbuilt at the notes' rebuild on
  * 11-28, BUILT 0.117.0, TODO 24; the numbers are the survival sim's, `_tools/fallout_survival_sim.py` §4, tested there).
  * <ul>
  *   <li><b>Only the attack's roll adds</b> ({@link #bite}): a venomous hit through DT that fails the roll against the poison resistance

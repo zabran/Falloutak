@@ -7,7 +7,7 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * The sheet's formulas, pure Java: the workbook's (Character, Species, Effects; Marek's 2023 sheet, read 2026-11-13) with the
- * rulings of 2026-11-13/14 (`_notes/Fallout/02-CHARACTER-SHEET.md`, `02c-TRAITS-PERKS.md`). Values the rules do not fix yet are
+ * rulings of 2026-11-13/14 (`_notes/Fallout/02-CHARACTER.md`). Values the rules do not fix yet are
  * marked EXAMPLE where they are used.
  */
 public final class Rules {

@@ -6,7 +6,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Part 3 (`_notes/Fallout/03b-SPECIES-RULES.md`, RULED 11-16) against its own examples. */
+/** Part 3 (`_notes/Fallout/03-BODY.md`, RULED 11-16) against its own examples. */
 class Part3Test {
     /** A Random whose rolls are given: nextDouble from {@code d}, nextInt as (roll − 1). */
     static Random fixed(double d, int roll) {

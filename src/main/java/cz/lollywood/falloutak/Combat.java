@@ -407,6 +407,45 @@ public final class Combat {
         return new int[]{main, centre, left, right};
     }
 
+    /** Fallout 2's limit on the others one attack hits (`attack->extrasLength`, 6): past it the lines stop. */
+    public static final int SPRAY_EXTRAS = 6;
+
+    /**
+     * Fallout 2's burst whole (`_compute_spray` with `_shoot_along_path`; RULED 11-14 "F2's", TODO 42): the rounds in thirds (centre at
+     * least 1, left, right = the rest), half the centre (at least 1, then taken from the centre) roll at the target, +20 after a crit
+     * (the burst's one roll); the centre's rounds that did not hit fly on along the line through him and beyond, the left and right
+     * thirds along the two side lines; on each line every body met in turn takes rounds while a d100 is at most its chance and rounds
+     * are left, and the line goes on past it, until {@link #SPRAY_EXTRAS} others are hit. The burst's one roll spoils it only on a
+     * critical failure (the caller's); a failed roll whose rounds hit is a hit (F2).
+     *
+     * @param lines the bodies each line meets, in order from the shooter, by index into {@code chance} (0 = the target): {centre, left, right}
+     * @param chance each body's to-hit (the target's without the crit's +20)
+     * @return the rounds that hit each body
+     */
+    public static int[] spray(int rounds, boolean crit, int[][] lines, int[] chance, java.util.function.IntSupplier d100) {
+        int centre = Math.max(1, rounds / 3), left = rounds / 3, right = rounds - centre - left, main = centre / 2;
+        if (main == 0) { main = 1; centre -= 1; }
+        int[] hits = new int[chance.length];
+        int acc = chance[0] + (crit ? 20 : 0);
+        for (int i = 0; i < main; i++) if (d100.getAsInt() <= acc) hits[0]++;
+        int[] extras = {0};
+        along(lines.length > 0 ? lines[0] : new int[0], centre - hits[0], chance, hits, extras, d100);
+        along(lines.length > 1 ? lines[1] : new int[0], left, chance, hits, extras, d100);
+        along(lines.length > 2 ? lines[2] : new int[0], right, chance, hits, extras, d100);
+        return hits;
+    }
+
+    /** One line of the spray (F2's `_shoot_along_path`): each body in turn takes rounds while its roll holds. */
+    private static void along(int[] line, int rounds, int[] chance, int[] hits, int[] extras, java.util.function.IntSupplier d100) {
+        for (int b : line) {
+            if (rounds <= 0 || extras[0] >= SPRAY_EXTRAS) return;
+            int h = 0;
+            while (rounds > 0 && d100.getAsInt() <= chance[b]) { rounds--; h++; }
+            if (h > 0 && b != 0 && hits[b] == 0) extras[0]++;
+            hits[b] += h;
+        }
+    }
+
     /** The sheet's knockback, RULED 11-14 for every attack, bullets too (Marek: *"Knockback for bullets too - yes."*): damage / 10 blocks. */
     public static int knockback(int damage) {
         return damage / 10;

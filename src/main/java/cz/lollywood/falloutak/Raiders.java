@@ -26,7 +26,8 @@ import java.util.*;
  * simplest, he shoots when he can (in range and a clear line) and otherwise walks toward a spot from which he can, keeping 5 AP for
  * the shot if the spot is near enough; after walking he steadies (1 AP) when he still has a shot left; AP he cannot use for a
  * shot crouches him (2 AP) [the crouch mine, Tactics-like]. His shots are the player's own rules (Combat), with the player's AC
- * (Agility + stance) and the light at the player. [EXAMPLE: the raider fires the workbook's 10mm Pistol with skill 50, the Battle
+ * (Agility + stance) and the light at the player; his gun's BURST by Fallout 2's spray when its to-hit is 50 % or more, his ROCKET
+ * bursting where it lands (TODO 42, {@link #volley}). [EXAMPLE: the raider fires the workbook's 10mm Pistol with skill 50, the Battle
  * tab's two shooters' value; the tab gives him a chainsaw and no skill.]
  */
 final class Raiders {
@@ -479,13 +480,87 @@ final class Raiders {
             }
         }
         if (t.moved && t.ap >= shotAp(t) + 1) { t.ap -= 1; t.steadied = true; q.add(() -> say(p, t.name + " steadies himself (1 AP).")); }
-        int shots = Math.min(t.ap / shotAp(t), t.ammo);
-        for (int i = 0; i < shots; i++) q.add(() -> shoot(p, s, c, le, t));
-        t.ap -= shots * shotAp(t);
-        if (shots > 0 && t.ap >= 2 && t.stance == 0) {
-            t.ap -= 2;
-            q.add(() -> { if (!t.dead && !t.down && b.inBattle(p)) { t.stance = 1; say(p, t.name + " crouches (2 AP: AC +2, his shots +5)."); b.label(le, t); } });
+        if (t.ap >= shotAp(t) && t.ammo > 0) q.add(() -> volley(p, s, c, le, t, 0));
+    }
+
+    // ------------------------------------------------------------------ TODO 42: his burst and his rocket
+    /**
+     * TODO 42 (Fallout 2's AI, fallout2-ce's `_ai_pick_hit_mode`, the area-attack mode "be_careful", the commonest one of the game's
+     * hostile people): he fires his gun's burst when the burst's to-hit is at least this, else single shots [the friend check below].
+     */
+    static final int BURST_SURE = 50;
+
+    static boolean burstPicked(int burstChance) { return burstChance >= BURST_SURE; }
+
+    /** His gun's burst mode (more than one round, not aimed), or null. */
+    static Battle.Mode burstMode(Battle.Weapon w) {
+        if (w == null || w.melee()) return null;
+        for (Battle.Mode m : w.modes) if (m.ammo() > 1 && !m.aimed()) return m;
+        return null;
+    }
+
+    /**
+     * Fallout 2's `_combat_safety_invalidate_weapon` for an explosive: the blast radius he minds, less his shortfall of Intelligence under 5
+     * (a dull one does not see the danger), never below 0.
+     */
+    static int mindedRadius(int radius, int intelligence) { return Math.max(0, radius - Math.max(0, 5 - intelligence)); }
+
+    /**
+     * The same check: his rocket is safe unless he stands within the minded radius of where it bursts, or another of his side stands closer
+     * to it than that radius (Fallout 2's two comparisons, `<=` for himself, `<` for a friend).
+     */
+    static boolean rocketSafe(int minded, double selfDist, Collection<Double> friendDists) {
+        if (selfDist <= minded) return false;
+        for (double d : friendDists) if (d < minded) return false;
+        return true;
+    }
+
+    /**
+     * His attacks one at a time, as Fallout 2's AI makes them (`_ai_attack`): each picks its mode as he fires ({@link #burstPicked}, by
+     * the to-hit from where he stands now), pays its AP and queues the next while his AP and rounds last; with 2 AP left after firing he
+     * crouches [the crouch mine]. A rocket he would catch himself in, or one of his own, he holds [holding mine; Fallout 2 steps away].
+     */
+    private void volley(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, int fired) {
+        boolean can = b.inBattle(p) && !t.dead && !t.dying() && !t.down && !t.out && !t.frozen && !t.jammed && !t.dropped && !t.broken
+                && !Combat.broken(t.gunHealth) && t.ammo > 0 && !t.melee;
+        if (can) {
+            Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t.gun);
+            if (burst != null && t.ap >= burst.ap() && burstPicked(chanceNow(p, s, c, le, t, burst))) m = burst;
+            if (t.ap >= m.ap()) {
+                if (t.gun.blastMax > 0 && !rocketSafe(mindedRadius(Combat.GRENADE_RADIUS, t.a[Rules.I]), le.getLocation().distance(p.getLocation()), ownSide(s, le, t, p.getLocation()))) {
+                    say(p, t.name + " holds his fire: you are too near for his rocket (" + (le.getLocation().distance(p.getLocation()) <= Combat.GRENADE_RADIUS ? "it would burst on him" : "one of his own stands by you") + ").");
+                } else {
+                    t.ap -= m.ap();
+                    shoot(p, s, c, le, t, m);
+                    final int n = fired + 1;
+                    if (t.ap >= shotAp(t) && t.ammo > 0 && !t.dead) { s.pending.addFirst(() -> volley(p, s, c, le, t, n)); return; }
+                    fired = n;
+                }
+            }
         }
+        if (fired > 0 && t.ap >= 2 && t.stance == 0 && !t.dead && !t.down && b.inBattle(p)) {
+            t.ap -= 2;
+            t.stance = 1;
+            say(p, t.name + " crouches (2 AP: AC +2, his shots +5).");
+            b.label(le, t);
+        }
+    }
+
+    /** The distances from where his rocket would burst to the others of his side still in the fight. */
+    private List<Double> ownSide(Battle.State s, LivingEntity le, Battle.Target t, Location boom) {
+        List<Double> d = new ArrayList<>();
+        for (Map.Entry<UUID, Battle.Target> en : s.targets.entrySet()) {
+            Battle.Target o = en.getValue();
+            if (o == t || o.dead || o.escaped || o.ally || o.group != t.group) continue;
+            Entity e = b.pl.getServer().getEntity(en.getKey());
+            if (e instanceof LivingEntity ol && ol.getWorld().equals(boom.getWorld())) d.add(ol.getLocation().distance(boom));
+        }
+        return d;
+    }
+
+    /** The to-hit of a shot in this mode from where he stands now (his shot's own terms, {@link #aim}). */
+    private int chanceNow(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
+        return Combat.toHit(aim(p, s, c, le, t, m)).chance();
     }
 
     // ------------------------------------------------------------------ the anomalies (09c; round 10)
@@ -756,22 +831,20 @@ final class Raiders {
         return n;
     }
 
-    /** One shot at the player, by the rules the player shoots by. */
-    private void shoot(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
-        if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth) || t.ammo <= 0) return;
+    /** One single shot at the player, by the rules the player shoots by. */
+    private void shoot(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) { shoot(p, s, c, le, t, t.gun.modes.get(0)); }
+
+    /**
+     * His shot's terms from where he stands (the player's own rules, Combat): the distance, his Perception and the gas round him, the
+     * anomaly he shoots from, the pollen between them, the player's AC, stance and cover, his move; a burst adds his Strength over the gun's
+     * minimum as the player's does (05d round 5).
+     */
+    private Combat.Shot aim(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
         Location at = le.getLocation();
-        if (!canShoot(le.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), p, t.gun.range)
-                || b.pl.anomalies.hidden(p.getLocation(), at)) {
-            say(p, t.name + " has lost sight of you.");
-            return;
-        }
-        Location face = at.clone();
-        face.setDirection(p.getLocation().toVector().subtract(at.toVector()).setY(0));
-        le.teleport(face);
         Location eye = le.getEyeLocation();
         Battle.Weapon w = t.gun;
         Combat.Shot sh = new Combat.Shot();
-        sh.skill = t.skill;
+        sh.skill = t.skill + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(p.getEyeLocation())));
         int[] gas = b.pl.zones.penaltyAt(eye);   // a gas zone around the raider (03b §3c): P and to hit
         sh.perception = t.a[Rules.P] + gas[0];
@@ -787,16 +860,7 @@ final class Raiders {
             case "echo" -> sh.skill -= 10;
             default -> { }
         }
-        // the jam (05 §9, round 11: raiders too, Marek *"yes, 100%"*): his used gun's condition, the magnet's 1-2 of d6
-        if (w.skill.equals("Guns") && Combat.jamAt(t.gunHealth / w.maxHealth, 1, b.d100, az != null && az.anomaly.equals("magnet") ? 2 : 0) >= 0) {   // a bow does not jam
-            t.jammed = true;
-            t.ammo--;
-            t.gunHealth = Math.max(1, t.gunHealth - Combat.WEAR_PER_ROUND);
-            Sfx.at(eye, "pistol.empty");
-            say(p, t.name + "'s gun JAMS (condition " + Math.round(t.gunHealth / w.maxHealth * 100) + " %): the round sticks; he will try to clear it.");
-            b.label(le, t);
-            return;
-        }
+        if (m.ammo() > 1 && Battle.recoilBonus(t.a[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", Battle.recoilBonus(t.a[Rules.S], w));
         Battle.veil(b.pl.zones, eye, p.getEyeLocation(), sh, false);   // the Trhač's pollen hides the player from him too
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = p.getEyeLocation().getBlock().getLightLevel();
@@ -809,18 +873,59 @@ final class Raiders {
         sh.stance = t.stance;
         sh.movePenalty = t.moved && !t.steadied ? -10 : 0;
         sh.range = w.range;
+        return sh;
+    }
+
+    /**
+     * One attack at the player in a mode of his gun: a single shot, a BURST by Fallout 2's spray as the player fires it (one roll; the
+     * rounds at the target roll again, +20 on a crit; each round that hits lands by the body's area and goes through its own piece), or a
+     * ROCKET that bursts where it lands (on the player if it hit, 1-2 blocks off if not: {@code Battle.explode}, everyone in it).
+     */
+    private void shoot(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
+        if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth) || t.ammo <= 0) return;
+        Location at = le.getLocation();
+        if (!canShoot(le.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), p, t.gun.range)
+                || b.pl.anomalies.hidden(p.getLocation(), at)) {
+            say(p, t.name + " has lost sight of you.");
+            return;
+        }
+        Location face = at.clone();
+        face.setDirection(p.getLocation().toVector().subtract(at.toVector()).setY(0));
+        le.teleport(face);
+        at = le.getLocation();
+        Location eye = le.getEyeLocation();
+        Battle.Weapon w = t.gun;
+        int rounds = m.ammo() > 1 ? Math.min(m.ammo(), t.ammo) : 1;   // F2: a burst fires what is left when fewer
+        boolean burst = rounds > 1;
+        Zones.Zone az = b.pl.anomalies.at(at.clone().add(0, 0.5, 0));
+        // the jam (05 §9, round 11: raiders too, Marek *"yes, 100%"*): his used gun's condition, the magnet's 1-2 of d6; in a burst the
+        // round that sticks: those before it leave the barrel (JA2), the stuck one is lost
+        int jamRound = w.skill.equals("Guns") ? Combat.jamAt(t.gunHealth / w.maxHealth, rounds, b.d100, az != null && az.anomaly.equals("magnet") ? 2 : 0) : -1;   // a bow does not jam
+        if (jamRound == 0) {
+            t.jammed = true;
+            t.ammo--;
+            t.gunHealth = Math.max(1, t.gunHealth - Combat.WEAR_PER_ROUND);
+            Sfx.at(eye, "pistol.empty");
+            say(p, t.name + "'s gun JAMS (condition " + Math.round(t.gunHealth / w.maxHealth * 100) + " %): the round sticks; he will try to clear it.");
+            b.label(le, t);
+            return;
+        }
+        int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
+        Combat.Shot sh = aim(p, s, c, le, t, m);
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
-        t.ammo--;
+        t.ammo -= spent;
         double cf = Combat.conditionDamage(t.gunHealth / w.maxHealth);
-        t.gunHealth = Math.max(1, t.gunHealth - Combat.WEAR_PER_ROUND);
-        Sfx.at(eye, shotSound(t));
+        t.gunHealth = Math.max(1, t.gunHealth - Combat.WEAR_PER_ROUND * spent);
+        if (jamRound > 0) t.jammed = true;   // the burst stops at the round that sticks
+        Sfx.at(eye, burst ? "pistol.burst" : shotSound(t));
         Vector dir = p.getEyeLocation().toVector().subtract(eye.toVector());
         double len = dir.length();
         dir.normalize();
         for (double k = 0.6; k < len; k += 0.5) le.getWorld().spawnParticle(Particle.CRIT, eye.clone().add(dir.clone().multiply(k)), 1, 0, 0, 0, 0);
-        StringBuilder log = new StringBuilder(t.name).append(w.skill.equals("Bows") ? " looses an arrow at you, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(shotAp(t)).append(" AP). To hit ").append(th.chance()).append(" % =");
-        th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Guns " + v : Battle.sign(v) + " " + k));
+        StringBuilder log = new StringBuilder(t.name).append(w.skill.equals("Bows") ? " looses an arrow at you, " : w.blastMax > 0 ? " fires a rocket at you, "
+                : burst ? " fires a burst of " + shots + " at you, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(m.ap()).append(" AP). To hit ").append(th.chance()).append(" % =");
+        th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? w.skill + " " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
         String result;
         if (r.critFail()) {
@@ -831,44 +936,74 @@ final class Raiders {
             Sfx.at(le.getLocation(), "crit.fail");
             Narrator.fumble(le.getLocation(), f, false);
             result = t.name + ": critical failure";
-        } else if (!r.hit()) {
-            log.append("MISS.");
-            result = t.name + " missed you";
-            Sfx.at(p.getLocation(), "bullet.miss");
+        } else if (w.blastMax > 0) {   // TODO 42: his rocket bursts where it lands, as the player's does (Battle: on him if it hit, 1-2 blocks off if not)
+            Location boom = p.getLocation().toBlockLocation();
+            if (!r.hit()) boom.add(b.rnd.nextInt(5) - 2, 0, b.rnd.nextInt(5) - 2);
+            log.append(r.hit() ? (r.crit() ? "CRITICAL HIT" : "HIT") + ": it bursts on you." : "MISS: it bursts beside you.");
+            result = r.hit() ? "his rocket hit you" : "his rocket missed you";
+            Map<Battle.Target, boolean[]> was = new HashMap<>();   // his own side caught in it: not the party's doing
+            for (Battle.Target o : s.targets.values()) was.put(o, new boolean[]{o.touched, o.byParty});
+            b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax);
+            was.forEach((o, f) -> { o.touched = f[0]; o.byParty = f[1]; });
+            if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
         } else {
-            int deg = r.crit() ? r.degree() : 0;
-            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table
-            double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
-            double base = (w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
-            // TODO 31 (RULED 11-28 evening: *"unaimed leads to random places shot"*): it lands by the body's area seen from him, no
-            // reflex; the piece over that part, Normal damage; it wears when the hit beats its DT (05c)
-            double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
-            Rules.Part hitAt = Rules.strikePart(phi, false, false, 1, s.stance(), b.rnd.nextDouble());   // crouched: his legs hidden from the front
-            boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
-            String kind = arc ? "Isolation" : "Normal";
-            StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
-            double raw = base * Math.max(1, mult) * (1 + w.ammoDamage);
-            boolean bullet = w.skill.equals("Guns") || w.skill.equals("Energy Weapons");
-            if (!arc) raw = b.wallTake(p, le.getLocation(), raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
-            if (!arc) raw = b.shieldTake(p, s, c, le.getLocation(), raw, w.ammoPenetration, bullet, held);
-            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), fx.bypass());
-            int elec = arc ? dmg : 0;
-            if (w.shockMax > 0) {   // a stun weapon's shock (round 3), through the Isolation
-                int zap = Combat.damage(w.shockMin + b.rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(hitAt, "Isolation"), c.drAt(hitAt, "Isolation"), false);
-                dmg += zap;
-                elec += zap;
+            int hits;
+            String spray = "";
+            Battle.SprayLines sl = null;
+            int[] sprayHits = null;
+            if (burst) {   // TODO 42: Fallout 2's spray (Combat.spray): the rounds at you, the centre's misses on through you, the side lines
+                sl = Battle.sprayLines(eye, p, w.range, le, x -> x instanceof Player q ? b.inBattle(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
+                int[] chance = new int[sl.bodies().size()];
+                Arrays.fill(chance, th.chance());   // the others' own to-hit taken as yours [mine: F2 works each one's out]
+                sprayHits = Combat.spray(shots, r.crit(), sl.lines(), chance, b.d100);
+                hits = sprayHits[0];
+                int others = 0;
+                for (int i = 1; i < sprayHits.length; i++) others += sprayHits[i];
+                spray = " " + hits + " of the " + shots + " round(s) hit you" + (others > 0 ? ", " + others + " others" : "") + ", "
+                        + (shots - hits - others) + " flew wide.";
+            } else hits = r.hit() ? 1 : 0;
+            if (hits == 0) {
+                log.append(burst ? "the burst misses you." : "MISS.").append(spray);
+                result = t.name + " missed you";
+                Sfx.at(p.getLocation(), "bullet.miss");
+            } else {
+                int deg = r.crit() ? r.degree() : 0;
+                Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
+                double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);   // F2: every round of the burst at him
+                log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(spray);
+                if (burst) log.append(" You:");
+                int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, mult, fx, r.crit(), deg, log);
+                result = (r.crit() ? "CRIT on you, " : "hit, ") + total + " HP" + (hits > 1 ? " (" + hits + " rounds)" : "");
             }
-            String wear = c.wearArmour(hitAt, (int) Math.round(raw));
-            if (!wear.isEmpty()) Items.writeArmour(p, c);
-            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(hitAt.label).append(", ").append(dmg)
-                    .append(" HP (").append(w.minDmg).append("-").append(w.maxDmg).append(", ").append(w.ammo).append("; your DT ").append(c.dtAt(hitAt, "Normal")).append(", DR ").append(Math.round(c.drAt(hitAt, "Normal") * 100))
-                    .append(" %").append(c.armourAt(hitAt) == null ? ", no armour" : ", " + c.armourAt(hitAt).set()).append(").").append(held).append(wear);
-            if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
-            result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
-            if (elec > 0) log.append(b.shockPlayer(p, s, c, elec, p.isInWaterOrRain()));   // 05d round 5
-            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 1f);
-            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, "gunshot", hitAt);
-            if (r.crit()) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);   // he hears "you..."
+            if (sprayHits != null) {   // the others on the lines: the party's players and his own side (no crit on them, F2)
+                Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
+                for (int i = 1; i < sprayHits.length && b.inBattle(p); i++) {
+                    if (sprayHits[i] == 0) continue;
+                    LivingEntity x = sl.bodies().get(i);
+                    if (x instanceof Player q) {
+                        Battle.State qs = b.state(q);
+                        if (qs == null) continue;
+                        StringBuilder ql = new StringBuilder(t.name + "'s burst at " + p.getName() + " catches you:");
+                        int d = b.roundsOnPlayer(q, qs, b.pl.character(q), at, w, sprayHits[i], cf, 1, none, false, 0, ql);
+                        q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
+                        log.append(" It catches ").append(q.getName()).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
+                    } else {
+                        Battle.Target o = s.targets.get(x.getUniqueId());
+                        int d = 0;
+                        for (int k = 0; k < sprayHits[i]; k++)
+                            d += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, 1, w.ammoDamage, w.ammoPenetration, o.dt, o.dr, false);
+                        boolean touched = o.touched, byParty = o.byParty;
+                        log.append(" It catches ").append(o.name).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
+                        b.hurt(x, o, d, none, false, 0, log);
+                        o.touched = touched;   // not the party's doing
+                        o.byParty = byParty;
+                    }
+                }
+            }
+        }
+        if (jamRound > 0 && b.inBattle(p)) {
+            log.append(" His gun JAMS after ").append(shots).append(" round(s) (condition ").append(Math.round(t.gunHealth / w.maxHealth * 100)).append(" %).");
+            b.label(le, t);
         }
         p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
         others(p, t.name + " fires at " + p.getName() + ": " + result.replace(" you", " " + p.getName()) + ".");

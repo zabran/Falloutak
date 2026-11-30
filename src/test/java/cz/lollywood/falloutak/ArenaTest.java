@@ -189,7 +189,9 @@ class ArenaTest extends MockGame {
         if (plugin.battle.inBattle(a) && !f.over) {
             assertEquals(1, f.round, "then his turn in round 1");
             assertFalse(plugin.battle.state(a).enemyTurn);
-            assertTrue(plugin.battle.state(a).ap > 0 || plugin.character(a).unconscious());
+            // he has AP unless his body has none to give: unconscious, or Paralyzed by Pain (75+: a crit's +25 on top of the hit's 3 a HP)
+            assertTrue(plugin.battle.state(a).ap > 0 || plugin.character(a).unconscious() || plugin.character(a).apMax() == 0,
+                    "AP " + plugin.battle.state(a).ap + ", HP " + plugin.character(a).hp + ", AP max " + plugin.character(a).apMax());
             plugin.battle.endTurnFor(a);
             assertTrue(f.enemyPhase || f.over);
             assertEquals(2, f.round, "round 2 begins with them");

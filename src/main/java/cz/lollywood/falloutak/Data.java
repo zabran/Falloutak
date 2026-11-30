@@ -79,7 +79,7 @@ public final class Data {
     }
 
     /**
-     * An armour SET (`_notes/Fallout/05c-ARMOUR.md`; EXAMPLE sets from Fallout 1, 2 and Tactics, Marek 11-18): its pieces in the four
+     * An armour SET (`_notes/Fallout/05b-ARMOUR.md`; EXAMPLE sets from Fallout 1, 2 and Tactics, Marek 11-18): its pieces in the four
      * slots (05 §6b, RULED: Head, Chest with the hands, Legs, Feet), each piece protecting its parts with the set's DT and DR (by our
      * damage types; % for DR); the set's AC, weight and item health shared among its pieces by {@code shares}. Its own effects
      * ({@code mods}, the resistances, {@code skills}, {@code sealed}) only with every piece worn. {@code repair}: the skill that mends it.
