@@ -109,12 +109,25 @@ final class Production {
          *  workbook's form), and its fouling (black powder: the gun wears x3). Null for anything else. */
         Double dmg, pen;
         int foul = 1;
+        /** TODO 28 (`05d-MACHINES` §2): a drone's flight (the Drones category), null for the rest. */
+        Drone drone;
 
         boolean armour() { return slot != null && !slot.isEmpty(); }
 
         String key() { return category + "|" + name; }
 
         String label() { return name + " (" + Rules.roman(tier) + (rarity > 1 ? " R" + rarity : "") + ")"; }
+    }
+    /**
+     * TODO 28 (RULED 11-30, OPEN 49-53): a drone design's flight (designs.json's "drone", from the catalogue's DRONE): its statblock
+     * (`arena-foes.json`), its battery's minutes (0 = the kite's wind), its link in blocks (0 = kilometres), jammed it falls (else
+     * hovers), one use (it bursts), the bombs it carries, a fusion cell (recharged by a Tier IV cell), it thinks for itself (Tier IV).
+     */
+    static final class Drone {
+        String foe = "";
+        double minutes;
+        int link, load;
+        boolean falls, once, fusion, thinks;
     }
     static final class Category { String name = "", group = "", skill = "", note = ""; }
     /** An old type of 0.42.0 → its parts: {@code per} units give them (the store converts what it held). */

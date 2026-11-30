@@ -75,6 +75,7 @@ final class Raiders {
                 UUID u = it.next();
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
+                if (tu != null && tu.owner != null) return;   // TODO 28: a player's own drone flies in his turn, never in theirs
                 Object prey = prey(f, u, ps);
                 if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
                     if (tu.hurtSinceTurn && tu.byParty && !tu.machine) {   // a robot has no morale (TODO 28): it holds
@@ -408,9 +409,12 @@ final class Raiders {
      * TODO 86: one attack of a gunner at another danger in a mode of his gun, by the rules of his shots at a player ({@link #shoot}): the
      * jam by his gun's condition; a SINGLE shot, whose miss flies on to the first on its line its roll allows (TODO 87); a BURST by Fallout
      * 2's spray, the rounds at it and the others on the lines (a player of the party among them, told his own share); a ROCKET bursting on
-     * it or 1-2 blocks off, everyone in the blast; his critical failure; his fusion gun's heat. None of it is the party's doing.
+     * it or 1-2 blocks off, everyone in the blast; his critical failure; his fusion gun's heat. None of it is the party's doing, unless
+     * {@code party} (TODO 28: a player's own drone fires it: whom it strikes the party struck).
      */
-    void fireAt(Battle.Fight f, Player any, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m) {
+    void fireAt(Battle.Fight f, Player any, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m) { fireAt(f, any, le, t, ol, o, m, false); }
+
+    void fireAt(Battle.Fight f, Player any, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m, boolean party) {
         Battle.State s = b.state(any);
         if (s == null || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth) || t.ammo <= 0
                 || o.dead || o.escaped || ol.isDead()) return;
@@ -474,7 +478,7 @@ final class Raiders {
             Battle.SprayLines sl = null;
             int[] sprayHits = null;
             if (burst) {   // Fallout 2's spray: the rounds at it, the centre's misses on through it, the side lines
-                sl = Battle.sprayLines(eye, ol, w.range, le, x -> x instanceof Player q ? b.inBattle(q) && b.fightOf(q) == f
+                sl = Battle.sprayLines(eye, ol, w.range, le, x -> x instanceof Player q ? b.stands(q) && b.fightOf(q) == f
                         : f.targets.containsKey(x.getUniqueId()) && !f.targets.get(x.getUniqueId()).dead);
                 int[] chance = new int[sl.bodies().size()];
                 Arrays.fill(chance, th.chance());   // the others' own to-hit taken as its [mine, as at a player]
@@ -492,7 +496,7 @@ final class Raiders {
                         y -> y instanceof Player q && b.state(q) != null ? Combat.toHit(aim(q, b.state(q), b.pl.character(q), le, t, m)).chance() : th.chance());
                 if (x != null) {
                     log.append(" The missed shot flies on.");
-                    b.catches(x, s, t.name + "'s missed shot at " + o.name + " hits you:", at, w, 1, cf, w.ammoDamage, w.ammoPenetration, false, log);
+                    b.catches(x, s, t.name + "'s missed shot at " + o.name + " hits you:", at, w, 1, cf, w.ammoDamage, w.ammoPenetration, party, log);
                 }
             } else {
                 int deg = r.crit() ? r.degree() : 0;
@@ -508,10 +512,12 @@ final class Raiders {
                 for (int i = 1; i < sprayHits.length; i++)
                     if (sprayHits[i] > 0)
                         b.catches(sl.bodies().get(i), s, t.name + "'s burst at " + o.name + " catches you:", at, w, sprayHits[i], cf, w.ammoDamage,
-                                w.ammoPenetration, false, log);
+                                w.ammoPenetration, party, log);
         }
-        was.forEach((x, k) -> { x.touched = k[0]; x.byParty = k[1]; });
-        if (o.hp != hp0 || o.dead) o.byParty = false;   // struck: the one it fired at knows who did it (as a blow of a creature's)
+        if (!party) {
+            was.forEach((x, k) -> { x.touched = k[0]; x.byParty = k[1]; });
+            if (o.hp != hp0 || o.dead) o.byParty = false;   // struck: the one it fired at knows who did it (as a blow of a creature's)
+        }
         if (jamRound > 0) {
             log.append(" ").append(t.machine ? "Its" : "His").append(" gun JAMS after ").append(shots).append(" round(s) (condition ")
                     .append(Math.round(t.gunHealth / w.maxHealth * 100)).append(" %).");
@@ -1373,7 +1379,7 @@ final class Raiders {
             Battle.SprayLines sl = null;
             int[] sprayHits = null;
             if (burst) {   // TODO 42: Fallout 2's spray (Combat.spray): the rounds at you, the centre's misses on through you, the side lines
-                sl = Battle.sprayLines(eye, p, w.range, le, x -> x instanceof Player q ? b.inBattle(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
+                sl = Battle.sprayLines(eye, p, w.range, le, x -> x instanceof Player q ? b.stands(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
                 int[] chance = new int[sl.bodies().size()];
                 Arrays.fill(chance, th.chance());   // the others' own to-hit taken as yours [mine: F2 works each one's out]
                 sprayHits = Combat.spray(shots, r.crit(), sl.lines(), chance, b.d100);

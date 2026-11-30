@@ -307,6 +307,13 @@ public final class Battle implements Listener {
         /** TODO 28: a drone's own part (null for the rest), the grenades a bomber has left, the mortar's rounds left. */
         Drones.Spec drone;
         int bombs, mortar;
+        /** TODO 28 (`05d-MACHINES` §2): a player's own drone: its operator, its item, its design's flight, its battery's minutes, the load
+         *  of rounds in its gun (from his gear), the round its own AP was last refreshed ({@link PlayerDrones}). Null owner = not one. */
+        UUID owner;
+        String item = "", loadKey;
+        Production.Drone own;
+        double charge;
+        int apRound = -1;
         boolean flying() { return drone != null && drone.flying() && !dead; }
         int isoDt;
         double isoDr;
@@ -428,6 +435,9 @@ public final class Battle implements Listener {
         double shieldHealth;
         /** 05c §11: his standing shield set down as a wall (null while he holds it). */
         Wall wall;
+        /** TODO 28: the flight he is flying now (his drone, his body left standing), or null; his drones up, by the belt slot of each. */
+        PlayerDrones.Flight flight;
+        final Map<Integer, UUID> launched = new HashMap<>();
         org.bukkit.scheduler.BukkitTask task;
         Deque<Runnable> pending = new ArrayDeque<>();
         /** The character as the demo began: given back if he dies in it (it is a demo). */
@@ -527,6 +537,8 @@ public final class Battle implements Listener {
 
     final FalloutakPlugin pl;
     final Raiders raiders;
+    /** TODO 28: the players' own drones in the fight. */
+    final PlayerDrones drones;
     private final NamespacedKey key;
     private final Map<UUID, State> states = new HashMap<>();
     final Random rnd = new Random();
@@ -536,6 +548,7 @@ public final class Battle implements Listener {
         this.pl = pl;
         this.key = new NamespacedKey(pl, "fo_item");
         this.raiders = new Raiders(this);
+        this.drones = new PlayerDrones(this);
         // the aim is read EVERY TICK (Marek 11-14: *"The aiming body part change activates irregularily."*): Paper fires a move
         // event for turning only past ~10 degrees, so a small or slow change of aim never arrived as an event
         pl.getServer().getScheduler().runTaskTimer(pl, this::tickAim, 1L, 1L);
@@ -568,6 +581,12 @@ public final class Battle implements Listener {
     }
 
     boolean inBattle(Player p) { return states.containsKey(p.getUniqueId()); }
+
+    /** TODO 28: he is flying his drone (his body stands where he left it, his eyes are the drone's). */
+    boolean flying(Player p) { State s = states.get(p.getUniqueId()); return s != null && s.flight != null; }
+
+    /** In the fight and where he stands (not flying a drone): a body a line of fire or a blast can meet. */
+    boolean stands(Player p) { return inBattle(p) && !flying(p); }
 
     /** The player's battle (for the tests), or null. */
     State state(Player p) { return states.get(p.getUniqueId()); }
@@ -780,7 +799,14 @@ public final class Battle implements Listener {
     /** TODO 27: the EMP's source (weapons round 2: the pulse grenade, Tier IV R3). */
     static final String EMP_GRENADE = "Pulse grenade";
 
-    private void quick(org.bukkit.inventory.PlayerInventory inv, State s, int slot, String id) {
+    /** TODO 28: a quick item's belt slot drawn again after its count changed (the bomber took his grenades); empty at 0. */
+    void requick(Player p, State s, String kind) {
+        var inv = p.getInventory();
+        for (int i = BELT_FIRST; i <= BELT_LAST; i++)
+            if (kind.equals(id(inv.getItem(i)))) { if (s.quick.getOrDefault(kind, 0) > 0) quick(inv, s, i, kind); else inv.setItem(i, null); }
+    }
+
+    void quick(org.bukkit.inventory.PlayerInventory inv, State s, int slot, String id) {
         int n = s.quick.getOrDefault(id, 0);
         switch (id) {
             case "stim" -> inv.setItem(slot, tagged(Material.HONEY_BOTTLE, id, "Stimpak x" + n, "quick item (belt): 2 AP: right click, on yourself", "your own"));
@@ -808,6 +834,7 @@ public final class Battle implements Listener {
 
     /** A real item used from the belt on oneself: an injector, a medicine taken by oneself, a vaccine, a chem. */
     static boolean beltUsable(String iid) {
+        if (PlayerDrones.drone(iid) != null) return true;   // TODO 28: a drone on the belt is its controller
         String med = Meds.name(iid);
         if (med != null && (Meds.INJECTORS.contains(med) || Meds.SELF.contains(med) || Meds.VACCINES.containsKey(med))) return true;
         return iid.startsWith("chem:") && Data.CHEMS.containsKey(iid.substring(5));
@@ -858,6 +885,7 @@ public final class Battle implements Listener {
                 for (ItemStack rest : p.getInventory().addItem(back).values()) p.getWorld().dropItem(p.getLocation(), rest);
             }
         }
+        drones.settle(p, s);   // TODO 28: his drones back into his gear at their condition and battery, or gone
     }
 
     /** Removes up to n items whose id matches, the lowest tier first. */
@@ -910,6 +938,7 @@ public final class Battle implements Listener {
         State s = states.remove(p.getUniqueId());
         if (s == null) return;
         if (s.env) { p.hideBossBar(s.bar); p.sendMessage(Component.text("The rounds end.", NamedTextColor.AQUA)); return; }
+        if (s.flight != null) drones.land(p, s);   // TODO 28: back in his body first
         Fight f = s.fight;
         f.players.remove(p.getUniqueId());
         f.done.remove(p.getUniqueId());
@@ -945,7 +974,7 @@ public final class Battle implements Listener {
 
     void stopAll() { for (UUID u : new ArrayList<>(states.keySet())) { Player p = pl.getServer().getPlayer(u); if (p != null) stop(p); } }
 
-    private ItemStack tagged(Material m, String id, String name, String... lore) {
+    ItemStack tagged(Material m, String id, String name, String... lore) {
         List<Component> l = new ArrayList<>();
         for (String x : lore) l.add(Items.t(x));
         ItemStack it = Items.item(m, 1, Items.t(name, NamedTextColor.WHITE), l, false);
@@ -1704,6 +1733,7 @@ public final class Battle implements Listener {
         if (iid == null || it == null) { show(p, s, c, null); return null; }
         String med = Meds.name(iid), what;
         if (iid.equals("gear:Stimpak")) { show(p, s, c, "the Stimpaks are on your belt already (their own slot)"); return null; }
+        if (PlayerDrones.drone(iid) != null) return drones.use(p, s, c, slot);   // TODO 28: launch it, or fly it
         if (!beltUsable(iid)) { show(p, s, c, Items.title(iid) + " is not used from the belt"); return null; }
         boolean injector = med != null && Meds.INJECTORS.contains(med), self = med != null && (Meds.SELF.contains(med) || Meds.VACCINES.containsKey(med));
         if (!pay(p, s, c, BELT_AP, Items.title(iid))) return null;
@@ -1965,7 +1995,7 @@ public final class Battle implements Listener {
         for (int k = 0; k < s.legs.size(); k++) {
             Leg l = s.legs.get(k);
             Location end = k + 1 < s.legs.size() ? s.legs.get(k + 1).from() : at;
-            sum += blocks(l.from(), end) * stepCost(l.stance(), c);
+            sum += s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c);   // TODO 28: the drone's
             if (k > 0) sum += Rules.stanceChangeAp(s.legs.get(k - 1).stance(), l.stance());
         }
         return sum;
@@ -2074,7 +2104,7 @@ public final class Battle implements Listener {
     }
 
     /** An action: pays its AP; the movement before it can no longer be refunded (Marek 11-13). */
-    private boolean pay(Player p, State s, Character c, int ap, String what) {
+    boolean pay(Player p, State s, Character c, int ap, String what) {
         if (s.ap < ap) { Sfx.to(p, "ap.lacking"); show(p, s, c, "not enough AP for " + what + " (" + ap + ")"); return false; }
         s.ap -= ap;
         int st = s.stance();
@@ -2182,7 +2212,7 @@ public final class Battle implements Listener {
         if (s.fight != null && s.fight.talk != null && s.ap >= apOf(c, w, m)) breakTalk(s.fight, p);
         if (s.fight != null && s.ap >= apOf(c, w, m)) {
             Target ta = s.fight.targets.get(a.target().getUniqueId());
-            if (ta != null && ta.ally) betray(s.fight, ta.group, p);
+            if (ta != null && ta.ally && ta.owner == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
             if (ta != null && neutral(s.fight, ta)) provoke(s.fight, ta.group, p);
         }
         int pen = movePenalty(s, w, at);
@@ -2261,7 +2291,7 @@ public final class Battle implements Listener {
             String spray = "";
             if (burst) {   // Fallout 2's spray (Combat.spray, TODO 42): the rounds at him (+20 on a crit), the centre's misses on through him, the side lines
                 sprayAt = sprayLines(p.getEyeLocation(), a.target(), w.range, p,
-                        x -> x instanceof Player q ? inBattle(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
+                        x -> x instanceof Player q ? stands(q) : s.targets.containsKey(x.getUniqueId()) && !s.targets.get(x.getUniqueId()).dead);
                 int[] chance = new int[sprayAt.bodies().size()];
                 Arrays.fill(chance, th.chance());   // the others' own to-hit taken as his [mine: F2 works each one's out]
                 sprayHits = Combat.spray(shots, r.crit(), sprayAt.lines(), chance, d100);
@@ -2578,7 +2608,7 @@ public final class Battle implements Listener {
      * is the shooter's to-hit at a body. Returns the body struck, or null.
      */
     LivingEntity strayShot(Location eye, LivingEntity target, Entity shooter, Weapon w, State s, java.util.function.ToIntFunction<LivingEntity> chanceAt) {
-        SprayLines sl = sprayLines(eye, target, w.range, shooter, x -> x instanceof Player q ? inBattle(q) : s.targets.containsKey(x.getUniqueId()));
+        SprayLines sl = sprayLines(eye, target, w.range, shooter, x -> x instanceof Player q ? stands(q) : s.targets.containsKey(x.getUniqueId()));
         int n = sl.bodies().size();
         int[] chance = new int[n];
         boolean[] dead = new boolean[n];
@@ -3300,6 +3330,7 @@ public final class Battle implements Listener {
         List<String> hit = new ArrayList<>();
         for (Entity e : w.getNearbyEntities(centre, r + 0.5, r + 1.5, r + 0.5)) {
             if (!(e instanceof LivingEntity le) || le.isDead()) continue;
+            if (le instanceof Player fp && flying(fp)) continue;   // TODO 28: his eyes are here, his body stands elsewhere
             Location mid = le.getLocation().add(0, le.getHeight() / 2, 0);
             double dist = Math.sqrt(Math.pow(mid.getX() - centre.getX(), 2) + Math.pow(mid.getY() - centre.getY(), 2) + Math.pow(mid.getZ() - centre.getZ(), 2));   // TODO 28: in 3D (a drone straight above it) [mine]
             if (dist > r + 0.5 && !le.equals(direct)) continue;
@@ -3451,6 +3482,7 @@ public final class Battle implements Listener {
         if (left) s.lastLeft = now;
         if (right) s.lastRight = now;
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
+        if (s.flight != null) { drones.click(p, s, c, id, left, right); return; }   // TODO 28: his clicks are the drone's
         if (id.equals("end")) { endTurn(p, s, c); return; }
         Weapon w = weapon(id);
         if (w != null) {
@@ -3469,6 +3501,7 @@ public final class Battle implements Listener {
      */
     private void endTurn(Player p, State s, Character c) {
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
+        if (s.flight != null) drones.back(p, s, c, "your turn ends");   // TODO 28: back in his body first
         s.carry = Math.max(0, s.ap);   // 05d round 7: the unused AP, carried into the next turn (at most the max)
         s.faceYaw = p.getLocation().getYaw();   // 05c §11: facing = where he looks as his turn ends
         s.ap = s.apAtAnchor = 0;
@@ -3563,6 +3596,7 @@ public final class Battle implements Listener {
             label(le, t);
         }
         if (!them.isEmpty()) tell(f, String.join("; ", them) + ".", NamedTextColor.GRAY);
+        drones.roundOver(f);   // TODO 28: the round on the drones' batteries
         Player q0 = ps.get(0);
         if (checkOver(q0, states.get(q0.getUniqueId()), pl.character(q0))) return;
         if (f.talk != null && talkStep(f)) return;
@@ -3783,6 +3817,7 @@ public final class Battle implements Listener {
         s.lastLeft = System.currentTimeMillis();
         if (s.enemyTurn) { show(p, s, pl.character(p), "the raiders' turn: wait"); return; }
         String id = id(p.getInventory().getItemInMainHand());
+        if (s.flight != null) { drones.click(p, s, pl.character(p), id, true, false); return; }   // TODO 28: the drone's attack
         Weapon w = weapon(id);
         if (w != null) act(p, s, pl.character(p), w);
         else if (id.equals("end")) endTurn(p, s, pl.character(p));
@@ -3800,6 +3835,7 @@ public final class Battle implements Listener {
         s.lastRight = now;
         if (s.enemyTurn) { show(p, s, pl.character(p), "the raiders' turn: wait"); return; }
         String id = id(p.getInventory().getItemInMainHand());
+        if (s.flight != null) { drones.click(p, s, pl.character(p), id, false, true); return; }   // TODO 28
         Weapon w = weapon(id);
         if (w != null) nextMode(p, s, pl.character(p), w);
         else if (quickItem(id)) useItem(p, s, pl.character(p), id);
@@ -3853,6 +3889,7 @@ public final class Battle implements Listener {
         Player p = e.getPlayer();
         Character c = pl.character(p);
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
+        if (s.flight != null) return;   // TODO 28: flying his drone, shift takes it down (no stance)
         Location at = p.getLocation().toBlockLocation();
         int cur = s.stance(), target = (cur + 1) % 3;
         // an undo: the latest earlier leg in that stance with no walking since it began
@@ -3889,12 +3926,17 @@ public final class Battle implements Listener {
         if (!e.hasChangedBlock()) return;   // looking around: the aim is read each tick (tickAim)
         if (s.enemyTurn) { e.setCancelled(true); show(p, s, c, "the raiders' turn: wait"); return; }
         Location to = e.getTo().toBlockLocation();
+        if (s.flight != null) {   // TODO 28: he flies his drone: its link, its own AP, the drone follows him
+            String no = drones.beyond(p, s, e.getTo());
+            if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
+        }
         if (spent(s, c, to) > s.apAtAnchor + 1e-9) {
             e.setCancelled(true);
             show(p, s, c, "no AP left to go further");
             return;
         }
         setAp(s, c, to);
+        if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's
         show(p, s, c, null);
         if (s.fight != null && !s.fight.over && atEdge(s.fight.field, to)) {
             Fight f = s.fight;

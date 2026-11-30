@@ -167,7 +167,7 @@ class BaseTest {
         assertEquals(List.of("Soft armour parts", "Hard armour parts"), Base.types().subList(0, 2));
         assertEquals(26, Base.types().size());                                         // part 7's catalogue: a chest a type
         assertTrue(Base.category("Body armour"));                                      // round 5: a chest of an item category too
-        assertEquals(53, Base.categories().size());   // 0.126.0: the armour upgrades' two slots; 0.104.0: mines, alarms; 0.103.0: sling stones, darts; 0.102.0: the shields; 0.100.0: the two black-powder ammunitions; 0.96.0: + the accessories' four slots;                                 // 0.94.0: a rounds category a calibre (05d)
+        assertEquals(54, Base.categories().size());   // 0.151.0: the drones (TODO 28); 0.126.0: the armour upgrades' two slots; 0.104.0: mines, alarms; 0.103.0: sling stones, darts; 0.102.0: the shields; 0.100.0: the two black-powder ammunitions; 0.96.0: + the accessories' four slots;                                 // 0.94.0: a rounds category a calibre (05d)
     }
 
     @Test

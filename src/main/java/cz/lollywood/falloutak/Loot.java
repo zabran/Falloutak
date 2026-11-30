@@ -155,7 +155,8 @@ final class Loot {
         team.clear();
         team.addAll(f.members);
         for (Battle.Target t : f.targets.values())
-            if (!t.escaped && (t.dead || t.dying() || t.asleep || t.outOfIt()) || t.escaped && !t.dead && t.sedatedAt >= 0) {
+            if (t.owner != null) continue;   // TODO 28: a player's own drone goes back into his gear, or is lost: never a body to strip [mine]
+            else if (!t.escaped && (t.dead || t.dying() || t.asleep || t.outOfIt()) || t.escaped && !t.dead && t.sedatedAt >= 0) {
                 Body x = new Body(t, rnd);
                 if (!t.dead && t.breathStopAt >= 0) { x.breathless = true; x.breathLeft = Math.max(1, t.breathStopAt - f.round); }
                 bodies.add(x);

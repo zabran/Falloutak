@@ -1027,7 +1027,7 @@
      "value": 100
     }
    ],
-   "effect": "your drone acts on its own AP (half yours) right after your turn",
+   "effect": "flying your drone costs none of your AP: it flies on its own AP (TODO 28, RULED 11-30)",
    "parked": false,
    "bound": false,
    "mods": {},

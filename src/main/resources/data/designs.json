@@ -158,6 +158,12 @@
    "note": ""
   },
   {
+   "name": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "note": "flown by Pilot: right click on the belt launches it, again you fly it (05d §2)"
+  },
+  {
    "name": "9x19 rounds",
    "group": "Rounds",
    "skill": "Guns",
@@ -739,6 +745,23 @@
     },
     {
      "type": "Machinery",
+     "count": 1
+    }
+   ],
+   "per": 1
+  },
+  "Drones": {
+   "parts": [
+    {
+     "type": "Electronics",
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "count": 2
+    },
+    {
+     "type": "Power",
      "count": 1
     }
    ],
@@ -5202,6 +5225,29 @@
    "category": "Alarms",
    "group": "Grenades and traps",
    "skill": "Alarms",
+   "name": "Drone jammer",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Alarms",
+   "group": "Grenades and traps",
+   "skill": "Alarms",
    "name": "Linked sensor net",
    "tier": 4,
    "rarity": 2,
@@ -5220,6 +5266,405 @@
    "makes": 1,
    "slot": "",
    "set": ""
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Spotter kite",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 1,
+     "count": 2
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-kite",
+    "minutes": 0,
+    "link": 30
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Home-built FPV",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 2,
+     "count": 1
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 1
+    },
+    {
+     "type": "Explosives",
+     "tier": 2,
+     "count": 1
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-fpv",
+    "minutes": 20,
+    "link": 100,
+    "falls": true,
+    "once": true
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "FPV strike drone",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Explosives",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-fpv",
+    "minutes": 20,
+    "falls": true,
+    "once": true
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Recon quadcopter",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-recon",
+    "minutes": 30
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Bomber hexacopter",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-bomber",
+    "minutes": 20,
+    "load": 3
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Rifle drone",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-rifle",
+    "minutes": 25
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Fusion recon drone",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-recon",
+    "minutes": 4320,
+    "fusion": true
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Wheeled combat robot",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 4
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-wheeled",
+    "minutes": 30
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Tracked combat robot",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 6
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-tracked",
+    "minutes": 30
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Fusion bomber",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-bomber",
+    "minutes": 4320,
+    "fusion": true,
+    "load": 15
+   }
+  },
+  {
+   "category": "Drones",
+   "group": "Drones",
+   "skill": "Pilot",
+   "name": "Autonomous hunter drone",
+   "tier": 4,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 4
+    },
+    {
+     "type": "Machinery",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "drone": {
+    "foe": "drone-hunter",
+    "minutes": 4320,
+    "fusion": true,
+    "thinks": true
+   }
   },
   {
    "category": "9x19 rounds",

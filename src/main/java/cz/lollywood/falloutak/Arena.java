@@ -723,8 +723,11 @@ final class Arena {
      * A figure from its statblock (09d; TODO 41 its HP and mass, TODO 28 a robot's Isolation, its systems and its own gun kept in good
      * order [mine]), armed ({@link #arm}) and its kill XP set ({@link Battle#killXp}). Its group, its field and the talk are the caller's.
      */
-    static Battle.Target target(Foe foe, String name, Random r) {
-        Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), foe.dt(), foe.dr(), foe.a(), foe.skill());
+    static Battle.Target target(Foe foe, String name, Random r) { return target(foe, name, r, foe.skill()); }
+
+    /** The same with its attacks' skill given (TODO 28: a player's drone fights by its operator's Pilot). */
+    static Battle.Target target(Foe foe, String name, Random r, int skill) {
+        Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), foe.dt(), foe.dr(), foe.a(), skill);
         t.melee = !foe.gun();
         t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
         t.venom = foe.venom();   // 04d §1: its strike carries venom

@@ -98,6 +98,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Npcs.SIDE = new org.bukkit.NamespacedKey(this, "fo_side");     // the GM's NPC tools (Marek 11-24)
         Npcs.FOLLOW = new org.bukkit.NamespacedKey(this, "fo_follow");
         Items.COND = new org.bukkit.NamespacedKey(this, "fo_cond");
+        Items.CHARGE = new org.bukkit.NamespacedKey(this, "fo_charge");   // TODO 28: a drone's battery
         Accessories.KEY = new org.bukkit.NamespacedKey(this, "fo_acc");   // 05d §5: the accessories on a weapon
         Items.FIT = new org.bukkit.NamespacedKey(this, "fo_fit");
         Menus.pl = this;

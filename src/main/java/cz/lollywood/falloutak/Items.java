@@ -203,9 +203,43 @@ final class Items {
         return c == null ? 100 : c;
     }
 
+    // ------------------------------------------------------------------ TODO 28: a drone's battery (05d §2, OPEN 51: *"Power - agreed."*)
+    /** A drone's battery in minutes, in its item (none = full). */
+    static NamespacedKey CHARGE;
+
+    /** A drone item's battery now in minutes: its mark, else its design's full charge (0 = the kite: no battery). */
+    static double charge(ItemStack it, Production.Drone spec) {
+        double full = spec == null ? 0 : spec.minutes;
+        if (CHARGE == null || it == null || !it.hasItemMeta()) return full;
+        Double c = it.getItemMeta().getPersistentDataContainer().get(CHARGE, PersistentDataType.DOUBLE);
+        return c == null ? full : Math.max(0, Math.min(full, c));
+    }
+
+    /** "battery 18.4 of 20 min" / "fusion cell 3 days" / "" (the kite). */
+    static String chargeText(double minutes, Production.Drone spec) {
+        if (spec == null || spec.minutes <= 0) return "";
+        if (spec.fusion) return "fusion cell " + Txt.f(Math.round(minutes / 60.0 / 24 * 10) / 10.0) + " of " + Txt.f(spec.minutes / 60.0 / 24) + " days";
+        return "battery " + Txt.f(Math.round(minutes * 10) / 10.0) + " of " + Txt.f(spec.minutes) + " min";
+    }
+
+    /** A drone item at its condition and its battery's minutes (one, never stacked with another). */
+    static ItemStack drone(Production.Design d, double cond, double minutes) {
+        ItemStack it = made(d, 1, cond);
+        if (CHARGE == null || d.drone == null || d.drone.minutes <= 0) return it;
+        ItemMeta im = it.getItemMeta();
+        im.getPersistentDataContainer().set(CHARGE, PersistentDataType.DOUBLE, Math.max(0, Math.min(d.drone.minutes, minutes)));
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.add(0, Component.text(chargeText(minutes, d.drone), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        im.lore(lore);
+        try { im.setMaxStackSize(1); } catch (RuntimeException | NoSuchMethodError ignored) { }
+        it.setItemMeta(im);
+        return it;
+    }
+
     private static Material madeMaterial(String body) {
         String cat = body.replaceAll("\\|.*", "");
         for (Production.Category c : Production.CATEGORIES) if (c.name.equals(cat)) return switch (c.group) {
+            case "Drones" -> cat.equals("Drones") && body.contains("robot") ? Material.MINECART : Material.PHANTOM_MEMBRANE;
             case "Rounds" -> cat.equals("Arrows") ? Material.ARROW : cat.equals("Rockets") ? Material.FIREWORK_ROCKET : Material.IRON_NUGGET;
             case "Melee weapons" -> Material.IRON_SWORD;
             case "Ranged weapons" -> cat.equals("Bows") ? Material.BOW : Material.CROSSBOW;
