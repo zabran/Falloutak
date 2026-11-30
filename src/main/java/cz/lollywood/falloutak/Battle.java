@@ -3288,7 +3288,8 @@ public final class Battle implements Listener {
     }
 
     /** A blast of {@code dmgMin}-{@code dmgMax} at {@code boom} (a grenade, a rocket: the player's or an enemy's, TODO 42); {@code p} is
-     *  the player the log is for (the thrower, or the one the enemy fired at). */
+     *  the player the log is for (the thrower, or the one the enemy fired at), null for a danger's rocket at another (TODO 86: every
+     *  player caught is told his own share). */
     void explode(Player p, State s, Character c, Location boom, LivingEntity direct, int critDegree, StringBuilder log, int dmgMin, int dmgMax) {
         org.bukkit.World w = boom.getWorld();
         w.spawnParticle(org.bukkit.Particle.EXPLOSION, boom.clone().add(0, 0.5, 0), 1);
@@ -3334,7 +3335,7 @@ public final class Battle implements Listener {
                 else sub.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
                 if (pp.equals(p)) log.append(sub);
                 else pp.sendMessage(Component.text("A grenade's blast:" + sub, NamedTextColor.RED));
-                if (!inBattle(p)) return;   // the thrower died in his own blast: the demo has ended
+                if (p != null && !inBattle(p)) return;   // the thrower died in his own blast: the demo has ended
             }
         }
         log.append(" The burst hits: ").append(hit.isEmpty() ? "nobody" : String.join("; ", hit)).append(".");

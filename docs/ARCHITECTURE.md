@@ -32,6 +32,9 @@ outside the game; the game itself is for the look and feel. The rules' text live
   `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where the strike lands it; every melee strike on a player lands by `Rules.strikePart`, the body's area seen from the attacker's side with the free hands' reflex, `Battle.freeHands`, in the shield's eight directions, `Rules.octant`, only the parts below a smaller creature's height, `Rules.reach` and `Rules.BANDS`, a crouched or prone man by his stance's body, `Rules.BANDS_CROUCHED` and `Rules.exposure`; a blast strikes every part at once by its share, each through its own piece, `Character.blastHit`). A gun takes its calibre's rounds (a
   rounds category a calibre); each magazine holds one load, whose damage modifier, penetration and fouling hit (`Battle.reload`,
   `Battle.ammoMods`; old round items map to their calibre by `Production.RENAMED`).
+  A danger's gun at another (TODO 86, `Raiders.cross`) fires as at a player: `ready` (his gun seen to), `crossVolley` (the mode picked,
+  a hot fusion gun or a rocket too near held), `fireAt` (the spray, the rocket's `Battle.explode` with no player, the missed shot, the
+  jam, the critical failure, the heat).
   The person behind the weapon (05d rounds 3-5): `Battle.handBonus` (Strength by GURPS, the skill; Unarmed twice), `piercing`
   (Unarmed 150: the DT a fifth), `guardAc` (AC against blows from the weapon's skill), `recoilBonus`, `reloadAp`, `unaware` (the crit
   chance x2); the shock `Battle.shock` (an NPC) and `Battle.shockPlayer` (a player: his armour's Isolation, AP lost next turn); the Chi Master perk `Battle.chiLevel`, `chiDamage`, `reach`, `chiName` (Occultism, the hidden 16th skill of
@@ -135,19 +138,20 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 867 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 901 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 3679 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 3944 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
 | `Character` | 3299 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
-| `Combat` | 430 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
+| `Combat` | 534 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
-| `Emp` | 196 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
+| `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
+| `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
 | `FalloutakPlugin` | 450 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
@@ -155,8 +159,8 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Icons` | 130 | pictures in hover texts |
 | `Items` | 580 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Labs` | 218 | the research pages |
-| `Loot` | 494 | the field after a fight: bodies, gear, what can be taken |
-| `Machines` | 109 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
+| `Loot` | 495 | the field after a fight: bodies, gear, what can be taken |
+| `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
 | `Meals` | 313 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
@@ -171,7 +175,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1409 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
-| `Raiders` | 1123 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
+| `Raiders` | 1668 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1065 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
@@ -192,5 +196,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **59 classes** | **30348** | |
+| **60 classes** | **31378** | |
 <!-- /CLASSES -->
