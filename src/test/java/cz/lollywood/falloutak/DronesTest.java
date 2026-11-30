@@ -110,6 +110,25 @@ class DronesTest extends MockGame {
         return new ArrayList<>(plugin.battle.state(a).fight.targets.keySet());
     }
 
+    @Test
+    void aMixedLairFieldsEachOfItsKindsInTurn() {   // TODO 89: several drone kinds as one lair, so the tracked one's mortar has its recon
+        String key = "robot:drone-recon+drone-rifle+drone-wheeled+drone-tracked@somewhere";
+        List<String> six = new ArrayList<>();
+        for (int n = 0; n < 6; n++) six.add(Arena.kitFor(key, 2, new Random(1), n).key());
+        assertEquals(List.of("drone-recon", "drone-rifle", "drone-wheeled", "drone-tracked", "drone-recon", "drone-rifle"), six);
+        assertEquals("drone-recon", Arena.foe(key).key(), "a mixed lair's first stands for it");
+        assertEquals(List.of("security-robot"), Arena.mix("robot:security-robot@somewhere").stream().map(Arena.Foe::key).toList(), "a plain lair: one");
+        PlayerMock a = player();
+        said(a);
+        List<UUID> ids = lair(a, "drone-recon+drone-tracked", 2);
+        String intro = said(a);
+        assertTrue(intro.contains("2 × Recon drone / Tracked drone"), intro);
+        Battle.Fight f = plugin.battle.state(a).fight;
+        assertEquals(2, ids.size());
+        assertTrue(ids.stream().map(f.targets::get).anyMatch(t -> t.name.startsWith("Recon drone")), "its recon");
+        assertTrue(ids.stream().map(f.targets::get).anyMatch(t -> t.name.startsWith("Tracked drone") && t.mortar > 0), "its mortar, in the same fight");
+    }
+
     private void put(PlayerMock a, UUID u, double dz, double dy) {
         Location at = a.getLocation().clone().add(0, dy, dz);
         at.setDirection(a.getLocation().toVector().subtract(at.toVector()).setY(0));

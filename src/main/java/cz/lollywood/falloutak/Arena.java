@@ -90,7 +90,11 @@ final class Arena {
                 Battle.Weapon w = d == null ? null : Battle.GEAR.get(d.name);
                 if (w != null && !w.melee()) r = Math.max(r, w.range);
             }
-        for (Group g : groups) { Foe f = foe(g.kind().key()); if (f != null) r = Math.max(r, f.gun() ? Battle.SMG.range : f.reach()); }
+        for (Group g : groups) {
+            List<Foe> m = mix(g.kind().key());
+            for (Foe f : m.isEmpty() ? java.util.Collections.singletonList(foe(g.kind().key())) : m)
+                if (f != null) r = Math.max(r, f.gun() ? Battle.SMG.range : f.reach());
+        }
         for (Group g : groups) if (raiderKind(g.kind().key())) r = Math.max(r, Math.max(Battle.SMG.range, bowRange()));
         return r;
     }
@@ -112,7 +116,26 @@ final class Arena {
      * the rest bows 55 : melee 45; the small bands: guns 15 % (falling 3 points a year, at least 5 %), bows 45 %, melee the rest
      * [the shares mine, EXAMPLE; `09e` §2 the ammunition behind them]. Everyone else his kind's own.
      */
-    static Foe kitFor(String kindKey, double years, Random r) {
+    static Foe kitFor(String kindKey, double years, Random r) { return kitFor(kindKey, years, r, 0); }
+
+    /**
+     * A MIXED machines' lair (TODO 89: where the AI's drones are met, several kinds together): the kind
+     * robot:a+b+c@place lists its statblocks, and the group's n-th figure is the (n mod their count)-th, so one fight holds them all
+     * (the tracked drone's mortar with a recon to spot for it) [the mix mine]. A plain robot:x@place is the list of one.
+     */
+    static List<Foe> mix(String kindKey) {
+        if (!kindKey.startsWith("robot:")) return List.of();
+        String k = kindKey.substring(6);
+        if (k.contains("@")) k = k.substring(0, k.indexOf('@'));
+        List<Foe> m = new ArrayList<>();
+        for (String s : k.split("\\+")) { Foe f = FOES.get(s); if (f != null) m.add(f); }
+        return m;
+    }
+
+    /** The {@code n}-th figure's statblock of a group (a mixed lair's by its order, {@link #mix}; a raider's drawn). */
+    static Foe kitFor(String kindKey, double years, Random r, int n) {
+        List<Foe> m = mix(kindKey);
+        if (m.size() > 1) return m.get(Math.floorMod(n, m.size()));
         if (!raiderKind(kindKey)) return foe(kindKey);
         double gun, bow;
         if (kindKey.equals("bands")) { gun = Math.max(0.05, 0.15 - 0.03 * Math.max(0, years - 2)); bow = 0.45; }
@@ -204,13 +227,12 @@ final class Arena {
     }
 
     /** The statblock of a world map kind: raiders:* and bands = the raider, patrol:* the guard, traders the caravan's, creature:x its own,
-     *  robot:x@place the robot x's (TODO 28: a robots' lair at a fixed place). */
+     *  robot:x@place the robot x's (TODO 28: a robots' lair at a fixed place); a mixed one's first ({@link #mix}). */
     static Foe foe(String kindKey) {
         if (kindKey.startsWith("creature:")) { Foe f = FOES.get(kindKey.substring(9)); if (f != null) return f; }
         if (kindKey.startsWith("robot:")) {
-            String k = kindKey.substring(6);
-            Foe f = FOES.get(k.contains("@") ? k.substring(0, k.indexOf('@')) : k);
-            if (f != null) return f;
+            List<Foe> m = mix(kindKey);
+            if (!m.isEmpty()) return m.get(0);
         }
         if (kindKey.startsWith("patrol:")) return FOES.get("patrol");
         if (kindKey.equals("traders")) return FOES.get("trader");
@@ -566,7 +588,7 @@ final class Arena {
         for (Group g : groups) {
             gi++;
             for (int n = 0; n < g.count(); n++) {
-                Foe foe = kitFor(g.kind().key(), years, r);
+                Foe foe = kitFor(g.kind().key(), years, r, n);
                 if (theirs.isEmpty()) break;
                 Spot sp = theirs.get(Math.min(theirs.size() - 1, (k++ * stride + stride / 2) % theirs.size()));   // spread from the middle (a lone one not at the edge)
                 Location at = sp.at(w);
@@ -594,7 +616,11 @@ final class Arena {
         if (ours.isEmpty()) ours = List.of(new Spot((int) Math.floor(lay.centre(w).getX()), lay.y0() + 1, lay.z0() + ESCAPE));   // a map with no ground found
         back.clear();
         StringBuilder who = new StringBuilder();
-        for (Group g : groups) who.append(who.length() == 0 ? "" : ", ").append(g.count()).append(" × ").append(foe(g.kind().key()).name()).append(g.flees() ? " (hunted)" : "");
+        for (Group g : groups) {
+            List<Foe> m = mix(g.kind().key());
+            String names = m.size() > 1 ? String.join(" / ", m.stream().map(Foe::name).toList()) : foe(g.kind().key()).name();   // TODO 89: a mixed lair's kinds
+            who.append(who.length() == 0 ? "" : ", ").append(g.count()).append(" × ").append(names).append(g.flees() ? " (hunted)" : "");
+        }
         String intro = switch (mode) {
             case AMBUSH -> "AMBUSH on " + where + ": you lie in cover, they have not seen you (" + who + "). Round 1: YOUR TURN, all of you at once.";
             case HUNT -> "THE HUNT on " + where + " (" + who + "): you are downwind. Round 1: YOUR TURN; what is not hostile will run.";
