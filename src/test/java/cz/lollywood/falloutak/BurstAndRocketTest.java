@@ -54,6 +54,14 @@ class BurstAndRocketTest extends MockGame {
     }
 
     @Test
+    void theKillXpsBurstIsWhatTheSprayPutsOnALoneTarget() {
+        assertEquals(1, Combat.burstAtTarget(3), "the raider's pistol: 1 round, as a single shot");
+        assertEquals(3, Combat.burstAtTarget(10));
+        for (int r = 1; r <= 20; r++)
+            assertEquals(Combat.burstAtTarget(r), Combat.spray(r, false, new int[][]{{0}, {}, {}}, new int[]{100}, () -> 1)[0], "a burst of " + r);
+    }
+
+    @Test
     void theLinesStopAfterSixOthers() {
         // 20 rounds: centre 6 (3 at him), left 6, right 8; the 3 at him miss; on the right line each of 8 bystanders takes one round
         // and lets the next pass (a hit, then a miss): F2 stops at 6 others hit, so the 7th and 8th take none though 2 rounds are left
@@ -157,6 +165,7 @@ class BurstAndRocketTest extends MockGame {
         String heard = said(a);
         assertTrue(heard.contains("fires a rocket at you") && heard.contains("it bursts on you"), heard);
         assertTrue(heard.contains("To hit") && heard.contains("Rockets 60"), "its own skill named: " + heard);
+        assertFalse(heard.contains("Strength"), "its own weapon has no Strength minimum (OPEN 41; its S 3, the launcher's 6): " + heard);
         assertTrue(c.hp < hp, "the blast (35-100) on him: " + heard);
         assertEquals(0, hover.ammo, "its one rocket spent");
         plugin.battle.stop(a);

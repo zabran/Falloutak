@@ -407,6 +407,12 @@ public final class Combat {
         return new int[]{main, centre, left, right};
     }
 
+    /**
+     * The rounds a burst puts on its target when every one hits (Fallout 2's centre third: the rounds at him and the centre's rest flying
+     * on through him; {@link #spray}): a third of the burst, at least 1. The kill XP's harm a turn by the burst (OPEN 42, RULED 11-30).
+     */
+    public static int burstAtTarget(int rounds) { return Math.max(1, rounds / 3); }
+
     /** Fallout 2's limit on the others one attack hits (`attack->extrasLength`, 6): past it the lines stop. */
     public static final int SPRAY_EXTRAS = 6;
 

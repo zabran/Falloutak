@@ -1567,7 +1567,9 @@ public final class Battle implements Listener {
         int ap = Rules.ap(t.a);
         if (!t.melee && t.gun != null && !t.gun.modes.isEmpty()) {
             int shot = Math.max(1, t.gun.modes.get(0).ap());
-            return (t.gun.minDmg + t.gun.maxDmg) / 2.0 * Math.max(1, ap / shot);
+            double mean = (t.gun.minDmg + t.gun.maxDmg) / 2.0, single = mean * Math.max(1, ap / shot);
+            Mode burst = Raiders.burstMode(t.gun);   // OPEN 42 (RULED 11-30: *"Should the XP count the burst? - yes."*): its rounds at the target
+            return burst == null ? single : Math.max(single, mean * Combat.burstAtTarget(burst.ammo()) * (ap / Math.max(1, burst.ap())));
         }
         return (t.minDmg + t.maxDmg) / 2.0 * Math.max(1, ap / Math.max(1, t.attackAp));
     }

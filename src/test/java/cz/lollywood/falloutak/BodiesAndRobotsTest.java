@@ -82,7 +82,10 @@ class BodiesAndRobotsTest extends MockGame {
         for (String k : Arena.FOES.keySet()) assertTrue(Arena.xpOfKey(k) > 0, k + ": a kill pays");
         // a robot's harm by its own gun
         Battle.Target sec = Arena.target(Arena.FOES.get("security-robot"), "x", new Random(1));
-        assertEquals(8.5, Battle.perTurn(sec), 1e-9, "the 9mm SMG once a turn (7 AP)");
+        assertEquals(25.5, Battle.perTurn(sec), 1e-9, "the 9mm SMG's burst of 10 once a turn (7 AP, 6 a burst): its centre third, 3 rounds (OPEN 42)");
+        Battle.Target lifter = Arena.target(Arena.FOES.get("lifter-robot"), "x", new Random(1));
+        assertTrue(Battle.killXp(lifter) > 2 * Rules.killXp(lifter.hpMax, Battle.yardstickHit(lifter.dt, lifter.dr), 8.5),
+                "the burst raises a machine-gun robot's kill XP: " + Battle.killXp(lifter));
         // the kill is paid by the statblock: a figure out of the fight is beaten
         assertTrue(Battle.xpOf(sec) > 0);
     }

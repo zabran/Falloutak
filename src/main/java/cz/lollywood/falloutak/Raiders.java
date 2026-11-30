@@ -849,7 +849,7 @@ final class Raiders {
         int[] gas = b.pl.zones.penaltyAt(eye);   // a gas zone around the raider (03b §3c): P and to hit
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
-        sh.minStrength = w.minStrength;
+        sh.minStrength = t.machine ? 0 : w.minStrength;   // OPEN 41 (RULED 11-30: *"robot's built-in weapon - yes, minimum is removed"*)
         sh.weaponPerk = w.perk;
         sh.blind = t.blind;
         if (gas[1] != 0) { Zones.Zone z = b.pl.zones.at(eye); sh.extra.put(z != null ? z.gas : "gas", gas[1]); }
