@@ -61,11 +61,15 @@ final class Raiders {
      * battle map): the nearest he can shoot from where he stands, else the nearest; then {@code done}. Stops early if no player is left
      * or the fight is over.
      */
-    void run(Battle.Fight f, Runnable done) {
+    void run(Battle.Fight f, Runnable done) { run(f, null, true, done); }
+
+    /** The same for a block of the round's order ({@code who} in its order; null = every figure by Sequence); {@code theirs}: the
+     *  others' block (their groups weigh their chances first), else the party's thinking drones'. */
+    void run(Battle.Fight f, List<UUID> who, boolean theirs, Runnable done) {
         Jammer.sweep(b, f);   // TODO 28, 91: the links at the enemies' turn
-        if (weigh(f)) return;   // 05 §5 (TODO 13): every group gave up or backed off: the fight is over (as the loop does on f.over)
-        List<UUID> order = new ArrayList<>(f.dummies);
-        order.sort(Comparator.comparingInt((UUID u) -> { Battle.Target t = f.targets.get(u); return t == null ? 0 : -2 * t.a[Rules.P]; }));
+        if (theirs && weigh(f)) return;   // 05 §5 (TODO 13): every group gave up or backed off: the fight is over (as the loop does on f.over)
+        List<UUID> order = new ArrayList<>(who != null ? who : f.dummies);
+        if (who == null) order.sort(Comparator.comparingInt((UUID u) -> { Battle.Target t = f.targets.get(u); return t == null ? 0 : -2 * t.a[Rules.P]; }));
         Iterator<UUID> it = order.iterator();
         f.pending.clear();
         f.task = b.pl.getServer().getScheduler().runTaskTimer(b.pl, () -> {
@@ -77,6 +81,7 @@ final class Raiders {
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
                 if (tu != null && tu.owner != null && !PlayerDrones.ownTurn(f, tu)) return;   // TODO 28: a player's own drone flies in his turn (the thinking one plays its own)
+                if (tu != null && tu.owner != null) tu.apRound = f.round;   // its own turn taken: no fresh AP for flying it this round
                 if (tu != null && (tu.drone != null || tu.flies != null)) Jammer.sweep(b, f);   // TODO 91: its link, its operator, now
                 if (tu != null && tu.linkLost) {   // TODO 28: cut off, it hovers (holds) and does nothing
                     if (!tu.dead && !tu.stopped) b.tell(f, tu.name + (tu.flying() ? " hovers" : " holds") + " where it is: its link is cut.", NamedTextColor.GRAY);

@@ -1563,6 +1563,24 @@
      "tier": 2,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "Nickel-iron cell",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Car battery",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Fusion microcell",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
     }
    ]
   },

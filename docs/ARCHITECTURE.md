@@ -32,6 +32,10 @@ outside the game; the game itself is for the look and feel. The rules' text live
   `Wounds.open`, its roll an hour later after the care); the enemies' turn is `Raiders` (the giant tick's bite also `Diseases.tickBite`; a venomous creature's, the Radmie's, `Poison.bite` where the strike lands it; every melee strike on a player lands by `Rules.strikePart`, the body's area seen from the attacker's side with the free hands' reflex, `Battle.freeHands`, in the shield's eight directions, `Rules.octant`, only the parts below a smaller creature's height, `Rules.reach` and `Rules.BANDS`, a crouched or prone man by his stance's body, `Rules.BANDS_CROUCHED` and `Rules.exposure`; a blast strikes every part at once by its share, each through its own piece, `Character.blastHit`). A gun takes its calibre's rounds (a
   rounds category a calibre); each magazine holds one load, whose damage modifier, penetration and fouling hit (`Battle.reload`,
   `Battle.ammoMods`; old round items map to their calibre by `Production.RENAMED`).
+  The round's order (05-BATTLE §1, 0.156.0): `Battle.order` (round 1 and a talk the sides; from round 2 every figure by Initiative,
+  neighbours of one side one `TurnBlock`), `begin` at the fight's start, `nextBlock`, `partyPhase(f, block)` (`Fight.turn`: the
+  players whose turn it is), `partyMaybeDone`/`partyDone` (the round's last party block: bleeding, batteries; the block's thinking
+  drones after its players), `enemyPhase(f, who, label, then)` → `Raiders.run(f, who, theirs, done)`.
   A danger's gun at another (TODO 86, `Raiders.cross`) fires as at a player: `ready` (his gun seen to), `crossVolley` (the mode picked,
   a hot fusion gun or a rocket too near held), `fireAt` (the spray, the rocket's `Battle.explode` with no player, the missed shot, the
   jam, the critical failure, the heat).
@@ -159,7 +163,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
 | `Arena` | 960 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 4008 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 4120 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
@@ -196,7 +200,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1422 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
-| `Raiders` | 1720 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
+| `Raiders` | 1725 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1065 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
@@ -217,5 +221,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **62 classes** | **32631** | |
+| **62 classes** | **32748** | |
 <!-- /CLASSES -->

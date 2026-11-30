@@ -235,7 +235,8 @@ class DronesTest extends MockGame {
         plugin.battle.d100 = () -> 2;
         String heard = turn(a);
         assertTrue(heard.contains("fires its mortar at you over the cover"), heard);
-        assertEquals(rounds - 1, h.mortar);
+        int most = Battle.initiative(h) > c.initiative() ? 2 : 1;   // its turns before his next: round 1, and round 2's start when its Initiative leads
+        assertTrue(h.mortar < rounds && h.mortar >= rounds - most, "fired at most once a turn of its: " + h.mortar + " of " + rounds);
         assertTrue(c.hp < hp || c.dead, heard);
         plugin.battle.stop(a);
     }

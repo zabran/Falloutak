@@ -376,6 +376,9 @@ public final class Battle implements Listener {
         }
     }
 
+    /** A block of the round's order (05-BATTLE §1): the party's (its players at once, then its thinking drones) or the others' (one by one). */
+    record TurnBlock(boolean party, List<UUID> who) {}
+
     /** One stretch of movement in one stance, from the block where it began (a stance change starts a new one). */
     record Leg(int stance, Location from) {}
 
@@ -513,6 +516,11 @@ public final class Battle implements Listener {
         final Set<UUID> fled = new HashSet<>(), died = new HashSet<>();
         /** TODO 28: the players whose drone jammer is on ({@link Jammer}). */
         final Set<UUID> jammers = new HashSet<>();
+        /** 05-BATTLE §1 (RULED 11-13/14; Marek 11-30: Baldur's Gate 3's way, *"So yes."*): the round's order as blocks, the one
+         *  playing now, and the players whose turn it is (the end of the party's block waits for them). */
+        final List<TurnBlock> blocks = new ArrayList<>();
+        int block = -1;
+        final Set<UUID> turn = new HashSet<>();
         /** TODO 28: the enemies the party's spotters see now (they glow; {@link PlayerDrones#spot}). */
         final Set<UUID> spotted = new HashSet<>();
         boolean settled;
@@ -3594,36 +3602,119 @@ public final class Battle implements Listener {
     /** Ends the player's turn as the clock does (the tests, and the menus). */
     void endTurnFor(Player p) { State s = states.get(p.getUniqueId()); if (s != null) endTurn(p, s, pl.character(p)); }
 
-    /** The party's turn is over once every player in the fight has ended his: then the enemies'. */
+    /**
+     * THE ROUND'S ORDER (05-BATTLE §1, RULED 11-14: *"from round 2 everyone by Sequence"*; 11-13: the shared turn *"is only here to speed
+     * up combat. It is not needed for players to wait for one other when there are no enemies with initiative between them."*; Marek
+     * 11-30: Baldur's Gate 3's way, *"So yes."*): in round 1, and while a talk is on, the sides (the one who starts first, then the
+     * other); from round 2 every figure by its Initiative (a player's sheet; a figure's 2 × PE), neighbours of one side as one block:
+     * the party's players at once, then its thinking drones; the others one by one; a tie to the party [mine]. Each round anew.
+     */
+    List<TurnBlock> order(Fight f) {
+        List<Player> ps = players(f);
+        List<UUID> mine = new ArrayList<>(), ai = new ArrayList<>();
+        for (UUID u : f.dummies) {
+            Target t = f.targets.get(u);
+            if (t == null || t.dead || t.escaped) continue;
+            if (t.owner == null) ai.add(u);
+            else if (t.own != null && t.own.thinks) mine.add(u);   // a player's other drones act in his turn, flown by him
+        }
+        ai.sort(Comparator.comparingInt((UUID u) -> -initiative(f.targets.get(u))));
+        List<TurnBlock> out = new ArrayList<>();
+        if (f.round <= 1 || f.talk != null) {
+            List<UUID> party = new ArrayList<>();
+            for (Player q : ps) party.add(q.getUniqueId());
+            party.addAll(mine);
+            TurnBlock us = new TurnBlock(true, party), them = new TurnBlock(false, ai);
+            if (f.round <= 1 && f.enemiesFirst) { if (!ai.isEmpty()) out.add(them); out.add(us); }
+            else { out.add(us); if (!ai.isEmpty()) out.add(them); }
+            return out;
+        }
+        record Slot(UUID u, int key, boolean party) {}
+        List<Slot> all = new ArrayList<>();
+        for (Player q : ps) all.add(new Slot(q.getUniqueId(), pl.character(q).initiative(), true));
+        for (UUID u : mine) all.add(new Slot(u, initiative(f.targets.get(u)), true));
+        for (UUID u : ai) all.add(new Slot(u, initiative(f.targets.get(u)), false));
+        all.sort(Comparator.comparingInt((Slot x) -> -x.key()).thenComparing(x -> !x.party()));
+        for (Slot x : all) {
+            TurnBlock last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last != null && last.party() == x.party()) last.who().add(x.u());
+            else { List<UUID> l = new ArrayList<>(); l.add(x.u()); out.add(new TurnBlock(x.party(), l)); }
+        }
+        return out;
+    }
+
+    /** A figure's Initiative: 2 × its Perception (Fallout 2's Sequence). */
+    static int initiative(Target t) { return t == null ? 0 : Rules.initiative(t.a); }
+
+    /** The fight's start (the battle map, the GM's fights): round 1's order, the side that starts first (the players already have their turns). */
+    void begin(Fight f) {
+        f.blocks.clear();
+        f.blocks.addAll(order(f));
+        f.block = 0;
+        if (f.blocks.isEmpty()) return;
+        TurnBlock b0 = f.blocks.get(0);
+        if (b0.party()) { f.turn.clear(); for (Player q : players(f)) if (b0.who().contains(q.getUniqueId())) f.turn.add(q.getUniqueId()); }
+        else enemyPhase(f, b0.who(), null, () -> nextBlock(f));
+    }
+
+    /** The round's next block, or the next round's first (its order from the Initiatives then). */
+    void nextBlock(Fight f) {
+        if (f.over || players(f).isEmpty()) return;
+        if (++f.block >= f.blocks.size()) {
+            f.round++;
+            f.blocks.clear();
+            f.blocks.addAll(order(f));
+            f.block = 0;
+            if (f.blocks.isEmpty()) return;
+        }
+        TurnBlock b = f.blocks.get(f.block);
+        if (b.party()) partyPhase(f, b);
+        else enemyPhase(f, b.who(), null, () -> nextBlock(f));
+    }
+
+    /** The party's block is over once each of its players has ended his turn: its thinking drones, then the next block. */
     boolean partyMaybeDone(Fight f) {
         List<Player> ps = players(f);
         if (ps.isEmpty()) return false;
-        for (Player q : ps) if (!f.done.contains(q.getUniqueId())) return false;
+        if (f.blocks.isEmpty()) {   // a fight begun on the party's turn without begin() (the demo, the environment's rounds)
+            f.blocks.addAll(order(f));
+            f.block = 0;
+            for (int i = 0; i < f.blocks.size(); i++) if (f.blocks.get(i).party()) { f.block = i; break; }
+            f.turn.clear();
+            for (Player q : ps) f.turn.add(q.getUniqueId());
+        }
+        for (Player q : ps) if (f.turn.contains(q.getUniqueId()) && !f.done.contains(q.getUniqueId())) return false;
         partyDone(f, ps);
         return true;
     }
 
     private void partyDone(Fight f, List<Player> ps) {
-        // the enemies bleed once a round, at the end of the party's turn
-        List<String> them = new ArrayList<>();
-        for (var en : f.targets.entrySet()) {
-            Target t = en.getValue();
-            Entity e = pl.getServer().getEntity(en.getKey());
-            if (t.dead || t.escaped || !(e instanceof LivingEntity le)) continue;
-            if (t.bleeding > 0) {
-                t.blood = Math.max(0, t.blood - t.bleeding);
-                if (t.blood < 0.2 * 4 * t.hpMax) { t.dead = true; them.add(t.name + " bled out (Deadly Anemia: under 20 % Blood)"); }
-                else them.add(t.name + " bleeds: Blood " + Txt.f(t.blood) + " / " + 4 * t.hpMax);
+        boolean last = true;   // the round's last party block: the enemies bleed and the drones' batteries run, once a round
+        for (int i = f.block + 1; i < f.blocks.size(); i++) if (f.blocks.get(i).party()) last = false;
+        if (last) {
+            List<String> them = new ArrayList<>();
+            for (var en : f.targets.entrySet()) {
+                Target t = en.getValue();
+                Entity e = pl.getServer().getEntity(en.getKey());
+                if (t.dead || t.escaped || !(e instanceof LivingEntity le)) continue;
+                if (t.bleeding > 0) {
+                    t.blood = Math.max(0, t.blood - t.bleeding);
+                    if (t.blood < 0.2 * 4 * t.hpMax) { t.dead = true; them.add(t.name + " bled out (Deadly Anemia: under 20 % Blood)"); }
+                    else them.add(t.name + " bleeds: Blood " + Txt.f(t.blood) + " / " + 4 * t.hpMax);
+                }
+                label(le, t);
             }
-            label(le, t);
+            if (!them.isEmpty()) tell(f, String.join("; ", them) + ".", NamedTextColor.GRAY);
+            drones.roundOver(f);   // TODO 28: the round on the drones' batteries
         }
-        if (!them.isEmpty()) tell(f, String.join("; ", them) + ".", NamedTextColor.GRAY);
-        drones.roundOver(f);   // TODO 28: the round on the drones' batteries
         Player q0 = ps.get(0);
         if (checkOver(q0, states.get(q0.getUniqueId()), pl.character(q0))) return;
         if (f.talk != null && talkStep(f)) return;
-        if (f.enemiesFirst) f.round++;
-        enemyPhase(f, () -> { if (!f.enemiesFirst) f.round++; partyPhase(f); });
+        List<UUID> mine = new ArrayList<>();   // the block's thinking drones: their own turn after its players' (TODO 28)
+        if (f.block >= 0 && f.block < f.blocks.size()) for (UUID u : f.blocks.get(f.block).who()) if (f.targets.containsKey(u)) mine.add(u);
+        f.turn.clear();
+        if (!mine.isEmpty()) enemyPhase(f, mine, "your drones' turn", () -> nextBlock(f));
+        else nextBlock(f);
     }
 
     /**
@@ -3762,27 +3853,48 @@ public final class Battle implements Listener {
     }
 
     /** The enemies' turn, each in Sequence order, at the player nearest to him; then {@code then}. */
-    void enemyPhase(Fight f, Runnable then) {
+    void enemyPhase(Fight f, Runnable then) { enemyPhase(f, null, null, then); }
+
+    /**
+     * A block of the others in turn ({@code who} in its order; null = every figure by Sequence), or the party's thinking drones'
+     * ({@code label}); then {@code then}.
+     */
+    void enemyPhase(Fight f, List<UUID> who, String label, Runnable then) {
         f.enemyPhase = true;
-        for (Target t : f.targets.values()) t.surprised = false;   // caught off guard only in the party's turn of the attack
+        if (label == null) for (Target t : f.targets.values()) t.surprised = false;   // caught off guard only in the party's turn of the attack
+        String what = label != null ? label : f.them + "' turn";
         for (Player q : players(f)) {
             State sq = states.get(q.getUniqueId());
             sq.enemyTurn = true;
             sq.round = f.round;
-            q.sendMessage(Component.text("Round " + f.round + ": " + f.them + "' turn.", NamedTextColor.RED));
-            show(q, sq, pl.character(q), f.them + "' turn");
+            q.sendMessage(Component.text("Round " + f.round + ": " + what + ".", label != null ? NamedTextColor.GREEN : NamedTextColor.RED));
+            show(q, sq, pl.character(q), what);
         }
-        raiders.run(f, () -> { f.enemyPhase = false; then.run(); });
+        raiders.run(f, who, label == null, () -> { f.enemyPhase = false; then.run(); });
     }
 
     /** The party's turn: every player in the fight at once. */
-    void partyPhase(Fight f) {
+    void partyPhase(Fight f) { partyPhase(f, null); }
+
+    /** A party block: its players' turns at once; the party's others wait for theirs ({@code b} null = every player). */
+    void partyPhase(Fight f, TurnBlock b) {
         f.done.clear();
         List<Player> ps = players(f);
         if (ps.isEmpty()) return;
         Player q0 = ps.get(0);
         if (checkOver(q0, states.get(q0.getUniqueId()), pl.character(q0))) return;
-        for (Player q : ps) newTurn(q, states.get(q.getUniqueId()), pl.character(q));
+        f.turn.clear();
+        for (Player q : ps) if (b == null || b.who().contains(q.getUniqueId())) f.turn.add(q.getUniqueId());
+        if (f.turn.isEmpty()) { partyDone(f, ps); return; }   // its players all gone: its drones, then on
+        List<String> names = new ArrayList<>();
+        for (Player q : ps) if (f.turn.contains(q.getUniqueId())) names.add(q.getName());
+        for (Player q : ps) {
+            State sq = states.get(q.getUniqueId());
+            if (f.turn.contains(q.getUniqueId())) { newTurn(q, sq, pl.character(q)); continue; }
+            sq.enemyTurn = true;   // a later slot of the order: he waits
+            q.sendMessage(Component.text("Round " + f.round + ": " + String.join(", ", names) + " (their Initiative first): wait for your turn.", NamedTextColor.GRAY));
+            show(q, sq, pl.character(q), String.join(", ", names) + "' turn: wait");
+        }
     }
 
     /** The player's turn again: full AP (none if a crit or a fumble took this turn), the movement counted from here. */

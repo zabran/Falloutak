@@ -4632,7 +4632,10 @@
     {
      "type": "Power",
      "tier": 3,
-     "count": 1
+     "count": 1,
+     "items": [
+      "Nickel-iron cell"
+     ]
     }
    ],
    "inputs": [
