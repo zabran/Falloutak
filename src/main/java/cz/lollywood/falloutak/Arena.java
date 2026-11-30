@@ -33,6 +33,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -145,22 +146,42 @@ final class Arena {
         return f != null ? f : FOES.get("raider");
     }
 
-    /** TODO 91 (RULED 11-30, OPEN 53: *"even raiders could have some simple T2 or R3 drones"*): a raider group of at least
-     *  {@value #OPERATOR_MIN} has one operator at these odds, a tribe's camp or seat / a small band [mine, EXAMPLE]. */
+    /** TODO 91 (RULED 11-30, OPEN 53: *"even raiders could have some simple T2 or R3 drones"*): a raider group or a community's
+     *  patrol of at least {@value #OPERATOR_MIN} has one operator at these odds, by its {@link Ops} [mine, EXAMPLE]. */
     static final int OPERATOR_MIN = 3;
-    static final double OPERATOR_CAMP = 0.3, OPERATOR_BAND = 0.1;
+    static final double OPERATOR_CAMP = 0.3, OPERATOR_BAND = 0.1, OPERATOR_ARMY = 0.5;
+
+    /** Who flies what (TODO 91): a small band or a villages' militia (BAND), a tribe's camp or seat or a town's guards (CAMP), an
+     *  army's remnant or the machines' people (ARMY). */
+    enum Ops { BAND, CAMP, ARMY }
+
+    /** The communities whose guards are an army's remnant or live with machines (`01b`: the Count's 44th Light Motorised Battalion,
+     *  the New Taborites' 42nd Mechanised, the Dukovanites who build androids, the Vír dam's VÍRA) [mine, EXAMPLE]. */
+    static final Set<String> ARMY_PATROLS = Set.of("count", "tabor", "dukovany", "vir");
+    /** The villages' militia (`01b`: the Masks of Hlinsko): as a small band [mine, EXAMPLE]. */
+    static final Set<String> VILLAGE_PATROLS = Set.of("hlinsko");
+
+    /** A group's {@link Ops} by its kind, or null: no operator (the caravans, the creatures, the robots). */
+    static Ops ops(String kindKey) {
+        if (kindKey.equals("bands")) return Ops.BAND;
+        if (kindKey.startsWith("raiders:")) return Ops.CAMP;
+        if (!kindKey.startsWith("patrol:")) return null;
+        String c = kindKey.substring(7);
+        return ARMY_PATROLS.contains(c) ? Ops.ARMY : VILLAGE_PATROLS.contains(c) ? Ops.BAND : Ops.CAMP;
+    }
 
     /**
-     * The drone a raider group's operator flies (TODO 91: *"simple T2 or R3"*, Tier II or a simple Tier III), or null: a small band's
-     * the home-built FPV; a tribe's the home-built FPV half the time, else the factory FPV or the recon quadcopter [the shares mine,
-     * EXAMPLE].
+     * The drone a group's operator flies (TODO 91: *"simple T2 or R3"*, Tier II or a simple Tier III), or null: a small band's the
+     * home-built FPV; a tribe's or a town's the home-built FPV half the time, else the factory FPV or the recon quadcopter; an army's
+     * the factory FPV or the recon quadcopter, half each [the shares mine, EXAMPLE].
      */
     static String operatorDrone(String kindKey, int count, Random r) {
-        if (!raiderKind(kindKey) || count < OPERATOR_MIN) return null;
-        boolean band = kindKey.equals("bands");
-        if (r.nextDouble() >= (band ? OPERATOR_BAND : OPERATOR_CAMP)) return null;
-        if (band) return "Home-built FPV";
+        Ops o = ops(kindKey);
+        if (o == null || count < OPERATOR_MIN) return null;
+        if (r.nextDouble() >= switch (o) { case BAND -> OPERATOR_BAND; case CAMP -> OPERATOR_CAMP; case ARMY -> OPERATOR_ARMY; }) return null;
+        if (o == Ops.BAND) return "Home-built FPV";
         double u = r.nextDouble();
+        if (o == Ops.ARMY) return u < 0.5 ? "FPV strike drone" : "Recon quadcopter";
         return u < 0.5 ? "Home-built FPV" : u < 0.75 ? "FPV strike drone" : "Recon quadcopter";
     }
 
@@ -181,6 +202,7 @@ final class Arena {
         t.group = opT.group;
         t.byParty = false;
         t.talking = opT.talking;
+        t.peaceable = opT.peaceable;   // a patrol's drone and a caravan leave each other be, as their people do
         opT.flies = e.getUniqueId();
         opT.piloting = true;
         f.dummies.add(e.getUniqueId());

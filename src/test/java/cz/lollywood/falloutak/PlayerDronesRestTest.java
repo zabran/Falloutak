@@ -164,6 +164,18 @@ class PlayerDronesRestTest extends MockGame {
         assertTrue(heard.contains(t.name + " fires"), heard);
         assertTrue(o.hp < 1000, heard);
         assertTrue(o.touched && o.byParty, "its hits are the party's: its kill XP the party's");
+        plugin.battle.stop(p);
+    }
+
+    /** Split from the test above (0.157.0): after the round the raiders may have given up, or their crits (every roll 2) cost him
+     *  his AP, so he flies it in his first turn, with his full AP. */
+    @Test
+    void theHunterFlownByHimHasNoTurnOfItsOwn() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Battle.State s = fight(p, Items.made(design("Autonomous hunter drone"), 1, 100));
+        Battle.Target t = s.fight.targets.get(up(s));
+        assertTrue(PlayerDrones.ownTurn(s.fight, t), "a thinking drone: its own turn");
         plugin.battle.useBelt(p, s, c, 2);   // he flies it himself this round
         assertNotNull(s.flight);
         assertFalse(PlayerDrones.ownTurn(s.fight, t), "flown by him this round: no turn of its own");

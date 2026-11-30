@@ -19,8 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * TODO 28 (RULED 11-30, OPEN 53, `05d-MACHINES` §2): the drone jammer on the belt, on or off for 1 AP; within 50 blocks of its carrier a
  * drone flown by an operator loses its link (the home-built and the FPVs fall, the factory ones hover until it is off or out of reach),
- * the party's own too; the thinking one, the AI-flown and the kite go on. TODO 91: a raider group's operator flies its drone in the
- * enemies' turn (his own turn is its); he down, it falls or lands.
+ * the party's own too; the thinking one, the AI-flown and the kite go on. TODO 91: a raider group's or a community patrol's operator
+ * flies its drone in his own turn (his turn is its); he down, it falls or lands.
  */
 class JammerTest extends MockGame {
 
@@ -224,12 +224,77 @@ class JammerTest extends MockGame {
         assertEquals(0.25, recon / (double) camp, 0.03, "Tier II or a simple Tier III: *\"simple T2 or R3\"*");
         for (int i = 0; i < 200; i++) {
             assertNull(Arena.operatorDrone("raiders:pond", Arena.OPERATOR_MIN - 1, r), "too few for an operator");
-            assertNull(Arena.operatorDrone("patrol:somewhere", 6, r), "not a raider group");
+            for (String k : new String[]{"traders", "creature:wolves", "robot:drone-recon@test"}) assertNull(Arena.operatorDrone(k, 6, r), k + ": no operator");
         }
         for (String dn : new String[]{"Home-built FPV", "FPV strike drone", "Recon quadcopter"}) {
             Production.Design d = design("Drones", dn);
             assertTrue(d.tier == 2 || d.tier == 3 && d.rarity == 1, dn);
         }
+    }
+
+    @Test
+    void aCommunitysPatrolFliesByWhatItIs() {   // TODO 91: a community's guards [the classes and odds EXAMPLE]
+        assertEquals(Arena.Ops.ARMY, Arena.ops("patrol:count"), "the Count's battalion");
+        assertEquals(Arena.Ops.BAND, Arena.ops("patrol:hlinsko"), "the villages' militia");
+        assertEquals(Arena.Ops.CAMP, Arena.ops("patrol:trebon"), "a town's guards");
+        assertEquals(Arena.Ops.CAMP, Arena.ops("patrol:somewhere-new"), "a community not named: a town's");
+        assertEquals(Arena.Ops.CAMP, Arena.ops("raiders:pond"));
+        assertEquals(Arena.Ops.BAND, Arena.ops("bands"));
+        for (String k : Arena.ARMY_PATROLS) assertTrue(Travel.map.kinds.containsKey("patrol:" + k), k + ": a patrol of the world map");
+        for (String k : Arena.VILLAGE_PATROLS) assertTrue(Travel.map.kinds.containsKey("patrol:" + k), k + ": a patrol of the world map");
+        Random r = new Random(11);
+        int n = 20_000, army = 0, village = 0, town = 0, strike = 0, home = 0;
+        for (int i = 0; i < n; i++) {
+            String a = Arena.operatorDrone("patrol:count", 6, r), v = Arena.operatorDrone("patrol:hlinsko", 6, r), t = Arena.operatorDrone("patrol:trebon", 6, r);
+            if (a != null) {
+                army++;
+                assertNotEquals("Home-built FPV", a, "an army's: the factory ones");
+                if (a.equals("FPV strike drone")) strike++;
+            }
+            if (v != null) { village++; assertEquals("Home-built FPV", v); }
+            if (t != null) { town++; if (t.equals("Home-built FPV")) home++; }
+        }
+        assertEquals(Arena.OPERATOR_ARMY, army / (double) n, 0.015, "an army's patrol");
+        assertEquals(0.5, strike / (double) army, 0.03, "the FPV or the recon, half each");
+        assertEquals(Arena.OPERATOR_BAND, village / (double) n, 0.01, "the villages' militia");
+        assertEquals(Arena.OPERATOR_CAMP, town / (double) n, 0.015, "a town's guards");
+        assertEquals(0.5, home / (double) town, 0.03, "as a tribe's");
+        for (int i = 0; i < 200; i++) assertNull(Arena.operatorDrone("patrol:count", Arena.OPERATOR_MIN - 1, r), "too few");
+    }
+
+    @Test
+    void aPatrolsDroneAndACaravanLeaveEachOtherBe() {   // TODO 91: the patrol's peace goes with its drone
+        PlayerMock a = player();
+        plugin.character(a).hp = 1000;
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("patrol:count"), "fight", 3), true));
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("traders"), "fight", 1), true));
+        Travel.sceneTerrain = "road";
+        String r = Travel.battleMap(plugin, a, Arena.Mode.AMBUSH);
+        assertTrue(r.startsWith("AMBUSH"), r);
+        Battle.Fight f = plugin.battle.fightOf(a);
+        LivingEntity guardE = null, caravanE = null;
+        Battle.Target guard = null;
+        for (UUID u : f.dummies) {
+            Battle.Target t = f.targets.get(u);
+            if (t.operator != null) continue;   // the draw's own drone, if it put one up
+            if (t.foe.equals("patrol") && t.flies == null) { guardE = body(u); guard = t; }
+            if (t.foe.equals("trader")) caravanE = body(u);
+        }
+        assertNotNull(guard);
+        assertNotNull(caravanE);
+        Battle.Target d = Arena.operate(plugin, f, world, guardE, guard, "Recon quadcopter", new Random(1));
+        assertNotNull(d);
+        assertTrue(d.peaceable, "a patrol's drone: peaceable as its people");
+        assertTrue(Jammer.jammable(d));
+        LivingEntity de = body(guard.flies);
+        Location l = a.getLocation().clone();
+        de.teleport(l.clone().add(2, 0, 0));
+        caravanE.teleport(l.clone().add(3, 0, 0));
+        assertNotEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), "the caravan leaves it be");
+        assertNotEquals(caravanE.getUniqueId(), plugin.battle.raiders.prey(f, guard.flies, plugin.battle.players(f)), "it leaves the caravan be");
+        d.peaceable = false;   // the control: a raider's drone there
+        assertEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), "a raider's drone beside it: the caravan goes for it");
+        plugin.battle.stop(a);
     }
 
     @Test

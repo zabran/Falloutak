@@ -51,7 +51,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   `sweep` (run by `Battle.checkOver`, at the enemies' turn and before each drone's, and by `PlayerDrones.use`) cuts a radio drone's link
   (`jammable`, `Target.linkLost`: the FPVs fall, the rest hover) within its reach or when its operator is down (then it lands,
   stopped), gives it back out of reach, takes a player flying it back to his body; `PlayerDrones.beyond` and `launch` refuse its reach.
-  A raider group's operator (`Arena.operatorDrone`, `operate`: `Target.operator`, `flies`, `piloting`) holds while his drone is up.
+  A raider group's or a community patrol's operator (`Arena.ops`: BAND, CAMP, ARMY by its kind; `operatorDrone`, `operate`: `Target.operator`, `flies`, `piloting`, the patrol's `peaceable` passed on) holds while his drone is up.
   The rest of a player's drones (TODO 28): a flat battery takes a cell (`recharge` outside a fight from `FalloutakPlugin.onUse`;
   `swap` in it, the cell by its id in `State.used`, `settleGear` taking the ids before the energy weapons' `Power`); the thinking one
   plays its own turn (`ownTurn`, `Raiders.run` → `cross`, a flyer flying to a shot, `fireAt(..., party)`); the spotters' glow (`spot`,
@@ -161,7 +161,7 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 960 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 982 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
 | `Battle` | 4120 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
@@ -221,5 +221,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **62 classes** | **32748** | |
+| **62 classes** | **32770** | |
 <!-- /CLASSES -->
