@@ -35,12 +35,12 @@ class DronesTest extends MockGame {
     private static Battle.Target of(String key) { return Arena.target(Arena.FOES.get(key), key, new Random(1)); }
 
     @Test
-    void theSixDronesAreTheAcceptedTable() {
-        Object[][] table = {{"drone-fpv", 5, 50, 0, true}, {"drone-bomber", 10, 40, 0, true}, {"drone-recon", 5, 50, 0, true},
-                {"drone-rifle", 15, 35, 2, true}, {"drone-wheeled", 40, 15, 4, false}, {"drone-tracked", 80, 10, 8, false}};
+    void theSixDronesAreTheAcceptedTableWithTheirHpByMass() {
+        Object[][] table = {{"drone-fpv", 6, 50, 0, true}, {"drone-bomber", 10, 40, 0, true}, {"drone-recon", 4, 50, 0, true},
+                {"drone-rifle", 21, 35, 2, true}, {"drone-wheeled", 57, 15, 4, false}, {"drone-tracked", 81, 10, 8, false}};
         for (Object[] row : table) {
             Battle.Target t = of((String) row[0]);
-            assertEquals(row[1], t.hpMax, row[0] + ": the accepted HP (typed, OPEN 45)");
+            assertEquals(row[1], t.hpMax, row[0] + ": its HP from its sourced mass (TODO 88)");
             assertEquals(row[2], t.ac, row[0] + ": AC");
             assertEquals(row[3], t.dt, row[0] + ": DT");
             assertEquals(row[4], t.flying(), row[0] + ": flies");

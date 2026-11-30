@@ -32,7 +32,7 @@ class BodiesAndRobotsTest extends MockGame {
     @AfterEach
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
 
-    /** The ruled HP (TODO 41 and 28, 11-29): each from its statblock's mass by the character formula. */
+    /** The ruled HP (TODO 41 and 28, 11-29; the drones TODO 88, 11-30): each from its statblock's mass by the character formula. */
     static final Map<String, Integer> RULED = Map.ofEntries(
             Map.entry("raider", 26), Map.entry("dogs", 19), Map.entry("wolves", 27), Map.entry("boar", 39), Map.entry("tigers", 48),
             Map.entry("ticks", 17), Map.entry("spider", 24), Map.entry("ropak", 27), Map.entry("jozin", 46), Map.entry("krtek", 79),
@@ -40,7 +40,8 @@ class BodiesAndRobotsTest extends MockGame {
             Map.entry("work-robot", 36), Map.entry("security-robot", 46), Map.entry("security-robot-laser", 49), Map.entry("scurry-robot", 25),
             Map.entry("hover-robot", 24), Map.entry("lifter-robot", 72), Map.entry("humanoid-light", 40), Map.entry("humanoid-medium", 45),
             Map.entry("humanoid-heavy", 61), Map.entry("pacifier-robot", 53), Map.entry("tracked-robot", 115), Map.entry("behemoth-robot", 154),
-            Map.entry("turret", 49));
+            Map.entry("turret", 49), Map.entry("drone-fpv", 6), Map.entry("drone-bomber", 10), Map.entry("drone-recon", 4),
+            Map.entry("drone-rifle", 21), Map.entry("drone-wheeled", 57), Map.entry("drone-tracked", 81));
 
     @Test
     void everyStatblocksHpComesFromItsSourcedMass() throws Exception {
@@ -48,9 +49,8 @@ class BodiesAndRobotsTest extends MockGame {
             for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows")) {
                 JsonObject o = e.getAsJsonObject();
                 String k = o.get("key").getAsString();
-                // the drones alone keep their accepted table's HP (TODO 28; 11-29: robots on the mass rule, the drones' table "already
-                // accepted"; OPEN 45 asks it): every other statblock's comes from its mass
-                assertEquals(o.has("drone"), o.has("hp"), k + ": no HP is typed but a drone's");
+                // every statblock's HP comes from its mass, the drones' too (TODO 88, RULED 11-30: "Drone HP - mass rule.")
+                assertFalse(o.has("hp"), k + ": no HP is typed");
                 assertTrue(o.has("mass_kg") && o.get("mass_kg").getAsDouble() > 0, k + ": its mass");
                 assertFalse(o.get("mass_src").getAsString().isBlank(), k + ": where its mass is from");
             }
