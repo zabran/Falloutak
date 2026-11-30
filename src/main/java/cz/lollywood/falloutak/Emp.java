@@ -55,7 +55,7 @@ final class Emp {
     static final int ROBOT_CORE = 40;
 
     /**
-     * What passed a robot's Isolation switches the hit part's system off (TODO 28, `05c-WEAPONS` §10, RULED 11-29): the head and the eyes
+     * What passed a robot's Isolation switches the hit part's system off (TODO 28, `05d-MACHINES`, RULED 11-29): the head and the eyes
      * = its sensors (blind), the right arm = its gun (a robot with none: its melee), the left arm = its melee, a leg = what moves it;
      * the torso and the groin = its CPU and power, only from {@link #ROBOT_CORE}: it stops, out of the fight, whole. The parts it
      * switched off (none: empty).
@@ -72,8 +72,13 @@ final class Emp {
                 } else if (!t.shooter && !t.meleeOff) { t.meleeOff = true; off.add("its " + t.attack); }
             }
             case LEFT_ARM -> { if (!t.meleeOff && t.maxDmg > 0) { t.meleeOff = true; off.add("its " + t.attack); } }
-            case LEFT_LEG, RIGHT_LEG -> { if (!t.legsOff && !t.fixed) { t.legsOff = true; off.add("what moves it (it cannot move)"); } }
+            case LEFT_LEG, RIGHT_LEG -> { if (!t.legsOff && !t.fixed) { t.legsOff = true; off.add(t.flying() ? "its rotors" : "what moves it (it cannot move)"); } }
             default -> { if (left >= ROBOT_CORE) { t.stopped = true; off.add("its CPU and power: IT STOPS (out of the fight, whole)"); } }
+        }
+        if (t.drone != null && t.drone.flying() && !t.dead && (t.legsOff || t.stopped)) {   // TODO 28 [mine]: what keeps a flyer up is off
+            t.dead = true;
+            t.hp = 0;
+            off.add("IT FALLS AND SMASHES");
         }
         return off;
     }

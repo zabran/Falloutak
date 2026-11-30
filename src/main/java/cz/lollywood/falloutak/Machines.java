@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a robot leaves (OPEN 22, RULED 11-29: Marek *"your ideas are good. Yes, it works."*; `05c-WEAPONS` §10, `09h` §4c) [the numbers
+ * What a robot leaves (OPEN 22, RULED 11-29: Marek *"your ideas are good. Yes, it works."*; `05d-MACHINES`, `09h` §4c) [the numbers
  * mine, EXAMPLE]. Pure Java: the tests run it.
  * <ul>
  *   <li><b>a wreck</b> (0 HP) is stripped for Salvage of its tier at R2 ({@value #RARITY}: it still ran, so it was shielded from the EMP

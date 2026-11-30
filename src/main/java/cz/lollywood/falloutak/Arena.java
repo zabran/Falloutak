@@ -136,13 +136,14 @@ final class Arena {
         org.bukkit.util.BoundingBox box() { return new org.bukkit.util.BoundingBox(x0, y0, z0, x0 + size, y1, z0 + size); }
     }
 
-    /** One enemy's statblock (`data/arena-foes.json`): its HP from its mass ({@link Rules#bodyHp}, TODO 41), never typed; a robot's
-     *  Isolation, whether it is fixed (a turret) and its own attack's damage type (TODO 28). */
+    /** One enemy's statblock (`data/arena-foes.json`): its HP from its mass ({@link Rules#bodyHp}, TODO 41), typed only for the drones
+     *  (their accepted table, OPEN 45); a robot's Isolation, whether it is fixed (a turret) and its own attack's damage type (TODO 28);
+     *  a drone's own part ({@link Drones.Spec}, TODO 28), null for the rest. */
     record Foe(String key, String name, String mob, String creature, double scale, int hp, int ac, int dt, double dr, int[] a, int skill,
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
-               int salvageTier) {}
+               int salvageTier, Drones.Spec drone) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -168,7 +169,7 @@ final class Arena {
                 JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
                 m.put(o.get("key").getAsString(), new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                         o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
-                        o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
+                        o.has("scale") ? o.get("scale").getAsDouble() : 1, o.has("hp") ? o.get("hp").getAsInt() : Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
                         o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
                         d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
                         o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",
@@ -179,7 +180,8 @@ final class Arena {
                         o.has("from_above") && o.get("from_above").getAsBoolean(), mass, tplHp,
                         o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
                         o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
-                        o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0));   // OPEN 22: what its wreck strips to
+                        o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
+                        o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null));
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -707,6 +709,8 @@ final class Arena {
         t.foe = foe.key();
         t.massKg = foe.massKg();
         t.machine = foe.machine(); t.isoDt = foe.isoDt(); t.isoDr = foe.isoDr(); t.fixed = foe.fixed(); t.attackType = foe.attackType();
+        t.drone = foe.drone();   // TODO 28
+        if (t.drone != null) { t.bombs = t.drone.bombs(); t.mortar = t.drone.mortar() == null ? 0 : t.drone.mortar()[2]; }
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
@@ -855,6 +859,10 @@ final class Arena {
         }
         LivingEntity le = e;
         if (le instanceof Mob m) { Battle.cosmetic(() -> m.setAI(false)); Battle.cosmetic(() -> m.setPersistent(false)); }
+        if (foe.drone() != null && foe.drone().flying()) {   // TODO 28: a flyer hovers, its gravity off
+            Battle.cosmetic(() -> le.setGravity(false));
+            le.teleport(at.clone().add(0, Drones.HOVER, 0));
+        }
         Battle.cosmetic(() -> le.setSilent(true));
         Battle.cosmetic(() -> le.setInvulnerable(true));
         Battle.cosmetic(() -> le.setRemoveWhenFarAway(false));

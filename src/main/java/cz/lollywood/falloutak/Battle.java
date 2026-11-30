@@ -291,13 +291,17 @@ public final class Battle implements Listener {
         /** Its body's mass (TODO 41: its HP and its poison bar grow with it), a man's unless its statblock says. */
         double massKg = Rules.BODY_KG;
         /**
-         * A ROBOT (TODO 28, RULED 11-29, `05c-WEAPONS` §10): no blood, no pain, no morale, no surrender, no doses; Electrical and EMP
+         * A ROBOT (TODO 28, RULED 11-29, `05d-MACHINES`): no blood, no pain, no morale, no surrender, no doses; Electrical and EMP
          * through its own Isolation ({@code isoDt}, {@code isoDr}, the DR may be negative: no clothes), and no shock but its systems
          * switched off by the part hit ({@link Emp#robotOff}): its sensors (blind), its gun, its melee arm, its legs, or stopped (out
          * of the fight, whole). A shooter's right arm holds its gun; out of ammo or with the gun off it fights with its own melee.
          * Fixed = it never moves (a turret).
          */
         boolean machine, shooter, gunOff, meleeOff, legsOff, stopped, fixed;
+        /** TODO 28: a drone's own part (null for the rest), the grenades a bomber has left, the mortar's rounds left. */
+        Drones.Spec drone;
+        int bombs, mortar;
+        boolean flying() { return drone != null && drone.flying() && !dead; }
         int isoDt;
         double isoDr;
         /** Its own attack's damage type: an electric arm's Electrical goes through the player's Isolation and shocks him (TODO 28). */
@@ -2282,6 +2286,7 @@ public final class Battle implements Listener {
                     if (!tg.dead && !w.entangle.isEmpty()) {   // 05d round 7: the bolas the legs, the net the whole body
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
                         log.append(" ENTANGLED (").append(tg.entangled == 2 ? "the net" : "the bolas").append("): his turns go on tearing free (d100 <= 10 x Strength).");
+                        if (netDowns(tg)) { log.append(" The net fouls its rotors: IT FALLS AND SMASHES."); label(a.target(), tg); }
                     }
                     if (!tg.dead && tg.machine && w.ammoKind.equals("Darts")) log.append(" A machine: no flesh for the dose.");   // TODO 28
                     else if (!tg.dead && w.ammoKind.equals("Darts")) {   // the sleep darts' ladder (`04j` §7h), the poison darts (TODO 12): only through his armour (TODO 38: the dart's penetration)
@@ -2403,6 +2408,7 @@ public final class Battle implements Listener {
         if (w.melee() && !w.noGuard && tg != null && !tg.lying() && tg.gun != null && tg.gun.melee() && guardAc(tg.skill) > 0)   // 05d round 7: not a flail
             sh.extra.put("his guard", -guardAc(tg.skill));   // round 5: his blade turns blows aside
         if (signature(c, w)) sh.extra.put("Signature Weapon", 15);
+        if (shotgunAtFlyer(tg, w) != 0) sh.extra.put("a shotgun at a flyer", shotgunAtFlyer(tg, w));   // TODO 28
         if (nemesis(c, tg)) sh.extra.put("Nemesis", 15);
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
         if (m.aimed()) sh.extra.put("aimed (targeting eyes, Steady, propranolol)", (int) Math.round(c.other("aimed")));
@@ -2442,10 +2448,27 @@ public final class Battle implements Listener {
         for (Entity e : p.getWorld().getNearbyEntities(eye.clone().add(to.clone().multiply(0.5)), len / 2 + 1, len / 2 + 1, len / 2 + 1)) {
             if (e.equals(p) || e.equals(a.target()) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e)) continue;
             RayTraceResult hit = e.getBoundingBox().rayTrace(eye.toVector(), dir, len - 0.3);
-            if (hit != null) n++;
+            if (hit == null) continue;
+            State ps = states.get(p.getUniqueId());   // TODO 28: behind the wheeled drone, its cover (−30) instead of one in the way
+            Target o = ps == null ? null : ps.targets.get(e.getUniqueId());
+            n += inTheWayOf(o);
         }
         return n;
     }
+
+    /** TODO 28 (05d §2: *"against them: shotguns +20 to hit a flying drone"*) [mine, EXAMPLE]: a 12-gauge at a flyer. */
+    static int shotgunAtFlyer(Target tg, Weapon w) { return tg != null && tg.flying() && w.ammoKind.startsWith("12 ga") ? 20 : 0; }
+
+    /** TODO 28 (05d §2: nets against drones) [mine]: a net over a flyer fouls its rotors: it falls and smashes. True when it did. */
+    static boolean netDowns(Target tg) {
+        if (!tg.flying() || tg.entangled < 2) return false;
+        tg.dead = true;
+        tg.hp = 0;
+        return true;
+    }
+
+    /** One in the line of fire counts 1 (F2's −10); the wheeled drone its cover / 10 (TODO 28, 05d §2: *"behind it −30 to be hit"*). */
+    static int inTheWayOf(Target o) { return o != null && !o.dead && o.drone != null && o.drone.cover() > 0 ? o.drone.cover() / 10 : 1; }
 
     /** A burst's lines through the world (TODO 42): the bodies met, by index into {@code bodies} (0 = the target): {centre, left, right}. */
     record SprayLines(List<LivingEntity> bodies, int[][] lines) {}
@@ -3170,7 +3193,7 @@ public final class Battle implements Listener {
         for (Entity e : w.getNearbyEntities(centre, r + 0.5, r + 1.5, r + 0.5)) {
             if (!(e instanceof LivingEntity le) || le.isDead()) continue;
             Location mid = le.getLocation().add(0, le.getHeight() / 2, 0);
-            double dist = Math.hypot(mid.getX() - centre.getX(), mid.getZ() - centre.getZ());
+            double dist = Math.sqrt(Math.pow(mid.getX() - centre.getX(), 2) + Math.pow(mid.getY() - centre.getY(), 2) + Math.pow(mid.getZ() - centre.getZ(), 2));   // TODO 28: in 3D (a drone straight above it) [mine]
             if (dist > r + 0.5 && !le.equals(direct)) continue;
             Vector to = mid.toVector().subtract(centre.toVector());
             if (to.lengthSquared() > 1e-6 && w.rayTraceBlocks(centre, to.clone().normalize(), to.length(), FluidCollisionMode.NEVER, true) != null) continue;

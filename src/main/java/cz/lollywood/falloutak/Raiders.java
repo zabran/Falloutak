@@ -277,7 +277,7 @@ final class Raiders {
         double bd = Double.MAX_VALUE, bn = Double.MAX_VALUE;
         for (Player q : ps) {
             if (b.pl.character(q).dead || !q.getWorld().equals(at.getWorld())) continue;
-            if (sensed && !b.perceives(t, le, q)) continue;   // TODO 26: only those it sees or hears
+            if (sensed && !b.perceives(t, le, q) && !spotted(f, t, q, true)) continue;   // TODO 26: only those it sees or hears; TODO 28: or its recon drone
             double d = q.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = q; }
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0
@@ -379,6 +379,7 @@ final class Raiders {
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
+        if (t.flying() && t.melee) { flyer(p, s, c, le, t); return; }   // TODO 28: the FPV, the bomber, the recon (no gun)
         if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
             if (!t.armWorks()) { q.add(() -> say(p, t.name + " has nothing left to fight with.")); return; }
             t.melee = true;
@@ -434,7 +435,20 @@ final class Raiders {
             q.add(() -> say(p, t.name + (t.fixed ? " has no shot at you from where it stands." : " cannot move (its legs are off) and has no shot at you.")));
             return;
         }
+        else if (t.flying() && !canShoot(w, start, eyeH, p, t.gun.range)) {   // TODO 28: the rifle drone flies to a shot (the table's move)
+            List<Vector> way = Drones.flight(le.getLocation().toVector(), Drones.over(p.getLocation().toVector()), t.drone.move(), v -> airy(w, v));
+            int n = way.size();
+            for (int i = 0; i < way.size(); i++)
+                if (canShoot(w, new Path.P(way.get(i).getBlockX(), way.get(i).getBlockY(), way.get(i).getBlockZ()), eyeH, p, t.gun.range)) { n = i + 1; break; }
+            for (int i = 0; i < n; i++) { Vector v = way.get(i); q.add(() -> flyTo(le, v, p)); }
+            if (n > 0) { t.moved = true; final int nn = n; q.add(() -> say(p, t.name + " flies " + nn + " block(s) toward a shot at you.")); }
+        }
         else if (!canShoot(w, start, eyeH, p, t.gun.range)) {
+            if (t.mortar > 0 && t.drone != null && t.drone.mortar() != null && t.ap >= MORTAR_AP && le.getLocation().distance(p.getLocation()) <= Drones.MORTAR_RANGE
+                    && spotted(s.fight, t, p, true)) {   // TODO 28: the tracked drone's mortar over the cover, at one its recon sees
+                q.add(() -> mortar(p, s, c, le, t));
+                return;
+            }
             Set<Path.P> taken = taken(s, u, p);
             notice(le, t);   // the tells he sees: he walks round those, into the others
             Path.World world = new Path.World() {
@@ -561,6 +575,185 @@ final class Raiders {
     /** The to-hit of a shot in this mode from where he stands now (his shot's own terms, {@link #aim}). */
     private int chanceNow(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
         return Combat.toHit(aim(p, s, c, le, t, m)).chance();
+    }
+
+    // ------------------------------------------------------------------ TODO 28: the drones (05d-MACHINES §2), AI-flown
+    /** A mortar round's AP [mine, EXAMPLE: a launcher's 6]. */
+    static final int MORTAR_AP = 6;
+
+    /**
+     * A player its side sees through its recon drone (05d §2: it *"sees from above"*, *"a spotter for artillery"*): one of its group, a
+     * recon drone when {@code reconOnly}, else any of them (the mortar's spotter), perceives him.
+     */
+    boolean spotted(Battle.Fight f, Battle.Target t, Player q, boolean reconOnly) {
+        if (f == null || t == null) return false;
+        for (Map.Entry<UUID, Battle.Target> en : f.targets.entrySet()) {
+            Battle.Target o = en.getValue();
+            if (o == t || o.group != t.group || !o.inFight() || o.ally != t.ally) continue;
+            if (reconOnly && (o.drone == null || !o.drone.spotter())) continue;
+            Entity oe = b.pl.getServer().getEntity(en.getKey());
+            if (oe instanceof LivingEntity ol && ol.getWorld().equals(q.getWorld()) && b.perceives(o, ol, q)) return true;
+        }
+        return false;
+    }
+
+    /** Air a flyer can be in: its block and the one above passable. */
+    private static boolean airy(World w, Vector v) {
+        return w.getBlockAt(v.getBlockX(), v.getBlockY(), v.getBlockZ()).isPassable() && w.getBlockAt(v.getBlockX(), v.getBlockY() + 1, v.getBlockZ()).isPassable();
+    }
+
+    /** One block of a drone's flight, facing the player. */
+    private void flyTo(LivingEntity le, Vector v, Player p) {
+        if (le.isDead()) return;
+        Location l = new Location(le.getWorld(), v.getX(), v.getY(), v.getZ());
+        Vector look = p.getLocation().toVector().subtract(v).setY(0);
+        if (look.lengthSquared() > 1e-9) l.setDirection(look);
+        le.teleport(l);
+    }
+
+    /** The to-hit of a drone's own attack at the player (a dive, a drop, a mortar round): his own shot's terms from this distance. */
+    private Combat.ToHit plainHit(Player p, Battle.State s, Character c, Battle.Target t, int blocks, int range) {
+        Combat.Shot sh = new Combat.Shot();
+        sh.skill = t.skill;
+        sh.blocks = Math.max(1, blocks);
+        sh.perception = t.a[Rules.P];
+        sh.strength = t.a[Rules.S];
+        sh.blind = t.blind;
+        sh.part = Rules.Part.TORSO;
+        sh.lightLevel = p.getEyeLocation().getBlock().getLightLevel();
+        sh.targetAc = Rules.ac(c.attrs(false)) + Rules.STANCE_AC[s.stance()] + c.armourAc();
+        sh.targetProne = s.stance() == 2;
+        sh.range = range;
+        return Combat.toHit(sh);
+    }
+
+    /** Where a blast lands: on him when it hit, else {@code off} blocks away in a random direction. */
+    private Location landing(Player p, boolean hit, int off) {
+        Location at = p.getLocation().toBlockLocation();
+        if (hit || off <= 0) return at;
+        double a = b.rnd.nextDouble() * 2 * Math.PI;
+        return at.add(Math.round(Math.cos(a) * off), 0, Math.round(Math.sin(a) * off));
+    }
+
+    /** A blast of his on the party ({@code Battle.explode}); his own side caught in it is not the party's doing. */
+    private void blast(Player p, Battle.State s, Character c, Location boom, LivingEntity direct, StringBuilder log, int lo, int hi) {
+        Map<Battle.Target, boolean[]> was = new HashMap<>();
+        for (Battle.Target o : s.targets.values()) was.put(o, new boolean[]{o.touched, o.byParty});
+        b.explode(p, s, c, boom, direct, 0, log, lo, hi);
+        was.forEach((o, f) -> { o.touched = f[0]; o.byParty = f[1]; });
+    }
+
+    /** The end of a drone's attack: the log to him, the line to the others, the hotbar. */
+    private void told(Player p, Battle.State s, Character c, Battle.Target t, StringBuilder log, String result) {
+        p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+        others(p, t.name + " at " + p.getName() + ": " + result.replace(" you", " " + p.getName()) + ".");
+        if (b.inBattle(p)) b.show(p, s, c, result);
+    }
+
+    /**
+     * A drone with no gun, its turn (the table's kinds): the FPV flies at the player and, reaching him, dives and bursts (the rocket's
+     * blast, the drone spent); the bomber flies over him and drops its grenades while its AP last; the recon keeps {@link Drones#STANDOFF}
+     * blocks off and watches (its side sees him: {@link #spotted}). Each flies the table's blocks a turn in a straight line at
+     * {@link Drones#HOVER}, stopping at a wall [the flight and the dive's roll mine, EXAMPLE].
+     */
+    private void flyer(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        Deque<Runnable> q = s.pending;
+        if (t.held) { q.add(() -> say(p, t.name + " is held where it hovers.")); return; }
+        if (b.pl.anomalies.hidden(p.getLocation(), le.getLocation())) { q.add(() -> say(p, t.name + " cannot find you (a blind spot hides you).")); return; }
+        World w = le.getWorld();
+        Vector at = le.getLocation().toVector(), him = p.getLocation().toVector();
+        if (t.drone.dive()) {
+            Vector aim = p.getLocation().add(0, p.getHeight() / 2, 0).toVector();
+            List<Vector> way = Drones.flight(at, aim, t.drone.move(), v -> airy(w, v) || v.distance(aim) < 1.5);
+            boolean reaches = !way.isEmpty() && way.get(way.size() - 1).distance(aim) < 1.5;
+            for (Vector v : way) q.add(() -> flyTo(le, v, p));
+            if (reaches) q.add(() -> dive(p, s, c, le, t));
+            else { final int n = way.size(); q.add(() -> say(p, t.name + " flies " + n + " block(s) at you.")); }
+            return;
+        }
+        if (t.bombs > 0) {
+            List<Vector> way = Drones.flight(at, Drones.over(him), t.drone.move(), v -> airy(w, v));
+            for (Vector v : way) q.add(() -> flyTo(le, v, p));
+            Vector end = way.isEmpty() ? at : way.get(way.size() - 1);
+            if (Drones.overhead(end, him)) q.add(() -> drop(p, s, c, le, t));
+            else { final int n = way.size(); q.add(() -> say(p, t.name + " flies " + n + " block(s) toward you.")); }
+            return;
+        }
+        if (t.drone.spotter()) {
+            Vector back = at.clone().subtract(him).setY(0);
+            back = back.lengthSquared() < 1e-9 ? new Vector(1, 0, 0) : back.normalize();
+            Vector post = Drones.over(him.clone().add(back.multiply(Drones.STANDOFF)));
+            List<Vector> way = at.distance(post) < 1.5 ? List.of() : Drones.flight(at, post, t.drone.move(), v -> airy(w, v));
+            for (Vector v : way) q.add(() -> flyTo(le, v, p));
+            q.add(() -> say(p, t.name + (way.isEmpty() ? " hovers" : " flies " + way.size() + " block(s)") + (b.perceives(t, le, p)
+                    ? ", watching you: its side sees where you are." : ", looking for you.")));
+            return;
+        }
+        q.add(() -> say(p, t.name + " has nothing left to fight with: it hovers."));
+    }
+
+    /** The FPV's dive (the table: *"flies into the target and explodes (one use)"*): its skill at point-blank; a miss bursts a block or two off. */
+    private void dive(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p) || t.dead || t.dying() || t.stopped) return;
+        Combat.ToHit th = plainHit(p, s, c, t, 1, 2);
+        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        boolean hit = r.hit() && !r.critFail();
+        StringBuilder log = new StringBuilder(t.name).append(" dives at you. To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100())
+                .append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts beside you.");
+        t.dead = true;   // spent in its own blast
+        t.hp = 0;
+        Battle.cosmetic(() -> le.setGravity(true));
+        blast(p, s, c, landing(p, hit, 1 + b.rnd.nextInt(2)), hit ? p : null, log, t.minDmg, t.maxDmg);
+        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        b.label(le, t);
+        told(p, s, c, t, log, hit ? "the FPV drone burst on you" : "the FPV drone burst beside you");
+    }
+
+    /**
+     * The bomber's drop (the table: 2-4 frag grenades): its skill from its height, a throw's distance; a miss lands Fallout 2's 1 to
+     * distance / 2 blocks off; one grenade a drop, its attack's AP each, the next queued while its AP and grenades last.
+     */
+    private void drop(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p) || t.dead || t.dying() || t.stopped || t.bombs <= 0 || t.ap < t.attackAp) return;
+        int height = (int) Math.max(1, Math.round(le.getLocation().getY() - p.getLocation().getY()));
+        Combat.ToHit th = plainHit(p, s, c, t, height, 10);
+        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        boolean hit = r.hit() && !r.critFail();
+        t.bombs--;
+        t.ap -= t.attackAp;
+        StringBuilder log = new StringBuilder(t.name).append(" drops a grenade on you from ").append(height).append(" blocks (").append(t.attackAp)
+                .append(" AP). To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100()).append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts beside you.");
+        blast(p, s, c, landing(p, hit, Combat.grenadeScatter(height, (lo, hi) -> lo + b.rnd.nextInt(hi - lo + 1))), hit ? p : null, log, t.minDmg, t.maxDmg);
+        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        if (t.bombs == 0) log.append(" It has dropped its last grenade.");
+        told(p, s, c, t, log, hit ? "a grenade on you" : "a grenade beside you");
+        if (t.bombs > 0 && t.ap >= t.attackAp && !t.dead) s.pending.addFirst(() -> drop(p, s, c, le, t));
+    }
+
+    /**
+     * The tracked drone's mortar (the table: a 60 mm mortar, *"indirect, beyond sight with a spotter: 20-45 blast"*): at a player its
+     * side's recon drone sees (the recon *"a spotter for artillery"*), over any cover; its skill at that distance; a miss lands 1 to distance / 2 blocks off; held when its own side or itself
+     * would be in the blast (as a rocket, {@link #rocketSafe}) [the roll and the AP mine, EXAMPLE].
+     */
+    private void mortar(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p) || t.dead || t.dying() || t.stopped || t.mortar <= 0) return;
+        if (!rocketSafe(mindedRadius(Combat.GRENADE_RADIUS, t.a[Rules.I]), le.getLocation().distance(p.getLocation()), ownSide(s, le, t, p.getLocation()))) {
+            say(p, t.name + " holds its mortar: one of its own stands by you.");
+            return;
+        }
+        int dist = (int) Math.max(1, Math.round(le.getLocation().distance(p.getLocation())));
+        Combat.ToHit th = plainHit(p, s, c, t, dist, Drones.MORTAR_RANGE);
+        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        boolean hit = r.hit() && !r.critFail();
+        t.mortar--;
+        t.ap -= MORTAR_AP;
+        int[] m = t.drone.mortar();
+        StringBuilder log = new StringBuilder(t.name).append(" fires its mortar at you over the cover, ").append(dist).append(" blocks (").append(MORTAR_AP)
+                .append(" AP; its recon sees you). To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100()).append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts nearby.");
+        Sfx.at(le.getLocation(), "explosion");
+        blast(p, s, c, landing(p, hit, Combat.grenadeScatter(dist, (lo, hi) -> lo + b.rnd.nextInt(hi - lo + 1))), hit ? p : null, log, m[0], m[1]);
+        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        told(p, s, c, t, log, hit ? "a mortar round on you" : "a mortar round near you");
     }
 
     // ------------------------------------------------------------------ the anomalies (09c; round 10)

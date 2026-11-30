@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * TODO 41 (RULED 11-29): a creature's HP from its mass, the kill XP 5 × the harm it can do before it dies; TODO 28 (RULED 11-29,
- * `05c-WEAPONS` §10): robots in the fight, their HP by the same rule at × 1, Isolation for EMP and Electrical, no shock but the EMP
+ * `05d-MACHINES`): robots in the fight, their HP by the same rule at × 1, Isolation for EMP and Electrical, no shock but the EMP
  * effect in the hit part, their own melee when the gun is off, their fixed lairs on the world map.
  */
 class BodiesAndRobotsTest extends MockGame {
@@ -48,7 +48,9 @@ class BodiesAndRobotsTest extends MockGame {
             for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows")) {
                 JsonObject o = e.getAsJsonObject();
                 String k = o.get("key").getAsString();
-                assertFalse(o.has("hp"), k + ": no HP is typed");
+                // the drones alone keep their accepted table's HP (TODO 28; 11-29: robots on the mass rule, the drones' table "already
+                // accepted"; OPEN 45 asks it): every other statblock's comes from its mass
+                assertEquals(o.has("drone"), o.has("hp"), k + ": no HP is typed but a drone's");
                 assertTrue(o.has("mass_kg") && o.get("mass_kg").getAsDouble() > 0, k + ": its mass");
                 assertFalse(o.get("mass_src").getAsString().isBlank(), k + ": where its mass is from");
             }
