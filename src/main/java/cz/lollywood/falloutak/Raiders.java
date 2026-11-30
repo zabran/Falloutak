@@ -540,7 +540,10 @@ final class Raiders {
         if (can) {
             Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t.gun);
             if (burst != null && t.ap >= burst.ap() && burstPicked(chanceNow(p, s, c, le, t, burst))) m = burst;
-            if (t.ap >= m.ap()) {
+            if (Battle.fusion(t.gun) && t.heat.mustCool(Battle.roundNow(s))) {   // TODO 81: his fusion gun must cool: he holds his fire
+                if (fired == 0) say(p, t.name + " holds " + (t.machine ? "its" : "his") + " fire: the " + t.gun.name + " must cool (heat "
+                        + t.heat.at(Battle.roundNow(s)) + ").");
+            } else if (t.ap >= m.ap()) {
                 if (t.gun.blastMax > 0 && !rocketSafe(mindedRadius(Combat.GRENADE_RADIUS, t.a[Rules.I]), le.getLocation().distance(p.getLocation()), ownSide(s, le, t, p.getLocation()))) {
                     say(p, t.name + " holds his fire: you are too near for his rocket (" + (le.getLocation().distance(p.getLocation()) <= Combat.GRENADE_RADIUS ? "it would burst on him" : "one of his own stands by you") + ").");
                 } else {
@@ -1108,6 +1111,7 @@ final class Raiders {
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
         t.ammo -= spent;
+        if (Battle.fusion(w) && spent > 0) t.heat.fired(spent, Battle.roundNow(s));   // TODO 81: his fusion gun's heat
         double cf = Combat.conditionDamage(t.gunHealth / w.maxHealth);
         t.gunHealth = Math.max(1, t.gunHealth - Combat.WEAR_PER_ROUND * spent);
         if (jamRound > 0) t.jammed = true;   // the burst stops at the round that sticks

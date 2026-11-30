@@ -70,6 +70,9 @@ public final class Battle implements Listener {
         /** 05d round 7 (Marek 11-27: the Plasma saber *"Powerful, but with large energy needs - user may need to reload in middle of
          *  fight."*): a melee weapon's blows on one Power cell (0 = none); the cell is its magazine, swapped as a reload. */
         int cell;
+        /** TODO 81 (RULED 11-30: *"the energy use should be about equal to the output"*): what a shot (a blow) takes of a Power
+         *  cell's {@link #CELL_UNITS} (`weapons.json`, the average energy gun 100); 0 = not a fusion weapon. */
+        int draw;
         /** 05d round 7 (RULED 11-27: black powder; *"reload must have cost in AP"*): its own reload's AP (0 = Fallout 2's 2), its lock
          *  (flint, match, cap: the misfires), black powder (fouls after {@link #FOUL_SHOTS}, smokes); the mono edge PIERCES (the
          *  armour's DT and DR a fifth, *"Should the mono edge pierce? - yes."*). */
@@ -167,6 +170,7 @@ public final class Battle implements Listener {
                     w.pen = o.has("pen") ? o.get("pen").getAsDouble() : 0;
                     w.dartPen = o.has("dart_pen") ? o.get("dart_pen").getAsInt() : 0;
                     w.cell = o.has("cell") ? o.get("cell").getAsInt() : 0;
+                    w.draw = o.has("draw") ? o.get("draw").getAsInt() : 0;
                     w.reload = o.has("reload") ? o.get("reload").getAsInt() : 0;
                     w.lock = o.has("lock") ? o.get("lock").getAsString() : "";
                     w.powder = o.has("powder") && o.get("powder").getAsBoolean();
@@ -288,6 +292,8 @@ public final class Battle implements Listener {
         boolean held, frozen;
         /** His gun jammed (05 §9, round 11): his next turn begins by clearing it. */
         boolean jammed;
+        /** TODO 81: his fusion gun's heat in this fight. */
+        final Combat.Heat heat = new Combat.Heat();
         /** Its body's mass (TODO 41: its HP and its poison bar grow with it), a man's unless its statblock says. */
         double massKg = Rules.BODY_KG;
         /**
@@ -402,6 +408,9 @@ public final class Battle implements Listener {
         String holdWhy = "";
         /** The guns jammed (05 §9, round 11): firing one again is the clearing check. */
         final Set<String> jammed = new HashSet<>();
+        /** TODO 81: his fusion guns' heat (by tag) and his fusion shots, this fight only. */
+        final Map<String, Combat.Heat> heat = new HashMap<>();
+        int fusionShots;
         int round = 1, lostTurns;
         /** The Chi Master's Occultism for the punches' names (05d round 6), -1 without the perk; set before the modes are read. */
         double chi = -1;
@@ -651,17 +660,28 @@ public final class Battle implements Listener {
     }
 
     // ------------------------------------------------------------------ his own gear (09d round 3: "your own gear in fights")
-    /** The rounds' categories (part 7's designs) and what a power cell holds [EXAMPLE]. */
+    /** The rounds' categories (part 7's designs). */
     static final Set<String> ROUNDS = Production.roundsCategories();
-    static final int CELL_SHOTS = 10;
-    /** 05d round 7 (Marek 11-27: the Plasma saber's *"large energy needs"*): a plasma blade's blow draws 2 Power shots, so its 6-blow
-     *  charge is a laser pistol's 12-shot magazine [mine]. */
-    static final int CELL_DRAW = 2;
+    /** TODO 81 (RULED 11-30: *"The 10 shots per cell was average."*): a Power cell's charge in units; a shot (a blow) draws its
+     *  weapon's {@link Weapon#draw} of it, the average energy gun 100 (10 shots), the plasma saber 166 (6 blows) [the units mine]. */
+    static final int CELL_UNITS = 1000;
+
+    /** What one shot (a blow) of {@code w} takes from its ammo's reserve: a fusion weapon its draw, anything else 1. */
+    static int drawOf(Weapon w) { return w.draw > 0 ? w.draw : w.ammoKind.equals("Power") ? CELL_UNITS / 10 : 1; }
+
+    /** The shots (blows) left in what he carries for {@code w}: its rounds, or its cells' charge over its draw. */
+    static int spareOf(State s, Weapon w) { return reserveOf(s, w.ammoKind) / drawOf(w); }
+
+    /** A fusion GUN (TODO 81): its shots heat it and give rads; the plasma saber's blows are no shots [mine]. */
+    static boolean fusion(Weapon w) { return w.ammoKind.equals("Power") && !w.melee(); }
+
+    /** The fight's round (the demo's own when there is no fight). */
+    static int roundNow(State s) { return s.fight != null ? s.fight.round : s.round; }
 
     /**
      * The battle's hotbar from what he carries [the form mine]: his first two weapons (part 7's designs with a row in
      * `data/weapons.json`; none = his fists) in the hands at their own condition, loaded from the rounds he carries of their category
-     * (a power cell = {@value #CELL_SHOTS} shots of an energy weapon; a thrown weapon = how many he carries); his Stimpaks, frag, pipe and
+     * (a power cell = {@value #CELL_UNITS} units, each shot its gun's draw; a thrown weapon = how many he carries); his Stimpaks, frag, pipe and
      * fire grenades, riot gas grenades as the quick items with their counts; his pack (the rest of the inventory) as it is.
      */
     void ownKit(Player p, State s) {
@@ -673,7 +693,7 @@ public final class Battle implements Listener {
             int n = it.getAmount();
             if (id.equals("gear:Stimpak")) { s.quick.merge("stim", n, Integer::sum); continue; }
             String[] th = Items.thing(id);
-            if (th != null && th[0].equals("Power")) { s.reserve.merge("Power", n * CELL_SHOTS, Integer::sum); continue; }
+            if (th != null && th[0].equals("Power")) { s.reserve.merge("Power", n * CELL_UNITS, Integer::sum); continue; }
             Production.Design d = Items.made(id);
             if (d == null) continue;
             if (d.category.equals("Shields") && s.shield == null && Data.SHIELDS.containsKey(d.name)) {   // 05c §11: the off hand
@@ -709,7 +729,7 @@ public final class Battle implements Listener {
             for (String at : Accessories.attacks(s.acc.get(w.tag))) { Weapon x = GEAR.get(at); if (x != null && !x.melee()) reload(s, x); }   // the launcher
             Material m = w == fists ? Material.LEATHER : w.melee() || w.thrown ? Material.IRON_SWORD : Material.IRON_HORSE_ARMOR;
             String what = w.minDmg + "-" + w.maxDmg + " " + w.damageType + (w.melee() ? ", reach " + (w.range - 1) + (w.cell > 0 ? ", " + ammoOf(s, w) + " blows on its cell" : "") : w.thrown ? ", thrown, " + ammoOf(s, w) + " carried"
-                    : ", range " + w.range + ", " + cap(s, w) + " a load of " + w.ammoKind + " (" + ammoOf(s, w) + " in" + loadName(s, w) + ", " + reserveOf(s, w.ammoKind) + " more)")
+                    : ", range " + w.range + ", " + cap(s, w) + " a load of " + w.ammoKind + " (" + ammoOf(s, w) + " in" + loadName(s, w) + ", " + spareOf(s, w) + " more)")
                     + (w.blastMax > 0 ? ", bursts " + w.blastMin + "-" + w.blastMax : "");
             inv.setItem(k, tagged(m, w.tag, w.name, (k == 0 ? "right hand" : "left hand") + " · your own · " + w.skill + " · " + what,
                     "right click: next mode · left click at an enemy: attack", "F or scroll: the other hand (0 AP)"));
@@ -799,7 +819,7 @@ public final class Battle implements Listener {
                 case "grenade" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && (d.name.equals("Frag grenade") || d.name.equals("Military frag grenade") || d.name.equals("Pipe grenade") || d.name.equals("Fire bottle")); }, n);
                 case "gasgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals("Riot gas grenade"); }, n);
                 case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
-                case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_SHOTS - 1) / CELL_SHOTS);
+                case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_UNITS - 1) / CELL_UNITS);
                 default -> {
                     if (k.startsWith("item:")) { String want = k.substring(5); removeIds(p, id -> id.equals(want), n); }   // the belt's own items
                     else if (k.startsWith("thrown:")) { if (!held) { String name = k.substring(7); removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(name); }, n); } }
@@ -1624,7 +1644,7 @@ public final class Battle implements Listener {
 
     /**
      * Loads the weapon: the demo's from nothing; his own from the rounds he carries of its calibre (a thrown weapon never reloads):
-     * one load a magazine, the one in it while he has more of it, else the load he carries most of [mine]; Power cells by the shots.
+     * one load a magazine, the one in it while he has more of it, else the load he carries most of [mine]; Power by each shot's draw.
      */
     static boolean reload(State s, Weapon w) {
         if (!s.own) { s.ammo.put(w.tag, cap(s, w)); return true; }
@@ -1640,7 +1660,7 @@ public final class Battle implements Listener {
             }
         }
         if (key == null) return false;
-        int per = w.cell > 0 ? CELL_DRAW : 1;   // 05d round 7: a blade's blow draws more than a shot
+        int per = drawOf(w);   // TODO 81: a fusion weapon's shot (a blade's blow) draws by its output
         int have = s.reserve.getOrDefault(key, 0), n = Math.min(cap(s, w) - ammoOf(s, w), have / per);
         if (n <= 0) return false;
         s.reserve.put(key, have - n * per);
@@ -2014,7 +2034,9 @@ public final class Battle implements Listener {
             bar = Component.text(w.name + ": " + m.name() + " · " + apOf(c, w, m) + " AP", NamedTextColor.WHITE)
                     .append(Component.text(m.toHit() != 0 ? " · to hit " + sign(m.toHit()) : "", NamedTextColor.YELLOW))
                     .append(Component.text(pen != 0 ? " · moved " + pen + " (steady: 1 AP)" : "", NamedTextColor.RED))
-                    .append(Component.text(!w.melee() ? (w.thrown ? " · " + ammoOf(s, w) + " to throw" : " · ammo " + ammoOf(s, w) + "/" + cap(s, w) + (s.own ? loadName(s, w) + " (+" + reserveOf(s, w.ammoKind) + ")" : "")) : "", NamedTextColor.GRAY))
+                    .append(Component.text(!w.melee() ? (w.thrown ? " · " + ammoOf(s, w) + " to throw" : " · ammo " + ammoOf(s, w) + "/" + cap(s, w) + (s.own ? loadName(s, w) + " (+" + spareOf(s, w) + ")" : "")) : "", NamedTextColor.GRAY))
+                    .append(Component.text(fusion(w) && s.heat.containsKey(w.tag) ? " · heat " + s.heat.get(w.tag).at(roundNow(s)) + "/" + Combat.Heat.HOT
+                            + (s.heat.get(w.tag).mustCool(roundNow(s)) ? " COOLING" : "") : "", NamedTextColor.GOLD))   // TODO 81
                     .append(Component.text(!s.jammed.contains(w.name) ? "" : Combat.clearJam(c.skill("Crafting")) >= Combat.jamNeed(cond(s, w))
                             ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP)" : " · JAMMED (beyond your Crafting in a fight)", NamedTextColor.RED))
                     .append(Component.text(" · cond " + Math.round(cond(s, w) * 100) + " %" + (Combat.broken(health(s, w)) ? " BROKEN" : ""),
@@ -2118,13 +2140,13 @@ public final class Battle implements Listener {
             Sfx.to(p, "ap.lacking"); show(p, s, c, "you cannot see him: he is inside a blind spot (only a grenade's blast reaches him)"); return;
         }
         if (w.cell > 0 && ammoOf(s, w) <= 0) {   // 05d round 7: the cell is spent: this click swaps it (a reload's AP)
-            if (s.own && reserveOf(s, w.ammoKind) <= 0) { show(p, s, c, "the " + w.name + "'s cell is spent and you carry no other " + w.ammoKind); return; }
+            if (s.own && spareOf(s, w) <= 0) { show(p, s, c, "the " + w.name + "'s cell is spent and you carry no other " + w.ammoKind); return; }
             int rap = reloadAp(c, w, false);
             if (pay(p, s, c, rap, "swapping the cell")) { reload(s, w); Sfx.at(p.getLocation(), "pistol.reload"); show(p, s, c, "a fresh cell (" + rap + " AP): " + ammoOf(s, w) + " blows"); }
             return;
         }
-        if (!w.melee() && !w.thrown && ammoOf(s, w) == 0 && (!s.own || reserveOf(s, w.ammoKind) > 0)) { reloadStep(p, s, c, w); return; }   // 05d round 7
-        if (!w.melee() && ammoOf(s, w) < m.ammo()) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, w.thrown ? "none left to throw" : "not enough ammo for " + m.name() + (s.own ? " (" + reserveOf(s, w.ammoKind) + " " + w.ammoKind + " left)" : "")); return; }
+        if (!w.melee() && !w.thrown && ammoOf(s, w) == 0 && (!s.own || spareOf(s, w) > 0)) { reloadStep(p, s, c, w); return; }   // 05d round 7
+        if (!w.melee() && ammoOf(s, w) < m.ammo()) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, w.thrown ? "none left to throw" : "not enough ammo for " + m.name() + (s.own ? " (" + spareOf(s, w) + " " + (fusion(w) ? "shots of Power" : w.ammoKind) + " left)" : "")); return; }
         if (s.broken.contains(w.name)) { show(p, s, c, "the " + w.name + " is destroyed (a critical failure)"); return; }
         if (s.dropped.contains(w.name)) {   // a critical failure dropped it: picking it up is an action [2 AP mine]
             if (pay(p, s, c, 2, "picking the weapon up")) { Sfx.at(p.getLocation(), "weapon.pickup"); s.dropped.remove(w.name); show(p, s, c, "picked the " + w.name + " up again (2 AP)"); }
@@ -2156,6 +2178,12 @@ public final class Battle implements Listener {
         Combat.ToHit th = Combat.toHit(sh);
         if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + w.range + " blocks)"); return; }
         if (w.lock.equals("match") && p.isInWaterOrRain()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
+        if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s))) {   // TODO 81: it must cool first
+            Sfx.to(p, "ap.lacking");
+            show(p, s, c, "the " + w.name + " must cool (heat " + s.heat.get(w.tag).at(roundNow(s)) + "): it fires again under " + Combat.Heat.COOL
+                    + ", 2 off for each round it does not fire");
+            return;
+        }
         if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
         if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble())) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
             Sfx.at(p.getLocation(), "pistol.empty");
@@ -2341,13 +2369,29 @@ public final class Battle implements Listener {
                 p.getWorld().spawnParticle(org.bukkit.Particle.CAMPFIRE_COSY_SMOKE, p.getLocation().add(0, 1.4, 0), 25, 0.6, 0.5, 0.6, 0.01);
                 if (s.fired.get(w.tag) == FOUL_SHOTS) log.append(" The bore is FOULED: each reload +50 % AP until it is cleaned (a mode, ").append(CLEAN_AP).append(" AP).");
             }
-            if (s.own) s.used.merge(w.thrown ? "thrown:" + (w.throwsName.isEmpty() ? w.name : w.throwsName) : s.load.getOrDefault(w.tag, w.ammoKind), spent, Integer::sum);
+            if (s.own) s.used.merge(w.thrown ? "thrown:" + (w.throwsName.isEmpty() ? w.name : w.throwsName) : s.load.getOrDefault(w.tag, w.ammoKind),
+                    w.thrown ? spent : spent * drawOf(w), Integer::sum);
+            if (fusion(w) && spent > 0) {   // TODO 81: the gun's heat and D-D's neutrons, within this fight
+                int rn = roundNow(s);
+                Combat.Heat hh = s.heat.computeIfAbsent(w.tag, k -> new Combat.Heat());
+                hh.fired(spent, rn);
+                log.append(" Heat ").append(hh.at(rn)).append(" of ").append(Combat.Heat.HOT).append(hh.mustCool(rn) ? ": IT MUST COOL (no shot until under "
+                        + Combat.Heat.COOL + "; 2 off for each round it does not fire)" : "").append(".");
+                int rad = s.own ? Combat.fusionRads(s.fusionShots, spent) : 0;   // the demo's kit leaves no mark
+                s.fusionShots += spent;
+                if (rad > 0) {
+                    double was = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
+                    c.survival.put(Rules.Stat.RADS, was + rad);
+                    c.radiationRolls(was, was + rad, rnd);
+                    log.append(" +").append(rad).append(" rad from the cell's neutrons (every ").append(Combat.FUSION_RAD_SHOTS).append("th shot of a fight).");
+                }
+            }
             if (jamRound > 0) { log.append(" THE GUN JAMS after ").append(shots).append(" round(s), the next one lost (firing again clears it if 30 + Crafting / 2 reaches ")
                     .append(Combat.jamNeed(cond(s, w))).append(")."); result += " · JAMMED"; }
             if (ammoOf(s, w) <= 0 && !s.broken.contains(w.name) && !w.thrown) {   // reload automatic when out of ammo (Marek 11-14), 2 AP (Fallout 2)
                 int rap = reloadAp(c, w, Accessories.fastReload(s.acc.get(w.tag)), fouled(s, w));   // 05d §5 taped magazines, a speed loader; round 5 the skill
-                if (s.ap >= rap && (!s.own || reserveOf(s, w.ammoKind) > 0)) { s.ap -= rap; s.apAtAnchor = s.ap; reload(s, w); log.append(" Reloaded automatically (" + rap + " AP)."); Sfx.at(p.getLocation(), "pistol.reload"); }
-                else log.append(s.own && reserveOf(s, w.ammoKind) <= 0 ? " Empty, and no " + w.ammoKind + " left."
+                if (s.ap >= rap && (!s.own || spareOf(s, w) > 0)) { s.ap -= rap; s.apAtAnchor = s.ap; reload(s, w); log.append(" Reloaded automatically (" + rap + " AP)."); Sfx.at(p.getLocation(), "pistol.reload"); }
+                else log.append(s.own && spareOf(s, w) <= 0 ? " Empty, and no " + w.ammoKind + " left."
                         : " Empty: click it to reload (" + rap + " AP" + (rap > c.apMax() ? ", over several turns" : "") + ").");
             }
             if (!Accessories.quiet(s.acc.get(w.tag))) s.gunfire = true;   // 05d §5: a suppressor
@@ -2361,7 +2405,7 @@ public final class Battle implements Listener {
         }
         if (w.cell > 0) {   // 05d round 7: each blow drains the cell
             s.ammo.put(w.tag, Math.max(0, ammoOf(s, w) - 1));
-            if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), CELL_DRAW, Integer::sum);
+            if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), drawOf(w), Integer::sum);
             if (ammoOf(s, w) <= 0) log.append(" The cell is spent: the next click swaps it (").append(reloadAp(c, w, false)).append(" AP).");
         }
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
@@ -2816,7 +2860,7 @@ public final class Battle implements Listener {
      * the amount EXAMPLE), the fire only from a fire weapon (Marek 11-14; Fallout 2's flamers' row).
      */
     private void critFailure(Player p, State s, Character c, Weapon w, Combat.Failure f, StringBuilder log) {
-        if (f.losesAmmo() && !w.melee() && !w.thrown) { if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), ammoOf(s, w), Integer::sum); s.ammo.put(w.tag, 0); log.append(" The magazine is empty."); }
+        if (f.losesAmmo() && !w.melee() && !w.thrown) { if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), ammoOf(s, w) * drawOf(w), Integer::sum); s.ammo.put(w.tag, 0); log.append(" The magazine is empty."); }
         if (f.dropsWeapon()) { Sfx.at(p.getLocation(), "weapon.drop"); s.dropped.add(w.name); log.append(" Left click again to pick it up (2 AP)."); }
         if ((f.weaponDamaged() || f.weaponDestroyed()) && signature(c, w)) log.append(" Your Signature Weapon takes no harm.");
         else if (f.weaponDamaged()) {

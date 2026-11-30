@@ -132,6 +132,7 @@ class EmpTest extends MockGame {
         s.ap = s.apAtAnchor = 20;
         s.lastLeft = 0;
         s.lastRight = 0;
+        plugin.battle.d100 = () -> 2;   // a hit, never a critical failure (a real roll fumbled ~1 throw in 30: all his AP gone)
         a.getInventory().setHeldItemSlot(slot);
         server.getPluginManager().callEvent(new PlayerInteractEvent(a, Action.RIGHT_CLICK_AIR, a.getInventory().getItemInMainHand(), null, BlockFace.SELF, EquipmentSlot.HAND));
         assertEquals(16, s.ap, "the throw's 4 AP: " + said(a));
@@ -219,7 +220,8 @@ class EmpTest extends MockGame {
         assertEquals(46, w.maxDmg);
         assertTrue(w.pierce, "Fallout 2's Weapon Penetrate");
         assertEquals(15, w.range);
-        assertEquals(5, w.magazine);
+        assertEquals(Battle.CELL_UNITS / w.draw, w.magazine, "one cell's shots (TODO 81: the energy by the output; Fallout 2's 5)");
+        assertEquals(6, w.magazine);
         assertEquals(4, w.modes.get(0).ap());
         assertEquals("Power", w.ammoKind);
         Production.Design d = Production.design("Energy weapons", "Pulse pistol");

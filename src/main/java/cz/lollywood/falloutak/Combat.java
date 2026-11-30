@@ -471,6 +471,42 @@ public final class Combat {
         return -1;
     }
 
+    /**
+     * A fusion gun's heat (TODO 81, RULED round 8: *"shots per cell or overheating - agreed."*; 11-30: *"it is for shots in a single
+     * fight. Outside, they cool down."*): +1 a shot, −2 for every round it did not fire; at {@link #HOT} it must cool and fires no shot
+     * until it is under {@link #COOL} [the numbers mine, agreed]. One a gun, kept for one fight.
+     */
+    public static final class Heat {
+        public static final int HOT = 6, COOL = 3, IDLE = 2;
+        private int heat, last = -1000;
+        private boolean cooling;
+
+        /** The heat at {@code round}: the rounds since it last fired taken off (the round it fired is not idle). */
+        public int at(int round) {
+            int idle = Math.min(100, Math.max(0, round - last - 1));
+            if (idle > 0) { heat = Math.max(0, heat - IDLE * idle); last = round - 1; }
+            if (cooling && heat < COOL) cooling = false;
+            return heat;
+        }
+
+        /** Whether it must still cool at {@code round} (no shot). */
+        public boolean mustCool(int round) { at(round); return cooling; }
+
+        /** {@code shots} fired in {@code round}: their heat; at {@link #HOT} it must cool. */
+        public void fired(int shots, int round) {
+            at(round);
+            heat += Math.max(0, shots);
+            last = round;
+            if (heat >= HOT) cooling = true;
+        }
+    }
+
+    /** D-D's neutrons (TODO 81, RULED round 8 and 11-30): +1 rad to the shooter for every 10th fusion shot of one fight. */
+    public static final int FUSION_RAD_SHOTS = 10;
+
+    /** The rads {@code shots} more fusion shots give after {@code before} in this fight. */
+    public static int fusionRads(int before, int shots) { return (before + Math.max(0, shots)) / FUSION_RAD_SHOTS - before / FUSION_RAD_SHOTS; }
+
     /** The sheet's knockback, RULED 11-14 for every attack, bullets too (Marek: *"Knockback for bullets too - yes."*): damage / 10 blocks. */
     public static int knockback(int damage) {
         return damage / 10;

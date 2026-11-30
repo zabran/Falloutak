@@ -320,14 +320,15 @@ class OwnGearTest extends MockGame {
         assertEquals("Power", saber.ammoKind);
         Battle.State st = new Battle.State();
         st.own = true;
-        st.reserve.put("Power", 15);
+        st.reserve.put("Power", Battle.CELL_UNITS * 3 / 2);   // a cell and a half (TODO 81: a cell = 1000 units)
         assertTrue(Battle.reload(st, saber));
         assertEquals(6, Battle.ammoOf(st, saber), "a full charge: 6 blows");
-        assertEquals(3, st.reserve.get("Power"), "6 blows drew 12 Power shots, 2 a blow");
+        assertEquals(166, saber.draw, "a blow draws a sixth of a cell");
+        assertEquals(1500 - 6 * 166, st.reserve.get("Power"), "6 blows drew a cell");
         st.ammo.put(saber.tag, 0);
         assertTrue(Battle.reload(st, saber));
-        assertEquals(1, Battle.ammoOf(st, saber), "3 shots left: one blow");
-        assertFalse(Battle.reload(st, saber), "1 shot left: not a blow");
+        assertEquals(3, Battle.ammoOf(st, saber), "504 left: three blows");
+        assertFalse(Battle.reload(st, saber), "6 left: not a blow");
         // 05d round 7 (RULED 11-27): the mono edge pierces
         assertTrue(Battle.GEAR.get("Monomolecular blade").pierce && Battle.GEAR.get("Monomolecular knife").pierce);
         assertFalse(Battle.GEAR.get("Vibro-blade").pierce);
