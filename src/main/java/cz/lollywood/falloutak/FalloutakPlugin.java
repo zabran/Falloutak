@@ -435,6 +435,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         } else if (id.equals("gear:Stimpak")) {
             Character c = character(p);
             if (!c.dead && !c.inArrest() && c.hp < c.hpMax()) say(p, Menus.stimpak(p, c, "you"));
+        } else if (PlayerDrones.drone(id) != null) {   // TODO 28: a cell from the pack into its flat battery
+            say(p, PlayerDrones.recharge(p, p.getInventory().getHeldItemSlot()));
         } else say(p, Items.title(id) + ": " + Items.describe(id).replace("\n", "; "));
     }
 

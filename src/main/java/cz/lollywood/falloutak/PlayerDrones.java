@@ -14,7 +14,10 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -39,6 +42,17 @@ final class PlayerDrones {
     static final double DIVE_REACH = 2.0;
     /** How far he can aim from the drone. */
     static final double SIGHT = 100;
+    /** TODO 28 (05d §2: *"a Power III cell from the pack recharges it (2 AP)"*): the swap in a fight, within this reach of it
+     *  [the reach mine, EXAMPLE]. */
+    static final int SWAP_AP = 2;
+    static final double SWAP_REACH = 3;
+    /** TODO 28 (05d §2, OPEN 54: *"agreed with the idea"*): the wheeled robot loads a knocked-out comrade beside it (2 AP), two at most
+     *  (the table's *"two wounded"*) [the AP and the reach mine, EXAMPLE]. */
+    static final int LOAD_AP = 2, CARRIES = 2;
+    static final double LOAD_REACH = 2.5;
+
+    /** The one that carries the wounded: the wheeled combat robot's statblock (the table's). */
+    static boolean carrier(Battle.Target t) { return t != null && "drone-wheeled".equals(t.foe); }
 
     final Battle b;
 
@@ -48,6 +62,38 @@ final class PlayerDrones {
     static Production.Drone drone(String iid) {
         Production.Design d = Items.made(iid);
         return d == null || d.drone == null || !d.category.equals("Drones") ? null : d.drone;
+    }
+
+    /** The cell its battery takes: a Power III, a fusion one's a Power IV (05d §2). */
+    static int cellTier(Production.Drone spec) { return spec != null && spec.fusion ? 4 : 3; }
+
+    /** A power cell of this tier (a store thing of type Power). */
+    static boolean isCell(String iid, int tier) {
+        String[] th = Items.thing(iid);
+        return th != null && th[0].equals("Power") && th[1].equals(String.valueOf(tier));
+    }
+
+    /**
+     * Outside a fight, a right click on a drone in his hand: a cell from his pack swapped in, the battery full (05d §2: *"a Power III
+     * cell from the pack recharges it"*; a fusion one a Power IV). What happened, or why not.
+     */
+    static String recharge(Player p, int slot) {
+        ItemStack it = p.getInventory().getItem(slot);
+        Production.Design d = it == null ? null : Items.made(Items.id(it));
+        if (d == null || d.drone == null) return null;
+        Production.Drone spec = d.drone;
+        if (spec.minutes <= 0) return "your " + d.name + " needs no battery: the wind keeps it up";
+        double now = Items.charge(it, spec);
+        if (now >= spec.minutes - 1e-9) return "your " + d.name + " is full (" + Items.chargeText(now, spec) + ")";
+        int tier = cellTier(spec);
+        if (Battle.removeIds(p, id -> isCell(id, tier), 1) <= 0) return "no Power " + Rules.roman(tier) + " cell in your pack to swap into your " + d.name;
+        ItemStack full = Items.drone(d, Items.madeCondition(it), spec.minutes);
+        if (it.getAmount() > 1) {   // one of a stack: the rest stays as it was
+            it.setAmount(it.getAmount() - 1);
+            p.getInventory().setItem(slot, it);
+            for (ItemStack rest : p.getInventory().addItem(full).values()) p.getWorld().dropItem(p.getLocation(), rest);
+        } else p.getInventory().setItem(slot, full);
+        return "a Power " + Rules.roman(tier) + " cell from your pack swapped into your " + d.name + ": " + Items.chargeText(spec.minutes, spec);
     }
 
     /** Its AP a block: its AP ÷ its blocks a turn (the FPV its 9 AP for 30 blocks, the tracked 7 for 8). */
@@ -106,7 +152,9 @@ final class PlayerDrones {
         if (d == null || d.drone == null) return "";
         if (company(d)) return "\ngoes with the company: in your pack only its controller (" + Txt.f(CONTROLLER_KG) + " kg); in a fight it is up beside you"
                 + "\non your belt, right click flies it";
-        return "\nbaggage, " + Txt.f(carryKg(d)) + " kg: on your belt, right click launches it in a fight (" + LAUNCH_AP + " AP), again flies it";
+        return "\nbaggage, " + Txt.f(carryKg(d)) + " kg: on your belt, right click launches it in a fight (" + LAUNCH_AP + " AP), again flies it"
+                + (d.drone.minutes > 0 ? "\nits battery flat: right click it in your hand swaps in a Power " + Rules.roman(cellTier(d.drone))
+                + " cell from your pack; in a fight, beside it, its controller does (" + SWAP_AP + " AP)" : "");
     }
 
     // ------------------------------------------------------------------ the belt: launch it, or fly it
@@ -120,6 +168,7 @@ final class PlayerDrones {
         Battle.Target t = up == null ? null : f.targets.get(up);
         if (t == null) return launch(p, s, c, it, d);
         Jammer.sweep(b, f);   // the links now
+        if (t.stopped && !t.dead && !t.linkLost && t.own != null && t.own.minutes > 0 && t.charge <= 1e-9) return swap(p, s, c, up, t, d);   // its battery flat
         if (t.dead || t.stopped) {
             String m = "your " + d.name + (t.dead ? (t.linkLost ? " fell when its link was cut" : " is gone") : " is down (its battery is flat)");
             b.show(p, s, c, m);
@@ -138,7 +187,8 @@ final class PlayerDrones {
         Production.Drone spec = d.drone;
         if (Arena.FOES.get(spec.foe) == null) { b.show(p, s, c, "no statblock for " + d.name); return null; }
         if (spec.minutes > 0 && Items.charge(it, spec) <= 0) {
-            String m = "your " + d.name + "'s " + (spec.fusion ? "fusion cell" : "battery") + " is flat (a Power " + (spec.fusion ? "IV" : "III") + " cell swaps it outside the fight)";
+            String m = "your " + d.name + "'s " + (spec.fusion ? "fusion cell" : "battery") + " is flat (outside the fight a right click on it in your hand swaps in a Power "
+                    + Rules.roman(cellTier(spec)) + " cell from your pack)";
             b.show(p, s, c, m);
             return m;
         }
@@ -220,7 +270,9 @@ final class PlayerDrones {
         if (look.lengthSquared() > 1e-9) at.setDirection(look);
         String name = p.getName() + "'s " + d.name;
         LivingEntity e = Arena.spawn(w, foe, at, name);   // a flyer rises to its hover height
-        Battle.Target t = Arena.target(foe, name, b.rnd, (int) Math.round(c.skill("Pilot")));
+        int skill = (int) Math.round(c.skill("Pilot"));
+        if (spec.thinks) skill = Math.max(skill, foe.skill());   // it thinks for itself: its own aim, or his when better [mine]
+        Battle.Target t = Arena.target(foe, name, b.rnd, skill);
         t.owner = p.getUniqueId();
         t.item = Items.id(it);
         t.own = spec;
@@ -327,6 +379,8 @@ final class PlayerDrones {
             inv.setItem(0, b.tagged(Material.FIRE_CHARGE, "dronedrop", d.name + ": drop a grenade (" + t.bombs + " left)", t.attackAp
                     + " AP of the drone's · fly straight over an enemy, then left click at it · Pilot " + t.skill));
         } else inv.setItem(0, b.tagged(Material.SPYGLASS, "dronewatch", d.name + ": it watches", "no weapon: you see what it sees"));
+        if (carrier(t)) inv.setItem(1, b.tagged(Material.MINECART, "droneload", d.name + ": load a comrade (" + t.carried.size() + " of " + CARRIES + ")",
+                LOAD_AP + " AP: one knocked out within " + Txt.f(LOAD_REACH) + " blocks of it", "drive off the map at its edge: they get away"));
         inv.setItem(8, b.tagged(Material.RECOVERY_COMPASS, "droneback", "Back to your body", "any click: the drone stays where it is, your turn goes on"));
         inv.setHeldItemSlot(0);
     }
@@ -357,14 +411,131 @@ final class PlayerDrones {
         if (t.own != null && t.own.link > 0 && to.distance(fl.body) > t.own.link)
             return (t.own.minutes <= 0 ? "its line reaches " : "its link reaches ") + t.own.link + " blocks from you";
         if (Jammer.jammable(t) && Jammer.jammedAt(Jammer.on(b, s.fight), to)) return "a jammer within " + Jammer.RANGE + " blocks would cut its link there";
-        if (s.fight.field != null && Battle.atEdge(s.fight.field, to)) return "the map's edge";
+        if (s.fight.field != null && Battle.atEdge(s.fight.field, to) && t.carried.isEmpty()) return "the map's edge";   // with the wounded: off the map
         return null;
     }
 
-    /** The drone where he is now (it flies with his eyes). */
+    /** The drone where he is now (it flies with his eyes); what the party's spotters see from there. */
     void follow(Player p, Battle.State s, Location to) {
         Entity e = b.pl.getServer().getEntity(s.flight.drone);
         if (e != null) e.teleport(to.clone());
+        Battle.Target t = s.fight == null ? null : s.fight.targets.get(s.flight.drone);
+        if (t != null && !t.carried.isEmpty()) {   // the wounded ride with it; at the map's edge they get away
+            for (UUID u : t.carried) { Player q = b.pl.getServer().getPlayer(u); if (q != null) q.teleport(to.clone().add(0, 1, 0)); }
+            if (s.fight.field != null && Battle.atEdge(s.fight.field, to.toBlockLocation())) { away(p, s, e, t); return; }
+        }
+        if (s.fight != null) spot(s.fight);
+    }
+
+    /** A knocked-out comrade within reach loaded onto the wheeled robot ({@value #LOAD_AP} AP of the robot's), two at most. */
+    private void load(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Production.Design d) {
+        if (t.carried.size() >= CARRIES) { b.show(p, s, c, "it carries " + CARRIES + " already"); return; }
+        Player q = null;
+        for (Player o : b.players(s.fight))
+            if (!o.equals(p) && !t.carried.contains(o.getUniqueId()) && b.pl.character(o).unconscious() && o.getWorld().equals(le.getWorld())
+                    && o.getLocation().distance(le.getLocation()) <= LOAD_REACH + Drones.HOVER) { q = o; break; }
+        if (q == null) { b.show(p, s, c, "no knocked-out comrade within " + Txt.f(LOAD_REACH) + " blocks of it"); return; }
+        if (!b.pay(p, s, c, LOAD_AP, "loading " + q.getName())) return;
+        t.carried.add(q.getUniqueId());
+        t.ap = s.ap;
+        q.teleport(le.getLocation().clone().add(0, 1, 0));
+        b.tell(s.fight, p.getName() + "'s " + d.name + " loads " + q.getName() + " (knocked out): drive it off the map at its edge and they get away.", NamedTextColor.GREEN);
+        bar(p, s, t, d);
+        b.show(p, s, c, q.getName() + " loaded (" + LOAD_AP + " AP)");
+    }
+
+    /** Off the map at its edge with the wounded: they get away, so does the robot (back in his gear after the fight); he is back in his body. */
+    private void away(Player p, Battle.State s, Entity e, Battle.Target t) {
+        Battle.Fight f = s.fight;
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (UUID u : t.carried) {
+            Player q = b.pl.getServer().getPlayer(u);
+            if (q == null) continue;
+            names.add(q.getName());
+            f.fled.add(u);
+            b.pl.getServer().getScheduler().runTask(b.pl, () -> { if (b.inBattle(q) && b.state(q).fight == f) b.stop(q); });
+        }
+        t.carried.clear();
+        t.escaped = true;
+        b.tell(f, t.name + " drives off the map with " + String.join(" and ", names) + ": they get away.", NamedTextColor.YELLOW);
+        back(p, s, b.pl.character(p), "it is off the map");
+        if (e != null) e.remove();
+    }
+
+    // ------------------------------------------------------------------ the cell swapped in a fight, the hunter's own turn, the spotters
+    /** In a fight, a right click on the controller of his drone down flat: within {@value #SWAP_REACH} blocks of it a cell from his pack
+     *  swapped in ({@value #SWAP_AP} AP), it goes up again. */
+    private String swap(Player p, Battle.State s, Character c, UUID up, Battle.Target t, Production.Design d) {
+        Entity e = b.pl.getServer().getEntity(up);
+        if (!(e instanceof LivingEntity le)) { b.show(p, s, c, "your " + d.name + " is gone"); return null; }
+        int tier = cellTier(t.own);
+        String m;
+        double dist = le.getLocation().distance(p.getLocation());
+        if (dist > SWAP_REACH + 0.5) m = "your " + d.name + " is down (its battery is flat) " + Math.round(dist) + " blocks off: go within " + Txt.f(SWAP_REACH) + " to swap in a cell";
+        else {
+            String cell = cell(s, tier);
+            if (cell == null) m = "your " + d.name + " is down (its battery is flat): no Power " + Rules.roman(tier) + " cell left in your pack";
+            else {
+                if (!b.pay(p, s, c, SWAP_AP, "swapping its cell")) return null;
+                s.used.merge("item:" + cell, 1, Integer::sum);   // taken from his gear after the fight
+                s.reserve.merge("Power", -Battle.CELL_UNITS, Integer::sum);   // not the energy weapons' any more
+                t.charge = t.own.minutes;
+                t.stopped = false;
+                if (t.flying()) { Battle.cosmetic(() -> le.setGravity(false)); le.teleport(le.getLocation().add(0, Drones.HOVER, 0)); }
+                b.label(le, t);
+                m = "A Power " + Rules.roman(tier) + " cell from your pack swapped into your " + d.name + " (" + SWAP_AP + " AP): "
+                        + Items.chargeText(t.charge, t.own) + ", it is up again.";
+                p.sendMessage(Component.text(m, NamedTextColor.GREEN));
+            }
+        }
+        b.show(p, s, c, m);
+        return m;
+    }
+
+    /** A whole cell of this tier in his gear not yet taken (less those swapped in; the energy weapons' draw left a whole one), or null. */
+    static String cell(Battle.State s, int tier) {
+        if (!s.own || s.reserve.getOrDefault("Power", 0) < Battle.CELL_UNITS) return null;
+        Map<String, Integer> have = new HashMap<>();
+        for (ItemStack it : s.saved) { String id = Items.id(it); if (id != null && isCell(id, tier)) have.merge(id, it.getAmount(), Integer::sum); }
+        for (Map.Entry<String, Integer> e : have.entrySet()) if (e.getValue() > s.used.getOrDefault("item:" + e.getKey(), 0)) return e.getKey();
+        return null;
+    }
+
+    /**
+     * The thinking drone's own turn (05d §2, 11-29: *"the controller is not needed and hence they can play in their own turn"*): in
+     * the enemies' turn it goes for them as an ally does, unless he flew it this round.
+     */
+    static boolean ownTurn(Battle.Fight f, Battle.Target t) {
+        return t.own != null && t.own.thinks && !t.dead && !t.stopped && !t.linkLost && t.apRound != f.round;
+    }
+
+    /**
+     * The party's spotters (05d §2: the kite *"spots for his side as the recon"*, a recon of his own): each enemy one of them up and
+     * linked perceives glows for the party while it does; said when the set changes; all off when the fight is over.
+     */
+    void spot(Battle.Fight f) {
+        Set<UUID> now = new HashSet<>();
+        if (!f.over) for (Map.Entry<UUID, Battle.Target> en : f.targets.entrySet()) {
+            Battle.Target t = en.getValue();
+            if (t.owner == null || t.dead || t.stopped || t.linkLost || t.drone == null || !t.drone.spotter()) continue;
+            if (!(b.pl.getServer().getEntity(en.getKey()) instanceof LivingEntity le)) continue;
+            for (Map.Entry<UUID, Battle.Target> on : f.targets.entrySet()) {
+                Battle.Target o = on.getValue();
+                if (o.ally || o.dead || o.escaped || Battle.neutral(f, o) || now.contains(on.getKey())) continue;
+                if (b.pl.getServer().getEntity(on.getKey()) instanceof LivingEntity ol && b.perceives(t, le, ol)) now.add(on.getKey());
+            }
+        }
+        if (now.equals(f.spotted)) return;
+        for (UUID u : f.spotted) if (!now.contains(u)) glow(u, false);
+        for (UUID u : now) if (!f.spotted.contains(u)) glow(u, true);
+        f.spotted.clear();
+        f.spotted.addAll(now);
+        if (!f.over) b.tell(f, now.isEmpty() ? "Your spotters see none of them now." : "Your spotters see " + now.size() + " of them: they glow for you.", NamedTextColor.GRAY);
+    }
+
+    private void glow(UUID u, boolean on) {
+        Entity e = b.pl.getServer().getEntity(u);
+        if (e != null) Battle.cosmetic(() -> e.setGlowing(on));
     }
 
     /** A click while he flies it: its attack, its gun's next mode, or back to his body. */
@@ -383,6 +554,7 @@ final class PlayerDrones {
             }
             case "dronedive" -> { if (left) dive(p, s, c, le, t); }
             case "dronedrop" -> { if (left) drop(p, s, c, le, t, d); }
+            case "droneload" -> load(p, s, c, le, t, d);
             default -> b.show(p, s, c, null);
         }
     }

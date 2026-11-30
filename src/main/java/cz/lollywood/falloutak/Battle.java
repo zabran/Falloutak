@@ -319,6 +319,8 @@ public final class Battle implements Listener {
          *  operator down): it hovers or holds, no attack, no spotting ({@link Jammer}). */
         UUID operator, flies;
         boolean linkLost, piloting;
+        /** TODO 28: the comrades a wheeled robot of the party carries ({@link PlayerDrones}). */
+        final List<UUID> carried = new ArrayList<>();
         boolean flying() { return drone != null && drone.flying() && !dead; }
         int isoDt;
         double isoDr;
@@ -511,6 +513,8 @@ public final class Battle implements Listener {
         final Set<UUID> fled = new HashSet<>(), died = new HashSet<>();
         /** TODO 28: the players whose drone jammer is on ({@link Jammer}). */
         final Set<UUID> jammers = new HashSet<>();
+        /** TODO 28: the enemies the party's spotters see now (they glow; {@link PlayerDrones#spot}). */
+        final Set<UUID> spotted = new HashSet<>();
         boolean settled;
         /** What each player still on the field when it ended takes home (meat, hides), given when his inventory is back. */
         final Map<UUID, List<ItemStack>> spoils = new HashMap<>();
@@ -859,7 +863,9 @@ public final class Battle implements Listener {
     void settleGear(Player p, State s) {
         Fight f = s.fight;
         boolean held = f.over && !f.fled.contains(p.getUniqueId()) && !f.died.contains(p.getUniqueId());
-        for (Map.Entry<String, Integer> u : s.used.entrySet()) {
+        List<Map.Entry<String, Integer>> uses = new ArrayList<>(s.used.entrySet());
+        uses.sort(Comparator.comparing((Map.Entry<String, Integer> u) -> u.getKey().equals("Power")));   // TODO 28: a swapped cell by its id first, the weapons' draw from the rest
+        for (Map.Entry<String, Integer> u : uses) {
             String k = u.getKey();
             int n = u.getValue();
             if (n <= 0) continue;
@@ -2797,6 +2803,7 @@ public final class Battle implements Listener {
         Jammer.sweep(this, f);   // TODO 28, 91: the links now (a jammer, an operator down)
         for (Target t : f.targets.values()) if (!t.outOfIt() && !t.ally && !neutral(f, t)) return false;
         f.over = true;
+        drones.spot(f);   // TODO 28: the spotters' glow off
         List<Player> ps = players(f);
         if (!ps.contains(p)) ps.add(p);
         List<String> why = new ArrayList<>();

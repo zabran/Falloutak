@@ -132,6 +132,7 @@ final class Jammer {
             op.piloting = d != null && !d.dead && !d.stopped && !d.linkLost && !op.outOfIt() && !op.flees;
             if (was != op.piloting && b.pl.getServer().getEntity(en.getKey()) instanceof LivingEntity ole) b.label(ole, op);
         }
+        b.drones.spot(f);   // what the party's spotters see, the links settled
     }
 
     /** A drone out of the air: down to the ground where it is. */

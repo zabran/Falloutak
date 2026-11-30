@@ -76,7 +76,7 @@ final class Raiders {
                 UUID u = it.next();
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
-                if (tu != null && tu.owner != null) return;   // TODO 28: a player's own drone flies in his turn, never in theirs
+                if (tu != null && tu.owner != null && !PlayerDrones.ownTurn(f, tu)) return;   // TODO 28: a player's own drone flies in his turn (the thinking one plays its own)
                 if (tu != null && (tu.drone != null || tu.flies != null)) Jammer.sweep(b, f);   // TODO 91: its link, its operator, now
                 if (tu != null && tu.linkLost) {   // TODO 28: cut off, it hovers (holds) and does nothing
                     if (!tu.dead && !tu.stopped) b.tell(f, tu.name + (tu.flying() ? " hovers" : " holds") + " where it is: its link is cut.", NamedTextColor.GRAY);
@@ -87,6 +87,7 @@ final class Raiders {
                     return;
                 }
                 Object prey = prey(f, u, ps);
+                if (prey == null && tu != null && tu.owner != null) { b.tell(f, tu.name + " sees none of them: it hovers.", NamedTextColor.GRAY); return; }   // TODO 28
                 if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
                     if (tu.hurtSinceTurn && tu.byParty && !tu.machine) {   // a robot has no morale (TODO 28): it holds
                         tu.flees = true;
@@ -166,6 +167,7 @@ final class Raiders {
         for (UUID v : f.dummies) {
             Battle.Target o = f.targets.get(v);
             if (v.equals(u) || o == null || o.group == t.group || !o.inFight() || (t.peaceable && o.peaceable) || (t.ally && o.ally) || o.talking) continue;
+            if (t.owner != null && o.peaceable) continue;   // TODO 28: the party's own drone never goes for a patrol or a caravan
             Entity oe = b.pl.getServer().getEntity(v);
             if (!(oe instanceof LivingEntity ol) || !ol.getWorld().equals(at.getWorld())) continue;
             if (!b.perceives(t, le, ol)) continue;   // TODO 26
@@ -211,6 +213,23 @@ final class Raiders {
             q.add(() -> { told.accept(t.name + (t.gunOff ? "'s gun is off" : "'s gun is done") + ": it fights with its " + t.attack + "."); b.label(le, t); });
         }
         if (!t.melee && ready(le, t, u, q, told) == Ready.NONE) return;   // TODO 86: his gun seen to as at a player (a KNIFE leaves him melee)
+        if (t.flying() && !t.melee) {   // TODO 28: a flying gunner (the hunter drone) flies to a shot, as the rifle drone does at a player
+            World fw = le.getWorld();
+            if (!canShootAt(fw, le.getLocation(), le.getEyeHeight(), ol, t.gun.range)) {
+                List<Vector> way = Drones.flight(le.getLocation().toVector(), Drones.over(ol.getLocation().toVector()), t.drone.move(), pt -> airy(fw, pt));
+                int n = way.size();
+                for (int i = 0; i < way.size(); i++) if (canShootAt(fw, way.get(i).toLocation(fw), le.getEyeHeight(), ol, t.gun.range)) { n = i + 1; break; }
+                for (int i = 0; i < n; i++) { Vector pt = way.get(i); q.add(() -> flyAt(le, pt, ol)); }
+                if (n > 0) t.moved = true;
+                if (n == 0 || !canShootAt(fw, way.get(n - 1).toLocation(fw), le.getEyeHeight(), ol, t.gun.range)) {
+                    final int nn = n;
+                    q.add(() -> b.tell(f, t.name + " flies " + nn + " block(s) toward " + o.name + ".", NamedTextColor.GRAY));
+                    return;
+                }
+            }
+            if (t.ap >= shotAp(t) && t.ammo > 0) q.add(() -> crossVolley(f, any, le, t, ol, o, 0));
+            return;
+        }
         Location at = le.getLocation();
         World w = at.getWorld();
         Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
@@ -358,7 +377,7 @@ final class Raiders {
             }
         }
         t.ap -= m.ap();
-        fireAt(f, any, le, t, ol, o, m);
+        fireAt(f, any, le, t, ol, o, m, t.owner != null);   // TODO 28: the party's own drone's shot is the party's doing
         final int n = fired + 1;
         if (t.ap >= shotAp(t) && t.ammo > 0 && !t.dead && !o.dead) f.pending.addFirst(() -> crossVolley(f, any, le, t, ol, o, n));
     }
@@ -844,6 +863,15 @@ final class Raiders {
     /** Air a flyer can be in: its block and the one above passable. */
     private static boolean airy(World w, Vector v) {
         return w.getBlockAt(v.getBlockX(), v.getBlockY(), v.getBlockZ()).isPassable() && w.getBlockAt(v.getBlockX(), v.getBlockY() + 1, v.getBlockZ()).isPassable();
+    }
+
+    /** One block of a drone's flight, facing another figure (TODO 28: the hunter's). */
+    private void flyAt(LivingEntity le, Vector v, LivingEntity o) {
+        if (le.isDead()) return;
+        Location l = new Location(le.getWorld(), v.getX(), v.getY(), v.getZ());
+        Vector look = o.getLocation().toVector().subtract(v).setY(0);
+        if (look.lengthSquared() > 1e-9) l.setDirection(look);
+        le.teleport(l);
     }
 
     /** One block of a drone's flight, facing the player. */
