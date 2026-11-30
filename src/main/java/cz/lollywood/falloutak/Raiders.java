@@ -1074,7 +1074,7 @@ final class Raiders {
      * rounds at the target roll again, +20 on a crit; each round that hits lands by the body's area and goes through its own piece), or a
      * ROCKET that bursts where it lands (on the player if it hit, 1-2 blocks off if not: {@code Battle.explode}, everyone in it).
      */
-    private void shoot(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
+    void shoot(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth) || t.ammo <= 0) return;
         Location at = le.getLocation();
         if (!canShoot(le.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), p, t.gun.range)
@@ -1159,6 +1159,15 @@ final class Raiders {
                 log.append(burst ? "the burst misses you." : "MISS.").append(spray);
                 result = t.name + " missed you";
                 Sfx.at(p.getLocation(), "bullet.miss");
+                // TODO 87 (RULED 11-30): his missed shot flies on through you; the first on its line its roll allows takes it, his own
+                // side too (F2); his to-hit at a player his aim at him, at one of his own the shot's [mine: F2 works each one's out]
+                LivingEntity x = burst || w.maxDmg <= 0 ? null : b.strayShot(eye, p, le, w, s,
+                        y -> y instanceof Player q && b.state(q) != null ? Combat.toHit(aim(q, b.state(q), b.pl.character(q), le, t, m)).chance() : th.chance());
+                if (x != null) {
+                    log.append(" The missed shot flies on.");
+                    b.catches(x, s, t.name + "'s missed shot at " + p.getName() + " hits you:", at, w, 1, cf, w.ammoDamage, w.ammoPenetration, false, log);
+                    result += ": it flies on into " + (x instanceof Player q ? q.getName() : s.targets.get(x.getUniqueId()).name);
+                }
             } else {
                 int deg = r.crit() ? r.degree() : 0;
                 Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
@@ -1168,31 +1177,11 @@ final class Raiders {
                 int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, mult, fx, r.crit(), deg, log);
                 result = (r.crit() ? "CRIT on you, " : "hit, ") + total + " HP" + (hits > 1 ? " (" + hits + " rounds)" : "");
             }
-            if (sprayHits != null) {   // the others on the lines: the party's players and his own side (no crit on them, F2)
-                Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
-                for (int i = 1; i < sprayHits.length && b.inBattle(p); i++) {
-                    if (sprayHits[i] == 0) continue;
-                    LivingEntity x = sl.bodies().get(i);
-                    if (x instanceof Player q) {
-                        Battle.State qs = b.state(q);
-                        if (qs == null) continue;
-                        StringBuilder ql = new StringBuilder(t.name + "'s burst at " + p.getName() + " catches you:");
-                        int d = b.roundsOnPlayer(q, qs, b.pl.character(q), at, w, sprayHits[i], cf, 1, none, false, 0, ql);
-                        q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
-                        log.append(" It catches ").append(q.getName()).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
-                    } else {
-                        Battle.Target o = s.targets.get(x.getUniqueId());
-                        int d = 0;
-                        for (int k = 0; k < sprayHits[i]; k++)
-                            d += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, 1, w.ammoDamage, w.ammoPenetration, o.dt, o.dr, false);
-                        boolean touched = o.touched, byParty = o.byParty;
-                        log.append(" It catches ").append(o.name).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
-                        b.hurt(x, o, d, none, false, 0, log);
-                        o.touched = touched;   // not the party's doing
-                        o.byParty = byParty;
-                    }
-                }
-            }
+            if (sprayHits != null)   // the others on the lines: the party's players and his own side (no crit on them, F2; not the party's doing)
+                for (int i = 1; i < sprayHits.length && b.inBattle(p); i++)
+                    if (sprayHits[i] > 0)
+                        b.catches(sl.bodies().get(i), s, t.name + "'s burst at " + p.getName() + " catches you:", at, w, sprayHits[i], cf, w.ammoDamage,
+                                w.ammoPenetration, false, log);
         }
         if (jamRound > 0 && b.inBattle(p)) {
             log.append(" His gun JAMS after ").append(shots).append(" round(s) (condition ").append(Math.round(t.gunHealth / w.maxHealth * 100)).append(" %).");

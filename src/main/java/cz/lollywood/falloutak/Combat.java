@@ -452,6 +452,25 @@ public final class Combat {
         }
     }
 
+    /**
+     * A missed single shot flies on (TODO 87, RULED 11-30: *"The missed shot - yes."*; Fallout 2's `_check_ranged_miss`, `combat.cc`):
+     * along its line every body met in turn, the missed target skipped, is struck on a d100 of at most a third of the shooter's to-hit
+     * at it (integer, as F2's), 5 if it is dead; the first struck takes the shot, the rest are never rolled for.
+     *
+     * @param line the bodies the line meets, in order from the shooter, by index into {@code chance}
+     * @param target the missed one's index (skipped)
+     * @param chance the shooter's to-hit at each body
+     * @param dead whether each body is dead (F2's `critter_is_dead`: 5 %)
+     * @return the index of the body struck, or −1 (it flies on into the ground or a wall)
+     */
+    public static int strayHit(int[] line, int target, int[] chance, boolean[] dead, java.util.function.IntSupplier d100) {
+        for (int b : line) {
+            if (b == target) continue;
+            if (d100.getAsInt() <= (dead[b] ? 5 : chance[b] / 3)) return b;
+        }
+        return -1;
+    }
+
     /** The sheet's knockback, RULED 11-14 for every attack, bullets too (Marek: *"Knockback for bullets too - yes."*): damage / 10 blocks. */
     public static int knockback(int damage) {
         return damage / 10;

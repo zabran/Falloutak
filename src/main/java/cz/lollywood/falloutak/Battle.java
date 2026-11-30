@@ -2188,6 +2188,7 @@ public final class Battle implements Listener {
         String result;
         SprayLines sprayAt = null;   // TODO 42: a burst's lines and what each body on them took
         int[] sprayHits = null;
+        boolean stray = false;   // TODO 87: a missed single shot flies on
         if (!w.melee() && shots == 0) {
             log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again clears it if 30 + Crafting / 2 reaches ")
                     .append(Combat.jamNeed(cond(s, w))).append(").");
@@ -2233,6 +2234,7 @@ public final class Battle implements Listener {
                 log.append(burst ? "the burst misses him." : "MISS.").append(spray);
                 result = "missed";
                 Sfx.at(a.target().getLocation(), w.melee() ? "melee.miss" : "bullet.miss");
+                stray = !burst && !w.melee() && !w.thrown && w.maxDmg > 0;   // F2: a ranged shot, not a throw (the net does no harm)
             } else {
                 Rules.Part part = m.aimed() ? a.part() : Rules.Part.TORSO;   // F2: an unaimed shot uses the uncalled (torso) table
                 int deg = r.crit() ? perkDegree(c, w, r.degree()) : 0;
@@ -2307,27 +2309,22 @@ public final class Battle implements Listener {
             }
         }
         if (sprayHits != null && inBattle(p)) {   // TODO 42: the others on the burst's lines (no crit on them, F2): the enemies and the party alike
-            Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
             double cfx = Combat.conditionDamage(cond(s, w));
             double[] am = ammoMods(s, w);
-            for (int i = 1; i < sprayHits.length && inBattle(p); i++) {
-                if (sprayHits[i] == 0) continue;
-                LivingEntity x = sprayAt.bodies().get(i);
-                if (x instanceof Player q) {
-                    State qs = states.get(q.getUniqueId());
-                    if (qs == null) continue;
-                    StringBuilder ql = new StringBuilder(p.getName() + "'s burst catches you:");
-                    int d = roundsOnPlayer(q, qs, pl.character(q), p.getLocation(), w, sprayHits[i], cfx, 1, none, false, 0, ql);
-                    q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
-                    log.append(" It catches ").append(q.getName()).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
-                } else {
-                    Target o = s.targets.get(x.getUniqueId());
-                    int d = 0;
-                    for (int k = 0; k < sprayHits[i]; k++)
-                        d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cfx), 1, am[0], am[1], o.dt, o.dr, false);
-                    log.append(" It catches ").append(o.name).append(": ").append(sprayHits[i]).append(" round(s), ").append(d).append(" HP.");
-                    hurt(x, o, d, none, false, 0, log);
-                }
+            for (int i = 1; i < sprayHits.length && inBattle(p); i++)
+                if (sprayHits[i] > 0)
+                    catches(sprayAt.bodies().get(i), s, p.getName() + "'s burst catches you:", p.getLocation(), w, sprayHits[i], cfx, am[0], am[1], true, log);
+        }
+        if (stray && inBattle(p)) {   // TODO 87: the missed shot flies on; it strikes the first on its line its roll allows
+            final Weapon fw = w;
+            final Mode fm = m;
+            LivingEntity x = strayShot(p.getEyeLocation(), a.target(), p, w, s, y -> Combat.toHit(shot(p, s, c, fw, fm,
+                    new Aim(y, a.part(), p.getEyeLocation().distance(y.getEyeLocation())), pen)).chance());
+            if (x != null) {
+                double[] am = ammoMods(s, w);
+                log.append(" The missed shot flies on.");
+                catches(x, s, p.getName() + "'s missed shot hits you:", p.getLocation(), w, 1, Combat.conditionDamage(cond(s, w)), am[0], am[1], true, log);
+                result += ": it flies on into " + (x instanceof Player q ? q.getName() : s.targets.get(x.getUniqueId()).name);
             }
         }
         if (!w.melee()) {
@@ -2516,6 +2513,59 @@ public final class Battle implements Listener {
             idx[i] = k;
         }
         return idx;
+    }
+
+    /**
+     * Where a missed single shot ends (TODO 87, {@link Combat#strayHit}): along the burst's centre line, to the gun's range or the first
+     * block, the bodies of the fight it passes (the dead too: a body still stops a bullet), the missed target skipped; {@code chanceAt}
+     * is the shooter's to-hit at a body. Returns the body struck, or null.
+     */
+    LivingEntity strayShot(Location eye, LivingEntity target, Entity shooter, Weapon w, State s, java.util.function.ToIntFunction<LivingEntity> chanceAt) {
+        SprayLines sl = sprayLines(eye, target, w.range, shooter, x -> x instanceof Player q ? inBattle(q) : s.targets.containsKey(x.getUniqueId()));
+        int n = sl.bodies().size();
+        int[] chance = new int[n];
+        boolean[] dead = new boolean[n];
+        for (int k : sl.lines()[0]) {
+            if (k == 0) continue;
+            LivingEntity x = sl.bodies().get(k);
+            Target o = x instanceof Player ? null : s.targets.get(x.getUniqueId());
+            dead[k] = o != null && o.dead;
+            if (!dead[k]) chance[k] = chanceAt.applyAsInt(x);
+        }
+        int k = Combat.strayHit(sl.lines()[0], 0, chance, dead, d100);
+        return k < 0 ? null : sl.bodies().get(k);
+    }
+
+    /**
+     * Rounds that strike one on the line who was not the one aimed at (TODO 42's spray, TODO 87's missed shot), no crit (F2): a player by
+     * the body's area through his armour ({@link #roundsOnPlayer}; he is told {@code toThem}), an enemy through his DT and DR, a dead one
+     * only stops them. A shot of the party's counts as the party's; an enemy's on his own side does not ({@code party} false). Appends
+     * " It catches ...", returns the damage.
+     */
+    int catches(LivingEntity x, State s, String toThem, Location from, Weapon w, int rounds, double cf, double dmgMod, double pen, boolean party,
+                StringBuilder log) {
+        if (x instanceof Player q) {
+            State qs = states.get(q.getUniqueId());
+            if (qs == null) return 0;
+            StringBuilder ql = new StringBuilder(toThem);
+            Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
+            int d = roundsOnPlayer(q, qs, pl.character(q), from, w, rounds, cf, 1, none, false, 0, ql);
+            q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
+            log.append(" It catches ").append(q.getName()).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
+            return d;
+        }
+        Target o = s.targets.get(x.getUniqueId());
+        if (o == null) return 0;
+        if (o.dead) { log.append(" It buries itself in ").append(o.name).append("'s body."); return 0; }
+        Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
+        int d = 0;
+        for (int k = 0; k < rounds; k++)
+            d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf), 1, dmgMod, pen, o.dt, o.dr, false);
+        boolean touched = o.touched, byParty = o.byParty;
+        log.append(" It catches ").append(o.name).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
+        hurt(x, o, d, none, false, 0, log);
+        if (!party) { o.touched = touched; o.byParty = byParty; }
+        return d;
     }
 
     /**
