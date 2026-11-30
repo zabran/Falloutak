@@ -6,7 +6,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
@@ -78,6 +81,8 @@ final class Loot {
         final double gunCond;
         final int rounds;
         boolean searched, butchered, treated, sampled;
+        /** TODO 34: the pieces he wore (a raider's own), each at its condition. */
+        List<Character.Worn> worn = List.of();
         /** 05d round 7, the dart: asleep (alive, taken unhurt), or it ran off the map with the dose in it (a TRAIL: followed by Survival
          *  it is found asleep, else lost); taken alive. */
         boolean asleep, trail, lost, taken;
@@ -114,6 +119,7 @@ final class Loot {
             surrendered = !t.machine && !t.dead && !t.escaped && !t.asleep && !t.dying() && t.outOfIt();   // TODO 28: a robot is no captive
             stopped = t.machine && t.stopped && !t.dead; machine = t.machine;
             trail = t.escaped && !t.dead && t.sedatedAt >= 0;
+            worn = person ? t.worn : List.of();
         }
 
         boolean creature() { return !person; }
@@ -313,9 +319,20 @@ final class Loot {
         Production.Design rounds = x.bow ? named("Metal-headed arrows") : roundsFor(x.weapon);
         if (x.gunCond > 0 && gun != null) got.add(Items.made(gun, 1, x.gunCond));
         if (x.rounds > 0 && rounds != null) for (int n = x.rounds; n > 0; n -= 64) got.add(Items.made(rounds, Math.min(64, n), 100));
+        for (Character.Worn w : x.worn) got.add(Items.piece(w));   // TODO 34: what he wore
         give(p, got);
         return got.isEmpty() ? "Nothing on " + x.name + " worth taking." : "On " + x.name + ": " + (x.gunCond > 0 && gun != null ? "his " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "no weapon")
-                + (x.rounds > 0 ? ", " + x.rounds + (x.bow ? " arrows" : " rounds") : "") + ".";
+                + (x.rounds > 0 ? ", " + x.rounds + (x.bow ? " arrows" : " rounds") : "") + pieces(x.worn) + ".";
+    }
+
+    /** TODO 34: ", his Raider Armor (chest 62 %, legs 71 %)": the pieces a search took, by set. */
+    static String pieces(List<Character.Worn> worn) {
+        if (worn.isEmpty()) return "";
+        Map<String, List<String>> by = new LinkedHashMap<>();
+        for (Character.Worn w : worn) by.computeIfAbsent(w.set(), k -> new ArrayList<>()).add(w.slot().toLowerCase(Locale.ROOT) + " " + Math.round(w.condition()) + " %");
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, List<String>> e : by.entrySet()) b.append(", his ").append(e.getKey()).append(" (").append(String.join(", ", e.getValue())).append(")");
+        return b.toString();
     }
 
     /** OPEN 22: a robot stripped on the field: its Salvage (twice from a stopped one), its gun and its rounds into the pack. */

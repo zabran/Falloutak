@@ -70,6 +70,32 @@ final class Senses {
         }
     }
 
+    /**
+     * THE GROUND'S TREMBLING (TODO 77, `09d` §1, round 7: the Krtek *"hunts by the ground's trembling (heavy steps, a cart, an engine
+     * draw it; a sneaking party passes)"*; real moles sense the ground's vibration): a blind digger's third sense instead of sight, its
+     * range Perception × {@value #TREMOR}, × the walker's posture ({@link #NOISE}) × his tread ({@link #TREAD}); nothing from one who
+     * has not moved since his turn began, nor from a flyer; sneaking shortens it as it does the hearing ({@link #reach}) [the range,
+     * the treads mine, EXAMPLE].
+     */
+    static final int TREMOR = 4;
+    /** The tread by the armour's class (light, medium, heavy, super-heavy: `05b` §2), or a figure's by its mass ({@link #treadOf}). */
+    static final double[] TREAD = {1, 1.25, 1.5, 2};
+
+    /** A figure's tread class by its mass: a man's 0, from 150 kg 2 (a lifter, a big Krtek), from 500 kg 3 (the Trhač, a tracked robot). */
+    static int treadOf(double massKg) { return massKg >= 500 ? 3 : massKg >= 150 ? 2 : 0; }
+
+    /** The trembling a walker makes for a watcher of this Perception (0: none). */
+    static double tremor(int perception, int sound, int stance, int tread, boolean flying) {
+        if (flying || sound == SILENT) return 0;
+        return perception * TREMOR * NOISE[Math.max(0, Math.min(2, stance))] * TREAD[Math.max(0, Math.min(3, tread))];
+    }
+
+    /** A tremor-sensing watcher (no sight): heard as anyone, or felt within his trembling's reach. */
+    static boolean feels(int perception, double d, Seen s, double tremor) {
+        if (perceives(perception, true, d, false, s)) return true;
+        return tremor > 0 && d <= reach(tremor, s.sneak()) + 1e-9;
+    }
+
     /** F2's {@code isWithinPerception} on our ranges: seen (not blind, the line clear, within his sight reach) or heard. */
     static boolean perceives(int perception, boolean blind, double d, boolean clear, Seen s) {
         if (!blind && clear && s.sight() > 0 && d <= reach(s.sight(), s.sneak()) + 1e-9) return true;

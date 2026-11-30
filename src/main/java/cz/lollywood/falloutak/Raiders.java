@@ -300,7 +300,8 @@ final class Raiders {
         int deg = r.crit() ? r.degree() : 0;
         Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, o.a);
         double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
-        int dmg = Combat.damage(t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1), mult, 0, 0, o.dt, o.dr, fx.bypass());
+        Rules.Part at = Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: his armour where it lands
+        int dmg = Combat.damage(t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1), mult, 0, 0, o.dtAt(at), o.drAt(at), fx.bypass());
         log.append(r.crit() ? "CRIT, " : "hit, ").append(dmg).append(" HP.");
         boolean touched = o.touched;
         b.hurt(ol, o, dmg, fx, r.crit(), deg, log);
@@ -542,8 +543,10 @@ final class Raiders {
                 Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, o.a);   // F2: the uncalled crit, once a burst
                 double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);              // F2: on every round of it
                 int dmg = 0;
-                for (int i = 0; i < hits; i++)
-                    dmg += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, mult, w.ammoDamage, w.ammoPenetration, o.dt, o.dr, fx.bypass());
+                for (int i = 0; i < hits; i++) {
+                    Rules.Part hitAt = Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: each round where it lands
+                    dmg += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, mult, w.ammoDamage, w.ammoPenetration, o.dtAt(hitAt), o.drAt(hitAt), fx.bypass());
+                }
                 log.append(r.crit() ? "CRIT, " : "hit, ").append(dmg).append(" HP").append(hits > 1 ? " (" + hits + " rounds)" : "").append(".").append(spray);
                 b.hurt(ol, o, dmg, fx, r.crit(), deg, log);
             }
@@ -1228,7 +1231,8 @@ final class Raiders {
         if (d > t.skill) log.append("a miss.");
         else {
             Battle.Weapon w = t.gun;
-            int dmg = Combat.damage(w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.ammoDamage, w.ammoPenetration, bt.dt, bt.dr, false);
+            Rules.Part at = Battle.lands(bt, best, le.getLocation(), b.rnd);   // TODO 34
+            int dmg = Combat.damage(w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.ammoDamage, w.ammoPenetration, bt.dtAt(at), bt.drAt(at), false);
             log.append(dmg).append(" HP.");
             b.hurt(best, bt, dmg, Combat.critEffects(Rules.Part.TORSO, 0, bt.a), false, 0, log);
         }
@@ -1701,7 +1705,8 @@ final class Raiders {
                 Battle.Target ot = s.targets.get(o);
                 Entity oe = b.pl.getServer().getEntity(o);
                 if (ot == null || ot == t || ot.dead || !(oe instanceof LivingEntity ole)) continue;
-                int dmg = Combat.damage(w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.ammoDamage, w.ammoPenetration, ot.dt, ot.dr, false);
+                Rules.Part at = Battle.lands(ot, ole, le.getLocation(), b.rnd);   // TODO 34
+                int dmg = Combat.damage(w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.ammoDamage, w.ammoPenetration, ot.dtAt(at), ot.drAt(at), false);
                 log.append(" It hit ").append(ot.name).append(" for ").append(dmg).append(" HP.");
                 b.hurt(ole, ot, dmg, Combat.critEffects(Rules.Part.TORSO, 0, ot.a), false, 0, log);
                 hit = true;

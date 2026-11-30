@@ -97,6 +97,14 @@ outside the game; the game itself is for the look and feel. The rules' text live
   x `perTurn`); every
   award pays `Battle.xpOf` (`Battle.settle`, `endTalk`, `allies`, `Loot.track`) through `Roster.killAward`; the GM names a statblock or a
   number (`Arena.xpOfKey`: `/xp kill`, the menu's Enemies beaten). The poison bar `Battle.poisonMax` by `Target.massKg`.
+- **A figure's armour by part** (TODO 34, 0.158.0): a statblock's `wears` (outfits of `armour.json` sets, one drawn a figure by
+  `Arena.OUTFITS`, each piece at 40-90 %) or `armour` (a creature's parts) -> `Arena.armour` -> `Target.partDt`/`partDr` (`dtAt`,
+  `drAt`), `Target.worn` (a search takes them: `Loot.search`, `Loot.pieces`); `Target.dt`/`dr` = the parts' mean (a blast, morale);
+  an unaimed hit lands by `Battle.lands` (a man's shape: `Rules.strikePart`; a creature: `Battle.CREATURE_SHARES`), the log by
+  `Battle.armourSaid`; `Battle.killXp` reads the statblock's DT/DR, never the outfit.
+- **The Krtek's trembling** (TODO 77, 0.158.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
+  asks `Senses.feels` (its hearing, and `Senses.tremor`: P x 4 x the posture x the tread, `treadOf` a figure's mass, a player's
+  armour class; no sight); `Battle.figure` finds another figure's Target.
 - **A robot in the fight** (TODO 28, 0.139.0): `Target.machine` (`arena-foes.json` `machine`, `iso`, `fixed`, `attack_type`); an
   Electrical hit through its Isolation (`Emp.passes`, the DR may be negative) and no shock but `Emp.robotHit` -> `Emp.robotOff` by the
   part hit (sensors = `blind`, `gunOff`, `meleeOff`, `legsOff`, the CPU and power from `Emp.ROBOT_CORE` = `stopped`); the pulse grenade
@@ -161,9 +169,9 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 982 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 1080 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 4120 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 4195 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
@@ -183,7 +191,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Items` | 633 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 218 | the research pages |
-| `Loot` | 496 | the field after a fight: bodies, gear, what can be taken |
+| `Loot` | 513 | the field after a fight: bodies, gear, what can be taken |
 | `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
@@ -200,12 +208,12 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1422 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
-| `Raiders` | 1725 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
+| `Raiders` | 1730 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1065 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
 | `Saves` | 134 | saved games (the whole state copied and restored) |
-| `Senses` | 79 | seeing and hearing in a fight (TODO 26): Fallout 2's ranges (Perception x 5 in front, x 2 heard), the sneak check without a roll against how deep inside the range he is, the ranges shrunk by JA2's facing and light and the army's seen area |
+| `Senses` | 105 | seeing and hearing in a fight (TODO 26): Fallout 2's ranges (Perception x 5 in front, x 2 heard), the sneak check without a roll against how deep inside the range he is, the ranges shrunk by JA2's facing and light and the army's seen area |
 | `Sfx` | 149 | every action's sound |
 | `SheetView` | 482 | the character sheet as a text screen, its pages |
 | `Spoil` | 116 | food spoiling by tier, rarity and place |
@@ -221,5 +229,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **62 classes** | **32770** | |
+| **62 classes** | **32991** | |
 <!-- /CLASSES -->

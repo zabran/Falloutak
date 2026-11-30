@@ -233,7 +233,7 @@ final class Arena {
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
-               int salvageTier, Drones.Spec drone) {}
+               int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -271,9 +271,39 @@ final class Arena {
                         o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
                         o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
                         o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
-                        o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null));
+                        o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
+                        o.has("senses") && o.get("senses").getAsString().equals("tremor")));   // TODO 77: the Krtek
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
+        return m;
+    }
+
+    /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
+    private static List<List<String>> outfits(JsonObject o) {
+        List<List<String>> l = new ArrayList<>();
+        if (o.has("wears")) for (JsonElement e : o.getAsJsonArray("wears")) {
+            List<String> one = new ArrayList<>();
+            for (JsonElement x : e.getAsJsonArray()) one.add(x.getAsString());
+            l.add(List.copyOf(one));
+        }
+        return List.copyOf(l);
+    }
+
+    /** TODO 34: a creature's DT and DR by part ({"HEAD": [dt, dr], ...}; ARMS and LEGS name both); the parts not named keep the
+     *  statblock's own. Empty = one value everywhere. */
+    private static Map<Rules.Part, double[]> partArmour(JsonObject o) {
+        Map<Rules.Part, double[]> m = new java.util.EnumMap<>(Rules.Part.class);
+        if (!o.has("armour")) return m;
+        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("armour").entrySet()) {
+            JsonArray v = e.getValue().getAsJsonArray();
+            double[] dd = {v.get(0).getAsDouble(), v.get(1).getAsDouble()};
+            List<Rules.Part> ps = switch (e.getKey()) {
+                case "ARMS" -> List.of(Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM);
+                case "LEGS" -> List.of(Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG);
+                default -> List.of(Rules.Part.valueOf(e.getKey()));
+            };
+            for (Rules.Part q : ps) m.put(q, dd);
+        }
         return m;
     }
 
@@ -805,7 +835,11 @@ final class Arena {
 
     /** The same with its attacks' skill given (TODO 28: a player's drone fights by its operator's Pilot). */
     static Battle.Target target(Foe foe, String name, Random r, int skill) {
-        Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), foe.dt(), foe.dr(), foe.a(), skill);
+        Armour ar = armour(foe, OUTFITS);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
+        Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), ar == null ? foe.dt() : ar.dt(), ar == null ? foe.dr() : ar.dr(), foe.a(), skill);
+        if (ar != null) { t.partDt = ar.partDt(); t.partDr = ar.partDr(); t.worn = ar.worn(); }
+        t.humanoid = humanoid(foe);
+        t.tremor = foe.tremor();   // TODO 77: it feels the ground, it sees nothing
         t.melee = !foe.gun();
         t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
         t.venom = foe.venom();   // 04d §1: its strike carries venom
@@ -824,6 +858,70 @@ final class Arena {
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
         t.xp = Battle.killXp(t);
         return t;
+    }
+
+    /** TODO 34: the outfits' draw and their pieces' condition (not the fight's seeded stream). */
+    static Random OUTFITS = new Random();
+
+    /** TODO 34: a figure's armour: the whole body's (the parts' mean by their front areas), by part, the pieces worn. */
+    record Armour(int dt, double dr, int[] partDt, double[] partDr, List<Character.Worn> worn) {}
+
+    /** People (the raiders, the guards, the caravans' men), the humanoid robots and the Jóžins: a man's shape. A creature with its own
+     *  model (the Radmie, the Trhač) never is: its statblock names no mob, and the parser's default is a pillager's. */
+    static boolean humanoid(Foe f) {
+        if (Loot.PEOPLE.contains(f.key())) return true;
+        return f.creature().isEmpty() && Set.of("SKELETON", "STRAY", "WITHER_SKELETON", "DROWNED", "PILLAGER", "VINDICATOR").contains(f.mob());
+    }
+
+    /** The pieces' condition: scavenged and worn, 40-90 % [mine, EXAMPLE]. */
+    static final double WORN_MIN = 40, WORN_MAX = 90;
+
+    /**
+     * TODO 34 (RULED 11-28 night: *"add different armor values on TODO when we will do creature run"*): a person's armour from the
+     * outfit drawn ({@link Foe#wears}: the catalogue's sets, each piece at a condition, its protection by it as the players', New
+     * Vegas's); a creature's from its parts' values ({@link Foe#armour}); the whole body's = the parts' mean by a man's front areas
+     * (`04d` §1) or {@link Battle#CREATURE_SHARES}. Null = one value everywhere (the statblock's).
+     */
+    static Armour armour(Foe f, Random r) {
+        int n = Rules.Part.values().length;
+        int[] dt = new int[n];
+        double[] dr = new double[n];
+        List<Character.Worn> worn = new ArrayList<>();
+        if (!f.wears().isEmpty()) {
+            List<String> sets = f.wears().get(r.nextInt(f.wears().size()));
+            Map<String, Character.Worn> bySlot = new HashMap<>();
+            for (String set : sets) {
+                Data.Armour a = Data.ARMOUR.get(set);
+                if (a == null) throw new IllegalStateException(f.key() + " wears " + set + ": no such set in armour.json");
+                for (String slot : a.pieces()) {
+                    Character.Worn w = new Character.Worn(set, slot, Math.round(WORN_MIN + (WORN_MAX - WORN_MIN) * r.nextDouble()));
+                    worn.add(w);
+                    bySlot.put(slot, w);
+                }
+            }
+            for (Rules.Part q : Rules.Part.values()) {
+                Character.Worn w = bySlot.get(Character.slotOf(q));
+                if (w == null) continue;
+                Data.Armour a = Data.ARMOUR.get(w.set());
+                double share = Character.conditionShare(w.condition());
+                dt[q.ordinal()] = (int) Math.round(Character.pieceDt(a, w, "Normal") * share);
+                dr[q.ordinal()] = Math.min(0.9, Character.pieceDr(a, w, "Normal") * share / 100);
+            }
+        } else if (!f.armour().isEmpty()) {
+            for (Rules.Part q : Rules.Part.values()) {
+                double[] v = f.armour().get(q);
+                dt[q.ordinal()] = v == null ? f.dt() : (int) Math.round(v[0]);
+                dr[q.ordinal()] = v == null ? f.dr() : v[1];
+            }
+        } else return null;
+        Map<Rules.Part, Double> shares = humanoid(f) ? Rules.strikeShares(0, false, false, 1, 0) : Battle.CREATURE_SHARES;
+        double sum = 0, mdt = 0, mdr = 0;
+        for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
+            sum += e.getValue();
+            mdt += e.getValue() * dt[e.getKey().ordinal()];
+            mdr += e.getValue() * dr[e.getKey().ordinal()];
+        }
+        return new Armour((int) Math.round(mdt / sum), Math.round(mdr / sum * 1000) / 1000.0, dt, dr, List.copyOf(worn));
     }
 
     /** A kill XP the GM names (06b; TODO 41): a statblock's key (its figure's kill XP) or the number itself; -1 = neither. */

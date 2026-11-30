@@ -276,7 +276,10 @@ class PlayerDronesRestTest extends MockGame {
         UUID eu = enemy(s);
         Battle.Target o = s.fight.targets.get(eu);
         o.hp = 1000;
-        body(eu).teleport(body(u).getLocation().clone().add(15, 0, 0));
+        Location to = body(u).getLocation().clone().add(15, 0, 0);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y <= 3; y++)   // the road map's cover there would take the blast
+            world.getBlockAt(to.getBlockX() + x, to.getBlockY() + y, to.getBlockZ() + z).setType(org.bukkit.Material.AIR);
+        body(eu).teleport(to);
         s.fight.spotted.add(eu);   // the party's kite sees him
         plugin.battle.d100 = () -> 2;
         int ap = s.ap;

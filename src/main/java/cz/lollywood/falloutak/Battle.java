@@ -217,8 +217,22 @@ public final class Battle implements Listener {
      */
     static final class Target {
         final String name;
+        /** The whole body's DT and DR: one value, or (TODO 34) the parts' mean by their areas from the front (a blast, a cone, the
+         *  kill XP's yardstick and morale read it). */
         final int hpMax, ac, dt;
         final double dr;
+        /** TODO 34 (RULED 11-28 night: *"add different armor values"*): DT and DR by the part hit (in {@link Rules.Part}'s order; null
+         *  = {@link #dt}, {@link #dr} everywhere): a person's own pieces ({@link #worn}), a creature's hide or scales by part. */
+        int[] partDt;
+        double[] partDr;
+        /** TODO 34: the pieces a person wears (a raider's own, at their condition): found on him by a search ({@link Loot}). */
+        List<Character.Worn> worn = List.of();
+        /** A man's shape (people, the humanoid robots, the Jóžins): an unaimed hit lands by the real body's areas ({@link Battle#lands}). */
+        boolean humanoid;
+        /** TODO 77: a blind digger (the Krtek): it feels the ground's trembling instead of seeing ({@link Senses#feels}). */
+        boolean tremor;
+        int dtAt(Rules.Part p) { return partDt == null || p == null ? dt : partDt[p.ordinal()]; }
+        double drAt(Rules.Part p) { return partDr == null || p == null ? dr : partDr[p.ordinal()]; }
         final int[] a;
         int hp;
         double blood, bleeding = 0;
@@ -1521,7 +1535,7 @@ public final class Battle implements Listener {
         Location at = new Location(le.getWorld(), tr.x + 0.5, tr.y, tr.z + 0.5);
         switch (d.effect()) {
             case "held", "fall", "knock", "cut" -> {
-                int dmg = d.max() <= 0 ? 0 : Combat.damage(d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, 0, d.pen(), t.dt, t.dr, d.pen() >= 0.8);
+                int dmg = d.max() <= 0 ? 0 : Combat.damage(d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, 0, d.pen(), t.dtAt(Rules.Part.LEFT_LEG), t.drAt(Rules.Part.LEFT_LEG), d.pen() >= 0.8);   // TODO 34: it takes him by the leg
                 log.append(dmg).append(" HP");
                 if (dmg > 0) hurt(le, t, dmg, Combat.critEffects(Rules.Part.LEFT_LEG, 0, t.a), false, 0, log);
                 if (!t.dead && d.effect().equals("held")) { t.entangled = 1; t.hold = d.hold(); log.append("; HELD by a leg (he tears free on d100 <= 10 x Strength").append(d.hold() > 0 ? " - " + d.hold() : "").append(")"); }
@@ -1664,8 +1678,12 @@ public final class Battle implements Listener {
         return (t.minDmg + t.maxDmg) / 2.0 * Math.max(1, ap / Math.max(1, t.attackAp));
     }
 
-    /** A figure's kill XP by its statblock (TODO 41: {@link Rules#killXp}, 5 × the harm it can do before it dies). */
-    static long killXp(Target t) { return Rules.killXp(t.hpMax, yardstickHit(t.dt, t.dr), perTurn(t)); }
+    /** A figure's kill XP by its statblock (TODO 41: {@link Rules#killXp}, 5 × the harm it can do before it dies); its armour the
+     *  statblock's whole-body value (TODO 34: never the outfit drawn: a raider pays the same whatever he wears). */
+    static long killXp(Target t) {
+        Arena.Foe f = t.partDt == null || t.foe == null ? null : Arena.FOES.get(t.foe);
+        return Rules.killXp(t.hpMax, f == null ? yardstickHit(t.dt, t.dr) : yardstickHit(f.dt(), f.dr()), perTurn(t));
+    }
 
     /** The kill XP it was made with, else worked out now. */
     static long xpOf(Target t) { return t.xp >= 0 ? t.xp : killXp(t); }
@@ -1943,6 +1961,13 @@ public final class Battle implements Listener {
      * Does a figure perceive another entity (F2's {@code isWithinPerception}, {@link Senses})? A player of a fight counts his sneaking
      * (his Sneak, how visible he is at his spot and from that side, and whether he made a sound since his turn began).
      */
+    /** A figure of any fight in play by its body, or null (a player, a stranger). */
+    Target figure(Entity e) {
+        if (e == null || e instanceof Player) return null;
+        for (State st : states.values()) { Target x = st.targets.get(e.getUniqueId()); if (x != null) return x; }
+        return null;
+    }
+
     boolean perceives(Target t, LivingEntity watcher, LivingEntity other) {
         if (t == null || watcher == null || other == null || !watcher.getWorld().equals(other.getWorld())) return false;
         Location a = watcher.getLocation(), o = other.getLocation();
@@ -1964,6 +1989,12 @@ public final class Battle implements Listener {
         }
         double phiH = Rules.bearing(hisYaw, o.getX(), o.getZ(), a.getX(), a.getZ());
         Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, other.getEyeLocation().getBlock().getLightLevel(), stance, phiH, sound, sneak);
+        if (t.tremor) {   // TODO 77: the Krtek feels the ground, it sees nothing
+            Target ot = figure(other);
+            int tread = other instanceof Player q ? pl.character(q).armourClass() : Senses.treadOf(ot != null ? ot.massKg : Rules.BODY_KG);
+            boolean flying = ot != null && ot.flying();
+            return Senses.feels(t.a[Rules.P], d, seen, Senses.tremor(t.a[Rules.P], sound, stance, tread, flying));
+        }
         return Senses.perceives(t.a[Rules.P], t.blind, d, clear, seen);
     }
 
@@ -2138,6 +2169,43 @@ public final class Battle implements Listener {
         s.legs.add(new Leg(st, p.getLocation().toBlockLocation()));
         s.apAtAnchor = s.ap;
         return true;
+    }
+
+    // ------------------------------------------------------------------ where a hit lands on a figure (TODO 34)
+    /** An unaimed hit on a creature [mine, EXAMPLE]: its body 55 %, its head 15 %, each of its four legs 7.5 % (the forelegs read as the
+     *  arms: the aim reads every body on a man's model, {@link Rules#part}). */
+    static final EnumMap<Rules.Part, Double> CREATURE_SHARES = new EnumMap<>(Map.of(Rules.Part.TORSO, 0.55, Rules.Part.HEAD, 0.15,
+            Rules.Part.LEFT_ARM, 0.075, Rules.Part.RIGHT_ARM, 0.075, Rules.Part.LEFT_LEG, 0.075, Rules.Part.RIGHT_LEG, 0.075));
+
+    /**
+     * TODO 34 (RULED 11-28 night): the part an UNAIMED hit lands on, for the figure's armour there: on a man's shape by the real
+     * body's areas seen from the attacker's side (`04d` §1, {@link Rules#strikePart}, as on the players), on a creature by
+     * {@link #CREATURE_SHARES}. The figure of one value everywhere: the torso (its value is the same).
+     */
+    static Rules.Part lands(Target t, Entity body, Location from, Random r) {
+        if (t == null || t.partDt == null) return Rules.Part.TORSO;
+        if (!t.humanoid) {
+            double u = r.nextDouble(), acc = 0;
+            for (Map.Entry<Rules.Part, Double> e : CREATURE_SHARES.entrySet()) { acc += e.getValue(); if (u < acc) return e.getKey(); }
+            return Rules.Part.TORSO;
+        }
+        if (body == null || from == null) return Rules.strikePart(0, false, false, r.nextDouble());
+        Location at = body.getLocation();
+        double phi = Rules.bearing(at.getYaw(), at.getX(), at.getZ(), from.getX(), from.getZ());
+        return Rules.strikePart(phi, false, false, r.nextDouble());
+    }
+
+    /** The hit's armour in the log: "; DT 2, DR 20 %", or by part where his differs (TODO 34): "; his torso DT 2, DR 20 %, head DT 0, DR 0 %". */
+    static String armourSaid(Target t, Map<Rules.Part, Integer> landed) {
+        if (t == null) return "; DT 0, DR 0 %";
+        if (t.partDt == null || landed.isEmpty()) return "; DT " + t.dt + ", DR " + Math.round(t.dr * 100) + " %";
+        StringBuilder b = new StringBuilder("; his");
+        String sep = " ";
+        for (Rules.Part q : landed.keySet()) {
+            b.append(sep).append(q.label).append(" DT ").append(t.dtAt(q)).append(", DR ").append(Math.round(t.drAt(q) * 100)).append(" %");
+            sep = ", ";
+        }
+        return b.toString();
     }
 
     // ------------------------------------------------------------------ aiming
@@ -2340,16 +2408,19 @@ public final class Battle implements Listener {
                 List<Integer> each = new ArrayList<>();
                 StringBuilder shocks = new StringBuilder();   // 05d §2e: what the shocks did
                 boolean dosed = false;   // TODO 38: a dart got its dose through his armour
+                Map<Rules.Part, Integer> landed = new EnumMap<>(Rules.Part.class);   // TODO 34: where each round struck his armour
                 for (int i = 0; i < hits; i++) {
+                    Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
+                    landed.merge(hitAt, 1, Integer::sum);
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
                             * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
-                    int dtv = tg != null && !arc ? tg.dt : 0;
+                    int dtv = tg != null && !arc ? tg.dtAt(hitAt) : 0;
                     if (piercing(c, w)) dtv = (int) Math.round(dtv / 5.0);   // round 5: Unarmed 150 pierces (Fallout 2's Force Punch)
                     int dmg = robot && arc ? Emp.passes((int) Math.round(Math.max(1, base) * Math.max(1, mult) * (1 + am[0])), tg.isoDt, tg.isoDr)
-                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.dr : 0, fx.bypass() || w.pierce);
+                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.drAt(hitAt) : 0, fx.bypass() || w.pierce);
                     if (w.maxDmg <= 0) dmg = 0;   // 05d round 7: the net does no harm, it entangles
                     int elec = arc ? dmg : 0;
                     if (w.shockMax > 0) {   // round 3
@@ -2359,7 +2430,7 @@ public final class Battle implements Listener {
                     }
                     // TODO 28 (RULED 11-29): a robot's systems by the part hit, the HP once; a living target's shock
                     if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, part, elec) : shock(tg, elec, false, a.target().isInWaterOrRain(), d100));
-                    if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dt)) dosed = true;
+                    if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dtAt(hitAt))) dosed = true;
                     each.add(dmg);
                     total += dmg;
                 }
@@ -2370,8 +2441,7 @@ public final class Battle implements Listener {
                         .append(w.melee() ? "" : ", " + w.ammo)
                         .append(Combat.conditionDamage(cond(s, w)) < 1 ? "; x" + Txt.f(Math.round(Combat.conditionDamage(cond(s, w)) * 100) / 100.0) + " for its condition" : "")
                         .append(perkDamage(c, w, tg) > 1 ? "; x" + Txt.f(perkDamage(c, w, tg)) + (master(c, w) ? " Weapon Master" : "") + (nemesis(c, tg) ? " Nemesis" : "") : "")
-                        .append("; DT ").append(tg != null ? tg.dt : 0)
-                        .append(", DR ").append(tg != null ? Math.round(tg.dr * 100) : 0).append(" %").append(fx.bypass() ? ", through the armour" : "").append(").");
+                        .append(armourSaid(tg, landed)).append(fx.bypass() ? ", through the armour" : "").append(").");
                 if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
                 log.append(shocks);
                 result = (r.crit() ? "CRIT " : "hit ") + total + " HP";
@@ -2392,7 +2462,8 @@ public final class Battle implements Listener {
                         Dose sd = dose(ld);
                         int pd = poisonDose(ld);
                         if (!dosed && (sd != null || pd > 0))
-                            log.append(" The dart does not get through his armour (DT ").append(tg.dt).append(tg.dt >= MedDarts.PLATE ? ", a plate" : "").append("): no dose.");
+                            log.append(" The dart does not get through his armour (DT ").append(tg.dtAt(landed.keySet().iterator().next()))
+                                    .append(tg.dtAt(landed.keySet().iterator().next()) >= MedDarts.PLATE ? ", a plate" : "").append("): no dose.");
                         else if (dosed) {
                             dart(tg, sd, s.fight != null ? s.fight.round : s.round, rnd, log);
                             if (!tg.dead) poisonDart(tg, pd, log);
@@ -2674,8 +2745,10 @@ public final class Battle implements Listener {
         if (o.dead) { log.append(" It buries itself in ").append(o.name).append("'s body."); return 0; }
         Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
         int d = 0;
-        for (int k = 0; k < rounds; k++)
-            d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf), 1, dmgMod, pen, o.dt, o.dr, false);
+        for (int k = 0; k < rounds; k++) {
+            Rules.Part at = lands(o, x, from, rnd);   // TODO 34: an unaimed round, where it lands
+            d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf), 1, dmgMod, pen, o.dtAt(at), o.drAt(at), false);
+        }
         boolean touched = o.touched, byParty = o.byParty;
         log.append(" It catches ").append(o.name).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
         hurt(x, o, d, none, false, 0, log);
@@ -2950,7 +3023,8 @@ public final class Battle implements Listener {
                 Target t = s.targets.get(u);
                 if (e instanceof LivingEntity le && t != null && !t.dead) {
                     double[] am = ammoMods(s, w);
-                    int dmg = Combat.damage(w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.melee() ? 0 : am[0], w.melee() ? 0 : am[1], t.dt, t.dr, false);
+                    Rules.Part at = lands(t, le, p.getLocation(), rnd);   // TODO 34
+                    int dmg = Combat.damage(w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1), 1, w.melee() ? 0 : am[0], w.melee() ? 0 : am[1], t.dtAt(at), t.drAt(at), false);
                     log.append(" It hit ").append(t.name).append(" for ").append(dmg).append(" HP.");
                     hurt(le, t, dmg, Combat.critEffects(Rules.Part.TORSO, 0, t.a), false, 0, log);
                     break;
@@ -3323,8 +3397,9 @@ public final class Battle implements Listener {
             Target t = s.targets.get(le.getUniqueId());
             if (t != null) {
                 if (t.dead) continue;
-                int dtv = piercing(c, w) ? (int) Math.round(t.dt / 5.0) : t.dt;
-                int dmg = Combat.damage(base, 1, 0, w.pen, dtv, t.dr, false);
+                Rules.Part at = lands(t, le, p.getLocation(), rnd);   // TODO 34: the beam strikes him where it passes [the area's odds, mine]
+                int dtv = piercing(c, w) ? (int) Math.round(t.dtAt(at) / 5.0) : t.dtAt(at);
+                int dmg = Combat.damage(base, 1, 0, w.pen, dtv, t.drAt(at), false);
                 hit.add(t.name + " " + dmg + " HP");
                 StringBuilder sub = new StringBuilder();
                 hurt(le, t, dmg, Combat.critEffects(Rules.Part.TORSO, 0, t.a), false, 0, sub);
