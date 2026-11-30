@@ -50,7 +50,9 @@ class PlayerDronesTest extends MockGame {
         return s;
     }
 
-    private Battle.Target up(Battle.State s) { return s.fight.targets.get(s.launched.get(2)); }
+    private static UUID first(Battle.State s) { assertEquals(1, s.launched.size(), "one drone up"); return s.launched.keySet().iterator().next(); }
+
+    private Battle.Target up(Battle.State s) { return s.fight.targets.get(first(s)); }
 
     private LivingEntity body(UUID u) { return (LivingEntity) server.getEntity(u); }
 
@@ -122,7 +124,7 @@ class PlayerDronesTest extends MockGame {
         plugin.battle.useBelt(p, s, c, 2);   // again: he flies it
         assertNotNull(s.flight, m);
         assertEquals(Rules.ap(t.a), s.ap, "the drone's own AP");
-        LivingEntity drone = body(s.launched.get(2));
+        LivingEntity drone = body(first(s));
         assertEquals(drone.getLocation().getY(), p.getLocation().getY(), 1e-6, "his eyes are the drone's (it hovers)");
         assertTrue(drone.getLocation().getY() > bodyAt.getY() + 1, "a flyer up at its hover height");
         assertEquals("droneback", plugin.battle.id(p.getInventory().getItem(8)));
@@ -165,7 +167,7 @@ class PlayerDronesTest extends MockGame {
         Location to = from.clone().add(inward(s, from) * 4, 1, 0);   // 4 along and 1 up: a flyer pays the height too
         plugin.battle.onMove(new PlayerMoveEvent(p, from, to));
         assertEquals((int) Math.floor(ap - 5 * per + 1e-9), s.ap, "5 blocks of flight");
-        LivingEntity drone = body(s.launched.get(2));
+        LivingEntity drone = body(first(s));
         assertEquals(to.getBlockX(), drone.getLocation().getBlockX(), "the drone flies with his eyes");
         assertEquals(to.getBlockY(), drone.getLocation().getBlockY());
         plugin.battle.stop(p);
@@ -203,7 +205,7 @@ class PlayerDronesTest extends MockGame {
         assertEquals(Math.min(t.gun.magazine, 30), t.ammo, "its magazine from his own rounds");
         assertEquals(30 - t.ammo, Battle.reserveOf(s, "5.56x45 rounds"));
         plugin.battle.useBelt(p, s, c, 2);
-        LivingEntity drone = body(s.launched.get(2)), foe = enemy(s);
+        LivingEntity drone = body(first(s)), foe = enemy(s);
         Battle.Target o = s.fight.targets.get(foe.getUniqueId());
         clear(drone.getLocation().clone().add(0, -4, 0), 5);
         foe.teleport(drone.getLocation().clone().add(0, -3, 3));
@@ -237,7 +239,7 @@ class PlayerDronesTest extends MockGame {
         clear(p.getLocation().clone().add(0, -4, 0), 4);
         Location over = foe.getLocation().clone().add(1, 1, 0);
         p.teleport(over);
-        body(s.launched.get(2)).teleport(over);
+        body(first(s)).teleport(over);
         look(p, foe);
         plugin.battle.d100 = () -> 2;
         said(p);
@@ -340,13 +342,68 @@ class PlayerDronesTest extends MockGame {
         PlayerMock p = player();
         Character c = plugin.character(p);
         Battle.State s = fight(p, Items.made(design("Wheeled combat robot"), 1, 100));
-        plugin.battle.useBelt(p, s, c, 2);
-        UUID drone = s.launched.get(2);
+        UUID drone = first(s);   // it came along with the company: up from the start
         LivingEntity foe = enemy(s);
         clear(foe.getLocation(), 3);
         body(drone).teleport(foe.getLocation().clone().add(1, 0, 0));   // beside the raider, the player far off
         Object prey = plugin.battle.raiders.prey(s.fight, foe.getUniqueId(), plugin.battle.players(s.fight));
         assertEquals(drone, prey, "the raider goes for the drone beside him");
         plugin.battle.stop(p);
+    }
+
+    @Test
+    void inThePackADroneWeighsItsMassAndTheLargeOnesGoWithTheCompany() {   // Marek 11-30: *"it has its full weight"*
+        for (String n : new String[]{"Spotter kite", "Home-built FPV", "FPV strike drone", "Recon quadcopter", "Bomber hexacopter", "Rifle drone"}) {
+            Production.Design d = design(n);
+            assertFalse(PlayerDrones.company(d), n + ": baggage");
+            assertEquals(Arena.FOES.get(d.drone.foe).massKg(), Items.kg(Items.madeId(d)), 1e-9, n + ": its own mass in the pack");
+        }
+        assertEquals(50, Items.kg(Items.madeId(design("Rifle drone"))), 1e-9, "the TIKAD's 50 kg: heavy baggage");
+        for (String n : new String[]{"Wheeled combat robot", "Tracked combat robot", "Fusion recon drone", "Fusion bomber", "Autonomous hunter drone"}) {
+            Production.Design d = design(n);
+            assertTrue(PlayerDrones.company(d), n + ": too heavy to carry, or the power to keep up");
+            assertEquals(PlayerDrones.CONTROLLER_KG, Items.kg(Items.madeId(d)), 1e-9, n + ": only its controller in the pack");
+        }
+        assertTrue(Items.kg(Items.madeId(design("Wheeled combat robot"))) < 1, "never 330 kg in a pack");
+    }
+
+    @Test
+    void theCompanysDroneIsUpBesideHimFromTheStart() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Battle.State s = fight(p, Items.made(design("Tracked combat robot"), 1, 100));
+        assertEquals(c.apMax(), s.ap, "no AP: it came along");
+        UUID drone = first(s);
+        assertEquals(drone, Items.up(p.getInventory().getItem(2)), "the controller on his belt names it");
+        assertTrue(body(drone).getLocation().distance(p.getLocation()) <= 4, "beside him");
+        Battle.Target t = up(s);
+        assertTrue(t.ally && t.owner.equals(p.getUniqueId()));
+        assertEquals("12.7 heavy machine gun", t.gun.name, "its statblock's first gun");
+        plugin.battle.useBelt(p, s, c, 2);   // the controller: he flies it at once
+        assertNotNull(s.flight);
+        assertEquals(drone, s.flight.drone);
+        plugin.battle.stop(p);
+    }
+
+    @Test
+    void theHighGroundGivesASlightAdvantage() {   // Marek 11-30: *"height should give some slight advantage"*
+        assertEquals(0, Combat.heightTerm(1.9));
+        assertEquals(5, Combat.heightTerm(2));
+        assertEquals(5, Combat.heightTerm(3.9));
+        assertEquals(10, Combat.heightTerm(4));
+        assertEquals(10, Combat.heightTerm(30));
+        assertEquals(0, Combat.heightTerm(-6), "from below: nothing");
+        Combat.Shot sh = new Combat.Shot();
+        sh.skill = 50;
+        sh.blocks = 5;
+        sh.range = 30;
+        sh.perception = 5;
+        int level = Combat.toHit(sh).chance();
+        sh.above = 4;
+        Combat.ToHit up = Combat.toHit(sh);
+        assertEquals(level + 10, up.chance());
+        assertEquals(10, up.terms().get("from above"));
+        sh.melee = true;
+        assertFalse(Combat.toHit(sh).terms().containsKey("from above"), "a blow: the high ground is no help");
     }
 }

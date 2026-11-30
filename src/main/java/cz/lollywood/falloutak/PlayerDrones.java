@@ -79,16 +79,46 @@ final class PlayerDrones {
         }
     }
 
+    // ------------------------------------------------------------------ baggage or the company (Marek 11-30: *"if the dron is in player
+    // inventory, it has its full weight. Not possible with the large ones."* · 11-30: *"Dron will otherwise will either be part of baggage,
+    // or NPC going with the company (if they have power for that)."*)
+    /** A controller's weight in the pack: the company's drone leaves only this in it [mine, EXAMPLE]. */
+    static final double CONTROLLER_KG = 0.5;
+
+    /** It goes with the company (a figure beside the party; in his inventory only its controller): a ground robot (too heavy to carry),
+     *  or one on a fusion cell or with a mind of its own (the power to keep up); else it is baggage at its own mass [the split mine]. */
+    static boolean company(Production.Design d) {
+        if (d == null || d.drone == null) return false;
+        Arena.Foe foe = Arena.FOES.get(d.drone.foe);
+        boolean flies = foe != null && foe.drone() != null && foe.drone().flying();
+        return !flies || d.drone.fusion || d.drone.thinks;
+    }
+
+    /** What a drone item weighs in his inventory: its statblock's mass as baggage, its controller's with the company. */
+    static double carryKg(Production.Design d) {
+        if (company(d)) return CONTROLLER_KG;
+        Arena.Foe foe = Arena.FOES.get(d.drone.foe);
+        return foe == null ? 1 : foe.massKg();
+    }
+
+    /** The drone item's line: baggage at its mass, or the company's (this its controller). */
+    static String carryText(Production.Design d) {
+        if (d == null || d.drone == null) return "";
+        if (company(d)) return "\ngoes with the company: in your pack only its controller (" + Txt.f(CONTROLLER_KG) + " kg); in a fight it is up beside you"
+                + "\non your belt, right click flies it";
+        return "\nbaggage, " + Txt.f(carryKg(d)) + " kg: on your belt, right click launches it in a fight (" + LAUNCH_AP + " AP), again flies it";
+    }
+
     // ------------------------------------------------------------------ the belt: launch it, or fly it
-    /** A right click on a drone on his belt: up = he flies it, else it is launched. */
+    /** A right click on a drone on his belt: up (its item names its figure) = he flies it, else it is launched. */
     String use(Player p, Battle.State s, Character c, int slot) {
         ItemStack it = p.getInventory().getItem(slot);
         Production.Design d = Items.made(Items.id(it));
         Battle.Fight f = s.fight;
         if (d == null || d.drone == null || f == null) { b.show(p, s, c, null); return null; }
-        UUID up = s.launched.get(slot);
+        UUID up = Items.up(it);
         Battle.Target t = up == null ? null : f.targets.get(up);
-        if (t == null) return launch(p, s, c, slot, it, d);
+        if (t == null) return launch(p, s, c, it, d);
         if (t.dead || t.stopped) {
             String m = "your " + d.name + (t.dead ? " is gone" : " is down (its battery is flat)");
             b.show(p, s, c, m);
@@ -97,20 +127,83 @@ final class PlayerDrones {
         return take(p, s, c, up, t, d);
     }
 
-    private String launch(Player p, Battle.State s, Character c, int slot, ItemStack it, Production.Design d) {
-        Battle.Fight f = s.fight;
+    private String launch(Player p, Battle.State s, Character c, ItemStack it, Production.Design d) {
         Production.Drone spec = d.drone;
-        Arena.Foe foe = Arena.FOES.get(spec.foe);
-        if (foe == null) { b.show(p, s, c, "no statblock for " + d.name); return null; }
-        double charge = Items.charge(it, spec);
-        if (spec.minutes > 0 && charge <= 0) {
+        if (Arena.FOES.get(spec.foe) == null) { b.show(p, s, c, "no statblock for " + d.name); return null; }
+        if (spec.minutes > 0 && Items.charge(it, spec) <= 0) {
             String m = "your " + d.name + "'s " + (spec.fusion ? "fusion cell" : "battery") + " is flat (a Power " + (spec.fusion ? "IV" : "III") + " cell swaps it outside the fight)";
             b.show(p, s, c, m);
             return m;
         }
         if (!b.pay(p, s, c, LAUNCH_AP, "launching your " + d.name)) return null;
+        StringBuilder more = new StringBuilder();
+        raise(p, s, c, it, d, p.getLocation().clone(), more);
+        String m = "Your " + d.name + " is up (" + LAUNCH_AP + " AP)." + more + " Right click it again to fly it ("
+                + (c.hasPerk("Drone Jockey") ? "Drone Jockey: none of your AP" : TAKE_AP + " of your AP") + ").";
+        p.sendMessage(Component.text(m, NamedTextColor.GREEN));
+        for (Player q : b.players(s.fight)) if (!q.equals(p)) q.sendMessage(Component.text(p.getName() + " launches " + d.name + ".", NamedTextColor.GREEN));
+        b.show(p, s, c, "your " + d.name + " is up");
+        return m;
+    }
+
+    /**
+     * The fight's start with his own gear: each drone going with the company that he carries the controller of is up beside him (no AP:
+     * it came along), its controller tagged with it; a flat one stays down.
+     */
+    void deploy(Player p, Battle.State s, Character c) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {   // one controller a drone: a stack of them split into singles first
+            ItemStack it = inv.getItem(i);
+            if (it == null || it.getAmount() <= 1 || !company(Items.made(Items.id(it)))) continue;
+            while (it.getAmount() > 1) {
+                int free = inv.firstEmpty();
+                if (free < 0) break;
+                ItemStack one = it.clone();
+                one.setAmount(1);
+                inv.setItem(free, one);
+                it.setAmount(it.getAmount() - 1);
+            }
+            inv.setItem(i, it);
+        }
+        int k = 0;
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            Production.Design d = Items.made(Items.id(it));
+            if (!company(d) || Items.up(it) != null || Arena.FOES.get(d.drone.foe) == null) continue;
+            if (d.drone.minutes > 0 && Items.charge(it, d.drone) <= 0) {
+                p.sendMessage(Component.text("Your " + d.name + "'s cell is flat: it stays down.", NamedTextColor.GRAY));
+                continue;
+            }
+            StringBuilder more = new StringBuilder();
+            raise(p, s, c, it, d, beside(p, k++), more);
+            inv.setItem(i, it);
+            p.sendMessage(Component.text("Your " + d.name + " came along: it is up beside you." + more + " Its controller on your belt, right click flies it.", NamedTextColor.GREEN));
+        }
+    }
+
+    /** A spot beside him for the n-th drone of the company: two blocks to either side, then behind, where it can stand [mine]. */
+    private static Location beside(Player p, int n) {
+        Location me = p.getLocation();
+        Vector fwd = me.getDirection().setY(0);
+        if (fwd.lengthSquared() < 1e-9) fwd = new Vector(0, 0, 1);
+        fwd.normalize();
+        Vector right = new Vector(-fwd.getZ(), 0, fwd.getX());
+        Vector[] ways = {right.clone().multiply(2), right.clone().multiply(-2), fwd.clone().multiply(-2), right.clone().multiply(3), right.clone().multiply(-3)};
+        for (int j = 0; j < ways.length; j++) {
+            Location at = me.clone().add(ways[(n + j) % ways.length]);
+            org.bukkit.block.Block f = at.getBlock();
+            if (f.isPassable() && f.getRelative(0, 1, 0).isPassable() && f.getRelative(0, -1, 0).getType().isSolid())
+                return at.getBlock().getLocation().add(0.5, 0, 0.5).setDirection(fwd);
+        }
+        return me.clone();
+    }
+
+    /** Its figure on the field, on the party's side, its attacks by his Pilot, its gun loaded with his rounds, the bomber his grenades. */
+    private Battle.Target raise(Player p, Battle.State s, Character c, ItemStack it, Production.Design d, Location at, StringBuilder more) {
+        Battle.Fight f = s.fight;
+        Production.Drone spec = d.drone;
+        Arena.Foe foe = Arena.FOES.get(spec.foe);
         World w = p.getWorld();
-        Location at = p.getLocation().clone();
         Vector look = p.getLocation().getDirection().setY(0);
         if (look.lengthSquared() > 1e-9) at.setDirection(look);
         String name = p.getName() + "'s " + d.name;
@@ -119,7 +212,7 @@ final class PlayerDrones {
         t.owner = p.getUniqueId();
         t.item = Items.id(it);
         t.own = spec;
-        t.charge = charge;
+        t.charge = Items.charge(it, spec);
         t.ally = true;
         t.paid = true;   // the party's own: no kill XP for it
         t.byParty = false;
@@ -134,7 +227,6 @@ final class PlayerDrones {
             t.weaponName = first.name;
             t.gunHealth = first.maxHealth;
         }
-        StringBuilder more = new StringBuilder();
         if (!t.melee && t.gun != null) {
             int n = load(s, t);
             more.append(" Its ").append(t.gun.name).append(": ").append(n).append(" round(s) from your gear.");
@@ -148,15 +240,11 @@ final class PlayerDrones {
         }
         f.dummies.add(e.getUniqueId());
         f.targets.put(e.getUniqueId(), t);
-        s.launched.put(slot, e.getUniqueId());
+        s.launched.put(e.getUniqueId(), t.item);
+        Items.up(it, e.getUniqueId());
         b.label(e, t);
         Sfx.at(at, "robot.hurt");
-        String m = "Your " + d.name + " is up (" + LAUNCH_AP + " AP)." + more + " Right click it again to fly it ("
-                + (c.hasPerk("Drone Jockey") ? "Drone Jockey: none of your AP" : TAKE_AP + " of your AP") + ").";
-        p.sendMessage(Component.text(m, NamedTextColor.GREEN));
-        for (Player q : b.players(f)) if (!q.equals(p)) q.sendMessage(Component.text(p.getName() + " launches " + d.name + ".", NamedTextColor.GREEN));
-        b.show(p, s, c, "your " + d.name + " is up");
-        return m;
+        return t;
     }
 
     /** Its gun loaded from his own rounds of its calibre (the demo: a full magazine); the load named for the rounds it fires. */
@@ -438,7 +526,7 @@ final class PlayerDrones {
     void settle(Player p, Battle.State s) {
         Battle.Fight f = s.fight;
         if (f == null) return;
-        for (UUID u : s.launched.values()) {
+        for (UUID u : s.launched.keySet()) {
             Battle.Target t = f.targets.get(u);
             if (t == null || t.item.isEmpty()) continue;
             Production.Design d = Items.made(t.item);

@@ -32,9 +32,17 @@ public final class Combat {
         public int movePenalty;            // RULED 11-14: -10, -20 two-handed, 0 once steadied
         public int range;                  // the weapon's, blocks
         public int senses;                 // part 3: 0 none, 1 the dark halved, 2 night vision (the shooter's)
+        public double above;               // the shooter's feet over the target's, in blocks ({@link #heightTerm})
         /** Part 3's own terms (a prosthetic arm, targeting eyes), by name. */
         public final Map<String, Integer> extra = new LinkedHashMap<>();
     }
+
+    /**
+     * The high ground (Marek 11-30: *"height should give some slight advantage"*): a ranged shot from 2-3 blocks above the target +5,
+     * from 4 or more +10, from below nothing [EXAMPLE: half XCOM 2's flat +20 aim for height advantage, stepped by the height as its
+     * "Realistic Height Aim Modifiers" mod does, +5 from 2 levels up].
+     */
+    public static int heightTerm(double above) { return above >= 4 - 1e-9 ? 10 : above >= 2 - 1e-9 ? 5 : 0; }
 
     /** The sheet's bonus against a target knocked down or out (its T20), RULED back 11-14 over F1/F2's +40. */
     public static final int TARGET_DOWN = 10;
@@ -101,6 +109,7 @@ public final class Combat {
         Map<String, Integer> t = new LinkedHashMap<>();
         t.put("skill", (int) Math.floor(s.skill));
         if (!s.melee) t.put("distance", distanceTerm(s.blocks, s.perception, s.weaponPerk, s.blind));
+        if (!s.melee) t.put("from above", heightTerm(s.above));
         t.put("light", lightTerm(s.lightLevel, s.blocks, s.senses));
         t.put("target AC", -s.targetAc);
         t.put("aimed " + (s.part == null ? "" : s.part.label), partTerm(s.part, s.aimed, s.blocks));

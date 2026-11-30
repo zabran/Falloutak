@@ -204,8 +204,24 @@ final class Items {
     }
 
     // ------------------------------------------------------------------ TODO 28: a drone's battery (05d §2, OPEN 51: *"Power - agreed."*)
-    /** A drone's battery in minutes, in its item (none = full). */
-    static NamespacedKey CHARGE;
+    /** A drone's battery in minutes, in its item (none = full); the figure it is up as in this fight (its controller). */
+    static NamespacedKey CHARGE, UP;
+
+    /** The figure a drone item (its controller) is up as in this fight, or null. */
+    static java.util.UUID up(ItemStack it) {
+        if (UP == null || it == null || !it.hasItemMeta()) return null;
+        String u = it.getItemMeta().getPersistentDataContainer().get(UP, PersistentDataType.STRING);
+        try { return u == null ? null : java.util.UUID.fromString(u); } catch (IllegalArgumentException e) { return null; }
+    }
+
+    /** Marks the item (one drone) as the controller of that figure. */
+    static void up(ItemStack it, java.util.UUID u) {
+        if (UP == null || it == null) return;
+        ItemMeta im = it.getItemMeta();
+        if (im == null) return;
+        im.getPersistentDataContainer().set(UP, PersistentDataType.STRING, u.toString());
+        it.setItemMeta(im);
+    }
 
     /** A drone item's battery now in minutes: its mark, else its design's full charge (0 = the kite: no battery). */
     static double charge(ItemStack it, Production.Drone spec) {
@@ -340,6 +356,7 @@ final class Items {
                 Battle.Weapon bw = d == null ? null : Battle.GEAR.get(d.name);   // 05d round 3: the real models in the description
                 yield d == null ? "" : d.category + " · Tier " + Rules.roman(d.tier) + ", rarity " + d.rarity + (d.skill.isEmpty() ? "" : " · " + d.skill)
                         + (bw != null && !bw.models.isEmpty() ? "\nsuch as: " + bw.models : "")
+                        + PlayerDrones.carryText(d)   // TODO 28: baggage at its mass, or with the company (this its controller)
                         + "\nassembled in the base from " + Production.partsText(d)
                         + "\nback through the Mess Chest it comes apart into its parts, at its condition" + (d.makes > 1 ? " (" + d.makes + " a batch)" : "");
             }
@@ -507,6 +524,7 @@ final class Items {
             case "made" -> {
                 Production.Design d = made(id);
                 if (d == null) return 0;
+                if (d.drone != null) return PlayerDrones.carryKg(d);   // TODO 28 (Marek 11-30: *"it has its full weight"*)
                 double s = 0;
                 for (Production.Part p : d.parts) s += p.count * unitKg(p.type, p.tier);
                 return s / Math.max(1, d.makes);

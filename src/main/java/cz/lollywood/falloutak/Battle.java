@@ -435,9 +435,9 @@ public final class Battle implements Listener {
         double shieldHealth;
         /** 05c §11: his standing shield set down as a wall (null while he holds it). */
         Wall wall;
-        /** TODO 28: the flight he is flying now (his drone, his body left standing), or null; his drones up, by the belt slot of each. */
+        /** TODO 28: the flight he is flying now (his drone, his body left standing), or null; his drones up (each figure, its item). */
         PlayerDrones.Flight flight;
-        final Map<Integer, UUID> launched = new HashMap<>();
+        final Map<UUID, String> launched = new HashMap<>();
         org.bukkit.scheduler.BukkitTask task;
         Deque<Runnable> pending = new ArrayDeque<>();
         /** The character as the demo began: given back if he dies in it (it is a demo). */
@@ -791,6 +791,7 @@ public final class Battle implements Listener {
                 + "a Hypo, a chem or a medicine dragged from your pack (4 AP to open it); right click uses it on you, " + BELT_AP + " AP.", NamedTextColor.GRAY));
         inv.setHeldItemSlot(0);
         s.kits = 0;
+        drones.deploy(p, s, pl.character(p));   // TODO 28: the drones that came along with the company, up beside him
         show(p, s, pl.character(p), null);
     }
 
@@ -2463,6 +2464,7 @@ public final class Battle implements Listener {
         Combat.Shot sh = new Combat.Shot();
         sh.skill = skillOf(c, w.skill) + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(a.dist()));
+        sh.above = p.getLocation().getY() - a.target().getLocation().getY();   // the high ground (Marek 11-30)
         sh.perception = me[Rules.P];
         sh.strength = me[Rules.S];
         sh.minStrength = w.minStrength;

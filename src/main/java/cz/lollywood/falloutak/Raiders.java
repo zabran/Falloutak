@@ -378,6 +378,7 @@ final class Raiders {
         Combat.Shot sh = new Combat.Shot();
         sh.skill = t.skill + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(ol.getEyeLocation())));
+        sh.above = at.getY() - ol.getLocation().getY();   // the high ground (Marek 11-30)
         int[] gas = b.pl.zones.penaltyAt(eye);
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
@@ -1272,6 +1273,7 @@ final class Raiders {
         Combat.Shot sh = new Combat.Shot();
         sh.skill = t.skill + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(p.getEyeLocation())));
+        sh.above = at.getY() - p.getLocation().getY();   // the high ground (Marek 11-30)
         int[] gas = b.pl.zones.penaltyAt(eye);   // a gas zone around the raider (03b §3c): P and to hit
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
