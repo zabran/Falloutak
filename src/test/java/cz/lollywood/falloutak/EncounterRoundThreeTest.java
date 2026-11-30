@@ -75,7 +75,7 @@ class EncounterRoundThreeTest extends MockGame {
         assertFalse(f.enemiesFirst, "the party moves first: into position");
         long want = 0;
         for (Battle.Target t : f.targets.values()) { assertTrue(t.talking); want += Battle.xpOf(t); }
-        assertEquals(4, f.targets.size());
+        assertEquals(4L, f.targets.values().stream().filter(t -> t.operator == null).count(), "the group's own (an operator's drone besides, TODO 91)");
         for (int k = 0; k < Battle.TALK_ROUNDS && plugin.battle.inBattle(a); k++) endRound(a);
         assertFalse(plugin.battle.inBattle(a), "talked down: the fight is over");
         assertTrue(c.xp - xp0 >= Math.round(want * 0.99), "their full kill XP: " + (c.xp - xp0) + " of " + want);
@@ -193,7 +193,7 @@ class EncounterRoundThreeTest extends MockGame {
         assertFalse(Battle.atEdge(f.field, new Location(world, f.field.getCenterX(), Arena.Y, f.field.getCenterZ())));
         long xp0 = c.xp, theirs = 0;
         for (Battle.Target t : f.targets.values()) theirs += Battle.xpOf(t);
-        assertEquals(3, f.targets.size());
+        assertEquals(3L, f.targets.values().stream().filter(t -> t.operator == null).count(), "the group's own (an operator's drone besides, TODO 91)");
         assertTrue(plugin.battle.leaveAtEdge(a));
         assertFalse(plugin.battle.inBattle(a));
         assertEquals(was.getBlockX(), a.getLocation().getBlockX(), "back on the world map's spot");

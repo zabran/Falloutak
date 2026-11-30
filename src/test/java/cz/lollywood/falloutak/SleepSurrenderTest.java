@@ -132,6 +132,7 @@ class SleepSurrenderTest extends MockGame {
         int k = 0;
         Battle.Target netted = null;
         for (Battle.Target t : f.targets.values()) {
+            if (t.operator != null) continue;   // the group's own figures (an operator's drone besides, TODO 91: it goes with him)
             if (k == 0) { t.entangled = 2; netted = t; }
             else if (k == 1) t.out = true;
             else t.dead = true;

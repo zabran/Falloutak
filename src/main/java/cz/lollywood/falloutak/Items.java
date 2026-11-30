@@ -357,6 +357,7 @@ final class Items {
                 yield d == null ? "" : d.category + " · Tier " + Rules.roman(d.tier) + ", rarity " + d.rarity + (d.skill.isEmpty() ? "" : " · " + d.skill)
                         + (bw != null && !bw.models.isEmpty() ? "\nsuch as: " + bw.models : "")
                         + PlayerDrones.carryText(d)   // TODO 28: baggage at its mass, or with the company (this its controller)
+                        + Jammer.text(d)   // TODO 28: the jammer on the belt
                         + "\nassembled in the base from " + Production.partsText(d)
                         + "\nback through the Mess Chest it comes apart into its parts, at its condition" + (d.makes > 1 ? " (" + d.makes + " a batch)" : "");
             }

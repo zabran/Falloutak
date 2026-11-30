@@ -144,7 +144,7 @@ class ArenaTest extends MockGame {
         Battle.Fight f = plugin.battle.fightOf(a);
         assertNotNull(f, said(a));
         assertSame(f, plugin.battle.fightOf(b), "one fight for the party");
-        assertEquals(3, f.targets.size());
+        assertEquals(3L, f.targets.values().stream().filter(t -> t.operator == null).count(), "the group's own (an operator's drone besides, TODO 91)");
         assertFalse(f.enemiesFirst);
         assertFalse(f.enemyPhase, "round 1: the party's turn");
         Battle.State sa = plugin.battle.state(a), sb = plugin.battle.state(b);

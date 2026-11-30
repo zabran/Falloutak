@@ -145,6 +145,51 @@ final class Arena {
         return f != null ? f : FOES.get("raider");
     }
 
+    /** TODO 91 (RULED 11-30, OPEN 53: *"even raiders could have some simple T2 or R3 drones"*): a raider group of at least
+     *  {@value #OPERATOR_MIN} has one operator at these odds, a tribe's camp or seat / a small band [mine, EXAMPLE]. */
+    static final int OPERATOR_MIN = 3;
+    static final double OPERATOR_CAMP = 0.3, OPERATOR_BAND = 0.1;
+
+    /**
+     * The drone a raider group's operator flies (TODO 91: *"simple T2 or R3"*, Tier II or a simple Tier III), or null: a small band's
+     * the home-built FPV; a tribe's the home-built FPV half the time, else the factory FPV or the recon quadcopter [the shares mine,
+     * EXAMPLE].
+     */
+    static String operatorDrone(String kindKey, int count, Random r) {
+        if (!raiderKind(kindKey) || count < OPERATOR_MIN) return null;
+        boolean band = kindKey.equals("bands");
+        if (r.nextDouble() >= (band ? OPERATOR_BAND : OPERATOR_CAMP)) return null;
+        if (band) return "Home-built FPV";
+        double u = r.nextDouble();
+        return u < 0.5 ? "Home-built FPV" : u < 0.75 ? "FPV strike drone" : "Recon quadcopter";
+    }
+
+    /**
+     * TODO 91: the group's operator puts his drone up beside him: a figure of his group, its attacks by his skill, its link his (he
+     * down, or a jammer near it: {@link Jammer}). Null when the design or its statblock is missing.
+     */
+    static Battle.Target operate(FalloutakPlugin pl, Battle.Fight f, World w, LivingEntity opE, Battle.Target opT, String design, Random r) {
+        Production.Design d = Production.design("Drones", design);
+        Foe foe = d == null || d.drone == null ? null : FOES.get(d.drone.foe);
+        if (foe == null) return null;
+        String name = opT.name + "'s " + d.name;
+        LivingEntity e = spawn(w, foe, opE.getLocation().clone(), name);   // a flyer rises to its hover height over him
+        Battle.Target t = target(foe, name, r, opT.skill);
+        t.operator = opE.getUniqueId();
+        t.own = d.drone;
+        t.field = opT.field;
+        t.group = opT.group;
+        t.byParty = false;
+        t.talking = opT.talking;
+        opT.flies = e.getUniqueId();
+        opT.piloting = true;
+        f.dummies.add(e.getUniqueId());
+        f.targets.put(e.getUniqueId(), t);
+        pl.battle.label(e, t);
+        pl.battle.label(opE, opT);
+        return t;
+    }
+
     /** A count of things on a 48-block arena, scaled to this one's area. */
     private static int sc(int n) { return Math.max(1, (int) Math.round(n * size * (double) size / (48.0 * 48.0))); }
 
@@ -585,8 +630,12 @@ final class Arena {
         java.util.Set<Long> stand = new java.util.HashSet<>();   // where they stand (no trap under their feet)
         for (Group g : groups) total += g.count();
         int stride = Math.max(1, theirs.size() / Math.max(1, total));
+        Random ops = new Random(seed ^ 0x0DE7A7E5L);   // TODO 91: the operators' own draw (the kits' and spots' stay as they were)
+        Map<Integer, String> flown = new HashMap<>();
         for (Group g : groups) {
             gi++;
+            LivingEntity opE = null;
+            Battle.Target opT = null;
             for (int n = 0; n < g.count(); n++) {
                 Foe foe = kitFor(g.kind().key(), years, r, n);
                 if (theirs.isEmpty()) break;
@@ -607,7 +656,11 @@ final class Arena {
                 f.dummies.add(e.getUniqueId());
                 f.targets.put(e.getUniqueId(), t);
                 pl.battle.label(e, t);
+                opE = e;   // TODO 91: the group's last figure is its operator, if it has one
+                opT = t;
             }
+            String dn = operatorDrone(g.kind().key(), g.count(), ops);
+            if (dn != null && opE != null && operate(pl, f, w, opE, opT, dn, ops) != null) flown.put(gi, dn);
         }
         // the party
         if (talk != null) for (Battle.Target t : f.targets.values()) if (t.talking) { f.talk = talk; break; }
@@ -616,10 +669,13 @@ final class Arena {
         if (ours.isEmpty()) ours = List.of(new Spot((int) Math.floor(lay.centre(w).getX()), lay.y0() + 1, lay.z0() + ESCAPE));   // a map with no ground found
         back.clear();
         StringBuilder who = new StringBuilder();
+        int wi = 0;
         for (Group g : groups) {
+            wi++;
             List<Foe> m = mix(g.kind().key());
             String names = m.size() > 1 ? String.join(" / ", m.stream().map(Foe::name).toList()) : foe(g.kind().key()).name();   // TODO 89: a mixed lair's kinds
             who.append(who.length() == 0 ? "" : ", ").append(g.count()).append(" × ").append(names).append(g.flees() ? " (hunted)" : "");
+            if (flown.containsKey(wi)) who.append(" (one of them flies a ").append(flown.get(wi)).append(")");   // TODO 91
         }
         String intro = switch (mode) {
             case AMBUSH -> "AMBUSH on " + where + ": you lie in cover, they have not seen you (" + who + "). Round 1: YOUR TURN, all of you at once.";

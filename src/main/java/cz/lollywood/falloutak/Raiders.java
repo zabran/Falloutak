@@ -62,6 +62,7 @@ final class Raiders {
      * or the fight is over.
      */
     void run(Battle.Fight f, Runnable done) {
+        Jammer.sweep(b, f);   // TODO 28, 91: the links at the enemies' turn
         if (weigh(f)) return;   // 05 §5 (TODO 13): every group gave up or backed off: the fight is over (as the loop does on f.over)
         List<UUID> order = new ArrayList<>(f.dummies);
         order.sort(Comparator.comparingInt((UUID u) -> { Battle.Target t = f.targets.get(u); return t == null ? 0 : -2 * t.a[Rules.P]; }));
@@ -76,6 +77,15 @@ final class Raiders {
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
                 if (tu != null && tu.owner != null) return;   // TODO 28: a player's own drone flies in his turn, never in theirs
+                if (tu != null && (tu.drone != null || tu.flies != null)) Jammer.sweep(b, f);   // TODO 91: its link, its operator, now
+                if (tu != null && tu.linkLost) {   // TODO 28: cut off, it hovers (holds) and does nothing
+                    if (!tu.dead && !tu.stopped) b.tell(f, tu.name + (tu.flying() ? " hovers" : " holds") + " where it is: its link is cut.", NamedTextColor.GRAY);
+                    return;
+                }
+                if (tu != null && tu.piloting) {   // TODO 91: the operator on his controller: his turn is his drone's
+                    b.tell(f, tu.name + " flies his drone from where he stands: his turn is its.", NamedTextColor.GRAY);
+                    return;
+                }
                 Object prey = prey(f, u, ps);
                 if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
                     if (tu.hurtSinceTurn && tu.byParty && !tu.machine) {   // a robot has no morale (TODO 28): it holds
@@ -823,7 +833,7 @@ final class Raiders {
         if (f == null || t == null) return false;
         for (Map.Entry<UUID, Battle.Target> en : f.targets.entrySet()) {
             Battle.Target o = en.getValue();
-            if (o == t || o.group != t.group || !o.inFight() || o.ally != t.ally) continue;
+            if (o == t || o.group != t.group || !o.inFight() || o.ally != t.ally || o.linkLost) continue;   // TODO 28: a cut-off recon sees for nobody
             if (reconOnly && (o.drone == null || !o.drone.spotter())) continue;
             Entity oe = b.pl.getServer().getEntity(en.getKey());
             if (oe instanceof LivingEntity ol && ol.getWorld().equals(q.getWorld()) && b.perceives(o, ol, q)) return true;

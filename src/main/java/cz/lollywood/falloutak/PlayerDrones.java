@@ -119,8 +119,15 @@ final class PlayerDrones {
         UUID up = Items.up(it);
         Battle.Target t = up == null ? null : f.targets.get(up);
         if (t == null) return launch(p, s, c, it, d);
+        Jammer.sweep(b, f);   // the links now
         if (t.dead || t.stopped) {
-            String m = "your " + d.name + (t.dead ? " is gone" : " is down (its battery is flat)");
+            String m = "your " + d.name + (t.dead ? (t.linkLost ? " fell when its link was cut" : " is gone") : " is down (its battery is flat)");
+            b.show(p, s, c, m);
+            return m;
+        }
+        if (t.linkLost) {   // a jammer near it: it hovers until the jammer is off or out of reach
+            String m = "your " + d.name + " has lost its link (a jammer within " + Jammer.RANGE + " blocks): it " + (t.flying() ? "hovers" : "stops")
+                    + " where it is until the jammer is off or out of reach";
             b.show(p, s, c, m);
             return m;
         }
@@ -132,6 +139,11 @@ final class PlayerDrones {
         if (Arena.FOES.get(spec.foe) == null) { b.show(p, s, c, "no statblock for " + d.name); return null; }
         if (spec.minutes > 0 && Items.charge(it, spec) <= 0) {
             String m = "your " + d.name + "'s " + (spec.fusion ? "fusion cell" : "battery") + " is flat (a Power " + (spec.fusion ? "IV" : "III") + " cell swaps it outside the fight)";
+            b.show(p, s, c, m);
+            return m;
+        }
+        if (Jammer.radio(spec) && Jammer.jammedAt(Jammer.on(b, s.fight), p.getLocation())) {   // TODO 28: it would not keep its link
+            String m = "a jammer within " + Jammer.RANGE + " blocks: your " + d.name + " would not keep its link";
             b.show(p, s, c, m);
             return m;
         }
@@ -344,6 +356,7 @@ final class PlayerDrones {
         if (t == null) return null;
         if (t.own != null && t.own.link > 0 && to.distance(fl.body) > t.own.link)
             return (t.own.minutes <= 0 ? "its line reaches " : "its link reaches ") + t.own.link + " blocks from you";
+        if (Jammer.jammable(t) && Jammer.jammedAt(Jammer.on(b, s.fight), to)) return "a jammer within " + Jammer.RANGE + " blocks would cut its link there";
         if (s.fight.field != null && Battle.atEdge(s.fight.field, to)) return "the map's edge";
         return null;
     }
@@ -534,7 +547,7 @@ final class PlayerDrones {
             String want = t.item;
             if (Battle.removeIds(p, id -> id.equals(want), 1) <= 0) continue;
             if (t.dead) {
-                p.sendMessage(Component.text("Your " + d.name + (t.own != null && t.own.once ? " is spent." : " is wrecked: lost."), NamedTextColor.RED));
+                p.sendMessage(Component.text("Your " + d.name + (t.linkLost ? " fell when its link was cut: lost." : t.own != null && t.own.once ? " is spent." : " is wrecked: lost."), NamedTextColor.RED));
                 continue;
             }
             ItemStack back = Items.drone(d, Math.max(1, Math.min(100, 100.0 * t.hp / t.hpMax)), t.charge);

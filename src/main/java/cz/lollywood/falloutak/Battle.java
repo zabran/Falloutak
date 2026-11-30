@@ -314,6 +314,11 @@ public final class Battle implements Listener {
         Production.Drone own;
         double charge;
         int apRound = -1;
+        /** TODO 91: an enemy operator's drone: the figure that flies it (null = the AI's own, or a player's); on the operator, the
+         *  drone he flies and whether he is on its controller now (his own turn is its). TODO 28: its link cut (a jammer, or its
+         *  operator down): it hovers or holds, no attack, no spotting ({@link Jammer}). */
+        UUID operator, flies;
+        boolean linkLost, piloting;
         boolean flying() { return drone != null && drone.flying() && !dead; }
         int isoDt;
         double isoDr;
@@ -341,7 +346,7 @@ public final class Battle implements Listener {
         /** Out of the fight for its end (Marek 11-27, verbatim: *"I think fight should end (should players choose that they do not want to
          *  just kill them) when all enemies are unable to fight (paralysed, asleep, dying, in too much pain etc.). I would say that in that
          *  case, they all count as surrendered."*): not in it, knocked out, or in the net. */
-        boolean outOfIt() { return !inFight() || out || entangled == 2; }
+        boolean outOfIt() { return !inFight() || out || entangled == 2 || linkLost; }
         boolean dying() { return !dead && hp <= 0; }
         String label() {
             List<String> st = new ArrayList<>();
@@ -352,7 +357,9 @@ public final class Battle implements Listener {
             if (!dead && gaveUp) st.add("gave up");
             if (!dead && drowsy && !asleep) st.add("drowsy"); else if (!dead && inPit) st.add("in a pit");
             else if (!dead && down) st.add("down"); else if (!dead && stance == 1) st.add("crouched");
-            if (!dead && stopped) st.add("STOPPED");
+            if (!dead && stopped) st.add(linkLost ? "no link: landed" : "STOPPED");
+            else if (!dead && linkLost) st.add("LINK LOST");
+            if (!dead && piloting) st.add("flying a drone");
             if (blind) st.add(machine ? "sensors off" : "blind");
             if (!dead && gunOff) st.add("gun off");
             if (!dead && machine && meleeOff) st.add("arm off");
@@ -502,6 +509,8 @@ public final class Battle implements Listener {
         final List<UUID> members = new ArrayList<>();
         org.bukkit.util.BoundingBox field;
         final Set<UUID> fled = new HashSet<>(), died = new HashSet<>();
+        /** TODO 28: the players whose drone jammer is on ({@link Jammer}). */
+        final Set<UUID> jammers = new HashSet<>();
         boolean settled;
         /** What each player still on the field when it ended takes home (meat, hides), given when his inventory is back. */
         final Map<UUID, List<ItemStack>> spoils = new HashMap<>();
@@ -836,6 +845,7 @@ public final class Battle implements Listener {
     /** A real item used from the belt on oneself: an injector, a medicine taken by oneself, a vaccine, a chem. */
     static boolean beltUsable(String iid) {
         if (PlayerDrones.drone(iid) != null) return true;   // TODO 28: a drone on the belt is its controller
+        if (Jammer.is(iid)) return true;   // TODO 28: the jammer, switched on or off
         String med = Meds.name(iid);
         if (med != null && (Meds.INJECTORS.contains(med) || Meds.SELF.contains(med) || Meds.VACCINES.containsKey(med))) return true;
         return iid.startsWith("chem:") && Data.CHEMS.containsKey(iid.substring(5));
@@ -1735,6 +1745,7 @@ public final class Battle implements Listener {
         String med = Meds.name(iid), what;
         if (iid.equals("gear:Stimpak")) { show(p, s, c, "the Stimpaks are on your belt already (their own slot)"); return null; }
         if (PlayerDrones.drone(iid) != null) return drones.use(p, s, c, slot);   // TODO 28: launch it, or fly it
+        if (Jammer.is(iid)) return Jammer.toggle(this, p, s, c, slot);   // TODO 28: on or off
         if (!beltUsable(iid)) { show(p, s, c, Items.title(iid) + " is not used from the belt"); return null; }
         boolean injector = med != null && Meds.INJECTORS.contains(med), self = med != null && (Meds.SELF.contains(med) || Meds.VACCINES.containsKey(med));
         if (!pay(p, s, c, BELT_AP, Items.title(iid))) return null;
@@ -2783,6 +2794,7 @@ public final class Battle implements Listener {
         if (s.env) return false;
         Fight f = s.fight;
         if (f.over) return true;
+        Jammer.sweep(this, f);   // TODO 28, 91: the links now (a jammer, an operator down)
         for (Target t : f.targets.values()) if (!t.outOfIt() && !t.ally && !neutral(f, t)) return false;
         f.over = true;
         List<Player> ps = players(f);
