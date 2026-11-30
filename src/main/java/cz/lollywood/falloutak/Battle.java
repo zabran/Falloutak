@@ -2872,7 +2872,11 @@ public final class Battle implements Listener {
     void label(LivingEntity e, Target t) {
         e.customName(Component.text(t.label(), t.dead ? NamedTextColor.DARK_GRAY : t.dying() ? NamedTextColor.GOLD : t.ally ? NamedTextColor.GREEN
                 : t.talking ? NamedTextColor.YELLOW : NamedTextColor.RED));
-        if (t.dead) { e.setInvulnerable(false); e.setHealth(0); }
+        if (t.dead) {
+            if (t.worn != null && !t.worn.isEmpty()) cosmetic(() -> e.getEquipment().clear());   // TODO 93: his pieces are the search's, none dropped
+            e.setInvulnerable(false);
+            e.setHealth(0);
+        }
     }
 
     /** Fallout 2's knockback (melee, unarmed, explosions): the target slides back while the blocks behind him are free. */

@@ -697,8 +697,10 @@ final class Arena {
                 ex += at.getX(); ez += at.getZ(); en++;
                 stand.add(((long) sp.x() << 32) ^ (sp.z() & 0xffffffffL));
                 String name = (g.count() > 1 ? foe.name() + " " + (n + 1) : foe.name());
+                WorldMap.Look look = Travel.map == null ? null : Travel.map.looks.get(g.kind().key());   // TODO 93: the kind's look
                 LivingEntity e = spawn(w, foe, at, name);
-                Battle.Target t = target(foe, name, r);
+                Battle.Target t = target(foe, name, r, foe.skill(), look);
+                dress(e, t, look, g.kind().name());
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
                 t.group = gi;
@@ -834,8 +836,12 @@ final class Arena {
     static Battle.Target target(Foe foe, String name, Random r) { return target(foe, name, r, foe.skill()); }
 
     /** The same with its attacks' skill given (TODO 28: a player's drone fights by its operator's Pilot). */
-    static Battle.Target target(Foe foe, String name, Random r, int skill) {
-        Armour ar = armour(foe, OUTFITS);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
+    static Battle.Target target(Foe foe, String name, Random r, int skill) { return target(foe, name, r, skill, null); }
+
+    /** The same in a kind's look (TODO 93): its own outfits, if it has them, in place of the statblock's. */
+    static Battle.Target target(Foe foe, String name, Random r, int skill, WorldMap.Look look) {
+        List<List<String>> wears = look != null && !look.wears().isEmpty() && !foe.wears().isEmpty() ? look.wears() : foe.wears();
+        Armour ar = armour(foe, wears, OUTFITS);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
         Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), ar == null ? foe.dt() : ar.dt(), ar == null ? foe.dr() : ar.dr(), foe.a(), skill);
         if (ar != null) { t.partDt = ar.partDt(); t.partDr = ar.partDr(); t.worn = ar.worn(); }
         t.humanoid = humanoid(foe);
@@ -882,13 +888,16 @@ final class Arena {
      * Vegas's); a creature's from its parts' values ({@link Foe#armour}); the whole body's = the parts' mean by a man's front areas
      * (`04d` §1) or {@link Battle#CREATURE_SHARES}. Null = one value everywhere (the statblock's).
      */
-    static Armour armour(Foe f, Random r) {
+    static Armour armour(Foe f, Random r) { return armour(f, f.wears(), r); }
+
+    /** The same from these outfits (TODO 93: a kind's own, {@link WorldMap.Look#wears}, in place of its statblock's). */
+    static Armour armour(Foe f, List<List<String>> wears, Random r) {
         int n = Rules.Part.values().length;
         int[] dt = new int[n];
         double[] dr = new double[n];
         List<Character.Worn> worn = new ArrayList<>();
-        if (!f.wears().isEmpty()) {
-            List<String> sets = f.wears().get(r.nextInt(f.wears().size()));
+        if (!wears.isEmpty()) {
+            List<String> sets = wears.get(r.nextInt(wears.size()));
             Map<String, Character.Worn> bySlot = new HashMap<>();
             for (String set : sets) {
                 Data.Armour a = Data.ARMOUR.get(set);
@@ -1047,7 +1056,12 @@ final class Arena {
         return String.join(", ", out);
     }
 
-    /** An enemy's figure: our own model (the Radmie, the Trhač) or the Minecraft stand-in, still, silent, its size by the statblock. */
+    /**
+     * An enemy's figure: our own model (the Radmie, the Trhač) or the Minecraft stand-in, still, silent, its size by the statblock. A
+     * person who wears the catalogue's pieces (TODO 93, Marek 11-30: *"it would be the best if armor vas visible for every NPC on the
+     * character"*) stands as Paper's Mannequin, a man's shape that shows armour as a player does (an illager shows none); a server
+     * without it, a pillager.
+     */
     static LivingEntity spawn(World w, Foe foe, Location at, String name) {
         LivingEntity e;
         Creatures.Kind ck = foe.creature().isEmpty() ? null : Creatures.KINDS.get(foe.creature());
@@ -1055,6 +1069,7 @@ final class Arena {
         else {
             EntityType type;
             try { type = EntityType.valueOf(foe.mob()); } catch (IllegalArgumentException ex) { type = EntityType.PILLAGER; }
+            if (!foe.wears().isEmpty()) type = EntityType.MANNEQUIN;
             EntityType tt = type;
             Entity en = Battle.orElse(() -> w.spawnEntity(at, tt), () -> w.spawnEntity(at, EntityType.PILLAGER));
             e = en instanceof LivingEntity le0 ? le0 : (LivingEntity) w.spawnEntity(at, EntityType.PILLAGER);
@@ -1076,5 +1091,29 @@ final class Arena {
         le.customName(Component.text(name, NamedTextColor.RED));
         le.setCustomNameVisible(true);
         return le;
+    }
+
+    /**
+     * TODO 93: a person's figure wears the pieces he was drawn ({@link Battle.Target#worn}), each in its slot as the item a search would
+     * give (the set's material and dye: what protects him), with his kind's trim (who he is) and, on a Mannequin, the kind's name under
+     * his own. Nothing drops from him: the pieces are the search's ({@link Loot#search}).
+     */
+    static void dress(LivingEntity e, Battle.Target t, WorldMap.Look look, String kindName) {
+        org.bukkit.inventory.EntityEquipment eq = e.getEquipment();
+        if (eq == null || t.worn == null || t.worn.isEmpty()) return;
+        for (Character.Worn wn : t.worn) {
+            org.bukkit.inventory.ItemStack it = Items.piece(wn);
+            if (look != null) Items.trim(it, look.trimPattern(), look.trimMaterial());
+            org.bukkit.inventory.EquipmentSlot slot = switch (wn.slot()) {
+                case "Head" -> org.bukkit.inventory.EquipmentSlot.HEAD;
+                case "Legs" -> org.bukkit.inventory.EquipmentSlot.LEGS;
+                case "Feet" -> org.bukkit.inventory.EquipmentSlot.FEET;
+                default -> org.bukkit.inventory.EquipmentSlot.CHEST;
+            };
+            eq.setItem(slot, it);
+            if (e instanceof Mob) Battle.cosmetic(() -> eq.setDropChance(slot, 0f));   // a pillager stand-in; a Mannequin has no drop chance
+        }
+        if (e instanceof org.bukkit.entity.Mannequin m && kindName != null && !kindName.isEmpty())
+            Battle.cosmetic(() -> m.setDescription(Component.text(kindName, NamedTextColor.GRAY)));
     }
 }

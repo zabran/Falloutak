@@ -104,6 +104,11 @@ outside the game; the game itself is for the look and feel. The rules' text live
   log by `Battle.armourSaid`; a blast or the cone trap strikes every part at once by `Battle.spread` (TODO 92, 0.159.0: a man's
   parts seen from the burst and his stance, as `Character.blastHit`; a creature by its areas; summed over `Combat.damageExact`);
   `Battle.killXp` reads the statblock's DT/DR, never the outfit.
+- **The people's looks** (TODO 93, 0.160.0): a statblock with `wears` spawns as a `Mannequin` (`Arena.spawn`; a pillager where the
+  server has none) and `Arena.dress` puts each drawn piece (`Items.piece`) in its slot with the kind's trim (`Items.trim`) and the
+  kind's name as the Mannequin's description; a kind's look (`WorldMap.Look`: `trim`, its own `wears`) comes from the PRIVATE
+  `worldmap.json` (`fallout_danger_sim.py` `LOOKS`, `--looks` writes them into an export) and reaches `Arena.target`; a dead man's
+  equipment is cleared (`Battle.label`): his pieces are the search's.
 - **The Krtek's trembling** (TODO 77, 0.158.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
   asks `Senses.feels` (its hearing, and `Senses.tremor`: P x 4 x the posture x the tread, `treadOf` a figure's mass, a player's
   armour class; no sight); `Battle.figure` finds another figure's Target.

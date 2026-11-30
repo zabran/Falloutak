@@ -43,6 +43,27 @@ final class WorldMap {
      * is trying for stealth. Without stealth, it should instead check how much visible and audible the target is."*) [every number of the
      * export's mine, EXAMPLE].
      */
+    /**
+     * TODO 93 (Marek 11-30: *"add more armors to make them look more like specific kind"*): a kind's look on its people's models: its
+     * armour trim (Minecraft's pattern and material; the set's own material and dye still show what protects) and its own outfits of
+     * the catalogue's sets in place of its statblock's (empty = the statblock's). From the export's kinds (`"look"`); the map is
+     * private, so who wears what stays off the public repository.
+     */
+    record Look(String trimPattern, String trimMaterial, List<List<String>> wears) {
+        static Look parse(JsonObject o) {
+            String tp = null, tm = null;
+            if (o.has("trim")) { JsonArray t = o.getAsJsonArray("trim"); tp = t.get(0).getAsString(); tm = t.get(1).getAsString(); }
+            List<List<String>> wears = new ArrayList<>();
+            if (o.has("wears"))
+                for (JsonElement e : o.getAsJsonArray("wears")) {
+                    List<String> outfit = new ArrayList<>();
+                    for (JsonElement s : e.getAsJsonArray()) outfit.add(s.getAsString());
+                    wears.add(List.copyOf(outfit));
+                }
+            return new Look(tp, tm, List.copyOf(wears));
+        }
+    }
+
     record Kind(String key, String name, double day, double night, double hostile, double[] season, String peace, double group,
                 double range, double hp, int party, int sneak, double stealth, int loud, int notice) {
         Kind(String key, String name, double day, double night, double hostile, double[] season, String peace, double group, double range, double hp, int party) {
@@ -135,6 +156,8 @@ final class WorldMap {
     final byte[] terrain, ground, road16;
     final Map<String, Double> speed = new HashMap<>(), meet = new HashMap<>();
     final Map<String, Kind> kinds = new LinkedHashMap<>();
+    /** TODO 93: the kinds' looks (only the kinds that have one). */
+    final Map<String, Look> looks = new HashMap<>();
     final List<Src> bases = new ArrayList<>(), lairs = new ArrayList<>();
     final List<Place> places = new ArrayList<>();
     final List<Unique> uniques = new ArrayList<>();
@@ -163,6 +186,7 @@ final class WorldMap {
                     k.has("hp") ? k.get("hp").getAsDouble() : 30, k.has("party") ? k.get("party").getAsInt() : 1,
                     k.has("sneak") ? k.get("sneak").getAsInt() : 0, k.has("stealth") ? k.get("stealth").getAsDouble() : 0, k.has("loud") ? k.get("loud").getAsInt() : 0,
                     k.has("notice") ? k.get("notice").getAsInt() : 100));
+            if (k.has("look")) looks.put(e.getKey(), Look.parse(k.getAsJsonObject("look")));
         }
         for (JsonElement e : o.getAsJsonArray("bases")) {
             JsonObject b = e.getAsJsonObject();

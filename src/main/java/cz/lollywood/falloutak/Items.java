@@ -460,6 +460,24 @@ final class Items {
         return it;
     }
 
+    /**
+     * TODO 93: Minecraft's armour trim on a piece (a kind's mark: {@link WorldMap.Look}), by the pattern's and the material's names
+     * (sentry, emerald). False when the piece takes none or a name is unknown (the piece stays as it was).
+     */
+    static boolean trim(ItemStack it, String pattern, String material) {
+        if (it == null || pattern == null || material == null) return false;
+        if (!(it.getItemMeta() instanceof org.bukkit.inventory.meta.ArmorMeta am)) return false;
+        try {
+            var access = io.papermc.paper.registry.RegistryAccess.registryAccess();
+            var tp = access.getRegistry(io.papermc.paper.registry.RegistryKey.TRIM_PATTERN).get(NamespacedKey.minecraft(pattern));
+            var tm = access.getRegistry(io.papermc.paper.registry.RegistryKey.TRIM_MATERIAL).get(NamespacedKey.minecraft(material));
+            if (tp == null || tm == null) return false;
+            am.setTrim(new org.bukkit.inventory.meta.trim.ArmorTrim(tm, tp));
+            it.setItemMeta(am);
+            return true;
+        } catch (RuntimeException | NoSuchMethodError e) { return false; }
+    }
+
     static void giveStack(Player p, ItemStack it) {
         for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), left);
     }
