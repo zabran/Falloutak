@@ -106,6 +106,10 @@ class BattleTest extends MockGame {
         long xp0 = c.xp;
         p.performCommand("sheet battle");
         Battle.State s = plugin.battle.state(p);
+        // each raider's kill XP is the one he is made with, by his own statblock (the pistol raider's 138): checked here, at the start,
+        // because a raider who runs dry and draws his knife has another statblock's worth by the end (checked then, it failed ~1 run in 40)
+        for (Battle.Target t : s.targets.values()) assertEquals(Battle.killXp(t), Battle.xpOf(t), t.name);
+        assertTrue(s.targets.values().stream().anyMatch(t -> Battle.xpOf(t) == 138), "the pistol raider's 138");
         Set<String> heard = new HashSet<>();
         Sfx.recorder = (k, who) -> heard.add(k);
         int deaths = 0;
@@ -146,9 +150,6 @@ class BattleTest extends MockGame {
                 + ", round " + s.round + ", his yaw " + p.getLocation().getYaw() + ")" + why);
         // part 6: each raider beaten gives his kill XP (TODO 41: 5 × the harm he can do before he dies, a raider 138) to the one player
         if (s.over) assertEquals(xp0 + s.targets.values().stream().mapToLong(Battle::xpOf).sum(), c.xp);
-        // each by its own statblock: the SMG raider 138 (the targets' order is a HashMap's: the 0.139.0 test took a random one)
-        for (Battle.Target t : s.targets.values()) assertEquals(Battle.killXp(t), Battle.xpOf(t), t.name);
-        assertTrue(s.targets.values().stream().anyMatch(t -> Battle.xpOf(t) == 138), "the pistol raider's 138");
         Sfx.recorder = null;
         // every action is heard (Marek 11-19): his shots, the hits or misses, the clock, his turns, the raiders' shots and the end
         assertTrue(heard.containsAll(List.of("pistol.single", "turn.end", "turn.start", "combat.end")), heard.toString());

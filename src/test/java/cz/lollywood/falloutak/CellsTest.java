@@ -28,27 +28,50 @@ class CellsTest extends MockGame {
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); plugin.battle.d100 = () -> new java.util.Random().nextInt(100) + 1; }
 
     @Test
-    void theHeatRisesAShotFallsTwoAnIdleRoundAndAtSixItMustCool() {
+    void theHeatRisesByTheShotsDrawAndAtItsCapacityItMustCool() {
+        int cap = 600;
         Combat.Heat h = new Combat.Heat();
-        h.fired(3, 1);
-        assertFalse(h.mustCool(1));
-        h.fired(3, 2);
-        assertEquals(6, h.at(2));
-        assertTrue(h.mustCool(2), "at 6 it must cool");
-        assertTrue(h.mustCool(3), "round 3: it fired in round 2, nothing idle yet: 6");
-        assertEquals(4, h.at(4), "round 4: round 3 was idle, 2 off");
-        assertTrue(h.mustCool(4), "4 is not under 3");
-        assertEquals(2, h.at(5));
-        assertFalse(h.mustCool(5), "under 3: it fires again");
+        h.fired(300, 1, cap);
+        assertFalse(h.mustCool(1, cap));
+        h.fired(300, 2, cap);
+        assertEquals(100, h.percent(2, cap));
+        assertTrue(h.mustCool(2, cap), "at its capacity it must cool");
+        assertTrue(h.mustCool(3, cap), "round 3: it fired in round 2, nothing idle yet");
+        assertEquals(400, h.at(4, cap), "round 4: round 3 was idle, a third off");
+        assertTrue(h.mustCool(4, cap), "400 is not under half");
+        assertEquals(200, h.at(5, cap));
+        assertFalse(h.mustCool(5, cap), "under half: it fires again");
         Combat.Heat g = new Combat.Heat();
-        g.fired(2, 1);
-        g.fired(2, 1);
-        assertEquals(4, g.at(1), "two shots in one round: +2");
-        assertEquals(0, g.at(9), "it cools to nothing, never below");
+        g.fired(100, 1, cap);
+        g.fired(100, 1, cap);
+        assertEquals(200, g.at(1, cap), "two shots in one round");
+        assertEquals(0, g.at(9, cap), "it cools to nothing, never below");
         assertEquals(0, Combat.fusionRads(0, 9));
         assertEquals(1, Combat.fusionRads(9, 1), "the 10th shot of the fight");
         assertEquals(2, Combat.fusionRads(0, 25));
         assertEquals(1, Combat.fusionRads(15, 10));
+    }
+
+    @Test
+    void eachGunHeatsByItsOwnShotsAndABurstGunGoesOnForThreeBursts() {   // Marek 11-30: "different for each gun"
+        Battle.Weapon lp = Battle.GEAR.get("Laser pistol"), pp = Battle.GEAR.get("Plasma pistol"), pu = Battle.GEAR.get("Pulse pistol"),
+                lr = Battle.GEAR.get("Laser rifle");
+        java.util.function.ToIntFunction<Battle.Weapon> shots = w -> (Battle.heatCap(w) + Battle.drawOf(w) - 1) / Battle.drawOf(w);
+        assertEquals(10, shots.applyAsInt(lp), "the laser pistol: 10 shots to its capacity");
+        assertEquals(6, shots.applyAsInt(pp), "the plasma pistol (the average gun): 6");
+        assertEquals(4, shots.applyAsInt(pu), "the pulse pistol: 4");
+        assertEquals(2 * Battle.heatCap(lp), Battle.heatCap(lr), "a two-handed gun holds twice the heat");
+        assertEquals(8, shots.applyAsInt(lr));
+        // "Rifles with burst mode must be able to continue after more shots": a burst gun takes three bursts
+        Battle.Weapon burst = new Battle.Weapon("Test burst laser [made up]", "Energy Weapons", 30, 40, true,
+                new Battle.Mode("Single", 5, 0, 1, false), new Battle.Mode("Burst", 6, 0, 10, false));
+        burst.ammoKind = "Power";
+        burst.draw = 100;
+        assertEquals(3 * 10 * 100, Battle.heatCap(burst));
+        Combat.Heat h = new Combat.Heat();
+        for (int b = 1; b <= 2; b++) { h.fired(10 * 100, 1, Battle.heatCap(burst)); assertFalse(h.mustCool(1, Battle.heatCap(burst)), "burst " + b); }
+        h.fired(10 * 100, 1, Battle.heatCap(burst));
+        assertTrue(h.mustCool(1, Battle.heatCap(burst)), "the third burst brings it to its capacity");
     }
 
     @Test
@@ -108,7 +131,7 @@ class CellsTest extends MockGame {
         server.getEntity(u).teleport(at);
         Battle.Target t = f.targets.get(u);
         assertTrue(Battle.fusion(t.gun), "its gun: " + t.gun.name);
-        t.heat.fired(Combat.Heat.HOT, f.round + 1);   // it fired 6 in the round to come: still hot then
+        t.heat.fired(Battle.heatCap(t.gun), f.round + 1, Battle.heatCap(t.gun));   // it fired to its capacity in the round to come: hot then
         int hp = c.hp, ammo = t.ammo;
         said(a);
         plugin.battle.endTurnFor(a);
@@ -169,17 +192,22 @@ class CellsTest extends MockGame {
         plugin.battle.d100 = () -> 100;   // every shot misses (a 100 always does): nobody dies, the shots go on
         double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
         said(p);
-        for (int i = 0; i < 6; i++) { s.ap = 99; aim(p, s); use(p, 0); }
-        String six = said(p);
-        assertTrue(six.contains("Heat 6 of 6: IT MUST COOL"), six);
+        for (int i = 0; i < 7; i++) { s.ap = 99; aim(p, s); use(p, 0); }
+        String seven = said(p);
+        assertTrue(seven.contains("Heat 88 %") && !seven.contains("MUST COOL"), "7 × 151 of 1 200: " + seven);
+        s.ap = 99;
+        aim(p, s);
+        use(p, 0);
+        String eight = said(p);
+        assertTrue(eight.contains("Heat 101 %: IT MUST COOL"), "the 8th shot: " + eight);
         int ammo = Battle.ammoOf(s, lr);
         s.ap = 99;
         aim(p, s);
         use(p, 0);
         assertEquals(ammo, Battle.ammoOf(s, lr), "it must cool: no shot");
         assertEquals(99, s.ap, "and no AP paid");
-        s.fight.round += 3;   // two idle rounds: 6 - 4 = 2, under 3
-        for (int i = 0; i < 4; i++) { s.ap = 99; aim(p, s); use(p, 0); }
+        s.fight.round += 3;   // two idle rounds: 1 208 - 2 × 400 = 408, under half
+        for (int i = 0; i < 2; i++) { s.ap = 99; aim(p, s); use(p, 0); }
         String ten = said(p);
         assertTrue(ten.contains("+1 rad from the cell's neutrons"), ten);
         assertEquals(rads + 1, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9, "the 10th shot of the fight: +1 rad");

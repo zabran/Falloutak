@@ -675,6 +675,17 @@ public final class Battle implements Listener {
     /** A fusion GUN (TODO 81): its shots heat it and give rads; the plasma saber's blows are no shots [mine]. */
     static boolean fusion(Weapon w) { return w.ammoKind.equals("Power") && !w.melee(); }
 
+    /** TODO 81 (RULED 11-30, the heat by each gun): a fusion gun's heat capacity in a cell's units, a shot heating it by its draw: a
+     *  one-handed gun {@value #HEAT_HAND} (6 shots of the average gun), a two-handed one twice that, a gun with a burst mode at least
+     *  three bursts [the numbers mine, EXAMPLE]. */
+    static final int HEAT_HAND = 600;
+
+    static int heatCap(Weapon w) {
+        int burst = 0;
+        for (Mode m : w.modes) burst = Math.max(burst, m.ammo());
+        return Math.max(w.twoHanded ? 2 * HEAT_HAND : HEAT_HAND, burst > 1 ? 3 * burst * drawOf(w) : 0);
+    }
+
     /** The fight's round (the demo's own when there is no fight). */
     static int roundNow(State s) { return s.fight != null ? s.fight.round : s.round; }
 
@@ -890,6 +901,7 @@ public final class Battle implements Listener {
         Target t = new Target(name);
         // round 11 (Marek: *"their guns should definitely be quite used"*): 25-60 % condition [EXAMPLE]: less damage, and they jam
         t.gunHealth = Math.max(1, SMG.maxHealth * (0.25 + 0.35 * rnd.nextDouble()));
+        t.xp = killXp(t);   // the kill XP it is made with, as on a battle map (`Arena`): a raider who later draws his knife pays the same
         s.targets.put(d.getUniqueId(), t);
         d.customName(Component.text(t.label(), NamedTextColor.RED));
     }
@@ -2035,8 +2047,8 @@ public final class Battle implements Listener {
                     .append(Component.text(m.toHit() != 0 ? " · to hit " + sign(m.toHit()) : "", NamedTextColor.YELLOW))
                     .append(Component.text(pen != 0 ? " · moved " + pen + " (steady: 1 AP)" : "", NamedTextColor.RED))
                     .append(Component.text(!w.melee() ? (w.thrown ? " · " + ammoOf(s, w) + " to throw" : " · ammo " + ammoOf(s, w) + "/" + cap(s, w) + (s.own ? loadName(s, w) + " (+" + spareOf(s, w) + ")" : "")) : "", NamedTextColor.GRAY))
-                    .append(Component.text(fusion(w) && s.heat.containsKey(w.tag) ? " · heat " + s.heat.get(w.tag).at(roundNow(s)) + "/" + Combat.Heat.HOT
-                            + (s.heat.get(w.tag).mustCool(roundNow(s)) ? " COOLING" : "") : "", NamedTextColor.GOLD))   // TODO 81
+                    .append(Component.text(fusion(w) && s.heat.containsKey(w.tag) ? " · heat " + s.heat.get(w.tag).percent(roundNow(s), heatCap(w)) + " %"
+                            + (s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w)) ? " COOLING" : "") : "", NamedTextColor.GOLD))   // TODO 81
                     .append(Component.text(!s.jammed.contains(w.name) ? "" : Combat.clearJam(c.skill("Crafting")) >= Combat.jamNeed(cond(s, w))
                             ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP)" : " · JAMMED (beyond your Crafting in a fight)", NamedTextColor.RED))
                     .append(Component.text(" · cond " + Math.round(cond(s, w) * 100) + " %" + (Combat.broken(health(s, w)) ? " BROKEN" : ""),
@@ -2178,10 +2190,10 @@ public final class Battle implements Listener {
         Combat.ToHit th = Combat.toHit(sh);
         if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + w.range + " blocks)"); return; }
         if (w.lock.equals("match") && p.isInWaterOrRain()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
-        if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s))) {   // TODO 81: it must cool first
+        if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w))) {   // TODO 81: it must cool first
             Sfx.to(p, "ap.lacking");
-            show(p, s, c, "the " + w.name + " must cool (heat " + s.heat.get(w.tag).at(roundNow(s)) + "): it fires again under " + Combat.Heat.COOL
-                    + ", 2 off for each round it does not fire");
+            show(p, s, c, "the " + w.name + " must cool (heat " + s.heat.get(w.tag).percent(roundNow(s), heatCap(w)) + " %): it fires again under 50 %,"
+                    + " a third off for each round it does not fire");
             return;
         }
         if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
@@ -2374,9 +2386,10 @@ public final class Battle implements Listener {
             if (fusion(w) && spent > 0) {   // TODO 81: the gun's heat and D-D's neutrons, within this fight
                 int rn = roundNow(s);
                 Combat.Heat hh = s.heat.computeIfAbsent(w.tag, k -> new Combat.Heat());
-                hh.fired(spent, rn);
-                log.append(" Heat ").append(hh.at(rn)).append(" of ").append(Combat.Heat.HOT).append(hh.mustCool(rn) ? ": IT MUST COOL (no shot until under "
-                        + Combat.Heat.COOL + "; 2 off for each round it does not fire)" : "").append(".");
+                int cap = heatCap(w);
+                hh.fired(spent * drawOf(w), rn, cap);
+                log.append(" Heat ").append(hh.percent(rn, cap)).append(" %").append(hh.mustCool(rn, cap)
+                        ? ": IT MUST COOL (no shot until under 50 %; a third off for each round it does not fire)" : "").append(".");
                 int rad = s.own ? Combat.fusionRads(s.fusionShots, spent) : 0;   // the demo's kit leaves no mark
                 s.fusionShots += spent;
                 if (rad > 0) {

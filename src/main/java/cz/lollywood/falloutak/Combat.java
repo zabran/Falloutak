@@ -473,31 +473,35 @@ public final class Combat {
 
     /**
      * A fusion gun's heat (TODO 81, RULED round 8: *"shots per cell or overheating - agreed."*; 11-30: *"it is for shots in a single
-     * fight. Outside, they cool down."*): +1 a shot, −2 for every round it did not fire; at {@link #HOT} it must cool and fires no shot
-     * until it is under {@link #COOL} [the numbers mine, agreed]. One a gun, kept for one fight.
+     * fight. Outside, they cool down."* · *"this should be different for each gun. Rifles with burst mode must be able to continue
+     * after more shots."*): each shot heats it by what it draws of its cell; at its capacity it must cool and fires no shot until it
+     * is under half of it; a third of it goes for every round it does not fire [the fractions mine, EXAMPLE]. One a gun, one fight.
      */
     public static final class Heat {
-        public static final int HOT = 6, COOL = 3, IDLE = 2;
         private int heat, last = -1000;
         private boolean cooling;
 
-        /** The heat at {@code round}: the rounds since it last fired taken off (the round it fired is not idle). */
-        public int at(int round) {
+        /** The heat at {@code round} for a gun of capacity {@code cap}: the rounds since it last fired taken off (the round it fired
+         *  is not idle). */
+        public int at(int round, int cap) {
             int idle = Math.min(100, Math.max(0, round - last - 1));
-            if (idle > 0) { heat = Math.max(0, heat - IDLE * idle); last = round - 1; }
-            if (cooling && heat < COOL) cooling = false;
+            if (idle > 0) { heat = Math.max(0, heat - cap / 3 * idle); last = round - 1; }
+            if (cooling && heat < cap / 2) cooling = false;
             return heat;
         }
 
-        /** Whether it must still cool at {@code round} (no shot). */
-        public boolean mustCool(int round) { at(round); return cooling; }
+        /** The heat as a share of the capacity, in per cent. */
+        public int percent(int round, int cap) { return (int) Math.round(100.0 * at(round, cap) / Math.max(1, cap)); }
 
-        /** {@code shots} fired in {@code round}: their heat; at {@link #HOT} it must cool. */
-        public void fired(int shots, int round) {
-            at(round);
-            heat += Math.max(0, shots);
+        /** Whether it must still cool at {@code round} (no shot). */
+        public boolean mustCool(int round, int cap) { at(round, cap); return cooling; }
+
+        /** Shots drawing {@code units} of the cell fired in {@code round}: their heat; at the capacity it must cool. */
+        public void fired(int units, int round, int cap) {
+            at(round, cap);
+            heat += Math.max(0, units);
             last = round;
-            if (heat >= HOT) cooling = true;
+            if (heat >= cap) cooling = true;
         }
     }
 
