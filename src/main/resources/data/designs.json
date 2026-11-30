@@ -272,6 +272,12 @@
    "note": "the grenade launcher's; the hand-made: black powder and scrap in a case [mine]"
   },
   {
+   "name": "60 mm mortar bombs",
+   "group": "Rounds",
+   "skill": "Grenades",
+   "note": "the tracked combat robot's mortar; the home-made: a pipe body, black powder and a scrap fin [mine]"
+  },
+  {
    "name": "Sling stones",
    "group": "Rounds",
    "skill": "Throwing",
@@ -925,6 +931,19 @@
     {
      "type": "Explosives",
      "count": 1
+    },
+    {
+     "type": "Hard weapon parts",
+     "count": 1
+    }
+   ],
+   "per": 1
+  },
+  "60 mm mortar bombs": {
+   "parts": [
+    {
+     "type": "Explosives",
+     "count": 2
     },
     {
      "type": "Hard weapon parts",
@@ -7498,6 +7517,84 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "60 mm mortar bombs",
+   "group": "Rounds",
+   "skill": "Grenades",
+   "name": "60 mm scrap bomb",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 1,
+     "count": 2
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 1,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": -0.5,
+   "pen": 0,
+   "foul": 3
+  },
+  {
+   "category": "60 mm mortar bombs",
+   "group": "Rounds",
+   "skill": "Grenades",
+   "name": "60 mm pipe bomb",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 2,
+     "count": 2
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 2,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": -0.25,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "60 mm mortar bombs",
+   "group": "Rounds",
+   "skill": "Grenades",
+   "name": "60 mm HE bomb",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
      "count": 1
     }
    ],

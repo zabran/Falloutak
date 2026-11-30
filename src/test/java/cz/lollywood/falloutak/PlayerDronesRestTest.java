@@ -210,6 +210,78 @@ class PlayerDronesRestTest extends MockGame {
     }
 
     @Test
+    void spottingGivesABonusToHitFromRange() {   // Marek 11-30: *"it should also give bonus to hit from range"*
+        assertEquals(Combat.SPOTTED, Combat.spotTerm(true, 5));
+        assertEquals(0, Combat.spotTerm(true, 2), "point-blank: nothing");
+        assertEquals(0, Combat.spotTerm(false, 30));
+        Combat.Shot sh = new Combat.Shot();
+        sh.skill = 40;
+        sh.blocks = 10;
+        sh.perception = 6;
+        sh.range = 30;
+        sh.lightLevel = 15;
+        int plain = Combat.toHit(sh).chance();
+        sh.spotted = true;
+        assertEquals(plain + Combat.SPOTTED, Combat.toHit(sh).chance(), "+10 at a spotted one");
+        Combat.Shot blow = new Combat.Shot();
+        blow.melee = true;
+        blow.skill = 40;
+        blow.blocks = 3;
+        blow.lightLevel = 15;
+        int unspotted = Combat.toHit(blow).chance();
+        blow.spotted = true;
+        assertEquals(unspotted, Combat.toHit(blow).chance(), "a blow: no spotting");
+        PlayerMock p = player();
+        Production.Design ball = Production.design("5.56x45 rounds", "5.56 ball");
+        Battle.State s = fight(p, Items.made(design("Autonomous hunter drone"), 1, 100), Items.made(ball, 60, 100));
+        UUID u = up(s), eu = enemy(s);
+        Battle.Target t = s.fight.targets.get(u), o = s.fight.targets.get(eu);
+        Battle.Mode m = t.gun.modes.get(0);
+        assertFalse(plugin.battle.raiders.aimAt(s.fight, body(u), t, body(eu), o, m).spotted);
+        s.fight.spotted.add(eu);
+        assertTrue(plugin.battle.raiders.aimAt(s.fight, body(u), t, body(eu), o, m).spotted, "the party's drone at a spotted one");
+        plugin.battle.stop(p);
+    }
+
+    @Test
+    void theTrackedRobotsMortarFiresHisOwnBombs() {   // OPEN 55: *"just add the ammunition, it should be assembled just like the others."*
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Production.Design he = Production.design(PlayerDrones.BOMBS, "60 mm HE bomb");
+        assertNotNull(he, "the bombs: a calibre of their own");
+        assertEquals(3, he.tier, "today's factory bomb at Tier III");
+        assertNotNull(Production.design(PlayerDrones.BOMBS, "60 mm scrap bomb"), "THE GATE's Tier I");
+        assertTrue(Battle.ROUNDS.contains(PlayerDrones.BOMBS), "assembled and carried as rounds");
+        Battle.State s = fight(p, Items.made(design("Tracked combat robot"), 1, 100), Items.made(he, 4, 100));
+        UUID u = up(s);   // it came along with the company
+        Battle.Target t = s.fight.targets.get(u);
+        assertEquals(4, t.mortar, "his 4 bombs (it holds 6)");
+        assertEquals(0, (int) s.reserve.getOrDefault(he.key(), 0), "all of them in its mortar");
+        plugin.battle.useBelt(p, s, c, 2);   // he drives it
+        assertEquals("dronemortar", plugin.battle.id(p.getInventory().getItem(1)));
+        plugin.battle.drones.click(p, s, c, "dronemortar", false, true);
+        assertEquals(4, t.mortar, "no spotter sees anyone: nothing fired");
+        UUID eu = enemy(s);
+        Battle.Target o = s.fight.targets.get(eu);
+        o.hp = 1000;
+        body(eu).teleport(body(u).getLocation().clone().add(15, 0, 0));
+        s.fight.spotted.add(eu);   // the party's kite sees him
+        plugin.battle.d100 = () -> 2;
+        int ap = s.ap;
+        said(p);
+        plugin.battle.drones.click(p, s, c, "dronemortar", false, true);
+        String heard = said(p);
+        assertTrue(heard.contains(t.name + " fires its mortar at " + o.name) && heard.contains("spotted +" + Combat.SPOTTED) && heard.contains("HIT"), heard);
+        assertEquals(ap - Raiders.MORTAR_AP, s.ap, "6 AP of the robot's");
+        assertEquals(3, t.mortar);
+        assertTrue(o.hp < 1000 && o.byParty, "the blast on him, the party's doing");
+        assertEquals(1, (int) s.used.getOrDefault(he.key(), 0), "one of his bombs spent");
+        plugin.battle.stop(p);
+        assertEquals(3, Arrays.stream(p.getInventory().getContents()).filter(it -> it != null && he.key().equals(Items.made(Items.id(it)) == null ? null : Items.made(Items.id(it)).key()))
+                .mapToInt(ItemStack::getAmount).sum(), "three bombs back in his gear");
+    }
+
+    @Test
     void theKiteMakesTheEnemiesItSeesGlowForTheParty() {
         PlayerMock p = player();
         Character c = plugin.character(p);

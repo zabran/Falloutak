@@ -310,7 +310,7 @@ public final class Battle implements Listener {
         /** TODO 28 (`05d-MACHINES` §2): a player's own drone: its operator, its item, its design's flight, its battery's minutes, the load
          *  of rounds in its gun (from his gear), the round its own AP was last refreshed ({@link PlayerDrones}). Null owner = not one. */
         UUID owner;
-        String item = "", loadKey;
+        String item = "", loadKey, mortarKey;
         Production.Drone own;
         double charge;
         int apRound = -1;
@@ -2482,6 +2482,7 @@ public final class Battle implements Listener {
         sh.skill = skillOf(c, w.skill) + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(a.dist()));
         sh.above = p.getLocation().getY() - a.target().getLocation().getY();   // the high ground (Marek 11-30)
+        sh.spotted = s.fight != null && s.fight.spotted.contains(a.target().getUniqueId());   // the party's spotters see him (Marek 11-30)
         sh.perception = me[Rules.P];
         sh.strength = me[Rules.S];
         sh.minStrength = w.minStrength;

@@ -360,7 +360,7 @@ final class Raiders {
         if (f.over || t.melee || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth)
                 || t.ammo <= 0 || o.dead || o.escaped || ol.isDead() || b.state(any) == null) return;
         Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t.gun);
-        if (burst != null && t.ap >= burst.ap() && burstPicked(Combat.toHit(aimAt(le, t, ol, o, burst)).chance())) m = burst;
+        if (burst != null && t.ap >= burst.ap() && burstPicked(Combat.toHit(aimAt(f, le, t, ol, o, burst)).chance())) m = burst;
         if (Battle.fusion(t.gun) && t.heat.mustCool(f.round, Battle.heatCap(t.gun))) {   // TODO 81
             if (fired == 0) b.tell(f, t.name + " holds " + (t.machine ? "its" : "his") + " fire at " + o.name + ": the " + t.gun.name + " must cool (heat "
                     + t.heat.percent(f.round, Battle.heatCap(t.gun)) + " %).", NamedTextColor.GRAY);
@@ -401,13 +401,17 @@ final class Raiders {
      * anomaly he shoots from, the pollen between them, the others in the line of fire, his stance and move, a burst's Strength over the
      * gun's minimum; the other's AC and stance, the light at it, whether it lies.
      */
-    Combat.Shot aimAt(LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m) {
+    Combat.Shot aimAt(LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m) { return aimAt(null, le, t, ol, o, m); }
+
+    /** The same in a fight: the party's own drone at one the party's spotters see (Marek 11-30). */
+    Combat.Shot aimAt(Battle.Fight f, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, Battle.Mode m) {
         Location at = le.getLocation(), eye = le.getEyeLocation();
         Battle.Weapon w = t.gun;
         Combat.Shot sh = new Combat.Shot();
         sh.skill = t.skill + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(ol.getEyeLocation())));
         sh.above = at.getY() - ol.getLocation().getY();   // the high ground (Marek 11-30)
+        sh.spotted = f != null && t.owner != null && f.spotted.contains(ol.getUniqueId());   // spotting (Marek 11-30)
         int[] gas = b.pl.zones.penaltyAt(eye);
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
@@ -475,7 +479,7 @@ final class Raiders {
             return;
         }
         int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
-        Combat.Shot sh = aimAt(le, t, ol, o, m);
+        Combat.Shot sh = aimAt(f, le, t, ol, o, m);
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
         t.ammo -= spent;
@@ -896,6 +900,7 @@ final class Raiders {
         sh.targetAc = Rules.ac(c.attrs(false)) + Rules.STANCE_AC[s.stance()] + c.armourAc();
         sh.targetProne = s.stance() == 2;
         sh.range = range;
+        sh.spotted = spotted(s.fight, t, p, true);   // spotting (Marek 11-30)
         return Combat.toHit(sh);
     }
 
@@ -1312,6 +1317,7 @@ final class Raiders {
         sh.skill = t.skill + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(p.getEyeLocation())));
         sh.above = at.getY() - p.getLocation().getY();   // the high ground (Marek 11-30)
+        sh.spotted = spotted(s.fight, t, p, true);   // his side's recon sees the player (Marek 11-30)
         int[] gas = b.pl.zones.penaltyAt(eye);   // a gas zone around the raider (03b §3c): P and to hit
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];

@@ -54,6 +54,10 @@ final class PlayerDrones {
     /** The one that carries the wounded: the wheeled combat robot's statblock (the table's). */
     static boolean carrier(Battle.Target t) { return t != null && "drone-wheeled".equals(t.foe); }
 
+    /** OPEN 55 (Marek 11-30: *"just add the ammunition, it should be assembled just like the others."*): the tracked robot's mortar
+     *  fires his own bombs of this calibre. */
+    static final String BOMBS = "60 mm mortar bombs";
+
     final Battle b;
 
     PlayerDrones(Battle b) { this.b = b; }
@@ -302,6 +306,11 @@ final class PlayerDrones {
             b.requick(p, s, "grenade");
             more.append(" It carries ").append(n).append(" of your grenades (at most ").append(spec.load).append(").");
         }
+        int[] mo = foe.drone() == null ? null : foe.drone().mortar();
+        if (mo != null) {   // OPEN 55: the tracked robot's mortar, his own 60 mm bombs
+            int n = loadBombs(s, t, mo[2]);
+            more.append(" Its mortar: ").append(n).append(" of your 60 mm bombs (at most ").append(mo[2]).append(").");
+        }
         f.dummies.add(e.getUniqueId());
         f.targets.put(e.getUniqueId(), t);
         s.launched.put(e.getUniqueId(), t.item);
@@ -324,6 +333,21 @@ final class PlayerDrones {
         if (key != null && n > 0) s.reserve.put(key, have - n * per);
         t.ammo = n;
         t.loadKey = key;
+        return n;
+    }
+
+    /** Its mortar loaded with his own 60 mm bombs, as many as it holds (the demo: full); the load named for the bombs it fires. */
+    static int loadBombs(Battle.State s, Battle.Target t, int most) {
+        t.mortarKey = null;
+        if (!s.own) { t.mortar = most; return most; }
+        String key = null;
+        int have = 0;
+        for (Map.Entry<String, Integer> e : s.reserve.entrySet())
+            if (e.getKey().startsWith(BOMBS + "|") && e.getValue() > have) { have = e.getValue(); key = e.getKey(); }
+        int n = Math.min(most, have);
+        if (key != null && n > 0) s.reserve.put(key, have - n);
+        t.mortar = n;
+        t.mortarKey = key;
         return n;
     }
 
@@ -379,6 +403,9 @@ final class PlayerDrones {
             inv.setItem(0, b.tagged(Material.FIRE_CHARGE, "dronedrop", d.name + ": drop a grenade (" + t.bombs + " left)", t.attackAp
                     + " AP of the drone's · fly straight over an enemy, then left click at it · Pilot " + t.skill));
         } else inv.setItem(0, b.tagged(Material.SPYGLASS, "dronewatch", d.name + ": it watches", "no weapon: you see what it sees"));
+        if (t.drone != null && t.drone.mortar() != null) inv.setItem(1, b.tagged(Material.FIREWORK_STAR, "dronemortar", d.name + ": mortar (" + t.mortar + " bomb(s))",
+                Raiders.MORTAR_AP + " AP of the robot's · Pilot " + t.skill + " · " + Drones.MORTAR_RANGE + " blocks",
+                "left click at an enemy you see: fire · right click: the nearest one your spotters see (over any cover)"));
         if (carrier(t)) inv.setItem(1, b.tagged(Material.MINECART, "droneload", d.name + ": load a comrade (" + t.carried.size() + " of " + CARRIES + ")",
                 LOAD_AP + " AP: one knocked out within " + Txt.f(LOAD_REACH) + " blocks of it", "drive off the map at its edge: they get away"));
         inv.setItem(8, b.tagged(Material.RECOVERY_COMPASS, "droneback", "Back to your body", "any click: the drone stays where it is, your turn goes on"));
@@ -425,6 +452,59 @@ final class PlayerDrones {
             if (s.fight.field != null && Battle.atEdge(s.fight.field, to.toBlockLocation())) { away(p, s, e, t); return; }
         }
         if (s.fight != null) spot(s.fight);
+    }
+
+    /**
+     * The tracked robot's mortar (05d §2: the table's 60 mm, 20-45; OPEN 55): at an enemy he aims at, or (a right click) the nearest one
+     * his side's spotters see, over any cover, within {@link Drones#MORTAR_RANGE}; his Pilot at that distance with the spotted bonus; a miss
+     * lands 1 to distance / 2 off; one of his bombs, its load's damage modifier; the party's doing.
+     */
+    private void mortar(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Production.Design d, boolean bySpotters) {
+        Battle.Fight f = s.fight;
+        if (t.mortar <= 0) { b.show(p, s, c, "no bombs left in its mortar"); return; }
+        LivingEntity ol = null;
+        if (bySpotters) {
+            double best = Double.MAX_VALUE;
+            for (UUID u : f.spotted) {
+                Battle.Target o = f.targets.get(u);
+                if (o == null || o.dead || !(b.pl.getServer().getEntity(u) instanceof LivingEntity x) || !x.getWorld().equals(le.getWorld())) continue;
+                double dd = x.getLocation().distance(le.getLocation());
+                if (dd <= Drones.MORTAR_RANGE && dd < best) { best = dd; ol = x; }
+            }
+            if (ol == null) { b.show(p, s, c, "your spotters see none of them within " + Drones.MORTAR_RANGE + " blocks"); return; }
+        } else if ((ol = aimed(p, s, le)) == null) { b.show(p, s, c, "aim at an enemy (a right click: the nearest one your spotters see)"); return; }
+        Battle.Target o = f.targets.get(ol.getUniqueId());
+        int dist = (int) Math.max(1, Math.round(le.getLocation().distance(ol.getLocation())));
+        if (dist > Drones.MORTAR_RANGE) { b.show(p, s, c, "beyond its mortar's " + Drones.MORTAR_RANGE + " blocks"); return; }
+        if (!b.pay(p, s, c, Raiders.MORTAR_AP, d.name + "'s mortar")) return;
+        Combat.Shot sh = terms(t, ol, o, dist, Drones.MORTAR_RANGE);
+        sh.spotted = f.spotted.contains(ol.getUniqueId());
+        Combat.ToHit th = Combat.toHit(sh);
+        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
+        boolean hit = r.hit() && !r.critFail();
+        t.mortar--;
+        if (s.own && t.mortarKey != null) s.used.merge(t.mortarKey, 1, Integer::sum);   // taken from his gear after the fight
+        double mod = bombMod(t.mortarKey);
+        int[] m = t.drone.mortar();
+        int lo = (int) Math.max(1, Math.round(m[0] * (1 + mod))), hi = (int) Math.max(lo, Math.round(m[1] * (1 + mod)));
+        StringBuilder log = new StringBuilder(t.name).append(" fires its mortar at ").append(o.name).append(", ").append(dist).append(" blocks (")
+                .append(Raiders.MORTAR_AP).append(" AP").append(sh.spotted ? "; spotted +" + Combat.SPOTTED : "").append("; to hit ").append(th.chance())
+                .append(" %, rolled ").append(r.d100()).append(hit ? "): HIT: it bursts on " + o.name + "." : "): MISS: it bursts nearby.");
+        Sfx.at(le.getLocation(), "explosion");
+        b.explode(null, s, null, landing(ol, hit, Combat.grenadeScatter(dist, (x, y) -> x + b.rnd.nextInt(y - x + 1))), hit ? ol : null, 0, log, lo, hi);
+        if (t.mortar == 0) log.append(" Its last bomb.");
+        b.tell(f, log.toString(), NamedTextColor.GREEN);
+        t.ap = s.ap;
+        bar(p, s, t, d);
+        b.show(p, s, c, "its mortar fired (" + Raiders.MORTAR_AP + " AP)");
+        b.checkOver(p, s, c);
+    }
+
+    /** A bomb load's damage modifier (the scrap bomb's −50 %), 0 for the demo's. */
+    private static double bombMod(String key) {
+        if (key == null || key.indexOf('|') < 0) return 0;
+        Production.Design d = Production.design(key.substring(0, key.indexOf('|')), key.substring(key.indexOf('|') + 1));
+        return d == null || d.dmg == null ? 0 : d.dmg;
     }
 
     /** A knocked-out comrade within reach loaded onto the wheeled robot ({@value #LOAD_AP} AP of the robot's), two at most. */
@@ -555,6 +635,7 @@ final class PlayerDrones {
             case "dronedive" -> { if (left) dive(p, s, c, le, t); }
             case "dronedrop" -> { if (left) drop(p, s, c, le, t, d); }
             case "droneload" -> load(p, s, c, le, t, d);
+            case "dronemortar" -> mortar(p, s, c, le, t, d, right);
             default -> b.show(p, s, c, null);
         }
     }
@@ -645,7 +726,9 @@ final class PlayerDrones {
         if (flat > Drones.OVERHEAD + 0.5 || me.getY() <= them.getY() + 1) { b.show(p, s, c, "fly straight over it to drop (" + Txt.f(Math.round(flat * 10) / 10.0) + " blocks off)"); return; }
         if (!b.pay(p, s, c, t.attackAp, "a drop")) return;
         int height = (int) Math.max(1, Math.round(me.getY() - them.getY()));
-        Combat.ToHit th = Combat.toHit(terms(t, ol, o, height, 10));
+        Combat.Shot sh = terms(t, ol, o, height, 10);
+        sh.spotted = f.spotted.contains(ol.getUniqueId());   // spotting (Marek 11-30)
+        Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
         boolean hit = r.hit() && !r.critFail();
         t.bombs--;
