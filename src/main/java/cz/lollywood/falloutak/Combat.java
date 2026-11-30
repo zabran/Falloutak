@@ -409,11 +409,15 @@ public final class Combat {
     static int jamNeed(double condition) { return (int) Math.ceil(50 + Math.max(0, 75 - condition * 100) / 2 - 1e-9); }
 
     public static int damage(double base, double critMult, double ammoDamageMod, double ammoPenetration, int dt, double dr, boolean bypass) {
+        return (int) Math.round(damageExact(base, critMult, ammoDamageMod, ammoPenetration, dt, dr, bypass));
+    }
+
+    /** {@link #damage} before its rounding (never below 0): a hit spread over the parts sums these, then rounds once (TODO 92). */
+    public static double damageExact(double base, double critMult, double ammoDamageMod, double ammoPenetration, int dt, double dr, boolean bypass) {
         double dm = Math.max(1, critMult) * (1 + ammoDamageMod);
         double dtE = dt / (bypass ? 5.0 : 1.0);
         double drE = Math.max(0, Math.min(1, (1 - ammoPenetration) * dr / (bypass ? 5.0 : 1.0)));
-        double v = (base * dm - dtE) * (1 - drE);
-        return (int) Math.max(0, Math.round(v));
+        return Math.max(0, (base * dm - dtE) * (1 - drE));
     }
 
     /**

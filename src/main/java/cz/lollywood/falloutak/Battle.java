@@ -1549,7 +1549,7 @@ public final class Battle implements Listener {
                     Entity e = pl.getServer().getEntity(en.getKey());
                     Target x = en.getValue();
                     if (x.dead || !(e instanceof LivingEntity xe) || !inCone(tr.yaw, at.getX(), at.getZ(), xe.getLocation().getX(), xe.getLocation().getZ(), d.cone(), d.range())) continue;
-                    int dmg = Combat.damage(d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, 0, 0, x.dt, x.dr, false);
+                    int dmg = spread(x, xe, at, d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, false);   // TODO 92: every part seen from the trap
                     log.append(" ").append(x.name).append(" ").append(dmg).append(" HP;");
                     hurt(xe, x, dmg, Combat.critEffects(Rules.Part.TORSO, 0, x.a), false, 0, log);
                 }
@@ -2193,6 +2193,33 @@ public final class Battle implements Listener {
         Location at = body.getLocation();
         double phi = Rules.bearing(at.getYaw(), at.getX(), at.getZ(), from.getX(), from.getZ());
         return Rules.strikePart(phi, false, false, r.nextDouble());
+    }
+
+    /**
+     * TODO 92 (`04d` §1, RULED 11-28 night: *"hit all parts with the direction-ration"*; Marek 11-30: *"I think we have ruled blasts
+     * based on real profile from the side"*): a blast or a cone's spray on a figure with armour by part strikes every part at once,
+     * as on a player ({@link Character#blastHit}): on a man's shape each part its share of the body seen from the burst
+     * ({@link Rules#strikeShares}, the eight directions) × his presented area in his stance ({@link Rules#exposure}), through its own
+     * armour, summed and rounded once; a creature by {@link #CREATURE_SHARES} [mine: no creature's profile by direction]. A figure of
+     * one value everywhere takes the hit as before.
+     */
+    static int spread(Target t, Entity body, Location from, double raw, double mult, boolean bypass) {
+        if (t.partDt == null) return Combat.damage(raw, mult, 0, 0, t.dt, t.dr, bypass);
+        EnumMap<Rules.Part, Double> shares = new EnumMap<>(Rules.Part.class);
+        if (!t.humanoid) shares.putAll(CREATURE_SHARES);
+        else {
+            double phi = 0;
+            if (body != null && from != null) {
+                Location at = body.getLocation();
+                phi = Rules.bearing(at.getYaw(), at.getX(), at.getZ(), from.getX(), from.getZ());
+            }
+            double ex = Rules.exposure(t.stance, phi);
+            for (Map.Entry<Rules.Part, Double> e : Rules.strikeShares(phi, false, false, 1, t.stance).entrySet()) shares.put(e.getKey(), e.getValue() * ex);
+        }
+        double sum = 0;
+        for (Map.Entry<Rules.Part, Double> e : shares.entrySet())
+            if (e.getValue() > 0) sum += e.getValue() * Combat.damageExact(raw, mult, 0, 0, t.dtAt(e.getKey()), t.drAt(e.getKey()), bypass);
+        return (int) Math.round(sum);
     }
 
     /** The hit's armour in the log: "; DT 2, DR 20 %", or by part where his differs (TODO 34): "; his torso DT 2, DR 20 %, head DT 0, DR 0 %". */
@@ -3448,7 +3475,7 @@ public final class Battle implements Listener {
             double mult = isDirect ? Combat.critMultiplier(Rules.Part.TORSO, critDegree) : 1;
             if (t != null) {
                 if (t.dead) continue;
-                int dmg = Combat.damage(base, mult, 0, 0, t.dt, t.dr, fx.bypass());
+                int dmg = spread(t, le, centre, base, mult, fx.bypass());   // TODO 92: every part by its share seen from the burst
                 hit.add(t.name + " " + dmg + " HP" + (fx.names().isEmpty() ? "" : " (" + String.join(", ", fx.names()) + ")"));
                 StringBuilder sub = new StringBuilder();
                 hurt(le, t, dmg, fx, isDirect && critDegree > 0, critDegree, sub);

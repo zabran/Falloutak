@@ -99,9 +99,11 @@ outside the game; the game itself is for the look and feel. The rules' text live
   number (`Arena.xpOfKey`: `/xp kill`, the menu's Enemies beaten). The poison bar `Battle.poisonMax` by `Target.massKg`.
 - **A figure's armour by part** (TODO 34, 0.158.0): a statblock's `wears` (outfits of `armour.json` sets, one drawn a figure by
   `Arena.OUTFITS`, each piece at 40-90 %) or `armour` (a creature's parts) -> `Arena.armour` -> `Target.partDt`/`partDr` (`dtAt`,
-  `drAt`), `Target.worn` (a search takes them: `Loot.search`, `Loot.pieces`); `Target.dt`/`dr` = the parts' mean (a blast, morale);
-  an unaimed hit lands by `Battle.lands` (a man's shape: `Rules.strikePart`; a creature: `Battle.CREATURE_SHARES`), the log by
-  `Battle.armourSaid`; `Battle.killXp` reads the statblock's DT/DR, never the outfit.
+  `drAt`), `Target.worn` (a search takes them: `Loot.search`, `Loot.pieces`); `Target.dt`/`dr` = the parts' mean (morale, the
+  anomalies); an unaimed hit lands by `Battle.lands` (a man's shape: `Rules.strikePart`; a creature: `Battle.CREATURE_SHARES`), the
+  log by `Battle.armourSaid`; a blast or the cone trap strikes every part at once by `Battle.spread` (TODO 92, 0.159.0: a man's
+  parts seen from the burst and his stance, as `Character.blastHit`; a creature by its areas; summed over `Combat.damageExact`);
+  `Battle.killXp` reads the statblock's DT/DR, never the outfit.
 - **The Krtek's trembling** (TODO 77, 0.158.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
   asks `Senses.feels` (its hearing, and `Senses.tremor`: P x 4 x the posture x the tread, `treadOf` a figure's mass, a player's
   armour class; no sight); `Battle.figure` finds another figure's Target.
