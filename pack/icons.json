@@ -43,6 +43,17 @@
   {"slug": "leather_jacket_chest", "items": ["leather_chestplate"], "thing": "Leather Jacket (chest), painted by tools/paint_armour.py"},
   {"slug": "work_trousers_with_knee_pads_legs", "items": ["leather_leggings"], "thing": "Work trousers with knee pads (legs), painted by tools/paint_armour.py"},
   {"slug": "leather_armor_chest", "items": ["leather_chestplate"], "thing": "Leather Armor (chest), painted by tools/paint_armour.py"},
-  {"slug": "leather_armor_legs", "items": ["leather_leggings"], "thing": "Leather Armor (legs), painted by tools/paint_armour.py"}
+  {"slug": "leather_armor_legs", "items": ["leather_leggings"], "thing": "Leather Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "robes_chest", "items": ["leather_chestplate"], "thing": "Robes (chest), painted by tools/paint_armour.py"},
+  {"slug": "robes_legs", "items": ["leather_leggings"], "thing": "Robes (legs), painted by tools/paint_armour.py"},
+  {"slug": "gambeson_chest", "items": ["leather_chestplate"], "thing": "Gambeson (chest), painted by tools/paint_armour.py"},
+  {"slug": "gambeson_legs", "items": ["leather_leggings"], "thing": "Gambeson (legs), painted by tools/paint_armour.py"},
+  {"slug": "motorbike_helmet_head", "items": ["leather_helmet"], "thing": "Motorbike helmet (head), painted by tools/paint_armour.py"},
+  {"slug": "vandal_armor_chest", "items": ["leather_chestplate"], "thing": "Vandal Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "vandal_armor_legs", "items": ["leather_leggings"], "thing": "Vandal Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "forged_helmet_head", "items": ["iron_helmet"], "thing": "Forged helmet (head), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_head", "items": ["iron_helmet"], "thing": "Metal Armor (head), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_chest", "items": ["iron_chestplate"], "thing": "Metal Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_legs", "items": ["iron_leggings"], "thing": "Metal Armor (legs), painted by tools/paint_armour.py"}
  ]
 }

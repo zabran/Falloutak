@@ -29,7 +29,8 @@ class DrawingsTest extends MockGame {
             Items.drawingsOn = true;
             assertEquals("falloutak:raider_armor", Items.equipmentAsset("Raider Armor"));
             assertEquals("falloutak:work_trousers_with_knee_pads", Items.equipmentAsset("Work trousers with knee pads"));
-            assertNull(Items.equipmentAsset("Metal Armor"), "not drawn yet: the vanilla look");
+            assertFalse(Items.DRAWN.contains("Combat Armor"));
+            assertNull(Items.equipmentAsset("Combat Armor"), "not drawn yet: the vanilla look");
             assertNull(Items.equipmentAsset(null));
             // a piece is still made whole (the component is cosmetic: a mock server without it makes the piece as before)
             var it = Items.piece(new Character.Worn("Raider Armor", "Chest", 70, Character.STANDARD, ""));
@@ -49,7 +50,7 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(5, files.size());
+        assertEquals(11, files.size(), "the raider's five sets, the archer's, the brawler's and the guard's six");
     }
 
     /** Opaque pixels in a face of the armour layer's box UV (u, v, w, h, d). */
@@ -64,6 +65,25 @@ class DrawingsTest extends MockGame {
         for (int y = f[1]; y < f[1] + f[3]; y++)
             for (int x = f[0]; x < f[0] + f[2]; x++) if ((im.getRGB(x, y) >>> 24) > 0) n++;
         return n;
+    }
+
+    @Test
+    void aDrawnHelmetLeavesTheEyesFree() throws Exception {
+        // Marek 12-01, on the hard hat: "it is so big that it covers the eyes - they could not see with it". The skins' eyes are the
+        // face's row 3 (y 28-29 of the head's 24-32), x -3..-1 and 1..3. The helmet's box is blown up by 1 (rows and columns of
+        // 1.25 px from y 33, x -5): its row 3 and columns 1, 2, 5, 6 lie before them; the hat's by 1.5 (1.375 px from y 33.5,
+        // x -5.5): its row 3 and the same columns. The front faces start at (8, 8) and (40, 8).
+        int helmets = 0;
+        for (String set : Items.DRAWN) {
+            if (!Data.ARMOUR.get(set).pieces().contains("Head")) continue;
+            BufferedImage im = javax.imageio.ImageIO.read(new File(TEX + "entity/equipment/humanoid/" + Icons.slug(set) + ".png"));
+            for (int x : new int[]{1, 2, 5, 6}) {
+                assertEquals(0, im.getRGB(8 + x, 8 + 3) >>> 24, set + ": the helmet over an eye, column " + x);
+                assertEquals(0, im.getRGB(40 + x, 8 + 3) >>> 24, set + ": the hat's box over an eye, column " + x);
+            }
+            helmets++;
+        }
+        assertEquals(4, helmets, "the hard hat, the motorbike and forged helmets, the metal armour's");
     }
 
     @Test
@@ -109,6 +129,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(7, pieces, "the raider's five sets: seven pieces");
+        assertEquals(18, pieces, "eleven sets: eighteen pieces");
     }
 }

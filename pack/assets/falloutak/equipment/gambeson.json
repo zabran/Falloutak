@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:gambeson"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:gambeson"
+      }
+    ]
+  }
+}
