@@ -60,7 +60,8 @@ def main():
         files["assets/falloutak/models/item/%s.json" % s] = json.dumps(
             {"parent": "minecraft:item/" + ("handheld" if s in HANDHELD else "generated"), "textures": {"layer0": "falloutak:item/" + s}},
             indent=1).encode()
-    for sub in ("font", os.path.join("textures", "font"), "sounds"):   # the Pip-Boy pictures (tools/cards.py), the free sounds (tools/free_sounds.py)
+    # the Pip-Boy pictures (tools/cards.py), the free sounds (tools/free_sounds.py), the people's skins (tools/paint_skins.py, TODO 93)
+    for sub in ("font", os.path.join("textures", "font"), "sounds", os.path.join("textures", "entity")):
         base = os.path.join(ROOT, "pack", "assets", "falloutak", sub)
         for dp, _, fs in os.walk(base):
             for fn in fs:

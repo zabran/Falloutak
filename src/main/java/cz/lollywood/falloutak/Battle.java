@@ -227,6 +227,8 @@ public final class Battle implements Listener {
         double[] partDr;
         /** TODO 34: the pieces a person wears (a raider's own, at their condition): found on him by a search ({@link Loot}). */
         List<Character.Worn> worn = List.of();
+        /** TODO 93: his skin, one of his kind's (`textures/entity/people/<name>.png` in our pack), null = Minecraft's own face. */
+        String skin;
         /** A man's shape (people, the humanoid robots, the Jóžins): an unaimed hit lands by the real body's areas ({@link Battle#lands}). */
         boolean humanoid;
         /** TODO 77: a blind digger (the Krtek): it feels the ground's trembling instead of seeing ({@link Senses#feels}). */

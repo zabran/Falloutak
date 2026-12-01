@@ -132,6 +132,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         var packCmd = getCommand("pack");
         if (packCmd != null) packCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? packCommand(p, a) : "Players only."); return true; });
         saveDefaultConfig();
+        // TODO 93: the people's skins only while every player must have our pack (a url set and required)
+        Arena.skinsOn = packRequired(getConfig());
         for (Player p : getServer().getOnlinePlayers()) Items.ensurePipBoy(p);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(battle, this);
@@ -172,6 +174,12 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     static final UUID PACK_ID = UUID.nameUUIDFromBytes("falloutak:public-pack".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     static final UUID F2_PACK_ID = UUID.nameUUIDFromBytes("falloutak:fallout2-pack".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    /** Every player must have our pack: its url set and `resource-pack.required` (TODO 93: the people's skins are in it). */
+    static boolean packRequired(org.bukkit.configuration.Configuration c) {
+        String url = c.getString("resource-pack.url", "");
+        return url != null && !url.isBlank() && c.getBoolean("resource-pack.required", false);
+    }
 
     /** The packs in the config (the public one from the GitHub release, the private Fallout 2 one if set), sent on joining. */
     void sendPacks(Player p) {

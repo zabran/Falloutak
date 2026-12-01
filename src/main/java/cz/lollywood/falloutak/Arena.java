@@ -1106,8 +1106,7 @@ final class Arena {
      */
     static void dress(LivingEntity e, Battle.Target t, WorldMap.Look look, String kindName) {
         org.bukkit.inventory.EntityEquipment eq = e.getEquipment();
-        if (eq == null || t.worn == null || t.worn.isEmpty()) return;
-        for (Character.Worn wn : t.worn) {
+        if (eq != null && t.worn != null) for (Character.Worn wn : t.worn) {
             org.bukkit.inventory.ItemStack it = Items.piece(wn);
             if (look != null) Items.trim(it, look.trimPattern(), look.trimMaterial());
             org.bukkit.inventory.EquipmentSlot slot = switch (wn.slot()) {
@@ -1121,5 +1120,26 @@ final class Arena {
         }
         if (e instanceof org.bukkit.entity.Mannequin m && kindName != null && !kindName.isEmpty())
             Battle.cosmetic(() -> m.setDescription(Component.text(kindName, NamedTextColor.GRAY)));
+        String skin = e instanceof org.bukkit.entity.Mannequin ? skinFor(look) : null;
+        t.skin = skin;
+        if (skin != null && e instanceof org.bukkit.entity.Mannequin m)   // MockBukkit has no profiles: the choice is tested, t.skin
+            Battle.cosmetic(() -> m.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile()
+                    .skinPatch(sp -> sp.body(net.kyori.adventure.key.Key.key("falloutak", SKINS + skin))
+                            .model(org.bukkit.profile.PlayerTextures.SkinModel.CLASSIC)).build()));
+    }
+
+    /** Where a skin's picture is in our pack: {@code falloutak:entity/people/<name>} = `textures/entity/people/<name>.png`. */
+    static final String SKINS = "entity/people/";
+
+    /**
+     * TODO 93 (Marek 12-01: *"Require the pack, yes."*): a kind's skins are shown only when the server requires our pack (a url set,
+     * `resource-pack.required`), else a player without it would see the missing texture's purple and black on every man.
+     */
+    static boolean skinsOn = false;
+
+    /** One of the kind's skins for a man (the outfits' own stream), or null: none, or the pack not required. */
+    static String skinFor(WorldMap.Look look) {
+        if (!skinsOn || look == null || look.skins().isEmpty()) return null;
+        return look.skins().get(OUTFITS.nextInt(look.skins().size()));
     }
 }

@@ -53,9 +53,11 @@ class LooksTest extends MockGame {
             assertNotNull(l.trimPattern(), k);
             assertNotNull(l.trimMaterial(), k);
         }
-        assertNull(m.looks.get("bands"), "a small band: no mark of its own");
+        assertNull(m.looks.get("bands").trimPattern(), "a small band: no mark of its own, only its men's faces");
         Set<String> marks = new HashSet<>();
-        for (WorldMap.Look l : m.looks.values()) assertTrue(marks.add(l.trimPattern() + "/" + l.trimMaterial()), "each kind its own mark");
+        for (WorldMap.Look l : m.looks.values())
+            if (l.trimPattern() != null) assertTrue(marks.add(l.trimPattern() + "/" + l.trimMaterial()), "each kind its own mark");
+        assertEquals(5, marks.size());
         assertFalse(m.looks.get("raiders:airmen").wears().isEmpty(), "the Airmen: the army's gear");
         // every outfit, the statblocks' and the kinds', is real sets with no two pieces on one slot (the model shows one a slot)
         List<List<String>> all = new ArrayList<>();
@@ -201,6 +203,68 @@ class LooksTest extends MockGame {
         Arena.Foe boar = Arena.FOES.get("boar");
         LivingEntity b = Arena.spawn(world, boar, new org.bukkit.Location(world, 0.5, 64, 0.5), "boar");
         assertFalse(b instanceof Mannequin, "a creature keeps its own shape");
+    }
+
+    @Test
+    void everySkinAKindNamesIsPaintedInThePack() throws java.io.IOException {   // tools/paint_skins.py
+        WorldMap m = WorldMapTest.fixture();
+        int n = 0;
+        for (Map.Entry<String, WorldMap.Look> e : m.looks.entrySet()) {
+            assertEquals(3, e.getValue().skins().size(), e.getKey() + ": three men");
+            for (String s : e.getValue().skins()) {
+                java.io.File f = new java.io.File("pack/assets/falloutak/textures/entity/people/" + s + ".png");
+                assertTrue(f.isFile(), f + ": painted");
+                java.awt.image.BufferedImage im = javax.imageio.ImageIO.read(f);
+                assertEquals(64, im.getWidth(), s);
+                assertEquals(64, im.getHeight(), s);
+                // the base layer is never see-through (it would show black): the head's face, the body's front, a leg's back
+                for (int[] px : new int[][]{{8, 8}, {15, 15}, {20, 20}, {27, 31}, {12, 20}, {44, 20}, {36, 52}})
+                    assertEquals(255, im.getRGB(px[0], px[1]) >>> 24, s + " at " + px[0] + "," + px[1]);
+                n++;
+            }
+        }
+        assertEquals(18, n);
+    }
+
+    @Test
+    void aMansSkinIsOneOfHisKindsOnlyWhileThePackIsRequired() {
+        var cfg = new org.bukkit.configuration.MemoryConfiguration();
+        assertFalse(FalloutakPlugin.packRequired(cfg), "no pack set: no skins");
+        cfg.set("resource-pack.url", "https://example.invalid/pack.zip");
+        assertFalse(FalloutakPlugin.packRequired(cfg), "offered, not required: a player without it would see purple and black");
+        cfg.set("resource-pack.required", true);
+        assertTrue(FalloutakPlugin.packRequired(cfg));
+        open();
+        PlayerMock p = null;
+        boolean was = Arena.skinsOn;
+        try {
+            p = player();
+            plugin.character(p).hp = 1000;
+            Arena.skinsOn = true;
+            Battle.State s = fight(p, "raiders:d1");
+            List<String> skins = Travel.map.looks.get("raiders:d1").skins();
+            // MockBukkit's Mannequin keeps no profile (getProfile throws): the man's skin chosen is his Target's
+            int n = 0;
+            Set<String> seen = new HashSet<>();
+            for (UUID u : s.targets.keySet()) {
+                Battle.Target t = s.targets.get(u);
+                if (t.foe == null || !Loot.PEOPLE.contains(t.foe)) continue;
+                assertInstanceOf(Mannequin.class, server.getEntity(u));
+                assertTrue(skins.contains(t.skin), t.name + ": one of his kind's skins, not " + t.skin);
+                seen.add(t.skin);
+                n++;
+            }
+            assertTrue(n > 0);
+            plugin.battle.stop(p);
+            Travel.scene.clear();
+            Arena.skinsOn = false;
+            s = fight(p, "raiders:d1");
+            for (UUID u : s.targets.keySet()) {
+                Battle.Target t = s.targets.get(u);
+                if (t.foe == null || !Loot.PEOPLE.contains(t.foe)) continue;
+                assertNull(t.skin, "the pack not required: Minecraft's own face");
+            }
+        } finally { Arena.skinsOn = was; close(p); }
     }
 
     private static final io.papermc.paper.registry.RegistryAccess REG = io.papermc.paper.registry.RegistryAccess.registryAccess();

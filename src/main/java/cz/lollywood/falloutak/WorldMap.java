@@ -49,7 +49,8 @@ final class WorldMap {
      * the catalogue's sets in place of its statblock's (empty = the statblock's). From the export's kinds (`"look"`); the map is
      * private, so who wears what stays off the public repository.
      */
-    record Look(String trimPattern, String trimMaterial, List<List<String>> wears) {
+    record Look(String trimPattern, String trimMaterial, List<List<String>> wears, List<String> skins) {
+        /** The kind's skins: pictures in our pack (`textures/entity/people/<name>.png`, `tools/paint_skins.py`), one drawn a man. */
         static Look parse(JsonObject o) {
             String tp = null, tm = null;
             if (o.has("trim")) { JsonArray t = o.getAsJsonArray("trim"); tp = t.get(0).getAsString(); tm = t.get(1).getAsString(); }
@@ -60,7 +61,9 @@ final class WorldMap {
                     for (JsonElement s : e.getAsJsonArray()) outfit.add(s.getAsString());
                     wears.add(List.copyOf(outfit));
                 }
-            return new Look(tp, tm, List.copyOf(wears));
+            List<String> skins = new ArrayList<>();
+            if (o.has("skins")) for (JsonElement e : o.getAsJsonArray("skins")) skins.add(e.getAsString());
+            return new Look(tp, tm, List.copyOf(wears), List.copyOf(skins));
         }
     }
 

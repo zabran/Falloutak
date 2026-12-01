@@ -3,8 +3,10 @@
 resource-pack:
   url: ""
   sha1: ""
-  required: false
-  prompt: "Fallouťák: the game's icons and pictures"
+  # required (Marek 12-01: "Require the pack, yes."): the people's skins are in it, and a player without it would see the
+  # missing-texture purple and black on every man (TODO 93); with no url set the skins stay off
+  required: true
+  prompt: "Fallouťák: the game's icons, pictures and the people's looks"
 # Optional: the Fallout 2 sound pack (tools/fallout2_sounds.py, made from a player's OWN copy of Fallout 2). Interplay's sounds:
 # never on a public page. Players who load it hear Fallout 2's sounds; the others Minecraft's.
 fallout2-pack:
