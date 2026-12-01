@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:raider_armor"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:raider_armor"
+      }
+    ]
+  }
+}

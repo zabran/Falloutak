@@ -100,7 +100,47 @@ final class Items {
         im.lore(lore);
         Icons.model(im, Icons.slug(id), k[0]);   // our own picture with the resource pack, the vanilla one without it
         it.setItemMeta(im);
+        if (k[0].equals("armour")) draw(it, k[1].replaceAll("\\|.*", ""));   // TODO 93: our own drawing on the body
         return it;
+    }
+
+    // ------------------------------------------------------------------ TODO 93: our own drawings of the pieces on the body
+    /** The sets our pack draws (tools/paint_armour.py: `equipment/<slug>.json` and its two layers); every other set keeps the vanilla
+     *  look of its material, dyed. Round Jihlava's raiders first (Marek 11-30), each set judged by Marek. */
+    static final Set<String> DRAWN = Set.of("Raider Armor", "Hard hat", "Leather Jacket", "Work trousers with knee pads", "Leather Armor");
+
+    /** Our drawings only while the server requires our pack (as the people's skins, {@link Arena#skinsOn}): a player without it would
+     *  see a drawn piece's wearer with nothing on. */
+    static boolean drawingsOn = false;
+
+    /** The equipment asset a set's pieces show on the body ({@code falloutak:<slug>}), or null: not drawn, or the pack not required. */
+    static String equipmentAsset(String set) {
+        return drawingsOn && set != null && DRAWN.contains(set) ? "falloutak:" + Icons.slug(set) : null;
+    }
+
+    /** The set's drawing on a piece: its material's own equippable (the slot, the sound) with our asset. */
+    static void draw(ItemStack it, String set) {
+        String asset = equipmentAsset(set);
+        if (asset == null || it == null) return;
+        Battle.cosmetic(() -> {
+            var type = io.papermc.paper.datacomponent.DataComponentTypes.EQUIPPABLE;
+            var eq = it.getData(type);
+            if (eq != null && !net.kyori.adventure.key.Key.key(asset).equals(eq.assetId()))
+                it.setData(type, eq.toBuilder().assetId(net.kyori.adventure.key.Key.key(asset)).build());
+        });
+    }
+
+    /** A joining player's pieces made before a set was drawn get its drawing (worn or carried). */
+    static void redraw(Player p) {
+        if (!drawingsOn) return;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            String id = id(it);
+            if (id == null || !id.startsWith("armour:")) continue;
+            draw(it, id.substring(7).replaceAll("\\|.*", ""));
+            inv.setItem(i, it);
+        }
     }
 
     static String title(String id) {

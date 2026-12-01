@@ -60,12 +60,13 @@ def main():
         files["assets/falloutak/models/item/%s.json" % s] = json.dumps(
             {"parent": "minecraft:item/" + ("handheld" if s in HANDHELD else "generated"), "textures": {"layer0": "falloutak:item/" + s}},
             indent=1).encode()
-    # the Pip-Boy pictures (tools/cards.py), the free sounds (tools/free_sounds.py), the people's skins (tools/paint_skins.py, TODO 93)
-    for sub in ("font", os.path.join("textures", "font"), "sounds", os.path.join("textures", "entity")):
+    # the Pip-Boy pictures (tools/cards.py), the free sounds (tools/free_sounds.py), the people's skins (tools/paint_skins.py, TODO 93),
+    # our drawings of the armour pieces (tools/paint_armour.py: equipment/*.json and textures/entity/equipment/, TODO 93)
+    for sub in ("font", os.path.join("textures", "font"), "sounds", os.path.join("textures", "entity"), "equipment"):
         base = os.path.join(ROOT, "pack", "assets", "falloutak", sub)
         for dp, _, fs in os.walk(base):
             for fn in fs:
-                if fn.endswith(".json"):   # the narrator's own record of what is voiced (tools/narrator.py), not for the game
+                if fn.endswith(".json") and not sub == "equipment":   # the narrator's own record of what is voiced (tools/narrator.py)
                     continue
                 full = os.path.join(dp, fn)
                 files["assets/falloutak/" + os.path.relpath(full, os.path.join(ROOT, "pack", "assets", "falloutak")).replace(os.sep, "/")] = open(full, "rb").read()

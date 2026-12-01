@@ -36,6 +36,13 @@
   {"slug": "kind/chem", "items": ["glass_bottle"], "thing": "a small brown glass medicine bottle with a white label and a cork"},
   {"slug": "kind/implant", "items": ["iron_nugget"], "thing": "a small cybernetic implant chip with gold contacts and a blue light"},
   {"slug": "kind/therapy", "items": ["amethyst_shard"], "thing": "a glass vial of glowing green serum with a DNA double helix floating inside"},
-  {"slug": "kind/geneset", "items": ["amethyst_shard"], "thing": "a glass vial of glowing purple serum with a DNA double helix floating inside"}
+  {"slug": "kind/geneset", "items": ["amethyst_shard"], "thing": "a glass vial of glowing purple serum with a DNA double helix floating inside"},
+  {"slug": "raider_armor_chest", "items": ["leather_chestplate"], "thing": "Raider Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "raider_armor_legs", "items": ["leather_leggings"], "thing": "Raider Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "hard_hat_head", "items": ["golden_helmet"], "thing": "Hard hat (head), painted by tools/paint_armour.py"},
+  {"slug": "leather_jacket_chest", "items": ["leather_chestplate"], "thing": "Leather Jacket (chest), painted by tools/paint_armour.py"},
+  {"slug": "work_trousers_with_knee_pads_legs", "items": ["leather_leggings"], "thing": "Work trousers with knee pads (legs), painted by tools/paint_armour.py"},
+  {"slug": "leather_armor_chest", "items": ["leather_chestplate"], "thing": "Leather Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "leather_armor_legs", "items": ["leather_leggings"], "thing": "Leather Armor (legs), painted by tools/paint_armour.py"}
  ]
 }

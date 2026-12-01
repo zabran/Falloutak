@@ -134,6 +134,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         // TODO 93: the people's skins only while every player must have our pack (a url set and required)
         Arena.skinsOn = packRequired(getConfig());
+        Items.drawingsOn = Arena.skinsOn;   // TODO 93: our drawings of the pieces, the same condition
         for (Player p : getServer().getOnlinePlayers()) Items.ensurePipBoy(p);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(battle, this);
@@ -410,7 +411,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     // ------------------------------------------------------------------ the menus' ways in (Marek 11-16: no commands to remember)
     @EventHandler
-    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); sendPacks(e.getPlayer()); }
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); }
 
     /** The Pip-Boy: right click = your actions, sneak + right click = your sheet; a chem in hand: right click takes it. Not in battle. */
     @EventHandler(priority = org.bukkit.event.EventPriority.LOW)
