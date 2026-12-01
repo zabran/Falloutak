@@ -173,15 +173,28 @@ class PartArmourTest extends MockGame {
     }
 
     @Test
-    void aRaidersKillXpIsHisKindsWhateverHeWears() {
-        Set<Integer> dts = new HashSet<>();
-        for (int i = 0; i < 80; i++) {
-            Battle.Target t = Arena.target(Arena.FOES.get("raider"), "raider", new Random(i));
-            dts.add(t.dt);
-            assertEquals(138, t.xp, "the hunting rifle's yardstick on his statblock");
-            assertEquals(138, Battle.killXp(t));
-        }
-        assertTrue(dts.size() > 1 || dts.iterator().next() != Arena.FOES.get("raider").dt(), "the outfits do change his armour: " + dts);
+    void aRaidersKillXpCountsWhatHeWears() {   // Marek 12-01: *"XP should include the equipment in the calculation"*
+        assertEquals(138, Arena.xpOfKey("raider"), "the statblock named: its own whole-body armour, the yardstick's anchor");
+        Battle.Target t = Arena.target(Arena.FOES.get("raider"), "raider", new Random(1));
+        assertFalse(t.worn.isEmpty());
+        long dressed = Battle.killXp(t);
+        assertEquals(t.xp, dressed, "set as he is made");
+        int[] keep = t.partDt.clone();
+        double[] keepDr = t.partDr.clone();
+        Arrays.fill(t.partDt, 0);
+        Arrays.fill(t.partDr, 0);
+        long bare = Battle.killXp(t);
+        assertTrue(bare < dressed, "his pieces make him dearer: " + bare + " / " + dressed);
+        // the yardstick's hit where it lands: a helmet that stops all of it takes the head's front share off the hit
+        double open = Battle.yardstickHit(t);
+        t.partDt[Rules.Part.HEAD.ordinal()] = 100;
+        assertEquals(open * (1 - Rules.strikeShares(0, false, false).get(Rules.Part.HEAD)), Battle.yardstickHit(t), 1e-9);
+        System.arraycopy(keep, 0, t.partDt, 0, keep.length);
+        System.arraycopy(keepDr, 0, t.partDr, 0, keepDr.length);
+        assertEquals(dressed, Battle.killXp(t));
+        Set<Long> xps = new HashSet<>();
+        for (int i = 0; i < 80; i++) xps.add(Arena.target(Arena.FOES.get("raider"), "raider", new Random(i)).xp);
+        assertTrue(xps.size() > 1, "the men of one kind pay by what each wears: " + xps);
     }
 
     @Test

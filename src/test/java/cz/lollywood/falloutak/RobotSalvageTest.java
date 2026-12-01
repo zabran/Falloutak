@@ -160,7 +160,7 @@ class RobotSalvageTest extends MockGame {
         assertEquals(49701, Arena.xpOfKey("behemoth-robot"), "16 567 by single shots; its 12.7 HMG's burst of 10 puts 3 rounds on you (OPEN 42, 11-30)");
         // the creatures within a few per cent of what was agreed at 5 x the carbine
         assertEquals(583, Arena.xpOfKey("tigers"));
-        assertEquals(2535, Arena.xpOfKey("trhac"));
+        assertEquals(2518, Arena.xpOfKey("trhac"), "by its hide's parts where an unaimed hit lands (12-01; its one value gave 2 535)");
         assertEquals(51, Arena.xpOfKey("dogs"));
     }
 }

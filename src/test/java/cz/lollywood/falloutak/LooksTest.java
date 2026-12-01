@@ -122,7 +122,7 @@ class LooksTest extends MockGame {
     }
 
     @Test
-    void theAirmenWearTheirOwnOutfitsAndPayTheirStatblocksXp() {
+    void theAirmenWearTheirOwnOutfitsAndPayForThem() {
         open();
         PlayerMock p = null;
         try {
@@ -135,12 +135,12 @@ class LooksTest extends MockGame {
             for (Battle.Target t : s.targets.values()) {
                 if (t.foe == null || !Loot.PEOPLE.contains(t.foe)) continue;
                 for (Character.Worn w : t.worn) assertTrue(army.contains(w.set()), t.name + " wears " + w.set() + ": not the Airmen's");
-                // the kill XP stays his statblock's (his weapon's, not his outfit's): bare him and it is the same
+                // Marek 12-01: *"XP should include the equipment in the calculation"*: bare him and he pays less
                 long xp = Battle.killXp(t);
-                assertEquals(t.xp, xp);
+                assertEquals(t.xp, xp, "set as he is made, in the army's gear");
                 int[] keep = t.partDt.clone();
                 java.util.Arrays.fill(t.partDt, 0);
-                assertEquals(xp, Battle.killXp(t), "the army's gear pays no more XP");
+                assertTrue(Battle.killXp(t) < xp, "the army's gear pays: " + Battle.killXp(t) + " bare / " + xp);
                 System.arraycopy(keep, 0, t.partDt, 0, keep.length);
                 n++;
             }

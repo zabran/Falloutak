@@ -1678,11 +1678,26 @@ public final class Battle implements Listener {
         return (t.minDmg + t.maxDmg) / 2.0 * Math.max(1, ap / Math.max(1, t.attackAp));
     }
 
-    /** A figure's kill XP by its statblock (TODO 41: {@link Rules#killXp}, 5 × the harm it can do before it dies); its armour the
-     *  statblock's whole-body value (TODO 34: never the outfit drawn: a raider pays the same whatever he wears). */
-    static long killXp(Target t) {
-        Arena.Foe f = t.partDt == null || t.foe == null ? null : Arena.FOES.get(t.foe);
-        return Rules.killXp(t.hpMax, f == null ? yardstickHit(t.dt, t.dr) : yardstickHit(f.dt(), f.dr()), perTurn(t));
+    /**
+     * A figure's kill XP (TODO 41: {@link Rules#killXp}, 9 × the harm it can do before it dies) through the armour it HAS (Marek
+     * 12-01: *"XP should include the equipment in the calculation"*): the outfit drawn, its pieces at their condition ({@link #yardstickHit(Target)}).
+     */
+    static long killXp(Target t) { return Rules.killXp(t.hpMax, yardstickHit(t), perTurn(t)); }
+
+    /**
+     * The yardstick's hit on this figure: by part where its armour differs (TODO 34), the hunting rifle's hit where an unaimed hit
+     * lands (a man's front areas, {@link Rules#strikeShares}; a creature's {@link #CREATURE_SHARES}), each part through its own
+     * armour, the mean [mine: the areas' weights]; else through its one value.
+     */
+    static double yardstickHit(Target t) {
+        if (t.partDt == null) return yardstickHit(t.dt, t.dr);
+        Map<Rules.Part, Double> sh = t.humanoid ? Rules.strikeShares(0, false, false, 1, 0) : CREATURE_SHARES;
+        double sum = 0, hit = 0;
+        for (Map.Entry<Rules.Part, Double> e : sh.entrySet()) {
+            sum += e.getValue();
+            hit += e.getValue() * yardstickHit(t.dtAt(e.getKey()), t.drAt(e.getKey()));
+        }
+        return sum <= 0 ? yardstickHit(t.dt, t.dr) : hit / sum;
     }
 
     /** The kill XP it was made with, else worked out now. */

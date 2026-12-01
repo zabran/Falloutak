@@ -103,7 +103,8 @@ outside the game; the game itself is for the look and feel. The rules' text live
   anomalies); an unaimed hit lands by `Battle.lands` (a man's shape: `Rules.strikePart`; a creature: `Battle.CREATURE_SHARES`), the
   log by `Battle.armourSaid`; a blast or the cone trap strikes every part at once by `Battle.spread` (TODO 92, 0.159.0: a man's
   parts seen from the burst and his stance, as `Character.blastHit`; a creature by its areas; summed over `Combat.damageExact`);
-  `Battle.killXp` reads the statblock's DT/DR, never the outfit.
+  `Battle.killXp` goes through the armour the figure HAS (0.161.0, Marek 12-01): `Battle.yardstickHit(Target)` = the hunting
+  rifle's hit where an unaimed hit lands, each part through its own; `Arena.xpOfKey` of a person's statblock = its own DT/DR (138).
 - **The people's looks** (TODO 93, 0.160.0): a statblock with `wears` spawns as a `Mannequin` (`Arena.spawn`; a pillager where the
   server has none) and `Arena.dress` puts each drawn piece (`Items.piece`) in its slot with the kind's trim (`Items.trim`) and the
   kind's name as the Mannequin's description; a kind's look (`WorldMap.Look`: `trim`, its own `wears`) comes from the PRIVATE

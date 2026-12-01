@@ -937,7 +937,13 @@ final class Arena {
     static long xpOfKey(String s) {
         String k = s.trim();
         Foe f = FOES.get(k);
-        if (f != null) return Battle.killXp(target(f, f.name(), new Random(0)));
+        if (f != null) {
+            Battle.Target t = target(f, f.name(), new Random(0));
+            // a person's statblock, named by the GM or in the tables: a man in its own whole-body armour (each man met pays by what he
+            // wears, Battle.killXp); a creature's armour is fixed, so by its parts as met
+            if (!f.wears().isEmpty()) return Rules.killXp(t.hpMax, Battle.yardstickHit(f.dt(), f.dr()), Battle.perTurn(t));
+            return Battle.killXp(t);
+        }
         try { return Math.max(0, Math.round(Double.parseDouble(k))); } catch (NumberFormatException e) { return -1; }
     }
 
