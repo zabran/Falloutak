@@ -71,6 +71,19 @@
   {"slug": "work_boots_feet", "items": ["leather_boots"], "thing": "Work boots (feet), painted by tools/paint_armour.py"},
   {"slug": "rubber_boots_feet", "items": ["leather_boots"], "thing": "Rubber boots (feet), painted by tools/paint_armour.py"},
   {"slug": "hiking_boots_feet", "items": ["leather_boots"], "thing": "Hiking boots (feet), painted by tools/paint_armour.py"},
-  {"slug": "safety_boots_feet", "items": ["leather_boots"], "thing": "Safety boots (feet), painted by tools/paint_armour.py"}
+  {"slug": "safety_boots_feet", "items": ["leather_boots"], "thing": "Safety boots (feet), painted by tools/paint_armour.py"},
+  {"slug": "mail_chest", "items": ["chainmail_chestplate"], "thing": "Mail (chest), painted by tools/paint_armour.py"},
+  {"slug": "mail_legs", "items": ["chainmail_leggings"], "thing": "Mail (legs), painted by tools/paint_armour.py"},
+  {"slug": "brigandine_chest", "items": ["leather_chestplate"], "thing": "Brigandine (chest), painted by tools/paint_armour.py"},
+  {"slug": "workshop_steel_plates_chest", "items": ["iron_chestplate"], "thing": "Workshop steel plates (chest), painted by tools/paint_armour.py"},
+  {"slug": "forged_plate_harness_head", "items": ["iron_helmet"], "thing": "Forged plate harness (head), painted by tools/paint_armour.py"},
+  {"slug": "forged_plate_harness_chest", "items": ["iron_chestplate"], "thing": "Forged plate harness (chest), painted by tools/paint_armour.py"},
+  {"slug": "forged_plate_harness_legs", "items": ["iron_leggings"], "thing": "Forged plate harness (legs), painted by tools/paint_armour.py"},
+  {"slug": "forged_plate_harness_feet", "items": ["iron_boots"], "thing": "Forged plate harness (feet), painted by tools/paint_armour.py"},
+  {"slug": "leather_armor_mk_ii_chest", "items": ["leather_chestplate"], "thing": "Leather Armor Mk II (chest), painted by tools/paint_armour.py"},
+  {"slug": "leather_armor_mk_ii_legs", "items": ["leather_leggings"], "thing": "Leather Armor Mk II (legs), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_mk_ii_head", "items": ["iron_helmet"], "thing": "Metal Armor Mk II (head), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_mk_ii_chest", "items": ["iron_chestplate"], "thing": "Metal Armor Mk II (chest), painted by tools/paint_armour.py"},
+  {"slug": "metal_armor_mk_ii_legs", "items": ["iron_leggings"], "thing": "Metal Armor Mk II (legs), painted by tools/paint_armour.py"}
  ]
 }

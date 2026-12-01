@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:forged_plate_harness"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:forged_plate_harness"
+      }
+    ]
+  }
+}

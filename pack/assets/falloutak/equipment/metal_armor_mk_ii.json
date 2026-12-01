@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:metal_armor_mk_ii"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:metal_armor_mk_ii"
+      }
+    ]
+  }
+}

@@ -66,7 +66,7 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(22, files.size(), "Jihlava's kinds' fifteen, Hide armour, the shelter's work clothes and boots (six)");
+        assertEquals(28, files.size(), "Jihlava's kinds' fifteen, Hide armour, the shelter's work clothes and boots (six), its improvised armours (six)");
     }
 
     /** Opaque pixels in a face of the armour layer's box UV (u, v, w, h, d). */
@@ -99,7 +99,7 @@ class DrawingsTest extends MockGame {
             }
             helmets++;
         }
-        assertEquals(7, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours', the bobble hat");
+        assertEquals(9, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours', the bobble hat, the sallet, Mk II's");
     }
 
     @Test
@@ -145,6 +145,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(35, pieces, "twenty-two sets: thirty-five pieces");
+        assertEquals(48, pieces, "twenty-eight sets: forty-eight pieces");
     }
 }

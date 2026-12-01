@@ -108,11 +108,12 @@ final class Items {
     /** The sets our pack draws (tools/paint_armour.py: `equipment/<slug>.json` and its two layers); every other set keeps the vanilla
      *  look of its material, dyed. Round Jihlava's raiders first (Marek 11-30), each set judged by Marek: the raider's five, then the
      *  archer's, the brawler's and the guard's six, Hide armour (the Leather Armor's first drawing, Marek 12-01), the Airmen's four,
-     *  then the shelter's Tier I-II: its work clothes and boots first. */
+     *  then the shelter's Tier I-II: its work clothes and boots, its improvised armours. */
     static final Set<String> DRAWN = Set.of("Raider Armor", "Hard hat", "Leather Jacket", "Work trousers with knee pads", "Leather Armor",
             "Robes", "Gambeson", "Motorbike helmet", "Vandal Armor", "Forged helmet", "Metal Armor", "Hide armour",
             "Combat Armor", "Army boots", "Ballistic helmet", "Combat Leather Jacket",
-            "Winter clothes", "Welding leathers", "Work boots", "Rubber boots", "Hiking boots", "Safety boots");
+            "Winter clothes", "Welding leathers", "Work boots", "Rubber boots", "Hiking boots", "Safety boots",
+            "Mail", "Brigandine", "Workshop steel plates", "Forged plate harness", "Leather Armor Mk II", "Metal Armor Mk II");
 
     /** Our drawings only while the server requires our pack (as the people's skins, {@link Arena#skinsOn}): a player without it would
      *  see a drawn piece's wearer with nothing on. */
