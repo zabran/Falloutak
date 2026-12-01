@@ -107,10 +107,12 @@ final class Items {
     // ------------------------------------------------------------------ TODO 93: our own drawings of the pieces on the body
     /** The sets our pack draws (tools/paint_armour.py: `equipment/<slug>.json` and its two layers); every other set keeps the vanilla
      *  look of its material, dyed. Round Jihlava's raiders first (Marek 11-30), each set judged by Marek: the raider's five, then the
-     *  archer's, the brawler's and the guard's six, Brahmin Armor (the Leather Armor's first drawing, Marek 12-01), the Airmen's four. */
+     *  archer's, the brawler's and the guard's six, Hide armour (the Leather Armor's first drawing, Marek 12-01), the Airmen's four,
+     *  then the shelter's Tier I-II: its work clothes and boots first. */
     static final Set<String> DRAWN = Set.of("Raider Armor", "Hard hat", "Leather Jacket", "Work trousers with knee pads", "Leather Armor",
-            "Robes", "Gambeson", "Motorbike helmet", "Vandal Armor", "Forged helmet", "Metal Armor", "Brahmin Armor",
-            "Combat Armor", "Army boots", "Ballistic helmet", "Combat Leather Jacket");
+            "Robes", "Gambeson", "Motorbike helmet", "Vandal Armor", "Forged helmet", "Metal Armor", "Hide armour",
+            "Combat Armor", "Army boots", "Ballistic helmet", "Combat Leather Jacket",
+            "Winter clothes", "Welding leathers", "Work boots", "Rubber boots", "Hiking boots", "Safety boots");
 
     /** Our drawings only while the server requires our pack (as the people's skins, {@link Arena#skinsOn}): a player without it would
      *  see a drawn piece's wearer with nothing on. */
@@ -118,7 +120,9 @@ final class Items {
 
     /** The equipment asset a set's pieces show on the body ({@code falloutak:<slug>}), or null: not drawn, or the pack not required. */
     static String equipmentAsset(String set) {
-        return drawingsOn && set != null && DRAWN.contains(set) ? "falloutak:" + Icons.slug(set) : null;
+        Data.Armour a = set == null ? null : Data.ARMOUR.get(set);   // a piece under a renamed set's old name: its set's drawing
+        String name = a == null ? set : a.name();
+        return drawingsOn && name != null && DRAWN.contains(name) ? "falloutak:" + Icons.slug(name) : null;
     }
 
     /** The set's drawing on a piece: its material's own equippable (the slot, the sound) with our asset. */

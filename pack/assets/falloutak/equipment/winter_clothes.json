@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:winter_clothes"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:winter_clothes"
+      }
+    ]
+  }
+}

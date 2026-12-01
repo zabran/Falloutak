@@ -43,6 +43,22 @@ class DrawingsTest extends MockGame {
     }
 
     @Test
+    void aPieceUnderARenamedSetsOldNameKeepsItsSetItsDesignAndItsDrawing() {
+        // Marek 12-01: "Brahmin Armor - just rename it to hide armor, no brahmins in Czechia." (armour.json "was")
+        boolean was = Items.drawingsOn;
+        try {
+            Items.drawingsOn = true;
+            assertNotNull(Data.ARMOUR.get("Brahmin Armor"), "the old name finds its set");
+            assertEquals("Hide armour", Data.ARMOUR.get("Brahmin Armor").name());
+            assertNotNull(Production.piece("Hide armour", "Chest"));
+            assertSame(Production.piece("Hide armour", "Chest"), Production.piece("Brahmin Armor", "Chest"), "the old name finds its design");
+            assertEquals("falloutak:hide_armour", Items.equipmentAsset("Brahmin Armor"), "and its drawing");
+        } finally {
+            Items.drawingsOn = was;
+        }
+    }
+
+    @Test
     void everyDrawnSetIsARealSetAndEveryDrawingInThePackIsNamed() throws Exception {
         for (String s : Items.DRAWN) assertNotNull(Data.ARMOUR.get(s), s + ": a set of armour.json");
         Set<String> slugs = new TreeSet<>();
@@ -50,7 +66,7 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(16, files.size(), "the raider's five, the archer's, brawler's and guard's six, Brahmin Armor, the Airmen's four");
+        assertEquals(22, files.size(), "Jihlava's kinds' fifteen, Hide armour, the shelter's work clothes and boots (six)");
     }
 
     /** Opaque pixels in a face of the armour layer's box UV (u, v, w, h, d). */
@@ -83,7 +99,7 @@ class DrawingsTest extends MockGame {
             }
             helmets++;
         }
-        assertEquals(6, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours'");
+        assertEquals(7, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours', the bobble hat");
     }
 
     @Test
@@ -129,6 +145,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(26, pieces, "sixteen sets: twenty-six pieces");
+        assertEquals(35, pieces, "twenty-two sets: thirty-five pieces");
     }
 }

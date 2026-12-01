@@ -9600,7 +9600,7 @@
    "category": "Body armour",
    "group": "Armour",
    "skill": "",
-   "name": "Brahmin Armor",
+   "name": "Hide armour",
    "tier": 1,
    "rarity": 2,
    "parts": [
@@ -9612,13 +9612,13 @@
    ],
    "makes": 1,
    "slot": "Chest",
-   "set": "Brahmin Armor"
+   "set": "Hide armour"
   },
   {
    "category": "Leg armour",
    "group": "Armour",
    "skill": "",
-   "name": "Brahmin Armor",
+   "name": "Hide armour",
    "tier": 1,
    "rarity": 2,
    "parts": [
@@ -9630,7 +9630,7 @@
    ],
    "makes": 1,
    "slot": "Legs",
-   "set": "Brahmin Armor"
+   "set": "Hide armour"
   },
   {
    "category": "Head armour",

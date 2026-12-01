@@ -629,8 +629,9 @@ def metal_armor(top, legs):
             L.ring("leg", y, strap, sides=(side,))
 
 
-def brahmin_armor(top, legs):
-    """Brahmin Armor (Fallout Tactics; Tier I R2): an armour of cattle hide made after the war, hardened and moulded: a cuirass, bands
+def hide_armour(top, legs):
+    """Hide armour (Fallout Tactics' Brahmin Armor, renamed by Marek 12-01: *"no brahmins in Czechia"*; Tier I R2): an armour of
+    cattle hide made after the war, hardened and moulded: a cuirass, bands
     over the belly, layered shoulders, laced bracers; hide trousers with hard thigh plates and knee cops. The first drawing of the
     Leather Armor, before `05b` §6 made that one hunting gear (Marek 12-01: *"the previous armors were not too bad - since there will
     be improvised armors created after the war, they could be used as well"*), in the hide's own colour."""
@@ -850,6 +851,137 @@ def combat_leather_jacket(top, legs):
     L.ring("arm", 10, dark)
 
 
+def boots(L, upper, top_row, sole, lace=None, toe=None, trim=None, shine=None):
+    """Boots on the outer layer's legs: the upper from `top_row` down, the sole on the last row and under, laces up the front, a
+    toecap, a trim round the top, a shine down the front."""
+    for side in ("right", "front", "left", "back"):
+        for y in range(top_row, 12):
+            for x in range(4):
+                L.px("leg", side, x, y, sole if y == 11 else upper, 0.05)
+    if trim:
+        L.ring("leg", top_row, trim, noise=0.08)
+    if lace:
+        for y in range(top_row + (1 if trim else 0), 10):
+            L.px("leg", "front", 1 + y % 2, y, lace)
+    if toe:
+        for x in range(4):
+            L.px("leg", "front", x, 10, toe, 0.06)
+    if shine:
+        for y in range(top_row + 1, 10):
+            L.px("leg", "front", 1, y, shine, 0.04)
+    L.fill("leg", sole, sides=("bottom",))
+
+
+def work_boots(top, legs):
+    """Work boots (ours; Tier I): brown leather boots to the ankle, laced, the toes scuffed pale, mud on them."""
+    boots(top, hexc("5A3A1E"), 8, hexc("1E1610"), lace=hexc("2A1C10"))
+    for x in (0, 3):
+        top.px("leg", "front", x, 10, hexc("7A5A3A"), 0.05)
+    top.speckle("leg", hexc("4A4030"), 0.1, sides=("right", "front", "left", "back"), rows=range(9, 12))
+
+
+def rubber_boots(top, legs):
+    """Rubber boots (ours; Tier I, found only): green wellingtons to the knee, a shine down the front, a darker sole."""
+    boots(top, hexc("3A5A2A"), 5, hexc("1E2A16"), shine=hexc("5E7E4A"))
+    top.ring("leg", 5, hexc("2E4A22"))
+    top.speckle("leg", hexc("4A4030"), 0.08, sides=("right", "front", "left", "back"), rows=range(9, 12))
+
+
+def hiking_boots(top, legs):
+    """Hiking boots (ours; Tier II): trekking boots of grey-brown suede and cloth over the ankle, ochre laces (red read as blood), a padded collar, a thick
+    lugged sole."""
+    boots(top, hexc("6A5A48"), 7, hexc("2A2622"), lace=hexc("B08A3A"), trim=hexc("3E3630"))
+    for side in ("right", "left"):
+        for y in (9, 10):
+            top.px("leg", side, 1, y, hexc("4E4A44"))
+            top.px("leg", side, 2, y, hexc("4E4A44"))
+
+
+def safety_boots(top, legs):
+    """Safety boots (ours; Tier II): black leather boots, the steel toecap worn through to the metal, laced, an oil-proof sole."""
+    boots(top, hexc("2A2A2A"), 8, hexc("161614"), lace=hexc("4A4A44"), toe=hexc("7E7E78"))
+    top.px("leg", "front", 1, 10, hexc("A8A8A0"))
+
+
+def winter_clothes(top, legs):
+    """Winter clothes (ours; Tier I; `04-SURVIVAL`: they hold -20 °C sitting): a padded parka in wide baffles, its hood down on the
+    back with a fur edge, a red knitted scarf, knitted gloves; a bobble hat down to the brows (the eyes free, Marek 12-01); thick
+    lined trousers; winter boots with a fur top."""
+    parka, baffle, hood, fur = hexc("6E6656"), hexc("5A5446"), hexc("4E4638"), hexc("D8D0C0")
+    scarf, glove, hat, stripe = hexc("8A2A2A"), hexc("3A3A3E"), hexc("4A5E78"), hexc("D8D8D0")
+    L = top
+    L.fill("body", parka, noise=0.05)
+    for side in ("front", "back", "right", "left"):   # the baffles, every third row
+        for y in (3, 6, 9):
+            L.ring("body", y, baffle, sides=(side,))
+    for y in range(1, 12):
+        L.px("body", "front", 4, y, shade(parka, 0.8))   # the zip under its flap
+    for x0 in (0, 5):   # the pockets
+        L.px("body", "front", x0 + 1, 7, baffle)
+        L.px("body", "front", x0 + 2, 7, baffle)
+    for x in range(8):   # the hood down on the back, its fur edge
+        L.px("body", "back", x, 0, fur, 0.06)
+        for y in (1, 2):
+            L.px("body", "back", x, y, hood, 0.05)
+    for x in range(1, 7):   # the scarf
+        L.px("body", "front", x, 0, scarf, 0.06)
+        L.px("body", "front", x, 1, scarf if x in (2, 3) else parka, 0.06)
+    L.px("body", "front", 2, 2, scarf, 0.06)
+    L.fill("body", scarf, sides=("top",), noise=0.06)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    L.fill("arm", parka, sides=("right", "front", "left", "back", "top"), rows=range(0, 10), noise=0.05)
+    for y in (3, 6):
+        L.ring("arm", y, baffle)
+    for y in (10, 11):   # the knitted gloves
+        L.ring("arm", y, glove, noise=0.08)
+    L.fill("arm", glove, sides=("bottom",))
+    # the bobble hat: the crown and down to the brows, a stripe, the bobble on top
+    L.fill("head", hat, sides=("top",), noise=0.08)
+    L.fill("head", hat, sides=("right", "front", "left", "back"), rows=range(0, 3), noise=0.08)
+    L.ring("head", 1, stripe, noise=0.04)
+    for x in (3, 4):
+        for y in (3, 4):
+            L.px("head", "top", x, y, stripe, 0.04)
+    # the boots: dark leather, the fur round their tops
+    boots(L, hexc("3E2C20"), 7, hexc("161210"), trim=fur)
+    L = legs
+    trousers = hexc("44444A")
+    for y in range(8, 12):
+        L.ring("body", y, trousers, noise=0.05)
+    L.fill("leg", trousers, sides=("right", "front", "left", "back", "top"), noise=0.05)
+    for y in range(12):
+        L.px("leg", "right", 0, y, shade(trousers, 0.8))
+    L.ring("leg", 11, shade(trousers, 0.8))
+
+
+def welding_leathers(top, legs):
+    """Welding leathers (ours; Tier I): a welder's jacket of tan split leather, closed with snaps to a stand collar, burnt with
+    spatter, the sleeves to the gauntlets."""
+    tan, dark, snap, gauntlet = hexc("8A6640"), hexc("5A4028"), hexc("A8A8A0"), hexc("B0A080")
+    L = top
+    L.fill("body", tan, noise=0.07)
+    L.ring("body", 0, dark)
+    for y in (1, 4, 7, 10):   # the snaps
+        L.px("body", "front", 4, y, snap)
+    for y in range(12):
+        L.px("body", "front", 3, y, shade(tan, 0.85))
+    L.ring("body", 11, dark)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    L.fill("arm", tan, sides=("right", "front", "left", "back", "top"), rows=range(0, 9), noise=0.07)
+    for y in range(9, 12):   # the gauntlets
+        L.ring("arm", y, gauntlet if y > 9 else shade(gauntlet, 0.85), noise=0.06)
+    L.fill("arm", gauntlet, sides=("bottom",))
+    # the spatter's burns: a few small ones where the sparks fly, on the front and the sleeves' fronts (a dark spot a pixel wide on
+    # every face read as a giraffe's coat)
+    L.speckle("body", hexc("4A3018"), 0.05, sides=("front",), rows=range(2, 11))
+    L.speckle("arm", hexc("4A3018"), 0.06, sides=("front",), rows=range(3, 9))
+    L.speckle("body", hexc("7A5030"), 0.05, sides=("front",))
+
+
 SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' colours: main, second)
     "Raider Armor": (raider_armor, ("7A2A1E", "D2D0C6")),
     "Hard hat": (hard_hat, ("C8982E", "7A5E26")),
@@ -862,11 +994,20 @@ SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' co
     "Vandal Armor": (vandal_armor, ("5E2418", "8E3A2E")),
     "Forged helmet": (forged_helmet, ("86867E", "6E6E68")),
     "Metal Armor": (metal_armor, ("86867E", "5A6C84")),
-    "Brahmin Armor": (brahmin_armor, ("8C6A4A", "A8845E")),
+    "Hide armour": (hide_armour, ("8C6A4A", "A8845E")),
     "Combat Armor": (combat_armor, ("575C3C", "6E7A4E")),
     "Army boots": (army_boots, ("1E1E1A", "3E4230")),
     "Ballistic helmet": (ballistic_helmet, ("4E5A3A", "2E3024")),
     "Combat Leather Jacket": (combat_leather_jacket, ("2E2A26", "5A5C60")),
+    "Winter clothes": (winter_clothes, ("6E6656", "8A2A2A")),
+    "Welding leathers": (welding_leathers, ("8A6640", "B0A080")),
+    "Work boots": (work_boots, ("5A3A1E", "2A1C10")),
+    "Rubber boots": (rubber_boots, ("3A5A2A", "5E7E4A")),
+    "Hiking boots": (hiking_boots, ("6A5A48", "B08A3A")),
+    "Safety boots": (safety_boots, ("2A2A2A", "7E7E78")),
+}
+PIECE_COLOURS = {   # a piece whose picture is not in its set's main colour
+    ("Winter clothes", "Head"): "4A5E78", ("Winter clothes", "Legs"): "44444A", ("Winter clothes", "Feet"): "3E2C20",
 }
 
 
@@ -908,6 +1049,7 @@ SHAPES = {   # a set's own shape where the slot's does not fit it
 def icon(set_name, slot, seed):
     """The piece's picture: the slot's shape in the set's colours, lit from the upper left, a dark outline; the set's mark on it."""
     main, second = (hexc(c) for c in SETS[set_name][1])
+    main = hexc(PIECE_COLOURS[(set_name, slot)]) if (set_name, slot) in PIECE_COLOURS else main
     r = random.Random(seed)
     m = SHAPES.get((set_name, slot), MASKS[slot])
     im = Image.new("RGBA", (16, 16), CLEAR)
@@ -944,9 +1086,9 @@ def icon(set_name, slot, seed):
         ("Gambeson", "Chest"): [(x, y, second) for x in (6, 9) for y in range(4, 13)] + [(x, 11, H("6E5A42")) for x in range(4, 12)]
         + [(x, y, H("7E7A70")) for x in (1, 2) for y in (3, 4)],
         ("Gambeson", "Legs"): [(x, y, second) for x in (5, 10) for y in range(4, 14)],
-        ("Brahmin Armor", "Chest"): [(x, y, second) for x in range(5, 11) for y in range(4, 8) if x not in (7, 8) or y > 6]
+        ("Hide armour", "Chest"): [(x, y, second) for x in range(5, 11) for y in range(4, 8) if x not in (7, 8) or y > 6]
         + [(x, 9, shade(main, 0.5)) for x in range(5, 11)] + [(x, 11, shade(main, 0.5)) for x in range(5, 11)],
-        ("Brahmin Armor", "Legs"): [(x, y, second) for x in (4, 5, 10, 11) for y in (7, 8)] + [(x, 2, H("3A2A18")) for x in range(4, 12)],
+        ("Hide armour", "Legs"): [(x, y, second) for x in (4, 5, 10, 11) for y in (7, 8)] + [(x, 2, H("3A2A18")) for x in range(4, 12)],
         ("Combat Armor", "Head"): [(x, y, H("4A5A32") if (x * 3 + y) % 4 == 0 else H("6E7A4E")) for x in range(3, 13) for y in range(5, 10)]
         + [(7, 5, H("1E1E1C")), (8, 5, H("1E1E1C")), (7, 6, H("1E1E1C")), (8, 6, H("1E1E1C"))],
         ("Combat Armor", "Chest"): torso(range(4, 13), H("575C3C")) + [(x, 7, H("3E422A")) for x in range(4, 12)]
@@ -957,6 +1099,17 @@ def icon(set_name, slot, seed):
         ("Army boots", "Feet"): [(x, 12, H("121210")) for x in range(1, 16)] + [(x, y, second) for x in (3, 4, 5, 10, 11, 12) for y in (5, 6, 7)]
         + [(4, 8, H("5A5A4A")), (11, 8, H("5A5A4A")), (4, 9, H("5A5A4A")), (11, 9, H("5A5A4A"))],
         ("Ballistic helmet", "Head"): [(x, 9, second) for x in range(3, 13)] + [(7, 5, H("1E1E1C")), (8, 5, H("1E1E1C"))],
+        ("Winter clothes", "Head"): [(x, 8, H("D8D8D0")) for x in range(2, 14)] + [(7, 3, H("D8D8D0")), (8, 3, H("D8D8D0"))],
+        ("Winter clothes", "Chest"): [(x, 3, second) for x in range(4, 12)] + [(x, 4, second) for x in (5, 6)] + [(5, y, second) for y in (5, 6)]
+        + [(x, y, H("5A5446")) for x in range(4, 12) for y in (7, 10)] + [(x, 8, H("3A3A3E")) for x in (1, 2, 13, 14)],
+        ("Winter clothes", "Legs"): [(x, 13, shade(main, 0.7)) for x in (2, 3, 4, 5, 10, 11, 12, 13)],
+        ("Winter clothes", "Feet"): [(x, 5, H("D8D0C0")) for x in (3, 4, 5, 10, 11, 12)] + [(x, 12, H("161210")) for x in range(1, 16)],
+        ("Welding leathers", "Chest"): [(8, y, H("A8A8A0")) for y in (4, 7, 10, 13)] + [(x, 3, H("5A4028")) for x in range(4, 12)]
+        + [(x, y, second) for x in (1, 2, 13, 14) for y in (7, 8)] + [(6, 6, H("4A3018")), (10, 9, H("4A3018"))],
+        ("Work boots", "Feet"): [(x, 12, H("1E1610")) for x in range(1, 16)] + [(4, 7, second), (4, 9, second), (11, 7, second), (11, 9, second)],
+        ("Rubber boots", "Feet"): [(4, y, second) for y in range(5, 10)] + [(11, y, second) for y in range(5, 10)] + [(x, 12, H("1E2A16")) for x in range(1, 16)],
+        ("Hiking boots", "Feet"): [(x, 12, H("2A2622")) for x in range(1, 16)] + [(4, 7, second), (4, 9, second), (11, 7, second), (11, 9, second)],
+        ("Safety boots", "Feet"): [(x, 12, H("161614")) for x in range(1, 16)] + [(x, 11, second) for x in (1, 2, 3, 12, 13, 14)],
         ("Combat Leather Jacket", "Chest"): [(8, y, H("B4B4AC")) for y in range(3, 13)] + [(x, y, second) for x in (1, 2, 13, 14) for y in (3, 4)]
         + [(x, y, second) for x in (1, 2, 13, 14) for y in (7, 8)] + [(x, 13, H("1A1816")) for x in range(4, 12)],
         ("Motorbike helmet", "Head"): [(x, y, second) for x in range(4, 12) for y in (7, 8, 9)] + [(5, 7, H("6A6A74"))]
@@ -1067,9 +1220,12 @@ def render(quads, yaw, pitch=12, scale=8, size=(30, 40)):
 
 SHEETS = {   # the outfits (arena-foes.json, the Airmen's own: worldmap LOOKS), on men of Jihlava's kinds
     "redrawn": [("d1_2", ["Raider Armor", "Hard hat"]), ("pond_1", ["Leather Jacket", "Work trousers with knee pads"]),
-                ("pond_2", ["Gambeson", "Forged helmet"]), ("bands_3", ["Brahmin Armor"])],
+                ("pond_2", ["Gambeson", "Forged helmet"]), ("bands_3", ["Hide armour"])],
     "airmen": [("airmen_1", ["Combat Armor", "Army boots"]), ("airmen_2", ["Combat Armor"]),
                ("airmen_3", ["Ballistic helmet", "Combat Leather Jacket", "Army boots"])],
+    "shelter": [("traders_2", ["Winter clothes"]), ("pond_2", ["Welding leathers", "Work trousers with knee pads", "Safety boots"]),
+                ("cellar_1", ["Leather Jacket", "Work trousers with knee pads", "Work boots"]),
+                ("bands_2", ["Leather Armor", "Hiking boots"]), ("pond_1", ["Work trousers with knee pads", "Rubber boots"])],
 }
 
 
@@ -1150,6 +1306,8 @@ def main():
             im.save(os.path.join(ASSETS, "textures", "item", ps + ".png"))
             row = {"slug": ps, "items": [vanilla[slot].format(m=m)], "thing": name + " (" + slot.lower() + "), painted by tools/paint_armour.py"}
             icons["icons"] = [r for r in icons["icons"] if r["slug"] != ps] + [row]
+    ours = " painted by tools/paint_armour.py"
+    icons["icons"] = [r for r in icons["icons"] if not r.get("thing", "").endswith(ours) or r["thing"].split(" (")[0] in SETS]
     head = {k: v for k, v in icons.items() if k != "icons"}   # the file's own layout: one row a line
     text = "{\n" + "".join(" %s: %s,\n" % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in head.items())
     text += ' "icons": [\n' + ",\n".join("  " + json.dumps(r, ensure_ascii=False) for r in icons["icons"]) + "\n ]\n}\n"

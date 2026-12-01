@@ -297,7 +297,9 @@ final class Production {
 
     /** The design of an armour set's piece (05c's sets: every piece is one). */
     static Design piece(String set, String slot) {
-        for (Design d : DESIGNS.values()) if (d.armour() && d.set.equals(set) && d.slot.equals(slot)) return d;
+        Data.Armour a = set == null ? null : Data.ARMOUR.get(set);   // a renamed set's old name (armour.json's "was") finds its design
+        String name = a == null ? set : a.name();
+        for (Design d : DESIGNS.values()) if (d.armour() && d.set.equals(name) && d.slot.equals(slot)) return d;
         return null;
     }
 

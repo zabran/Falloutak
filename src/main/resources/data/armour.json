@@ -967,7 +967,7 @@
    "power_armour": false
   },
   {
-   "name": "Brahmin Armor",
+   "name": "Hide armour",
    "source": "Fallout Tactics",
    "ac": 20,
    "dt": {
@@ -1001,7 +1001,9 @@
    "sealed": false,
    "repair": "Crafting",
    "carry_str": 0,
-   "was": [],
+   "was": [
+    "Brahmin Armor"
+   ],
    "material": "leather",
    "colour": "8C6A4A",
    "tier": 1,

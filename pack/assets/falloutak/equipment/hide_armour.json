@@ -2,12 +2,12 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "falloutak:brahmin_armor"
+        "texture": "falloutak:hide_armour"
       }
     ],
     "humanoid_leggings": [
       {
-        "texture": "falloutak:brahmin_armor"
+        "texture": "falloutak:hide_armour"
       }
     ]
   }
