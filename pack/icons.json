@@ -84,6 +84,24 @@
   {"slug": "leather_armor_mk_ii_legs", "items": ["leather_leggings"], "thing": "Leather Armor Mk II (legs), painted by tools/paint_armour.py"},
   {"slug": "metal_armor_mk_ii_head", "items": ["iron_helmet"], "thing": "Metal Armor Mk II (head), painted by tools/paint_armour.py"},
   {"slug": "metal_armor_mk_ii_chest", "items": ["iron_chestplate"], "thing": "Metal Armor Mk II (chest), painted by tools/paint_armour.py"},
-  {"slug": "metal_armor_mk_ii_legs", "items": ["iron_leggings"], "thing": "Metal Armor Mk II (legs), painted by tools/paint_armour.py"}
+  {"slug": "metal_armor_mk_ii_legs", "items": ["iron_leggings"], "thing": "Metal Armor Mk II (legs), painted by tools/paint_armour.py"},
+  {"slug": "desert_robe_head", "items": ["leather_helmet"], "thing": "Desert robe (head), painted by tools/paint_armour.py"},
+  {"slug": "desert_robe_chest", "items": ["leather_chestplate"], "thing": "Desert robe (chest), painted by tools/paint_armour.py"},
+  {"slug": "desert_robe_legs", "items": ["leather_leggings"], "thing": "Desert robe (legs), painted by tools/paint_armour.py"},
+  {"slug": "ice_hockey_gear_head", "items": ["leather_helmet"], "thing": "Ice-hockey gear (head), painted by tools/paint_armour.py"},
+  {"slug": "ice_hockey_gear_chest", "items": ["leather_chestplate"], "thing": "Ice-hockey gear (chest), painted by tools/paint_armour.py"},
+  {"slug": "ice_hockey_gear_legs", "items": ["leather_leggings"], "thing": "Ice-hockey gear (legs), painted by tools/paint_armour.py"},
+  {"slug": "arctic_gear_head", "items": ["leather_helmet"], "thing": "Arctic gear (head), painted by tools/paint_armour.py"},
+  {"slug": "arctic_gear_chest", "items": ["leather_chestplate"], "thing": "Arctic gear (chest), painted by tools/paint_armour.py"},
+  {"slug": "arctic_gear_legs", "items": ["leather_leggings"], "thing": "Arctic gear (legs), painted by tools/paint_armour.py"},
+  {"slug": "arctic_gear_feet", "items": ["leather_boots"], "thing": "Arctic gear (feet), painted by tools/paint_armour.py"},
+  {"slug": "ghillie_suit_chest", "items": ["leather_chestplate"], "thing": "Ghillie suit (chest), painted by tools/paint_armour.py"},
+  {"slug": "ghillie_suit_legs", "items": ["leather_leggings"], "thing": "Ghillie suit (legs), painted by tools/paint_armour.py"},
+  {"slug": "chainsaw_trousers_legs", "items": ["leather_leggings"], "thing": "Chainsaw trousers (legs), painted by tools/paint_armour.py"},
+  {"slug": "motocross_pants_legs", "items": ["leather_leggings"], "thing": "Motocross pants (legs), painted by tools/paint_armour.py"},
+  {"slug": "reaver_banding_chest", "items": ["chainmail_chestplate"], "thing": "Reaver Banding (chest), painted by tools/paint_armour.py"},
+  {"slug": "reaver_banding_legs", "items": ["chainmail_leggings"], "thing": "Reaver Banding (legs), painted by tools/paint_armour.py"},
+  {"slug": "greater_banding_chest", "items": ["iron_chestplate"], "thing": "Greater Banding (chest), painted by tools/paint_armour.py"},
+  {"slug": "greater_banding_legs", "items": ["iron_leggings"], "thing": "Greater Banding (legs), painted by tools/paint_armour.py"}
  ]
 }

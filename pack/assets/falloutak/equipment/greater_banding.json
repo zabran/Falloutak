@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:greater_banding"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:greater_banding"
+      }
+    ]
+  }
+}

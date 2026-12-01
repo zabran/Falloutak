@@ -66,21 +66,53 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(28, files.size(), "Jihlava's kinds' fifteen, Hide armour, the shelter's work clothes and boots (six), its improvised armours (six)");
+        assertEquals(36, files.size(), "Jihlava's kinds' fifteen and every other set of Tier I-II");
     }
 
-    /** Opaque pixels in a face of the armour layer's box UV (u, v, w, h, d). */
-    private static int painted(BufferedImage im, int[] box, String side) {
+    @Test
+    void everySetOfTiersOneAndTwoIsDrawn() {
+        // Marek 11-30: "lets start with these we will need at the start, in the shelter and in Jihlava": the shelter's Tier I-II.
+        // A new set of Tier I or II needs its drawing (tools/paint_armour.py) and its place in Items.DRAWN.
+        List<String> missing = new ArrayList<>();
+        int n = 0;
+        for (Data.Armour a : new LinkedHashSet<>(Data.ARMOUR.values()))
+            if (a.tier() <= 2) { n++; if (!Items.DRAWN.contains(a.name())) missing.add(a.name()); }
+        assertEquals(List.of(), missing);
+        assertEquals(32, n, "fifteen of Tier I, seventeen of Tier II");
+    }
+
+    /** A face of the armour layer's box UV (u, v, w, h, d): {x, y, w, h}. */
+    private static int[] face(int[] box, String side) {
         int u = box[0], v = box[1], w = box[2], h = box[3], d = box[4];
-        int[] f = switch (side) {
+        return switch (side) {
             case "front" -> new int[]{u + d, v + d, w, h};
             case "top" -> new int[]{u + d, v, w, d};
             default -> new int[]{u + 2 * d + w, v + d, w, h};   // back
         };
+    }
+
+    /** The rows of a face with any opaque pixel: the piece is drawn there. Rows, not pixels: mail is see-through between its rings as
+     *  Minecraft's chainmail (Marek 12-01), a ghillie frays, a jacket hangs open. */
+    private static int rowsPainted(BufferedImage im, int[] box, String side) {
+        int[] f = face(box, side);
         int n = 0;
         for (int y = f[1]; y < f[1] + f[3]; y++)
-            for (int x = f[0]; x < f[0] + f[2]; x++) if ((im.getRGB(x, y) >>> 24) > 0) n++;
+            for (int x = f[0]; x < f[0] + f[2]; x++) if ((im.getRGB(x, y) >>> 24) > 0) { n++; break; }
         return n;
+    }
+
+    @Test
+    void mailIsSeeThroughBetweenItsRingsAsMinecraftsChainmail() throws Exception {
+        // Marek 12-01: "mail - I would use the way MC does mail, as a part steel and transparent pixels."
+        int[] body = {16, 16, 8, 12, 4}, leg = {0, 16, 4, 12, 4};
+        for (String[] l : new String[][]{{"humanoid", "body"}, {"humanoid_leggings", "leg"}}) {
+            BufferedImage im = javax.imageio.ImageIO.read(new File(TEX + "entity/equipment/" + l[0] + "/mail.png"));
+            int[] f = face(l[1].equals("body") ? body : leg, "front");
+            int holes = 0, rings = 0;
+            for (int y = f[1] + 1; y < f[1] + 8; y++)
+                for (int x = f[0]; x < f[0] + f[2]; x++) if ((im.getRGB(x, y) >>> 24) == 0) holes++; else rings++;
+            assertTrue(holes >= rings / 2 && rings >= holes / 2, l[0] + ": rings and holes, " + rings + " and " + holes);
+        }
     }
 
     @Test
@@ -99,7 +131,7 @@ class DrawingsTest extends MockGame {
             }
             helmets++;
         }
-        assertEquals(9, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours', the bobble hat, the sallet, Mk II's");
+        assertEquals(12, helmets, "nine, the desert wrap, the hockey helmet, the trapper hat");
     }
 
     @Test
@@ -125,17 +157,17 @@ class DrawingsTest extends MockGame {
                 String layer = slot.equals("Legs") ? "humanoid_leggings" : "humanoid";
                 BufferedImage im = javax.imageio.ImageIO.read(new File(TEX + "entity/equipment/" + layer + "/" + s + ".png"));
                 switch (slot) {   // the piece covers what it says it covers (pieceText): it is drawn there
-                    case "Head" -> assertTrue(painted(im, head, "top") >= 48, set + ": the top of the head");
+                    case "Head" -> assertTrue(rowsPainted(im, head, "top") >= 6, set + ": the top of the head");
                     case "Chest" -> {
-                        assertTrue(painted(im, body, "front") >= 48, set + ": the chest");
-                        assertTrue(painted(im, body, "back") >= 60, set + ": the back");
-                        assertTrue(painted(im, arm, "front") >= 16, set + ": the arms");
+                        assertTrue(rowsPainted(im, body, "front") >= 10, set + ": the chest");
+                        assertTrue(rowsPainted(im, body, "back") >= 10, set + ": the back");
+                        assertTrue(rowsPainted(im, arm, "front") >= 4, set + ": the arms");
                     }
                     case "Legs" -> {
-                        assertTrue(painted(im, leg, "front") >= 40, set + ": the legs");
-                        assertTrue(painted(im, body, "front") >= 16, set + ": the hips");
+                        assertTrue(rowsPainted(im, leg, "front") >= 9, set + ": the legs");
+                        assertTrue(rowsPainted(im, body, "front") >= 3, set + ": the hips");
                     }
-                    default -> assertTrue(painted(im, leg, "front") >= 12, set + ": the feet");
+                    default -> assertTrue(rowsPainted(im, leg, "front") >= 3, set + ": the feet");
                 }
                 String pic = s + "_" + Icons.slug(slot);
                 BufferedImage p = javax.imageio.ImageIO.read(new File(TEX + "item/" + pic + ".png"));
@@ -145,6 +177,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(48, pieces, "twenty-eight sets: forty-eight pieces");
+        assertEquals(66, pieces, "thirty-six sets: sixty-six pieces");
     }
 }

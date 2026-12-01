@@ -1014,23 +1014,42 @@ def forged(L, part, side, x0, y0, w, h, steel=None):
             L.px(part, side, x0 + x, y0 + y, c, 0.03)
 
 
+def see_through(L, part, sides, rows, base, solid=()):
+    """Mail the way Minecraft draws its chainmail (Marek 12-01: *"as a part steel and transparent pixels"*): rings with holes between
+    them, what is worn under it showing through; the edges in `solid` rows closed."""
+    for side in sides:
+        w = faces(part)[side][2]
+        for y in rows:
+            for x in range(w):
+                if y in solid:
+                    c = shade(base, 0.95)
+                elif (x + y) % 2 == 0:
+                    c = shade(base, 1.12 if y % 2 else 0.95)
+                else:
+                    c = CLEAR
+                if c[3] and L.r.random() < 0.05:
+                    c = RUST
+                L.px(part, side, x, y, c, 0.04)
+
+
 def mail(top, legs):
-    """Mail (ours; Tier II; `05b` §6: the improvised full armours): a shirt of rings bent from fence wire, to the elbows and over the
-    hips, a leather belt; its skirt of rings to below the knees over the trousers."""
+    """Mail (ours; Tier II; `05b` §6: the improvised full armours): a shirt of rings bent from fence wire, see-through between its
+    rings as Minecraft's chainmail, to the elbows and over the hips, closed at the collar, the hem and the sleeves' ends, a leather
+    belt; its skirt of rings to below the knees over the trousers."""
     steel, belt = hexc("80807A"), hexc("3A2A1C")
     L = top
-    rings(L, "body", ("front", "back", "right", "left", "top"), range(12), steel)
+    see_through(L, "body", ("front", "back", "right", "left"), range(12), steel, solid=(0, 11))
+    see_through(L, "body", ("top",), range(4), steel)
     for x in range(3, 5):
         for y in range(1, 3):
             L.px("body", "top", x, y, CLEAR)
     L.ring("body", 9, belt)
     L.px("body", "front", 3, 9, hexc("A8A8A0"))
-    rings(L, "arm", ("right", "front", "left", "back", "top"), range(0, ELBOW[-1] + 1), steel)
+    see_through(L, "arm", ("right", "front", "left", "back"), range(0, ELBOW[-1] + 1), steel, solid=(0, ELBOW[-1]))
+    see_through(L, "arm", ("top",), range(4), steel)
     L = legs
-    for y in range(8, 12):
-        L.ring("body", y, steel)
-    rings(L, "body", ("front", "back", "right", "left"), range(8, 12), steel)
-    rings(L, "leg", ("right", "front", "left", "back", "top"), range(0, KNEE[-1] + 3), steel)   # to below the knee
+    see_through(L, "body", ("front", "back", "right", "left"), range(8, 12), steel, solid=(8,))
+    see_through(L, "leg", ("right", "front", "left", "back"), range(0, KNEE[-1] + 3), steel, solid=(KNEE[-1] + 2,))
 
 
 def brigandine(top, legs):
@@ -1246,6 +1265,294 @@ def metal_armor_mk2(top, legs):
     L.px("leg", "front", 1, KNEE[1], RIVET, 0.02)
 
 
+def desert_robe(top, legs):
+    """Desert robe (ours; Tier I; part 4's clothes against the heat): a loose robe of light sand cloth in folds, a sash at the waist,
+    wide sleeves; a cloth wound round the head and over the neck, a veil over the mouth (the eyes free); its skirt to the ankles."""
+    sand, fold, sash, wrap = hexc("D9C49A"), hexc("BCA67E"), hexc("8A6A4A"), hexc("E6D8B8")
+    L = top
+    L.fill("body", sand, noise=0.04)
+    for side in ("front", "back"):
+        for x in (1, 4, 6):
+            for y in range(1, 12):
+                L.px("body", side, x, y, fold, 0.03)
+    L.ring("body", 8, sash)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    L.fill("arm", sand, sides=("right", "front", "left", "back", "top"), rows=range(0, 11), noise=0.04)
+    for y in range(0, 11):
+        L.px("arm", "right", 2, y, fold, 0.03)
+    L.ring("arm", 10, fold)
+    L.fill("head", wrap, sides=("top",), noise=0.04)
+    for y in range(8):   # the wrap's turns
+        L.px("head", "top", (y + 2) % 8, y, shade(wrap, 0.88))
+    for side in ("front", "right", "left"):
+        L.fill("head", wrap, sides=(side,), rows=range(0, 2), noise=0.04)
+    L.fill("head", wrap, sides=("back",), rows=range(0, 6), noise=0.04)   # over the neck
+    for y in range(2, 6):
+        for x in range(4):
+            L.px("head", "right", x, y, wrap, 0.04)
+            L.px("head", "left", 7 - x, y, wrap, 0.04)
+    for y in range(5, 8):   # the veil
+        for x in range(8):
+            L.px("head", "front", x, y, shade(wrap, 0.94), 0.04)
+    L.ring("head", 1, shade(wrap, 0.85), sides=("front", "right", "left", "back"))
+    L = legs
+    for y in range(8, 12):
+        L.ring("body", y, sand, noise=0.04)
+    L.fill("leg", sand, sides=("right", "front", "left", "back", "top"), noise=0.04)
+    for y in range(12):
+        L.px("leg", "front", 1, y, fold, 0.03)
+    L.ring("leg", 11, fold)
+
+
+def ice_hockey_gear(top, legs):
+    """Ice-hockey gear (ours; Tier I R2, found only): a red jersey trimmed white and blue, a number on the back, padded gloves; a white
+    helmet with a cage before the face (the eyes clear between its bars); black padded pants, red socks over the shin guards."""
+    red, white, blue, black, cage = hexc("B02020"), hexc("E8E8E0"), hexc("1E3A8A"), hexc("1A1A1C"), hexc("A8A8A0")
+    L = top
+    L.fill("body", red, noise=0.04)
+    L.ring("body", 0, blue)
+    L.ring("body", 9, white)
+    L.ring("body", 10, blue)
+    for x, y in ((2, 2), (3, 2), (4, 2), (5, 2), (5, 3), (4, 4), (4, 5), (3, 6), (3, 7)):   # a seven on the back
+        L.px("body", "back", x, y, white, 0.02)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    L.fill("arm", red, sides=("right", "front", "left", "back", "top"), rows=range(0, 9), noise=0.04)
+    L.ring("arm", ELBOW[1], white)
+    L.ring("arm", ELBOW[2], blue)
+    for y in range(9, 12):   # the gloves
+        L.ring("arm", y, black if y > 9 else blue, noise=0.05)
+    L.fill("arm", black, sides=("bottom",))
+    L.fill("head", white, sides=("top",), noise=0.04)
+    for side in ("right", "left", "back"):
+        L.fill("head", white, sides=(side,), rows=range(0, 3), noise=0.04)
+    L.fill("head", white, sides=("front",), rows=range(0, 2), noise=0.04)
+    for y in range(3, 6):   # the ear guards
+        for x in range(2, 6):
+            L.px("head", "right", x, y, white, 0.04)
+            L.px("head", "left", x, y, white, 0.04)
+    for y in range(2, 8):   # the cage: bars down at the edges and between the eyes, across under the nose and at the chin
+        for x in range(8):
+            if x in (0, 3, 4, 7) or y in (5, 7):
+                L.px("head", "front", x, y, cage, 0.03)
+        L.px("head", "right", 7, y, cage, 0.03)
+        L.px("head", "left", 0, y, cage, 0.03)
+    L = legs
+    for y in range(8, 12):
+        L.ring("body", y, black, noise=0.04)
+    for side in ("right", "front", "left", "back", "top"):
+        L.fill("leg", black, sides=(side,), rows=range(0, 5), noise=0.04)
+        L.fill("leg", red, sides=(side,), rows=range(5, 12), noise=0.04)
+    for y in range(0, 5):
+        L.px("leg", "right", 1, y, blue)
+    L.ring("leg", 8, white)
+    L.ring("leg", 9, white)
+
+
+def arctic_gear(top, legs):
+    """Arctic gear (ours; Tier II; `04-SURVIVAL`: it holds -40 °C): a white down parka in baffles, its fur-edged hood on the back,
+    mittens; a trapper's hat of fur with the flaps down, snow goggles pushed up on its brim (the eyes free); white insulated
+    trousers; white mukluks with fur tops."""
+    white, shadow, fur, lens, mitt = hexc("E4E4E2"), hexc("C4C8CC"), hexc("C8B89A"), hexc("2A3A4A"), hexc("A8ACB0")
+    L = top
+    L.fill("body", white, noise=0.03)
+    for y in (3, 6, 9):
+        L.ring("body", y, shadow)
+    for y in range(1, 12):
+        L.px("body", "front", 4, y, shadow)
+    for x in range(8):
+        L.px("body", "back", x, 0, fur, 0.06)
+        L.px("body", "back", x, 1, shadow, 0.03)
+        L.px("body", "back", x, 2, shadow, 0.03)
+    L.fill("body", fur, sides=("top",), noise=0.06)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    L.fill("arm", white, sides=("right", "front", "left", "back", "top"), rows=range(0, 10), noise=0.03)
+    for y in (3, 7):
+        L.ring("arm", y, shadow)
+    for y in (10, 11):
+        L.ring("arm", y, mitt, noise=0.04)
+    L.fill("arm", mitt, sides=("bottom",))
+    L.fill("head", white, sides=("top",), noise=0.03)
+    L.fill("head", fur, sides=("front",), rows=range(0, 2), noise=0.06)
+    for x in (1, 2, 5, 6):   # the goggles pushed up on the brim
+        L.px("head", "front", x, 1, lens, 0.03)
+    L.px("head", "front", 1, 1, hexc("6A8AA0"))
+    for side in ("right", "left"):   # the flaps down over the ears
+        L.fill("head", fur, sides=(side,), rows=range(0, 6), noise=0.06)
+    L.fill("head", fur, sides=("back",), rows=range(0, 5), noise=0.06)
+    boots(L, hexc("D4D4D0"), 6, hexc("6A6A6A"), trim=fur)
+    L = legs
+    for y in range(8, 12):
+        L.ring("body", y, white, noise=0.03)
+    L.fill("leg", white, sides=("right", "front", "left", "back", "top"), noise=0.03)
+    for y in (3, 9):
+        L.ring("leg", y, shadow)
+
+
+GHILLIE = [hexc(c) for c in ("4E5B2E", "6A7238", "5A4A2E", "8A7E52", "3A4426")]
+
+
+def shag(L, part, sides, rows, fray=()):
+    """A ghillie's strips of burlap and dyed cloth, frayed to nothing at the ends."""
+    for side in sides:
+        w = faces(part)[side][2]
+        for y in rows:
+            for x in range(w):
+                if y in fray and L.r.random() < 0.45:
+                    L.px(part, side, x, y, CLEAR)
+                    continue
+                L.px(part, side, x, y, L.r.choice(GHILLIE), 0.08)
+
+
+def ghillie_suit(top, legs):
+    """Ghillie suit (ours; Tier II): a suit hung with strips of burlap and cloth in the forest's greens and browns, shaggy, frayed at
+    the hem and over the hands."""
+    L = top
+    shag(L, "body", ("front", "back", "right", "left"), range(12), fray=(11,))
+    shag(L, "body", ("top",), range(4))
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    shag(L, "arm", ("right", "front", "left", "back", "top"), range(12), fray=(10, 11))
+    L = legs
+    shag(L, "body", ("front", "back", "right", "left"), range(8, 12))
+    shag(L, "leg", ("right", "front", "left", "back", "top"), range(12), fray=(11,))
+
+
+def chainsaw_trousers(top, legs):
+    """Chainsaw trousers (ours; Tier II): a forester's trousers, dark grey, the cut-protection panels down the front of the legs in
+    orange, black knee patches, a rule pocket, a belt."""
+    grey, orange, black = hexc("3E4440"), hexc("C8601A"), hexc("1E1E1E")
+    L = legs
+    L.ring("body", 8, black)
+    L.px("body", "front", 3, 8, hexc("A8A8A0"))
+    for y in range(9, 12):
+        L.ring("body", y, grey, noise=0.05)
+    L.fill("leg", grey, sides=("right", "front", "left", "back", "top"), noise=0.05)
+    for y in range(1, 11):
+        for x in range(4):
+            L.px("leg", "front", x, y, orange, 0.05)
+    for y in KNEE[1:3]:
+        for x in range(4):
+            L.px("leg", "front", x, y, black, 0.04)
+    for y in range(2, 5):
+        L.px("leg", "right", 2, y, black)
+    L.ring("leg", 11, shade(grey, 0.8))
+
+
+def motocross_pants(top, legs):
+    """Motocross pants (ours; Tier II R2): a rider's trousers in blue with white panels and a red stripe, black leather on the knees'
+    insides, a ratchet at the waist."""
+    blue, white, red, black = hexc("1E4AA0"), hexc("E8E8E0"), hexc("C82828"), hexc("1A1A1C")
+    L = legs
+    L.ring("body", 8, black)
+    L.px("body", "front", 3, 8, hexc("B4B4AC"))
+    for y in range(9, 12):
+        L.ring("body", y, blue, noise=0.04)
+    for x in range(2, 6):
+        L.px("body", "front", x, 10, white)
+    L.fill("leg", blue, sides=("right", "front", "left", "back", "top"), noise=0.04)
+    for y in range(0, KNEE[0]):   # the thighs' white panels, a red stripe
+        for x in range(4):
+            L.px("leg", "front", x, y, red if y == 2 else white, 0.03)
+    for y in KNEE:   # the knees: black leather inside and over
+        for x in range(4):
+            L.px("leg", "front", x, y, black, 0.04)
+        for x in range(4):
+            L.px("leg", "left", x, y, black, 0.04)
+    for y in range(12):   # the outer side's stripe
+        L.px("leg", "right", 1, y, white, 0.03)
+    L.ring("leg", 11, black)
+
+
+def reaver_banding(top, legs):
+    """Reaver Banding (Fallout Tactics; Tier II R2; `05b` §6: road signs, tyres and motocross gear): bands cut from road signs, blue,
+    white, red and the motorway's green, riveted in rows on a leather coat; tyre strips round the forearms; leather trousers with
+    banded thighs, a motocross knee guard, tyre shins."""
+    leather, dark, green = hexc("3A2418"), hexc("24160E"), hexc("2E6A3E")
+    signs = [SIGN_BLUE, SIGN_WHITE, SIGN_RED, green]
+    L = top
+    L.fill("body", leather, noise=0.06)
+    for side in ("front", "back"):
+        for i, y0 in enumerate((1, 4, 7, 10)):
+            for y in (y0, y0 + 1) if y0 < 10 else (y0,):
+                for x in range(8):
+                    c = STEEL if L.r.random() < 0.08 else signs[(i + (side == "back")) % 4]
+                    L.px("body", side, x, y, c, 0.05)
+            L.px("body", side, 0, y0, RIVET, 0.02)
+            L.px("body", side, 7, y0, RIVET, 0.02)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    for y, c in ((0, SIGN_BLUE), (1, SIGN_BLUE), (2, SIGN_WHITE), (3, SIGN_WHITE)):
+        L.ring("arm", y, c, noise=0.05)
+    L.fill("arm", SIGN_BLUE, sides=("top",))
+    L.fill("arm", leather, sides=("right", "front", "left", "back"), rows=range(4, 8), noise=0.06)
+    tyre(L, "arm", ("right", "front", "left", "back"), range(8, 11))
+    L = legs
+    for y in range(8, 12):
+        L.ring("body", y, dark, noise=0.06)
+    for x in range(8):
+        L.px("body", "front", x, 10, SIGN_RED, 0.05)
+    L.fill("leg", dark, sides=("right", "front", "left", "back", "top"), noise=0.06)
+    for side in ("front", "right"):
+        for y, c in ((0, green), (1, green), (2, SIGN_WHITE), (3, SIGN_WHITE)):
+            for x in range(4):
+                L.px("leg", side, x, y, c, 0.05)
+    mx_knee(L, "leg", KNEE, colour=SIGN_RED)
+    tyre(L, "leg", ("front", "right"), range(KNEE[-1] + 1, 11))
+
+
+def greater_banding(top, legs):
+    """Greater Banding (Fallout Tactics; Tier II R3; `05b` §6: the banding sets are wasteland-made from the road): lames cut from a
+    motorway's crash barrier, galvanised steel, its W profile light and dark in each band, overlapping on leather, an amber reflector
+    still on one; the shoulders, the elbows and the forearms in lames; banded tassets and cuisses, knee cops, greaves round the
+    calf."""
+    galv, galv_d, leather = hexc("A0A4A4"), hexc("767A7C"), hexc("3A2A1C")
+    lame = lambda y: (shade(galv, 1.14), galv, hexc("5E6264"))[y % 3]   # a band: its edge lit, the steel, the overlap's shadow
+    L = top
+    L.fill("body", leather, noise=0.06)
+    for side in ("front", "back"):
+        for y in range(12):
+            for x in range(8):
+                L.px("body", side, x, y, lame(y), 0.04)
+        for y in range(1, 12, 3):
+            L.px("body", side, 0, y, RIVET, 0.02)
+            L.px("body", side, 7, y, RIVET, 0.02)
+    L.px("body", "front", 5, 4, hexc("E0901E"))   # the barrier's reflector
+    L.fill("body", galv, sides=("top",), noise=0.04)
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+    for y in range(0, 4):
+        L.ring("arm", y, lame(y), noise=0.04)
+    L.fill("arm", galv, sides=("top",))
+    for y in ELBOW:
+        L.ring("arm", y, galv if y in ELBOW[1:3] else galv_d, noise=0.04)
+    for y in range(ELBOW[-1] + 1, 11):
+        L.ring("arm", y, lame(y), noise=0.04)
+    L = legs
+    for y in range(8, 12):
+        L.ring("body", y, lame(y), noise=0.04)
+    L.fill("leg", leather, sides=("right", "front", "left", "back", "top"), noise=0.06)
+    for side in ("front", "right"):
+        for y in range(0, KNEE[0]):
+            for x in range(4):
+                L.px("leg", side, x, y, lame(y), 0.04)
+    for y in KNEE:
+        for x in range(4):
+            L.px("leg", "front", x, y, galv if y in KNEE[1:3] else galv_d, 0.04)
+    for side in ("front", "right", "left", "back"):
+        for y in range(KNEE[-1] + 1, 12):
+            for x in range(4):
+                L.px("leg", side, x, y, lame(y), 0.04)
+
+
 SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' colours: main, second)
     "Raider Armor": (raider_armor, ("7A2A1E", "D2D0C6")),
     "Hard hat": (hard_hat, ("C8982E", "7A5E26")),
@@ -1275,9 +1582,18 @@ SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' co
     "Forged plate harness": (forged_plate_harness, ("9A9A92", "3A2A1C")),
     "Leather Armor Mk II": (leather_armor_mk2, ("5C3D22", "8A6440")),
     "Metal Armor Mk II": (metal_armor_mk2, ("4E5646", "86867E")),
+    "Desert robe": (desert_robe, ("D9C49A", "8A6A4A")),
+    "Ice-hockey gear": (ice_hockey_gear, ("B02020", "E8E8E0")),
+    "Arctic gear": (arctic_gear, ("E4E4E2", "C8B89A")),
+    "Ghillie suit": (ghillie_suit, ("4E5B2E", "8A7E52")),
+    "Chainsaw trousers": (chainsaw_trousers, ("3E4440", "C8601A")),
+    "Motocross pants": (motocross_pants, ("1E4AA0", "E8E8E0")),
+    "Reaver Banding": (reaver_banding, ("3A2418", "2A4A8A")),
+    "Greater Banding": (greater_banding, ("A0A4A4", "767A7C")),
 }
 PIECE_COLOURS = {   # a piece whose picture is not in its set's main colour
     ("Winter clothes", "Head"): "4A5E78", ("Winter clothes", "Legs"): "44444A", ("Winter clothes", "Feet"): "3E2C20",
+    ("Ice-hockey gear", "Head"): "E8E8E0", ("Ice-hockey gear", "Legs"): "1A1A1C", ("Desert robe", "Head"): "E6D8B8",
 }
 
 
@@ -1369,9 +1685,32 @@ def icon(set_name, slot, seed):
         ("Army boots", "Feet"): [(x, 12, H("121210")) for x in range(1, 16)] + [(x, y, second) for x in (3, 4, 5, 10, 11, 12) for y in (5, 6, 7)]
         + [(4, 8, H("5A5A4A")), (11, 8, H("5A5A4A")), (4, 9, H("5A5A4A")), (11, 9, H("5A5A4A"))],
         ("Ballistic helmet", "Head"): [(x, 9, second) for x in range(3, 13)] + [(7, 5, H("1E1E1C")), (8, 5, H("1E1E1C"))],
-        ("Mail", "Chest"): [(x, y, shade(main, 1.15)) for x in range(1, 15) for y in range(3, 14) if (x + y) % 2 == 0]
+        ("Mail", "Chest"): [(x, y, shade(main, 0.55)) for x in range(1, 15) for y in range(4, 13) if (x + y) % 2]
         + [(x, 10, second) for x in range(4, 12)],
-        ("Mail", "Legs"): [(x, y, shade(main, 1.15)) for x in range(2, 14) for y in range(2, 14) if (x + y) % 2 == 0],
+        ("Mail", "Legs"): [(x, y, shade(main, 0.55)) for x in range(2, 14) for y in range(3, 13) if (x + y) % 2],
+        ("Desert robe", "Head"): [(x, y, shade(main, 0.9)) for x in range(3, 13) for y in (9, 10)] + [(x, 7, second) for x in range(3, 13)],
+        ("Desert robe", "Chest"): [(x, 9, second) for x in range(4, 12)] + [(x, y, shade(main, 0.85)) for x in (6, 9) for y in range(3, 14)],
+        ("Desert robe", "Legs"): [(x, y, shade(main, 0.85)) for x in (4, 11) for y in range(2, 14)],
+        ("Ice-hockey gear", "Head"): [(x, y, H("A8A8A0")) for x in (3, 6, 9, 12) for y in (9, 10, 11)] + [(x, 10, H("A8A8A0")) for x in range(3, 13)],
+        ("Ice-hockey gear", "Chest"): [(x, 11, H("E8E8E0")) for x in range(4, 12)] + [(x, 12, H("1E3A8A")) for x in range(4, 12)]
+        + [(x, y, H("E8E8E0")) for x in (1, 2, 13, 14) for y in (6,)] + [(x, 3, H("1E3A8A")) for x in range(4, 12)],
+        ("Ice-hockey gear", "Legs"): [(x, y, H("B02020")) for x in (2, 3, 4, 5, 10, 11, 12, 13) for y in range(8, 14)]
+        + [(x, 10, H("E8E8E0")) for x in (2, 3, 4, 5, 10, 11, 12, 13)],
+        ("Arctic gear", "Head"): [(x, y, second) for x in (2, 3, 12, 13) for y in (9, 10, 11)] + [(x, 9, H("2A3A4A")) for x in (5, 6, 9, 10)],
+        ("Arctic gear", "Chest"): [(x, 3, second) for x in range(4, 12)] + [(x, y, H("C4C8CC")) for x in range(4, 12) for y in (7, 10)],
+        ("Arctic gear", "Legs"): [(x, y, H("C4C8CC")) for x in (3, 4, 5, 6, 9, 10, 11, 12) for y in (5, 10)],
+        ("Arctic gear", "Feet"): [(x, 5, second) for x in (3, 4, 5, 10, 11, 12)] + [(x, 12, H("6A6A6A")) for x in range(1, 16)],
+        ("Ghillie suit", "Chest"): [(x, y, GHILLIE[(x * 7 + y * 3) % 5]) for x in range(1, 15) for y in range(3, 14)],
+        ("Ghillie suit", "Legs"): [(x, y, GHILLIE[(x * 5 + y * 3) % 5]) for x in range(2, 14) for y in range(2, 14)],
+        ("Chainsaw trousers", "Legs"): [(x, y, second) for x in (4, 5, 10, 11) for y in range(3, 13)] + [(x, y, H("1E1E1E")) for x in (4, 5, 10, 11) for y in (7, 8)],
+        ("Motocross pants", "Legs"): [(x, y, second) for x in (3, 4, 5, 6, 9, 10, 11, 12) for y in (2, 3, 4)] + [(x, 3, H("C82828")) for x in (3, 4, 5, 6, 9, 10, 11, 12)]
+        + [(x, y, H("1A1A1C")) for x in (4, 5, 10, 11) for y in (7, 8)],
+        ("Reaver Banding", "Chest"): [(x, y, c) for y, c in ((4, SIGN_BLUE), (5, SIGN_BLUE), (7, SIGN_WHITE), (8, SIGN_WHITE), (10, SIGN_RED), (11, SIGN_RED))
+                                      for x in range(4, 12)] + [(x, y, H("2E6A3E")) for x in (1, 2, 13, 14) for y in (3, 4)],
+        ("Reaver Banding", "Legs"): [(x, y, H("2E6A3E")) for x in (3, 4, 5, 6, 9, 10, 11, 12) for y in (2, 3)] + [(x, 7, MX_WHITE) for x in (4, 5, 10, 11)]
+        + [(x, 8, SIGN_RED) for x in (4, 5, 10, 11)],
+        ("Greater Banding", "Chest"): [(x, y, H("5E6264")) for x in range(1, 15) for y in range(3, 14) if y % 3 == 2] + [(9, 6, H("E0901E"))],
+        ("Greater Banding", "Legs"): [(x, y, H("5E6264")) for x in range(2, 14) for y in range(2, 14) if y % 3 == 2],
         ("Brigandine", "Chest"): [(x, y, shade(main, 0.65)) for x in range(4, 12) for y in (6, 9, 12)]
         + [(x, y, H("76706A")) for x in (5, 8, 10) for y in (5, 8, 11)] + [(8, y, shade(main, 0.6)) for y in range(3, 14)],
         ("Workshop steel plates", "Chest"): [(x, 8, H("5A5A54")) for x in range(4, 12)] + [(5, 4, H("C8C8BE")), (10, 4, H("C8C8BE"))]
@@ -1520,6 +1859,10 @@ SHEETS = {   # the outfits (arena-foes.json, the Airmen's own: worldmap LOOKS), 
                    ("cellar_2", ["Workshop steel plates", "Work trousers with knee pads", "Safety boots"]),
                    ("bands_1", ["Forged plate harness"]), ("traders_3", ["Leather Armor Mk II", "Hiking boots"]),
                    ("d1_3", ["Metal Armor Mk II", "Army boots"])],
+    "last": [("pond_2", ["Mail", "Forged helmet", "Work boots"]), ("traders_1", ["Desert robe", "Work boots"]),
+             ("pond_1", ["Ice-hockey gear", "Work boots"]), ("traders_2", ["Arctic gear"]), ("airmen_2", ["Ghillie suit", "Army boots"]),
+             ("bands_2", ["Gambeson", "Chainsaw trousers", "Safety boots"]), ("d1_1", ["Raider Armor", "Motocross pants"]),
+             ("cellar_1", ["Reaver Banding", "Motorbike helmet"]), ("d1_2", ["Greater Banding", "Forged helmet"])],
 }
 
 
