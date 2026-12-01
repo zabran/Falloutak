@@ -107,9 +107,10 @@ final class Items {
     // ------------------------------------------------------------------ TODO 93: our own drawings of the pieces on the body
     /** The sets our pack draws (tools/paint_armour.py: `equipment/<slug>.json` and its two layers); every other set keeps the vanilla
      *  look of its material, dyed. Round Jihlava's raiders first (Marek 11-30), each set judged by Marek: the raider's five, then the
-     *  archer's, the brawler's and the guard's six. */
+     *  archer's, the brawler's and the guard's six, Brahmin Armor (the Leather Armor's first drawing, Marek 12-01), the Airmen's four. */
     static final Set<String> DRAWN = Set.of("Raider Armor", "Hard hat", "Leather Jacket", "Work trousers with knee pads", "Leather Armor",
-            "Robes", "Gambeson", "Motorbike helmet", "Vandal Armor", "Forged helmet", "Metal Armor");
+            "Robes", "Gambeson", "Motorbike helmet", "Vandal Armor", "Forged helmet", "Metal Armor", "Brahmin Armor",
+            "Combat Armor", "Army boots", "Ballistic helmet", "Combat Leather Jacket");
 
     /** Our drawings only while the server requires our pack (as the people's skins, {@link Arena#skinsOn}): a player without it would
      *  see a drawn piece's wearer with nothing on. */

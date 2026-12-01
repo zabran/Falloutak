@@ -54,6 +54,14 @@
   {"slug": "forged_helmet_head", "items": ["iron_helmet"], "thing": "Forged helmet (head), painted by tools/paint_armour.py"},
   {"slug": "metal_armor_head", "items": ["iron_helmet"], "thing": "Metal Armor (head), painted by tools/paint_armour.py"},
   {"slug": "metal_armor_chest", "items": ["iron_chestplate"], "thing": "Metal Armor (chest), painted by tools/paint_armour.py"},
-  {"slug": "metal_armor_legs", "items": ["iron_leggings"], "thing": "Metal Armor (legs), painted by tools/paint_armour.py"}
+  {"slug": "metal_armor_legs", "items": ["iron_leggings"], "thing": "Metal Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "brahmin_armor_chest", "items": ["leather_chestplate"], "thing": "Brahmin Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "brahmin_armor_legs", "items": ["leather_leggings"], "thing": "Brahmin Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "combat_armor_head", "items": ["leather_helmet"], "thing": "Combat Armor (head), painted by tools/paint_armour.py"},
+  {"slug": "combat_armor_chest", "items": ["leather_chestplate"], "thing": "Combat Armor (chest), painted by tools/paint_armour.py"},
+  {"slug": "combat_armor_legs", "items": ["leather_leggings"], "thing": "Combat Armor (legs), painted by tools/paint_armour.py"},
+  {"slug": "army_boots_feet", "items": ["leather_boots"], "thing": "Army boots (feet), painted by tools/paint_armour.py"},
+  {"slug": "ballistic_helmet_head", "items": ["iron_helmet"], "thing": "Ballistic helmet (head), painted by tools/paint_armour.py"},
+  {"slug": "combat_leather_jacket_chest", "items": ["leather_chestplate"], "thing": "Combat Leather Jacket (chest), painted by tools/paint_armour.py"}
  ]
 }

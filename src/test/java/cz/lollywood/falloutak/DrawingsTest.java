@@ -29,8 +29,8 @@ class DrawingsTest extends MockGame {
             Items.drawingsOn = true;
             assertEquals("falloutak:raider_armor", Items.equipmentAsset("Raider Armor"));
             assertEquals("falloutak:work_trousers_with_knee_pads", Items.equipmentAsset("Work trousers with knee pads"));
-            assertFalse(Items.DRAWN.contains("Combat Armor"));
-            assertNull(Items.equipmentAsset("Combat Armor"), "not drawn yet: the vanilla look");
+            assertFalse(Items.DRAWN.contains("Riot gear"));
+            assertNull(Items.equipmentAsset("Riot gear"), "not drawn yet: the vanilla look");
             assertNull(Items.equipmentAsset(null));
             // a piece is still made whole (the component is cosmetic: a mock server without it makes the piece as before)
             var it = Items.piece(new Character.Worn("Raider Armor", "Chest", 70, Character.STANDARD, ""));
@@ -50,7 +50,7 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(11, files.size(), "the raider's five sets, the archer's, the brawler's and the guard's six");
+        assertEquals(16, files.size(), "the raider's five, the archer's, brawler's and guard's six, Brahmin Armor, the Airmen's four");
     }
 
     /** Opaque pixels in a face of the armour layer's box UV (u, v, w, h, d). */
@@ -83,7 +83,7 @@ class DrawingsTest extends MockGame {
             }
             helmets++;
         }
-        assertEquals(4, helmets, "the hard hat, the motorbike and forged helmets, the metal armour's");
+        assertEquals(6, helmets, "the hard hat, the motorbike, forged and ballistic helmets, the metal and combat armours'");
     }
 
     @Test
@@ -129,6 +129,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(18, pieces, "eleven sets: eighteen pieces");
+        assertEquals(26, pieces, "sixteen sets: twenty-six pieces");
     }
 }
