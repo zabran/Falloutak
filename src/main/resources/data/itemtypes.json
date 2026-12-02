@@ -573,6 +573,18 @@
      "id": ""
     },
     {
+     "name": "Eggs",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Raw fish",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Cooked meat",
      "tier": 2,
      "rarity": 1,

@@ -404,40 +404,8 @@ final class Travel {
         dest = to.name();
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
                 to.name(), where(), lead.timeText()));
-        if (!wk.encs().isEmpty()) {
-            int[] c0 = cell(pi, pj);
-            sceneTerrain = map.terrainAt(c0[0], c0[1]);
-            dayWeather(lead.day(), rnd);
-            int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
-            double scout = best(cs, "Survival"), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
-            scene.clear();
-            dug.clear();
-            sceneDifficulty = cond;
-            List<String> passed = new ArrayList<>();
-            for (WorldMap.Encounter e : wk.encs()) {
-                boolean fight = e.type().equals("fight");
-                boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth();
-                int diff = cond + targetTerm(e.kind(), e.count(), sneaking);
-                boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
-                // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
-                // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
-                if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size())) {   // its senses against the same, no roll
-                    passed.add(e.text());
-                    continue;
-                }
-                Met m = met(e, seen, glimpsed, rnd);   // TODO 77: a Jóžin group perhaps with one not feral
-                m.difficulty = diff;
-                m.sneaking = sneaking;
-                scene.add(m);
-                if (fight) sceneDifficulty = Math.max(sceneDifficulty, diff);
-            }
-            if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
-            if (!scene.isEmpty()) out.append("\n").append(sceneText());
-            List<String> gm = new ArrayList<>();
-            for (Met m : scene) gm.add(m.e.kind().key() + " (" + m.e.type() + ", " + m.e.count() + (m.hostile() ? (m.seen ? ", spotted" : m.glimpsed ? ", glimpsed" : ", AMBUSH") : "") + ")");
-            for (String x : passed) gm.add(x + " (passed by)");
-            tellGm("travel: " + String.join(" + ", gm) + " near " + where() + "; the area's table: /travel table");
-        } else out.append(" ").append(switch (wk.why()) {
+        if (!wk.encs().isEmpty()) meet(wk.encs(), cs, lead, rnd, out);
+        else out.append(" ").append(switch (wk.why()) {
             case "arrived" -> "Arrived.";
             case "8 hours marched today" -> "8 hours marched today: rest, or push on.";
             default -> "Stopped: " + wk.why() + ".";
@@ -447,6 +415,76 @@ final class Travel {
         String msg = out.toString();
         for (Player q : ps) if (q != p) say(q, msg);
         return msg;
+    }
+
+    /**
+     * The window's meetings become the scene where the party now is (the march's, and the forage's while it stands, TODO 94): each group
+     * spotted in time, glimpsed, or not seen (an ambush), or, nobody seeing anybody, passed by.
+     */
+    static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) {
+        int[] c0 = cell(pi, pj);
+        sceneTerrain = map.terrainAt(c0[0], c0[1]);
+        dayWeather(lead.day(), rnd);
+        int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
+        double scout = best(cs, "Survival"), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
+        scene.clear();
+        dug.clear();
+        sceneDifficulty = cond;
+        List<String> passed = new ArrayList<>();
+        for (WorldMap.Encounter e : encs) {
+            boolean fight = e.type().equals("fight");
+            boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth();
+            int diff = cond + targetTerm(e.kind(), e.count(), sneaking);
+            boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
+            // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
+            // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
+            if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size())) {   // its senses against the same, no roll
+                passed.add(e.text());
+                continue;
+            }
+            Met m = met(e, seen, glimpsed, rnd);   // TODO 77: a Jóžin group perhaps with one not feral
+            m.difficulty = diff;
+            m.sneaking = sneaking;
+            scene.add(m);
+            if (fight) sceneDifficulty = Math.max(sceneDifficulty, diff);
+        }
+        if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
+        if (!scene.isEmpty()) out.append("\n").append(sceneText());
+        List<String> gm = new ArrayList<>();
+        for (Met m : scene) gm.add(m.e.kind().key() + " (" + m.e.type() + ", " + m.e.count() + (m.hostile() ? (m.seen ? ", spotted" : m.glimpsed ? ", glimpsed" : ", AMBUSH") : "") + ")");
+        for (String x : passed) gm.add(x + " (passed by)");
+        tellGm("travel: " + String.join(" + ", gm) + " near " + where() + "; the area's table: /travel table");
+    }
+
+    /**
+     * TODO 94: the party STAYS at its sector for {@code hours} from {@code hour0} (foraging): the march's roll every 4 hours on the
+     * sector's hazard, hour by hour (day and night); an encounter stops it in the hour it fell. The Walk's hours = the hours spent.
+     */
+    static Walk stay(double hours, double hour0, Random rnd) {
+        int[] c = cell(pi, pj);
+        double t = 0, window = 0, hazard = 0;
+        List<double[]> steps = new ArrayList<>();   // per hour since the last roll: cumulative hazard, end time, hour of day
+        while (t < hours - 1e-9) {
+            double dt = Math.min(1, hours - t), h = hour0 + t;
+            double hd = ((h % 24) + 24) % 24;
+            boolean day = !(hd >= 18 || hd < 6);
+            hazard += WorldMap.total(map.table(c[0], c[1], season, day)) * dt;
+            t += dt; window += dt;
+            steps.add(new double[]{hazard, t, h});
+            if (window >= WINDOW_H - 1e-9 || t >= hours - 1e-9) {
+                if (hazard > 0 && rnd.nextDouble() < 1 - Math.exp(-hazard)) {
+                    double u = rnd.nextDouble() * hazard;
+                    double[] at = steps.get(steps.size() - 1);
+                    for (double[] s : steps) if (s[0] >= u) { at = s; break; }
+                    double eh = at[2], ehd = ((eh % 24) + 24) % 24;
+                    boolean eday = !(ehd >= 18 || ehd < 6);
+                    List<WorldMap.Encounter> all = drawAll(map.table(c[0], c[1], season, eday), meetings(hazard, rnd), rnd);
+                    return new Walk(pi, pj, at[1], 0, all.isEmpty() ? null : all.get(0), "an encounter", all);
+                }
+                window = 0; hazard = 0; steps.clear();
+            }
+        }
+        return new Walk(pi, pj, hours, 0, null, "done");
     }
 
     // ------------------------------------------------------------------ the scene
@@ -702,9 +740,14 @@ final class Travel {
             case "dig" -> { return dig(pl, p, a.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)) : ""); }
             case "map", "look" -> { return MapView.viewing(p) ? MapView.back(p) : MapView.look(pl, p); }
             case "depots" -> { return depots(); }
+            case "forage" -> {   // TODO 94 (its button: the Travel menu's Forage here)
+                int hrs = 4;
+                if (a.length > 1) try { hrs = Integer.parseInt(a[1]); } catch (NumberFormatException e) { return "! /travel forage [hours 1-" + Forage.MAX_HOURS + "]"; }
+                return Forage.forage(pl, p, hrs, pl.rnd);
+            }
             default -> { }
         }
-        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots]";
+        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hours]]";
         switch (arg) {
             case "table" -> { return String.join("\n", table()); }
             case "attack" -> { return gmAttack(pl); }
@@ -752,7 +795,7 @@ final class Travel {
                 if (tickFile != null) tick.save(tickFile);
                 return tick.summary();
             }
-            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
+            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hours]] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
         }
     }
 
@@ -839,6 +882,8 @@ final class Travel {
             b.add(btn(anyHostile() ? "It is over (the GM ran it)" : "Done (go on)", "the encounter is played out: the way is free", x -> { say(x, resolved()); menu(pl, x); }));
             if (!dest.isEmpty() && !anyHostile()) b.add(btn("Then on to " + dest, "after the encounter", x -> { say(x, resolved()); say(x, go(pl, x, dest, false, pl.rnd)); menu(pl, x); }));
         } else {
+            b.add(btn("Forage here", "hours where you stand (Survival): rats and pigeons in ruins, hens and eggs in villages, fish by water; "
+                    + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
             int shown = 0, depots = 0;

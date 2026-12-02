@@ -291,7 +291,8 @@ final class Loot {
         return r == null ? "" : " " + r;
     }
 
-    private static void give(Player p, List<ItemStack> l) {
+    /** Into his inventory; what does not fit falls at his feet (the forage's catch too, TODO 94). */
+    static void give(Player p, List<ItemStack> l) {
         for (ItemStack it : l) for (ItemStack rest : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), rest);
     }
 

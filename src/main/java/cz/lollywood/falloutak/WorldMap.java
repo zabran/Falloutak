@@ -165,6 +165,9 @@ final class WorldMap {
     final int bx0, by0;
     final double ex, ey, area, mover, outShare, hoursOut, nightSight, traders;
     final byte[] terrain, ground, road16;
+    /** TODO 94, the forage action: a sector's share under water (Arag's River layer: rivers and ponds) and of villages (his Low Density
+     *  Residential), 0-16; null in an older export (no fish, no hens). */
+    final byte[] river16, village16;
     final Map<String, Double> speed = new HashMap<>(), meet = new HashMap<>();
     final Map<String, Kind> kinds = new LinkedHashMap<>();
     /** TODO 93: the kinds' looks (only the kinds that have one). */
@@ -184,6 +187,8 @@ final class WorldMap {
         terrain = Base64.getDecoder().decode(o.get("terrain").getAsString());
         ground = Base64.getDecoder().decode(o.get("ground").getAsString());
         road16 = Base64.getDecoder().decode(o.get("road16").getAsString());
+        river16 = o.has("river16") ? Base64.getDecoder().decode(o.get("river16").getAsString()) : null;
+        village16 = o.has("village16") ? Base64.getDecoder().decode(o.get("village16").getAsString()) : null;
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("speed").entrySet()) speed.put(e.getKey(), e.getValue().getAsDouble());
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("meet").entrySet()) meet.put(e.getKey(), e.getValue().getAsDouble());
         mover = o.get("mover").getAsDouble(); outShare = o.get("outShare").getAsDouble(); hoursOut = o.get("hoursOut").getAsDouble();
@@ -291,6 +296,30 @@ final class WorldMap {
     boolean inside(int i, int j) { return i >= 0 && i < h && j >= 0 && j < w; }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
     int groundAt(int i, int j) { return ground[i * w + j]; }
+
+    /** TODO 94: a sector's share under water (rivers, ponds; 0 outside the map or in an older export). */
+    double river(int i, int j) { return river16 == null || !inside(i, j) ? 0 : (river16[i * w + j] & 0xff) / 16.0; }
+    /** TODO 94: a sector's share of villages (0 outside the map or in an older export). */
+    double village(int i, int j) { return village16 == null || !inside(i, j) ? 0 : (village16[i * w + j] & 0xff) / 16.0; }
+    /** TODO 94: a sector's built ground: towns living and dead, industry, rubble (the tick's habitats; an older export: a town's terrain). */
+    double urban(int i, int j) {
+        if (!inside(i, j)) return 0;
+        if (tick == null || tick.hab.isEmpty()) return terrainAt(i, j).equals("town") ? 1 : 0;
+        double s = 0;
+        for (String hb : new String[]{"town", "dead", "industry", "rubble"}) {
+            byte[] a = tick.hab.get(hb);
+            if (a != null) s += (a[i * w + j] & 0xff) / tick.habScale;
+        }
+        return Math.min(1, s);
+    }
+    /** A sector's share of something. */
+    interface Share { double at(int i, int j); }
+    /** The mean of a share over a sector and its eight neighbours (what lies within ~0.7 km), outside the map counted as none. */
+    double around(int i, int j, Share f) {
+        double s = 0;
+        for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) s += f.at(i + a, j + b);
+        return s / 9;
+    }
     /** km between two sectors' centres */
     double km(double i1, double j1, double i2, double j2) { return Math.hypot((j2 - j1) * ex, (i2 - i1) * ey); }
 
