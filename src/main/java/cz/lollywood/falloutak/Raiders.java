@@ -683,6 +683,7 @@ final class Raiders {
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
+        if (t.swarm > 0) { swarm(p, s, c, le, t); return; }   // TODO 77: the hornet swarm, a cloud
         if (t.flying() && t.melee) { flyer(p, s, c, le, t); return; }   // TODO 28: the FPV, the bomber, the recon (no gun)
         if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
             if (!t.armWorks()) { q.add(() -> say(p, t.name + " has nothing left to fight with.")); return; }
@@ -857,6 +858,70 @@ final class Raiders {
     static final int MORTAR_AP = 6;
     /** How high over his feet a flying creature strikes from (TODO 77) [mine]: at his chest, within a strike's reach. */
     static final double STING_HEIGHT = 1.0;
+    /** TODO 77: an allergic one stung takes this many times the venom (`09d` §1: *"an allergic one in danger"*) [mine, EXAMPLE]. */
+    static final int ALLERGY = 3;
+
+    /**
+     * TODO 77, THE HORNET SWARM (RULED 12-02: *"yes for the hornet swarms idea (smaller hornets)"*; `09d` §1): no figure but a cloud. Smoke
+     * round it drives it off (it leaves the fight); else it drifts its {@code drone.move} blocks onto him and stings everyone of the fight
+     * within its radius ({@link #stings}) [mine, EXAMPLE].
+     */
+    private void swarm(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        Deque<Runnable> q = s.pending;
+        if (b.pl.zones.gasNear(le.getLocation(), "smoke", t.swarm) != null) {
+            q.add(() -> { say(p, b.driveOff(le, t, "the smoke").trim()); b.checkOver(p, s, c); });
+            return;
+        }
+        World w = le.getWorld();
+        Vector at = le.getLocation().toVector(), aim = p.getLocation().toVector().add(new Vector(0, STING_HEIGHT, 0));   // onto him
+        List<Vector> way = at.distance(aim) < 0.5 ? List.of() : Drones.flight(at, aim, t.drone == null ? 6 : t.drone.move(), v -> airy(w, v) || v.distance(aim) < 1);
+        for (Vector v : way) q.add(() -> flyTo(le, v, p));
+        q.add(() -> stings(p, s, c, le, t));
+    }
+
+    /**
+     * The swarm's stings where it hangs: everyone of the fight within its radius gets its AP ÷ its attack's AP stings, each its damage
+     * through the DT and DR of the part it lands on (a sealed suit keeps them all out), the venom of each in that part (an allergic one
+     * {@value #ALLERGY} times the venom); the pain and the wound as one hit, no knockback (a cloud does not push).
+     */
+    private void stings(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p) || t.escaped || t.dead || le.isDead()) return;
+        Location mid = le.getLocation();
+        Battle.cosmetic(() -> mid.getWorld().spawnParticle(Particle.DUST, mid, 60, t.swarm / 2, 0.6, t.swarm / 2, 0,
+                new Particle.DustOptions(org.bukkit.Color.fromRGB(60, 40, 10), 0.6f)));
+        int n = Math.max(1, t.ap / Math.max(1, t.attackAp));
+        boolean anyone = false;
+        for (Player q : s.fight != null ? b.players(s.fight) : List.of(p)) {
+            Location at = q.getLocation().add(0, 1, 0);
+            Battle.State qs = b.state(q);
+            if (qs == null || !at.getWorld().equals(mid.getWorld()) || at.distance(mid) > t.swarm + 0.5) continue;
+            anyone = true;
+            Character qc = b.pl.character(q);
+            double reach = Rules.reach(Battle.MAN_HEIGHT, Battle.MAN_HEIGHT, qs.stance(), true);
+            int total = 0, through = 0;
+            List<String> venom = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                Rules.Part part = Rules.strikePart(360 * b.rnd.nextDouble(), false, false, reach, qs.stance(), b.rnd.nextDouble());
+                int raw = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
+                int d = Combat.damage(raw, 1, 0, 0, qc.dtAt(part, "Normal"), qc.drAt(part, "Normal"), false);
+                if (d <= 0) continue;
+                through++;
+                total += d;
+                if (t.venom && !qc.dead) {
+                    String v = Poison.bite(qc, Poison.part(part), d * (qc.allergic() ? ALLERGY : 1), b.rnd);
+                    if (!v.isEmpty()) venom.add(v.trim());
+                }
+            }
+            StringBuilder log = new StringBuilder(t.name).append(" engulfs you: ").append(n).append(" stings, ").append(through)
+                    .append(through == n ? "" : " (the rest stopped by what you wear)").append(through > 0 ? ", " + total + " HP" : "")
+                    .append(qc.allergic() && through > 0 ? ". YOU ARE ALLERGIC: " + ALLERGY + " times the venom" : "").append(".");
+            if (total > 0) b.hitPlayer(q, qs, qc, q.getLocation(), total, Combat.critEffects(Rules.Part.TORSO, 0, qc.attrs(false)), false, 0, log, "cut");
+            for (String v : venom) q.sendMessage(Component.text(v, NamedTextColor.DARK_GREEN));
+            q.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+            if (b.inBattle(q)) b.show(q, qs, qc, through > 0 ? "stung " + through + " times" : "the stings did not get through");
+        }
+        if (!anyone) say(p, t.name + " hums round the place: nobody inside it.");
+    }
 
     /**
      * A player its side sees through its recon drone (05d §2: it *"sees from above"*, *"a spotter for artillery"*): one of its group, a

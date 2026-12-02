@@ -217,6 +217,19 @@ final class Zones {
         }
     }
 
+    /** TODO 77: a cloud of this gas that reaches within {@code reach} blocks of a point (a swarm's radius: smoke round it), or null. */
+    Zone gasNear(Location l, String gas, double reach) {
+        if (l.getWorld() == null) return null;
+        String w = l.getWorld().getName();
+        for (Zone z : list) {
+            if (!z.gas.equals(gas) || !z.world.equals(w)) continue;
+            if (z.ball ? l.distance(new Location(l.getWorld(), z.x1, z.y1, z.z1)) <= z.r + reach + 1e-9
+                    : l.getX() >= z.x1 - reach && l.getX() < z.x2 + reach && l.getY() >= z.y1 - reach && l.getY() < z.y2 + reach
+                    && l.getZ() >= z.z1 - reach && l.getZ() < z.z2 + reach) return z;
+        }
+        return null;
+    }
+
     /** The thickest pollen cloud at a point, or null. */
     Zone pollenAt(Location l) {
         Zone best = null;

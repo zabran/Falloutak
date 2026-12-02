@@ -235,7 +235,7 @@ final class Arena {
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
-               double[] fire, int[] flare) {}
+               double[] fire, int[] flare, double swarm) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -283,7 +283,8 @@ final class Arena {
                 o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
                 o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
                 o.has("senses") && o.get("senses").getAsString().equals("tremor"),   // TODO 77: the Krtek
-                pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null);   // TODO 77: the Ropák's fat
+                pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null,   // TODO 77: the Ropák's fat
+                o.has("swarm") ? o.get("swarm").getAsDouble() : 0);   // TODO 77: a swarm's radius, no figure (the hornet swarm)
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -882,6 +883,7 @@ final class Arena {
         t.machine = foe.machine(); t.isoDt = foe.isoDt(); t.isoDr = foe.isoDr(); t.fixed = foe.fixed(); t.attackType = foe.attackType();
         t.drone = foe.drone();   // TODO 28
         if (t.drone != null) { t.bombs = t.drone.bombs(); t.mortar = t.drone.mortar() == null ? 0 : t.drone.mortar()[2]; }
+        t.swarm = foe.swarm();   // TODO 77: the hornet swarm
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
@@ -1120,6 +1122,7 @@ final class Arena {
             Battle.cosmetic(() -> le.setGravity(false));
             le.teleport(at.clone().add(0, Drones.HOVER, 0));
         }
+        if (foe.swarm() > 0) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: a swarm is its cloud (Raiders.swarm draws it)
         Battle.cosmetic(() -> le.setSilent(true));
         Battle.cosmetic(() -> le.setInvulnerable(true));
         Battle.cosmetic(() -> le.setRemoveWhenFarAway(false));

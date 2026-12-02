@@ -271,6 +271,8 @@ public final class Battle implements Listener {
         /** A creature of the world map's encounters (09d round 2): its own attack in melee instead of the gun; a HUNTED one that is not
          *  hostile runs from the party (and is gone once it is far enough: escaped). */
         boolean melee, flees, escaped;
+        /** TODO 77: a SWARM's radius (the hornet swarm; 0 = a figure): no figure but a cloud, nothing to hit; smoke or fire drives it off. */
+        double swarm;
         /** 05d round 7: entangled (1 the bolas: the legs, 2 the net: the body); the round a sedative dart puts him to sleep (-1 none). */
         int entangled, sedatedAt = -1, hold;
         /** `04j` §7h (0.111.0): the round the double dose's breathing stage kills him unless naloxone reaches him (-1 none); drowsy
@@ -790,6 +792,7 @@ public final class Battle implements Listener {
             switch (d.name) {
                 case "Frag grenade", "Military frag grenade", "Pipe grenade" -> { s.quick.merge("grenade", n, Integer::sum); continue; }
                 case FIRE_BOTTLE -> { s.quick.merge("firegren", n, Integer::sum); continue; }   // TODO 77: it burns
+                case SMOKE_POT -> { s.quick.merge("smokepot", n, Integer::sum); continue; }   // TODO 77: its smoke drives a swarm off
                 case "Riot gas grenade" -> { s.quick.merge("gasgren", n, Integer::sum); continue; }
                 case EMP_GRENADE -> { s.quick.merge("empgren", n, Integer::sum); continue; }   // TODO 27
                 default -> { }
@@ -832,7 +835,7 @@ public final class Battle implements Listener {
             if (kind.startsWith("item:")) inv.setItem(i, it.clone());   // his own item: used from here, taken from his gear after the fight
             else { placedKinds.add(kind); quick(inv, s, i, kind); }
         }
-        for (String kind : List.of("stim", "grenade", "firegren", "gasgren", "empgren")) {
+        for (String kind : List.of("stim", "grenade", "firegren", "gasgren", "empgren", "smokepot")) {
             if (placedKinds.contains(kind) || s.quick.getOrDefault(kind, 0) <= 0) continue;
             int at = BELT_HOME.get(kind);
             if (taken[at]) { at = -1; for (int i = BELT_FIRST; i <= BELT_LAST; i++) if (!taken[i]) { at = i; break; } }
@@ -851,7 +854,9 @@ public final class Battle implements Listener {
     }
 
     /** The belt's counted kinds and their usual slot (before 0.109.0 their fixed one). */
-    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "firegren", 4, "empgren", 4, "gasgren", 5);
+    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "firegren", 4, "empgren", 4, "gasgren", 5, "smokepot", 5);
+    /** TODO 77: the smoke pot (Grenades I R1): a cloud of smoke where it lands; smoke and fire drive a hornet swarm off (`09d` §1). */
+    static final String SMOKE_POT = "Smoke pot";
     /** TODO 77: the fire bottle (a quick item of its own: it burns, `05b` §1). */
     static final String FIRE_BOTTLE = "Fire bottle";
     /** TODO 27: the EMP's source (weapons round 2: the pulse grenade, Tier IV R3). */
@@ -872,6 +877,8 @@ public final class Battle implements Listener {
             case "firegren" -> inv.setItem(slot, tagged(Material.BLAZE_POWDER, id, "Fire bottle x" + n, "quick item (belt): " + Combat.FIRE_BOTTLE_AP
                     + " AP: right click throws it (3 × Strength, at most " + Combat.FIRE_BOTTLE_RANGE + "): flames " + Combat.FIRE_BOTTLE_MIN + "-"
                     + Combat.FIRE_BOTTLE_MAX + " Fire within " + Combat.GRENADE_RADIUS + " blocks, whom they reach is set aflame · Grenades", "your own"));
+            case "smokepot" -> inv.setItem(slot, tagged(Material.GUNPOWDER, id, "Smoke pot x" + n, "quick item (belt): 4 AP: right click throws it: "
+                    + "a cloud of smoke, radius " + SMOKE_RADIUS + ", " + SMOKE_ROUNDS + " rounds (it hides; it drives a swarm off) · Grenades", "your own"));
             case "empgren" -> inv.setItem(slot, tagged(Material.HEART_OF_THE_SEA, id, "Pulse grenade x" + n, "quick item (belt): 4 AP: right click throws it: an EMP "
                     + Emp.MIN + "-" + Emp.MAX + " (no harm to flesh; powered armour and implants off until mended)", "your own"));
             default -> inv.setItem(slot, tagged(Material.SLIME_BALL, id, "Riot gas grenade x" + n, "quick item (belt): 4 AP: right click throws it", "your own"));
@@ -887,6 +894,7 @@ public final class Battle implements Listener {
         if (d != null) switch (d.name) {
             case "Frag grenade", "Military frag grenade", "Pipe grenade" -> { return "grenade"; }
             case FIRE_BOTTLE -> { return "firegren"; }
+            case SMOKE_POT -> { return "smokepot"; }
             case "Riot gas grenade" -> { return "gasgren"; }
             case EMP_GRENADE -> { return "empgren"; }
             default -> { }
@@ -923,6 +931,7 @@ public final class Battle implements Listener {
                 case "firegren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(FIRE_BOTTLE); }, n);
                 case "gasgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals("Riot gas grenade"); }, n);
                 case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
+                case "smokepot" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(SMOKE_POT); }, n);
                 case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_UNITS - 1) / CELL_UNITS);
                 default -> {
                     if (k.startsWith("item:")) { String want = k.substring(5); removeIds(p, id -> id.equals(want), n); }   // the belt's own items
@@ -1795,7 +1804,7 @@ public final class Battle implements Listener {
         return true;
     }
 
-    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren") || id.equals("flare"); }
+    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren") || id.equals("smokepot") || id.equals("flare"); }
 
     // ------------------------------------------------------------------ the belt (Marek 11-27, verbatim: *"it should be possible for players
     // to change what is on their belts by getting it from inventory."*)
@@ -2384,6 +2393,12 @@ public final class Battle implements Listener {
             Target ta = s.fight.targets.get(a.target().getUniqueId());
             if (ta != null && ta.ally && ta.owner == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
             if (ta != null && neutral(s.fight, ta)) provoke(s.fight, ta.group, p);
+        }
+        Target sw = s.fight == null ? null : s.fight.targets.get(a.target().getUniqueId());
+        if (sw != null && sw.swarm > 0) {   // TODO 77 (`09d` §1): *"nothing to shoot"*
+            Sfx.to(p, "ap.lacking");
+            show(p, s, c, "a cloud of hornets: nothing to " + (w.melee() ? "strike" : "shoot") + "; smoke or fire drives it off");
+            return;
         }
         int pen = movePenalty(s, w, at);
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
@@ -3303,7 +3318,7 @@ public final class Battle implements Listener {
         s.attacked = true;
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
                 c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100);
-        StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
+        StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(": ");
@@ -3331,7 +3346,19 @@ public final class Battle implements Listener {
             log.append("MISS: it lands ").append(off).append(" block(s) off.");
         }
         if (kind.equals("emp")) emp(p, s, c, boom, log);   // TODO 27: no blast, the EMP
-        else if (kind.equals("gas")) {   // 03b §3c (Marek 11-18: "the gas granade also hits specific space"): a cloud where it lands
+        else if (kind.equals("smoke")) {   // TODO 77 (`09d` §1: *"smoke and fire drive it off"*): the smoke pot's cloud where it lands
+            Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), SMOKE_RADIUS, "smoke", 1, SMOKE_ROUNDS, "a smoke pot's cloud");
+            s.clouds.add(z);
+            Sfx.at(boom, "gas.release");
+            log.append(" A cloud of smoke rolls out: radius ").append(SMOKE_RADIUS).append(", ").append(SMOKE_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
+            Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
+            for (Map.Entry<UUID, Target> en : ts.entrySet()) {   // a swarm the cloud reaches is driven off at once
+                Target t = en.getValue();
+                if (t.swarm <= 0 || t.escaped || !(org.bukkit.Bukkit.getEntity(en.getKey()) instanceof LivingEntity le)) continue;
+                if (le.getWorld().equals(boom.getWorld()) && le.getLocation().distance(boom.clone().add(0, 1, 0)) <= SMOKE_RADIUS + t.swarm) log.append(driveOff(le, t, "the smoke"));
+            }
+            pl.zones.apply(c, p);
+        } else if (kind.equals("gas")) {   // 03b §3c (Marek 11-18: "the gas granade also hits specific space"): a cloud where it lands
             Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), GAS_RADIUS, "riot gas", 1, GAS_ROUNDS, "a grenade's cloud");
             s.clouds.add(z);
             Sfx.at(boom, "gas.release");
@@ -3349,8 +3376,22 @@ public final class Battle implements Listener {
         }
         if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
-        show(p, s, c, (fire ? "the fire bottle burst" : "the grenade burst") + (direct != null ? " on " + name(direct) : ""));
+        show(p, s, c, (fire ? "the fire bottle burst" : kind.equals("smoke") ? "the smoke pot landed" : "the grenade burst") + (direct != null ? " on " + name(direct) : ""));
         checkOver(p, s, c);
+    }
+
+    /** TODO 77: the smoke pot's cloud (a smoke I, as a GM's smoke zone) [mine, EXAMPLE]. */
+    static final int SMOKE_RADIUS = 3, SMOKE_ROUNDS = 5;
+    /** TODO 77: how far beyond a blast's radius its search reaches for a swarm's cloud (the widest swarm's radius). */
+    static final double SWARM_REACH = 3;
+
+    /** TODO 77: a swarm driven off (`09d` §1: smoke and fire): it leaves the fight (escaped), its cloud gone. Returns the log's sentence. */
+    String driveOff(LivingEntity le, Target t, String by) {
+        t.escaped = true;
+        Location at = le.getLocation();
+        cosmetic(() -> at.getWorld().spawnParticle(org.bukkit.Particle.SMOKE, at.clone().add(0, 0.5, 0), 40, 1.5, 0.8, 1.5, 0.05));
+        le.remove();
+        return " " + by.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + by.substring(1) + " drives the " + t.name + " off: it is gone.";
     }
 
     /**
@@ -3529,11 +3570,16 @@ public final class Battle implements Listener {
         int r = Combat.GRENADE_RADIUS;
         List<String> hit = new ArrayList<>();
         Map<LivingEntity, Target> lit = new LinkedHashMap<>();   // TODO 77: the figures the fire reached, set aflame after the burst
-        for (Entity e : w.getNearbyEntities(centre, r + 0.5, r + 1.5, r + 0.5)) {
+        for (Entity e : w.getNearbyEntities(centre, r + 0.5 + SWARM_REACH, r + 1.5 + SWARM_REACH, r + 0.5 + SWARM_REACH)) {
             if (!(e instanceof LivingEntity le) || le.isDead()) continue;
             if (le instanceof Player fp && flying(fp)) continue;   // TODO 28: his eyes are here, his body stands elsewhere
             Location mid = le.getLocation().add(0, le.getHeight() / 2, 0);
             double dist = Math.sqrt(Math.pow(mid.getX() - centre.getX(), 2) + Math.pow(mid.getY() - centre.getY(), 2) + Math.pow(mid.getZ() - centre.getZ(), 2));   // TODO 28: in 3D (a drone straight above it) [mine]
+            Target st = s.targets.get(le.getUniqueId());
+            if (st != null && st.swarm > 0) {   // TODO 77 (`09d` §1): no burst harms a cloud of hornets; a flame inside it drives it off
+                if (fire && !st.escaped && dist <= r + 0.5 + st.swarm) log.append(driveOff(le, st, "the fire"));
+                continue;
+            }
             if (dist > r + 0.5 && !le.equals(direct)) continue;
             Vector to = mid.toVector().subtract(centre.toVector());
             if (to.lengthSquared() > 1e-6 && w.rayTraceBlocks(centre, to.clone().normalize(), to.length(), FluidCollisionMode.NEVER, true) != null) continue;
@@ -3686,7 +3732,8 @@ public final class Battle implements Listener {
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
-        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren"))) {
+        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren")
+                || id.equals("smokepot"))) {
             if (s.quick.getOrDefault(id, 0) <= 0) { show(p, s, c, "none left"); return; }
             int ap0 = s.ap;
             useItemNow(p, s, c, id);
@@ -3715,6 +3762,7 @@ public final class Battle implements Listener {
             case "firegren" -> grenade(p, s, c, Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)), "fire");   // TODO 77
             case "gasgren" -> grenade(p, s, c, throwRange(c), "gas");
             case "empgren" -> grenade(p, s, c, throwRange(c), "emp");   // TODO 27
+            case "smokepot" -> grenade(p, s, c, throwRange(c), "smoke");   // TODO 77
             case "flare" -> {
                 int range = throwRange(c), ap = 2;
                 Aim a = aim(p, range);
