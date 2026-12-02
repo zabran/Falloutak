@@ -71,9 +71,18 @@ final class Travel {
         /** Its spotting check's difficulty (the go-round pays it), and whether it was sneaking (09d round 5). */
         int difficulty;
         boolean sneaking;
+        /** TODO 77: a Jóžin group of which one is not feral (it talks, {@link Talks#talks(Met)}). */
+        boolean lucid;
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
+    }
+
+    /** A meeting as the walk met it (TODO 77: a Jóžin group has one not feral in {@link Talks#LUCID_SHARE} of them). */
+    static Met met(WorldMap.Encounter e, boolean seen, boolean glimpsed, Random rnd) {
+        Met m = new Met(e, seen, glimpsed);
+        if (Talks.jozinKind(e.kind())) m.lucid = rnd.nextDouble() < Talks.LUCID_SHARE;
+        return m;
     }
 
     /**
@@ -416,7 +425,7 @@ final class Travel {
                     passed.add(e.text());
                     continue;
                 }
-                Met m = new Met(e, seen, glimpsed);
+                Met m = met(e, seen, glimpsed, rnd);   // TODO 77: a Jóžin group perhaps with one not feral
                 m.difficulty = diff;
                 m.sneaking = sneaking;
                 scene.add(m);
@@ -806,7 +815,7 @@ final class Travel {
             }
             else if (anyHostile()) {
                 b.add(btn("Go round them", "unseen: only the Survival check's XP, to your scout (06b §3)", x -> { say(x, goRound(pl, x)); menu(pl, x); }));
-                for (Met m : scene) if (m.hostile() && Talks.talks(m.e.kind()))
+                for (Met m : scene) if (m.hostile() && Talks.talks(m))
                     b.add(btn("Talk to " + m.e.kind().name(), "on the battle map: one of you speaks, Rhetorics " + Battle.sign(Talks.SEEN_FIRST + Talks.HOSTILE)
                             + " (+20 the first sight, −20 they came to fight); the rest get into position; talked down = their full kill XP",
                             x -> Talks.speakerMenu(pl, x, m)));
@@ -818,6 +827,10 @@ final class Travel {
                 b.add(btn((m.e.type().equals("trade") ? "Trade with " : "Talk with ") + m.e.kind().name(),
                         m.e.type().equals("trade") ? "barter: their wares for your goods" : Talks.raiderKind(m.e.kind()) ? "they want a toll" : "news of the roads",
                         x -> Talks.talkMenu(pl, x, m)));
+            for (Met m : scene) if (m.e.type().equals("sight") && Talks.talks(m))   // TODO 77: the alpha's parley, a lucid Jóžin's bargain
+                b.add(btn((Talks.alphaKind(m.e.kind()) ? "Talk with the alpha: " : "Bargain with a Jóžin: ") + m.e.kind().name(),
+                        Talks.alphaKind(m.e.kind()) ? "it knows what prowls round its ground" : "one of them is not feral: it holds out a find",
+                        x -> Talks.beastMenu(pl, x, m)));
             for (Met m : scene) if (m.e.type().equals("sight"))
                 b.add(btn((m.hunt ? "Do not hunt: " : "Hunt: ") + m.e.kind().name(), "a sight turned into a hunt: it runs unless it is the hostile kind"
                         + (anyHostile() ? " (it joins the ambush)" : ""), x -> { m.hunt = !m.hunt; menu(pl, x); }));

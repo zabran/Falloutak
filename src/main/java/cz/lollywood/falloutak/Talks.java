@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import static cz.lollywood.falloutak.Menus.btn;
 import static cz.lollywood.falloutak.Menus.line;
@@ -47,6 +48,20 @@ final class Talks {
 
     /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures nor the robots (TODO 28). */
     static boolean talks(WorldMap.Kind k) { return !k.key().startsWith("creature:") && !k.key().startsWith("robot:"); }
+
+    /**
+     * TODO 77 (`09d` §1): the creatures that talk. Every wolf pack through its ALPHA (Marek 11-22: *"there are several sapient wolf
+     * alphas leading packs - a bit like warewolves. Much more dangerous in how they use the pack strategically, but you can actually
+     * negotiate with them."*; the kind is the alphas' packs); a Jóžin group only when one of it is not feral (Marek 11-23: *"some of
+     * them may not be feral, but most are insane"*): {@link #LUCID_SHARE} of the meetings [mine, EXAMPLE]. Never the robots.
+     */
+    static boolean talks(Travel.Met m) { return talks(m.e.kind()) || alphaKind(m.e.kind()) || jozinKind(m.e.kind()) && m.lucid; }
+
+    static final double LUCID_SHARE = 0.2;
+
+    static boolean alphaKind(WorldMap.Kind k) { return k.key().equals("creature:wolves"); }
+
+    static boolean jozinKind(WorldMap.Kind k) { return k.key().startsWith("creature:jozin"); }
 
     static boolean raiderKind(WorldMap.Kind k) { return k.key().startsWith("raiders:") || k.key().equals("bands"); }
 
@@ -90,10 +105,11 @@ final class Talks {
 
     /** The talk with a hostile group the party saw first, on the battle map: the speaker's check now, its outcome in its rounds. */
     static String parley(FalloutakPlugin pl, Player p, Travel.Met m, Player speaker) {
-        if (!m.hostile() || !m.seen || !talks(m.e.kind())) return "! you cannot talk to them";
+        if (!m.hostile() || !m.seen || !talks(m)) return "! you cannot talk to them";
         Check k = check(pl.character(speaker), SEEN_FIRST + HOSTILE, rnd(pl));
         int failAt = k.ok() ? 0 : 1 + rnd(pl).nextInt(Battle.TALK_ROUNDS);
         Battle.Talk t = new Battle.Talk(speaker.getUniqueId(), speaker.getName(), m.e.kind().name(), k.text(), failAt);
+        t.beasts = !m.e.kind().people();   // TODO 77: an alpha's pack, a lucid Jóžin's group
         tellGm("travel: " + speaker.getName() + " talks to " + m.e.kind().name() + " (" + k.text() + (k.ok() ? "" : "; it goes wrong in round " + failAt) + ")");
         return Travel.battleMap(pl, p, Arena.Mode.TALK, t, m.e.kind().key());
     }
@@ -266,6 +282,110 @@ final class Talks {
         java.util.Collections.shuffle(made, rnd);
         for (int k = 0; k < Math.min(6, goods.size()); k++) wares.put(goods.get(k), 2 + rnd.nextInt(9));
         for (int k = 0; k < Math.min(2, made.size()); k++) wares.put(made.get(k), 1 + rnd.nextInt(2));
+    }
+
+    // ------------------------------------------------------------------ the creatures that talk (TODO 77)
+    /** What a wolf takes [mine]: meat and fat. */
+    static final Set<String> MEAT = Set.of("Raw meat", "Cooked meat", "Raw fat");
+    /** The meat given toward the alpha's price for the old ones' dens (by value, as a patrol's {@link #NEWS_PRICE}). */
+    static int meatPaid;
+
+    /** A talking creature met in peace: the alpha's parley, or a lucid Jóžin's bargain. */
+    static void beastMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
+        if (alphaKind(m.e.kind())) alphaMenu(pl, p, m);
+        else jozinMenu(pl, p, m);
+    }
+
+    /**
+     * The alpha's parley in a peaceful meeting [mine, EXAMPLE, as a patrol's news]: it names its pack's ground and warns of what prowls
+     * round it, the nearest creature den within {@link #NEWS_KM} km ({@link #dens}); the OLD ONES' dens (a boss: the tigers, the old
+     * Krtek, the Jóžins) only for meat worth {@link #NEWS_PRICE} or a good word (Rhetorics {@value #NEWS_TALK}, the check's XP).
+     */
+    static void alphaMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        lines.add(line("The alpha of " + m.e.kind().name() + " steps out of the pack and speaks, a few rough words: this is its ground, and it "
+                + "knows what prowls round it. Of the old ones' dens it tells only for meat worth " + NEWS_PRICE + " (given so far: " + meatPaid
+                + "), or a good word.", NamedTextColor.GOLD));
+        b.add(btn("Hear the alpha", "the nearest den round its ground (no old ones')", x -> { say(x, dens(false)); Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x); }));
+        b.add(btn("Ask about the old ones' dens", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, it says only the nearest den", x -> {
+            Check k = check(pl.character(x), NEWS_TALK, rnd(pl));
+            if (k.ok()) say(x, "It tells you more (" + k.text() + "): " + dens(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "an alpha talked round (the check)"));
+            else say(x, "It will not say more (" + k.text() + "): " + dens(false));
+            Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x);
+        }));
+        for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
+            if (!MEAT.contains(name(e.getKey()))) continue;
+            int v = sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+            if (v <= 0) continue;
+            b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward its price for the old ones' dens", x -> {
+                if (take(x, e.getKey())) meatPaid += v;
+                if (meatPaid >= NEWS_PRICE) { say(x, "The pack eats (" + meatPaid + "): " + dens(true)); Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x); }
+                else alphaMenu(pl, x, m);
+            }));
+        }
+        b.add(btn("Part ways", "the pack goes its way", x -> { Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x); }));
+        Menus.menu(p, "The alpha: " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
+    }
+
+    /**
+     * The nearest creature den within {@link #NEWS_KM} km of the party, not the wolves' own; the old ones' (a boss's) only when
+     * {@code bosses}; never a robots' (the GM's places, `GMb-PLACES.md`).
+     */
+    static String dens(boolean bosses) {
+        WorldMap m = Travel.map;
+        if (m == null) return "It knows nothing.";
+        WorldMap.Src best = null;
+        double bd = Double.MAX_VALUE;
+        for (WorldMap.Src l : m.lairs) {
+            if (!l.type.equals("creature") || l.kind.equals("wolves") || l.gone || l.cleared || l.animals <= 0 || (l.boss && !bosses)) continue;
+            double d = m.km(Travel.pi, Travel.pj, l.i + 0.5, l.j + 0.5);
+            if (d < bd) { bd = d; best = l; }
+        }
+        if (best == null || bd > NEWS_KM) return "\"Nothing of ours to fear round here.\"";
+        double di = best.i + 0.5 - Travel.pi, dj = best.j + 0.5 - Travel.pj;   // south and east
+        WorldMap.Kind k = m.kinds.get(best.key);
+        tellGm("travel: an alpha told the party of " + best.key + " (" + (best.boss ? "a boss" : Math.round(best.animals) + " animals") + ")");
+        return String.format(Locale.ROOT, "\"Keep from %s, about %.0f km %s of here.\"", k != null ? k.name() : best.kind, bd, compass(-di * m.ey, dj * m.ex));
+    }
+
+    /** What a lucid Jóžin still says (`09d` §1: it repeats kept words, asks to come home) [mine]. */
+    static final List<String> KEPT = List.of("Home... I want to go home.", "Good day. Good day.", "Where is mum?", "Come, I will show you.");
+    /** The find a lucid Jóžin holds out, drawn once for its meeting. */
+    static String jozinFind;
+    static Travel.Met jozinWith;
+
+    /** One find of a Jóžin's hoard [mine]: a good or a made thing of Tier I-II, as the traders' wares are drawn. */
+    static String find(Random rnd) {
+        List<String> all = new ArrayList<>();
+        for (Production.ItemType ty : Production.TYPES.values())
+            for (Production.Named n : ty.items) if (n.tier <= 2 && n.rarity <= 2) all.add(Items.storeId(ty.name, n.tier, n.rarity, n.name));
+        for (Production.Design d : Production.DESIGNS.values()) if (d.tier <= 2) all.add(Items.madeId(d));
+        return all.get(rnd.nextInt(all.size()));
+    }
+
+    /**
+     * A lucid Jóžin met in peace (`09d` §1, Marek 11-23: *"They are no longer sapient and just trys to resemble speach, trying to still
+     * be human"*): it repeats kept words, holds out one of its finds and takes anything given for it (it cannot weigh worth), asks to
+     * come home; the deal is forgotten by the next day: nothing of it is kept [mine, EXAMPLE].
+     */
+    static void jozinMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
+        if (jozinWith != m) { jozinWith = m; jozinFind = find(new Random(pl.rnd.nextLong())); }
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        String said = KEPT.get(Math.floorMod(jozinFind.hashCode(), KEPT.size()));
+        lines.add(line("One of " + m.e.kind().name() + " is not feral. It mumbles words it kept: \"" + said + "\" It holds out a find, " + name(jozinFind)
+                + ", and wants something for it; anything will do. Tomorrow it will not remember you.", NamedTextColor.GOLD));
+        for (Map.Entry<String, int[]> e : sellable(p).entrySet())
+            b.add(btn("Give: " + name(e.getKey()), "one of " + e.getValue()[2] + " you carry, for its find (" + name(jozinFind) + ")", x -> {
+                if (!take(x, e.getKey())) { jozinMenu(pl, x, m); return; }
+                for (ItemStack rest : x.getInventory().addItem(Items.make(jozinFind, 1)).values()) x.getWorld().dropItem(x.getLocation(), rest);
+                say(x, "It takes the " + name(e.getKey()) + ", turns it over, and gives you the " + name(jozinFind) + ". \"Home...\" It sinks back into the bog.");
+                tellGm("travel: " + x.getName() + " bargained with a lucid Jóžin: " + name(e.getKey()) + " for " + name(jozinFind));
+                Travel.scene.remove(m); jozinWith = null; Travel.menu(pl, x);
+            }));
+        b.add(btn("Leave it", "it stays by the water, mumbling", x -> { Travel.scene.remove(m); jozinWith = null; Travel.menu(pl, x); }));
+        Menus.menu(p, "A Jóžin: " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
     }
 
     static void tradeMenu(FalloutakPlugin pl, Player p, Travel.Met m) {

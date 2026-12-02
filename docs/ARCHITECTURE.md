@@ -190,26 +190,26 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 1080 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 1171 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 4195 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
+| `Battle` | 4379 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
-| `Character` | 3299 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
-| `Combat` | 554 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
+| `Character` | 3302 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
+| `Combat` | 562 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
-| `FalloutakPlugin` | 454 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
+| `FalloutakPlugin` | 463 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
-| `Icons` | 130 | pictures in hover texts |
-| `Items` | 633 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
+| `Icons` | 131 | pictures in hover texts |
+| `Items` | 701 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 218 | the research pages |
 | `Loot` | 513 | the field after a fight: bodies, gear, what can be taken |
@@ -228,7 +228,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `PlayerDrones` | 812 | the players' own drones in a fight (TODO 28): launched from the belt, flown as the drone on its own AP, its attacks by his Pilot, its battery and the cell swap, the hunter's own turn, the spotters' glow, the wheeled one carrying, back into his gear |
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
-| `Production` | 1422 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
+| `Production` | 1424 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
 | `Raiders` | 1730 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
@@ -240,15 +240,15 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Spoil` | 116 | food spoiling by tier, rarity and place |
 | `Storage` | 336 | the base's store as Minecraft chests |
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
-| `Talks` | 306 | an encounter's talk: tolls, threats, allies |
+| `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs |
-| `Travel` | 856 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene |
+| `Travel` | 869 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |
 | `Works` | 422 | the production pages |
-| `WorldMap` | 369 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
+| `WorldMap` | 396 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **62 classes** | **32991** | |
+| **62 classes** | **33517** | |
 <!-- /CLASSES -->

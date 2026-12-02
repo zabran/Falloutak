@@ -580,6 +580,8 @@ public final class Battle implements Listener {
         final String speakerName, who, check;
         /** The round at whose end it goes wrong (0 = it would end well); the GM can bring it forward (09d round 5). */
         int failAt;
+        /** TODO 77: an alpha's pack, a lucid Jóžin's group: teeth and claws, not guns. */
+        boolean beasts;
         Talk(UUID speaker, String speakerName, String who, String check, int failAt) {
             this.speaker = speaker; this.speakerName = speakerName; this.who = who; this.check = check; this.failAt = failAt;
         }
@@ -3981,7 +3983,8 @@ public final class Battle implements Listener {
         Talk k = f.talk;
         if (k.failAt > 0 && f.round >= k.failAt) {
             endTalk(f);
-            tell(f, "THE TALK GOES WRONG (" + k.speakerName + ": " + k.check + "): " + k.who + " go for their guns. They shoot first.", NamedTextColor.RED);
+            tell(f, "THE TALK GOES WRONG (" + k.speakerName + ": " + k.check + "): " + k.who + (k.beasts ? " bare their teeth. They attack first."
+                    : " go for their guns. They shoot first."), NamedTextColor.RED);
             return false;
         }
         if (k.failAt == 0 && f.round >= TALK_ROUNDS) {
@@ -3999,7 +4002,7 @@ public final class Battle implements Listener {
             List<Player> team = new ArrayList<>();
             for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) team.add(q); }
             String r = pl.roster != null && !team.isEmpty() && !hps.isEmpty() ? pl.roster.killAward(team, hps, "talked down on the battle map") : "";
-            tell(f, "TALKED DOWN (" + k.speakerName + ": " + k.check + "): " + k.who + " lower their guns and go their way. Resolved without killing: "
+            tell(f, "TALKED DOWN (" + k.speakerName + ": " + k.check + "): " + k.who + (k.beasts ? " back off" : " lower their guns") + " and go their way. Resolved without killing: "
                     + "their full kill XP. " + r, NamedTextColor.GREEN);
             List<Player> ps = players(f);
             if (ps.isEmpty()) return true;
