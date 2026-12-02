@@ -855,6 +855,8 @@ final class Raiders {
     // ------------------------------------------------------------------ TODO 28: the drones (05d-MACHINES §2), AI-flown
     /** A mortar round's AP [mine, EXAMPLE: a launcher's 6]. */
     static final int MORTAR_AP = 6;
+    /** How high over his feet a flying creature strikes from (TODO 77) [mine]: at his chest, within a strike's reach. */
+    static final double STING_HEIGHT = 1.0;
 
     /**
      * A player its side sees through its recon drone (05d §2: it *"sees from above"*, *"a spotter for artillery"*): one of its group, a
@@ -939,7 +941,8 @@ final class Raiders {
      * A drone with no gun, its turn (the table's kinds): the FPV flies at the player and, reaching him, dives and bursts (the rocket's
      * blast, the drone spent); the bomber flies over him and drops its grenades while its AP last; the recon keeps {@link Drones#STANDOFF}
      * blocks off and watches (its side sees him: {@link #spotted}). Each flies the table's blocks a turn in a straight line at
-     * {@link Drones#HOVER}, stopping at a wall [the flight and the dive's roll mine, EXAMPLE].
+     * {@link Drones#HOVER}, stopping at a wall [the flight and the dive's roll mine, EXAMPLE]. A FLYING CREATURE (TODO 77, the giant hornet)
+     * flies to a block off him at his chest ({@link #STING_HEIGHT}) and, there, strikes from above while its AP last (the flight costs none).
      */
     private void flyer(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         Deque<Runnable> q = s.pending;
@@ -947,6 +950,20 @@ final class Raiders {
         if (b.pl.anomalies.hidden(p.getLocation(), le.getLocation())) { q.add(() -> say(p, t.name + " cannot find you (a blind spot hides you).")); return; }
         World w = le.getWorld();
         Vector at = le.getLocation().toVector(), him = p.getLocation().toVector();
+        if (!t.machine) {   // TODO 77 (RULED 12-02: the giant hornets, *"big enough to shoot"*): a flying creature flies in and strikes from above
+            Vector side = at.clone().subtract(him).setY(0);
+            side = side.lengthSquared() < 1e-9 ? new Vector(1, 0, 0) : side.normalize();
+            Vector aim = him.clone().add(side).add(new Vector(0, STING_HEIGHT, 0));   // a block off him, at his chest
+            List<Vector> way = at.distance(aim) < 0.5 ? List.of() : Drones.flight(at, aim, t.drone.move(), v -> airy(w, v));
+            for (Vector v : way) q.add(() -> flyTo(le, v, p));
+            Vector end = way.isEmpty() ? at : way.get(way.size() - 1);
+            if (reaches(new Location(w, end.getX(), end.getY(), end.getZ()), p, t)) {
+                int attacks = Math.max(0, t.ap / t.attackAp);
+                for (int i = 0; i < attacks; i++) q.add(() -> bite(p, s, c, le, t));
+                t.ap -= attacks * t.attackAp;
+            } else { final int n = way.size(); q.add(() -> say(p, t.name + " flies " + n + " block(s) toward you.")); }
+            return;
+        }
         if (t.drone.dive()) {
             Vector aim = p.getLocation().add(0, p.getHeight() / 2, 0).toVector();
             List<Vector> way = Drones.flight(at, aim, t.drone.move(), v -> airy(w, v) || v.distance(aim) < 1.5);
