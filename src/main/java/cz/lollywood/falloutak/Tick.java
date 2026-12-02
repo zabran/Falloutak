@@ -233,7 +233,7 @@ final class Tick {
             l.animals *= 1 - d0 * n;
         }
         for (WorldMap.Src l : m.lairs)
-            if (l.kind.equals("boar") || l.kind.equals("dogs") || l.kind.equals("wolves")) l.animals *= Math.max(0, 1 - d.hunt * hunters(l.i, l.j) / 1000);
+            if (d.hunted.contains(l.kind)) l.animals *= Math.max(0, 1 - d.hunt * hunters(l.i, l.j) / 1000);   // TODO 77: the food animals too
         List<WorldMap.Src> founded = new ArrayList<>();
         for (WorldMap.Src l : m.lairs) {
             WorldMap.TickData.Creature c = d.creatures.get(l.kind);
@@ -247,7 +247,7 @@ final class Tick {
                     if (!m.inside(i, j)) continue;
                     double h = 0;
                     for (Map.Entry<String, Double> e : c.hab().entrySet()) h += hab(e.getKey(), i, j) * e.getValue();
-                    if (h > 0.3) site = new int[]{i, j};
+                    if (h * c.fit(m.groundAt(i, j)) > 0.3) site = new int[]{i, j};   // TODO 77: the deer not on hot ground
                 }
                 if (site == null) break;   // no free ground near: they stay and crowd (the density deaths take it)
                 l.animals -= c.group();

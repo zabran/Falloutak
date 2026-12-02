@@ -241,14 +241,14 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Storage` | 336 | the base's store as Minecraft chests |
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
-| `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs |
+| `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
 | `Travel` | 869 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |
 | `Works` | 422 | the production pages |
-| `WorldMap` | 396 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
+| `WorldMap` | 408 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
-| **62 classes** | **33517** | |
+| **62 classes** | **33529** | |
 <!-- /CLASSES -->

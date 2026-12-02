@@ -108,8 +108,16 @@ final class WorldMap {
         double[][] record, alive;
         final java.util.Set<String> ghouls = new java.util.HashSet<>();
         final List<String> groups = new ArrayList<>();
-        /** A creature's habitats (weights), group, births (week, growth), winter loss, dispersal (km). */
-        record Creature(Map<String, Double> hab, double group, int birthWeek, double growth, double winterLoss, double disp) {}
+        /** A creature's habitats (weights), group, births (week, growth), winter loss, dispersal (km); TODO 77: the share of its habitat
+         *  it holds on clean, light, medium and heavy ground (the deer die of radiation; all of it when the export gives none). */
+        record Creature(Map<String, Double> hab, double group, int birthWeek, double growth, double winterLoss, double disp, double[] ground) {
+            Creature(Map<String, Double> hab, double group, int birthWeek, double growth, double winterLoss, double disp) {
+                this(hab, group, birthWeek, growth, winterLoss, disp, new double[]{1, 1, 1, 1});
+            }
+            double fit(int ground) { return ground < 0 || ground >= this.ground.length ? 1 : this.ground[ground]; }
+        }
+        /** The kinds the living hunt round their places (TODO 77: the food animals too; an older export: the three dangers). */
+        final java.util.Set<String> hunted = new java.util.HashSet<>(List.of("boar", "dogs", "wolves"));
         final Map<String, Creature> creatures = new LinkedHashMap<>();
         int[] pi, pj;
         double[] pop;
@@ -253,9 +261,12 @@ final class WorldMap {
             Map<String, Double> hab = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> h : c.getAsJsonObject("hab").entrySet()) hab.put(h.getKey(), h.getValue().getAsDouble());
             JsonArray bi = c.getAsJsonArray("births");
+            double[] ground = {1, 1, 1, 1};
+            if (c.has("ground")) for (int k = 0; k < 4; k++) ground[k] = c.getAsJsonArray("ground").get(k).getAsDouble();
             d.creatures.put(e.getKey(), new TickData.Creature(hab, c.get("group").getAsDouble(), bi.get(0).getAsInt(), bi.get(1).getAsDouble(),
-                    c.get("winterLoss").getAsDouble(), c.get("disp").getAsDouble()));
+                    c.get("winterLoss").getAsDouble(), c.get("disp").getAsDouble(), ground));
         }
+        if (t.has("hunted")) { d.hunted.clear(); t.getAsJsonArray("hunted").forEach(x -> d.hunted.add(x.getAsString())); }
         JsonObject pp = t.getAsJsonObject("people");
         JsonArray ai = pp.getAsJsonArray("i"), aj = pp.getAsJsonArray("j"), ap = pp.getAsJsonArray("pop");
         d.pi = new int[ai.size()]; d.pj = new int[ai.size()]; d.pop = new double[ai.size()];
@@ -316,6 +327,7 @@ final class WorldMap {
             d.merge("traders", road16[i * w + j] / 16.0 / roadSum * traders * hoursOut / 12 / area, Double::sum);
         for (Src l : lairs) {
             if (l.cleared) continue;
+            if (Math.abs(i - l.i) * ey > l.reach || Math.abs(j - l.j) * ex > l.reach) continue;   // TODO 77: ~20 000 lairs with the food animals
             double k = kernel(l.reach, i - l.i, j - l.j);
             if (k == 0) continue;
             d.merge(l.key, k * (l.animals / l.party) / area, Double::sum);
