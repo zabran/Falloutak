@@ -194,8 +194,8 @@ class ForageTest extends MockGame {
         assertTrue(low.skill("Survival") >= Forage.CATCHES.get(idx("junk")).need() && low.skill("Survival") < 30, "low " + low.skill("Survival"));
         assertTrue(high.skill("Survival") >= 135, "high " + high.skill("Survival"));
         // the same luck (0.05) for both: 8 hours' cut chance 24 %; × 0.9 for the low one, × 0.1 for the high one
-        Forage.Haul l = Forage.haul(low, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05));
-        Forage.Haul h = Forage.haul(high, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05));
+        Forage.Haul l = Forage.haul(low, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05), true);
+        Forage.Haul h = Forage.haul(high, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05), true);
         assertTrue(l.hardest() > 0 && h.hardest() > 0, "both scavenged");
         assertFalse(l.harms().isEmpty(), "the unskilled one cut himself");
         assertTrue(h.harms().isEmpty(), "the skilled one did not: " + h.harms());

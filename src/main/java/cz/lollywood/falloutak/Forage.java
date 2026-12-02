@@ -98,6 +98,8 @@ final class Forage {
     static final double KMH = 1.5;
     static final int MAX_HOURS = 12;
     static final int[] HOURS = {2, 4, 8};
+    /** A base person's mishap: no disease model of his own, the GM's call (TODO 95). */
+    static final String GM_CALL = "a base person: the GM's call";
 
     /** The ground of each kind round the sector (i, j): 0 to 1. */
     static Map<String, Double> grounds(WorldMap m, int i, int j) {
@@ -190,23 +192,39 @@ final class Forage {
      * butcher's, by his Survival's share; the Hunter × 2).
      */
     static Map<String, Integer> items(int[] n, double survival, boolean hunter) {
+        Map<String, Integer> r = new LinkedHashMap<>();
+        for (var e : units(n, survival, hunter).entrySet()) {
+            int v = (int) Math.round(e.getValue());
+            String[] k = e.getKey().split("\\|");
+            if (v > 0) r.merge(Items.storeId(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), k[3]), v, Integer::sum);
+        }
+        return r;
+    }
+
+    /** A find's row and name: "type|tier|rarity|name" (the base's store takes it so: a crew's haul, TODO 95). */
+    static String key(Catch c) { return c.type() + "|" + c.tier() + "|" + c.rarity() + "|" + c.item(); }
+
+    /** {@link #items} unrounded, by {@link #key}: a crew carries the parts of a portion from day to day. */
+    static Map<String, Double> units(int[] n, double survival, boolean hunter) {
         double share = Loot.meatShare(survival, null, false) * (hunter ? 2 : 1);
         Map<String, Double> q = new LinkedHashMap<>();
         for (int k = 0; k < n.length; k++) {
             if (n[k] <= 0) continue;
             Catch c = CATCHES.get(k);
-            q.merge(Items.storeId(c.type(), c.tier(), c.rarity(), c.item()), c.dressed() ? n[k] * c.meatKg() * 2 * share : n[k], Double::sum);
+            q.merge(key(c), c.dressed() ? n[k] * c.meatKg() * 2 * share : n[k], Double::sum);
         }
-        Map<String, Integer> r = new LinkedHashMap<>();
-        for (var e : q.entrySet()) { int v = (int) Math.round(e.getValue()); if (v > 0) r.put(e.getKey(), v); }
-        return r;
+        return q;
     }
 
     /** One forager's hours: what he found (each find's count), what he carries (item id → units), what befell him, the XP's difficulty. */
     record Haul(int[] n, Map<String, Integer> items, List<String> harms, List<String> gm, int hardest) {}
 
-    /** {@code c} at {@code activity} for {@code hours}: the checks, the land's luck, the mishaps (lowered by his Survival). */
-    static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd) {
+    /**
+     * {@code c} at {@code activity} for {@code hours}: the checks, the land's luck, the mishaps (lowered by his Survival); {@code expose}:
+     * a mishap's disease rolls on him (a character); a group's statblock is not one person, so its crew's mishaps go to the GM (TODO 95).
+     */
+    static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd,
+                     boolean expose) {
         double sv = c.skill("Survival");
         Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock);
         int[] n = new int[CATCHES.size()];
@@ -218,20 +236,20 @@ final class Forage {
             case "hunt" -> {
                 int rats = rats(n[idx("small")], rnd);
                 if (rats > 0 && rnd.nextDouble() < biteChance(rats) * hf) {
-                    gm.add(c.name + " bitten by a rat: " + Diseases.expose(c, "Rabies", RABID, false, false, rnd));
+                    gm.add(c.name + " bitten by a rat: " + (expose ? Diseases.expose(c, "Rabies", RABID, false, false, rnd) : GM_CALL));
                     harms.add("a rat bit you as you caught them (rats may carry rabies: a vaccine within the weeks before it shows saves)");
                 }
             }
             case "gather" -> {
                 if (n[idx("mushrooms")] > 0 && rnd.nextDouble() < BAD_MUSHROOM * hf) {
-                    gm.add(c.name + " tasted a bad mushroom: " + Diseases.expose(c, "Food poisoning", MUSHROOM_SICK, false, false, rnd));
+                    gm.add(c.name + " tasted a bad mushroom: " + (expose ? Diseases.expose(c, "Food poisoning", MUSHROOM_SICK, false, false, rnd) : GM_CALL));
                     harms.add("you tasted a mushroom that was not what you took it for");
                 }
             }
             default -> {
                 if (ex.hardest() > 0 && rnd.nextDouble() < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf) {
-                    gm.add(c.name + " cut on rusted metal: " + Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
-                            + Diseases.expose(c, "Wound infection", CUT_INFECTION, false, false, rnd));
+                    gm.add(c.name + " cut on rusted metal: " + (expose ? Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
+                            + Diseases.expose(c, "Wound infection", CUT_INFECTION, false, false, rnd) : GM_CALL));
                     harms.add("you cut yourself on rusted metal and glass (tetanus, an infection)");
                 }
             }
@@ -269,7 +287,7 @@ final class Forage {
             Character c = cs.get(x);
             if (c.dead) continue;
             foragers++;
-            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd);
+            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true);
             List<ItemStack> all = new ArrayList<>();
             for (var e : h.items().entrySet()) all.addAll(Arena.stacks(e.getKey(), e.getValue()));
             Loot.give(q, all);

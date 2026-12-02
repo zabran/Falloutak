@@ -1,0 +1,399 @@
+package cz.lollywood.falloutak;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+
+import static cz.lollywood.falloutak.Menus.btn;
+import static cz.lollywood.falloutak.Menus.line;
+import static cz.lollywood.falloutak.Menus.say;
+import static cz.lollywood.falloutak.Menus.tellGm;
+
+/**
+ * TODO 95, THE CREWS SENT OUT FROM THE BASE (`09g-FORAGE` §2; RULED 12-02: *"it should be possible to send people from base to forage and
+ * scavange, not just the party of PCs"*; the first piece of the operations level, `09-MAPS` §8): a crew of a group's idle people goes from
+ * the base to a place within {@link #RANGE_KM}, works there for days at one of the forage's three things, and comes back with the haul into
+ * the base's store. Time moves with the GM's *Pass time* ({@link #advance}), like the base's buildings.
+ * <ul>
+ *   <li>the march there and back: a day's 20 km (`09` §3.2, RULED: in the open), walked by day; at the place they work 8 hours a day,
+ *   08:00-16:00, each member by the group's statblock ({@link Forage#haul}: the same checks, finds and stock as the players');</li>
+ *   <li>the danger: the march's roll every 4 hours on the place's sector; a hostile group the crew's best Survival spots in time (the
+ *   spotting's check, no roll) is kept away from; one not spotted falls on them: each member killed {@link #KILLED}, hurt {@link #HURT}, the
+ *   rest flee home with half the haul; raiders who talk take a toll, a quarter of it;</li>
+ *   <li>a member's mishap (a rat's bite, a bad mushroom, a cut): his state and a fifth of his HP, the disease the GM's call (a base person
+ *   has no disease model of his own);</li>
+ *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1).</li>
+ * </ul>
+ * The numbers are [mine, EXAMPLE].
+ */
+final class Crews {
+    private Crews() {}
+
+    static final class Crew {
+        String id = "", group = "", place = "", activity = "hunt";
+        int i, j;
+        List<String> members = new ArrayList<>();
+        /** Hours left: walking out, at the place, walking back; the hours walked out so far (a flight home walks them back). */
+        double out, work, back, walked;
+        /** Hours at the place (the work day 08:00-16:00 of each 24), a part-hour of work carried, the danger's window. */
+        double clock, partHour, hazard, window;
+        /** The day's hardest check of each member (the XP at the day's end). */
+        int dayHardest;
+        Map<String, Double> carried = new LinkedHashMap<>();
+        List<String> log = new ArrayList<>();
+    }
+
+    static final List<Crew> crews = new ArrayList<>();
+    static Path file;
+    static int next = 1;
+    /** A day's march in the open (RULED `09` §3.2), the farthest place a crew is sent, the work day [mine, EXAMPLE]. */
+    static final double DAY_KM = 20, RANGE_KM = 30, WORK_FROM = 8, WORK_H = 8;
+    /** Fallen on unseen: each member killed, hurt (half his HP); the haul lost fleeing; a toll [mine, EXAMPLE]. */
+    static final double KILLED = 0.1, HURT = 0.3, LOST_FLEEING = 0.5, TOLL = 0.25, MISHAP_HP = 0.2;
+    static final int MAX_DAYS = 14;
+    static final String ACTIVITY = "expedition";
+
+    // ------------------------------------------------------------------ state
+    static void load(Path dataFolder) {
+        file = dataFolder.resolve("crews.json");
+        crews.clear();
+        next = 1;
+        if (!Files.isRegularFile(file)) return;
+        try {
+            JsonObject o = JsonParser.parseString(Store.readText(file)).getAsJsonObject();
+            Crew[] a = new Gson().fromJson(o.get("crews"), Crew[].class);
+            if (a != null) crews.addAll(List.of(a));
+            if (o.has("next")) next = o.get("next").getAsInt();
+        } catch (Exception e) { /* a broken file: no crews out */ }
+    }
+
+    static void save() {
+        if (file == null) return;
+        JsonObject o = new JsonObject();
+        o.add("crews", new Gson().toJsonTree(crews));
+        o.addProperty("next", next);
+        Store.save(file, o);
+    }
+
+    // ------------------------------------------------------------------ where
+    /** The base's place on the world map: the shelter's town, Jihlava (the party's start), else the map's first place. */
+    static WorldMap.Place home() {
+        WorldMap m = Travel.map;
+        if (m == null || m.places.isEmpty()) return null;
+        WorldMap.Place p = m.place("Jihlava");
+        return p != null ? p : m.places.get(0);
+    }
+
+    static double km(WorldMap.Place p) {
+        WorldMap.Place h = home();
+        return h == null ? 0 : Travel.map.km(h.i() + 0.5, h.j() + 0.5, p.i() + 0.5, p.j() + 0.5);
+    }
+
+    /** The march one way: a day's 20 km in 24 hours of the world (walked by day, rested by night). */
+    static double walkHours(double km) { return 24 * km / DAY_KM; }
+
+    /** The places a crew can be sent to: the base's own and those within {@link #RANGE_KM}, nearest first (at most 12). */
+    static List<WorldMap.Place> places() {
+        List<WorldMap.Place> l = new ArrayList<>();
+        if (home() == null) return l;
+        for (WorldMap.Place q : Travel.map.places) if (km(q) <= RANGE_KM) l.add(q);
+        l.sort(Comparator.comparingDouble(Crews::km));
+        return l.size() > 12 ? new ArrayList<>(l.subList(0, 12)) : l;
+    }
+
+    /** A group's idle people (not working a building, guarding, out already). */
+    static List<Population.Person> idle(Population pop, String group) {
+        List<Population.Person> l = new ArrayList<>();
+        for (Population.Person p : pop.membersOf(group)) {
+            if (p.captive || p.machine) continue;
+            String a = p.activity == null ? "" : p.activity.trim().toLowerCase(Locale.ROOT);
+            if (a.isEmpty() || a.equals("idling") || a.equals("idle")) l.add(p);
+        }
+        return l;
+    }
+
+    // ------------------------------------------------------------------ sending and calling back
+    static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days) {
+        if (Travel.map == null || home() == null) return "! no world map is loaded";
+        if (!Forage.ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
+        WorldMap.Place q = Travel.map.place(placeName);
+        if (q == null || km(q) > RANGE_KM) return "! no such place within " + Math.round(RANGE_KM) + " km of the base";
+        if (days < 1 || days > MAX_DAYS) return "! 1 to " + MAX_DAYS + " days";
+        if (pl.roster.statblock(group) == null) return "! " + group + " has no statblock (the GM's /npc)";
+        List<Population.Person> free = idle(pl.roster.pop, group);
+        if (n < 1 || n > free.size()) return "! " + group + " has " + free.size() + " idle " + (free.size() == 1 ? "person" : "people");
+        Crew c = new Crew();
+        c.id = "crew" + next++;
+        c.group = pl.roster.pop.group(group) != null ? pl.roster.pop.group(group).name : group;
+        c.place = q.name();
+        c.i = q.i(); c.j = q.j();
+        c.activity = activity;
+        c.out = walkHours(km(q));
+        c.work = days * 24.0;
+        c.back = walkHours(km(q));
+        for (int k = 0; k < n; k++) { Population.Person p = free.get(k); p.activity = ACTIVITY; c.members.add(p.name); }
+        crews.add(c);
+        save();
+        pl.roster.save();
+        return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there) to %s for %d day%s.", n, c.group, c.place, km(q),
+                Hud.clock(c.out * 60), Forage.activityName(activity).toLowerCase(Locale.ROOT), days, days == 1 ? "" : "s");
+    }
+
+    /** Called back: they stop and walk home (from the road, as far as they came). */
+    static String recall(Crew c) {
+        if (c.out > 0) { c.back = c.walked; c.out = 0; }
+        c.work = 0;
+        save();
+        return c.group + "'s crew at " + c.place + " is called back: home in " + Hud.clock(c.back * 60) + ".";
+    }
+
+    // ------------------------------------------------------------------ the time
+    /** The GM's *Pass time*: every crew's hours (walking, working, the danger, home). Returns what the GM is told. */
+    static List<String> advance(FalloutakPlugin pl, double hours, Random rnd) {
+        List<String> out = new ArrayList<>();
+        if (Travel.map == null || hours <= 0) return out;
+        for (Crew c : new ArrayList<>(crews)) {
+            double t = 0;
+            while (t < hours - 1e-9 && crews.contains(c)) {
+                double used = step(pl, c, Math.min(1, hours - t), rnd, out);   // a phase's end leaves the rest of the hour to the next
+                t += used;
+                if (used <= 1e-12) break;
+            }
+        }
+        save();
+        return out;
+    }
+
+    /** Up to {@code dt} hours of the crew's phase; returns the hours used (less at a phase's end, 0 coming home). */
+    private static double step(FalloutakPlugin pl, Crew c, double dt, Random rnd, List<String> out) {
+        if (c.out > 1e-9) {
+            double d = Math.min(dt, c.out);
+            c.out -= d; c.walked += d;
+            danger(pl, c, d, 12, rnd);
+            return d;
+        }
+        if (c.work > 1e-9) {
+            double d = Math.min(dt, c.work);
+            double hourOfDay = (WORK_FROM + c.clock) % 24;
+            boolean working = c.clock % 24 < WORK_H;
+            if (working) {
+                c.partHour += d;
+                while (c.partHour >= 1 - 1e-9 && crews.contains(c)) {
+                    c.partHour -= 1;
+                    workHour(pl, c, hourOfDay, rnd);
+                }
+            }
+            double before = c.clock;
+            c.clock += d;
+            c.work -= d;
+            if (Math.floor(c.clock / 24) > Math.floor(before / 24)) dayXp(pl, c);
+            danger(pl, c, d, hourOfDay, rnd);
+            if (c.work <= 1e-9 && crews.contains(c)) { dayXp(pl, c); c.log.add("worked out their days"); }
+            return d;
+        }
+        double d = 0;
+        if (c.back > 1e-9) {
+            d = Math.min(dt, c.back);
+            c.back -= d;
+            danger(pl, c, d, 12, rnd);
+            if (c.back > 1e-9) return d;
+        }
+        if (crews.contains(c)) out.add(home(pl, c));
+        return d;
+    }
+
+    /** One hour's work of every member at the place, by the group's statblock. */
+    private static void workHour(FalloutakPlugin pl, Crew c, double hourOfDay, Random rnd) {
+        Character sb = pl.roster.statblock(c.group);
+        if (sb == null) return;
+        int sector = c.i * Travel.map.w + c.j;
+        double[] ground = Forage.ground(Travel.map, c.i, c.j);
+        for (String name : new ArrayList<>(c.members)) {
+            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stock(sector), rnd, false);
+            for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
+            c.dayHardest = Math.max(c.dayHardest, h.hardest());
+            if (!h.harms().isEmpty()) {
+                Population.Person p = pl.roster.pop.person(name);
+                String what = h.harms().get(0).replaceFirst("^(a rat bit you|you tasted|you cut yourself).*$", "$1")
+                        .replace("a rat bit you", "a rat's bite").replace("you tasted", "a bad mushroom").replace("you cut yourself", "a cut on rusted metal");
+                if (p != null) {
+                    p.state = what;
+                    if (p.hpMax > 0) p.hp = Math.max(1, p.hp - (int) Math.ceil(p.hpMax * MISHAP_HP));
+                }
+                c.log.add(name + ": " + what);
+                tellGm("crew " + c.group + " at " + c.place + ": " + name + ": " + what + " (" + Forage.GM_CALL + ")");
+            }
+            if (c.activity.equals("scavenge")) Travel.searched.merge(sector, 1.0, Double::sum);
+        }
+    }
+
+    /** The day's XP: each member's hardest check passed (at least 10 if any), into the group's pool. */
+    private static void dayXp(FalloutakPlugin pl, Crew c) {
+        if (c.dayHardest <= 0) return;
+        pl.roster.pool(c.group, (double) Math.max(10, c.dayHardest) * c.members.size());
+        c.dayHardest = 0;
+    }
+
+    /** The march's roll every 4 hours on the place's sector; a meeting resolved without the players. */
+    static void danger(FalloutakPlugin pl, Crew c, double dt, double hourOfDay, Random rnd) {
+        WorldMap m = Travel.map;
+        boolean day = hourOfDay >= 6 && hourOfDay < 18;
+        c.hazard += WorldMap.total(m.table(c.i, c.j, Travel.season, day)) * dt;
+        c.window += dt;
+        if (c.window < Travel.WINDOW_H - 1e-9) return;
+        double hz = c.hazard;
+        c.window = 0; c.hazard = 0;
+        if (hz <= 0 || rnd.nextDouble() >= 1 - Math.exp(-hz)) return;
+        Character sb = pl.roster.statblock(c.group);
+        double scout = sb == null ? 0 : sb.skill("Survival");
+        int cond = Travel.conditions(m.terrainAt(c.i, c.j), hourOfDay, Travel.weather);
+        for (WorldMap.Encounter e : Travel.drawAll(m.table(c.i, c.j, Travel.season, day), Travel.meetings(hz, rnd), rnd)) {
+            if (!crews.contains(c)) return;
+            met(pl, c, e, scout, cond, rnd);
+        }
+    }
+
+    /**
+     * One meeting: a hostile group spotted in time (the crew's best Survival against the spotting's difficulty, no roll) is kept away
+     * from, one not spotted falls on them; raiders who talk take a toll; the rest pass.
+     */
+    static void met(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, double scout, int cond, Random rnd) {
+        if (e.type().equals("fight")) {
+            boolean sneaking = rnd.nextDouble() < e.kind().stealth();
+            int diff = cond + Travel.targetTerm(e.kind(), e.count(), sneaking);
+            if (scout >= diff) { c.log.add("kept away from " + e.text() + " (spotted in time)"); return; }
+            fallenOn(pl, c, e, rnd);
+        } else if (e.type().equals("talk") && Talks.raiderKind(e.kind())) {
+            for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - TOLL));
+            c.log.add(e.kind().name() + " took a toll: a quarter of the haul");
+        }
+    }
+
+    /** Fallen on unseen: each member killed or hurt by chance; the rest flee home with half the haul. */
+    static void fallenOn(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, Random rnd) {
+        List<String> dead = new ArrayList<>(), hurt = new ArrayList<>();
+        for (String name : new ArrayList<>(c.members)) {
+            double u = rnd.nextDouble();
+            Population.Person p = pl.roster.pop.person(name);
+            if (u < KILLED) {
+                dead.add(name);
+                c.members.remove(name);
+                if (p != null) pl.roster.pop.people.remove(p);
+            } else if (u < KILLED + HURT) {
+                hurt.add(name);
+                if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
+            }
+        }
+        for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - LOST_FLEEING));
+        String what = "fallen on by " + e.text() + (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead))
+                + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt)) + "; they fled home with half the haul";
+        c.log.add(what);
+        tellGm("crew " + c.group + " at " + c.place + ": " + what);
+        if (c.out > 0) { c.back = c.walked; c.out = 0; }
+        else if (c.work > 0) c.back = walkHours(km(Travel.map.place(c.place) != null ? Travel.map.place(c.place) : home()));
+        c.work = 0;
+        pl.roster.save();
+        if (c.members.isEmpty()) {
+            crews.remove(c);
+            tellGm("crew " + c.group + " at " + c.place + ": none came back");
+        }
+    }
+
+    /** Home: the haul into the base's store, the members idle again. */
+    private static String home(FalloutakPlugin pl, Crew c) {
+        crews.remove(c);
+        List<String> got = new ArrayList<>();
+        for (var e : c.carried.entrySet()) {
+            int n = (int) Math.round(e.getValue());
+            if (n <= 0) continue;
+            String[] k = e.getKey().split("\\|");
+            if (pl.base.putThing(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), k[3], n)) got.add(n + " × " + k[3]);
+        }
+        for (String name : c.members) {
+            Population.Person p = pl.roster.pop.person(name);
+            if (p != null && ACTIVITY.equals(p.activity)) p.activity = "Idling";
+        }
+        pl.roster.save();
+        save();
+        return c.group + "'s crew (" + c.members.size() + ") is back from " + c.place + ": " + (got.isEmpty() ? "nothing" : String.join(", ", got))
+                + " into the base's store" + (c.log.isEmpty() ? "." : "; " + String.join("; ", c.log) + ".");
+    }
+
+    // ------------------------------------------------------------------ the page
+    static String state(Crew c) {
+        if (c.out > 1e-9) return "walking to " + c.place + " (" + Hud.clock(c.out * 60) + " left)";
+        if (c.work > 1e-9) return Forage.activityName(c.activity).toLowerCase(Locale.ROOT) + " at " + c.place + " (" + Txt.f(Math.ceil(c.work / 24 * 10) / 10)
+                + " days left)";
+        return "coming back from " + c.place + " (" + Hud.clock(c.back * 60) + ")";
+    }
+
+    static String carriedText(Crew c) {
+        List<String> l = new ArrayList<>();
+        for (var e : c.carried.entrySet()) if (e.getValue() >= 0.5) l.add(Math.round(e.getValue()) + " × " + e.getKey().substring(e.getKey().lastIndexOf('|') + 1));
+        return l.isEmpty() ? "nothing yet" : String.join(", ", l);
+    }
+
+    static void menu(FalloutakPlugin pl, Player p) {
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        WorldMap.Place h = home();
+        if (h == null) {
+            lines.add(line("No world map is loaded.", NamedTextColor.RED));
+            Menus.menu(p, "Crews outside", lines, b, x -> Travel.menu(pl, x));
+            return;
+        }
+        lines.add(line("From the base at " + h.name() + ": " + crews.size() + " crew" + (crews.size() == 1 ? "" : "s") + " out. They walk a day's 20 km, "
+                + "work 8 hours a day there as you would forage, and bring the haul into the base's store; the time moves with the GM's Pass time.",
+                NamedTextColor.WHITE));
+        for (Crew c : crews) {
+            lines.add(line(c.group + " (" + c.members.size() + "): " + state(c) + "; carried: " + carriedText(c)
+                    + (c.log.isEmpty() ? "" : "; " + c.log.get(c.log.size() - 1)), NamedTextColor.YELLOW));
+            if (c.out > 1e-9 || c.work > 1e-9)
+                b.add(btn("Call back: " + c.group + " at " + c.place, "they stop and walk home with what they have", x -> { say(x, recall(c)); menu(pl, x); }));
+        }
+        List<String> groups = new ArrayList<>();
+        for (Population.Group g : pl.roster.pop.groups) if (!idle(pl.roster.pop, g.name).isEmpty() && pl.roster.statblock(g.name) != null) groups.add(g.name);
+        if (groups.isEmpty()) lines.add(line("No group has idle people to send (or no statblock).", NamedTextColor.GRAY));
+        else {
+            List<String> idleText = new ArrayList<>();
+            int most = 1;
+            for (String g : groups) { int n = idle(pl.roster.pop, g).size(); idleText.add(g + " " + n); most = Math.max(most, n); }
+            lines.add(line("Idle people: " + String.join(", ", idleText) + ".", NamedTextColor.GRAY));
+            List<String> where = new ArrayList<>();
+            for (WorldMap.Place q : places()) where.add(q.name());
+            List<String> acts = new ArrayList<>();
+            for (String a : Forage.ACTIVITIES) acts.add(Forage.activityName(a));
+            final int max = most;
+            b.add(btn("Send a crew", "a group's idle people to a place within " + Math.round(RANGE_KM) + " km, for days",
+                    x -> Menus.ask(x, "Send a crew", "Places within " + Math.round(RANGE_KM) + " km of " + h.name() + ", nearest first. They go at once; "
+                            + "the time moves with the GM's Pass time.", List.of(
+                                    Menus.choice("group", "Group", groups),
+                                    Ui.In.numberRange("n", Component.text("How many"), 1, max).step(1f).initial(1f).width(300).build(),
+                                    Menus.choice("place", "Where", where),
+                                    Menus.choice("activity", "To do", acts),
+                                    Ui.In.numberRange("days", Component.text("Days there"), 1, MAX_DAYS).step(1f).initial(3f).width(300).build()),
+                            Menus.form("Send", "they set out", (v, y) -> {
+                                String act = "hunt";
+                                for (String a : Forage.ACTIVITIES) if (Forage.activityName(a).equals(v.getText("activity"))) act = a;
+                                String r = send(pl, v.getText("group"), Math.round(v.getFloat("n")), v.getText("place"), act, Math.round(v.getFloat("days")));
+                                say(y, r);
+                                if (!r.startsWith("!")) tellGm("crews: " + r);
+                                menu(pl, y);
+                            }), y -> menu(pl, y))));
+        }
+        Menus.menu(p, "Crews outside", lines, b, x -> Travel.menu(pl, x));
+    }
+}

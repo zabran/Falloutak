@@ -1,0 +1,243 @@
+package cz.lollywood.falloutak;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * TODO 95, the crews sent out from the base (`09g-FORAGE` §2, RULED 12-02: *"it should be possible to send people from base to forage and
+ * scavange, not just the party of PCs"*): a group's idle people walk to a place, work there 8 hours a day by the group's statblock as the
+ * players forage, meet the place's danger, and bring the haul into the base's store; the time moves with the GM's Pass time.
+ */
+class CrewsTest extends MockGame {
+
+    Population pop;
+    Character sb;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        Arena.use = world;
+        Travel.use(WorldMapTest.fixture());
+        Travel.weather = "clear";
+        Travel.weatherSet = true;
+        Crews.crews.clear();
+        Crews.file = null;
+        pop = plugin.roster.pop;
+        pop.people.clear();
+        pop.groups.clear();
+        Population.Group g = new Population.Group();
+        g.name = "Scouts";
+        pop.groups.add(g);
+        for (int k = 1; k <= 4; k++) {
+            Population.Person p = new Population.Person();
+            p.name = "Scout" + k;
+            p.group = "Scouts";
+            p.activity = "Idling";
+            p.hp = 30;
+            p.hpMax = 30;
+            pop.people.add(p);
+        }
+        sb = Character.sample("Scouts");
+        sb.name = "Scouts";
+        sb.unspentSkillPoints = 0;
+        sb.points[Rules.skillIndex("Survival")] += 200;
+        plugin.store.saveNpc("Scouts", sb);
+    }
+
+    @AfterEach
+    void down2() {
+        Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.weatherSet = false;
+        Travel.searched.clear(); Crews.crews.clear(); Crews.file = null;
+    }
+
+    @Test
+    void theBaseIsTheShelterTownAndThePlacesAreWithinReach() {
+        assertEquals("Westtown", Crews.home().name(), "the fixture has no Jihlava: the first place");
+        assertEquals(0, Crews.km(Crews.home()), 1e-9);
+        assertEquals("Westtown", Crews.places().get(0).name(), "the base's own ground first");
+        for (WorldMap.Place q : Crews.places()) assertTrue(Crews.km(q) <= Crews.RANGE_KM, q.name());
+        assertEquals(12, Crews.walkHours(10), 1e-9, "10 km = half a day's march, by day");
+        assertEquals(2, Crews.idle(pop, "Scouts").size() - 2);
+    }
+
+    @Test
+    void aCrewSetsOutWorksAndBringsItsHaulHome() {
+        Travel.map.kinds.clear();   // a quiet land
+        int meat0 = plugin.base.count("Food", 1, 1);
+        double xp0 = pop.group("Scouts").xp;
+        String r = Crews.send(plugin, "Scouts", 3, "Westtown", "hunt", 1);
+        assertFalse(r.startsWith("!"), r);
+        assertEquals(1, Crews.crews.size());
+        assertEquals(1, Crews.idle(pop, "Scouts").size(), "three of four out");
+        assertEquals(Crews.ACTIVITY, pop.person("Scout1").activity);
+        assertEquals(0, pop.work(10).getOrDefault("Scouts", 0.0), 1e-9, "the three outside and the idle one: no base work XP (06 §2.1)");
+        Crews.advance(plugin, 6, new Random(3));
+        Crews.Crew c = Crews.crews.get(0);
+        assertTrue(Crews.state(c).startsWith("hunt and fish at Westtown"), Crews.state(c));
+        assertFalse(c.carried.isEmpty(), "six hours' work carried: " + c.carried);
+        var back = Crews.advance(plugin, 24, new Random(4));
+        assertTrue(Crews.crews.isEmpty(), "home after their day");
+        assertTrue(back.get(0).contains("is back from Westtown") && back.get(0).contains("Raw meat"), back.toString());
+        assertTrue(plugin.base.count("Food", 1, 1) > meat0, "the haul in the base's store");
+        assertEquals(4, Crews.idle(pop, "Scouts").size(), "idle again");
+        assertTrue(pop.group("Scouts").xp > xp0, "their checks' XP into the pool");
+    }
+
+    @Test
+    void theyWalkThereAndBackByTheDaysMarch() {
+        Travel.map.kinds.clear();
+        WorldMap.Place road = Travel.map.place("Roadside");
+        double walk = Crews.walkHours(Crews.km(road));
+        assertTrue(walk > 8 && walk < 14, "~9 km: " + walk);
+        Crews.send(plugin, "Scouts", 2, "Roadside", "hunt", 1);
+        Crews.Crew c = Crews.crews.get(0);
+        Crews.advance(plugin, 5, new Random(1));
+        assertTrue(Crews.state(c).startsWith("walking to Roadside"), Crews.state(c));
+        assertTrue(c.carried.isEmpty(), "nothing on the road");
+        Crews.advance(plugin, walk - 5 + 24, new Random(2));
+        assertTrue(Crews.state(c).startsWith("coming back from Roadside"), Crews.state(c));
+        assertTrue(c.carried.containsKey("Food|1|1|Raw fish"), "fish from the stream: " + c.carried);
+        int fish0 = plugin.base.count("Food", 1, 1);
+        Crews.advance(plugin, walk + 1, new Random(3));
+        assertTrue(Crews.crews.isEmpty());
+        assertTrue(plugin.base.count("Food", 1, 1) > fish0);
+    }
+
+    @Test
+    void calledBackTheyWalkHomeFromWhereTheyAre() {
+        Travel.map.kinds.clear();
+        Crews.send(plugin, "Scouts", 2, "Deep Wood", "gather", 5);
+        Crews.Crew c = Crews.crews.get(0);
+        Crews.advance(plugin, 3, new Random(1));
+        assertTrue(Crews.recall(c).contains("called back"));
+        assertEquals(3, c.back, 1e-9, "the 3 hours they came");
+        assertEquals(0, c.work, 1e-9);
+        Crews.advance(plugin, 4, new Random(1));
+        assertTrue(Crews.crews.isEmpty(), "home");
+        assertEquals(4, Crews.idle(pop, "Scouts").size());
+    }
+
+    @Test
+    void aGroupSpottedInTimeIsKeptAwayFromOneUnseenFallsOnThem() {
+        Crews.send(plugin, "Scouts", 4, "Westtown", "hunt", 3);
+        Crews.Crew c = Crews.crews.get(0);
+        c.carried.put("Food|1|1|Raw meat", 10.0);
+        WorldMap.Kind dogs = Travel.map.kinds.get("creature:dogs");
+        WorldMap.Encounter pack = new WorldMap.Encounter(dogs, "fight", 6);
+        Crews.met(plugin, c, pack, 500, 20, WorldMapTest.fixed(0.0));
+        assertTrue(c.log.get(c.log.size() - 1).startsWith("kept away"), c.log.toString());
+        assertEquals(4, c.members.size());
+        assertEquals(10, c.carried.get("Food|1|1|Raw meat"), 1e-9);
+        Crews.met(plugin, c, pack, 0, 20, WorldMapTest.fixed(0.2));   // unseen; each member's draw 0.2: hurt (0.1-0.4), none killed
+        assertEquals(4, c.members.size());
+        assertEquals("wounded", pop.person("Scout1").state);
+        assertEquals(15, pop.person("Scout1").hp, "half his HP");
+        assertEquals(5, c.carried.get("Food|1|1|Raw meat"), 1e-9, "half the haul lost fleeing");
+        assertEquals(0, c.work, 1e-9, "they flee home");
+        Crews.met(plugin, c, pack, 0, 20, WorldMapTest.fixed(0.05));   // every draw under 10 %: all killed
+        assertTrue(Crews.crews.isEmpty(), "none came back");
+        assertEquals(0, pop.membersOf("Scouts").size(), "gone from the population");
+    }
+
+    @Test
+    void raidersWhoTalkTakeAToll() {
+        Crews.send(plugin, "Scouts", 2, "Westtown", "scavenge", 2);
+        Crews.Crew c = Crews.crews.get(0);
+        c.carried.put("Salvage|1|1|Junk", 8.0);
+        WorldMap.Kind pond = Travel.map.kinds.get("raiders:pond");
+        assertTrue(Talks.raiderKind(pond));
+        Crews.met(plugin, c, new WorldMap.Encounter(pond, "talk", 8), 0, 0, new Random(1));
+        assertEquals(6, c.carried.get("Salvage|1|1|Junk"), 1e-9, "a quarter taken");
+        Crews.met(plugin, c, new WorldMap.Encounter(Travel.map.kinds.get("traders"), "trade", 6), 0, 0, new Random(1));
+        assertEquals(6, c.carried.get("Salvage|1|1|Junk"), 1e-9, "traders pass");
+    }
+
+    @Test
+    void theDangerRollsEveryFourHoursAtThePlace() {
+        Crews.send(plugin, "Scouts", 2, "Westtown", "hunt", 3);
+        Crews.Crew c = Crews.crews.get(0);
+        Crews.danger(plugin, c, 3, 12, WorldMapTest.fixed(0.0));
+        assertTrue(c.log.isEmpty(), "under 4 hours: no roll yet");
+        Crews.danger(plugin, c, 1, 12, WorldMapTest.fixed(0.0));   // the window full, the roll meets; Survival 200 spots everything
+        assertFalse(c.log.isEmpty(), "Westtown's dogs or its Radmie met");
+        assertTrue(c.log.get(0).startsWith("kept away"), c.log.toString());
+    }
+
+    @Test
+    void aMembersMishapIsHisAndTheGmsCall() {
+        Travel.map.kinds.clear();
+        sb.points[Rules.skillIndex("Survival")] += (int) Math.round(10 - sb.skill("Survival"));
+        assertTrue(sb.skill("Survival") >= 10 && sb.skill("Survival") < 20, "the junk's need only: " + sb.skill("Survival"));
+        assertDoesNotThrow(() -> plugin.store.saveNpc("Scouts", sb));
+        Crews.send(plugin, "Scouts", 1, "Westtown", "scavenge", 1);
+        Crews.advance(plugin, 1, WorldMapTest.fixed(0.0));   // every chance met: a cut
+        Population.Person p = pop.person("Scout1");
+        assertEquals("a cut on rusted metal", p.state);
+        assertEquals(24, p.hp, "a fifth of his HP");
+        assertTrue(Crews.crews.get(0).log.get(0).contains("Scout1: a cut on rusted metal"));
+        int[] cell = {3, 3};
+        assertEquals(1, Travel.searched.get(cell[0] * Travel.map.w + cell[1]), 1e-9, "a member-hour searched");
+    }
+
+    @Test
+    void sendingIsChecked() {
+        assertTrue(Crews.send(plugin, "Scouts", 5, "Westtown", "hunt", 1).startsWith("! Scouts has 4 idle"));
+        assertTrue(Crews.send(plugin, "Scouts", 1, "Nowhere", "hunt", 1).startsWith("! no such place"));
+        assertTrue(Crews.send(plugin, "Scouts", 1, "Westtown", "fly", 1).startsWith("!"));
+        assertTrue(Crews.send(plugin, "Scouts", 1, "Westtown", "hunt", 15).startsWith("! 1 to 14 days"));
+        assertTrue(Crews.send(plugin, "Nobody", 1, "Westtown", "hunt", 1).startsWith("! Nobody has no statblock"));
+        assertTrue(Crews.crews.isEmpty());
+    }
+
+    @Test
+    void theCrewsAreSaved() throws Exception {
+        Path dir = Files.createTempDirectory("crews");
+        Crews.load(dir);
+        Crews.send(plugin, "Scouts", 2, "Roadside", "gather", 3);
+        Crews.crews.get(0).carried.put("Medicine|1|1|Herbs", 2.5);
+        Crews.save();
+        Crews.crews.clear();
+        Crews.load(dir);
+        assertEquals(1, Crews.crews.size());
+        Crews.Crew c = Crews.crews.get(0);
+        assertEquals("Roadside", c.place);
+        assertEquals(2, c.members.size());
+        assertEquals(2.5, c.carried.get("Medicine|1|1|Herbs"), 1e-9);
+        assertEquals("gather", c.activity);
+    }
+
+    @Test
+    void sentFromTheTravelMenuWithoutTyping() {
+        PlayerMock p = player();
+        Menus.actions(p);
+        click("Travel (the world map)");
+        Ui.Page m = click("Crews from the base (0 out)");
+        assertEquals("Crews outside", m.title());
+        assertTrue(m.text().contains("Idle people: Scouts 4"), m.text());
+        click("Send a crew");
+        Ui.Page after = click("Send", "group", "Scouts", "n", 2f, "place", "Roadside", "activity", "Gather plants", "days", 2f);
+        assertEquals(1, Crews.crews.size());
+        assertEquals("gather", Crews.crews.get(0).activity);
+        assertNotNull(after.button("Call back: Scouts at Roadside"), after.labels().toString());
+        click("Call back: Scouts at Roadside");
+        assertEquals(0, Crews.crews.get(0).work, 1e-9);
+    }
+
+    @Test
+    void theGmsPassTimeMovesThem() {
+        Travel.map.kinds.clear();
+        PlayerMock gm = player();
+        Crews.send(plugin, "Scouts", 2, "Westtown", "gather", 1);
+        Menus.passTime(gm, null);
+        clickAndClose("Pass", "h", 30f, "m", 0f);
+        assertTrue(Crews.crews.isEmpty(), "30 hours: their day worked and home (the base's own ground)");
+        assertEquals(4, Crews.idle(pop, "Scouts").size());
+    }
+}

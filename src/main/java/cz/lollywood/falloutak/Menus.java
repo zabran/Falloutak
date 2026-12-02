@@ -1652,6 +1652,7 @@ final class Menus {
                     say(x, s.trim() + " passed" + (all ? " for everyone" : " for " + only.name()) + ".");
                     double before = pl.roster.pop.worldHours;
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
+                    if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
                         Captives.Watch cw = Captives.watch(pl.roster.pop.people, pl.roster::statblock);
                         for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd)) {

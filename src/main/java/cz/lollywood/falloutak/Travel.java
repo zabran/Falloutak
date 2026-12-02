@@ -897,6 +897,8 @@ final class Travel {
         } else {
             b.add(btn("Forage here", "hours where you stand: hunt and fish, gather plants and herbs, or scavenge (Survival); "
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
+            b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
+                    + "place for days, or call them back", x -> Crews.menu(pl, x)));   // TODO 95
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
             int shown = 0, depots = 0;

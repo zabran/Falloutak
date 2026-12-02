@@ -8,7 +8,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
    `Poison`, `Wounds`, `Meals`, `Spoil`, most of `Character`, `Production`, `Population`, `Research`, `WorldMap`, `Tick`.
 2. **State** (saved as JSON in `plugins/Falloutak/`, all through `Store.write` / `Store.save` / `Store.read`, so a file is written
    whole and an unreadable one is kept aside as `<name>.bad-<time>.json`): `Character` (one file each), `Base`, `Production`,
-   `Population`, `Zones`, `Travel`, `Tick`, `Saves`.
+   `Population`, `Zones`, `Travel`, `Crews`, `Tick`, `Saves`.
 3. **The game's surface** (Paper API): `FalloutakPlugin` (commands, events, the server clock), `Hud` (each character's hour),
    `Menus` / `Forms` / `SheetView` / `Works` / `Labs` (the pages), `Ui` + `Txt` (pages as data, laid out in columns), `Battle` /
    `Raiders` / `Arena` / `Path` (the battle), `Travel` / `MapView` / `Maps` (the world map), `Items` / `Storage` (items and chests),
@@ -20,7 +20,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   (`Hud.heal`) → the radiation rolls, therapies, grafts → the lifetime rads → `Diseases.hour` (cancer's year, the sick nearby, every
   disease's race) → `Wounds.hour` (a wound past its first hour rolls its infection by its care, 0.119.0) → `Conditions.hour` (trench foot, scabies, latent tuberculosis, scurvy's HP) → gases, power armour, the heart's
   arrest → the timed effects count down.
-- **The GM passes time** (the pass-time page in `Menus`): the groups work (`Roster.work`) → the base's people's factors by species
+- **The GM passes time** (the pass-time page in `Menus`): the groups work (`Roster.work`) → the crews outside (`Crews.advance`, TODO 95) → the base's people's factors by species
   and their group's Survival (`Meals.npcFactors`) → `Production.advance` runs the buildings hour by hour and, each new day, the water,
   the people's food, the soap and `dayHook` = `Meals.baseDay` for each character in the base (his own meals from the store,
   scurvy's day) → `Hud.pass` runs each character's hours.
@@ -202,12 +202,13 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Combat` | 562 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
+| `Crews` | 399 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them; the haul into the store); `crews.json` |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
-| `FalloutakPlugin` | 463 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
-| `Forage` | 358 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
+| `FalloutakPlugin` | 464 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
+| `Forage` | 376 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
@@ -222,7 +223,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Meals` | 313 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
 | `MedDarts` | 117 | the medic's doses in a fight (TODO 15): what each dose does by hand or by dart (the injectors, naloxone, the antidote, antivenom, atropine, adrenaline's 3-round hold), where a dart lands and whether it gets through what is worn |
 | `Meds` | 372 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
-| `Menus` | 2374 | every menu: actions, the patient's menu, pass time, the GM's buttons |
+| `Menus` | 2375 | every menu: actions, the patient's menu, pass time, the GM's buttons |
 | `Morale` | 118 | the surrender of sapients (05 §5, 0.125.0): a side's power = its able fighters' firepower against the other side's armour; at the enemies' turn (`Raiders.weigh`) a group under a third of the party's gives up, one weaker and unstruck backs off (`Fight.forced` = the GM's attack) |
 | `Narrator` | 165 | the narrator's lines on critical hits and failures |
 | `Npcs` | 204 | the GM's NPC tools: a figurant's side (hostile, neutral, the party's), following a player, joining his faction, the fight where they stand |
@@ -245,7 +246,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
-| `Travel` | 927 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94) |
+| `Travel` | 929 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |
