@@ -11,14 +11,18 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * TODO 94, the forage action (`09d` §1, RULED 12-02: *"hens, rats, pigeons and fish - agreed."*): hours where the party stands, each
- * forager's Survival against each catch's need hour by hour (a check, no roll), rats and pigeons in ruins, hens and eggs in villages, fish
- * by water (the world map's river16 / village16), the catch dressed as raw food, the rats' bites, the march's roll while it stands.
+ * TODO 94, the forage action (`09d` §4, RULED 12-02: *"hens, rats, pigeons and fish - agreed."*; *"forage should also for for plants,
+ * herbs etc. + scavanging"*; *"survival should decrease the chance of bites and similar bad effects"*): hours where the party stands at
+ * hunting, gathering or scavenging, each forager's skill against each find's need hour by hour (a check, no roll), the hour shared among
+ * what he can find, the land's luck, the mishaps lowered by Survival, a sector's stock that runs out, the march's roll while it stands.
  */
 class ForageTest extends MockGame {
 
@@ -28,44 +32,58 @@ class ForageTest extends MockGame {
     @AfterEach
     void noMap() {
         Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.weatherSet = false;
-        Travel.weather = "clear";
+        Travel.weather = "clear"; Travel.searched.clear();
     }
 
-    static int count(PlayerMock p, String name) {
+    static int count(PlayerMock p, String type, int tier, int rarity, String name) {
         int n = 0;
-        for (ItemStack it : p.getInventory().getContents()) { String id = Items.id(it); if (id != null && id.equals(Items.thingId("Food", 1, 1, name))) n += it.getAmount(); }
+        String want = Items.storeId(type, tier, rarity, name);
+        for (ItemStack it : p.getInventory().getContents()) { String id = Items.id(it); if (id != null && id.equals(want)) n += it.getAmount(); }
         return n;
     }
 
-    private static int idx(String key) {
-        for (int k = 0; k < Forage.CATCHES.size(); k++) if (Forage.CATCHES.get(k).key().equals(key)) return k;
-        throw new AssertionError(key);
+    static int food(PlayerMock p, String name) { return count(p, "Food", 1, 1, name); }
+
+    private static int idx(String key) { return Forage.idx(key); }
+
+    /** A ground with only these finds on it, each full. */
+    private static double[] only(String... keys) {
+        double[] g = new double[Forage.CATCHES.size()];
+        for (String k : keys) g[idx(k)] = 1;
+        return g;
+    }
+
+    private static Forage.Expect at(double skill, double[] g, String activity, int season, double hour, int hours, String weather) {
+        return Forage.expect(s -> skill, g, activity, season, hour, hours, weather, 1);
     }
 
     @Test
-    void theMapKnowsItsWaterItsVillagesAndItsRuins() {
+    void theMapKnowsItsWaterItsVillagesItsRuinsItsFieldsAndItsForest() {
         WorldMap m = Travel.map;
         assertEquals(0.5, m.river(13, 20), 1e-9, "the fixture's stream down column 20");
         assertEquals(1.0, m.river(22, 10), 1e-9, "its pond");
-        assertEquals(0, m.river(13, 22), 1e-9);
         assertEquals(0.5, m.village(2, 2), 1e-9, "the village on Westtown's edge");
         assertEquals(1.0, m.urban(2, 2), 1e-9, "Westtown's town");
-        assertEquals(0, m.urban(13, 30), 1e-9, "the forest");
-        double[] roadside = Forage.ground(m, 13, 20), westtown = Forage.ground(m, 3, 3);
+        assertEquals(1.0, m.hab("forest", 20, 35), 1e-9, "Deep Wood");
+        assertEquals(1.0, m.hab("road", 13, 5), 1e-9);
+        double[] roadside = Forage.ground(m, 13, 20), westtown = Forage.ground(m, 3, 3), wood = Forage.ground(m, 20, 35);
         assertEquals(1, roadside[idx("fish")], 1e-9, "a stream near: full ground for fish");
+        assertEquals(1, roadside[idx("wrecks")], 1e-9, "the road's cars");
         assertEquals(0, roadside[idx("small")], 1e-9);
-        assertEquals(0, roadside[idx("hens")], 1e-9);
         assertEquals(1, westtown[idx("small")], 1e-9, "ruins for the rats");
+        assertEquals(1, westtown[idx("junk")], 1e-9, "ruins to scavenge");
         assertEquals(1, westtown[idx("hens")], 1e-9, "a village for the hens");
-        assertEquals(westtown[idx("hens")], westtown[idx("eggs")], 1e-9, "the eggs where the hens are");
         assertEquals(0, westtown[idx("fish")], 1e-9);
-        double edge = Forage.ground(m, 13, 22)[idx("fish")];
-        assertEquals(0, edge, 1e-9, "two sectors off the stream: none");
+        assertEquals(1, wood[idx("mushrooms")], 1e-9, "the forest's mushrooms");
+        assertEquals(0, wood[idx("greens")], 1e-9, "no field in the deep wood");
+        assertEquals(1, wood[idx("herbs")], 1e-9, "herbs in the wild, field or forest");
+        assertEquals(0, wood[idx("junk")], 1e-9);
+        assertEquals(0, Forage.ground(m, 13, 22)[idx("fish")], 1e-9, "two sectors off the stream: none");
         assertTrue(Forage.ground(m, 13, 21)[idx("fish")] > 0, "one off: the bank within reach");
     }
 
     @Test
-    void anOlderExportHasNoFishNoHensAndItsRuinsByTheTerrain() throws Exception {
+    void anOlderExportHasNoFishNoHensAndItsLandByTheTerrain() throws Exception {
         JsonObject o;
         try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) {
             o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -76,74 +94,115 @@ class ForageTest extends MockGame {
         assertEquals(0, old.river(13, 20), 1e-9);
         assertEquals(0, old.village(2, 2), 1e-9);
         assertEquals(1, old.urban(2, 2), 1e-9, "the town's terrain");
-        assertEquals(0, old.urban(13, 20), 1e-9);
+        assertEquals(1, old.hab("forest", 20, 30), 1e-9, "the forest's terrain");
+        assertEquals(0, old.hab("industry", 20, 30), 1e-9);
     }
 
     @Test
     void theCheckIsAComparisonRaisedByTheNightAndTheWeather() {
-        double[] g = Forage.ground(Travel.map, 3, 3);
         int small = idx("small");
+        double[] g = only("small");
         int need = Forage.CATCHES.get(small).need();
-        Forage.Expect below = Forage.expect(need - 1, g, 1, 12, 4, "clear");
-        assertEquals(0, below.count()[small], 1e-9, "one short of the need: none, no roll");
-        Forage.Expect at = Forage.expect(need, g, 1, 12, 4, "clear");
-        assertEquals(4 * Forage.CATCHES.get(small).perHour(), at.count()[small], 1e-9, "at the need: the full rate, every hour");
-        assertEquals(need, at.hardest(), "the XP's difficulty: the hardest need passed");
-        Forage.Expect night = Forage.expect(need, g, 1, 0, 4, "clear");
-        assertEquals(0, night.count()[small], 1e-9, "at night the same skill finds nothing (the light +20)");
-        assertEquals(0, night.hardest());
-        assertEquals(need + 20, Forage.expect(need + 20, g, 1, 0, 1, "clear").hardest());
-        assertEquals(Forage.CATCHES.get(idx("hens")).need() + 20 + 20, Forage.expect(100, g, 1, 0, 1, "fog").hardest(),
-                "the night and the fog over the hardest catch here, the hens");
+        assertEquals(0, at(need - 1, g, "hunt", 1, 12, 4, "clear").count()[small], 1e-9, "one short of the need: none, no roll");
+        Forage.Expect ok = at(need, g, "hunt", 1, 12, 4, "clear");
+        assertEquals(4 * Forage.CATCHES.get(small).perHour(), ok.count()[small], 1e-9, "at the need: the full rate, every hour");
+        assertEquals(need, ok.hardest(), "the XP's difficulty: the hardest need passed");
+        assertEquals(0, at(need, g, "hunt", 1, 0, 4, "clear").count()[small], 1e-9, "at night the same skill finds nothing (the light +20)");
+        assertEquals(need + 20, at(need + 20, g, "hunt", 1, 0, 1, "clear").hardest());
         assertEquals(40, Forage.conditions(0, "fog"), "the night 20 and the fog 20");
-        assertEquals(0, Forage.conditions(12, "clear"));
-        Forage.Expect dusk = Forage.expect(need + 10, g, 1, 17, 2, "clear");   // 17:30 day, 18:30 dusk (+10)
-        assertEquals(2 * Forage.CATCHES.get(small).perHour(), dusk.count()[small], 1e-9, "the hour into dusk passes at need + 10");
+        assertEquals(need + 40, at(100, g, "hunt", 1, 0, 1, "fog").hardest());
+        assertEquals(2 * Forage.CATCHES.get(small).perHour(), at(need + 10, g, "hunt", 1, 17, 2, "clear").count()[small], 1e-9,
+                "17:30 by day, 18:30 at dusk (+10): both passed at need + 10");
+        assertEquals(0, at(100, g, "gather", 1, 12, 4, "clear").hardest(), "rats are not gathered: each activity its own finds");
+        int seeds = idx("seeds");
+        Forage.Expect bySkill = Forage.expect(s -> s.equals("Biology") ? 15 : 0, only("seeds"), "gather", 3, 12, 2, "clear", 1);
+        assertTrue(bySkill.count()[seeds] > 0, "the seeds by Biology, as the base's Gather wild seeds");
     }
 
     @Test
-    void theSeasonsAndTheGround() {
-        double[] g = Forage.ground(Travel.map, 3, 3);
-        int eggs = idx("eggs");
-        double spring = Forage.expect(100, g, 1, 12, 4, "clear").count()[eggs], winter = Forage.expect(100, g, 0, 12, 4, "clear").count()[eggs];
-        assertTrue(spring > 0);
-        assertEquals(0.2, winter / spring, 1e-9, "the hens lay little in winter");
-        double[] w = Forage.ground(Travel.map, 13, 20);
-        int fish = idx("fish");
-        assertEquals(0.3, Forage.expect(100, w, 0, 12, 4, "clear").count()[fish] / Forage.expect(100, w, 2, 12, 4, "clear").count()[fish], 1e-9,
-                "the ice on the ponds");
-        double[] half = w.clone();
+    void theHourIsSharedAmongWhatHeCanFind() {
+        int small = idx("small"), fish = idx("fish"), hens = idx("hens");
+        double[] g = only("small", "fish");
+        Forage.Expect both = at(100, g, "hunt", 2, 12, 4, "clear");
+        assertEquals(4 * Forage.CATCHES.get(small).perHour() / 2, both.count()[small], 1e-9, "half his hours on the rats");
+        assertEquals(4 * Forage.CATCHES.get(fish).perHour() / 2, both.count()[fish], 1e-9, "half on the fish");
+        double[] g3 = only("small", "hens");
+        Forage.Expect rats = at(Forage.CATCHES.get(small).need(), g3, "hunt", 2, 12, 4, "clear");
+        assertEquals(0, rats.count()[hens], 1e-9, "the hens beyond him");
+        assertEquals(4 * Forage.CATCHES.get(small).perHour(), rats.count()[small], 1e-9, "so all his hours go to what he can catch");
+        double[] half = only("fish");
         half[fish] = 0.5;
-        assertEquals(0.5, Forage.expect(100, half, 2, 12, 4, "clear").count()[fish] / Forage.expect(100, w, 2, 12, 4, "clear").count()[fish], 1e-9,
-                "the rate by the ground");
-        assertEquals(0, Forage.expect(100, Forage.ground(Travel.map, 13, 30), 2, 12, 8, "clear").hardest(), "deep forest: nothing of these, no XP");
+        assertEquals(0.5 * 4 * Forage.CATCHES.get(fish).perHour(), at(100, half, "hunt", 2, 12, 4, "clear").count()[fish], 1e-9, "the rate by the ground");
     }
 
     @Test
-    void theCatchIsDressedAsRawFoodByTheButchersShare() {
+    void theSeasons() {
+        int eggs = idx("eggs"), fish = idx("fish"), mush = idx("mushrooms");
+        assertEquals(0.2, at(100, only("eggs"), "hunt", 0, 12, 4, "clear").count()[eggs] / at(100, only("eggs"), "hunt", 1, 12, 4, "clear").count()[eggs],
+                1e-9, "the hens lay little in winter");
+        assertEquals(0.3, at(100, only("fish"), "hunt", 0, 12, 4, "clear").count()[fish] / at(100, only("fish"), "hunt", 2, 12, 4, "clear").count()[fish],
+                1e-9, "the ice on the ponds");
+        Forage.Expect winter = at(100, only("mushrooms", "herbs"), "gather", 0, 12, 4, "clear");
+        assertEquals(0, winter.count()[mush], 1e-9, "no mushrooms in winter");
+        assertEquals(4 * Forage.CATCHES.get(idx("herbs")).perHour() * 0.1, winter.count()[idx("herbs")], 1e-9,
+                "and they take none of the hours: all on the herbs (a tenth of them in winter)");
+    }
+
+    @Test
+    void theAnimalsAreDressedAsRawFoodTheRestComeAsTheyAre() {
         int[] n = new int[Forage.CATCHES.size()];
         n[idx("hens")] = 10;
         n[idx("fish")] = 4;
         n[idx("eggs")] = 3;
-        int[] best = Forage.portions(n, 100, false);
-        assertEquals(20, best[0], "10 hens of 1 kg, 2 portions a kg, all of the meat at Survival 100");
-        assertEquals(3, best[1], "the eggs as they were gathered");
-        assertEquals(6, best[2], "4 fish of 0.75 kg of flesh, 2 portions a kg");
-        int[] poor = Forage.portions(n, 0, false);
-        assertEquals(10, poor[0], "half of the meat at Survival 0 (the field butcher's share)");
-        assertEquals(3, poor[1], "the eggs do not need a butcher");
-        assertEquals(40, Forage.portions(n, 100, true)[0], "the Hunter: double meat from creatures");
-        int[] rats = new int[Forage.CATCHES.size()];
-        rats[idx("small")] = 20;
-        assertEquals(6, Forage.portions(rats, 100, false)[0], "20 rats and pigeons of 0.15 kg = 6 portions, a unit of the base's Livestock I butchered (3) twice");
+        n[idx("herbs")] = 5;
+        n[idx("junk")] = 2;
+        n[idx("aconite")] = 1;
+        Map<String, Integer> best = Forage.items(n, 100, false);
+        assertEquals(20, best.get(Items.storeId("Food", 1, 1, "Raw meat")), "10 hens of 1 kg, 2 portions a kg, all of it at Survival 100");
+        assertEquals(6, best.get(Items.storeId("Food", 1, 1, "Raw fish")), "4 fish of 0.75 kg of flesh");
+        assertEquals(3, best.get(Items.storeId("Food", 1, 1, "Eggs")));
+        assertEquals(5, best.get(Items.storeId("Medicine", 1, 1, "Herbs")));
+        assertEquals(2, best.get(Items.storeId("Salvage", 1, 1, "Junk")));
+        assertEquals(1, best.get(Items.storeId("Chemicals", 1, 2, "Aconite")), "the aconite: found only, as RULED");
+        assertEquals(10, Forage.items(n, 0, false).get(Items.storeId("Food", 1, 1, "Raw meat")), "half of the meat at Survival 0");
+        assertEquals(5, Forage.items(n, 0, false).get(Items.storeId("Medicine", 1, 1, "Herbs")), "herbs need no butcher");
+        assertEquals(40, Forage.items(n, 100, true).get(Items.storeId("Food", 1, 1, "Raw meat")), "the Hunter: double meat from creatures");
         Production.ItemType food = Production.TYPES.get("Food");
-        assertNotNull(food);
-        for (String item : Forage.ITEMS)
-            assertTrue(food.items.stream().anyMatch(x -> x.name.equals(item) && x.tier == 1 && x.rarity == 1), item + ": a name of Food I R1 (the TTR: a raw portion)");
-        for (String item : new String[]{"Raw fish", "Eggs"}) {
+        for (String item : new String[]{"Raw meat", "Eggs", "Raw fish", "Wild mushrooms", "Wild greens"}) {
+            assertTrue(food.items.stream().anyMatch(x -> x.name.equals(item) && x.tier == 1 && x.rarity == 1), item + ": Food I R1 (the TTR: a raw portion)");
             assertEquals(Meals.harmText("Food", 1, 1, "Raw meat"), Meals.harmText("Food", 1, 1, item), item + ": raw as the meat is");
-            assertTrue(Meals.harmText("Food", 1, 1, item).contains("food poisoning " + Meals.RAW), Meals.harmText("Food", 1, 1, item));
         }
+        for (Forage.Catch c : Forage.CATCHES) {
+            Production.ItemType t = Production.TYPES.get(c.type());
+            assertNotNull(t, c.type());
+            assertTrue(t.items.stream().anyMatch(x -> x.name.equals(c.item()) && x.tier == c.tier() && x.rarity == c.rarity()),
+                    c.key() + ": " + c.item() + " is a name of " + c.type() + " " + c.tier() + " R" + c.rarity());
+        }
+    }
+
+    @Test
+    void survivalLowersTheMishaps() {
+        assertEquals(1, Forage.harm(0), 1e-9);
+        assertEquals(0.5, Forage.harm(75), 1e-9);
+        assertEquals(0.1, Forage.harm(150), 1e-9, "never below a tenth");
+        assertTrue(Forage.harm(40) < Forage.harm(20));
+        double[] ruins = Forage.ground(Travel.map, 3, 3);
+        PlayerMock a = player(), b = player();
+        Character low = plugin.character(a), high = plugin.character(b);
+        low.points[Rules.skillIndex("Survival")] += (int) Math.round(15 - low.skill("Survival"));
+        high.points[Rules.skillIndex("Survival")] += 400;
+        assertTrue(low.skill("Survival") >= Forage.CATCHES.get(idx("junk")).need() && low.skill("Survival") < 30, "low " + low.skill("Survival"));
+        assertTrue(high.skill("Survival") >= 135, "high " + high.skill("Survival"));
+        // the same luck (0.05) for both: 8 hours' cut chance 24 %; × 0.9 for the low one, × 0.1 for the high one
+        Forage.Haul l = Forage.haul(low, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05));
+        Forage.Haul h = Forage.haul(high, ruins, "scavenge", 1, 12, 8, "clear", 1, WorldMapTest.fixed(0.05));
+        assertTrue(l.hardest() > 0 && h.hardest() > 0, "both scavenged");
+        assertFalse(l.harms().isEmpty(), "the unskilled one cut himself");
+        assertTrue(h.harms().isEmpty(), "the skilled one did not: " + h.harms());
+        assertEquals(0.02, Forage.biteChance(1), 1e-9);
+        assertEquals(Forage.BITE_MAX, Forage.biteChance(100), 1e-9, "at most 30 % a forage");
+        assertEquals(10, Forage.rats(10, WorldMapTest.fixed(0.0)), "every one a rat");
+        assertEquals(0, Forage.rats(10, WorldMapTest.fixed(0.9)), "every one a pigeon");
     }
 
     @Test
@@ -159,15 +218,6 @@ class ForageTest extends MockGame {
     }
 
     @Test
-    void theRatsBite() {
-        assertEquals(0, Forage.rats(0, new Random(1)));
-        assertEquals(10, Forage.rats(10, WorldMapTest.fixed(0.0)), "every one a rat");
-        assertEquals(0, Forage.rats(10, WorldMapTest.fixed(0.9)), "every one a pigeon");
-        assertEquals(0.02, Forage.biteChance(1), 1e-9);
-        assertEquals(Forage.BITE_MAX, Forage.biteChance(100), 1e-9, "at most 30 % a forage");
-    }
-
-    @Test
     void foragingFromTheMenuFeedsThePartyAndPassesItsHours() {
         Travel.here("Westtown");
         Travel.map.kinds.clear();   // a quiet land: nothing meets the party (the encounter roll has nothing to draw)
@@ -179,15 +229,61 @@ class ForageTest extends MockGame {
         Menus.actions(p);
         click("Travel (the world map)");
         Ui.Page f = click("Forage here");
-        assertTrue(f.text().contains("rats and pigeons") && f.text().contains("feral hens") && f.text().contains("no rivers and ponds near"), f.text());
-        assertNotNull(f.button("Forage 8 hours"), f.labels().toString());
-        click("Forage 8 hours");
+        assertTrue(f.text().contains("Hunt and fish:") && f.text().contains("Gather plants:") && f.text().contains("Scavenge (the stock here: 100 % left):"), f.text());
+        assertTrue(f.text().contains("rats and pigeons") && f.text().contains("none near: carp and pike"), f.text());
+        assertNotNull(f.button("Scavenge: 4 h"), f.labels().toString());
+        click("Hunt and fish: 8 h");
         assertEquals(8, c.now() - t0, 1e-6, "8 hours passed");
         assertTrue(c.outside);
-        assertTrue(count(p, "Raw meat") > 0, "rats, pigeons and hens dressed");
-        assertEquals(0, count(p, "Raw fish"), "no water at Westtown");
+        assertTrue(food(p, "Raw meat") > 0, "rats, pigeons and hens dressed");
+        assertEquals(0, food(p, "Raw fish"), "no water at Westtown");
         assertTrue(c.xp > xp0, "the check's XP");
         assertTrue(Travel.scene.isEmpty());
+    }
+
+    @Test
+    void scavengingThinsTheSectorsStock() {
+        Travel.here("Westtown");
+        Travel.map.kinds.clear();
+        PlayerMock p = player();
+        plugin.character(p).points[Rules.skillIndex("Survival")] += 200;
+        int[] cell = Travel.cell(Travel.pi, Travel.pj);
+        int sector = cell[0] * Travel.map.w + cell[1];
+        assertEquals(1, Forage.stock(sector), 1e-9);
+        int junk = 0;
+        for (int k = 0; k < 3 && junk == 0; k++) { Forage.forage(plugin, p, "scavenge", 8, new Random(70 + k)); junk = count(p, "Salvage", 1, 1, "Junk"); }
+        assertTrue(junk > 0, "junk from Westtown's ruins");
+        double left = Forage.stock(sector);
+        assertTrue(left < 1 && left > 0, "searched: " + left);
+        double[] g = Forage.ground(Travel.map, cell[0], cell[1]);
+        assertEquals(left, Forage.expect(s -> 100, g, "scavenge", 1, 12, 1, "clear", left).count()[idx("junk")]
+                / Forage.expect(s -> 100, g, "scavenge", 1, 12, 1, "clear", 1).count()[idx("junk")], 1e-9, "the finds thin with the stock");
+        assertEquals(1, Forage.stock(sector + 1), 1e-9, "the next sector untouched");
+    }
+
+    @Test
+    void theStockIsSavedWithTheJourney() throws Exception {
+        Path dir = Files.createTempDirectory("forage");
+        try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) { Files.copy(in, dir.resolve("worldmap.json")); }
+        Travel.load(dir);
+        Travel.searched.put(123, 12.5);
+        Travel.save();
+        Travel.searched.clear();
+        Travel.load(dir);
+        assertEquals(12.5, Travel.searched.get(123), 1e-9);
+    }
+
+    @Test
+    void mushroomsInTheWood() {
+        Travel.here("Deep Wood");
+        Travel.map.kinds.clear();
+        Travel.season = 3;
+        PlayerMock p = player();
+        plugin.character(p).points[Rules.skillIndex("Survival")] += 200;
+        int got = 0;
+        for (int k = 0; k < 4 && got == 0; k++) { Forage.forage(plugin, p, "gather", 12, new Random(90 + k)); got = food(p, "Wild mushrooms"); }
+        assertTrue(got > 0, "the autumn's mushrooms");
+        assertEquals(0, food(p, "Raw meat"), "gathering hunts nothing");
     }
 
     @Test
@@ -197,9 +293,9 @@ class ForageTest extends MockGame {
         PlayerMock p = player();
         plugin.character(p).points[Rules.skillIndex("Survival")] += 200;
         int fish = 0;
-        for (int k = 0; k < 4 && fish == 0; k++) { Forage.forage(plugin, p, 8, new Random(40 + k)); fish = count(p, "Raw fish"); }
-        assertTrue(fish > 0, "carp and pike by the stream (8 hours: 4 fish expected each time)");
-        assertEquals(0, count(p, "Eggs"), "no village by the road");
+        for (int k = 0; k < 4 && fish == 0; k++) { Forage.forage(plugin, p, "hunt", 8, new Random(40 + k)); fish = food(p, "Raw fish"); }
+        assertTrue(fish > 0, "carp and pike by the stream");
+        assertEquals(0, food(p, "Eggs"), "no village by the road");
     }
 
     @Test
@@ -210,27 +306,25 @@ class ForageTest extends MockGame {
         double t0 = c.now();
         int[] cell = Travel.cell(Travel.pi, Travel.pj);
         assertTrue(WorldMap.total(Travel.map.table(cell[0], cell[1], Travel.season, true)) > 0, "Westtown's dogs and its Radmie: a hazard");
-        String r = Forage.forage(plugin, p, 8, WorldMapTest.fixed(0.0));   // the roll always meets, in the first hour
+        String r = Forage.forage(plugin, p, "hunt", 8, WorldMapTest.fixed(0.0));   // the roll always meets, in the first hour
         assertTrue(r.contains("After 1 h something came upon you"), r);
         assertFalse(Travel.scene.isEmpty(), "the scene waits on the Travel menu");
         assertEquals(1, c.now() - t0, 1e-6, "only the hour before it came");
-        assertTrue(Forage.forage(plugin, p, 4, new Random(1)).startsWith("! an encounter waits"));
+        assertTrue(Forage.forage(plugin, p, "hunt", 4, new Random(1)).startsWith("! an encounter waits"));
         Travel.scene.clear();
-        assertTrue(Forage.forage(plugin, p, 0, new Random(1)).startsWith("!"));
-        assertTrue(Forage.forage(plugin, p, 13, new Random(1)).startsWith("!"));
+        assertTrue(Forage.forage(plugin, p, "hunt", 0, new Random(1)).startsWith("!"));
+        assertTrue(Forage.forage(plugin, p, "hunt", 13, new Random(1)).startsWith("!"));
+        assertTrue(Forage.forage(plugin, p, "fly", 4, new Random(1)).startsWith("!"));
     }
 
     @Test
     void theStayRollsAsTheMarch() {
         Travel.here("Westtown");
-        Travel.Walk quiet;
-        WorldMap.Kind dogs = Travel.map.kinds.get("creature:dogs");
-        assertNotNull(dogs);
         Travel.Walk met = Travel.stay(8, 12, WorldMapTest.fixed(0.0));
         assertFalse(met.encs().isEmpty());
         assertEquals(1, met.hours(), 1e-9, "the first hour");
         Travel.map.kinds.clear();
-        quiet = Travel.stay(8, 12, WorldMapTest.fixed(0.0));
+        Travel.Walk quiet = Travel.stay(8, 12, WorldMapTest.fixed(0.0));
         assertTrue(quiet.encs().isEmpty());
         assertEquals(8, quiet.hours(), 1e-9);
         assertEquals("done", quiet.why());

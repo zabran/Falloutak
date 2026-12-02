@@ -6,9 +6,13 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
+import java.util.function.ToDoubleFunction;
 
 import static cz.lollywood.falloutak.Menus.btn;
 import static cz.lollywood.falloutak.Menus.line;
@@ -16,63 +20,106 @@ import static cz.lollywood.falloutak.Menus.say;
 import static cz.lollywood.falloutak.Menus.tellGm;
 
 /**
- * TODO 94, THE FORAGE ACTION (`09d` §1, RULED 12-02: *"hens, rats, pigeons and fish - agreed."*): the party spends hours where it stands on
- * the world map and lives off the land round it (its sector and the eight round it, ~0.7 km): <b>rats and pigeons</b> in towns and ruins
- * (round 6: *"The rats could have rabies."*), <b>feral hens and their eggs</b> in villages, <b>carp and pike</b> by rivers and ponds (Arag's
- * River layer; round 6: *"carp, pike and herons - safe food source."*).
+ * TODO 94, THE FORAGE ACTION (`09d` §4; RULED 12-02: *"hens, rats, pigeons and fish - agreed."*, then *"forage should also for for plants,
+ * herbs etc. + scavanging"*): hours where the party stands on the world map, on the land round it (its sector and the eight round it, ~0.7
+ * km), at one of three things:
  * <ul>
- *   <li><b>A check, never a roll</b> (Marek 11-28): each forager's Survival against each catch's need, raised hour by hour by the light
- *   and the weather (the spotting's terms, {@link Travel#light}, {@link Travel#weatherTerm}); an hour he passes, he finds that catch at its
- *   rate on that ground; how many he then finds is the land's luck (a Poisson draw on what he could expect).</li>
- *   <li><b>The catch as food</b>, dressed where it was caught: the meat by the field butcher's share of it ({@link Loot#meatShare}: half
- *   at Survival 0, all at 100; the Hunter doubles it), raw (Food I: +3 rads, food poisoning 3 %): Raw meat, Raw fish, Eggs (07 §1, the TTR:
- *   a raw portion each, as Raw meat).</li>
- *   <li><b>The rats bite</b>: a bitten forager knows it (the vaccine in the incubation saves, 04c §7); the bite carries rabies at
- *   {@link #RABID}.</li>
- *   <li><b>Time passes</b> for the whole party (moving about, outside), and the world goes on: the march's roll every 4 hours on the
- *   sector's hazard ({@link Travel#stay}); a meeting ends the forage in its hour, the catch so far kept.</li>
- *   <li>XP: the hardest check a forager passed (its need, at least 10: Marek 11-24, *"basic skill check XP, i.e. as much as was
- *   difficulty"*).</li>
+ *   <li><b>hunt and fish</b>: rats and pigeons in towns and ruins (round 6: *"The rats could have rabies."*), feral hens and their eggs in
+ *   villages, carp and pike by rivers and ponds (Arag's River layer);</li>
+ *   <li><b>gather plants</b>: wild greens, herbs and seeds (the base's own gathering recipes' needs and rates), mushrooms in the forest,
+ *   aconite (07 §4, RULED 11-28: *"it should possible to scavange"*);</li>
+ *   <li><b>scavenge</b> (`09-MAPS` §8): junk, household goods, machine wrecks; a sector's stock runs out with the hours searched.</li>
  * </ul>
- * Every rate, need and share here is [mine, EXAMPLE]; the Magicarp and its Megacarp (the rest of TODO 94) are not built.
+ * <b>A check, never a roll</b> (Marek 11-28): each forager's skill against each find's need, raised hour by hour by the light and the
+ * weather; the hour is shared among what he can find there by its ground; how many he then finds is the land's luck (a Poisson draw).
+ * <b>Survival lowers the bites and the like</b> (RULED 12-02: *"survival should decrease the chance of bites and similar bad effects"*):
+ * a rat's bite (rabies), a bad mushroom tasted, a cut on rusted metal. The animals are dressed as raw food by the field butcher's share
+ * ({@link Loot#meatShare}; the Hunter doubles it). Time passes for the whole party and the march's roll goes on ({@link Travel#stay}).
+ * XP: the hardest need passed. {@link #haul} is one forager's hours, whoever he is (the base's crews next: `TODO.md` 95).
+ * Every rate, need and share here is [mine, EXAMPLE].
  */
 final class Forage {
     private Forage() {}
 
-    /**
-     * A catch: its key, what it is, where it lives, the Survival it needs before the light and the weather, how many one forager finds in
-     * an hour on full ground (the eggs in portions), by season (winter .. autumn), the meat each gives (kg), the item it becomes.
-     */
-    record Catch(String key, String name, String ground, int need, double perHour, double[] season, double meatKg, String item) {}
+    static final List<String> ACTIVITIES = List.of("hunt", "gather", "scavenge");
+
+    static String activityName(String a) {
+        return switch (a) { case "hunt" -> "Hunt and fish"; case "gather" -> "Gather plants"; default -> "Scavenge"; };
+    }
 
     /**
-     * [mine, EXAMPLE]: the rats and pigeons at the base's Hunt and trap's need (Survival 20) and about its rate; a rat or a pigeon ~0.15 kg of
-     * meat, a feral hen ~1 kg, a carp or a pike of ~1.5 kg half of it flesh; the hens lay little in winter, the ice covers the ponds.
+     * A find: its key, what it is, its activity, the ground it is on, the skill and the need before the light and the weather, how many one
+     * forager finds in an hour on full ground (the animals as animals, the rest as units), by season (winter .. autumn), the meat each
+     * animal gives (kg; 0 = the find is the item itself), the item it becomes.
+     */
+    record Catch(String key, String name, String activity, String ground, String skill, int need, double perHour, double[] season, double meatKg,
+                 String type, int tier, int rarity, String item) {
+        boolean dressed() { return meatKg > 0; }
+    }
+
+    private static final double[] YEAR = {1, 1, 1, 1};
+
+    /**
+     * [mine, EXAMPLE]. Hunting: the rats and pigeons at the base's Hunt and trap's need (Survival 20) and about its rate; a rat or a pigeon
+     * ~0.15 kg of meat, a feral hen ~1 kg, a carp or a pike of ~1.5 kg half of it flesh; the hens lay little in winter, ice on the ponds.
+     * Gathering: the greens, herbs and seeds at the base's Gather recipes' needs and rates (the seeds by Biology, as there); mushrooms
+     * late in the year; aconite rare, known by Biology. Scavenging: the commoner, the easier.
      */
     static final List<Catch> CATCHES = List.of(
-            new Catch("small", "rats and pigeons", "ruins and towns", 20, 4, new double[]{1, 1, 1, 1}, 0.15, "Raw meat"),
-            new Catch("hens", "feral hens", "villages", 25, 0.3, new double[]{1, 1, 1, 1}, 1.0, "Raw meat"),
-            new Catch("eggs", "eggs", "villages", 15, 0.5, new double[]{0.2, 1, 0.8, 0.4}, 0, "Eggs"),
-            new Catch("fish", "carp and pike", "rivers and ponds", 20, 0.5, new double[]{0.3, 1, 1, 1}, 0.75, "Raw fish"));
+            new Catch("small", "rats and pigeons", "hunt", "urban", "Survival", 20, 4, YEAR, 0.15, "Food", 1, 1, "Raw meat"),
+            new Catch("hens", "feral hens", "hunt", "village", "Survival", 25, 0.3, YEAR, 1.0, "Food", 1, 1, "Raw meat"),
+            new Catch("eggs", "portions of eggs", "hunt", "village", "Survival", 15, 0.5, new double[]{0.2, 1, 0.8, 0.4}, 0, "Food", 1, 1, "Eggs"),
+            new Catch("fish", "carp and pike", "hunt", "water", "Survival", 20, 0.5, new double[]{0.3, 1, 1, 1}, 0.75, "Food", 1, 1, "Raw fish"),
+            new Catch("greens", "portions of wild greens", "gather", "field", "Survival", 15, 1, new double[]{0.1, 1, 1, 0.6}, 0, "Food", 1, 1, "Wild greens"),
+            new Catch("herbs", "doses of herbs", "gather", "wild", "Survival", 20, 0.67, new double[]{0.1, 0.8, 1, 0.6}, 0, "Medicine", 1, 1, "Herbs"),
+            new Catch("seeds", "lots of wild seeds", "gather", "field", "Biology", 15, 1, new double[]{0.2, 0.2, 0.8, 1}, 0, "Seeds", 1, 1, "Wild seeds"),
+            new Catch("mushrooms", "portions of mushrooms", "gather", "forest", "Survival", 25, 0.5, new double[]{0, 0.2, 0.8, 1}, 0, "Food", 1, 1, "Wild mushrooms"),
+            new Catch("aconite", "aconite", "gather", "forest", "Biology", 40, 0.05, new double[]{0, 0.5, 1, 0.5}, 0, "Chemicals", 1, 2, "Aconite"),
+            new Catch("junk", "junk", "scavenge", "urban", "Survival", 10, 1, YEAR, 0, "Salvage", 1, 1, "Junk"),
+            new Catch("appliances", "household goods", "scavenge", "urban", "Survival", 25, 0.3, YEAR, 0, "Salvage", 2, 1, "Appliances"),
+            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 0.1, YEAR, 0, "Salvage", 3, 2, "Machine wreck"));
+
+    static int idx(String key) {
+        for (int k = 0; k < CATCHES.size(); k++) if (CATCHES.get(k).key().equals(key)) return k;
+        throw new IllegalArgumentException(key);
+    }
 
     /** How much of the land within ~0.7 km makes full ground [mine, EXAMPLE]: a town's sector is ruins enough; a village or a stream near is enough. */
-    static final double URBAN_K = 4, VILLAGE_K = 10, WATER_K = 10;
+    static final double URBAN_K = 4, VILLAGE_K = 10, WATER_K = 10, LAND_K = 1.5, WRECK_K = 4;
     /** The rats among the small game; a bite: 2 % a rat caught, at most 30 % a forage; a bite carries rabies at 2 % [mine, EXAMPLE]. */
     static final double RAT_SHARE = 0.5, BITE_A_RAT = 0.02, BITE_MAX = 0.3, RABID = 2.0;
+    /** A bad mushroom tasted: 10 % a forage that found mushrooms; food poisoning at 60 % [mine, EXAMPLE]. */
+    static final double BAD_MUSHROOM = 0.1, MUSHROOM_SICK = 60;
+    /** A cut on rusted metal and glass: 3 % an hour scavenged, at most 30 %; tetanus 5 %, a wound's infection 20 % [mine, EXAMPLE]. */
+    static final double CUT_AN_HOUR = 0.03, CUT_MAX = 0.3, CUT_TETANUS = 5, CUT_INFECTION = 20;
+    /** A sector's stock: e^(−forager-hours searched / this) of it left [mine, EXAMPLE]. */
+    static final double STOCK_H = 60;
     /** Moving about while foraging, for the body's food (Pandolf, as the march) [mine, EXAMPLE]. */
     static final double KMH = 1.5;
     static final int MAX_HOURS = 12;
     static final int[] HOURS = {2, 4, 8};
 
-    /** The ground of each catch round the sector (i, j): 0 to 1. */
-    static double[] ground(WorldMap m, int i, int j) {
-        double urban = Math.min(1, URBAN_K * m.around(i, j, m::urban));
-        double village = Math.min(1, VILLAGE_K * m.around(i, j, m::village));
-        double water = Math.min(1, WATER_K * m.around(i, j, m::river));
-        double[] g = new double[CATCHES.size()];
-        for (int k = 0; k < g.length; k++)
-            g[k] = switch (CATCHES.get(k).key()) { case "small" -> urban; case "fish" -> water; default -> village; };
+    /** The ground of each kind round the sector (i, j): 0 to 1. */
+    static Map<String, Double> grounds(WorldMap m, int i, int j) {
+        Map<String, Double> g = new HashMap<>();
+        g.put("urban", Math.min(1, URBAN_K * m.around(i, j, m::urban)));
+        g.put("village", Math.min(1, VILLAGE_K * m.around(i, j, m::village)));
+        g.put("water", Math.min(1, WATER_K * m.around(i, j, m::river)));
+        double field = Math.min(1, LAND_K * m.around(i, j, (a, b) -> m.hab("field", a, b)));
+        double forest = Math.min(1, LAND_K * m.around(i, j, (a, b) -> m.hab("forest", a, b)));
+        g.put("field", field);
+        g.put("forest", forest);
+        g.put("wild", Math.max(field, forest));
+        g.put("wrecks", Math.min(1, WRECK_K * m.around(i, j, (a, b) -> m.hab("industry", a, b) + 0.25 * m.hab("road", a, b))));
         return g;
+    }
+
+    /** Each find's ground round the sector (i, j), in {@link #CATCHES}' order. */
+    static double[] ground(WorldMap m, int i, int j) {
+        Map<String, Double> g = grounds(m, i, j);
+        double[] r = new double[CATCHES.size()];
+        for (int k = 0; k < r.length; k++) r[k] = g.getOrDefault(CATCHES.get(k).ground(), 0.0);
+        return r;
     }
 
     /** The light and the weather at an hour: what they add to every need (the spotting's terms, at most {@link Travel#CONDITIONS_MAX}). */
@@ -80,22 +127,39 @@ final class Forage {
         return Math.min(Travel.CONDITIONS_MAX, Travel.light(hour) + Travel.weatherTerm(weather));
     }
 
-    /** One forager's hours: what he could expect of each catch, and the hardest need he passed (0 = none). */
+    /** Survival lowers the bites and the like (RULED 12-02): their chance × this, 1 at Survival 0, a tenth at 135 and over [mine, EXAMPLE]. */
+    static double harm(double survival) { return 1 - Math.min(0.9, Math.max(0, survival) / 150); }
+
+    /** A sector's stock left to scavenge (1 = untouched). */
+    static double stock(int sector) { return Math.exp(-Travel.searched.getOrDefault(sector, 0.0) / STOCK_H); }
+
+    /** One forager's hours: what he could expect of each find, and the hardest need he passed (0 = none). */
     record Expect(double[] count, int hardest) {}
 
-    /** {@code survival} foraging {@code hours} from {@code hour0} on that ground in that season and weather: each hour's check, its finds. */
-    static Expect expect(double survival, double[] ground, int season, double hour0, int hours, String weather) {
+    /**
+     * A forager with these skills at {@code activity} for {@code hours} from {@code hour0} on that ground in that season and weather, the
+     * scavenging at {@code stock}: each hour's checks (a comparison), the hour shared among the finds he passed by their ground.
+     */
+    static Expect expect(ToDoubleFunction<String> skill, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock) {
         double[] e = new double[CATCHES.size()];
         int hardest = 0;
+        int s = Math.max(0, Math.min(3, season));
         for (int h = 0; h < hours; h++) {
             int cond = conditions(hour0 + h + 0.5, weather);
+            List<Integer> passed = new ArrayList<>();
+            double sum = 0;
             for (int k = 0; k < e.length; k++) {
                 Catch c = CATCHES.get(k);
-                if (ground[k] <= 0) continue;
+                if (!c.activity().equals(activity) || ground[k] <= 0 || c.season()[s] <= 0) continue;
                 int need = c.need() + cond;
-                if (survival < need) continue;   // the check: a comparison, no roll
-                e[k] += c.perHour() * ground[k] * c.season()[Math.max(0, Math.min(3, season))];
+                if (skill.applyAsDouble(c.skill()) < need) continue;   // the check: a comparison, no roll
+                passed.add(k);
+                sum += ground[k];
                 hardest = Math.max(hardest, need);
+            }
+            for (int k : passed) {
+                Catch c = CATCHES.get(k);
+                e[k] += c.perHour() * ground[k] / Math.max(1, sum) * c.season()[s] * (activity.equals("scavenge") ? stock : 1);
             }
         }
         return new Expect(e, hardest);
@@ -111,23 +175,6 @@ final class Forage {
         return k - 1;
     }
 
-    /** What one forager carries home of {@code n} of each catch: Raw meat, Eggs, Raw fish (portions; 1 kg of meat = 2, as the butcher's). */
-    static int[] portions(int[] n, double survival, boolean hunter) {
-        double share = Loot.meatShare(survival, null, false) * (hunter ? 2 : 1);
-        double meat = 0, eggs = 0, fish = 0;
-        for (int k = 0; k < n.length; k++) {
-            Catch c = CATCHES.get(k);
-            switch (c.item()) {
-                case "Raw meat" -> meat += n[k] * c.meatKg() * 2 * share;
-                case "Raw fish" -> fish += n[k] * c.meatKg() * 2 * share;
-                default -> eggs += n[k];
-            }
-        }
-        return new int[]{(int) Math.round(meat), (int) Math.round(eggs), (int) Math.round(fish)};
-    }
-
-    static final String[] ITEMS = {"Raw meat", "Eggs", "Raw fish"};
-
     /** The rats among {@code small} rats and pigeons caught. */
     static int rats(int small, Random rnd) {
         int r = 0;
@@ -135,19 +182,76 @@ final class Forage {
         return r;
     }
 
-    /** The chance one of {@code rats} caught bit the forager. */
+    /** The chance one of {@code rats} caught bit a forager of no Survival. */
     static double biteChance(int rats) { return Math.min(BITE_MAX, BITE_A_RAT * rats); }
 
+    /**
+     * What one forager carries home of {@code n} of each find: item id → units (the animals dressed: 1 kg of meat = 2 portions, as the
+     * butcher's, by his Survival's share; the Hunter × 2).
+     */
+    static Map<String, Integer> items(int[] n, double survival, boolean hunter) {
+        double share = Loot.meatShare(survival, null, false) * (hunter ? 2 : 1);
+        Map<String, Double> q = new LinkedHashMap<>();
+        for (int k = 0; k < n.length; k++) {
+            if (n[k] <= 0) continue;
+            Catch c = CATCHES.get(k);
+            q.merge(Items.storeId(c.type(), c.tier(), c.rarity(), c.item()), c.dressed() ? n[k] * c.meatKg() * 2 * share : n[k], Double::sum);
+        }
+        Map<String, Integer> r = new LinkedHashMap<>();
+        for (var e : q.entrySet()) { int v = (int) Math.round(e.getValue()); if (v > 0) r.put(e.getKey(), v); }
+        return r;
+    }
+
+    /** One forager's hours: what he found (each find's count), what he carries (item id → units), what befell him, the XP's difficulty. */
+    record Haul(int[] n, Map<String, Integer> items, List<String> harms, List<String> gm, int hardest) {}
+
+    /** {@code c} at {@code activity} for {@code hours}: the checks, the land's luck, the mishaps (lowered by his Survival). */
+    static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd) {
+        double sv = c.skill("Survival");
+        Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock);
+        int[] n = new int[CATCHES.size()];
+        for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k], rnd);
+        Map<String, Integer> items = items(n, sv, c.hasPerk("Hunter"));
+        List<String> harms = new ArrayList<>(), gm = new ArrayList<>();
+        double hf = harm(sv);
+        switch (activity) {
+            case "hunt" -> {
+                int rats = rats(n[idx("small")], rnd);
+                if (rats > 0 && rnd.nextDouble() < biteChance(rats) * hf) {
+                    gm.add(c.name + " bitten by a rat: " + Diseases.expose(c, "Rabies", RABID, false, false, rnd));
+                    harms.add("a rat bit you as you caught them (rats may carry rabies: a vaccine within the weeks before it shows saves)");
+                }
+            }
+            case "gather" -> {
+                if (n[idx("mushrooms")] > 0 && rnd.nextDouble() < BAD_MUSHROOM * hf) {
+                    gm.add(c.name + " tasted a bad mushroom: " + Diseases.expose(c, "Food poisoning", MUSHROOM_SICK, false, false, rnd));
+                    harms.add("you tasted a mushroom that was not what you took it for");
+                }
+            }
+            default -> {
+                if (ex.hardest() > 0 && rnd.nextDouble() < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf) {
+                    gm.add(c.name + " cut on rusted metal: " + Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
+                            + Diseases.expose(c, "Wound infection", CUT_INFECTION, false, false, rnd));
+                    harms.add("you cut yourself on rusted metal and glass (tetanus, an infection)");
+                }
+            }
+        }
+        return new Haul(n, items, harms, gm, ex.hardest());
+    }
+
     // ------------------------------------------------------------------ the action
-    /** The party forages {@code hours} where it stands. Returns what happened. */
-    static String forage(FalloutakPlugin pl, Player p, int hours, Random rnd) {
+    /** The party spends {@code hours} at {@code activity} where it stands. Returns what happened. */
+    static String forage(FalloutakPlugin pl, Player p, String activity, int hours, Random rnd) {
         WorldMap m = Travel.map;
         if (m == null || Double.isNaN(Travel.pi)) return "! no world map is loaded";
+        if (!ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
         if (!Travel.scene.isEmpty()) return "! an encounter waits (" + Travel.sceneShort() + "): the Travel menu";
         if (Arena.current != null && !Arena.current.over) return "! a fight is on";
-        if (hours < 1 || hours > MAX_HOURS) return "! forage 1 to " + MAX_HOURS + " hours";
+        if (hours < 1 || hours > MAX_HOURS) return "! 1 to " + MAX_HOURS + " hours";
         int[] c0 = Travel.cell(Travel.pi, Travel.pj);
+        int sector = c0[0] * m.w + c0[1];
         double[] ground = ground(m, c0[0], c0[1]);
+        double stock = stock(sector);
         List<Player> ps = Travel.party(p);
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
@@ -156,36 +260,32 @@ final class Forage {
         double hour0 = lead.hourOfDay();
         Travel.Walk wk = Travel.stay(hours, hour0, rnd);   // the world goes on: something may come
         int spent = (int) Math.max(1, Math.round(wk.hours()));
-        StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "You forage %d h %s (%s, %s):", spent, Travel.where(),
+        StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%s, %d h %s (%s, %s):", activityName(activity), spent, Travel.where(),
                 WorldMap.SEASONS[Travel.season], Travel.weather));
         List<String> gm = new ArrayList<>();
+        int foragers = 0;
         for (int x = 0; x < ps.size(); x++) {
             Player q = ps.get(x);
             Character c = cs.get(x);
             if (c.dead) continue;
-            double sv = c.skill("Survival");
-            Expect ex = expect(sv, ground, Travel.season, hour0, spent, Travel.weather);
-            int[] n = new int[CATCHES.size()];
-            for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k], rnd);
-            int[] got = portions(n, sv, c.hasPerk("Hunter"));
+            foragers++;
+            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd);
             List<ItemStack> all = new ArrayList<>();
-            for (int k = 0; k < ITEMS.length; k++) if (got[k] > 0) all.addAll(Arena.stacks(Items.storeId("Food", 1, 1, ITEMS[k]), got[k]));
+            for (var e : h.items().entrySet()) all.addAll(Arena.stacks(e.getKey(), e.getValue()));
             Loot.give(q, all);
             List<String> found = new ArrayList<>();
-            for (int k = 0; k < n.length; k++) if (n[k] > 0) found.add(n[k] + (CATCHES.get(k).key().equals("eggs") ? " portion(s) of eggs" : " " + CATCHES.get(k).name()));
-            StringBuilder l = new StringBuilder(c.name + " (Survival " + Math.round(sv) + "): ");
-            if (ex.hardest() == 0) l.append("nothing within your skill here at this hour and weather");
+            for (int k = 0; k < h.n().length; k++) if (h.n()[k] > 0) found.add(h.n()[k] + " " + CATCHES.get(k).name());
+            StringBuilder l = new StringBuilder(c.name + " (Survival " + Math.round(c.skill("Survival")) + "): ");
+            if (h.hardest() == 0) l.append("nothing within your skill here at this hour and weather");
             else l.append(found.isEmpty() ? "nothing found" : String.join(", ", found)).append(all.isEmpty() ? "" : ": " + Arena.spoilsText(all));
-            int rats = rats(n[0], rnd);
-            if (rats > 0 && rnd.nextDouble() < biteChance(rats)) {
-                String r = Diseases.expose(c, "Rabies", RABID, false, false, rnd);
-                l.append(". A rat bit you as you caught them (rats may carry rabies: a vaccine within the weeks before it shows saves)");
-                gm.add(c.name + " bitten by a rat: " + r);
-            }
-            if (ex.hardest() > 0) l.append(". ").append(pl.roster.award(q, Math.max(10, ex.hardest()), "foraged (the Survival check, difficulty " + ex.hardest() + ")"));
+            for (String hm : h.harms()) l.append(". ").append(hm.substring(0, 1).toUpperCase(Locale.ROOT)).append(hm.substring(1));
+            if (h.hardest() > 0) l.append(". ").append(pl.roster.award(q, Math.max(10, h.hardest()), activityName(activity).toLowerCase(Locale.ROOT)
+                    + " (the check, difficulty " + h.hardest() + ")"));
             out.append("\n").append(l);
-            gm.add(c.name + " " + String.join(", ", found));
+            gm.addAll(h.gm());
+            gm.add(c.name + ": " + (found.isEmpty() ? "nothing" : String.join(", ", found)));
         }
+        if (activity.equals("scavenge")) Travel.searched.merge(sector, (double) foragers * spent, Double::sum);
         List<String> news = new ArrayList<>();
         for (Character c : cs) {   // time passes for the whole party, moving about outside
             c.outside = true;
@@ -204,7 +304,7 @@ final class Forage {
             Travel.meet(wk.encs(), cs, lead, rnd, out);
         } else out.append("\n").append("Done, ").append(lead.timeText()).append(".");
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
-        tellGm("forage: " + spent + " h " + Travel.where() + ": " + String.join("; ", gm));
+        tellGm("forage (" + activity + "): " + spent + " h " + Travel.where() + ": " + String.join("; ", gm));
         Travel.save();
         String msg = out.toString();
         for (Player q : ps) if (q != p) say(q, msg);
@@ -226,30 +326,33 @@ final class Forage {
         int[] c0 = Travel.cell(Travel.pi, Travel.pj);
         double[] ground = ground(m, c0[0], c0[1]);
         int cond = conditions(c.hourOfDay(), Travel.weather);
-        List<Character> cs = new ArrayList<>();
-        for (Player q : Travel.party(p)) cs.add(pl.character(q));
-        double best = Travel.best(cs, "Survival"), sv = c.skill("Survival");
-        lines.add(line("The party is " + Travel.where() + "; " + c.timeText() + " · " + WorldMap.SEASONS[Travel.season] + ", " + Travel.weather
-                + (cond > 0 ? " (every need +" + cond + " now: the light and the weather)" : "") + ".", NamedTextColor.WHITE));
-        lines.add(line("The land within ~0.7 km:", NamedTextColor.GRAY));
-        boolean any = false;
-        for (int k = 0; k < CATCHES.size(); k++) {
-            Catch ct = CATCHES.get(k);
-            double s = ct.season()[Math.max(0, Math.min(3, Travel.season))];
-            int need = ct.need() + cond;
-            if (ground[k] <= 0) { lines.add(line(" " + ct.name() + ": no " + ct.ground() + " near", NamedTextColor.DARK_GRAY)); continue; }
-            any = true;
-            lines.add(line(String.format(Locale.ROOT, " %s (%s): %d %%%s · Survival %d (you %d: %s; the party's best %d)", ct.name(), ct.ground(),
-                    Math.round(100 * ground[k]), s < 1 ? String.format(Locale.ROOT, ", %s × %s", WorldMap.SEASONS[Travel.season], Txt.f(s)) : "",
-                    need, Math.round(sv), sv >= need ? "yes" : "no", Math.round(best)), sv >= need ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        int s = Math.max(0, Math.min(3, Travel.season));
+        lines.add(line("The party is " + Travel.where() + "; " + c.timeText() + " · " + WorldMap.SEASONS[s] + ", " + Travel.weather
+                + (cond > 0 ? " (every need +" + cond + " now: the light and the weather)" : "") + ". The land within ~0.7 km:", NamedTextColor.WHITE));
+        for (String a : ACTIVITIES) {
+            List<String> none = new ArrayList<>();
+            boolean any = false;
+            lines.add(line(activityName(a) + (a.equals("scavenge") ? String.format(Locale.ROOT, " (the stock here: %d %% left)",
+                    Math.round(100 * stock(c0[0] * m.w + c0[1]))) : "") + ":", NamedTextColor.GOLD));
+            for (int k = 0; k < CATCHES.size(); k++) {
+                Catch ct = CATCHES.get(k);
+                if (!ct.activity().equals(a)) continue;
+                if (ground[k] <= 0 || ct.season()[s] <= 0) { none.add(ct.name().replaceFirst("^(portions|doses|lots) of ", "")); continue; }
+                any = true;
+                int need = ct.need() + cond;
+                double sk = c.skill(ct.skill());
+                lines.add(line(String.format(Locale.ROOT, " %s: %d %%%s · %s %d (you %d: %s)", ct.name().replaceFirst("^(portions|doses|lots) of ", ""),
+                        Math.round(100 * ground[k]), ct.season()[s] < 1 ? String.format(Locale.ROOT, ", %s × %s", WorldMap.SEASONS[s], Txt.f(ct.season()[s])) : "",
+                        ct.skill(), need, Math.round(sk), sk >= need ? "yes" : "no"), sk >= need ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+            }
+            if (!none.isEmpty()) lines.add(line(" none near" + (any ? "" : " or out of season") + ": " + String.join(", ", none), NamedTextColor.DARK_GRAY));
+            if (any && Travel.scene.isEmpty())
+                for (int h : HOURS)
+                    b.add(btn(activityName(a) + ": " + h + " h", "every one of the party checked each hour (the night and the weather raise the needs); "
+                            + "the hour shared among what he can find", x -> { say(x, forage(pl, x, a, h, pl.rnd)); Travel.menu(pl, x); }));
         }
-        lines.add(line("The catch is dressed as you go: raw food (Raw meat, Eggs, Raw fish), the meat by your Survival. The rats bite (rabies).",
-                NamedTextColor.GRAY));
-        lines.add(line("Time passes for the whole party, and something may come upon you (the march's roll every 4 hours).", NamedTextColor.GRAY));
-        if (!any) lines.add(line("Nothing to forage here: no ruins, villages or water within ~0.7 km.", NamedTextColor.RED));
-        else if (Travel.scene.isEmpty()) for (int h : HOURS)
-            b.add(btn("Forage " + h + " hours", "every forager's Survival checked each hour against the needs above (the night and the weather raise them)",
-                    x -> { say(x, forage(pl, x, h, pl.rnd)); Travel.menu(pl, x); }));
-        Menus.menu(p, "Forage here", lines, b, x -> Travel.menu(pl, x));
+        lines.add(line("The animals are dressed as raw food, the meat by your Survival. Survival lowers the mishaps: rats bite (rabies), a bad "
+                + "mushroom, cuts on rusted metal. Time passes for the whole party, and something may come upon you.", NamedTextColor.GRAY));
+        Menus.menu(p, "Forage here", lines, List.of(), b, x -> Travel.menu(pl, x), 3);
     }
 }

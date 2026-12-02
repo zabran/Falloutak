@@ -137,12 +137,18 @@ final class Travel {
     static int weatherDay = Integer.MIN_VALUE;
     /** The conditions' difficulty at most (Marek: *"the difficulty should should go up +50"*). */
     static final int CONDITIONS_MAX = 50;
+    /**
+     * `09-MAPS` §8 (RULED 11-21: *"a stock that runs out"*), TODO 94: the forager-hours each sector (its index i × w + j) has been
+     * scavenged; its stock thins with them ({@link Forage#stock}).
+     */
+    static final java.util.Map<Integer, Double> searched = new java.util.TreeMap<>();
 
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
+        searched.clear();
         tickFile = dataFolder.resolve("worldmap-state.json");
         tick = map != null && map.tick != null ? Tick.load(map, tickFile, new Random()) : null;
         tickDay = Integer.MIN_VALUE;
@@ -156,6 +162,7 @@ final class Travel {
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
+                if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) searched.put(Integer.parseInt(e.getKey()), e.getValue().getAsDouble());
             } catch (IOException | RuntimeException e) { /* a broken file: start again at the start */ }
         }
         applyCleared();
@@ -164,6 +171,7 @@ final class Travel {
 
     static void use(WorldMap m) {
         map = m; pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); cleared.clear(); feuds.clear();
+        searched.clear();
         tick = m != null && m.tick != null ? new Tick(m, new Random(1)) : null; tickFile = null; tickDay = Integer.MIN_VALUE;
         start();
     }
@@ -200,6 +208,9 @@ final class Travel {
         o.addProperty("tickDay", tickDay);
         o.add("cleared", new Gson().toJsonTree(cleared));
         o.add("feuds", new Gson().toJsonTree(feuds));
+        JsonObject s = new JsonObject();
+        for (var e : searched.entrySet()) s.addProperty(String.valueOf(e.getKey()), e.getValue());
+        o.add("searched", s);
         Store.save(file, o);   // the next save tries again if the disk refused
     }
 
@@ -740,14 +751,16 @@ final class Travel {
             case "dig" -> { return dig(pl, p, a.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)) : ""); }
             case "map", "look" -> { return MapView.viewing(p) ? MapView.back(p) : MapView.look(pl, p); }
             case "depots" -> { return depots(); }
-            case "forage" -> {   // TODO 94 (its button: the Travel menu's Forage here)
+            case "forage" -> {   // TODO 94 (its buttons: the Travel menu's Forage here)
+                String act = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "hunt";
+                if (!Forage.ACTIVITIES.contains(act)) return "! /travel forage [hunt|gather|scavenge] [hours 1-" + Forage.MAX_HOURS + "]";
                 int hrs = 4;
-                if (a.length > 1) try { hrs = Integer.parseInt(a[1]); } catch (NumberFormatException e) { return "! /travel forage [hours 1-" + Forage.MAX_HOURS + "]"; }
-                return Forage.forage(pl, p, hrs, pl.rnd);
+                if (a.length > 2) try { hrs = Integer.parseInt(a[2]); } catch (NumberFormatException e) { return "! /travel forage [hunt|gather|scavenge] [hours 1-" + Forage.MAX_HOURS + "]"; }
+                return Forage.forage(pl, p, act, hrs, pl.rnd);
             }
             default -> { }
         }
-        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hours]]";
+        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hunt|gather|scavenge] [hours]]";
         switch (arg) {
             case "table" -> { return String.join("\n", table()); }
             case "attack" -> { return gmAttack(pl); }
@@ -795,7 +808,7 @@ final class Travel {
                 if (tickFile != null) tick.save(tickFile);
                 return tick.summary();
             }
-            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hours]] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
+            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hunt|gather|scavenge] [hours]] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
         }
     }
 
@@ -882,7 +895,7 @@ final class Travel {
             b.add(btn(anyHostile() ? "It is over (the GM ran it)" : "Done (go on)", "the encounter is played out: the way is free", x -> { say(x, resolved()); menu(pl, x); }));
             if (!dest.isEmpty() && !anyHostile()) b.add(btn("Then on to " + dest, "after the encounter", x -> { say(x, resolved()); say(x, go(pl, x, dest, false, pl.rnd)); menu(pl, x); }));
         } else {
-            b.add(btn("Forage here", "hours where you stand (Survival): rats and pigeons in ruins, hens and eggs in villages, fish by water; "
+            b.add(btn("Forage here", "hours where you stand: hunt and fish, gather plants and herbs, or scavenge (Survival); "
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));

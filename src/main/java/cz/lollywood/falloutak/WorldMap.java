@@ -312,6 +312,19 @@ final class WorldMap {
         }
         return Math.min(1, s);
     }
+    /**
+     * TODO 94 (RULED 12-02, the forage widened): a sector's share of one of the tick's habitats (forest, field, road, industry, rubble,
+     * town, dead); an older export: 1 where the terrain is that habitat (forest, field, road, a town's ruins), else 0.
+     */
+    double hab(String name, int i, int j) {
+        if (!inside(i, j)) return 0;
+        if (tick != null && !tick.hab.isEmpty()) {
+            byte[] a = tick.hab.get(name);
+            return a == null ? 0 : (a[i * w + j] & 0xff) / tick.habScale;
+        }
+        String t = terrainAt(i, j);
+        return switch (name) { case "forest", "field", "road" -> t.equals(name) ? 1 : 0; case "town" -> t.equals("town") ? 1 : 0; default -> 0; };
+    }
     /** A sector's share of something. */
     interface Share { double at(int i, int j); }
     /** The mean of a share over a sector and its eight neighbours (what lies within ~0.7 km), outside the map counted as none. */

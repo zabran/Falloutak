@@ -26,7 +26,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   scurvy's day) → `Hud.pass` runs each character's hours.
 - **A march on the world map** (`Travel.go`): `Travel.walk` steps by terrain and rolls the encounters every 4 hours → `Hud.pass` for
   the party → the weekly world tick (`Tick`) catches up (a FORAGE, `Forage.forage`, TODO 94: the party stands, `Travel.stay` rolls the
-  same way, each forager's Survival checked hour by hour against the catches of the land round it, `WorldMap.around` over river16, village16
+  same way, each forager checked hour by hour against the finds of the land round it (hunting, gathering or scavenging), `WorldMap.around` over river16, village16
   and the ruins; the catch dressed as raw food; a meeting goes to the same scene) → an encounter becomes a scene (talk, toll, go round, ambush) → a fight is
   played on a battle map (`Arena`) with `Battle` and `Raiders` → the field after it (`Loot`).
 - **A battle turn:** the player spends AP in `Battle`; a shot or blow goes through `Combat` (to-hit, the d100, crits, damage after
@@ -207,7 +207,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
 | `FalloutakPlugin` | 463 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
-| `Forage` | 255 | TODO 94: the forage action where the party stands (rats and pigeons, hens and eggs, fish), its page and its checks |
+| `Forage` | 358 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
@@ -245,12 +245,12 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
-| `Travel` | 914 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94) |
+| `Travel` | 927 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |
 | `Works` | 422 | the production pages |
-| `WorldMap` | 437 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs; the water, villages and ruins round a sector (`around`, TODO 94) |
+| `WorldMap` | 450 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs; the water, villages, ruins and the tick's habitats round a sector (`around`, `hab`, TODO 94) |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 281 | gas and anomaly zones in the world |
 | **62 classes** | **33529** | |
