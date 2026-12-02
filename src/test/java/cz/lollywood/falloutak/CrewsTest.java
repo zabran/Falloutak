@@ -54,7 +54,7 @@ class CrewsTest extends MockGame {
     @AfterEach
     void down2() {
         Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.weatherSet = false;
-        Travel.searched.clear(); Crews.crews.clear(); Crews.file = null;
+        Travel.searched.clear(); Travel.foraged.clear(); Travel.safe.clear(); Crews.crews.clear(); Crews.file = null;
     }
 
     @Test
@@ -125,25 +125,79 @@ class CrewsTest extends MockGame {
     }
 
     @Test
-    void aGroupSpottedInTimeIsKeptAwayFromOneUnseenFallsOnThem() {
+    void aGroupSpottedInTimeIsKeptAwayFrom() {
+        Crews.send(plugin, "Scouts", 4, "Westtown", "hunt", 3);
+        Crews.Crew c = Crews.crews.get(0);
+        Crews.met(plugin, c, new WorldMap.Encounter(Travel.map.kinds.get("creature:dogs"), "fight", 6), 500, 20, WorldMapTest.fixed(0.0));
+        assertTrue(c.log.get(c.log.size() - 1).startsWith("kept away"), c.log.toString());
+        assertEquals(4, c.members.size());
+    }
+
+    @Test
+    void theStrengthIsTheHarmBeforeDyingByStatsGearAndHp() {
+        Population.Person p = pop.person("Scout1");
+        double bare = Crews.harm(sb, p);
+        assertTrue(bare > 0);
+        Battle.Weapon best = null;
+        for (Battle.Weapon w : Battle.GEAR.values()) if (best == null || w.maxDmg + w.minDmg > best.maxDmg + best.minDmg) best = w;
+        String name = null;
+        for (var e : Battle.GEAR.entrySet()) if (e.getValue() == best) name = e.getKey();
+        p.weapon1 = name;
+        assertTrue(Crews.harm(sb, p) > bare, "a better weapon: more harm (" + name + ")");
+        p.weapon1 = "";
+        p.hp = 10;
+        assertTrue(Crews.harm(sb, p) < bare, "a wounded man does less before he falls");
+        p.hp = 30;
+        WorldMap.Kind dogs = Travel.map.kinds.get("creature:dogs");
+        assertEquals(10 * Crews.harm(new WorldMap.Encounter(dogs, "fight", 1), new Random(1)), Crews.harm(new WorldMap.Encounter(dogs, "fight", 10), new Random(1)),
+                1e-6, "ten dogs, ten times one");
+        assertEquals(0.2, Crews.casualties(0.6), 1e-9, "Lanchester: 1 - sqrt(1 - 0.36)");
+        assertEquals(0.75, Crews.casualties(1.5), 1e-9, "overrun: r / 2");
+        assertEquals(1, Crews.casualties(5), 1e-9);
+        assertEquals(0, Crews.casualties(0), 1e-9);
+    }
+
+    @Test
+    void unseenTheFightGoesByStrength() {
         Crews.send(plugin, "Scouts", 4, "Westtown", "hunt", 3);
         Crews.Crew c = Crews.crews.get(0);
         c.carried.put("Food|1|1|Raw meat", 10.0);
         WorldMap.Kind dogs = Travel.map.kinds.get("creature:dogs");
-        WorldMap.Encounter pack = new WorldMap.Encounter(dogs, "fight", 6);
-        Crews.met(plugin, c, pack, 500, 20, WorldMapTest.fixed(0.0));
-        assertTrue(c.log.get(c.log.size() - 1).startsWith("kept away"), c.log.toString());
+        double mine = 0;
+        for (String n : c.members) mine += Crews.harm(sb, pop.person(n));
+        double dog = Crews.harm(new WorldMap.Encounter(dogs, "fight", 1), new Random(1));
+        int few = (int) Math.max(1, Math.floor(0.5 * mine / dog)), many = (int) Math.ceil(3 * mine / dog);
+        assertTrue(few * dog < mine, "the few weaker than the crew");
+        Crews.met(plugin, c, new WorldMap.Encounter(dogs, "fight", few), -1e9, 20, WorldMapTest.fixed(0.99));   // unseen; nobody falls (0.99)
+        assertTrue(c.log.get(c.log.size() - 1).contains("beaten off"), c.log.toString());
+        assertTrue(c.work > 0, "they work on");
+        assertEquals(10, c.carried.get("Food|1|1|Raw meat"), 1e-9, "the haul kept");
         assertEquals(4, c.members.size());
-        assertEquals(10, c.carried.get("Food|1|1|Raw meat"), 1e-9);
-        Crews.met(plugin, c, pack, 0, 20, WorldMapTest.fixed(0.2));   // unseen; each member's draw 0.2: hurt (0.1-0.4), none killed
-        assertEquals(4, c.members.size());
+        Crews.met(plugin, c, new WorldMap.Encounter(dogs, "fight", many), -1e9, 20, WorldMapTest.fixed(0.5));   // falls (0.5 < 1), hurt (0.5 >= 1/3)
+        assertTrue(c.log.get(c.log.size() - 1).contains("overrun"), c.log.toString());
         assertEquals("wounded", pop.person("Scout1").state);
         assertEquals(15, pop.person("Scout1").hp, "half his HP");
         assertEquals(5, c.carried.get("Food|1|1|Raw meat"), 1e-9, "half the haul lost fleeing");
         assertEquals(0, c.work, 1e-9, "they flee home");
-        Crews.met(plugin, c, pack, 0, 20, WorldMapTest.fixed(0.05));   // every draw under 10 %: all killed
+        Crews.met(plugin, c, new WorldMap.Encounter(dogs, "fight", many * 3), -1e9, 20, WorldMapTest.fixed(0.0));   // all fall, all killed
         assertTrue(Crews.crews.isEmpty(), "none came back");
         assertEquals(0, pop.membersOf("Scouts").size(), "gone from the population");
+    }
+
+    @Test
+    void aClearedAreaKeepsThemSafe() {
+        Crews.send(plugin, "Scouts", 2, "Westtown", "hunt", 3);
+        Crews.Crew c = Crews.crews.get(0);
+        Travel.today = 5;
+        Travel.cleared(3, 3, 19);
+        assertTrue(Travel.safeAt(3, 3, 19));
+        assertFalse(Travel.safeAt(3, 3, 20), "the clearing holds 14 days");
+        assertFalse(Travel.safeAt(20, 35, 10), "far from it: not safe");
+        Crews.danger(plugin, c, 4, 12, WorldMapTest.fixed(0.0));
+        assertTrue(c.log.isEmpty(), "nobody attacks within the cleared area");
+        Travel.today = 20;
+        Crews.danger(plugin, c, 4, 12, WorldMapTest.fixed(0.0));
+        assertFalse(c.log.isEmpty(), "past its days the danger is back");
     }
 
     @Test

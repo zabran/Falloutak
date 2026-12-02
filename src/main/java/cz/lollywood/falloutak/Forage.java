@@ -94,6 +94,8 @@ final class Forage {
     static final double CUT_AN_HOUR = 0.03, CUT_MAX = 0.3, CUT_TETANUS = 5, CUT_INFECTION = 20;
     /** A sector's stock: e^(−forager-hours searched / this) of it left [mine, EXAMPLE]. */
     static final double STOCK_H = 60;
+    /** The land's game or plants: e^(−forager-hours / this) of it left, renewing day by day (RULED 12-02 (7)) [mine, EXAMPLE]. */
+    static final double FORAGE_H = 40;
     /** Moving about while foraging, for the body's food (Pandolf, as the march) [mine, EXAMPLE]. */
     static final double KMH = 1.5;
     static final int MAX_HOURS = 12;
@@ -132,8 +134,23 @@ final class Forage {
     /** Survival lowers the bites and the like (RULED 12-02): their chance × this, 1 at Survival 0, a tenth at 135 and over [mine, EXAMPLE]. */
     static double harm(double survival) { return 1 - Math.min(0.9, Math.max(0, survival) / 150); }
 
-    /** A sector's stock left to scavenge (1 = untouched). */
+    /** A sector's stock left to scavenge (1 = untouched): finite, it never renews (RULED 12-02 (7)). */
     static double stock(int sector) { return Math.exp(-Travel.searched.getOrDefault(sector, 0.0) / STOCK_H); }
+
+    /** The land's game or plants left at a sector (1 = untouched): depleted by the forager-hours, renewing day by day ({@link Travel#renew}). */
+    static double forageStock(String activity, int sector) {
+        return Math.exp(-Travel.foraged.getOrDefault(activity + ":" + sector, 0.0) / FORAGE_H);
+    }
+
+    /** The stock an activity takes from at a sector. */
+    static double stockFor(String activity, int sector) { return activity.equals("scavenge") ? stock(sector) : forageStock(activity, sector); }
+
+    /** The work done there: the scavenging for good, the hunting and gathering till the land renews. */
+    static void spend(String activity, int sector, double foragerHours) {
+        if (foragerHours <= 0) return;
+        if (activity.equals("scavenge")) Travel.searched.merge(sector, foragerHours, Double::sum);
+        else Travel.foraged.merge(activity + ":" + sector, foragerHours, Double::sum);
+    }
 
     /** One forager's hours: what he could expect of each find, and the hardest need he passed (0 = none). */
     record Expect(double[] count, int hardest) {}
@@ -161,7 +178,7 @@ final class Forage {
             }
             for (int k : passed) {
                 Catch c = CATCHES.get(k);
-                e[k] += c.perHour() * ground[k] / Math.max(1, sum) * c.season()[s] * (activity.equals("scavenge") ? stock : 1);
+                e[k] += c.perHour() * ground[k] / Math.max(1, sum) * c.season()[s] * stock;
             }
         }
         return new Expect(e, hardest);
@@ -269,7 +286,8 @@ final class Forage {
         int[] c0 = Travel.cell(Travel.pi, Travel.pj);
         int sector = c0[0] * m.w + c0[1];
         double[] ground = ground(m, c0[0], c0[1]);
-        double stock = stock(sector);
+        Travel.renew(pl.character(p).day());   // the land renewed since it was last foraged
+        double stock = stockFor(activity, sector);
         List<Player> ps = Travel.party(p);
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
@@ -303,7 +321,7 @@ final class Forage {
             gm.addAll(h.gm());
             gm.add(c.name + ": " + (found.isEmpty() ? "nothing" : String.join(", ", found)));
         }
-        if (activity.equals("scavenge")) Travel.searched.merge(sector, (double) foragers * spent, Double::sum);
+        spend(activity, sector, (double) foragers * spent);
         List<String> news = new ArrayList<>();
         for (Character c : cs) {   // time passes for the whole party, moving about outside
             c.outside = true;
@@ -350,8 +368,8 @@ final class Forage {
         for (String a : ACTIVITIES) {
             List<String> none = new ArrayList<>();
             boolean any = false;
-            lines.add(line(activityName(a) + (a.equals("scavenge") ? String.format(Locale.ROOT, " (the stock here: %d %% left)",
-                    Math.round(100 * stock(c0[0] * m.w + c0[1]))) : "") + ":", NamedTextColor.GOLD));
+            lines.add(line(activityName(a) + String.format(Locale.ROOT, a.equals("scavenge") ? " (the stock here: %d %% left)" : " (the land here: %d %% left, renewing)",
+                    Math.round(100 * stockFor(a, c0[0] * m.w + c0[1]))) + ":", NamedTextColor.GOLD));
             for (int k = 0; k < CATCHES.size(); k++) {
                 Catch ct = CATCHES.get(k);
                 if (!ct.activity().equals(a)) continue;

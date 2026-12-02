@@ -142,13 +142,37 @@ final class Travel {
      * scavenged; its stock thins with them ({@link Forage#stock}).
      */
     static final java.util.Map<Integer, Double> searched = new java.util.TreeMap<>();
+    /**
+     * RULED 12-02 (7): *"the forage area should get deplated with excesive forage/hunting and slowly renew"*: the forager-hours each
+     * sector's game ("hunt:idx") and plants ("gather:idx") have had, renewing day by day ({@link #renew}); the scavenging's
+     * {@link #searched} never renews (*"Scavanging does not get renewed, they are finite."*).
+     */
+    static final java.util.Map<String, Double> foraged = new java.util.TreeMap<>();
+    /** A day's renewal of the land foraged: ×0.93, a depletion halved in ~10 days [mine, EXAMPLE]. */
+    static final double RENEW = 0.93;
+    static int renewDay = Integer.MIN_VALUE;
+    /** The last game day the party's clock was seen at (the crews' and the safe areas' calendar). */
+    static int today = Integer.MIN_VALUE;
+    /**
+     * RULED 12-02 (7): *"it should be possible to clear the area to make sure nobody is attacked when working there"*: an area
+     * cleared (its centre sector, the last day it holds) keeps anyone working within {@link #CLEAR_KM} of it from attack.
+     */
+    record Safe(int i, int j, int until) {}
+    static final List<Safe> safe = new ArrayList<>();
+    /** The area a clearing covers and how long it stays clear [mine, EXAMPLE]. */
+    static final double CLEAR_KM = 1.5;
+    static final int CLEAR_DAYS = 14;
+    /** The lairs a clearing fight is against, where, and its fight (a win empties them). */
+    static List<WorldMap.Src> clearing;
+    static int[] clearingAt;
+    static Battle.Fight clearFight;
 
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
-        searched.clear();
+        searched.clear(); foraged.clear(); safe.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
         tickFile = dataFolder.resolve("worldmap-state.json");
         tick = map != null && map.tick != null ? Tick.load(map, tickFile, new Random()) : null;
         tickDay = Integer.MIN_VALUE;
@@ -163,6 +187,10 @@ final class Travel {
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
                 if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) searched.put(Integer.parseInt(e.getKey()), e.getValue().getAsDouble());
+                if (o.has("foraged")) for (var e : o.getAsJsonObject("foraged").entrySet()) foraged.put(e.getKey(), e.getValue().getAsDouble());
+                if (o.has("renewDay")) renewDay = o.get("renewDay").getAsInt();
+                if (o.has("today")) today = o.get("today").getAsInt();
+                if (o.has("safe")) o.getAsJsonArray("safe").forEach(e -> { var a = e.getAsJsonArray(); safe.add(new Safe(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); });
             } catch (IOException | RuntimeException e) { /* a broken file: start again at the start */ }
         }
         applyCleared();
@@ -171,7 +199,7 @@ final class Travel {
 
     static void use(WorldMap m) {
         map = m; pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); cleared.clear(); feuds.clear();
-        searched.clear();
+        searched.clear(); foraged.clear(); safe.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
         tick = m != null && m.tick != null ? new Tick(m, new Random(1)) : null; tickFile = null; tickDay = Integer.MIN_VALUE;
         start();
     }
@@ -211,6 +239,14 @@ final class Travel {
         JsonObject s = new JsonObject();
         for (var e : searched.entrySet()) s.addProperty(String.valueOf(e.getKey()), e.getValue());
         o.add("searched", s);
+        JsonObject fo = new JsonObject();
+        for (var e : foraged.entrySet()) fo.addProperty(e.getKey(), e.getValue());
+        o.add("foraged", fo);
+        o.addProperty("renewDay", renewDay);
+        o.addProperty("today", today);
+        com.google.gson.JsonArray sa = new com.google.gson.JsonArray();
+        for (Safe x : safe) { com.google.gson.JsonArray a = new com.google.gson.JsonArray(); a.add(x.i()); a.add(x.j()); a.add(x.until()); sa.add(a); }
+        o.add("safe", sa);
         Store.save(file, o);   // the next save tries again if the disk refused
     }
 
@@ -407,6 +443,7 @@ final class Travel {
         }
         if (lead.day() != marchDay) { marchDay = lead.day(); marched = 0; }
         String weeks = catchUp(lead.day());
+        renew(lead.day());
         if (!weeks.isEmpty()) tellGm("travel: " + weeks);
         marched += wk.hours();
         double fi = pi, fj = pj;
@@ -490,7 +527,8 @@ final class Travel {
                     double eh = at[2], ehd = ((eh % 24) + 24) % 24;
                     boolean eday = !(ehd >= 18 || ehd < 6);
                     List<WorldMap.Encounter> all = drawAll(map.table(c[0], c[1], season, eday), meetings(hazard, rnd), rnd);
-                    return new Walk(pi, pj, at[1], 0, all.isEmpty() ? null : all.get(0), "an encounter", all);
+                    if (safeAt(c[0], c[1], today)) all.removeIf(e -> e.type().equals("fight"));   // RULED 12-02 (7): a cleared area
+                    if (!all.isEmpty()) return new Walk(pi, pj, at[1], 0, all.get(0), "an encounter", all);
                 }
                 window = 0; hazard = 0; steps.clear();
             }
@@ -595,6 +633,7 @@ final class Travel {
                 : " on the " + sceneTerrain + " battle map") + ": " + sceneShort());
         if (!r.startsWith("!")) {
             talkKind = mode == Arena.Mode.TALK ? talkKey : "";
+            clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
             if (mode == Arena.Mode.AMBUSH) for (Met m : scene) if (m.hostile() && m.e.kind().people()) feuds.add(m.e.kind().key());   // they were struck first
             save();
         }
@@ -623,6 +662,18 @@ final class Travel {
 
     /** The battle map's fight is over: the fought and hunted groups leave the scene. */
     static void afterFight() {
+        if (clearing != null) {
+            if (beaten(clearFight)) {
+                List<String> l = new ArrayList<>();
+                for (WorldMap.Src x : clearing) { l.add(x.kind); x.animals = 0; }
+                cleared(clearingAt[0], clearingAt[1], (today == Integer.MIN_VALUE ? 1 : today) + CLEAR_DAYS);
+                if (tick != null && tickFile != null) tick.save(tickFile);
+                tellGm("travel: the area cleared (" + String.join(", ", l) + "): nobody working within " + CLEAR_KM + " km is attacked for "
+                        + CLEAR_DAYS + " days");
+            } else tellGm("travel: the clearing fight was not won: the area is not cleared");
+            clearing = null;
+            clearFight = null;
+        }
         scene.removeIf(m -> m.hostile() || m.hunt);
         save();
     }
@@ -668,6 +719,106 @@ final class Travel {
         String r = Hud.pass(c, min);
         return "You " + (name.equals("Spike pit") ? "dig a spike pit" : "set a " + name.toLowerCase(Locale.ROOT)) + " on their way (" + min + " min; your "
                 + def.kind() + " " + Math.round(skill) + "): it waits for them on the battle map (" + dug.size() + " dug)." + (r == null ? "" : " " + r);
+    }
+
+    // ------------------------------------------------------------------ the land foraged, the areas cleared (RULED 12-02 (7))
+    /** Day by day the land foraged renews: every sector's game and plants by {@link #RENEW} a day since the last call. */
+    static void renew(int day) {
+        if (day == Integer.MIN_VALUE) return;
+        today = Math.max(today, day);
+        if (renewDay == Integer.MIN_VALUE) { renewDay = day; return; }
+        int n = day - renewDay;
+        if (n <= 0) return;
+        double f = Math.pow(RENEW, n);
+        foraged.replaceAll((k, v) -> v * f);
+        foraged.values().removeIf(v -> v < 0.05);
+        renewDay = day;
+    }
+
+    /** The day now: the party's clock as last seen, or a character's online (the GM's Pass time moves them all). */
+    static int dayNow(FalloutakPlugin pl) {
+        int d = today;
+        for (Player q : pl.getServer().getOnlinePlayers()) d = Math.max(d, pl.character(q).day());
+        return d == Integer.MIN_VALUE ? 1 : d;
+    }
+
+    /** Is the sector (i, j) safe on {@code day}: within {@link #CLEAR_KM} of an area cleared until then, or held by a guard post. */
+    static boolean safeAt(int i, int j, int day) {
+        if (map == null) return false;
+        if (tick != null && map.inside(i, j) && tick.held[i * map.w + j]) return true;
+        for (Safe x : safe) if (x.until() >= day && map.km(i + 0.5, j + 0.5, x.i() + 0.5, x.j() + 0.5) <= CLEAR_KM) return true;
+        return false;
+    }
+
+    /** The area round (i, j) cleared until {@code until} (a fight won, or nothing hostile living there). */
+    static void cleared(int i, int j, int until) {
+        safe.removeIf(x -> x.until() < today);
+        safe.add(new Safe(i, j, until));
+        save();
+    }
+
+    /** What lives within {@link #CLEAR_KM} of the party and would attack: the hostile creatures' lairs and the robots' (not the empty). */
+    static List<WorldMap.Src> residents() {
+        List<WorldMap.Src> l = new ArrayList<>();
+        if (map == null || Double.isNaN(pi)) return l;
+        for (WorldMap.Src x : map.lairs) {
+            WorldMap.Kind k = map.kinds.get(x.key);
+            if (k == null || k.hostile() <= 0 || x.animals < 0.5 || x.gone) continue;
+            if (map.km(pi, pj, x.i + 0.5, x.j + 0.5) <= CLEAR_KM) l.add(x);
+        }
+        return l;
+    }
+
+    /** The raider bases standing within {@link #CLEAR_KM}: the GM's fight (his *clear*), never the party's clearing alone. */
+    static List<WorldMap.Src> basesNear() {
+        List<WorldMap.Src> l = new ArrayList<>();
+        if (map == null || Double.isNaN(pi)) return l;
+        for (WorldMap.Src b : map.bases) if (!b.cleared && !b.gone && b.fighters >= 0.5 && map.km(pi, pj, b.i + 0.5, b.j + 0.5) <= CLEAR_KM) l.add(b);
+        return l;
+    }
+
+    /** Every enemy of the fight out of it (dead, dying, fled or given up): a won fight. */
+    static boolean beaten(Battle.Fight f) {
+        if (f == null) return false;
+        boolean any = false;
+        for (Battle.Target t : f.targets.values()) {
+            if (t.ally || t.paid) continue;
+            any = true;
+            if (t.inFight()) return false;
+        }
+        return any;
+    }
+
+    /**
+     * The party clears the area (RULED 12-02 (7)): nothing hostile living within {@link #CLEAR_KM}: it is clear at once; else a fight
+     * against all of it on the battle map, the party first (an ambush); won, the lairs are emptied and the area clear for
+     * {@link #CLEAR_DAYS} days. A raider base there is the GM's fight first.
+     */
+    static String clearArea(FalloutakPlugin pl, Player p) {
+        if (map == null || Double.isNaN(pi)) return "! no world map is loaded";
+        if (!scene.isEmpty()) return "! an encounter waits (" + sceneShort() + ")";
+        Character lead = pl.character(p);
+        renew(lead.day());
+        int[] c = cell(pi, pj);
+        List<WorldMap.Src> bases = basesNear();
+        if (!bases.isEmpty()) return "! a raider base stands within " + CLEAR_KM + " km (" + bases.get(0).group + "): the GM's fight first (his clear)";
+        List<WorldMap.Src> res = residents();
+        if (res.isEmpty()) {
+            cleared(c[0], c[1], today + CLEAR_DAYS);
+            return "Nothing hostile lives within " + CLEAR_KM + " km: the area is clear for " + CLEAR_DAYS + " days (nobody working here is attacked).";
+        }
+        scene.clear();
+        dug.clear();
+        for (WorldMap.Src x : res) {
+            Met m = new Met(new WorldMap.Encounter(map.kinds.get(x.key), "fight", (int) Math.max(1, Math.round(x.animals))), true);
+            scene.add(m);
+        }
+        sceneTerrain = map.terrainAt(c[0], c[1]);
+        clearing = res;
+        clearingAt = c;
+        String r = battleMap(pl, p, Arena.Mode.AMBUSH);
+        if (r.startsWith("!")) { clearing = null; scene.clear(); }
+        return r;
     }
 
     // ------------------------------------------------------------------ the GM's
@@ -899,6 +1050,16 @@ final class Travel {
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
                     + "place for days, or call them back", x -> Crews.menu(pl, x)));   // TODO 95
+            int[] here = cell(pi, pj);
+            if (safeAt(here[0], here[1], c.day()))
+                lines.add(line("The area round you is cleared: nobody working here is attacked.", NamedTextColor.GREEN));
+            else {
+                List<WorldMap.Src> res = residents();
+                b.add(btn("Clear the area" + (res.isEmpty() ? "" : " (" + res.size() + " lair" + (res.size() == 1 ? "" : "s") + " within " + CLEAR_KM + " km)"),
+                        res.isEmpty() ? "nothing hostile lives here: clear at once for " + CLEAR_DAYS + " days"
+                                : "attack all that lives within " + CLEAR_KM + " km on the battle map, you first; won, nobody working here is attacked for " + CLEAR_DAYS + " days",
+                        x -> { say(x, clearArea(pl, x)); if (Arena.current == null) menu(pl, x); }));   // RULED 12-02 (7)
+            }
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
             int shown = 0, depots = 0;

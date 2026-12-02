@@ -32,7 +32,7 @@ class ForageTest extends MockGame {
     @AfterEach
     void noMap() {
         Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.weatherSet = false;
-        Travel.weather = "clear"; Travel.searched.clear();
+        Travel.weather = "clear"; Travel.searched.clear(); Travel.foraged.clear(); Travel.safe.clear();
     }
 
     static int count(PlayerMock p, String type, int tier, int rarity, String name) {
@@ -229,7 +229,8 @@ class ForageTest extends MockGame {
         Menus.actions(p);
         click("Travel (the world map)");
         Ui.Page f = click("Forage here");
-        assertTrue(f.text().contains("Hunt and fish:") && f.text().contains("Gather plants:") && f.text().contains("Scavenge (the stock here: 100 % left):"), f.text());
+        assertTrue(f.text().contains("Hunt and fish (the land here: 100 % left, renewing):") && f.text().contains("Gather plants (the land here: 100 % left, renewing):")
+                && f.text().contains("Scavenge (the stock here: 100 % left):"), f.text());
         assertTrue(f.text().contains("rats and pigeons") && f.text().contains("none near: carp and pike"), f.text());
         assertNotNull(f.button("Scavenge: 4 h"), f.labels().toString());
         click("Hunt and fish: 8 h");
@@ -267,10 +268,16 @@ class ForageTest extends MockGame {
         try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) { Files.copy(in, dir.resolve("worldmap.json")); }
         Travel.load(dir);
         Travel.searched.put(123, 12.5);
+        Travel.foraged.put("hunt:5", 3.25);
+        Travel.renewDay = 4;
+        Travel.safe.add(new Travel.Safe(3, 3, 20));
         Travel.save();
         Travel.searched.clear();
         Travel.load(dir);
         assertEquals(12.5, Travel.searched.get(123), 1e-9);
+        assertEquals(3.25, Travel.foraged.get("hunt:5"), 1e-9);
+        assertEquals(4, Travel.renewDay);
+        assertEquals(java.util.List.of(new Travel.Safe(3, 3, 20)), Travel.safe);
     }
 
     @Test
@@ -328,5 +335,33 @@ class ForageTest extends MockGame {
         assertTrue(quiet.encs().isEmpty());
         assertEquals(8, quiet.hours(), 1e-9);
         assertEquals("done", quiet.why());
+    }
+
+    @Test
+    void theLandDepletesAndRenewsTheScavengingIsFinite() {
+        Travel.here("Westtown");
+        Travel.map.kinds.clear();
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.points[Rules.skillIndex("Survival")] += 200;
+        int[] cell = Travel.cell(Travel.pi, Travel.pj);
+        int sector = cell[0] * Travel.map.w + cell[1];
+        assertEquals(1, Forage.forageStock("hunt", sector), 1e-9);
+        Forage.forage(plugin, p, "hunt", 8, new Random(5));
+        assertEquals(8, Travel.foraged.get("hunt:" + sector), 1e-9, "eight forager-hours of hunting");
+        double hunted = Forage.forageStock("hunt", sector);
+        assertEquals(Math.exp(-8 / Forage.FORAGE_H), hunted, 1e-9);
+        assertEquals(1, Forage.forageStock("gather", sector), 1e-9, "the plants untouched by the hunt");
+        double[] g = Forage.ground(Travel.map, cell[0], cell[1]);
+        assertEquals(hunted, Forage.expect(s -> 100, g, "hunt", 1, 12, 1, "clear", hunted).count()[idx("small")]
+                / Forage.expect(s -> 100, g, "hunt", 1, 12, 1, "clear", 1).count()[idx("small")], 1e-9, "fewer finds on the land hunted");
+        Forage.forage(plugin, p, "scavenge", 4, new Random(6));
+        double searched = Travel.searched.get(sector);
+        int day = Travel.renewDay;
+        Travel.renew(day + 10);
+        assertEquals(8 * Math.pow(Travel.RENEW, 10), Travel.foraged.get("hunt:" + sector), 1e-9, "ten days' renewal");
+        assertEquals(searched, Travel.searched.get(sector), 1e-9, "the scavenged stock never comes back");
+        Travel.renew(day + 200);
+        assertNull(Travel.foraged.get("hunt:" + sector), "renewed in full");
     }
 }

@@ -202,13 +202,13 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Combat` | 562 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
-| `Crews` | 399 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them; the haul into the store); `crews.json` |
+| `Crews` | 442 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them: a fight by both sides' strength, `harm`, `casualties`; the haul into the store); `crews.json` |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
 | `FalloutakPlugin` | 464 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
-| `Forage` | 376 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
+| `Forage` | 394 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
@@ -246,7 +246,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
-| `Travel` | 929 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94) |
+| `Travel` | 1090 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |

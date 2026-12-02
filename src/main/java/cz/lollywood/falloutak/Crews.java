@@ -30,9 +30,10 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <ul>
  *   <li>the march there and back: a day's 20 km (`09` §3.2, RULED: in the open), walked by day; at the place they work 8 hours a day,
  *   08:00-16:00, each member by the group's statblock ({@link Forage#haul}: the same checks, finds and stock as the players');</li>
- *   <li>the danger: the march's roll every 4 hours on the place's sector; a hostile group the crew's best Survival spots in time (the
- *   spotting's check, no roll) is kept away from; one not spotted falls on them: each member killed {@link #KILLED}, hurt {@link #HURT}, the
- *   rest flee home with half the haul; raiders who talk take a toll, a quarter of it;</li>
+ *   <li>the danger: the march's roll every 4 hours on the place's sector, none where the area is cleared or held (RULED 12-02 (7)); a
+ *   hostile group the crew's best Survival spots in time (the spotting's check, no roll) is kept away from; one not spotted falls on
+ *   them, the fight by both sides' strength ({@link #fallenOn}: the kill XP's harm, the crew's statblock, HP and gear against the
+ *   kind's); raiders who talk take a toll, a quarter of the haul;</li>
  *   <li>a member's mishap (a rat's bite, a bad mushroom, a cut): his state and a fifth of his HP, the disease the GM's call (a base person
  *   has no disease model of his own);</li>
  *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1).</li>
@@ -61,8 +62,8 @@ final class Crews {
     static int next = 1;
     /** A day's march in the open (RULED `09` §3.2), the farthest place a crew is sent, the work day [mine, EXAMPLE]. */
     static final double DAY_KM = 20, RANGE_KM = 30, WORK_FROM = 8, WORK_H = 8;
-    /** Fallen on unseen: each member killed, hurt (half his HP); the haul lost fleeing; a toll [mine, EXAMPLE]. */
-    static final double KILLED = 0.1, HURT = 0.3, LOST_FLEEING = 0.5, TOLL = 0.25, MISHAP_HP = 0.2;
+    /** A casualty killed (else hurt); the haul lost fleeing; a toll; a mishap's HP [mine, EXAMPLE]. */
+    static final double DEAD_SHARE = 1.0 / 3, LOST_FLEEING = 0.5, TOLL = 0.25, MISHAP_HP = 0.2;
     static final int MAX_DAYS = 14;
     static final String ACTIVITY = "expedition";
 
@@ -165,6 +166,7 @@ final class Crews {
     static List<String> advance(FalloutakPlugin pl, double hours, Random rnd) {
         List<String> out = new ArrayList<>();
         if (Travel.map == null || hours <= 0) return out;
+        Travel.renew(Travel.dayNow(pl));   // the land renews; the safe areas' calendar
         for (Crew c : new ArrayList<>(crews)) {
             double t = 0;
             while (t < hours - 1e-9 && crews.contains(c)) {
@@ -222,7 +224,7 @@ final class Crews {
         int sector = c.i * Travel.map.w + c.j;
         double[] ground = Forage.ground(Travel.map, c.i, c.j);
         for (String name : new ArrayList<>(c.members)) {
-            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stock(sector), rnd, false);
+            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false);
             for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
             if (!h.harms().isEmpty()) {
@@ -236,7 +238,7 @@ final class Crews {
                 c.log.add(name + ": " + what);
                 tellGm("crew " + c.group + " at " + c.place + ": " + name + ": " + what + " (" + Forage.GM_CALL + ")");
             }
-            if (c.activity.equals("scavenge")) Travel.searched.merge(sector, 1.0, Double::sum);
+            Forage.spend(c.activity, sector, 1);
         }
     }
 
@@ -250,6 +252,7 @@ final class Crews {
     /** The march's roll every 4 hours on the place's sector; a meeting resolved without the players. */
     static void danger(FalloutakPlugin pl, Crew c, double dt, double hourOfDay, Random rnd) {
         WorldMap m = Travel.map;
+        if (Travel.safeAt(c.i, c.j, Travel.today)) return;   // RULED 12-02 (7): the area cleared or held: nobody working there is attacked
         boolean day = hourOfDay >= 6 && hourOfDay < 18;
         c.hazard += WorldMap.total(m.table(c.i, c.j, Travel.season, day)) * dt;
         c.window += dt;
@@ -282,34 +285,74 @@ final class Crews {
         }
     }
 
-    /** Fallen on unseen: each member killed or hurt by chance; the rest flee home with half the haul. */
+    /**
+     * A crew member's strength (RULED 12-02 (7): *"the result should depend on their stats and equipment +what they are against"*): the
+     * harm he can do before he dies, the kill XP's measure ({@link Rules#killXp} ÷ 9): his group's statblock as a figure (its skills,
+     * attributes and the armour it wears, {@link Npcs#target}), his own HP and his weapon when the battle knows it ({@link Battle#GEAR}).
+     */
+    static double harm(Character sb, Population.Person p) {
+        if (sb == null) return 0;
+        Battle.Target t = Npcs.target(p == null ? sb.name : p.name, sb, Npcs.Side.PARTY);
+        Battle.Weapon w = p == null || p.weapon1 == null ? null : Battle.GEAR.get(p.weapon1);
+        if (w != null) t.gun = w;
+        double hp = p != null && p.hpMax > 0 ? Math.max(1, p.hp) : t.hpMax;   // a wounded man does less before he falls
+        return Rules.killXp(hp, Battle.yardstickHit(t), Battle.perTurn(t)) / Rules.KILL_XP;
+    }
+
+    /** What meets them: as many of its statblock (the kind's own, as the battle map makes it), each the harm it can do before it dies. */
+    static double harm(WorldMap.Encounter e, Random rnd) {
+        Arena.Foe f = Arena.foe(e.kind().key());
+        if (f == null) return 0;
+        return e.count() * Arena.target(f, f.name(), rnd).xp / Rules.KILL_XP;
+    }
+
+    /**
+     * Fallen on unseen: the fight by the two sides' strength, r = theirs ÷ the crew's. Stronger (r < 1), the crew beats them off and
+     * works on, each member a casualty at 1 − √(1 − r²) (Lanchester's square law); weaker, they are overrun and flee home with half the
+     * haul, each a casualty at r ÷ 2 (at most all). A casualty is killed one time in three, else hurt (half his HP) [mine, EXAMPLE].
+     */
     static void fallenOn(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, Random rnd) {
+        Character sb = pl.roster.statblock(c.group);
+        double mine = 0;
+        for (String name : c.members) mine += harm(sb, pl.roster.pop.person(name));
+        double theirs = harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
+        boolean holds = r < 1;
+        double share = casualties(r);
         List<String> dead = new ArrayList<>(), hurt = new ArrayList<>();
         for (String name : new ArrayList<>(c.members)) {
-            double u = rnd.nextDouble();
+            if (rnd.nextDouble() >= share) continue;
             Population.Person p = pl.roster.pop.person(name);
-            if (u < KILLED) {
+            if (rnd.nextDouble() < DEAD_SHARE) {
                 dead.add(name);
                 c.members.remove(name);
                 if (p != null) pl.roster.pop.people.remove(p);
-            } else if (u < KILLED + HURT) {
+            } else {
                 hurt.add(name);
                 if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
             }
         }
-        for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - LOST_FLEEING));
-        String what = "fallen on by " + e.text() + (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead))
-                + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt)) + "; they fled home with half the haul";
+        String losses = (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt));
+        String what = String.format(Locale.ROOT, "fallen on by %s (their strength %.1f against yours %.1f)", e.text(), theirs, mine)
+                + (holds ? ": beaten off" + losses : losses + "; overrun, they fled home with half the haul");
         c.log.add(what);
         tellGm("crew " + c.group + " at " + c.place + ": " + what);
-        if (c.out > 0) { c.back = c.walked; c.out = 0; }
-        else if (c.work > 0) c.back = walkHours(km(Travel.map.place(c.place) != null ? Travel.map.place(c.place) : home()));
-        c.work = 0;
+        if (!holds) {
+            for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - LOST_FLEEING));
+            if (c.out > 0) { c.back = c.walked; c.out = 0; }
+            else if (c.work > 0) c.back = walkHours(km(Travel.map.place(c.place) != null ? Travel.map.place(c.place) : home()));
+            c.work = 0;
+        }
         pl.roster.save();
         if (c.members.isEmpty()) {
             crews.remove(c);
             tellGm("crew " + c.group + " at " + c.place + ": none came back");
         }
+    }
+
+    /** Each member's chance to fall in a fight at strength ratio {@code r} (theirs ÷ the crew's). */
+    static double casualties(double r) {
+        if (r <= 0) return 0;
+        return r < 1 ? 1 - Math.sqrt(1 - r * r) : Math.min(1, r / 2);
     }
 
     /** Home: the haul into the base's store, the members idle again. */
