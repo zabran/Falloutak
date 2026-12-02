@@ -120,6 +120,12 @@ outside the game; the game itself is for the look and feel. The rules' text live
 - **The Krtek's trembling** (TODO 77, 0.158.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
   asks `Senses.feels` (its hearing, and `Senses.tremor`: P x 4 x the posture x the tread, `treadOf` a figure's mass, a player's
   armour class; no sight); `Battle.figure` finds another figure's Target.
+- **Fire on a figure, the Ropák's flare** (TODO 77, 0.169.0): `Target.fireDt`/`fireDr` by part (a person's pieces' Fire from
+  `Arena.armour`, a creature's statblock `fire`; none = its Normal ones), read by `Target.dtAt(part, type)` in a shot and in
+  `Battle.spread(..., type)`; `Battle.explode(..., type, bang)` (a rocket by its weapon's type, the fire bottle "Fire" with no bang)
+  and `Character.blastHit(..., type)` on a player (`Battle.heat`: x3 into Hyperthermia). Whom fire reaches: `Battle.ignite` (the
+  visual fire for `FLAME_TICKS`, no harm over time); a statblock's `flare` flares once onto whoever stands within `FLARE_REACH`,
+  catching the others that flare. The fire bottle is the belt's own `firegren` (`Combat.FIRE_BOTTLE_*`, Fallout 2's Molotov).
 - **A robot in the fight** (TODO 28, 0.139.0): `Target.machine` (`arena-foes.json` `machine`, `iso`, `fixed`, `attack_type`); an
   Electrical hit through its Isolation (`Emp.passes`, the DR may be negative) and no shock but `Emp.robotHit` -> `Emp.robotOff` by the
   part hit (sensors = `blind`, `gunOff`, `meleeOff`, `legsOff`, the CPU and power from `Emp.ROBOT_CORE` = `stopped`); the pulse grenade

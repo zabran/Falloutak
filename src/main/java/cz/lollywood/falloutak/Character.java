@@ -3140,15 +3140,18 @@ public final class Character {
 
     /** The same in a stance (Marek 11-28 night: *"smaller overall profil should help from getting hit"*): the parts' shares as he
      *  is seen, the whole × his presented area against a standing man's from the burst ({@link Rules#exposure}). */
-    public BlastHit blastHit(double phi, double raw, int stance) {
+    public BlastHit blastHit(double phi, double raw, int stance) { return blastHit(phi, raw, stance, "Normal"); }
+
+    /** The same of a damage type (TODO 77: a fire bottle's flames, a burning Ropák's flare: each part through its own piece's Fire). */
+    public BlastHit blastHit(double phi, double raw, int stance, String type) {
         EnumMap<Rules.Part, Double> shares = Rules.strikeShares(phi, false, false, 1, stance), got = new EnumMap<>(Rules.Part.class);
         double ex = Rules.exposure(stance, phi);
         for (Rules.Part p : shares.keySet()) shares.put(p, shares.get(p) * ex);
         double sum = 0;
         for (Map.Entry<Rules.Part, Double> e : shares.entrySet()) {
             if (e.getValue() <= 0) continue;
-            double dr = Math.max(0, Math.min(1, drAt(e.getKey(), "Normal")));
-            double d = e.getValue() * Math.max(0, raw - dtAt(e.getKey(), "Normal")) * (1 - dr);
+            double dr = Math.max(0, Math.min(1, drAt(e.getKey(), type)));
+            double d = e.getValue() * Math.max(0, raw - dtAt(e.getKey(), type)) * (1 - dr);
             got.put(e.getKey(), d);
             sum += d;
         }
@@ -3157,7 +3160,7 @@ public final class Character {
             Worn w = armourAt(e.getKey());
             if (w == null || e.getValue() <= 0) continue;
             before.putIfAbsent(w.slot(), w.condition());
-            wearArmour(e.getKey(), raw, "Normal", e.getValue());
+            wearArmour(e.getKey(), raw, type, e.getValue());
         }
         StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, Double> e : before.entrySet()) {

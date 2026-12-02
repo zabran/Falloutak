@@ -511,7 +511,7 @@ final class Raiders {
             Location boom = ol.getLocation().toBlockLocation();
             if (!r.hit()) boom.add(b.rnd.nextInt(5) - 2, 0, b.rnd.nextInt(5) - 2);
             log.append(r.hit() ? (r.crit() ? "CRITICAL HIT" : "HIT") + ": it bursts on " + o.name + "." : "MISS: it bursts beside " + o.name + ".");
-            b.explode(null, s, null, boom, r.hit() ? ol : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax);
+            b.explode(null, s, null, boom, r.hit() ? ol : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true);
         } else {
             int hits;
             String spray = "";
@@ -1425,7 +1425,7 @@ final class Raiders {
             result = r.hit() ? "his rocket hit you" : "his rocket missed you";
             Map<Battle.Target, boolean[]> was = new HashMap<>();   // his own side caught in it: not the party's doing
             for (Battle.Target o : s.targets.values()) was.put(o, new boolean[]{o.touched, o.byParty});
-            b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax);
+            b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true);
             was.forEach((o, f) -> { o.touched = f[0]; o.byParty = f[1]; });
             if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
         } else {

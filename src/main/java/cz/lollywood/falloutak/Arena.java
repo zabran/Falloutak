@@ -27,6 +27,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -233,7 +234,8 @@ final class Arena {
                int minDmg, int maxDmg, int reach, int attackAp, String attack, boolean gun, String nemesis, double meatKg, int hides,
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
-               int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor) {}
+               int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
+               double[] fire, int[] flare) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -272,7 +274,8 @@ final class Arena {
                         o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
                         o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
                         o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
-                        o.has("senses") && o.get("senses").getAsString().equals("tremor")));   // TODO 77: the Krtek
+                        o.has("senses") && o.get("senses").getAsString().equals("tremor"),   // TODO 77: the Krtek
+                        pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null));   // TODO 77: the Ropák's fat
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -305,6 +308,13 @@ final class Arena {
             for (Rules.Part q : ps) m.put(q, dd);
         }
         return m;
+    }
+
+    /** TODO 77: a statblock's [DT, DR] of one protection (`fire`: being set aflame, `05b` §1), null = not given. */
+    private static double[] pair(JsonObject o, String k) {
+        if (!o.has(k)) return null;
+        JsonArray v = o.getAsJsonArray(k);
+        return new double[]{v.get(0).getAsDouble(), v.get(1).getAsDouble()};
     }
 
     private static List<String> strings(JsonObject o, String k) {
@@ -844,6 +854,15 @@ final class Arena {
         Armour ar = armour(foe, wears, OUTFITS);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
         Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), ar == null ? foe.dt() : ar.dt(), ar == null ? foe.dr() : ar.dr(), foe.a(), skill);
         if (ar != null) { t.partDt = ar.partDt(); t.partDr = ar.partDr(); t.worn = ar.worn(); }
+        if (ar != null && ar.fireDt() != null) { t.fireDt = ar.fireDt(); t.fireDr = ar.fireDr(); }   // TODO 77: his pieces' Fire
+        else if (foe.fire() != null) {   // TODO 77: a creature's own against fire, the same everywhere (the Ropák's greasy hide: none)
+            int n = Rules.Part.values().length;
+            t.fireDt = new int[n];
+            t.fireDr = new double[n];
+            Arrays.fill(t.fireDt, (int) Math.round(foe.fire()[0]));
+            Arrays.fill(t.fireDr, foe.fire()[1]);
+        }
+        t.flare = foe.flare();   // TODO 77: its fat flares the first time fire reaches it
         t.humanoid = humanoid(foe);
         t.tremor = foe.tremor();   // TODO 77: it feels the ground, it sees nothing
         t.melee = !foe.gun();
@@ -870,7 +889,7 @@ final class Arena {
     static Random OUTFITS = new Random();
 
     /** TODO 34: a figure's armour: the whole body's (the parts' mean by their front areas), by part, the pieces worn. */
-    record Armour(int dt, double dr, int[] partDt, double[] partDr, List<Character.Worn> worn) {}
+    record Armour(int dt, double dr, int[] partDt, double[] partDr, List<Character.Worn> worn, int[] fireDt, double[] fireDr) {}
 
     /** People (the raiders, the guards, the caravans' men), the humanoid robots and the Jóžins: a man's shape. A creature with its own
      *  model (the Radmie, the Trhač) never is: its statblock names no mob, and the parser's default is a pillager's. */
@@ -895,8 +914,12 @@ final class Arena {
         int n = Rules.Part.values().length;
         int[] dt = new int[n];
         double[] dr = new double[n];
+        int[] fdt = null;
+        double[] fdr = null;
         List<Character.Worn> worn = new ArrayList<>();
         if (!wears.isEmpty()) {
+            fdt = new int[n];
+            fdr = new double[n];
             List<String> sets = wears.get(r.nextInt(wears.size()));
             Map<String, Character.Worn> bySlot = new HashMap<>();
             for (String set : sets) {
@@ -915,6 +938,9 @@ final class Arena {
                 double share = Character.conditionShare(w.condition());
                 dt[q.ordinal()] = (int) Math.round(Character.pieceDt(a, w, "Normal") * share);
                 dr[q.ordinal()] = Math.min(0.9, Character.pieceDr(a, w, "Normal") * share / 100);
+                // TODO 77 (`05b` §1: Fire = being set aflame): the piece's own Fire, as on a player (a padded one's may be under 0: it burns)
+                fdt[q.ordinal()] = (int) Math.round(Character.pieceDt(a, w, "Fire") * share);
+                fdr[q.ordinal()] = Math.max(-1, Math.min(0.9, Character.pieceDr(a, w, "Fire") * share / 100));
             }
         } else if (!f.armour().isEmpty()) {
             for (Rules.Part q : Rules.Part.values()) {
@@ -930,7 +956,7 @@ final class Arena {
             mdt += e.getValue() * dt[e.getKey().ordinal()];
             mdr += e.getValue() * dr[e.getKey().ordinal()];
         }
-        return new Armour((int) Math.round(mdt / sum), Math.round(mdr / sum * 1000) / 1000.0, dt, dr, List.copyOf(worn));
+        return new Armour((int) Math.round(mdt / sum), Math.round(mdr / sum * 1000) / 1000.0, dt, dr, List.copyOf(worn), fdt, fdr);
     }
 
     /** A kill XP the GM names (06b; TODO 41): a statblock's key (its figure's kill XP) or the number itself; -1 = neither. */

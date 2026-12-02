@@ -235,6 +235,21 @@ public final class Battle implements Listener {
         boolean tremor;
         int dtAt(Rules.Part p) { return partDt == null || p == null ? dt : partDt[p.ordinal()]; }
         double drAt(Rules.Part p) { return partDr == null || p == null ? dr : partDr[p.ordinal()]; }
+        /** TODO 77 (`05b` §1, RULED 11-18: Fire = being set aflame): its Fire DT and DR by part, null = its Normal ones: a person's
+         *  pieces' own Fire (as on a player), a creature's statblock `fire`. */
+        int[] fireDt;
+        double[] fireDr;
+        /** TODO 77 (`09d` §1, the Ropák: *its fat burns, a burning one spreads fire*): the flare of its fat the first time fire reaches it
+         *  (min, max Fire to each figure beside it; null = none), and whether it has flared (once: the fat is burnt). */
+        int[] flare;
+        boolean flared;
+        /** DT against a hit of this type here: Fire through its Fire armour, the rest as {@link #dtAt(Rules.Part)}. */
+        int dtAt(Rules.Part p, String type) {
+            return "Fire".equals(type) && fireDt != null ? fireDt[(p == null ? Rules.Part.TORSO : p).ordinal()] : dtAt(p);
+        }
+        double drAt(Rules.Part p, String type) {
+            return "Fire".equals(type) && fireDr != null ? fireDr[(p == null ? Rules.Part.TORSO : p).ordinal()] : drAt(p);
+        }
         final int[] a;
         int hp;
         double blood, bleeding = 0;
@@ -771,7 +786,8 @@ public final class Battle implements Listener {
             }
             if (ROUNDS.contains(d.category)) { s.reserve.merge(d.key(), n, Integer::sum); continue; }
             switch (d.name) {
-                case "Frag grenade", "Military frag grenade", "Pipe grenade", "Fire bottle" -> { s.quick.merge("grenade", n, Integer::sum); continue; }
+                case "Frag grenade", "Military frag grenade", "Pipe grenade" -> { s.quick.merge("grenade", n, Integer::sum); continue; }
+                case FIRE_BOTTLE -> { s.quick.merge("firegren", n, Integer::sum); continue; }   // TODO 77: it burns
                 case "Riot gas grenade" -> { s.quick.merge("gasgren", n, Integer::sum); continue; }
                 case EMP_GRENADE -> { s.quick.merge("empgren", n, Integer::sum); continue; }   // TODO 27
                 default -> { }
@@ -814,7 +830,7 @@ public final class Battle implements Listener {
             if (kind.startsWith("item:")) inv.setItem(i, it.clone());   // his own item: used from here, taken from his gear after the fight
             else { placedKinds.add(kind); quick(inv, s, i, kind); }
         }
-        for (String kind : List.of("stim", "grenade", "gasgren", "empgren")) {
+        for (String kind : List.of("stim", "grenade", "firegren", "gasgren", "empgren")) {
             if (placedKinds.contains(kind) || s.quick.getOrDefault(kind, 0) <= 0) continue;
             int at = BELT_HOME.get(kind);
             if (taken[at]) { at = -1; for (int i = BELT_FIRST; i <= BELT_LAST; i++) if (!taken[i]) { at = i; break; } }
@@ -833,7 +849,9 @@ public final class Battle implements Listener {
     }
 
     /** The belt's counted kinds and their usual slot (before 0.109.0 their fixed one). */
-    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "empgren", 4, "gasgren", 5);
+    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "firegren", 4, "empgren", 4, "gasgren", 5);
+    /** TODO 77: the fire bottle (a quick item of its own: it burns, `05b` §1). */
+    static final String FIRE_BOTTLE = "Fire bottle";
     /** TODO 27: the EMP's source (weapons round 2: the pulse grenade, Tier IV R3). */
     static final String EMP_GRENADE = "Pulse grenade";
 
@@ -849,6 +867,9 @@ public final class Battle implements Listener {
         switch (id) {
             case "stim" -> inv.setItem(slot, tagged(Material.HONEY_BOTTLE, id, "Stimpak x" + n, "quick item (belt): 2 AP: right click, on yourself", "your own"));
             case "grenade" -> inv.setItem(slot, tagged(Material.FIRE_CHARGE, id, "Grenade x" + n, "quick item (belt): 4 AP: right click throws it (3 × Strength, at most 15) · Grenades", "your own"));
+            case "firegren" -> inv.setItem(slot, tagged(Material.BLAZE_POWDER, id, "Fire bottle x" + n, "quick item (belt): " + Combat.FIRE_BOTTLE_AP
+                    + " AP: right click throws it (3 × Strength, at most " + Combat.FIRE_BOTTLE_RANGE + "): flames " + Combat.FIRE_BOTTLE_MIN + "-"
+                    + Combat.FIRE_BOTTLE_MAX + " Fire within " + Combat.GRENADE_RADIUS + " blocks, whom they reach is set aflame · Grenades", "your own"));
             case "empgren" -> inv.setItem(slot, tagged(Material.HEART_OF_THE_SEA, id, "Pulse grenade x" + n, "quick item (belt): 4 AP: right click throws it: an EMP "
                     + Emp.MIN + "-" + Emp.MAX + " (no harm to flesh; powered armour and implants off until mended)", "your own"));
             default -> inv.setItem(slot, tagged(Material.SLIME_BALL, id, "Riot gas grenade x" + n, "quick item (belt): 4 AP: right click throws it", "your own"));
@@ -862,7 +883,8 @@ public final class Battle implements Listener {
         if (id.equals("gear:Stimpak")) return "stim";
         Production.Design d = Items.made(id);
         if (d != null) switch (d.name) {
-            case "Frag grenade", "Military frag grenade", "Pipe grenade", "Fire bottle" -> { return "grenade"; }
+            case "Frag grenade", "Military frag grenade", "Pipe grenade" -> { return "grenade"; }
+            case FIRE_BOTTLE -> { return "firegren"; }
             case "Riot gas grenade" -> { return "gasgren"; }
             case EMP_GRENADE -> { return "empgren"; }
             default -> { }
@@ -895,7 +917,8 @@ public final class Battle implements Listener {
             if (n <= 0) continue;
             switch (k) {
                 case "stim" -> removeIds(p, id -> id.equals("gear:Stimpak"), n);
-                case "grenade" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && (d.name.equals("Frag grenade") || d.name.equals("Military frag grenade") || d.name.equals("Pipe grenade") || d.name.equals("Fire bottle")); }, n);
+                case "grenade" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && (d.name.equals("Frag grenade") || d.name.equals("Military frag grenade") || d.name.equals("Pipe grenade")); }, n);
+                case "firegren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(FIRE_BOTTLE); }, n);
                 case "gasgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals("Riot gas grenade"); }, n);
                 case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
                 case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_UNITS - 1) / CELL_UNITS);
@@ -1770,7 +1793,7 @@ public final class Battle implements Listener {
         return true;
     }
 
-    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("gasgren") || id.equals("empgren") || id.equals("flare"); }
+    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren") || id.equals("flare"); }
 
     // ------------------------------------------------------------------ the belt (Marek 11-27, verbatim: *"it should be possible for players
     // to change what is on their belts by getting it from inventory."*)
@@ -2158,10 +2181,11 @@ public final class Battle implements Listener {
                     .append(Component.text(" · cond " + Math.round(cond(s, w) * 100) + " %" + (Combat.broken(health(s, w)) ? " BROKEN" : ""),
                             cond(s, w) >= 0.75 ? NamedTextColor.GRAY : NamedTextColor.GOLD))
                     .append(Component.text("  » " + look, a != null && a.part() != null ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY));
-        } else if (id.equals("grenade") || id.equals("flare")) {
-            int range = throwRange(c);
+        } else if (id.equals("grenade") || id.equals("flare") || id.equals("firegren")) {
+            int range = id.equals("firegren") ? Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)) : throwRange(c);
             Aim a = aim(p, range);
-            bar = Component.text((id.equals("grenade") ? "Frag grenade · 4 AP" : "Flare · 2 AP") + " · range " + range, NamedTextColor.WHITE)
+            bar = Component.text((id.equals("grenade") ? "Frag grenade · 4 AP" : id.equals("firegren") ? "Fire bottle · " + Combat.FIRE_BOTTLE_AP + " AP"
+                    : "Flare · 2 AP") + " · range " + range, NamedTextColor.WHITE)
                     .append(Component.text("  » " + (a != null && a.part() != null ? who(a.target()) + " · " + Txt.f(Math.round(a.dist() * 10) / 10.0) + " bl."
                             : "at the ground you look at"), NamedTextColor.GOLD));
         } else if (s.env) bar = Component.text(Rules.STANCES[s.stance()] + " · AP " + s.ap + " · Oxygen " + Math.round(c.survival.getOrDefault(Rules.Stat.OXYGEN, 0.0))
@@ -2221,7 +2245,13 @@ public final class Battle implements Listener {
      * one value everywhere takes the hit as before.
      */
     static int spread(Target t, Entity body, Location from, double raw, double mult, boolean bypass) {
-        if (t.partDt == null) return Combat.damage(raw, mult, 0, 0, t.dt, t.dr, bypass);
+        return spread(t, body, from, raw, mult, bypass, "Normal");
+    }
+
+    /** The same of a damage type (TODO 77: Fire through each part's Fire armour, {@link Target#dtAt(Rules.Part, String)}). */
+    static int spread(Target t, Entity body, Location from, double raw, double mult, boolean bypass, String type) {
+        boolean byType = "Fire".equals(type) && t.fireDt != null;
+        if (t.partDt == null && !byType) return Combat.damage(raw, mult, 0, 0, t.dt, t.dr, bypass);
         EnumMap<Rules.Part, Double> shares = new EnumMap<>(Rules.Part.class);
         if (!t.humanoid) shares.putAll(CREATURE_SHARES);
         else {
@@ -2235,7 +2265,7 @@ public final class Battle implements Listener {
         }
         double sum = 0;
         for (Map.Entry<Rules.Part, Double> e : shares.entrySet())
-            if (e.getValue() > 0) sum += e.getValue() * Combat.damageExact(raw, mult, 0, 0, t.dtAt(e.getKey()), t.drAt(e.getKey()), bypass);
+            if (e.getValue() > 0) sum += e.getValue() * Combat.damageExact(raw, mult, 0, 0, t.dtAt(e.getKey(), type), t.drAt(e.getKey(), type), bypass);
         return (int) Math.round(sum);
     }
 
@@ -2422,7 +2452,7 @@ public final class Battle implements Listener {
             if (!r.hit()) boom.add(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2);
             log.append(r.hit() ? (r.crit() ? "CRITICAL HIT" : "HIT") + ": it bursts on him." : "MISS: it bursts beside him.");
             result = r.hit() ? "the rocket hit" : "the rocket missed";
-            explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log, w.blastMin, w.blastMax);
+            explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log, w.blastMin, w.blastMax, w.damageType, true);
             if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         } else {
             int hits;
@@ -2461,10 +2491,10 @@ public final class Battle implements Listener {
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
-                    int dtv = tg != null && !arc ? tg.dtAt(hitAt) : 0;
+                    int dtv = tg != null && !arc ? tg.dtAt(hitAt, w.damageType) : 0;   // TODO 77: a fire weapon through his Fire armour
                     if (piercing(c, w)) dtv = (int) Math.round(dtv / 5.0);   // round 5: Unarmed 150 pierces (Fallout 2's Force Punch)
                     int dmg = robot && arc ? Emp.passes((int) Math.round(Math.max(1, base) * Math.max(1, mult) * (1 + am[0])), tg.isoDt, tg.isoDr)
-                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.drAt(hitAt) : 0, fx.bypass() || w.pierce);
+                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.drAt(hitAt, w.damageType) : 0, fx.bypass() || w.pierce);
                     if (w.maxDmg <= 0) dmg = 0;   // 05d round 7: the net does no harm, it entangles
                     int elec = arc ? dmg : 0;
                     if (w.shockMax > 0) {   // round 3
@@ -2495,6 +2525,7 @@ public final class Battle implements Listener {
                 }
                 if (tg != null) {
                     hurt(a.target(), tg, total, fx, r.crit(), deg, log);
+                    if (Combat.fireWeapon(w.damageType) && total > 0) ignite(p, s, a.target(), tg, log);   // TODO 77: set aflame
                     if (!tg.dead && !w.entangle.isEmpty()) {   // 05d round 7: the bolas the legs, the net the whole body
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
                         log.append(" ENTANGLED (").append(tg.entangled == 2 ? "the net" : "the bolas").append("): his turns go on tearing free (d100 <= 10 x Strength).");
@@ -3083,14 +3114,12 @@ public final class Battle implements Listener {
         if (f.hitsSelf()) {
             int base = w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, c.attrs(false), w);
             double[] am = ammoMods(s, w);
-            int dmg = Combat.damage(base, 1, w.melee() ? 0 : am[0], w.melee() ? 0 : am[1], 0, 0, false);
+            // Fallout 2: the flamer's own damage once, as fire, through HIS Fire DT and DR (`05c` §7; TODO 77: his clothes' Fire, the torso's)
+            int dmg = f.onFire() ? Combat.damage(base, 1, am[0], am[1], c.dtAt(Rules.Part.TORSO, "Fire"), c.drAt(Rules.Part.TORSO, "Fire"), false)
+                    : Combat.damage(base, 1, w.melee() ? 0 : am[0], w.melee() ? 0 : am[1], 0, 0, false);
             c.hp -= dmg;
             log.append(" You hit yourself for ").append(dmg).append(" HP (").append(c.hp).append(" left)");
-            if (f.onFire()) {   // Fallout 2: the flamer's own damage once, as fire; the survival sheet: fire damage x3 into Hyperthermia
-                double heat = Combat.FIRE_HYPERTHERMIA_PER_HP * dmg;
-                c.survival.put(Rules.Stat.HYPERTHERMIA, c.survival.getOrDefault(Rules.Stat.HYPERTHERMIA, 0.0) + heat);
-                log.append(", fire damage: Hyperthermia +").append(Txt.f(heat));
-            }
+            if (f.onFire()) log.append(", ").append(heat(c, dmg));   // the survival sheet: fire damage x3 into Hyperthermia
             log.append(".");
         }
         if (f.knockedDown()) { s.legs.clear(); s.legs.add(new Leg(2, p.getLocation().toBlockLocation())); log.append(" You fall: prone (getting up is a stance change)."); }
@@ -3244,7 +3273,8 @@ public final class Battle implements Listener {
         }
         int blocks = Math.max(1, (int) Math.round(aimAt.distance(p.getEyeLocation())));
         if (s.fight != null && s.fight.talk != null && s.ap >= 4) breakTalk(s.fight, p);
-        if (!pay(p, s, c, 4, "the throw")) return;
+        boolean fire = kind.equals("fire");   // TODO 77: the fire bottle
+        if (!pay(p, s, c, fire ? Combat.FIRE_BOTTLE_AP : 4, "the throw")) return;
         Sfx.at(p.getLocation(), "grenade.throw");
         Target tg = te != null ? s.targets.get(te.getUniqueId()) : null;
         int[] me = c.attrs(false);
@@ -3271,8 +3301,8 @@ public final class Battle implements Listener {
         s.attacked = true;
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
                 c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100);
-        StringBuilder log = new StringBuilder("Threw the " + (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
-                + " blocks (4 AP). To hit " + th.chance() + " % =");
+        StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
+                + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(": ");
         Location boom;
@@ -3306,7 +3336,8 @@ public final class Battle implements Listener {
             log.append(" A cloud of riot gas I bursts out: radius ").append(GAS_RADIUS).append(", ").append(GAS_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
             pl.zones.apply(c, p);
         } else {
-            explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log);
+            if (fire) explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, Combat.FIRE_BOTTLE_MIN, Combat.FIRE_BOTTLE_MAX, "Fire", false);
+            else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log);
             Zones.Zone pocket = inBattle(p) ? pl.zones.at(boom.clone().add(0, 1, 0)) : null;
             if (pocket != null && pocket.kind().ignites()) {   // the burst is a flame: the pocket goes off too
                 log.append(" The burst sets off the ").append(pocket.gas).append("!");
@@ -3316,7 +3347,7 @@ public final class Battle implements Listener {
         }
         if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
-        show(p, s, c, "the grenade burst" + (direct != null ? " on " + name(direct) : ""));
+        show(p, s, c, (fire ? "the fire bottle burst" : "the grenade burst") + (direct != null ? " on " + name(direct) : ""));
         checkOver(p, s, c);
     }
 
@@ -3474,13 +3505,28 @@ public final class Battle implements Listener {
      *  the player the log is for (the thrower, or the one the enemy fired at), null for a danger's rocket at another (TODO 86: every
      *  player caught is told his own share). */
     void explode(Player p, State s, Character c, Location boom, LivingEntity direct, int critDegree, StringBuilder log, int dmgMin, int dmgMax) {
+        explode(p, s, c, boom, direct, critDegree, log, dmgMin, dmgMax, "Normal", true);
+    }
+
+    /** The same of a damage type (`05b` §1, RULED: a grenade deals the type of what it holds; TODO 77: Fire through each one's Fire
+     *  armour, and whom it reaches is set aflame, {@link #ignite}); {@code bang} false = a flame with no burst (the fire bottle: flames,
+     *  Minecraft's burning sound, no flash and no ringing ears). */
+    void explode(Player p, State s, Character c, Location boom, LivingEntity direct, int critDegree, StringBuilder log, int dmgMin, int dmgMax,
+                 String type, boolean bang) {
+        boolean fire = Combat.fireWeapon(type);
         org.bukkit.World w = boom.getWorld();
-        w.spawnParticle(org.bukkit.Particle.EXPLOSION, boom.clone().add(0, 0.5, 0), 1);
-        Sfx.at(boom, "explosion");
-        flash(boom);
+        if (bang) {
+            w.spawnParticle(org.bukkit.Particle.EXPLOSION, boom.clone().add(0, 0.5, 0), 1);
+            Sfx.at(boom, "explosion");
+            flash(boom);
+        } else {
+            w.spawnParticle(org.bukkit.Particle.FLAME, boom.clone().add(0, 0.5, 0), 60, 1.2, 0.4, 1.2, 0.02);
+            Sfx.at(boom, "burning");
+        }
         Location centre = boom.clone().add(0, 0.5, 0);
         int r = Combat.GRENADE_RADIUS;
         List<String> hit = new ArrayList<>();
+        Map<LivingEntity, Target> lit = new LinkedHashMap<>();   // TODO 77: the figures the fire reached, set aflame after the burst
         for (Entity e : w.getNearbyEntities(centre, r + 0.5, r + 1.5, r + 0.5)) {
             if (!(e instanceof LivingEntity le) || le.isDead()) continue;
             if (le instanceof Player fp && flying(fp)) continue;   // TODO 28: his eyes are here, his body stands elsewhere
@@ -3496,12 +3542,13 @@ public final class Battle implements Listener {
             double mult = isDirect ? Combat.critMultiplier(Rules.Part.TORSO, critDegree) : 1;
             if (t != null) {
                 if (t.dead) continue;
-                int dmg = spread(t, le, centre, base, mult, fx.bypass());   // TODO 92: every part by its share seen from the burst
+                int dmg = spread(t, le, centre, base, mult, fx.bypass(), type);   // TODO 92: every part by its share seen from the burst
                 hit.add(t.name + " " + dmg + " HP" + (fx.names().isEmpty() ? "" : " (" + String.join(", ", fx.names()) + ")"));
                 StringBuilder sub = new StringBuilder();
                 hurt(le, t, dmg, fx, isDirect && critDegree > 0, critDegree, sub);
                 if (!t.dead) knockback(boom, le, Combat.knockback(dmg), sub);
                 log.append(sub);
+                if (fire && dmg > 0) lit.put(le, t);
             } else if (le instanceof Player pp) {
                 // a player in the blast is hit like a raider's shot hits him: HP, Pain, knockback from the burst, death (Marek 11-14);
                 // every part at once by its share seen from the burst, each through its own piece (Marek 11-28 evening: *"it should
@@ -3510,11 +3557,12 @@ public final class Battle implements Listener {
                 State ps = states.get(pp.getUniqueId());
                 float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
                 double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
-                Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0);   // crouched or prone, less of him to hit
+                Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0, type);   // crouched or prone, less of him to hit
                 int dmg = bh.dmg();
                 if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
                 hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
                 StringBuilder sub = new StringBuilder(bh.log());
+                if (fire && dmg > 0) sub.append(burnt(pp, pc, dmg));   // TODO 77: aflame; fire damage into Hyperthermia (the sheet's x3)
                 if (ps != null) hitPlayer(pp, ps, pc, boom, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, sub, "gunshot", null);
                 else sub.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
                 if (pp.equals(p)) log.append(sub);
@@ -3522,7 +3570,9 @@ public final class Battle implements Listener {
                 if (p != null && !inBattle(p)) return;   // the thrower died in his own blast: the demo has ended
             }
         }
-        log.append(" The burst hits: ").append(hit.isEmpty() ? "nobody" : String.join("; ", hit)).append(".");
+        log.append(bang ? " The burst hits: " : " The flames reach: ").append(hit.isEmpty() ? "nobody" : String.join("; ", hit)).append(".");
+        for (Map.Entry<LivingEntity, Target> e : lit.entrySet()) ignite(p, s, e.getKey(), e.getValue(), log);   // TODO 77
+        if (!bang) return;
         // 03b §3c: the blast's ears, out to three times its radius (an eardrum roll 50 % / 15 %, ringing 1d6 hours)
         for (Player pp : w.getNearbyPlayers(centre, 3 * r + 0.5)) {
             String e = pl.character(pp).blast(pp.getEyeLocation().distance(centre), r, rnd);
@@ -3530,6 +3580,88 @@ public final class Battle implements Listener {
             if (pp.equals(p)) log.append(" Your ears: ").append(e).append(".");
             else pp.sendMessage(Component.text("The blast: " + e + ".", NamedTextColor.RED));
         }
+    }
+
+    /** TODO 77: how long a body set aflame shows its fire (Fallout 2: only the "fire dance", no harm over time) [mine]. */
+    static final long FLAME_TICKS = 60;
+    /** TODO 77: a fat body's flare reaches whoever stands beside it, its middle within this of the flare's [mine, EXAMPLE]. */
+    static final double FLARE_REACH = 1.5;
+
+    /** A body set aflame (TODO 77): its fire shows for {@link #FLAME_TICKS}, Minecraft's burning sound (Marek: *"use the MC sound,
+     *  that is perfect here"*). A player who set himself alight with a fire weapon's critical failure burns to the fight's end. */
+    void aflame(LivingEntity e) {
+        e.setVisualFire(true);
+        Sfx.at(e.getLocation(), "burning");
+        pl.getServer().getScheduler().runTaskLater(pl, () -> {
+            State q = e instanceof Player pp ? states.get(pp.getUniqueId()) : null;
+            if (q == null || !q.burning) e.setVisualFire(false);
+        }, FLAME_TICKS);
+    }
+
+    /** Fire damage on a player (05c §7: the survival sheet turns it x3 into Hyperthermia): its line in the log. */
+    static String heat(Character c, int dmg) {
+        double h = Combat.FIRE_HYPERTHERMIA_PER_HP * dmg;
+        c.survival.put(Rules.Stat.HYPERTHERMIA, c.survival.getOrDefault(Rules.Stat.HYPERTHERMIA, 0.0) + h);
+        return "fire damage: Hyperthermia +" + Txt.f(h);
+    }
+
+    /** TODO 77: a player the fire reached: aflame, and the heat. */
+    String burnt(Player pp, Character pc, int dmg) {
+        aflame(pp);
+        return " You are set aflame, " + heat(pc, dmg) + ".";
+    }
+
+    /**
+     * TODO 77 (`05b` §1, RULED 11-18: Fire = being set aflame; `09d` §1, the Ropák [my form]: *its fat burns, a burning one spreads
+     * fire*): a figure fire reached burns ({@link #aflame}; no harm over time, Fallout 2). A fat body (its statblock's `flare`) flares
+     * ONCE: every other figure and player whose middle is within {@link #FLARE_REACH} of its own and whom no block shields takes the
+     * flare's Fire through his own Fire armour; one that has a flare of its own catches in turn (a herd goes up together).
+     */
+    void ignite(Player p, State s, LivingEntity e, Target t, StringBuilder log) {
+        aflame(e);
+        if (t == null || t.flare == null || t.flared) return;
+        t.flared = true;
+        org.bukkit.World w = e.getWorld();
+        Location centre = e.getLocation().add(0, e.getHeight() / 2, 0);
+        w.spawnParticle(org.bukkit.Particle.FLAME, centre, 40, 0.8, 0.4, 0.8, 0.03);
+        List<String> hit = new ArrayList<>();
+        Map<LivingEntity, Target> lit = new LinkedHashMap<>();
+        StringBuilder sub = new StringBuilder();
+        for (Entity x : w.getNearbyEntities(centre, FLARE_REACH + 0.5, FLARE_REACH + 1, FLARE_REACH + 0.5)) {
+            if (!(x instanceof LivingEntity le) || le.equals(e) || le.isDead()) continue;
+            if (le instanceof Player fp && flying(fp)) continue;   // TODO 28: his eyes are here, his body stands elsewhere
+            Vector to = le.getLocation().add(0, le.getHeight() / 2, 0).toVector().subtract(centre.toVector());
+            if (to.length() > FLARE_REACH) continue;
+            if (to.lengthSquared() > 1e-6 && w.rayTraceBlocks(centre, to.clone().normalize(), to.length(), FluidCollisionMode.NEVER, true) != null) continue;
+            int base = t.flare[0] + rnd.nextInt(t.flare[1] - t.flare[0] + 1);
+            Target o = s.targets.get(le.getUniqueId());
+            if (o != null) {
+                if (o.dead) continue;
+                int dmg = spread(o, le, centre, base, 1, false, "Fire");
+                hit.add(o.name + " " + dmg + " HP");
+                hurt(le, o, dmg, Combat.critEffects(Rules.Part.TORSO, 0, o.a), false, 0, sub);
+                if (dmg > 0) lit.put(le, o);
+            } else if (le instanceof Player pp) {
+                Character pc = pl.character(pp);
+                State ps = states.get(pp.getUniqueId());
+                float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
+                double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
+                Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0, "Fire");
+                int dmg = bh.dmg();
+                if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
+                hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
+                StringBuilder mine = new StringBuilder(bh.log());
+                if (dmg > 0) mine.append(burnt(pp, pc, dmg));
+                if (ps != null) hitPlayer(pp, ps, pc, centre, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, mine, "gunshot", null);
+                else mine.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
+                if (pp.equals(p)) sub.append(mine);
+                else pp.sendMessage(Component.text("A burning " + t.name + " flares beside you:" + mine, NamedTextColor.RED));
+                if (p != null && !inBattle(p)) return;
+            }
+        }
+        log.append(" ").append(t.name).append("'s fat catches and FLARES: ").append(hit.isEmpty() ? "nobody beside it" : String.join("; ", hit))
+                .append(".").append(sub);
+        for (Map.Entry<LivingEntity, Target> x : lit.entrySet()) ignite(p, s, x.getKey(), x.getValue(), log);
     }
 
     /** A roof over the head (no sky above the eyes, trees not counted): "indoors" for the gunfight's ringing (03b §3c) [mine]. */
@@ -3552,7 +3684,7 @@ public final class Battle implements Listener {
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
-        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("gasgren") || id.equals("empgren"))) {
+        if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren"))) {
             if (s.quick.getOrDefault(id, 0) <= 0) { show(p, s, c, "none left"); return; }
             int ap0 = s.ap;
             useItemNow(p, s, c, id);
@@ -3578,6 +3710,7 @@ public final class Battle implements Listener {
                 show(p, s, c, r + " (2 AP)");
             }
             case "grenade" -> grenade(p, s, c, throwRange(c), "frag");
+            case "firegren" -> grenade(p, s, c, Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)), "fire");   // TODO 77
             case "gasgren" -> grenade(p, s, c, throwRange(c), "gas");
             case "empgren" -> grenade(p, s, c, throwRange(c), "emp");   // TODO 27
             case "flare" -> {

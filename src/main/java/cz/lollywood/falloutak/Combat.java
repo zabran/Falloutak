@@ -543,6 +543,10 @@ public final class Combat {
     /** Fallout 2's frag grenade [EXAMPLE until the workbook has one]: 20-35 explosion damage, 4 AP, a 2-block blast (item.cc). */
     public static final int GRENADE_MIN = 20, GRENADE_MAX = 35, GRENADE_RADIUS = 2;
 
+    /** TODO 77: the fire bottle = Fallout 2's Molotov cocktail (proto 159: 8-20, 5 AP, thrown 12 hexes at most, Strength 3; its proto
+     *  says Explosion, ours is Fire: `05b` §1, RULED, a grenade deals the type of what it holds), in the frag grenade's 2-block reach. */
+    public static final int FIRE_BOTTLE_MIN = 8, FIRE_BOTTLE_MAX = 20, FIRE_BOTTLE_AP = 5, FIRE_BOTTLE_RANGE = 12;
+
     /** Fallout 2: a missed grenade lands 1 to distance / 2 blocks from where it was thrown at, in a random direction. */
     public static int grenadeScatter(int blocks, IntSupplierBound rnd) {
         return Math.max(1, rnd.between(1, Math.max(1, blocks / 2)));
