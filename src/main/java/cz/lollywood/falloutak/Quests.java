@@ -1,0 +1,459 @@
+package cz.lollywood.falloutak;
+
+import com.google.gson.FieldNamingPolicy;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+
+import static cz.lollywood.falloutak.Menus.btn;
+import static cz.lollywood.falloutak.Menus.line;
+import static cz.lollywood.falloutak.Menus.say;
+import static cz.lollywood.falloutak.Menus.tellGm;
+
+/**
+ * TODO 94, THE HIDDEN QUESTS' ENGINE: a creature a player finds, keeps and cares for through a quest's stages. Every quest's own names,
+ * steps, texts and numbers live ONLY in the server's private {@code quests.json} (beside {@code worldmap.json}, never in the jar or this
+ * public repository: the players must not read them); the tests use the made-up {@code src/test/resources/quests-test.json}.
+ * <ul>
+ *   <li><b>the find</b>: a forage's catch ({@link #onCatch}): each of the catch's kind a player (never a crew) brings in is the quest's
+ *   creature at the quest's share; it is no food; the finder keeps it or lets it go;</li>
+ *   <li><b>the care, a tamagotchi</b>: kept, it lives on its keeper's clock day by day ({@link #catchUp}): a day fed and in clean water
+ *   it gains health, a day hungry or in foul water it loses it, at 0 it dies; food for a few days ahead at most, its water clean for a
+ *   few days after a change (free where the party stands by water, else the keeper's own water);</li>
+ *   <li><b>the stages</b>, one after another, each done by any one of its ways: a CHECK of a skill (a comparison, no roll), TAMING
+ *   (Biology against the creature's strength, {@link Rules#tameNeed}), CARE (days fed and clean, then well); any other way is the GM's
+ *   call until built (his button on the keeper's page and on his own).</li>
+ * </ul>
+ * Its state: {@code quest-state.json} in the plugin's folder.
+ */
+final class Quests {
+    private Quests() {}
+
+    // ------------------------------------------------------------------ the definitions (the private file)
+    static final class Find { String catchKey = ""; double share; String text = ""; }
+
+    static final class Care {
+        double health0 = 25, rise = 5, fall = 10;
+        int fedAhead = 3, cleanDays = 3, tub = 10;
+        /** Food by item name → the days one unit feeds it. */
+        Map<String, Integer> feeds = new LinkedHashMap<>();
+        /** The waters its tub takes (item names). */
+        List<String> waters = new ArrayList<>();
+    }
+
+    static final class Way {
+        String kind = "", skill = "", button = "", text = "";
+        int need, days;
+        double well;
+    }
+
+    static final class Stage { String name = "", text = "", done = ""; List<Way> ways = new ArrayList<>(); }
+
+    static final class End { String text = ""; }
+
+    static final class Def {
+        String key = "", name = "", creature = "", called = "", named = "";
+        Find find = new Find();
+        Care care = new Care();
+        List<Stage> stages = new ArrayList<>();
+        End end = new End();
+    }
+
+    /** The kinds of way built so far; any other is the GM's call. */
+    static final List<String> BUILT = List.of("check", "tame", "care");
+
+    static final Map<String, Def> defs = new LinkedHashMap<>();
+    /** The quests' own creatures (their statblocks, {@link Arena#parseFoe}), apart from the battle map's {@link Arena#FOES}. */
+    static final Map<String, Arena.Foe> foes = new LinkedHashMap<>();
+
+    // ------------------------------------------------------------------ the state
+    /** One creature found: its quest, its keeper, its stage, its health and care. */
+    static final class Kept {
+        String quest = "", owner = "", ownerName = "";
+        /** False: just caught, to keep or let go. */
+        boolean kept;
+        int stage;
+        double health;
+        /** The last day judged; the last day it has food for; the last day its water is clean; the days of care in a care stage. */
+        int day, fedUntil, cleanUntil, careDays;
+        List<String> log = new ArrayList<>();
+    }
+
+    static final List<Kept> kept = new ArrayList<>();
+    static Path file, defsFile;
+    private static final Gson GSON = new GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create();
+
+    static void load(Path dataFolder) {
+        defsFile = dataFolder.resolve("quests.json");
+        file = dataFolder.resolve("quest-state.json");
+        loadDefs();
+        kept.clear();
+        try {
+            String t = Store.readText(file);
+            if (t == null) return;
+            Kept[] a = new Gson().fromJson(JsonParser.parseString(t).getAsJsonObject().get("kept"), Kept[].class);
+            if (a != null) kept.addAll(List.of(a));
+        } catch (Exception e) { /* a broken file: nothing kept */ }
+    }
+
+    /** (Re)reads the private file: the quests and their creatures. Absent: no hidden quests. Returns what it read. */
+    static String loadDefs() {
+        defs.clear();
+        foes.clear();
+        try {
+            String t = defsFile == null ? null : Store.readText(defsFile);
+            if (t == null) return "no quests.json in the plugin's folder: no hidden quests";
+            JsonObject o = JsonParser.parseString(t).getAsJsonObject();
+            if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); }
+            if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) { Def d = GSON.fromJson(e, Def.class); defs.put(d.key, d); }
+            return defs.size() + " hidden quests, " + foes.size() + " of their creatures";
+        } catch (Exception e) {
+            defs.clear();
+            foes.clear();
+            return "! quests.json unreadable: " + e.getMessage();
+        }
+    }
+
+    static void save() {
+        if (file == null) return;
+        JsonObject o = new JsonObject();
+        o.add("kept", new Gson().toJsonTree(kept));
+        Store.save(file, o);
+    }
+
+    static Def def(Kept k) { return defs.get(k.quest); }
+
+    /** The quest's creature: its statblock (the quest's own, else the battle map's). */
+    static Arena.Foe creature(Def d) { return d == null ? null : foes.containsKey(d.creature) ? foes.get(d.creature) : Arena.FOES.get(d.creature); }
+
+    /** Its strength, the kill XP (the harm it does before it falls). */
+    static double xp(Def d) {
+        Arena.Foe f = creature(d);
+        return f == null ? 0 : Arena.target(f, f.name(), new Random(1)).xp;
+    }
+
+    /** What the players call it: before its first stage is done, what it seems; then its name. */
+    static String called(Kept k) {
+        Def d = def(k);
+        if (d == null) return "a creature";
+        return k.stage > 0 && !d.named.isEmpty() ? d.named : d.called;
+    }
+
+    /** The live creatures of a quest (one at a time on the server). */
+    static boolean live(String quest) { return kept.stream().anyMatch(k -> k.quest.equals(quest)); }
+
+    static List<Kept> of(Player p) {
+        List<Kept> l = new ArrayList<>();
+        for (Kept k : kept) if (k.owner.equals(p.getUniqueId().toString()) && def(k) != null) l.add(k);
+        return l;
+    }
+
+    // ------------------------------------------------------------------ the find
+    /** The chance that one of {@code n} of the catch is the quest's creature: 1 − (1 − share)^n. */
+    static double chance(double share, int n) { return n <= 0 || share <= 0 ? 0 : 1 - Math.pow(1 - Math.min(1, share), n); }
+
+    /**
+     * A player brought in {@code n} of the forage's catch {@code catchKey}: is one of them a quest's creature (a quest with none live)?
+     * Returns its text (it is no food: the caller counts one fewer) or null.
+     */
+    static String onCatch(Player p, Character c, String catchKey, int n, Random rnd) {
+        for (Def d : defs.values()) {
+            if (!d.find.catchKey.equals(catchKey) || live(d.key)) continue;
+            if (rnd.nextDouble() >= chance(d.find.share, n)) continue;
+            Kept k = new Kept();
+            k.quest = d.key;
+            k.owner = p.getUniqueId().toString();
+            k.ownerName = p.getName();
+            k.health = d.care.health0;
+            int today = c.day();
+            k.day = today - 1;
+            k.fedUntil = today - 1;
+            k.cleanUntil = today + d.care.cleanDays - 1;   // caught by water: its tub filled fresh
+            k.log.add("day " + today + ": caught by " + c.name);
+            kept.add(k);
+            save();
+            tellGm("hidden quest '" + d.name + "': " + c.name + " caught " + d.called + " (keep it or let it go: his Actions menu)");
+            return d.find.text + " (the Actions menu: keep it or let it go)";
+        }
+        return null;
+    }
+
+    static String keep(Kept k) {
+        k.kept = true;
+        k.log.add("kept");
+        save();
+        tellGm("hidden quest '" + def(k).name + "': " + k.ownerName + " keeps " + called(k));
+        return "You keep " + called(k) + " in a tub of water. Feed it and keep its water clean: its page in the Actions menu.";
+    }
+
+    static String letGo(Kept k) {
+        kept.remove(k);
+        save();
+        tellGm("hidden quest '" + (def(k) == null ? k.quest : def(k).name) + "': " + k.ownerName + " let " + called(k) + " go (stage " + k.stage + ")");
+        return "You let " + called(k) + " go. It is gone.";
+    }
+
+    // ------------------------------------------------------------------ the care, day by day
+    /**
+     * Judges every day that has fully passed since the last time, up to yesterday (today is still the keeper's to tend): a day fed and in
+     * clean water +rise (to 100), else −fall for each lack; a care stage counts its days of care. At 0 it dies (it leaves the list).
+     * Returns what happened, or an empty list.
+     */
+    static List<String> catchUp(Kept k, int today) {
+        List<String> news = new ArrayList<>();
+        Def d = def(k);
+        if (d == null || !k.kept) return news;
+        int hungry = 0, foul = 0;
+        for (int day = k.day + 1; day <= today - 1; day++) {
+            boolean fed = k.fedUntil >= day, clean = k.cleanUntil >= day;
+            if (!fed) hungry++;
+            if (!clean) foul++;
+            if (fed && clean) {
+                k.health = Math.min(100, k.health + d.care.rise);
+                if (careStage(d, k.stage) != null) k.careDays++;
+            } else k.health -= d.care.fall * ((fed ? 0 : 1) + (clean ? 0 : 1));
+            if (k.health <= 0) {
+                k.health = 0;
+                k.day = day;
+                kept.remove(k);
+                k.log.add("day " + day + ": died");
+                tellGm("hidden quest '" + d.name + "': " + k.ownerName + "'s " + called(k) + " DIED (day " + day + ", stage " + k.stage + ")");
+                news.add(cap(called(k)) + " died on day " + day + (hungry > 0 ? ", hungry" : "") + (foul > 0 ? (hungry > 0 ? " and" : ",") + " in foul water" : "") + ".");
+                save();
+                return news;
+            }
+        }
+        if (today - 1 > k.day) k.day = today - 1;
+        if (hungry > 0) news.add(cap(called(k)) + " went hungry " + hungry + (hungry == 1 ? " day" : " days") + ".");
+        if (foul > 0) news.add("Its water was foul " + foul + (foul == 1 ? " day" : " days") + ".");
+        String s = careDone(k, d);
+        if (s != null) news.add(s);
+        save();
+        return news;
+    }
+
+    private static String cap(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1); }
+
+    /** The care way of stage {@code i}, if it has one. */
+    static Way careStage(Def d, int i) {
+        if (i < 0 || i >= d.stages.size()) return null;
+        for (Way w : d.stages.get(i).ways) if (w.kind.equals("care")) return w;
+        return null;
+    }
+
+    /** A care stage is done after its days of care with its health at least well. */
+    static String careDone(Kept k, Def d) {
+        Way w = careStage(d, k.stage);
+        if (w == null || k.careDays < w.days || k.health < w.well) return null;
+        return stageDone(k, d, "its care");
+    }
+
+    static String stageDone(Kept k, Def d, String how) {
+        Stage s = d.stages.get(k.stage);
+        k.log.add("stage " + k.stage + " (" + s.name + ") done: " + how);
+        k.stage++;
+        k.careDays = 0;
+        tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
+        save();
+        return s.done;
+    }
+
+    /** Feeds it one of {@code food}: its days ahead, at most {@code fedAhead} days from today (more would foul its water). */
+    static String feed(Player p, Kept k, String food, int today) {
+        Def d = def(k);
+        Integer days = d.care.feeds.get(food);
+        if (days == null) return "! it does not eat " + food;
+        int max = today + d.care.fedAhead - 1;
+        int from = Math.max(k.fedUntil, today - 1);
+        if (from >= max) return "! it has food for " + (k.fedUntil - today + 1) + " days; more would foul its water";
+        if (takeNamed(p, food, 1) < 1) return "! you carry no " + food;
+        k.fedUntil = Math.min(max, from + days);
+        save();
+        return "Fed " + food + ": it has food till day " + k.fedUntil + ".";
+    }
+
+    /** Changes its water: free where the party stands by water, else {@code tub} litres of the waters it takes from the keeper. */
+    static String water(Player p, Kept k, int today, boolean byWater) {
+        Def d = def(k);
+        String how = "from the water here";
+        if (!byWater) {
+            if (carriedWater(p, d) < d.care.tub) return "! its tub takes " + d.care.tub + " l (" + String.join(", ", d.care.waters) + "): you carry "
+                    + carriedWater(p, d);
+            int left = d.care.tub;
+            for (String w : d.care.waters) if (left > 0) left -= takeNamed(p, w, left);
+            how = d.care.tub + " l of your water";
+        }
+        k.cleanUntil = today + d.care.cleanDays - 1;
+        save();
+        return "Its water changed (" + how + "): clean till day " + k.cleanUntil + ".";
+    }
+
+    static int carriedWater(Player p, Def d) {
+        int n = 0;
+        for (String w : d.care.waters) n += countNamed(p, w);
+        return n;
+    }
+
+    /** The party stands by water (the world map's water round its place), or no map is loaded (a test place, the GM's call). */
+    static boolean byWater() {
+        WorldMap m = Travel.map;
+        if (m == null || Double.isNaN(Travel.pi)) return false;
+        int[] c = Travel.cell(Travel.pi, Travel.pj);
+        return Forage.grounds(m, c[0], c[1]).getOrDefault("water", 0.0) > 0;
+    }
+
+    // ------------------------------------------------------------------ the ways
+    /** A way's need: a check's own, taming's by the creature's strength. */
+    static int need(Def d, Way w) { return w.kind.equals("tame") ? Rules.tameNeed(xp(d)) : w.need; }
+
+    /** A check or taming tried by {@code c}: a comparison, no roll. Returns the stage's done text, or a refusal ("!"). */
+    static String attempt(Kept k, Way w, Character c) {
+        Def d = def(k);
+        if (!w.kind.equals("check") && !w.kind.equals("tame")) return "! not a check";
+        if (d.stages.get(k.stage).ways.stream().noneMatch(x -> x == w)) return "! not this stage's";
+        int need = need(d, w);
+        double sk = c.skill(w.skill);
+        if (sk < need) return "! " + w.skill + " " + need + " needed (you " + Math.round(sk) + ")"
+                + (w.kind.equals("tame") ? ": it shies away from you" : "");
+        return stageDone(k, d, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")");
+    }
+
+    static String label(Def d, Way w) {
+        return switch (w.kind) {
+            case "check" -> (w.button.isEmpty() ? "Look closely" : w.button) + " (" + w.skill + " " + w.need + ")";
+            case "tame" -> (w.button.isEmpty() ? "Tame it" : w.button) + " (" + w.skill + " " + need(d, w) + ", by its strength)";
+            case "care" -> "care: " + w.days + " days fed and in clean water, then well (health " + Math.round(w.well) + " %)";
+            default -> w.text.isEmpty() ? w.kind : w.text;
+        };
+    }
+
+    // ------------------------------------------------------------------ the pages
+    /** The Actions menu's buttons: one for each creature the player found. */
+    static List<Ui.Btn> buttons(FalloutakPlugin pl, Player p) {
+        List<Ui.Btn> b = new ArrayList<>();
+        Character c = pl.character(p);
+        for (Kept k : of(p)) {
+            if (k.kept) catchUp(k, c.day());
+            if (!kept.contains(k)) continue;
+            String tag = !k.kept ? ": keep it or let it go" : " (health " + Math.round(k.health) + " %" + (k.fedUntil < c.day() ? ", hungry" : "")
+                    + (k.cleanUntil < c.day() ? ", foul water" : "") + ")";
+            b.add(btn((k.kept && (k.fedUntil < c.day() || k.cleanUntil < c.day()) ? "! " : "") + cap(called(k)) + tag, "what you found: its care and what it needs",
+                    x -> page(pl, x, k)));
+        }
+        return b;
+    }
+
+    static void page(FalloutakPlugin pl, Player p, Kept k) {
+        Def d = def(k);
+        Character c = pl.character(p);
+        int today = c.day();
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        if (d == null || !kept.contains(k)) { Menus.actions(p); return; }
+        if (!k.kept) {
+            lines.add(line(cap(d.find.text), NamedTextColor.WHITE));
+            b.add(btn("Keep it (a tub of water)", "it is weak: feed it and keep its water clean every few days", x -> { say(x, keep(k)); page(pl, x, k); }));
+            b.add(btn("Let it go", "it swims away", x -> { say(x, letGo(k)); Menus.actions(x); }));
+            Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
+            return;
+        }
+        for (String s : catchUp(k, today)) lines.add(line(s, NamedTextColor.RED));
+        if (!kept.contains(k)) { Menus.menu(p, cap(called(k)), lines, b, Menus::actions); return; }
+        lines.add(line(cap(called(k)) + ": health " + Math.round(k.health) + " %; " + c.timeText(), k.health < 30 ? NamedTextColor.RED : NamedTextColor.WHITE));
+        lines.add(line(k.fedUntil >= today ? "Food till day " + k.fedUntil + (k.fedUntil > today ? " (" + (k.fedUntil - today + 1) + " days)" : " (today)")
+                : "HUNGRY: it has nothing to eat today", k.fedUntil >= today ? NamedTextColor.GREEN : NamedTextColor.RED));
+        lines.add(line(k.cleanUntil >= today ? "Its water clean till day " + k.cleanUntil : "ITS WATER IS FOUL: change it", k.cleanUntil >= today ? NamedTextColor.GREEN : NamedTextColor.RED));
+        for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) lines.add(line("✔ " + d.stages.get(i).name + ": " + d.stages.get(i).done, NamedTextColor.DARK_GREEN));
+        if (k.stage < d.stages.size()) {
+            Stage s = d.stages.get(k.stage);
+            lines.add(line(s.name + ": " + s.text, NamedTextColor.GOLD));
+            for (Way w : s.ways) {
+                lines.add(line(" · " + label(d, w) + (w.kind.equals("care") ? " (so far " + k.careDays + ")" : BUILT.contains(w.kind) ? "" : " (the GM's call)"),
+                        NamedTextColor.YELLOW));
+                if (w.kind.equals("check") || w.kind.equals("tame"))
+                    b.add(btn(label(d, w), "a check, no roll", x -> {
+                        String r = attempt(k, w, pl.character(x));
+                        say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(need(d, w), false), d.called + " (a check, " + need(d, w) + ")"));
+                        page(pl, x, k);
+                    }));
+            }
+        } else lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
+        for (var e : d.care.feeds.entrySet()) {
+            int n = countNamed(p, e.getKey());
+            if (n > 0) b.add(btn("Feed it " + e.getKey() + " (" + n + ")", "food for " + e.getValue() + (e.getValue() == 1 ? " day" : " days")
+                    + ", at most " + d.care.fedAhead + " days ahead", x -> { say(x, feed(x, k, e.getKey(), pl.character(x).day())); page(pl, x, k); }));
+        }
+        boolean here = byWater();
+        b.add(btn("Change its water" + (here ? " (from the water here)" : " (" + d.care.tub + " l of yours)"), "clean for " + d.care.cleanDays + " days",
+                x -> { say(x, water(x, k, pl.character(x).day(), byWater())); page(pl, x, k); }));
+        if (Works.gm(p) && k.stage < d.stages.size())
+            b.add(btn("GM: this stage done", "the GM's call: the stage's ways not built yet, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
+        b.add(btn("Let it go", "it swims away: what it was for ends", x -> letGoAsk(pl, x, k)));
+        Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
+    }
+
+    static void letGoAsk(FalloutakPlugin pl, Player p, Kept k) {
+        List<Ui.Btn> b = new ArrayList<>();
+        b.add(btn("Yes, let it go", "it is gone for good", x -> { say(x, letGo(k)); Menus.actions(x); }));
+        b.add(btn("No, keep it", "back", x -> page(pl, x, k)));
+        Menus.menu(p, "Let " + called(k) + " go?", List.of(line("It swims away and is gone.", NamedTextColor.WHITE)), b, x -> page(pl, x, k));
+    }
+
+    /** The GM's page: the quests the private file holds, the creatures found. */
+    static void gmPage(FalloutakPlugin pl, Player p) {
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        if (defs.isEmpty()) lines.add(line("No hidden quests: quests.json (private, the GM's) belongs in the plugin's folder.", NamedTextColor.RED));
+        for (Def d : defs.values()) {
+            lines.add(line(d.name + ": " + d.stages.size() + " stages; found as one in " + Math.round(1 / Math.max(1e-9, d.find.share)) + " of a player's "
+                    + d.find.catchKey + " (" + d.called + ")", NamedTextColor.GOLD));
+            if (!live(d.key)) b.add(btn("Give me " + d.called, "as if you caught it now (to test, or the GM's hand)", x -> {
+                Kept k = new Kept();
+                Character c = pl.character(x);
+                k.quest = d.key; k.owner = x.getUniqueId().toString(); k.ownerName = x.getName(); k.health = d.care.health0;
+                k.day = c.day() - 1; k.fedUntil = c.day() - 1; k.cleanUntil = c.day() + d.care.cleanDays - 1;
+                k.log.add("given by the GM");
+                kept.add(k);
+                save();
+                page(pl, x, k);
+            }));
+        }
+        for (Kept k : new ArrayList<>(kept)) {
+            Def d = def(k);
+            lines.add(line(" " + k.ownerName + ": " + called(k) + (k.kept ? "" : " (just caught)") + ", stage " + k.stage + "/" + (d == null ? "?" : d.stages.size())
+                    + ", health " + Math.round(k.health) + " %, food till day " + k.fedUntil + ", clean till day " + k.cleanUntil, NamedTextColor.WHITE));
+            if (d != null && k.stage < d.stages.size())
+                b.add(btn(k.ownerName + ": stage done", d.stages.get(k.stage).name, x -> { say(x, stageDone(k, d, "the GM")); gmPage(pl, x); }));
+            b.add(btn(k.ownerName + ": heal it", "health 100", x -> { k.health = 100; save(); gmPage(pl, x); }));
+        }
+        b.add(btn("Reload quests.json", "after the file changed on the server", x -> { say(x, loadDefs()); gmPage(pl, x); }));
+        Menus.menu(p, "Hidden quests (GM)", lines, b, Menus::gm);
+    }
+
+    // ------------------------------------------------------------------ items by name, any type
+    static String nameOf(String id) {
+        String[] t = Items.thing(id);
+        return t == null ? null : t[3];
+    }
+
+    static int countNamed(Player p, String name) {
+        int n = 0;
+        for (var e : Items.carried(p).entrySet()) if (name.equals(nameOf(e.getKey()))) n += e.getValue();
+        return n;
+    }
+
+    static int takeNamed(Player p, String name, int n) { return n <= 0 ? 0 : Battle.removeIds(p, id -> name.equals(nameOf(id)), n); }
+}

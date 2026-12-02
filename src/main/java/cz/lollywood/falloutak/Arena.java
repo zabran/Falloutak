@@ -251,34 +251,39 @@ final class Arena {
         try (InputStream in = Arena.class.getResourceAsStream("/data/arena-foes.json")) {
             if (in == null) return m;
             for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows")) {
-                JsonObject o = e.getAsJsonObject();
-                JsonArray aa = o.getAsJsonArray("a");
-                int[] a = new int[7];
-                for (int k = 0; k < 7; k++) a[k] = aa.get(k).getAsInt();
-                JsonArray d = o.has("dmg") ? o.getAsJsonArray("dmg") : null;
-                double mass = o.has("mass_kg") ? o.get("mass_kg").getAsDouble() : Rules.BODY_KG;
-                int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
-                JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
-                m.put(o.get("key").getAsString(), new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
-                        o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
-                        o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
-                        o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
-                        d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
-                        o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",
-                        o.has("gun") && o.get("gun").getAsBoolean(), o.has("nemesis") ? o.get("nemesis").getAsString() : "",
-                        o.has("meat_kg") ? o.get("meat_kg").getAsDouble() : 0, o.has("hides") ? o.get("hides").getAsInt() : 0,
-                        strings(o, "weapons"), o.has("reserve") ? o.get("reserve").getAsInt() : 99, parts(o),
-                        o.has("venom") && o.get("venom").getAsBoolean(), o.has("run_away") ? o.get("run_away").getAsInt() : 0,
-                        o.has("from_above") && o.get("from_above").getAsBoolean(), mass, tplHp,
-                        o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
-                        o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
-                        o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
-                        o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
-                        o.has("senses") && o.get("senses").getAsString().equals("tremor"),   // TODO 77: the Krtek
-                        pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null));   // TODO 77: the Ropák's fat
+                Foe f = parseFoe(e.getAsJsonObject());
+                m.put(f.key(), f);
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
+    }
+
+    /** One statblock row of `arena-foes.json`'s form (also a hidden quest's own creatures, {@link Quests}, kept out of {@link #FOES}). */
+    static Foe parseFoe(JsonObject o) {
+        JsonArray aa = o.getAsJsonArray("a");
+        int[] a = new int[7];
+        for (int k = 0; k < 7; k++) a[k] = aa.get(k).getAsInt();
+        JsonArray d = o.has("dmg") ? o.getAsJsonArray("dmg") : null;
+        double mass = o.has("mass_kg") ? o.get("mass_kg").getAsDouble() : Rules.BODY_KG;
+        int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
+        JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
+        return new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
+                o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
+                o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
+                o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
+                d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
+                o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",
+                o.has("gun") && o.get("gun").getAsBoolean(), o.has("nemesis") ? o.get("nemesis").getAsString() : "",
+                o.has("meat_kg") ? o.get("meat_kg").getAsDouble() : 0, o.has("hides") ? o.get("hides").getAsInt() : 0,
+                strings(o, "weapons"), o.has("reserve") ? o.get("reserve").getAsInt() : 99, parts(o),
+                o.has("venom") && o.get("venom").getAsBoolean(), o.has("run_away") ? o.get("run_away").getAsInt() : 0,
+                o.has("from_above") && o.get("from_above").getAsBoolean(), mass, tplHp,
+                o.has("machine") && o.get("machine").getAsBoolean(), iso == null ? 0 : iso.get(0).getAsInt(), iso == null ? 0 : iso.get(1).getAsDouble(),
+                o.has("fixed") && o.get("fixed").getAsBoolean(), o.has("attack_type") ? o.get("attack_type").getAsString() : "Normal",
+                o.has("salvage_tier") ? o.get("salvage_tier").getAsInt() : 0,   // OPEN 22: what its wreck strips to
+                o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
+                o.has("senses") && o.get("senses").getAsString().equals("tremor"),   // TODO 77: the Krtek
+                pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null);   // TODO 77: the Ropák's fat
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */

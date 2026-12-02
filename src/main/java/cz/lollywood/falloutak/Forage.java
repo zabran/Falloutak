@@ -306,15 +306,27 @@ final class Forage {
             if (c.dead) continue;
             foragers++;
             Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true);
+            int[] got = h.n();
+            Map<String, Integer> its = h.items();
+            List<String> odd = new ArrayList<>();
+            for (int k = 0; k < got.length; k++) {   // TODO 94: a hidden quest's creature among a player's catch (never a crew's): no food
+                String t = got[k] > 0 ? Quests.onCatch(q, c, CATCHES.get(k).key(), got[k], rnd) : null;
+                if (t == null) continue;
+                odd.add(t);
+                got = got.clone();
+                got[k]--;
+                its = items(got, c.skill("Survival"), c.hasPerk("Hunter"));
+            }
             List<ItemStack> all = new ArrayList<>();
-            for (var e : h.items().entrySet()) all.addAll(Arena.stacks(e.getKey(), e.getValue()));
+            for (var e : its.entrySet()) all.addAll(Arena.stacks(e.getKey(), e.getValue()));
             Loot.give(q, all);
             List<String> found = new ArrayList<>();
-            for (int k = 0; k < h.n().length; k++) if (h.n()[k] > 0) found.add(h.n()[k] + " " + CATCHES.get(k).name());
+            for (int k = 0; k < got.length; k++) if (got[k] > 0) found.add(got[k] + " " + CATCHES.get(k).name());
             StringBuilder l = new StringBuilder(c.name + " (Survival " + Math.round(c.skill("Survival")) + "): ");
             if (h.hardest() == 0) l.append("nothing within your skill here at this hour and weather");
             else l.append(found.isEmpty() ? "nothing found" : String.join(", ", found)).append(all.isEmpty() ? "" : ": " + Arena.spoilsText(all));
             for (String hm : h.harms()) l.append(". ").append(hm.substring(0, 1).toUpperCase(Locale.ROOT)).append(hm.substring(1));
+            for (String t : odd) l.append(". ").append(t);
             if (h.hardest() > 0) l.append(". ").append(pl.roster.award(q, Math.max(10, h.hardest()), activityName(activity).toLowerCase(Locale.ROOT)
                     + " (the check, difficulty " + h.hardest() + ")"));
             out.append("\n").append(l);

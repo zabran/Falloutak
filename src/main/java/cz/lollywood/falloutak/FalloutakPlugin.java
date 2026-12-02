@@ -92,6 +92,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         base = new Base(getDataFolder().toPath());
         Travel.load(getDataFolder().toPath());   // part 9d: the world map's travel and its encounter roll
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
+        Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         production = Production.load(getDataFolder().toPath());
         base.knownMaker = production::makesNamed;   // 0.60.0: a named item is open when a recipe the base knows makes it
         Items.KEY = new org.bukkit.NamespacedKey(this, "fo_thing");

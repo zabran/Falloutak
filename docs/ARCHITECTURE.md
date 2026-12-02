@@ -176,7 +176,8 @@ implants, chems, mutations), `fallout_diseases_json.py` (diseases, from `fallout
 (the numbers of `05d`: the realism check, every type Tier I-IV, the models). Which tool writes a
 file: its docstring, or `grep -l "<name>.json" _tools/fallout_*`. The world map's `worldmap.json` (the danger simulation's export)
 holds hidden places: it lives only in the server's folder, never in the jar or this repository; the tests use the made-up
-`src/test/resources/worldmap-test*.json`.
+`src/test/resources/worldmap-test*.json`. The same for the hidden quests' `quests.json` (the GM's, written outside this repository):
+the tests use the made-up `quests-test.json`; the state of what was found is `quest-state.json`.
 
 ## Tests and build
 `./gradlew build` (JDK 21): about 420 tests in three JVMs, ~40 s. One test class per rule area (`DiseasesTest`, `ConditionsTest`,
@@ -192,7 +193,7 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 1171 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots) and `target` |
+| `Arena` | 1176 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`) and `target` |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
 | `Battle` | 4379 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
@@ -208,7 +209,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders` |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
 | `FalloutakPlugin` | 464 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
-| `Forage` | 394 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is |
+| `Forage` | 406 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is; a player's catch may hold a hidden quest's creature (`Quests.onCatch`) |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
@@ -233,10 +234,11 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `Production` | 1424 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
+| `Quests` | 459 | TODO 94: the hidden quests' engine (their data only in the server's private `quests.json`): a creature found in a player's catch, kept or let go; its care day by day (`catchUp`: fed and clean water or it weakens, dies at 0); the stages by a check, taming (`Rules.tameNeed`: by its kill XP), care; the other ways the GM's call; the keeper's page, the GM's page |
 | `Raiders` | 1730 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm) |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
-| `Rules` | 1065 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
+| `Rules` | 1075 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
 | `Saves` | 134 | saved games (the whole state copied and restored) |
 | `Senses` | 105 | seeing and hearing in a fight (TODO 26): Fallout 2's ranges (Perception x 5 in front, x 2 heard), the sneak check without a roll against how deep inside the range he is, the ranges shrunk by JA2's facing and light and the army's seen area |
 | `Sfx` | 149 | every action's sound |

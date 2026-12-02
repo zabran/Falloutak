@@ -1,0 +1,21 @@
+{
+  "source": "A MADE-UP hidden quest for the tests only: the real quests live only in the server's private quests.json, never in this repository.",
+  "foes": [
+    {"key": "test-newt", "name": "Odd newt", "mob": "AXOLOTL", "mass_kg": 2, "mass_src": "made up", "a": [2, 4, 2, 1, 2, 6, 5],
+     "ac": 5, "dt": 0, "dr": 0, "skill": 20, "dmg": [1, 2], "reach": 1, "attack": "nips"}
+  ],
+  "quests": [
+    {"key": "test", "name": "The odd newt (a test)", "creature": "test-newt", "called": "an odd newt", "named": "the test newt",
+     "find": {"catch_key": "fish", "share": 0.5, "text": "Among them, an odd newt: no food"},
+     "care": {"health0": 25, "rise": 5, "fall": 10, "fed_ahead": 3, "clean_days": 3, "tub": 4,
+              "feeds": {"Raw fish": 2, "Wild greens": 1}, "waters": ["Dirty water", "River water"]},
+     "stages": [
+       {"name": "A mark", "text": "Something about its skin is odd.", "done": "A mark under its skin.",
+        "ways": [{"kind": "check", "skill": "Biology", "need": 30, "button": "Look at its skin"}]},
+       {"name": "Trust", "text": "It shies away.", "done": "It trusts you.", "ways": [{"kind": "tame", "skill": "Biology"}]},
+       {"name": "Care", "text": "Keep it fed and its water clean.", "done": "It is well.", "ways": [{"kind": "care", "days": 3, "well": 40}]},
+       {"name": "Later", "text": "Not built yet.", "done": "Done.", "ways": [{"kind": "fight", "text": "a fight somewhere"}]}
+     ],
+     "end": {"text": "It grew."}}
+  ]
+}

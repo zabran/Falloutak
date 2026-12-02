@@ -171,6 +171,16 @@ public final class Rules {
         if (n <= 1) return 1;
         return 1 / (1 + (n - 1) * Math.max(0, 1 - leadership / 250));
     }
+    /** The least need to tame anything ({@link #tameNeed}) [mine, EXAMPLE]. */
+    public static final int TAME_MIN = 10;
+    /**
+     * Taming (Biology's scope, RULED 11-29; RULED 12-02 (4): *"Stronger creature being harder to tame."*): the skill a creature needs, by
+     * its strength measured as its kill XP (the harm it does before it falls, {@link #killXp}): 20 × log2(XP ÷ 10), at least
+     * {@value #TAME_MIN} [mine, EXAMPLE]: a feral dog (51) 47, a wolf (108) 69, a tiger (583) 117, the Radmie (1096) 136. A check, no roll.
+     */
+    public static int tameNeed(double xp) {
+        return (int) Math.max(TAME_MIN, Math.round(20 * Math.log(Math.max(1, xp) / 10) / Math.log(2)));
+    }
     /** The minimum of a check that could fail (06b §5.4.2, Marek 11-20: *"probably, it seems fine"*). */
     public static final int CHECK_XP_MIN = 10;
     /** A passed check: its difficulty (the penalty in % points: a −40 % lock = 40), at least 10, Doctor doubled (06b §5.4.2). */
