@@ -744,6 +744,12 @@ final class Production {
     // ------------------------------------------------------------------ power and water
     /** TODO 77 (`09d` §1, the copper fox): the share of today's power the animals round the base chewed off its lines ({@link PowerLines}). */
     double chewed;
+    /**
+     * Whether the base stands above ground, its lines on the surface (the GM sets it): the copper foxes chew them only then (Marek 12-03,
+     * verbatim: *"I think they should not be able to get inside shelter, so they should not have the effect until the base gets above
+     * ground."*). The base starts as the shelter, below.
+     */
+    boolean aboveGround;
 
     double powerCap() { return produced("power") * (1 - chewed); }
 
@@ -984,7 +990,8 @@ final class Production {
         }
         day = d;
         powerUsed = 0;
-        PowerLines.Chew chew = PowerLines.today();   // TODO 77: the copper foxes denned round the base chewed its lines last night
+        // TODO 77: the copper foxes denned round the base chewed its lines last night, once it stands above ground (12-03)
+        PowerLines.Chew chew = aboveGround ? PowerLines.today() : PowerLines.NONE;
         chewed = chew.share();
         if (chewed > 0 && produced("power") > 0)
             out.add("The base's power lines chewed in the night (" + chew.who() + " round the base): power −" + Math.round(chewed * 100)

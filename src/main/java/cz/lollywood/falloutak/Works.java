@@ -399,7 +399,23 @@ final class Works {
                 + "and the skim and potash are refused; click for the next class", x -> {
             pr.ground = Production.GROUNDS.get((Production.groundIndex(pr.ground) + 1) % Production.GROUNDS.size());
             pr.save(); gmPage(x); }));
+        b.add(btn(aboveGroundLabel(pr), aboveGroundHint(PowerLines.today()), x -> { toggleAboveGround(pr); pr.save(); gmPage(x); }));
         menu(g, "GM · production", List.of(line(pr.buildings.size() + " buildings · " + pr.known.size() + " recipes unlocked beyond the start", NamedTextColor.GRAY)), b, Works::main);
+    }
+
+    /** TODO 77 (Marek 12-03): the GM's switch, the base still the shelter below or standing above ground (the copper foxes' reach). */
+    static String aboveGroundLabel(Production pr) { return "The base: " + (pr.aboveGround ? "above ground" : "the shelter, below ground"); }
+
+    static String aboveGroundHint(PowerLines.Chew now) {
+        return "click to switch; above ground its power lines lie on the surface, where animals that chew them reach them (the copper foxes "
+                + "denned within " + Txt.f(PowerLines.REACH_KM) + " km; clearing the area drives them off). Round the base now: "
+                + (now.share() <= 0 ? "none" : now.who() + ", power −" + Math.round(now.share() * 100) + " % a day once above ground");
+    }
+
+    /** Switches it; back below ground, today's chewed share goes at once. */
+    static void toggleAboveGround(Production pr) {
+        pr.aboveGround = !pr.aboveGround;
+        if (!pr.aboveGround) pr.chewed = 0;
     }
 
     static void gmBuild(Player g) {

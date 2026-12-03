@@ -7,7 +7,8 @@ import java.util.Set;
  * TODO 77, the Pirates' escapees (round 7: *"accepted"*; `09d` §1): the copper fox *eats wire, cells, batteries: the base's power
  * lines*. The animals of a kind whose statblock {@code chews} (the share of a day's power one of them cuts) denned within
  * {@link #REACH_KM} of the base ({@link Crews#home}) chew its lines each night: the day's power falls by their sum, at most
- * {@link #MAX} (the crews splice what they can by day) [the reach, the share and the cap mine, EXAMPLE]. Clearing the area round the
+ * {@link #MAX} (the crews splice what they can by day) [the reach, the share and the cap mine, EXAMPLE]; only once the base stands
+ * above ground ({@link Production#aboveGround}, the GM's: Marek 12-03, *"they should not be able to get inside shelter"*). Clearing the area round the
  * base takes their lairs (`09g-FORAGE`). Real: weaned fox kits "may become destructive to ... electric cables" (Wikipedia, Red fox).
  */
 final class PowerLines {

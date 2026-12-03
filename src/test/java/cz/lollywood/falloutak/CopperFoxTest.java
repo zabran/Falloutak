@@ -80,12 +80,34 @@ class CopperFoxTest extends MockGame {
         assertTrue(full > 0);
         WorldMap.Place h = Crews.home();
         WorldMap.Src d = den(h.i(), h.j(), 3);
+        // Marek 12-03: "they should not be able to get inside shelter, so they should not have the effect until the base gets above ground"
+        assertFalse(pr.aboveGround, "the base starts as the shelter");
         List<String> out = pr.advance(24, 2, base, crew, 0);
+        assertEquals(full, pr.powerCap(), 1e-6, "below ground the foxes never reach the lines " + out);
+        assertTrue(out.stream().noneMatch(s -> s.contains("power lines chewed")), out.toString());
+        assertTrue(Works.aboveGroundHint(PowerLines.today()).contains("Copper fox, power −30 % a day once above ground"));
+        Works.toggleAboveGround(pr);
+        assertEquals("The base: above ground", Works.aboveGroundLabel(pr));
+        out = pr.advance(24, 26, base, crew, 0);
         assertEquals(full * 0.7, pr.powerCap(), 1e-6, "three foxes: power −30 % " + out);
         assertTrue(out.stream().anyMatch(s -> s.contains("power lines chewed") && s.contains("Copper fox") && s.contains("−30 %")), out.toString());
+        Works.toggleAboveGround(pr);
+        assertEquals(full, pr.powerCap(), 1e-6, "back below ground: at once");
+        Works.toggleAboveGround(pr);
         d.cleared = true;
-        out = pr.advance(24, 26, base, crew, 0);
+        out = pr.advance(24, 50, base, crew, 0);
         assertEquals(full, pr.powerCap(), 1e-6, "cleared: the lines hold");
         assertTrue(out.stream().noneMatch(s -> s.contains("power lines chewed")), out.toString());
+        assertTrue(Works.aboveGroundHint(PowerLines.today()).endsWith("Round the base now: none"));
+    }
+
+    @Test
+    void aboveGroundIsKept() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("falloutak-pr");
+        Production pr = Production.load(dir);
+        assertFalse(pr.aboveGround);
+        Works.toggleAboveGround(pr);
+        pr.save();
+        assertTrue(Production.load(dir).aboveGround, "the GM's switch survives a restart");
     }
 }
