@@ -339,6 +339,17 @@ final class Production {
         return any;
     }
 
+    /**
+     * The rarity an output lands at from a run whose marked inputs were at {@code rarity}: a step's own rarity (09d round 5: leached
+     * or potash-grown food is Food II R2, the step to Tier III), else the inputs'; never into a row kept for a named item it does not
+     * make (0.60.0: lye at R2 is not salt).
+     */
+    static int landing(Ttr m, int tier, int rarity) {
+        int rr = m.rarity > 1 ? m.rarity : rarity;
+        while (rr > 1 && reserved(m.type, tier, rr, m.items)) rr--;
+        return rr;
+    }
+
     /** 0.60.0: the recipes that make this named item (by their outputs' {@code items}). */
     static List<Recipe> makersOf(String name) {
         List<Recipe> l = new ArrayList<>();
@@ -1288,10 +1299,8 @@ final class Production {
             if (j.carry == null) j.carry = new HashMap<>();
             j.carry.put(ck, Math.max(0, total - k));
             if (k <= 0) continue;
-            // 09d round 5: a step's own rarity (leached or potash-grown food is Food II R2, the step to Tier III); else the marked inputs'
-            int rr = hot ? 1 : m.rarity > 1 ? m.rarity : rarity;   // 0.60.0: never into a row kept for a named item it does not make (lye at R2 is not salt)
+            int rr = hot ? 1 : landing(m, tier, rarity);
             List<String> names = hot ? List.of() : m.items;
-            while (rr > 1 && reserved(m.type, tier, rr, names)) rr--;
             base.addUnits(m.type, tier, rr, k, names);
             Research.made(this, m.type, tier, k, out);   // part 8: the eurekas count what is made
             made.add(k + " " + m.type + " " + Rules.roman(tier) + " R" + rr + (hot ? " (" + ground + " ground)" : clean ? (tier == 3 ? " (clean ground)" : " (the black rain)")

@@ -1073,11 +1073,12 @@
      "tier": 1,
      "count": 2,
      "rarity": 0,
-     "sets_rarity": true,
+     "sets_rarity": false,
      "tool": false,
      "extra": false
     }
-   ]
+   ],
+   "note": "the food's rarity is its taste (the venison's boost), never its fat: no Fuel II R2 from a delicacy (12-03)"
   },
   {
    "id": "charcoal-clamp",

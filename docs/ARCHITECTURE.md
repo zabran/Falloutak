@@ -221,7 +221,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
-| `Meals` | 313 | eating and drinking: the pack's portions, the base's day per person, the base's people's factors |
+| `Meals` | 330 | eating and drinking: the pack's portions, a food's boost (`BOOSTS`: cooked meat, the venison), the base's day per person, the base's people's factors |
 | `MedDarts` | 117 | the medic's doses in a fight (TODO 15): what each dose does by hand or by dart (the injectors, naloxone, the antidote, antivenom, atropine, adrenaline's 3-round hold), where a dart lands and whether it gets through what is worn |
 | `Meds` | 372 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
 | `Menus` | 2375 | every menu: actions, the patient's menu, pass time, the GM's buttons |
@@ -233,7 +233,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `PlayerDrones` | 812 | the players' own drones in a fight (TODO 28): launched from the belt, flown as the drone on its own AP, its attacks by his Pilot, its battery and the cell swap, the hunter's own turn, the spotters' glow, the wheeled one carrying, back into his gear |
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
-| `Production` | 1424 | buildings, jobs, recipes, power and water, the base's day (food, water, soap) |
+| `Production` | 1443 | buildings, jobs, recipes (an output's rarity: `landing`), power and water, the base's day (food, water, soap) |
 | `Bees` | 219 | RULED 12-03 (2), `OPEN.md` 61: the giant bees at the base: at a wild colony met on the world map, tame drones (Biology by their strength, trivial), steal a young queen (Sneak, a check; failed, the hive's fight), or enter the hive (the whole colony on the battle map; won, the queen tamed by Biology); a young queen bought from the traders; a queen and drones found a Giant bee colony (Livestock IV R2) in the base, the apiary's Take honey or Take honey for mead (`recipes.json`): its season by the colony's budget (RULED 12-03 (3): the bees eat 82 % of the flow first, `Production.surplus`) |
 | `Quests` | 459 | TODO 94: the hidden quests' engine (their data only in the server's private `quests.json`): a creature found in a player's catch, kept or let go; its care day by day (`catchUp`: fed and clean water or it weakens, dies at 0); the stages by a check, taming (`Rules.tameNeed`: by its kill XP), care; the other ways the GM's call; the keeper's page, the GM's page |
 | `Raiders` | 1812 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm); a flying creature's (`flyer`: to a block off him at his chest, then its strikes from above); the hornet swarm's (`swarm`, `stings`: onto him, everyone inside stung); TODO 77: the howler's howl (a flashbang: the ears, AP lost unless covered), a Fire breath, the ghost dog shown as it bites |
@@ -247,7 +247,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Spoil` | 116 | food spoiling by tier, rarity and place |
 | `Storage` | 336 | the base's store as Minecraft chests |
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
-| `Talks` | 426 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
+| `Talks` | 429 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 394 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
 | `Travel` | 1090 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |

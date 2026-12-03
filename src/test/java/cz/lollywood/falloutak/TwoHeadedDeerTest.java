@@ -86,4 +86,72 @@ class TwoHeadedDeerTest extends MockGame {
         assertTrue(venison > 0, r);
         assertEquals(0, raw, "no plain raw meat from it");
     }
+
+    // Marek 12-03: "all food in T1R2 needs to be worth just as much. And it should bring some other advantage."
+    @Test
+    void theDelicacySharpensTheEyes() {
+        Character c = plugin.character(player());
+        int p0 = c.attr(Rules.P, false), s0 = c.attr(Rules.S, false);
+        String r = Meals.eat(c, 1, 2, Meals.VENISON, new Random(1));
+        assertTrue(r.contains("Perception +1 for 2 h"), r);
+        assertTrue(r.contains("rads"), "still raw Tier I food: " + r);
+        assertEquals(p0 + 1, c.attr(Rules.P, false));
+        assertEquals(s0, c.attr(Rules.S, false));
+        Meals.eat(c, 2, 1, Meals.MEAT_MEAL, new Random(1));
+        assertEquals(p0 + 1, c.attr(Rules.P, false), "its own slot beside the meat meal's");
+        assertEquals(s0 + 1, c.attr(Rules.S, false));
+        Meals.eat(c, 1, 2, Meals.VENISON, new Random(1));
+        assertEquals(p0 + 1, c.attr(Rules.P, false), "a second portion does not stack");
+        Hud.pass(c, 121);
+        assertEquals(p0, c.attr(Rules.P, false), "gone after 2 hours");
+        String plain = Meals.eat(c, 1, 1, "Raw meat", new Random(1));
+        assertFalse(plain.contains("Perception"), plain);
+    }
+
+    @Test
+    void everyFoodIR2IsWorthTheSame() {
+        List<String> row = Production.TYPES.get("Food").items.stream().filter(n -> n.tier == 1 && n.rarity == 2).map(n -> n.name).toList();
+        assertFalse(row.isEmpty());
+        for (String n : row) assertTrue(Meals.BOOSTS.containsKey(n), n + ": a Food I R2 carries a boost, as the venison");
+        assertEquals(2 * Talks.value(1, 1), Talks.value(1, 2), "the row's worth in trade, whatever its name");
+        assertTrue(Talks.MEAT.contains(Meals.VENISON), "a wolf takes it as meat, at its worth");
+    }
+
+    @Test
+    void itsRarityPassesIntoNoProduct() {
+        // a run at rarity 2 whose only R2 input is the venison (every other marked input has no named R2 row): nothing it makes
+        // lands above R1 but a step's own rarity (maggots), or the delicacy's worth would leak into a row with no use for it
+        int checked = 0;
+        for (Production.Recipe r : Production.RECIPES.values()) {
+            if (r.inputs.stream().noneMatch(i -> i.sets_rarity && i.type.equals("Food") && i.tier == 1)) continue;
+            boolean othersAtR2 = r.inputs.stream().filter(i -> i.sets_rarity && !(i.type.equals("Food") && i.tier == 1))
+                    .allMatch(i -> Production.TYPES.get(i.type).items.stream().anyMatch(n -> n.tier == i.tier && n.rarity == 2));
+            if (!othersAtR2) continue;
+            for (Production.Ttr m : r.makes) {
+                int rr = Production.landing(m, m.tier, 2);
+                assertTrue(rr == 1 || rr == m.rarity, r.name + " makes " + m.type + " " + m.tier + " R" + rr + " of the venison");
+                checked++;
+            }
+        }
+        assertTrue(checked >= 5, "checked " + checked);
+        assertTrue(ProductionTest.recipe("render-fat").inputs.stream().noneMatch(i -> i.sets_rarity), "its fat is not the delicacy");
+    }
+
+    @Test
+    void itsFatIsPlainFat() {
+        Production pr = new Production();
+        pr.build("Reactor", 4, "Reactor");
+        Production.Building k = pr.build("Kitchen", 2, "K");
+        Base base = new Base(null);
+        base.addUnits("Water", 3, 1, 40);
+        base.addUnits("Gear and tools", 2, 1, 2);
+        base.addUnits("Food", 1, 2, 2, List.of(Meals.VENISON));
+        ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("C", "Survival", 40));
+        String s = pr.start(k, ProductionTest.recipe("render-fat"), 1, 2, crew);
+        assertFalse(s.startsWith("!"), s);
+        List<String> out = pr.advance(12, 0, base, crew, 0);
+        assertEquals(1, base.count("Fuel", 2, 1), out + " " + (k.job == null ? "" : k.job.waiting));
+        assertEquals(0, base.count("Fuel", 2, 2), "no R2 fat");
+        assertEquals(0, base.count("Food", 1, 2), "the venison went in");
+    }
 }

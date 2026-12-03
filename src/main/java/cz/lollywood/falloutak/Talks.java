@@ -286,8 +286,8 @@ final class Talks {
     }
 
     // ------------------------------------------------------------------ the creatures that talk (TODO 77)
-    /** What a wolf takes [mine]: meat and fat. */
-    static final Set<String> MEAT = Set.of("Raw meat", "Cooked meat", "Raw fat");
+    /** What a wolf takes [mine]: meat and fat (the venison at its row's worth, twice raw meat's). */
+    static final Set<String> MEAT = Set.of("Raw meat", "Cooked meat", "Raw fat", Meals.VENISON);
     /** The meat given toward the alpha's price for the old ones' dens (by value, as a patrol's {@link #NEWS_PRICE}). */
     static int meatPaid;
 

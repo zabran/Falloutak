@@ -25,6 +25,21 @@ final class Meals {
      *  Strength +1): a meat meal Strength +1 for 2 hours [the hours EXAMPLE]. */
     static final String MEAT_MEAL = "Cooked meat";
     static final double MEAT_HOURS = 2;
+    /** The two-headed deer's meat (`09d` §1): Food I R2, the delicacy. */
+    static final String VENISON = "Two-headed venison";
+
+    /** A food's own boost when eaten from the pack: an attribute +1 for {@link #MEAT_HOURS} hours, the same slot not stacking. */
+    record Boost(String id, String what, int attr) {}
+
+    /**
+     * The foods whose worth in their row is a boost (the TTR's condition 1): cooked meat Strength (RULED 11-28); the venison Perception,
+     * its two heads' watch (Marek 12-03: *"all food in T1R2 needs to be worth just as much. And it should bring some other
+     * advantage."*; the attribute and the hours [mine, EXAMPLE]). Every Food I R2 name must be here (a test holds it). In the base the
+     * day's lot is eaten by its row, without a boost (cooked meat's too).
+     */
+    static final Map<String, Boost> BOOSTS = Map.of(
+            MEAT_MEAL, new Boost("food:meat", "A meat meal: Strength +1", Rules.S),
+            VENISON, new Boost("food:venison", "A delicacy: Perception +1", Rules.P));
     /** 04b §5 (RULED), % a meal: spoiled food, raw meat or fish (food poisoning), home-preserved food (botulism). */
     static final double SPOILED = 10, RAW = 3, KEPT_BOTULISM = 0.1;
     /** 04b §5's water table (RULED), the germs' roll a day for 2 l: Tier I as a river below a town, Tier II as a spring. */
@@ -129,10 +144,12 @@ final class Meals {
         int home = homeTier("Food", name);
         boolean named = home > 0;
         if (!named) home = tier;
-        if (MEAT_MEAL.equals(name)) {   // the TTR's condition 1 (Marek 11-28: "Should cooked meat get Strength +1 for 2 hours - yes")
-            c.add(new Character.Effect("A meat meal: Strength +1", "food", "food:meat", false, new int[]{1, 0, 0, 0, 0, 0, 0},
-                    new java.util.LinkedHashMap<>(), MEAT_HOURS, null, 100));
-            j.add("Strength +1 for " + Txt.f(MEAT_HOURS) + " h");
+        Boost bo = BOOSTS.get(name);
+        if (bo != null) {   // the TTR's condition 1 (Marek 11-28: "Should cooked meat get Strength +1 for 2 hours - yes"; 12-03 the venison)
+            int[] special = new int[7];
+            special[bo.attr()] = 1;
+            c.add(new Character.Effect(bo.what(), "food", bo.id(), false, special, new java.util.LinkedHashMap<>(), MEAT_HOURS, null, 100));
+            j.add(bo.what().substring(bo.what().indexOf(": ") + 2) + " for " + Txt.f(MEAT_HOURS) + " h");
         }
         switch (tier) {
             case 1 -> { rads(c, RADS_FOOD, j); roll(c, "Food poisoning", named && raw(home) ? RAW : SPOILED, j, rnd); }
