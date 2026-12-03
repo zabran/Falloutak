@@ -205,13 +205,61 @@ class BeeColonyTest extends MockGame {
         int food = 0, med = 0, wax = 0;
         for (Production.Ttr m : r.makes) {
             if (m.items.contains("Honey")) { assertEquals("Food", m.type); assertEquals(3, m.tier); assertEquals(2, m.rarity); food = m.count; }
-            if (m.items.contains("Medical honey")) { assertEquals("Medicine", m.type); assertEquals(1, m.tier); assertTrue(m.rarity <= 1); med = m.count; }
+            if (m.items.contains("Medical honey")) {
+                assertEquals("Medicine", m.type); assertEquals(1, m.tier); assertTrue(m.rarity <= 1); med = m.count;
+                assertTrue(m.items.contains("Propolis"), "the propolis in the same row (RULED 12-03 (3): yes)");
+            }
             if (m.items.contains("Beeswax")) { assertEquals("Fuel", m.type); assertEquals(2, m.tier); assertTrue(m.rarity <= 1); wax = m.count; }
         }
-        double kg = 15;   // a Czech colony's year, the low end of 15-30 kg (Titera)
-        assertEquals(Math.round(kg * 4 / 5 / 0.230), food, "a portion 230 g (700 kcal, honey 304 kcal a 100 g)");
-        assertEquals(Math.round(kg / 5 / 0.030), med, "a dose 30 g of the fifth kept for wounds");
-        assertEquals(Math.round(kg / 10), wax, 1, "wax 1 kg a 10 kg of honey, the comb broken (FAO)");
+        assertTrue(r.makes.size() <= 3, "07 §4.1: three outputs at most");
+        // RULED 12-03 (3): the giant colony's budget by its metabolism, insects mass^0.75 across species (Chown et al. 2007)
+        double ratio = 12.0 / 30000 * Math.pow(Math.pow(500.0 / 12, 3), 0.75);   // its 12 workers against a honeybee colony's 30 000
+        assertEquals(1.76, ratio, 0.01, "one giant worker burns as ~4 400 honeybees");
+        double eats = 69, kg = 15;   // a honeybee colony eats 59-79 kg a year (Illinois), 15 kg taken (Titera, the low end)
+        assertEquals(eats / (eats + kg), r.eats, 0.001, "the colony eats 82 % of its flow first");
+        double surplus = ratio * kg;
+        assertEquals(Math.round(surplus * 4 / 5 / 0.230), food, "a portion 230 g (700 kcal, honey 304 kcal a 100 g)");
+        assertEquals(Math.round(surplus / 5 / 0.030) + Math.round(ratio * 0.100 / 0.005), med,
+                "the fifth kept for wounds in doses of 30 g, and the propolis (50-150 g a colony, Abu Fares 2008) in doses of 5 g");
+        assertEquals(1, wax, "frame hives' cappings, 1 kg a 75 of honey (FAO): 0.35 kg, given as 1 with the old comb renewed");
+    }
+
+    @Test
+    void theBeesEatFirstSoAPoorYearLeavesNothing() {
+        Production.Recipe r = Production.RECIPES.get("take-honey");
+        assertEquals(1.0, Production.surplus(r, 1.0), 1e-9, "a full year: the recipe's count");
+        assertEquals((0.9 - r.eats) / (1 - r.eats), Production.surplus(r, 0.9), 1e-9);
+        assertTrue(Production.surplus(r, 0.9) < 0.5, "10 % fewer flowers: under half the honey");
+        assertEquals(0, Production.surplus(r, 0.80), 1e-9, "below 82 %: they eat it all");
+        Production.Recipe field = Production.RECIPES.get("field-potatoes");
+        assertEquals(0, field.eats, 1e-9);
+        assertEquals(0.6, Production.surplus(field, 0.6), 1e-9, "a crop without eaters: the factor itself");
+    }
+
+    @Test
+    void halfTheFoodHoneyFermentedIntoMead() {
+        Production.Recipe take = Production.RECIPES.get("take-honey"), mead = Production.RECIPES.get("take-honey-for-mead");
+        assertNotNull(mead);
+        assertEquals(take.eats, mead.eats, 1e-9);
+        assertEquals(take.days, mead.days, 1e-9, "the same season");
+        int food = 0, drinks = 0, food0 = 0;
+        for (Production.Ttr m : take.makes) if (m.items.contains("Honey")) food0 = m.count;
+        for (Production.Ttr m : mead.makes) {
+            if (m.items.contains("Honey")) food = m.count;
+            if (m.items.contains("Mead")) { assertEquals("Chems", m.type); assertEquals(1, m.tier); drinks = m.count; }
+        }
+        assertEquals(food0 / 2.0, food, 1, "half the food honey left");
+        assertEquals(Math.round(food0 / 2.0 * 0.230 * 10), drinks, 2, "10 drinks a kg [EXAMPLE]");
+        Data.Chem m = Data.CHEMS.get("Mead"), a = Data.CHEMS.get("Alcohol");
+        assertNotNull(m, "mead is a chem of its own, as the bitters and absinthe are");
+        for (Data.Stage[] st : List.of(new Data.Stage[]{a.effect(), m.effect()}, new Data.Stage[]{a.dependence(), m.dependence()},
+                new Data.Stage[]{a.withdrawal(), m.withdrawal()})) {
+            assertEquals(st[0].hours(), st[1].hours(), 1e-9, "it is alcohol");
+            assertArrayEquals(st[0].mods(), st[1].mods());
+            assertEquals(st[0].other(), st[1].other());
+        }
+        assertEquals(a.chance(), m.chance(), 1e-9);
+        assertEquals("1", Items.ttrOf("chem:Mead")[1], "Chems I");
     }
 
     @Test
@@ -230,9 +278,9 @@ class BeeColonyTest extends MockGame {
         for (int d = 0; d < 400 && ap.job != null; d++) { pr.advance(24, t, base, crew, 0); t += 24; }
         assertNull(ap.job, "the season is over");
         assertTrue(t >= 180 * 24, "not before the season's 180 days: " + t / 24);
-        assertEquals(52, base.count("Food", 3, 2), "the food honey, Food III R2");
-        assertEquals(100, base.count("Medicine", 1, 1), "the medical honey, Medicine I R1");
-        assertEquals(2, base.count("Fuel", 2, 1), "the wax, Fuel II R1");
+        assertEquals(92, base.count("Food", 3, 2), "the food honey, Food III R2");
+        assertEquals(211, base.count("Medicine", 1, 1), "the medical honey and the propolis, Medicine I R1");
+        assertEquals(1, base.count("Fuel", 2, 1), "the wax, Fuel II R1");
         assertEquals(1, base.count("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY), "the colony stays");
     }
 

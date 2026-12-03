@@ -6997,7 +6997,7 @@
     {
      "type": "Food",
      "tier": 3,
-     "count": 52,
+     "count": 92,
      "rarity": 2,
      "items": [
       "Honey"
@@ -7006,15 +7006,16 @@
     {
      "type": "Medicine",
      "tier": 1,
-     "count": 100,
+     "count": 211,
      "items": [
-      "Medical honey"
+      "Medical honey",
+      "Propolis"
      ]
     },
     {
      "type": "Fuel",
      "tier": 2,
-     "count": 2,
+     "count": 1,
      "items": [
       "Beeswax"
      ]
@@ -7034,8 +7035,65 @@
      ]
     }
    ],
-   "note": "a season's flow, April to September: 12 kg of honey to eat, 3 kg kept for wounds, the comb's wax; × the harvest factor (the flowers of the nuclear autumn); the pollination waits for new crops (a production round)",
-   "harvest": true
+   "note": "a season's flow, April to September: the colony eats 82 % of what it gathers, the rest is taken: 21 kg of honey to eat, 5 kg kept for wounds (176 doses) and propolis (35), the cappings' wax; the harvest factor (the flowers of the nuclear autumn) below 82 % leaves nothing; the pollination waits for new crops (a production round)",
+   "harvest": true,
+   "eats": 0.821
+  },
+  {
+   "id": "take-honey-for-mead",
+   "name": "Take honey for mead",
+   "building": "Apiary",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 18,
+   "days": 180,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 46,
+     "rarity": 2,
+     "items": [
+      "Honey"
+     ]
+    },
+    {
+     "type": "Chems",
+     "tier": 1,
+     "count": 106,
+     "items": [
+      "Mead"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 1,
+     "count": 211,
+     "items": [
+      "Medical honey",
+      "Propolis"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Giant bee colony"
+     ]
+    }
+   ],
+   "note": "the same season with half the food honey set to ferment into mead (an alcohol); its cappings washed into the must [mine]",
+   "harvest": true,
+   "eats": 0.821
   },
   {
    "id": "build-an-apiary",

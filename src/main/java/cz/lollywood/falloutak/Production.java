@@ -68,6 +68,9 @@ final class Production {
         int tier = 1, min;
         double hours, days;
         boolean harvest;
+        /** RULED 12-03 (3): the share of the season's flow its producers eat first (the giant bees' 0.821: they eat 122 kg of the 148
+         *  they gather); 0 = none ({@link #surplus}). */
+        double eats;
         List<Ttr> makes = new ArrayList<>(), inputs = new ArrayList<>();
         Builds builds;
 
@@ -1213,6 +1216,13 @@ final class Production {
         return Math.max(i.tier, top);
     }
 
+    /**
+     * RULED 12-03 (3) (Marek: *"our bees are gigantic, look for how that affects both their input and output"*): what a harvest gives
+     * at this factor when its producers eat {@code eats} of the full flow first: the rest, scaled so a full year gives the recipe's
+     * count; below {@code eats} nothing (the giant bees: a factor under 82 % leaves no honey). No {@code eats}: the factor itself.
+     */
+    static double surplus(Recipe r, double factor) { return r.eats <= 0 ? factor : Math.max(0, (factor - r.eats) / (1 - r.eats)); }
+
     private static int wantRarity(Building b, Ttr i) { return i.sets_rarity ? b.job.rarity : (i.rarity > 0 ? i.rarity : 0); }
 
     /** The job is over: the crew free again but for an automatic room's; a site goes. */
@@ -1263,7 +1273,7 @@ final class Production {
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;
             if (hot) tier0 = 1;
             // indoors under lamps (a grow room, round 7) out of the nuclear autumn's harvest factor; Good Harvest still the gardener's [mine]
-            if (r.harvest) n0 *= ("Grow room".equals(b.kind) ? 1 : harvest / 100) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1);
+            if (r.harvest) n0 *= surplus(r, "Grow room".equals(b.kind) ? 1 : harvest / 100) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1);
             if ("Chems".equals(m.type) && crew.stream().anyMatch(w -> w.perk("Cook"))) n0 *= 2;
             if (salvage(r) && crew.stream().anyMatch(w -> w.perk("Salvager"))) n0 *= 1.5;
             // 09e round 5: on clean ground part of a field's Tier II food comes in clean (Tier III), the rest caught the black rain

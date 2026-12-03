@@ -841,6 +841,39 @@
    "source": "04i §6c (RULED 11-27): wormwood spirit, Czech-made today [real]: nausea off for 2 h; it is alcohol"
   },
   {
+   "name": "Mead",
+   "chance": 0.05,
+   "effect": {
+    "hours": 1,
+    "mods": {
+     "perception": -1
+    },
+    "other": {
+     "pain_felt": -10,
+     "cold_gain": 0.5,
+     "water_need": 0.25,
+     "depressant": 1
+    }
+   },
+   "crash": {
+    "hours": 5,
+    "other": {
+     "water_need": 0.25
+    }
+   },
+   "withdrawal": {
+    "hours": 168,
+    "mods": {
+     "agility": -1,
+     "charisma": -1
+    }
+   },
+   "dependence": {
+    "hours": 504
+   },
+   "source": "RULED 12-03 (3) (Marek: \"Mead - OK.\"): honey fermented in the apiary's season (`Take honey for mead`); it is alcohol: Alcohol's numbers (a drink as Fallout 2's beer), its own count as Herbal bitters and Absinthe have theirs"
+  },
+  {
    "name": "Hydrotab",
    "chance": 0,
    "effect": {

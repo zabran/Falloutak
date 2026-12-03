@@ -829,6 +829,12 @@
      "id": ""
     },
     {
+     "name": "Propolis",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Mould broth",
      "tier": 1,
      "rarity": 2,
@@ -1129,6 +1135,12 @@
      "tier": 1,
      "rarity": 1,
      "id": "chem:Hops"
+    },
+    {
+     "name": "Mead",
+     "tier": 1,
+     "rarity": 1,
+     "id": "chem:Mead"
     },
     {
      "name": "Herbal bitters",
