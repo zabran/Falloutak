@@ -126,7 +126,13 @@ final class Arena {
      * (the tracked drone's mortar with a recon to spot for it) [the mix mine]. A plain robot:x@place is the list of one.
      */
     static List<Foe> mix(String kindKey) {
-        if (!kindKey.startsWith("robot:")) return List.of();
+        if (!kindKey.startsWith("robot:")) {   // TODO 77: a pack of the templated dogs: its statblock's variants, the n-th figure the n-th
+            Foe f = kindKey.startsWith("creature:") ? FOES.get(kindKey.substring(9)) : null;
+            if (f == null || f.variants().isEmpty()) return List.of();
+            List<Foe> m = new ArrayList<>();
+            for (String s : f.variants()) { Foe v = FOES.get(s); if (v != null) m.add(v); }
+            return m;
+        }
         String k = kindKey.substring(6);
         if (k.contains("@")) k = k.substring(0, k.indexOf('@'));
         List<Foe> m = new ArrayList<>();
@@ -235,7 +241,7 @@ final class Arena {
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
-               double[] fire, int[] flare, double swarm) {}
+               double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -284,7 +290,9 @@ final class Arena {
                 o.has("drone") ? Drones.Spec.of(o.getAsJsonObject("drone")) : null, outfits(o), partArmour(o),
                 o.has("senses") && o.get("senses").getAsString().equals("tremor"),   // TODO 77: the Krtek
                 pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null,   // TODO 77: the Ropák's fat
-                o.has("swarm") ? o.get("swarm").getAsDouble() : 0);   // TODO 77: a swarm's radius, no figure (the hornet swarm)
+                o.has("swarm") ? o.get("swarm").getAsDouble() : 0,   // TODO 77: a swarm's radius, no figure (the hornet swarm)
+                strings(o, "variants"), o.has("unseen") && o.get("unseen").getAsBoolean(),   // TODO 77: the templated dogs' pack; the ghost dog
+                o.has("howl") ? o.get("howl").getAsDouble() : 0);   // TODO 77: the howler's howl, its radius
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -884,6 +892,8 @@ final class Arena {
         t.drone = foe.drone();   // TODO 28
         if (t.drone != null) { t.bombs = t.drone.bombs(); t.mortar = t.drone.mortar() == null ? 0 : t.drone.mortar()[2]; }
         t.swarm = foe.swarm();   // TODO 77: the hornet swarm
+        t.unseen = foe.unseen();   // TODO 77: the ghost dog, unseen until it bites
+        t.howl = foe.howl();   // TODO 77: the howler
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
@@ -1123,6 +1133,7 @@ final class Arena {
             le.teleport(at.clone().add(0, Drones.HOVER, 0));
         }
         if (foe.swarm() > 0) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: a swarm is its cloud (Raiders.swarm draws it)
+        if (foe.unseen()) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: the ghost dog's chameleon skin
         Battle.cosmetic(() -> le.setSilent(true));
         Battle.cosmetic(() -> le.setInvulnerable(true));
         Battle.cosmetic(() -> le.setRemoveWhenFarAway(false));

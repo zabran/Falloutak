@@ -273,6 +273,11 @@ public final class Battle implements Listener {
         boolean melee, flees, escaped;
         /** TODO 77: a SWARM's radius (the hornet swarm; 0 = a figure): no figure but a cloud, nothing to hit; smoke or fire drives it off. */
         double swarm;
+        /** TODO 77, the templated dogs (round 7): the ghost dog UNSEEN until it bites (invisible, nothing to aim at); the howler's howl
+         *  radius and the round it last howled. */
+        boolean unseen;
+        double howl;
+        int howledRound = -99;
         /** 05d round 7: entangled (1 the bolas: the legs, 2 the net: the body); the round a sedative dart puts him to sleep (-1 none). */
         int entangled, sedatedAt = -1, hold;
         /** `04j` §7h (0.111.0): the round the double dose's breathing stage kills him unless naloxone reaches him (-1 none); drowsy
@@ -2338,6 +2343,16 @@ public final class Battle implements Listener {
     }
 
     /** Left click with a weapon: steady, or an attack at the enemy under the crosshair (none = refused, no AP spent). */
+    /**
+     * TODO 77: what cannot be aimed at, and why, before any AP is paid: a hornet swarm's cloud (`09d` §1: *"nothing to shoot"*), a ghost
+     * dog unseen (its chameleon skin, until it bites); else null.
+     */
+    static String unaimable(Target t, boolean melee) {
+        if (t.swarm > 0) return "a cloud of hornets: nothing to " + (melee ? "strike" : "shoot") + "; smoke or fire drives it off";
+        if (t.unseen) return "you cannot see it to aim: its chameleon skin hides it until it bites";
+        return null;
+    }
+
     private void act(Player p, State s, Character c, Weapon w) {
         Location at = p.getLocation().toBlockLocation();
         s.chi = chiLevel(c, w);
@@ -2395,11 +2410,8 @@ public final class Battle implements Listener {
             if (ta != null && neutral(s.fight, ta)) provoke(s.fight, ta.group, p);
         }
         Target sw = s.fight == null ? null : s.fight.targets.get(a.target().getUniqueId());
-        if (sw != null && sw.swarm > 0) {   // TODO 77 (`09d` §1): *"nothing to shoot"*
-            Sfx.to(p, "ap.lacking");
-            show(p, s, c, "a cloud of hornets: nothing to " + (w.melee() ? "strike" : "shoot") + "; smoke or fire drives it off");
-            return;
-        }
+        String no = sw == null ? null : unaimable(sw, w.melee());   // TODO 77: a swarm's cloud, a ghost dog unseen
+        if (no != null) { Sfx.to(p, "ap.lacking"); show(p, s, c, no); return; }
         int pen = movePenalty(s, w, at);
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
         Combat.ToHit th = Combat.toHit(sh);

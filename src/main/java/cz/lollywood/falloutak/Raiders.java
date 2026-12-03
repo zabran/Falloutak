@@ -683,6 +683,7 @@ final class Raiders {
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
+        if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler
         if (t.swarm > 0) { swarm(p, s, c, le, t); return; }   // TODO 77: the hornet swarm, a cloud
         if (t.flying() && t.melee) { flyer(p, s, c, le, t); return; }   // TODO 28: the FPV, the bomber, the recon (no gun)
         if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
@@ -866,6 +867,39 @@ final class Raiders {
      * round it drives it off (it leaves the fight); else it drifts its {@code drone.move} blocks onto him and stings everyone of the fight
      * within its radius ({@link #stings}) [mine, EXAMPLE].
      */
+    /**
+     * TODO 77, THE HOWLER (round 7, Marek: *"great, I agree"*; `09d` §1: *"a bark that stuns like a flashbang"*): its howl as a
+     * flashbang (03b §3c) on everyone of the fight within its {@code howl}: the flashbang's ears (ringing within 5, an eardrum roll within
+     * 2) and, unless his ears are covered (earplugs, muffs) or deaf-proof, {@value #HOWL_LOSS} AP less next turn (the shock's way);
+     * {@value #HOWL_AP} AP, again after {@value #HOWL_EVERY} rounds [mine, EXAMPLE].
+     */
+    static final int HOWL_AP = 3, HOWL_EVERY = 3, HOWL_LOSS = 3;
+
+    private void howl(Battle.State s, LivingEntity le, Battle.Target t) {
+        t.ap -= HOWL_AP;
+        t.howledRound = s.fight.round;
+        Battle.Fight f = s.fight;
+        s.pending.add(() -> {
+            if (t.dead || t.dying() || le.isDead()) return;
+            Location mid = le.getLocation();
+            Battle.cosmetic(() -> mid.getWorld().playSound(mid, org.bukkit.Sound.ENTITY_WOLF_ANGRY_GROWL, 3f, 0.5f));
+            for (Player q : b.players(f)) {
+                Battle.State qs = b.state(q);
+                if (qs == null || !q.getWorld().equals(mid.getWorld())) continue;
+                double d = q.getLocation().distance(mid);
+                if (d > t.howl + 0.5) continue;
+                Character qc = b.pl.character(q);
+                boolean covered = qc.earProtection() > 0 || qc.deafProof();
+                String ears = qc.flashbang(d, b.rnd);
+                if (!covered) qs.apLoss = Math.max(qs.apLoss, HOWL_LOSS);
+                String log = t.name + " howls (" + HOWL_AP + " AP): a blast of sound like a flashbang" + (covered ? "; your ears are covered, it does "
+                        + "not stun you" : "; stunned: AP -" + HOWL_LOSS + " next turn") + (ears.isEmpty() ? "" : "; " + ears) + ".";
+                q.sendMessage(Component.text(log, NamedTextColor.RED));
+                if (b.inBattle(q)) b.show(q, qs, qc, covered ? "the howl" : "stunned by the howl");
+            }
+        });
+    }
+
     private void swarm(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         Deque<Runnable> q = s.pending;
         if (b.pl.zones.gasNear(le.getLocation(), "smoke", t.swarm) != null) {
@@ -1690,6 +1724,11 @@ final class Raiders {
     private void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
         if (!reaches(le.getLocation(), p, t)) { say(p, t.name + " cannot reach you."); return; }
+        if (t.unseen) {   // TODO 77, the ghost dog: *"unseen until it bites"*: it shows itself as it bites
+            t.unseen = false;
+            Battle.cosmetic(() -> le.setInvisible(false));
+            say(p, t.name + " appears at your side: its chameleon skin hid it.");
+        }
         Location face = le.getLocation().clone();
         face.setDirection(p.getLocation().toVector().subtract(face.toVector()).setY(0));
         le.teleport(face);
@@ -1742,14 +1781,20 @@ final class Raiders {
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation
-            String kind = arc ? "Isolation" : "Normal";
+            boolean fire = t.attackType.equals("Fire");   // TODO 77: the hell dog's breath, through his Fire DT and DR
+            String kind = arc ? "Isolation" : fire ? "Fire" : "Normal";
             int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, kind), c.drAt(at, kind), fx.bypass());
             String wear = c.wearArmour(at, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
             log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
-                    .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : "").append("; your ").append(arc ? "Isolation " : "").append("DT ").append(c.dtAt(at, kind)).append(", DR ")
+                    .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : fire ? " Fire" : "").append("; your ").append(arc ? "Isolation " : fire ? "Fire " : "").append("DT ").append(c.dtAt(at, kind)).append(", DR ")
                     .append(Math.round(c.drAt(at, kind) * 100)).append(" %).").append(onShield).append(wear);
             if (arc && dmg > 0) log.append(b.shockPlayer(p, s, c, dmg, Battle.orElse(p::isInWaterOrRain, () -> false)));   // 05d §2e, TODO 40
+            if (fire && dmg > 0) {   // the fire as the flamer's: x3 into Hyperthermia, burning to see (Fallout 2: no harm over time)
+                log.append(" ").append(Battle.heat(c, dmg)).append("; you are on fire.");
+                s.burning = true;
+                Battle.cosmetic(() -> p.setVisualFire(true));
+            }
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
             result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
             Sfx.at(p.getLocation(), "knife.flesh");
