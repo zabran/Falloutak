@@ -122,6 +122,9 @@ public final class Character {
     /** 04j §7g (RULED 11-27, Marek: *"Sleep table - yes, this works great."*): the clock when his last fight ended (its first hour keeps
      *  him awake), the hours of the rest so far (the lighter causes cost its first), and whether THIS hour he lies awake in it. */
     public double fightEndedAt = -1e9;
+    /** RULED 12-03 (2): the giant bees he carries to found a colony ({@link Bees}): a queen ("young" or "laying", "" none) and drones. */
+    public String beeQueen = "";
+    public int beeDrones = 0;
     public int restRun = 0;
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */

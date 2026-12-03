@@ -6984,6 +6984,106 @@
    }
   },
   {
+   "id": "take-honey",
+   "name": "Take honey",
+   "building": "Apiary",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 15,
+   "days": 180,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 52,
+     "rarity": 2,
+     "items": [
+      "Honey"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 1,
+     "count": 100,
+     "items": [
+      "Medical honey"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 2,
+     "items": [
+      "Beeswax"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Giant bee colony"
+     ]
+    }
+   ],
+   "note": "a season's flow, April to September: 12 kg of honey to eat, 3 kg kept for wounds, the comb's wax; × the harvest factor (the flowers of the nuclear autumn); the pollination waits for new crops (a production round)",
+   "harvest": true
+  },
+  {
+   "id": "build-an-apiary",
+   "name": "Build an apiary",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 25,
+   "hours": 12,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "frame hives of planks and a hand extractor of scrap at the fields for the giant bees [EXAMPLE]",
+   "builds": {
+    "kind": "Apiary",
+    "tier": 3
+   }
+  },
+  {
    "id": "build-pens",
    "name": "Build pens",
    "building": "Base",

@@ -495,6 +495,12 @@
      "tier": 2,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "Beeswax",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
     }
    ]
   },
@@ -691,6 +697,12 @@
      "tier": 3,
      "rarity": 2,
      "id": ""
+    },
+    {
+     "name": "Honey",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
     }
    ]
   },
@@ -773,7 +785,7 @@
    "group": "Medical",
    "use": "doses: treatment, not chems (04c §9; 04i: one dose an item, an antibiotic course 7)",
    "tiers": {
-    "I": "herbs, honey, rag dressings, wound powder, sphagnum moss, home ORS, maggots, mould broth, ephedra",
+    "I": "herbs, medical honey, rag dressings, wound powder, sphagnum moss, home ORS, maggots, mould broth, ephedra",
     "II": "boiled dressings, splints, tourniquets, antiseptic, rehydration salts; sulfa, phages, crude penicillin, the crude antiserum, ether, chloroform, atropine",
     "III": "today's pharmacy: antibiotics, the antitoxin, antivenom, vaccines, vitamin C, iodide, povidone-iodine, blood bags, oxygen, hemostatic gauze, adrenaline; varespladib (R2)",
     "IV": "the 2040s: the Stimpaks, the Hypo, the Trauma pack, the Blood Pack, Lysin, Virex"
@@ -793,7 +805,7 @@
      "id": ""
     },
     {
-     "name": "Honey",
+     "name": "Medical honey",
      "tier": 1,
      "rarity": 1,
      "id": ""
@@ -1642,7 +1654,7 @@
     "I": "rats, pigeons",
     "II": "rabbits, chickens",
     "III": "goats, pigs",
-    "IV": "pre-war cattle"
+    "IV": "pre-war cattle, the Pirates' giant bees"
    },
    "found_only": false,
    "items": [
@@ -1686,6 +1698,12 @@
      "name": "Cattle",
      "tier": 4,
      "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Giant bee colony",
+     "tier": 4,
+     "rarity": 2,
      "id": ""
     }
    ]

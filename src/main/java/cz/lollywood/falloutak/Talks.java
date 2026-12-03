@@ -282,6 +282,7 @@ final class Talks {
         java.util.Collections.shuffle(made, rnd);
         for (int k = 0; k < Math.min(6, goods.size()); k++) wares.put(goods.get(k), 2 + rnd.nextInt(9));
         for (int k = 0; k < Math.min(2, made.size()); k++) wares.put(made.get(k), 1 + rnd.nextInt(2));
+        Bees.drawSale(rnd);   // RULED 12-03 (2): a young queen bought (they trade with the Pirates)
     }
 
     // ------------------------------------------------------------------ the creatures that talk (TODO 77)
@@ -409,6 +410,8 @@ final class Talks {
                 tradeMenu(pl, x, m);
             }));
         }
+        if (Bees.queenForSale) b.add(btn("Buy: a young giant bee queen (" + Bees.price(c) + ")", "the Pirates' breed (tier " + Bees.QUEEN_TIER
+                + "); she needs " + Bees.DRONES + " drones to found a colony", x -> { say(x, Bees.buy(pl, x)); tradeMenu(pl, x, m); }));
         for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
             int price = sellPrice(e.getValue()[0], e.getValue()[1], c);
             if (price <= 0) continue;

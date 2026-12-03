@@ -674,6 +674,7 @@ final class Travel {
             clearing = null;
             clearFight = null;
         }
+        Bees.afterFight();   // RULED 12-03 (2): a won raid leaves the hive open
         scene.removeIf(m -> m.hostile() || m.hunt);
         save();
     }
@@ -1010,6 +1011,7 @@ final class Travel {
         if (!Loot.bodies.isEmpty())
             b.add(btn("The field: " + Loot.bodies.size() + " bod" + (Loot.bodies.size() == 1 ? "y" : "ies"), "search, butcher (Survival), treat or take samples (Medicine)",
                     x -> Loot.menu(pl, x)));
+        Bees.openButton(pl, p, b);   // RULED 12-03 (2): the beaten hive's queen
         if (!scene.isEmpty()) {
             lines.add(line("On the " + sceneTerrain + ":", NamedTextColor.GRAY));
             for (Met m : scene)
@@ -1038,6 +1040,7 @@ final class Travel {
                 b.add(btn((Talks.alphaKind(m.e.kind()) ? "Talk with the alpha: " : "Bargain with a Jóžin: ") + m.e.kind().name(),
                         Talks.alphaKind(m.e.kind()) ? "it knows what prowls round its ground" : "one of them is not feral: it holds out a find",
                         x -> Talks.beastMenu(pl, x, m)));
+            for (Met m : scene) if (Bees.colony(m) && !m.hostile()) Bees.buttons(pl, p, m, b);   // RULED 12-03 (2): a colony's drones and queen
             for (Met m : scene) if (m.e.type().equals("sight"))
                 b.add(btn((m.hunt ? "Do not hunt: " : "Hunt: ") + m.e.kind().name(), "a sight turned into a hunt: it runs unless it is the hostile kind"
                         + (anyHostile() ? " (it joins the ambush)" : ""), x -> { m.hunt = !m.hunt; menu(pl, x); }));

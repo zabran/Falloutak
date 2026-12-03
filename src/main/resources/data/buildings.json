@@ -254,6 +254,21 @@
    "condensate": 0
   },
   {
+   "kind": "Apiary",
+   "makes": "the giant bees' hives: honey, medical honey, wax",
+   "slots": 2,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Biology",
+   "note": "T III, built at the fields (Build an apiary): frame hives and a metal extractor, today's beekeeping (Tier III makes the clean food)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0
+  },
+  {
    "kind": "Dormitories",
    "makes": "nothing: beds",
    "slots": 0,

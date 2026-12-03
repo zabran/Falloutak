@@ -123,7 +123,7 @@ final class Meds {
                 return take(medic, "Oxygen cylinder", 1) == 1 ? "an oxygen cylinder (" + Math.round(OXYGEN_HOURS) + " hours)" : "! breathing support needs an oxygen cylinder";
             }
             case "sedation" -> { return takeChem(medic, "Diazepam") ? "a dose of diazepam" : "! sedation needs a sedative (diazepam)"; }
-            case "honey" -> { return take(medic, "Honey", 1) == 1 ? "honey" : "! no honey"; }
+            case "honey" -> { return take(medic, "Medical honey", 1) == 1 || take(medic, "Honey", 1) == 1 ? "honey" : "! no medical honey"; }   // RULED 12-03 (2): the medical one (an old "Honey" dose too)
             case "vinegar" -> { return Wounds.takeOne(medic, "Vinegar") ? "vinegar" : "! no vinegar (Chemicals I)"; }   // 04c §2
             case "antitoxin" -> {
                 if (take(medic, "Antitoxin", 1) == 1) return "the antitoxin";
