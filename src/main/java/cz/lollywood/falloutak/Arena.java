@@ -252,7 +252,7 @@ final class Arena {
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
-               boolean watchful) {}
+               boolean watchful, double chews) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -305,7 +305,8 @@ final class Arena {
                 strings(o, "variants"), o.has("unseen") && o.get("unseen").getAsBoolean(),   // TODO 77: the templated dogs' pack; the ghost dog
                 o.has("howl") ? o.get("howl").getAsDouble() : 0,   // TODO 77: the howler's howl, its radius
                 o.has("meat") ? o.get("meat").getAsString() : "Raw meat",   // TODO 77: the two-headed deer's venison, a delicacy
-                o.has("watchful") && o.get("watchful").getAsBoolean());   // TODO 77: never ambushed (two heads, one looking back)
+                o.has("watchful") && o.get("watchful").getAsBoolean(),   // TODO 77: never ambushed (two heads, one looking back)
+                o.has("chews") ? o.get("chews").getAsDouble() : 0);   // TODO 77: the copper fox, the base's power a day one of them cuts
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */

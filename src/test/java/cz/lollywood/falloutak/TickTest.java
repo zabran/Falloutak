@@ -149,4 +149,29 @@ class TickTest {
             assertTrue(Travel.clear(30).contains("raider bases"));
         } finally { Travel.map = null; Travel.tick = null; }
     }
+
+    @Test
+    void aNewerMapsNewKindJoinsAnOldSave() throws Exception {
+        // TODO 77: the server ticks since r25, r26 brings the copper fox: its lairs come from the map, the save keeps its own
+        String kind = map().lairs.stream().filter(l -> !l.boss).findFirst().orElseThrow().kind;
+        long mapCount = map().lairs.stream().filter(l -> !l.boss && l.kind.equals(kind)).count();
+        WorldMap old = map();
+        old.lairs.removeIf(l -> !l.boss && l.kind.equals(kind));
+        long others = old.lairs.stream().filter(l -> !l.boss).count();
+        assertTrue(others > 0, "other kinds to keep");
+        Tick t = new Tick(old, new Random(8));
+        assertFalse(t.startAnimals.containsKey(kind));
+        Path f = Files.createTempFile("worldmap-state-before", ".json");
+        t.save(f);
+        WorldMap m = map();
+        Tick t2 = Tick.load(m, f, new Random(9));
+        assertEquals(mapCount, m.lairs.stream().filter(l -> !l.boss && l.kind.equals(kind)).count(), "the new kind's lairs from the map");
+        assertEquals(others, m.lairs.stream().filter(l -> !l.boss && !l.kind.equals(kind)).count(), "the save's own kept");
+        assertTrue(t2.startAnimals.containsKey(kind), "its start counted");
+        t2.save(f);
+        WorldMap m2 = map();
+        Tick.load(m2, f, new Random(9));
+        assertEquals(mapCount, m2.lairs.stream().filter(l -> !l.boss && l.kind.equals(kind)).count(), "a save that knows it: not twice");
+        Files.deleteIfExists(f);
+    }
 }

@@ -354,12 +354,12 @@ final class Tick {
     /**
      * The saved state onto the map (its bases and lairs replaced), or a new tick from the map's start. The fixed lairs (the bosses, the
      * robots' places, TODO 28) are the map's, never the tick's (it neither breeds nor removes them): one a newer map has and the save
-     * lacks is added.
+     * lacks is added; so are the lairs of a creature kind the save never knew (a newer map's new kind, TODO 77).
      */
     static Tick load(WorldMap m, Path file, Random rnd) {
         Tick t = new Tick(m, rnd);
         if (file == null || !Files.isRegularFile(file)) return t;
-        List<WorldMap.Src> fixed = new ArrayList<>();
+        List<WorldMap.Src> fixed = new ArrayList<>(), mapLairs = new ArrayList<>(m.lairs);
         for (WorldMap.Src l : m.lairs) if (l.boss) fixed.add(l);
         try {
             JsonObject o = JsonParser.parseString(Store.readText(file)).getAsJsonObject();
@@ -372,6 +372,14 @@ final class Tick {
             t.startCount.clear(); t.startAnimals.clear();
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("startCount").entrySet()) t.startCount.put(e.getKey(), e.getValue().getAsInt());
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("startAnimals").entrySet()) t.startAnimals.put(e.getKey(), e.getValue().getAsDouble());
+            // TODO 77: a creature kind newer than the save (the copper fox in r26 on a server ticking since r25): its lairs from the map,
+            // its start counted as the map's; a kind the save knows keeps the save's lairs (moved, bred, cleared)
+            Map<String, Integer> nc = new HashMap<>();
+            Map<String, Double> na = new HashMap<>();
+            for (WorldMap.Src l : mapLairs)
+                if (!l.boss && !t.startAnimals.containsKey(l.kind)) { m.lairs.add(l); nc.merge(l.kind, 1, Integer::sum); na.merge(l.kind, l.animals, Double::sum); }
+            t.startCount.putAll(nc);
+            t.startAnimals.putAll(na);
             byte[] h = Base64.getDecoder().decode(o.get("held").getAsString());
             for (int k = 0; k < Math.min(h.length, t.held.length); k++) t.held[k] = h[k] != 0;
             byte[] own = Base64.getDecoder().decode(o.get("own").getAsString());
