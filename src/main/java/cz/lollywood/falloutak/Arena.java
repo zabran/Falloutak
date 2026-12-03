@@ -125,6 +125,16 @@ final class Arena {
      * robot:a+b+c@place lists its statblocks, and the group's n-th figure is the (n mod their count)-th, so one fight holds them all
      * (the tracked drone's mortar with a recon to spot for it) [the mix mine]. A plain robot:x@place is the list of one.
      */
+    /**
+     * TODO 77, the two-headed deer (round 7; `09d` §1: *"never ambushed"*): a hunt or an ambush with a watchful kind in it loses the
+     * first turn: one of its heads always looks back, so it bolts before anyone acts [the form mine].
+     */
+    static boolean watchful(Mode mode, List<Group> groups) {
+        if (mode != Mode.HUNT && mode != Mode.AMBUSH) return false;
+        for (Group g : groups) { Foe f = FOES.get(g.kind().key().startsWith("creature:") ? g.kind().key().substring(9) : g.kind().key()); if (f != null && f.watchful()) return true; }
+        return false;
+    }
+
     static List<Foe> mix(String kindKey) {
         if (!kindKey.startsWith("robot:")) {   // TODO 77: a pack of the templated dogs: its statblock's variants, the n-th figure the n-th
             Foe f = kindKey.startsWith("creature:") ? FOES.get(kindKey.substring(9)) : null;
@@ -241,7 +251,8 @@ final class Arena {
                List<String> weapons, int reserve, List<Part> parts, boolean venom, int runAway, boolean fromAbove,
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
-               double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl) {}
+               double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
+               boolean watchful) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -292,7 +303,9 @@ final class Arena {
                 pair(o, "fire"), o.has("flare") ? new int[]{o.getAsJsonArray("flare").get(0).getAsInt(), o.getAsJsonArray("flare").get(1).getAsInt()} : null,   // TODO 77: the Ropák's fat
                 o.has("swarm") ? o.get("swarm").getAsDouble() : 0,   // TODO 77: a swarm's radius, no figure (the hornet swarm)
                 strings(o, "variants"), o.has("unseen") && o.get("unseen").getAsBoolean(),   // TODO 77: the templated dogs' pack; the ghost dog
-                o.has("howl") ? o.get("howl").getAsDouble() : 0);   // TODO 77: the howler's howl, its radius
+                o.has("howl") ? o.get("howl").getAsDouble() : 0,   // TODO 77: the howler's howl, its radius
+                o.has("meat") ? o.get("meat").getAsString() : "Raw meat",   // TODO 77: the two-headed deer's venison, a delicacy
+                o.has("watchful") && o.get("watchful").getAsBoolean());   // TODO 77: never ambushed (two heads, one looking back)
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -691,7 +704,7 @@ final class Arena {
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map";
         Battle.Fight f = new Battle.Fight("the enemies");
         f.demo = false;
-        f.enemiesFirst = mode == Mode.AMBUSHED || mode == Mode.PARLEY;
+        f.enemiesFirst = mode == Mode.AMBUSHED || mode == Mode.PARLEY || watchful(mode, groups);
         f.ambush = mode == Mode.AMBUSH;   // 05d round 5: the unaware
         f.field = lay.box();
         current = f;

@@ -193,7 +193,7 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 1179 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`; a swarm's radius) and `target`; TODO 77: a pack's `variants` (the templated dogs, one of each in turn, as a mixed robots' lair) |
+| `Arena` | 1179 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`; a swarm's radius) and `target`; TODO 77: a pack's `variants` (the templated dogs, one of each in turn, as a mixed robots' lair); the two-headed deer `watchful` (a hunt or ambush with it starts with their turn) |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
 | `Battle` | 4427 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end; a swarm nothing hits, driven off by smoke or a flame (`driveOff`), the smoke pot on the belt; TODO 77: `unaimable` (a swarm's cloud, a ghost dog unseen) |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
@@ -217,7 +217,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Items` | 701 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 218 | the research pages |
-| `Loot` | 514 | the field after a fight: bodies, gear, what can be taken |
+| `Loot` | 514 | the field after a fight: bodies, gear, what can be taken; `meatId`: a statblock's own meat row (the two-headed venison, Food I R2) |
 | `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |

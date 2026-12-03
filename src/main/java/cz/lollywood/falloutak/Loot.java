@@ -383,6 +383,16 @@ final class Loot {
 
     static String butcher(FalloutakPlugin pl, Player p, Body x) { return butcher(pl, p, x, null); }
 
+    /** The meat a body gives: its statblock's (`meat`, TODO 77: the two-headed deer's venison, Food I R2, a delicacy), else Raw meat;
+     *  the row by the catalogue's name. */
+    static String meatId(Body x) {
+        Arena.Foe f = Arena.FOES.get(x.foe);
+        String name = f == null ? "Raw meat" : f.meat();
+        Production.ItemType ty = Production.TYPES.get("Food");
+        if (ty != null) for (Production.Named n : ty.items) if (n.name.equals(name)) return Items.storeId("Food", n.tier, n.rarity, name);
+        return Items.storeId("Food", 1, 1, "Raw meat");
+    }
+
     static String butcher(FalloutakPlugin pl, Player p, Body x, Focus focus) {
         if (!x.creature() || x.butchered || (x.meatKg <= 0 && parts(x).isEmpty())) return "! nothing to butcher";
         x.butchered = true;
@@ -397,7 +407,7 @@ final class Loot {
         int hardest = 0;
         List<String> lost = new ArrayList<>();
         List<ItemStack> all = new ArrayList<>();
-        if (meat > 0) all.addAll(Arena.stacks(Items.storeId("Food", 1, 1, "Raw meat"), meat));
+        if (meat > 0) all.addAll(Arena.stacks(meatId(x), meat));   // TODO 77: the two-headed deer's venison, its own row
         if (fat > 0) all.addAll(Arena.stacks(Items.storeId("Food", 1, 1, "Raw fat"), fat));
         if (x.hides > 0) {
             int hn = need(HIDE_NEED, Focus.HIDE, focus), sn = need(SINEW_NEED, Focus.HIDE, focus);
