@@ -364,7 +364,8 @@ final class Items {
         String[] k = id.split(":", 2);
         return switch (k[0]) {
             case "live" -> "carried alive; its fumes go on: the Dream (the echo's fear, confusion, left and right swapped)\n"
-                    + "unless a gas mask with a gas filter, an air bottle or a held breath keeps them out; no place in the base's store";
+                    + "unless a gas mask with a gas filter, an air bottle or a held breath keeps them out; no place in the base's store\n"
+                    + "its sweat: a dose of Dream a week (the Actions menu: Your dream frogs)";
             case "chem" -> {
                 Data.Chem ch = Data.CHEMS.get(k[1]);
                 yield ch == null ? "" : Menus.chemText(ch);

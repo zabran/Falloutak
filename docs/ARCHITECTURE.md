@@ -195,37 +195,38 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
 | `Arena` | 1207 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`; a swarm's radius) and `target`; TODO 77: a pack's `variants` (the templated dogs, one of each in turn, as a mixed robots' lair); the two-headed deer `watchful` (a hunt or ambush with it starts with their turn) |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 4441 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end; a swarm nothing hits, driven off by smoke or a flame (`driveOff`), the smoke pot on the belt; TODO 77: `unaimable` (a swarm's cloud, a ghost dog unseen) |
+| `Battle` | 4443 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end; a swarm nothing hits, driven off by smoke or a flame (`driveOff`), the smoke pot on the belt; TODO 77: `unaimable` (a swarm's cloud, a ghost dog unseen) |
+| `Bees` | 219 | RULED 12-03 (2), `OPEN.md` 61: the giant bees at the base: at a wild colony met on the world map, tame drones (Biology by their strength, trivial), steal a young queen (Sneak, a check; failed, the hive's fight), or enter the hive (the whole colony on the battle map; won, the queen tamed by Biology); a young queen bought from the traders; a queen and drones found a Giant bee colony (Livestock IV R2) in the base, the apiary's Take honey or Take honey for mead (`recipes.json`): its season by the colony's budget (RULED 12-03 (3): the bees eat 82 % of the flow first, `Production.surplus`) |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
-| `Character` | 3302 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
+| `Character` | 3308 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
 | `Combat` | 562 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
 | `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
 | `Crews` | 442 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them: a fight by both sides' strength, `harm`, `casualties`; the haul into the store); `crews.json` |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
-| `Dream` | 129 | TODO 77, the dream frog (RULED 12-04 (1)): its fumes (a statblock's `fumes` round a live one in a fight, a carried `live:Dream frog`) unless shielded; the Dream (the echo's fear, nausea, its sounds, left and right swapped: `mirror`, `onMove`); catching one on the world map (Survival in the fumes) |
+| `Dream` | 234 | TODO 77, the dream frog (RULED 12-04 (1)): its fumes (a statblock's `fumes` round a live one in a fight, a carried `live:Dream frog`) unless shielded; the Dream (the echo's fear, nausea, its sounds, left and right swapped: `mirror`, `onMove`); catching one on the world map (Survival in the fumes, one a meeting); its sweat as Dream (RULED 12-04 (2): `sweat` on game time, a dose a frog a week, the Actions menu's page; `swallow` for a dose taken; `dart`: a Dream dart makes a figure flee) |
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders`; a creature's statblock with a flying drone part flies the same way (TODO 77, the giant hornet) |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
-| `FalloutakPlugin` | 464 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
+| `FalloutakPlugin` | 469 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
 | `Forage` | 406 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is; a player's catch may hold a hidden quest's creature (`Quests.onCatch`) |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
 | `Hud` | 489 | each character's game hour and passing time, healing, the action bar |
 | `Icons` | 131 | pictures in hover texts |
-| `Items` | 706 | items in the pack: ids (`live:` a creature carried alive), giving and taking, armour as items, item stacks for the menus |
+| `Items` | 707 | items in the pack: ids (`live:` a creature carried alive), giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 218 | the research pages |
-| `Loot` | 514 | the field after a fight: bodies, gear, what can be taken; `meatId`: a statblock's own meat row (the two-headed venison, Food I R2) |
+| `Loot` | 524 | the field after a fight: bodies, gear, what can be taken; `meatId`: a statblock's own meat row (the two-headed venison, Food I R2) |
 | `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
 | `Meals` | 330 | eating and drinking: the pack's portions, a food's boost (`BOOSTS`: cooked meat, the venison), the base's day per person, the base's people's factors |
 | `MedDarts` | 117 | the medic's doses in a fight (TODO 15): what each dose does by hand or by dart (the injectors, naloxone, the antidote, antivenom, atropine, adrenaline's 3-round hold), where a dart lands and whether it gets through what is worn |
 | `Meds` | 372 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
-| `Menus` | 2375 | every menu: actions, the patient's menu, pass time, the GM's buttons |
+| `Menus` | 2381 | every menu: actions, the patient's menu, pass time, the GM's buttons |
 | `Morale` | 118 | the surrender of sapients (05 §5, 0.125.0): a side's power = its able fighters' firepower against the other side's armour; at the enemies' turn (`Raiders.weigh`) a group under a third of the party's gives up, one weaker and unstruck backs off (`Fight.forced` = the GM's attack) |
 | `Narrator` | 165 | the narrator's lines on critical hits and failures |
 | `Npcs` | 204 | the GM's NPC tools: a figurant's side (hostile, neutral, the party's), following a player, joining his faction, the fight where they stand |
@@ -236,9 +237,8 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `PowerLines` | 56 | TODO 77, the pests round the base, once it stands above ground (`Production.aboveGround`, the GM's switch): the animals of a kind denned within 3 km cut the day's power by the statblock's `chews` (the copper fox, at most half: `Production.chewed`) and take the store's food by its `steals` (the lock raccoon, the cheapest first: `Production.steal`); clearing the area drives them off |
 | `Production` | 1480 | buildings, jobs, recipes (an output's rarity: `landing`), power and water (`chewed`: `PowerLines`), the base's day (food, water, soap) |
-| `Bees` | 219 | RULED 12-03 (2), `OPEN.md` 61: the giant bees at the base: at a wild colony met on the world map, tame drones (Biology by their strength, trivial), steal a young queen (Sneak, a check; failed, the hive's fight), or enter the hive (the whole colony on the battle map; won, the queen tamed by Biology); a young queen bought from the traders; a queen and drones found a Giant bee colony (Livestock IV R2) in the base, the apiary's Take honey or Take honey for mead (`recipes.json`): its season by the colony's budget (RULED 12-03 (3): the bees eat 82 % of the flow first, `Production.surplus`) |
 | `Quests` | 459 | TODO 94: the hidden quests' engine (their data only in the server's private `quests.json`): a creature found in a player's catch, kept or let go; its care day by day (`catchUp`: fed and clean water or it weakens, dies at 0); the stages by a check, taming (`Rules.tameNeed`: by its kill XP), care; the other ways the GM's call; the keeper's page, the GM's page |
-| `Raiders` | 1812 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm); a flying creature's (`flyer`: to a block off him at his chest, then its strikes from above); the hornet swarm's (`swarm`, `stings`: onto him, everyone inside stung); TODO 77: the howler's howl (a flashbang: the ears, AP lost unless covered), a Fire breath, the ghost dog shown as it bites |
+| `Raiders` | 1857 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm); a flying creature's (`flyer`: to a block off him at his chest, then its strikes from above); the hornet swarm's (`swarm`, `stings`: onto him, everyone inside stung); TODO 77: the howler's howl (a flashbang: the ears, AP lost unless covered), a Fire breath, the ghost dog shown as it bites |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1075 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
@@ -259,5 +259,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 450 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs; the water, villages, ruins and the tick's habitats round a sector (`around`, `hab`, TODO 94) |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 294 | gas and anomaly zones in the world; a gas cloud near a point (`gasNear`: smoke round a swarm) |
-| **62 classes** | **33529** | |
+| **68 classes** | **36005** | |
 <!-- /CLASSES -->

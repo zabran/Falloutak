@@ -125,6 +125,8 @@ public final class Character {
     /** RULED 12-03 (2): the giant bees he carries to found a colony ({@link Bees}): a queen ("young" or "laying", "" none) and drones. */
     public String beeQueen = "";
     public int beeDrones = 0;
+    /** RULED 12-04 (2): the Dream sweated on the frogs he carries ({@link Dream#sweat}), in doses, and the clock it was counted at. */
+    public double frogSweat = 0, frogSweatAt = -1;
     public int restRun = 0;
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */
@@ -1834,6 +1836,7 @@ public final class Character {
                         .append(got ? ": ADDICTED. " : ": not addicted. ");
             }
         }
+        if (ch.name().equals(Dream.CHEM)) sb.append(Dream.swallow(this));   // RULED 12-04 (2): the frog's sweat, its effect the Dream's own
         if (ch.effect() != null) {
             Effect e = stageEffect(ch, 0);
             if (tolerant && e.other().remove("tolerant") != null && e.other().remove("sleep_stages") != null) sb.append("a daily user: it wakes nothing. ");

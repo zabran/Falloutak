@@ -287,7 +287,7 @@
    "name": "Darts",
    "group": "Rounds",
    "skill": "Bows",
-   "note": "a blowgun's or a dart gun's; one dose a dart (04j §7h): opium II a small animal, ketamine III 30 rounds, the tranquilliser III 3 rounds (the double dose at once, with a risk to his breathing: naloxone), the knockout IV at once on anything"
+   "note": "a blowgun's or a dart gun's; one dose a dart (04j §7h): opium II a small animal, ketamine III 30 rounds, the tranquilliser III 3 rounds (the double dose at once, with a risk to his breathing: naloxone), the knockout IV at once on anything; the Dream IV makes a figure flee (the dream frog's sweat, one dose for three darts)"
   },
   {
    "name": "Heavy rounds",
@@ -7908,6 +7908,32 @@
      "tier": 4,
      "count": 3,
      "rarity": 2
+    }
+   ],
+   "makes": 3,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "Darts",
+   "group": "Rounds",
+   "skill": "Bows",
+   "name": "Dream darts",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 1
     }
    ],
    "makes": 3,

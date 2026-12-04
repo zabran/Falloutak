@@ -2567,12 +2567,14 @@ public final class Battle implements Listener {
                         String ld = s.load.getOrDefault(w.tag, "");
                         Dose sd = dose(ld);
                         int pd = poisonDose(ld);
-                        if (!dosed && (sd != null || pd > 0))
+                        boolean dd = ld.endsWith("|" + Dream.DART);   // RULED 12-04 (2): the frog's sweat, a figure flees
+                        if (!dosed && (sd != null || pd > 0 || dd))
                             log.append(" The dart does not get through his armour (DT ").append(tg.dtAt(landed.keySet().iterator().next()))
                                     .append(tg.dtAt(landed.keySet().iterator().next()) >= MedDarts.PLATE ? ", a plate" : "").append("): no dose.");
                         else if (dosed) {
                             dart(tg, sd, s.fight != null ? s.fight.round : s.round, rnd, log);
                             if (!tg.dead) poisonDart(tg, pd, log);
+                            Dream.dart(tg, ld, log);
                         }
                     }
                     int kb = Combat.knockback(total);
