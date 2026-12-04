@@ -750,6 +750,8 @@ final class Production {
      * ground."*). The base starts as the shelter, below.
      */
     boolean aboveGround;
+    /** TODO 77 (RULED 12-04 (1)): the lock raccoons' theft carried to the next night (a part of a portion). */
+    double stolenCarry;
 
     double powerCap() { return produced("power") * (1 - chewed); }
 
@@ -983,6 +985,20 @@ final class Production {
         return r == Math.rint(r) || c >= 99.95 ? String.valueOf(Math.round(c)) : String.valueOf(r);
     }
 
+    /** Tonight's theft: whole portions of the store's food (the part carried to the next night), the cheapest first (Tier I, the
+     *  lowest rarity, up). Returns how many were taken. */
+    int steal(Base base, double portions) {
+        double owed = portions + stolenCarry;
+        int n = (int) Math.floor(owed + 1e-9), took = 0;
+        stolenCarry = owed - n;
+        for (int t = 1; t <= 4 && took < n; t++)
+            for (int r = 1; r <= 4 && took < n; r++) {
+                int k = Math.min(n - took, base.count("Food", t, r));
+                if (k > 0 && base.takeUnits("Food", t, r, k) > 0) took += k;
+            }
+        return took;
+    }
+
     private void newDay(long d, int people, Base base, List<String> out) {
         if (day != Long.MIN_VALUE) {   // 07 §19 (RULED 11-24): the day that passed spoiled the store's food by its rows' pace
             String sp = Spoil.store(this, base);
@@ -996,6 +1012,12 @@ final class Production {
         if (chewed > 0 && produced("power") > 0)
             out.add("The base's power lines chewed in the night (" + chew.who() + " round the base): power −" + Math.round(chewed * 100)
                     + " % today; clearing the area round the base drives them off");
+        if (aboveGround && base != null) {   // TODO 77 (12-04 (1)): the lock raccoons open the store, above ground
+            PowerLines.Chew th = PowerLines.food();
+            int took = th.share() > 0 ? steal(base, th.share()) : 0;
+            if (took > 0) out.add("The store opened in the night (" + th.who() + " round the base): " + took + " portion" + (took == 1 ? "" : "s")
+                    + " of food gone, the cheapest first; clearing the area round the base drives them off");
+        }
         // round 8: the scrubbers give the people's breath and sweat back as Tier II water (no rads, the roll stays) [EXAMPLE]
         // round 9 (Marek 11-21: *"Washing takes the scrubbers' condensed water of the day first" - seems usable.*): the day's
         // condensate serves the washing first, what is left goes into the store
