@@ -180,6 +180,10 @@ public final class Character {
      * final death. Rest: consecutive resting hours (every 8 without bleeding heal the healing rate, part 4).
      */
     public double arrestAt = -1, cprFrom = -1, lastReviveTry = -1e9;
+    /** TODO 77, the ravens ({@link Ravens}): the game hour he went down (−1 up), the game minute of their last peck (−1 none). */
+    public double lyingSince = -1, lastPeck = -1;
+    /** Read from the world each second ({@link Ravens#second}): out under the open sky, nobody up near; his note given. */
+    public transient boolean ravensSky = false, alone = false, ravensTold = false;
     /** 04i: the game hour a vitamin C tablet was taken (a vitamin C day for the base's scurvy check, 04b §3c). */
     public double vitaminAt = -1e9;
     /** The minutes into the current game hour (the GM passes minutes; a fight's round is 6 s). */

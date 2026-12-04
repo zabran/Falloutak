@@ -215,7 +215,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Geese` | 105 | TODO 77, the guard geese (RULED 12-04 (1)-(2)): catching one a meeting on the world map (Survival), carried alive (`live:Guard goose`), put into the base's pens (Livestock IV R3 Guard geese, the Actions menu's page); `guard`: a flock of 10 keeps the copper foxes and lock raccoons off (`Production.newDay`); their beak `Raiders.beakDt`, their spring `WorldMap.hostile` |
 | `Hauls` | 266 | the prologue's last-minute hauls |
-| `Hud` | 489 | each character's game hour and passing time, healing, the action bar |
+| `Hud` | 513 | each character's game hour and passing time (`pass` cut at the ravens' pecks), healing, the action bar |
 | `Icons` | 131 | pictures in hover texts |
 | `Items` | 737 | items in the pack: ids (`live:` a creature carried alive), giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
@@ -240,6 +240,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Production` | 1498 | buildings, jobs, recipes (an output's rarity: `landing`), power and water (`chewed`: `PowerLines`), the base's day (food, water, soap) |
 | `Quests` | 459 | TODO 94: the hidden quests' engine (their data only in the server's private `quests.json`): a creature found in a player's catch, kept or let go; its care day by day (`catchUp`: fed and clean water or it weakens, dies at 0); the stages by a check, taming (`Rules.tameNeed`: by its kill XP), care; the other ways the GM's call; the keeper's page, the GM's page |
 | `Raiders` | 1958 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm); a flying creature's (`flyer`: to a block off him at his chest, then its strikes from above); the hornet swarm's (`swarm`, `stings`: onto him, everyone inside stung); TODO 77: the howler's howl (a flashbang: the ears, AP lost unless covered), a Fire breath, the ghost dog shown as it bites; the eagle-owl's stoop at the head (`stoop`: a bare head blinded, headgear knocked down) and its snatch from the pack (`snatch`, recorded in the gear's `used`; back at the fight's end by `Battle.giveBack`); a breaking flyer flies off (`flyOff`) |
+| `Ravens` | 225 | TODO 77, the raven flocks (RULED 12-02): a flock circles over one lying dying, in clinical death or dead out under the open sky by day (from 15 game minutes; `second` reads the sky and who is near each second), pecks only the lone and defenceless (`nextPeck`, `peck`: 1 HP every 10 game minutes from the 30th, never at night), circles over the gravity and time anomalies and over the GM's places (`gmToggle`); `draw` every 2 ticks, forced dust specks to whoever is within 160 blocks |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
 | `Roster` | 531 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1075 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |

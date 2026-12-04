@@ -31,6 +31,7 @@ public final class Hud {
         pl.zones.show();   // the visible gases as particles (real time is only for what is seen)
         pl.anomalies.tells();      // the anomalies' tells (09c, round 9)
         pl.anomalies.rainTick();   // the Black Rain: its warning, who is out in it, its end
+        if (pl.ravens != null) pl.ravens.places();   // TODO 77: the flocks over gravity and time, the GM's (the players' below)
         for (Player p : Bukkit.getOnlinePlayers()) {
             Character c = pl.characters.get(p.getUniqueId());
             if (c == null) continue;
@@ -70,6 +71,7 @@ public final class Hud {
             boolean gmMode = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
             if (!gmMode && !pl.battle.inBattle(p) && c.envHarm()) pl.battle.startEnv(p, c);
             if (demo.contains(p.getUniqueId())) hour(c);
+            if (pl.ravens != null) pl.ravens.second(p, c, pl.battle.inBattle(p));   // TODO 77: the ravens over one lying out there
             // out of battle a round of bleeding every 6 s [mine: a round of about six seconds]; in battle at each end of turn
             // no real time (Marek 11-16): bleeding, clinical death and the rest move only when game time passes (pass(), a fight's rounds)
             if (!pl.battle.inBattle(p)) {
@@ -391,11 +393,32 @@ public final class Hud {
      * window runs out. Returns a note when something happened.
      */
     static String pass(Character c, double minutes) {
+        // TODO 77, the ravens: the time is cut at each of their pecks on one lying alone and defenceless out there (Ravens)
+        Ravens.mark(c);
+        StringBuilder out = new StringBuilder();
+        double left = minutes;
+        while (true) {
+            double next = Ravens.nextPeck(c);
+            boolean peck = next <= left + 1e-9;
+            String r = passing(c, peck ? next : left);
+            if (r != null) out.append(out.length() > 0 ? " " : "").append(r);
+            if (!peck || c.dead) break;
+            left -= next;
+            Ravens.peck(c);
+            Ravens.mark(c);
+        }
+        String news = c.takeNews();   // a peck at the very end
+        if (news != null) out.append(out.length() > 0 ? " " : "").append(news).append(".");
+        return out.length() == 0 ? null : out.toString();
+    }
+
+    private static String passing(Character c, double minutes) {
         if (c.outside && minutes > 0) c.unwashedDays += minutes / 1440;   // round 9: outside, his own days since a wash
         int rounds = (int) Math.round(minutes * 10);
         Random rnd = java.util.concurrent.ThreadLocalRandom.current();
         // round by round while rounds change anything (bleeding, the air, a gas: 03b §3c), else straight to the next whole hour
         while (rounds > 0 && !c.dead) {
+            Ravens.mark(c);   // TODO 77: when he went down, for the ravens
             int k = 1;
             if (c.roundsMatter()) round(c, rnd);
             else k = Math.max(1, Math.min(rounds, (int) Math.ceil((60 - c.minuteAcc) * 10 - 1e-6)));
@@ -450,6 +473,7 @@ public final class Hud {
         if (c.oxygenExtra > 0) l.add("the O-Shot: " + c.oxygenExtra + " rounds of breath");
         String emp = Emp.line(c);   // TODO 27
         if (emp != null) l.add(emp);
+        if (Ravens.over(c)) l.add(Ravens.landable(c) ? "ravens circle over you: alone and down, they land" : "ravens circle over you");   // TODO 77
         if (c.riotUntil > c.now() && (g == null || !g.name().equals("riot gas"))) l.add("riot gas in the eyes");
         if (c.deaf()) l.add("DEAF (P −2)");
         else if (c.burstEars() > 0) l.add("a burst eardrum (P −1)");

@@ -1301,6 +1301,9 @@ final class Menus {
         b.add(btn("Pass time (everyone)", "the game clock for every character: survival, chems, bleeding, healing, clinical death", x -> passTime(x, null)));
         b.add(btn("Gas zones" + (pl.zones.list.isEmpty() ? "" : " (" + pl.zones.list.size() + ")"), "a gas over an area: a factory hall, an anomaly, a cloud (03b §3c)", Menus::zonesMenu));
         b.add(btn("Anomalies and the Black Rain", "place anomalies and fields, artifacts, nuts and detectors; the surge (09c, round 9)", Menus::anomalyMenu));
+        b.add(btn("Ravens over a place" + (pl.ravens == null || pl.ravens.gm.isEmpty() ? "" : " (" + pl.ravens.gm.size() + ")"),
+                "a sign seen from far (09d §1): a flock circles for an hour over the block you look at (a band, a fight or a dying man there); "
+                        + "the button again on that place sends it off", x -> { say(x, pl.ravens.gmToggle(x)); gm(x); }));
         b.add(btn("Time of day (everyone)", "set the hour and minute on everyone's clock (the day stays)", x -> timeOfDay(x, null)));
         b.add(btn("Base", "the store's chests (one a type, the Mess Chest) and the unlocked items (05c §7)", Menus::gmBase));
         b.add(btn("Award XP", "kills, checks, a found area, research, a quest (part 6): into the PCs and their groups' pools", Menus::xpMenu));
