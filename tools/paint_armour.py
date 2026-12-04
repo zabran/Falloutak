@@ -1395,10 +1395,10 @@ def arctic_gear(top, legs):
 
 
 def silk_vest(top, legs):
-    """Silk vest (ours; Tier I R2, RULED 12-04 (4): the silk spider's silk): a sleeveless vest of the spider's raw silk, pale cream
-    with a faint sheen, woven in fine diagonal bands (the cloth laid crosswise, as the old silk vests were), a low stand collar,
+    """Silk vest (ours; Tier I R2, RULED 12-04 (4): the silk spider's silk): a vest of the spider's silk, white (Marek 12-04:
+    "make it whiter, it looks too yellow") with a faint sheen, woven in fine diagonal bands (the cloth laid crosswise, as the old silk vests were), a low stand collar,
     laced shut down each side with sinew, short sleeves to the elbow (the chest slot covers the arms, 05 §6b)."""
-    silk, sheen, band, lace = hexc("E8DFC4"), hexc("F4EEDC"), hexc("CFC3A2"), hexc("6E5A3E")
+    silk, sheen, band, lace = hexc("EDEDEA"), hexc("F9F9F7"), hexc("D5D6D2"), hexc("6E5A3E")
     L = top
     L.fill("body", silk, noise=0.03)
     for side in ("front", "back"):   # the crosswise bands, a soft diagonal every fourth pixel
@@ -1429,24 +1429,40 @@ def silk_vest(top, legs):
 
 
 def down_jacket(top, legs):
-    """Down jacket (ours; Tier II R2, RULED 12-04 (4): the guard geese's down): a slate-blue jacket quilted in horizontal baffles
-    (the down kept in its bands), zipped to a high collar, the sleeves baffled to elastic cuffs, a waistband; no hood (the arctic
-    gear's parka has one)."""
-    blue, shadow, zipc, cuff = hexc("55697A"), hexc("3A4A58"), hexc("B8BCC0"), hexc("2E3A46")
+    """Down jacket (ours; Tier II R2, RULED 12-04 (4): the guard geese's down in a shell of woven cloth): undyed walnut-brown (Marek
+    12-04: "the blue color seems unexpected"), quilted in puffed baffles (each a light top row and a seam under it), zipped to a high
+    knitted collar, a knitted waistband; plain side panels unquilted and darker, the sleeves' inner edge plain too and their baffles
+    at other rows than the body's, so the arms read apart from the chest (Marek 12-04: "the horizontal strips make it look like
+    hands are inside chest"); knitted cuffs; no hood (the arctic gear's parka has one)."""
+    cloth, puff, seam, knit, zipc = hexc("7A6A4E"), hexc("907F60"), hexc("564A34"), hexc("3E3628"), hexc("A8A294")
+    side = shade(cloth, 0.78)
     L = top
-    L.fill("body", blue, noise=0.04)
-    for y in (2, 5, 8):   # the baffles' seams
-        L.ring("body", y, shadow)
+    L.fill("body", cloth, noise=0.04)
+    for y in (1, 5, 9):   # the baffles: a puffed top row under each seam (4, 8)
+        L.ring("body", y, puff, noise=0.03)
+    for y in (4, 8):
+        L.ring("body", y, seam, noise=0.03)
+    L.fill("body", side, sides=("right", "left"), rows=range(1, 11), noise=0.03)   # the side panels, plain: no baffles
+    for face in ("front", "back"):   # and the body's outer columns with them
+        for y in range(1, 11):
+            for x in (0, 7):
+                L.px("body", face, x, y, side, 0.03)
     for y in range(0, 11):   # the zip
         L.px("body", "front", 4, y, zipc, 0.03)
-    for x in range(8):   # the high collar
-        L.px("body", "front", x, 0, shadow, 0.03)
-    L.ring("body", 11, cuff)   # the waistband
-    L.fill("arm", blue, sides=("right", "front", "left", "back", "top"), rows=range(0, 11), noise=0.04)
-    for y in (2, 5, 8):
-        L.ring("arm", y, shadow)
-    L.ring("arm", 11, cuff)
-    L.fill("arm", cuff, sides=("bottom",))
+    L.ring("body", 0, knit, noise=0.03)   # the high collar
+    L.ring("body", 11, knit, noise=0.03)   # the waistband
+    L.fill("arm", shade(cloth, 0.9), sides=("right", "front", "left", "back", "top"), rows=range(0, 10), noise=0.04)
+    for seam_row in (2, 6):   # the sleeves a shade darker, their seams (2, 6) halfway between the body's (4, 8)
+        L.ring("arm", seam_row, seam, noise=0.03)
+        L.ring("arm", seam_row + 1, shade(puff, 0.9), noise=0.03)
+    for y in range(0, 10):   # the inner edge of the sleeve (the left arm takes it mirrored) and its inner side, plain in shadow
+        L.px("arm", "front", 3, y, side, 0.03)
+        L.px("arm", "back", 0, y, side, 0.03)
+        for x in range(4):
+            L.px("arm", "left", x, y, side, 0.03)
+    for y in (10, 11):   # the knitted cuffs
+        L.ring("arm", y, knit, noise=0.03)
+    L.fill("arm", knit, sides=("bottom",))
     for x in range(3, 5):
         for y in range(1, 3):
             L.px("body", "top", x, y, CLEAR)
@@ -1643,8 +1659,8 @@ SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' co
     "Desert robe": (desert_robe, ("D9C49A", "8A6A4A")),
     "Ice-hockey gear": (ice_hockey_gear, ("B02020", "E8E8E0")),
     "Arctic gear": (arctic_gear, ("E4E4E2", "C8B89A")),
-    "Silk vest": (silk_vest, ("E8DFC4", "6E5A3E")),
-    "Down jacket": (down_jacket, ("55697A", "B8BCC0")),
+    "Silk vest": (silk_vest, ("EDEDEA", "6E5A3E")),
+    "Down jacket": (down_jacket, ("7A6A4E", "3E3628")),
     "Ghillie suit": (ghillie_suit, ("4E5B2E", "8A7E52")),
     "Chainsaw trousers": (chainsaw_trousers, ("3E4440", "C8601A")),
     "Motocross pants": (motocross_pants, ("1E4AA0", "E8E8E0")),
@@ -1758,6 +1774,10 @@ def icon(set_name, slot, seed):
         + [(x, 10, H("E8E8E0")) for x in (2, 3, 4, 5, 10, 11, 12, 13)],
         ("Arctic gear", "Head"): [(x, y, second) for x in (2, 3, 12, 13) for y in (9, 10, 11)] + [(x, 9, H("2A3A4A")) for x in (5, 6, 9, 10)],
         ("Arctic gear", "Chest"): [(x, 3, second) for x in range(4, 12)] + [(x, y, H("C4C8CC")) for x in range(4, 12) for y in (7, 10)],
+        ("Silk vest", "Chest"): [(x, y, H("D5D6D2")) for x in range(4, 12) for y in range(4, 14) if (x + y) % 4 == 0]
+        + [(x, y, H("6E5A3E")) for x in (4, 11) for y in (6, 8, 10, 12)],
+        ("Down jacket", "Chest"): [(x, 3, second) for x in range(4, 12)] + [(x, y, H("564A34")) for x in range(4, 12) for y in (6, 9, 12)]
+        + [(8, y, H("A8A294")) for y in range(4, 13)] + [(x, 13, second) for x in range(4, 12)],
         ("Arctic gear", "Legs"): [(x, y, H("C4C8CC")) for x in (3, 4, 5, 6, 9, 10, 11, 12) for y in (5, 10)],
         ("Arctic gear", "Feet"): [(x, 5, second) for x in (3, 4, 5, 10, 11, 12)] + [(x, 12, H("6A6A6A")) for x in range(1, 16)],
         ("Ghillie suit", "Chest"): [(x, y, GHILLIE[(x * 7 + y * 3) % 5]) for x in range(1, 15) for y in range(3, 14)],
