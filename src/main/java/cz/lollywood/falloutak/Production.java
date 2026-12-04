@@ -344,6 +344,15 @@ final class Production {
      * or potash-grown food is Food II R2, the step to Tier III), else the inputs'; never into a row kept for a named item it does not
      * make (0.60.0: lye at R2 is not salt).
      */
+    /**
+     * RULED 12-04 (4) (Marek: *"it should be always possible to use higher R for lower R recipes as well with the effect being slightly
+     * increased"*): each rarity step spent above what a run or an assembly needed gives {@link #STEP_UP} more of its effect: a run's
+     * output, an assembled weapon's damage or a piece's DT and DR, more of the other assembled things [EXAMPLE].
+     */
+    static final double STEP_UP = 0.1;
+
+    static double stepUp(double steps) { return 1 + STEP_UP * Math.max(0, steps); }
+
     static int landing(Ttr m, int tier, int rarity) {
         int rr = m.rarity > 1 ? m.rarity : rarity;
         while (rr > 1 && reserved(m.type, tier, rr, m.items)) rr--;
@@ -1331,19 +1340,22 @@ final class Production {
             double[][] parts = clean ? new double[][]{{3, n0 * CLEAN_T3}, {2, n0 * (1 - CLEAN_T3)}} : new double[][]{{tier0, n0}};
             for (double[] part : parts) {
             int tier = (int) part[0];
-            double n = part[1];
+            int rr = hot ? 1 : landing(m, tier, rarity);
+            // RULED 12-04 (4): a higher rarity in a lower recipe, "the effect being slightly increased": what lands below the run's
+            // rarity (a row kept for other names, a step's own) comes out a little more
+            double n = part[1] * (hot ? 1 : stepUp(rarity - rr));
             String ck = m.type + "|" + tier;
             double total = n + (j.carry == null ? 0 : j.carry.getOrDefault(ck, 0.0));
             int k = (int) Math.floor(total + 1e-9);
             if (j.carry == null) j.carry = new HashMap<>();
             j.carry.put(ck, Math.max(0, total - k));
             if (k <= 0) continue;
-            int rr = hot ? 1 : landing(m, tier, rarity);
             List<String> names = hot ? List.of() : m.items;
             base.addUnits(m.type, tier, rr, k, names);
             Research.made(this, m.type, tier, k, out);   // part 8: the eurekas count what is made
             made.add(k + " " + m.type + " " + Rules.roman(tier) + " R" + rr + (hot ? " (" + ground + " ground)" : clean ? (tier == 3 ? " (clean ground)" : " (the black rain)")
-                    : tier < m.tier ? " (Tier " + Rules.roman(cap) + " water)" : ""));
+                    : tier < m.tier ? " (Tier " + Rules.roman(cap) + " water)" : "")
+                    + (!hot && rarity > rr ? " (+" + Math.round(STEP_UP * (rarity - rr) * 100) + " %: R" + rarity + " work in an R" + rr + " row)" : ""));
             }
         }
         j.water = 5;

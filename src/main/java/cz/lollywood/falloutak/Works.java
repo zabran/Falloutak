@@ -342,22 +342,62 @@ final class Works {
         Production.Design d = Production.DESIGNS.get(key);
         if (d == null) { assemble(p); return; }
         if (!pl.base.unlocked(d)) { say(p, "! " + d.name + " is locked: bring one in through the Mess Chest, or the GM unlocks it"); category(p, d.category); return; }
-        int can = pl.base.canAssemble(d), fresh = pl.base.canAssembleFresh(d);
+        int own = pl.base.canAssemble(d), fresh = pl.base.canAssembleFresh(d);
+        boolean better = pl.base.betterParts(d);   // RULED 12-04 (4): a higher rarity always usable, a little better
+        int can = Math.max(own, better ? pl.base.canAssemble(d, true) : 0);
         if (can == 0) { say(p, "! not enough parts in the store: " + pl.base.missing(d)); category(p, d.category); return; }
-        double worn = pl.base.conditionOf(d, false);
+        double worn = own > 0 ? pl.base.conditionOf(d, false) : 100;
         boolean choice = worn < Base.UNDAMAGED;
-        if ((can == 1 || d.armour()) && !choice) { say(p, give(p, d, 1, false)); category(p, d.category); return; }
+        if ((can == 1 || d.armour()) && !choice && !better) { say(p, give(p, d, 1, false)); category(p, d.category); return; }
         List<Ui.In> in = new ArrayList<>();
         if (can > 1 && !d.armour())
             in.add(Ui.In.numberRange("n", Component.text(d.makes > 1 ? "Batches (" + d.makes + " each)" : "How many"), 1, Math.min(64, can)).step(1f).initial(1f).width(300).build());
         if (choice) in.add(Ui.In.bool("f", Component.text("The undamaged parts first (" + fresh * d.makes + " from them alone)")).initial(false).build());
+        if (better) in.add(Ui.In.bool("b", Component.text("The better parts first (a higher rarity): +" + Math.round(Production.STEP_UP * 100)
+                + " % a rarity step, " + (betterItem(d) ? "a better " + (d.armour() ? "piece" : "weapon") : "more of them"))).initial(own == 0).build());
         ask(p, d.name, "Each " + (d.makes > 1 ? "batch of " + d.makes : "one") + " takes " + Production.partsText(d) + "; the store's parts make " + can + "."
-                        + (choice ? " From the worn parts first it comes out at " + Math.round(worn) + " %." : ""), in,
+                        + (choice ? " From the worn parts first it comes out at " + Math.round(worn) + " %." : "")
+                        + (better ? " Better parts stand in (RULED 12-04 (4)): only when you tick them." : ""), in,
                 form("Assemble", "out of the store's parts, into your inventory", (v, y) -> {
                     int n = can > 1 && !d.armour() ? Math.round(v.getFloat("n")) : 1;
-                    say(y, give(y, d, n, choice && Boolean.TRUE.equals(v.getBoolean("f"))));
+                    boolean f = choice && Boolean.TRUE.equals(v.getBoolean("f")), b = better && Boolean.TRUE.equals(v.getBoolean("b"));
+                    say(y, b ? giveBetter(y, d, n, f) : give(y, d, n, f));
                     category(y, d.category);
                 }), y -> category(y, d.category));
+    }
+
+    /** RULED 12-04 (4): a weapon or an armour piece made from better parts is itself better; the other assembled things come more. */
+    static boolean betterItem(Production.Design d) { return d.armour() || Battle.GEAR.containsKey(d.name) && !Battle.ROUNDS.contains(d.category); }
+
+    /**
+     * RULED 12-04 (4) (*"it should be always possible to use higher R for lower R recipes as well with the effect being slightly
+     * increased"*): n batches from the better parts first; a weapon or a piece gets {@link Production#stepUp} of the mean steps as its
+     * quality, the rest that much more units (the fraction carried to the next such assembly).
+     */
+    static String giveBetter(Player p, Production.Design d, int n, boolean fresh) {
+        String fit = pl.character(p).fit();
+        int mult = d.armour() ? Character.fitMaterial(fit, d.slot) : 1;
+        double[] got = pl.base.assembleBetter(d, n * mult, fresh);
+        if (got == null) return "! not enough parts in the store, the better ones too";
+        double cond = got[0], q = Production.stepUp(got[1]);
+        int units = n * d.makes;
+        if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(new Character.Worn(d.set, d.slot, cond, fit, "", q)));
+        else if (betterItem(d)) Items.giveStack(p, Items.made(d, units, cond, q));
+        else {
+            double total = units * q + pl.base.extraCarry.getOrDefault(d.key(), 0.0);
+            units = (int) Math.floor(total + 1e-9);
+            pl.base.extraCarry.put(d.key(), total - units);
+            pl.base.save();
+            Items.giveStack(p, Items.made(d, units, cond));
+        }
+        Sfx.to(p, "store.take");
+        List<String> research = new ArrayList<>();
+        Research.assembled(pl.production, d, units, research);
+        if (!research.isEmpty()) { pl.production.save(); research.forEach(m -> say(p, m)); }
+        return "Assembled from the better parts: " + units + " × " + d.name + (d.armour() ? " (" + d.slot.toLowerCase(java.util.Locale.ROOT) + ")" : "")
+                + (q > 1 + 1e-9 ? (betterItem(d) ? ", +" + Math.round((q - 1) * 100) + " % (" + (d.armour() ? "its DT and DR" : "its damage") + ")"
+                : " (+" + Math.round((q - 1) * 100) + " % of a batch, the rest carried)") : "")
+                + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + ".";
     }
 
     /** n batches out of the store's parts, the worn first. */

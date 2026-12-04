@@ -439,6 +439,8 @@ public final class Battle implements Listener {
         boolean own;
         final Map<String, Integer> reserve = new HashMap<>(), used = new HashMap<>(), quick = new HashMap<>();
         final Map<String, String> source = new HashMap<>();
+        /** RULED 12-04 (4): a weapon's quality by its tag (assembled from better parts: its damage a little more), from its item. */
+        final Map<String, Double> quality = new HashMap<>();
         /** 05d round 1 (*"Ammo variants per calibre - yes."*): the load in each weapon's magazine ("category|load"; one load a
          *  magazine, the reload takes the load he carries most of) [the rule mine]. */
         final Map<String, String> load = new HashMap<>();
@@ -812,6 +814,7 @@ public final class Battle implements Listener {
             if (!hands.contains(w) && hands.size() < 2) {
                 hands.add(w);
                 s.source.put(w.tag, id);
+                s.quality.put(w.tag, Items.quality(it));   // RULED 12-04 (4)
                 s.acc.put(w.tag, Accessories.fitted(it));
                 if (w.wears) s.health.put(w.name, Items.madeCondition(it) / 100.0 * w.maxHealth);
             }
@@ -2520,7 +2523,7 @@ public final class Battle implements Listener {
                     Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
                     landed.merge(hitAt, 1, Integer::sum);
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
-                            * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
+                            * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
@@ -2547,6 +2550,7 @@ public final class Battle implements Listener {
                         .append(w.shockMax > 0 ? " + the shock " + w.shockMin + "-" + w.shockMax + " Electrical" : "")
                         .append(w.melee() ? "" : ", " + w.ammo)
                         .append(Combat.conditionDamage(cond(s, w)) < 1 ? "; x" + Txt.f(Math.round(Combat.conditionDamage(cond(s, w)) * 100) / 100.0) + " for its condition" : "")
+                        .append(quality(s, w) > 1 ? "; x" + Txt.f(Math.round(quality(s, w) * 100) / 100.0) + " for its better parts" : "")
                         .append(perkDamage(c, w, tg) > 1 ? "; x" + Txt.f(perkDamage(c, w, tg)) + (master(c, w) ? " Weapon Master" : "") + (nemesis(c, tg) ? " Nemesis" : "") : "")
                         .append(armourSaid(tg, landed)).append(fx.bypass() ? ", through the armour" : "").append(").");
                 if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
@@ -2586,7 +2590,7 @@ public final class Battle implements Listener {
             }
         }
         if (sprayHits != null && inBattle(p)) {   // TODO 42: the others on the burst's lines (no crit on them, F2): the enemies and the party alike
-            double cfx = Combat.conditionDamage(cond(s, w));
+            double cfx = Combat.conditionDamage(cond(s, w)) * quality(s, w);
             double[] am = ammoMods(s, w);
             for (int i = 1; i < sprayHits.length && inBattle(p); i++)
                 if (sprayHits[i] > 0)
@@ -2600,7 +2604,7 @@ public final class Battle implements Listener {
             if (x != null) {
                 double[] am = ammoMods(s, w);
                 log.append(" The missed shot flies on.");
-                catches(x, s, p.getName() + "'s missed shot hits you:", p.getLocation(), w, 1, Combat.conditionDamage(cond(s, w)), am[0], am[1], true, log);
+                catches(x, s, p.getName() + "'s missed shot hits you:", p.getLocation(), w, 1, Combat.conditionDamage(cond(s, w)) * quality(s, w), am[0], am[1], true, log);
                 result += ": it flies on into " + (x instanceof Player q ? q.getName() : s.targets.get(x.getUniqueId()).name);
             }
         }
@@ -2983,6 +2987,9 @@ public final class Battle implements Listener {
 
     /** The condition, 0 to 1 (FNV: item health / its maximum). */
     double cond(State s, Weapon w) { return health(s, w) / w.maxHealth; }
+
+    /** RULED 12-04 (4): the weapon's quality, ×1 or more (assembled from better parts: its damage a little more). */
+    static double quality(State s, Weapon w) { return s == null || w == null ? 1 : s.quality.getOrDefault(w.tag, 1.0); }
 
     /** Can this raider still fight? Not dead, not dying, a gun that is neither destroyed nor broken (knocked out he comes to). */
     static boolean canFight(Target t) { return !t.dead && !t.dying() && !t.broken && !Combat.broken(t.gunHealth); }

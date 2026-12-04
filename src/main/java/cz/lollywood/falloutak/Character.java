@@ -2836,12 +2836,14 @@ public final class Character {
     /** A piece worn: its set (`data/armour.json`), its slot (Head, Chest, Legs, Feet) and its condition 0-100 %. */
     /** A worn piece: its set, slot, condition and the body it is made for (05c §9.5; null in old saves = standard). */
     /** A piece worn: its set, slot, condition, the body it is made for, and its upgrades (05b §3, {@link Upgrades}: "slot=name;..."). */
-    public record Worn(String set, String slot, double condition, String fit, String upgrades) {
-        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD, ""); }
-        public Worn(String set, String slot, double condition, String fit) { this(set, slot, condition, fit, ""); }
-        public Worn { upgrades = upgrades == null ? "" : upgrades; }
+    /** RULED 12-04 (4): and its quality, ×1 or more: assembled from better parts its DT and DR a little more ({@link Production#stepUp}). */
+    public record Worn(String set, String slot, double condition, String fit, String upgrades, double quality) {
+        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD, "", 1); }
+        public Worn(String set, String slot, double condition, String fit) { this(set, slot, condition, fit, "", 1); }
+        public Worn(String set, String slot, double condition, String fit, String upgrades) { this(set, slot, condition, fit, upgrades, 1); }
+        public Worn { upgrades = upgrades == null ? "" : upgrades; quality = quality < 1 ? 1 : quality; }   // old saves: none = 1
         public String fitName() { return fit == null ? STANDARD : fit; }
-        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit, upgrades); }
+        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit, upgrades, quality); }
     }
 
     // ------------------------------------------------------------------ body fits (05c §9.5, RULED in principle 11-18; the table mine)
@@ -2967,7 +2969,7 @@ public final class Character {
     public int dtAt(Rules.Part part, String type) {
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        return (type.equals("Normal") ? dt() : 0) + (a == null ? 0 : (int) Math.round(pieceDt(a, w, type) * conditionShare(w.condition())));
+        return (type.equals("Normal") ? dt() : 0) + (a == null ? 0 : (int) Math.round(pieceDt(a, w, type) * conditionShare(w.condition()) * w.quality()));
     }
 
     /** DR (a fraction) against a hit on this part of this type: the body's resistance + the piece's by its condition, at most 90 %. */
@@ -2976,7 +2978,7 @@ public final class Character {
         double body = i < 0 ? 0 : resistances()[i];
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        double piece = a == null ? 0 : pieceDr(a, w, type) * conditionShare(w.condition());
+        double piece = a == null ? 0 : pieceDr(a, w, type) * conditionShare(w.condition()) * w.quality();
         return Math.max(-1, Math.min(0.9, (body + piece) / 100));
     }
 

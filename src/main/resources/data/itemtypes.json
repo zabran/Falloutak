@@ -663,6 +663,24 @@
      "id": ""
     },
     {
+     "name": "Clean eggs",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Clean meat",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Clean fat",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Jerky",
      "tier": 3,
      "rarity": 2,

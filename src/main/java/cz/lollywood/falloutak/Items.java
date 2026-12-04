@@ -225,6 +225,33 @@ final class Items {
         return it;
     }
 
+    /** RULED 12-04 (4): the item's quality (×1 or more, assembled from better parts: a weapon's damage, a piece's DT and DR). */
+    static NamespacedKey QUALITY;
+
+    /** An assembled item with its condition and its quality ({@code q} > 1: from better parts, its mark in the lore). */
+    static ItemStack made(Production.Design d, int n, double cond, double q) {
+        ItemStack it = made(d, n, cond);
+        return q > 1 + 1e-9 ? withQuality(it, q) : it;
+    }
+
+    static ItemStack withQuality(ItemStack it, double q) {
+        if (QUALITY == null || it == null || q <= 1 + 1e-9) return it;
+        ItemMeta im = it.getItemMeta();
+        im.getPersistentDataContainer().set(QUALITY, PersistentDataType.DOUBLE, q);
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.add(0, Component.text("+" + Math.round((q - 1) * 100) + " % (assembled from better parts)", NamedTextColor.GREEN).decoration(TextDecoration.ITALIC, false));
+        im.lore(lore);
+        it.setItemMeta(im);
+        return it;
+    }
+
+    /** An item's quality (1 without a mark). */
+    static double quality(ItemStack it) {
+        if (QUALITY == null || it == null || !it.hasItemMeta()) return 1;
+        Double q = it.getItemMeta().getPersistentDataContainer().get(QUALITY, PersistentDataType.DOUBLE);
+        return q == null || q < 1 ? 1 : q;
+    }
+
     /** The durability bar's scale: an item's health shown as Minecraft's own damage out of this (TODO 22) [the scale mine]. */
     static final int BAR = 1000;
 
@@ -458,7 +485,8 @@ final class Items {
         var pdc = it.getItemMeta().getPersistentDataContainer();
         Double c = pdc.get(COND, PersistentDataType.DOUBLE);
         String f = FIT == null ? null : pdc.get(FIT, PersistentDataType.STRING);
-        return new Character.Worn(set, slot, c == null ? 100 : c, f == null ? Character.STANDARD : f, Upgrades.encode(Accessories.fitted(it)));   // 05b §3
+        return new Character.Worn(set, slot, c == null ? 100 : c, f == null ? Character.STANDARD : f, Upgrades.encode(Accessories.fitted(it)),
+                quality(it));   // 05b §3; RULED 12-04 (4): from better parts
     }
 
     /** What the player wears, slot by slot (a piece only counts in its own slot). */
@@ -514,7 +542,7 @@ final class Items {
         }
         if (!w.upgrades().isEmpty()) Accessories.set(it, Upgrades.decode(w.upgrades()));   // 05b §3: its upgrades stay on it
         setCondition(it, w.condition());
-        return it;
+        return withQuality(it, w.quality());   // RULED 12-04 (4)
     }
 
     /**

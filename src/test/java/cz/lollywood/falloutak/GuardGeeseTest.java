@@ -136,4 +136,28 @@ class GuardGeeseTest extends MockGame {
         assertEquals(List.of("Eggs"), eggs.makes.get(0).items);
         assertEquals(List.of("Raw meat", "Raw fat"), kill.makes.get(0).items);
     }
+
+    @Test
+    void wellFedTheirEggsMeatAndFatAreTierIii() {
+        // RULED 12-04 (4): "low rarity is fine, but if they are well fed, they should be T3" (07b §5: a month on clean feed)
+        Production.Recipe eggs = Production.RECIPES.get("collect-clean-goose-eggs"), fat = Production.RECIPES.get("fatten-and-slaughter-a-goose");
+        assertNotNull(eggs);
+        assertNotNull(fat);
+        for (Production.Recipe r : List.of(eggs, fat)) {
+            Production.Ttr feed = r.inputs.stream().filter(i -> i.type.equals("Food")).findFirst().orElseThrow();
+            assertEquals(3, feed.tier, r.name + ": clean feed");
+            assertTrue(r.inputs.stream().noneMatch(i -> i.sets_rarity), r.name);
+            for (Production.Ttr m : r.makes) {
+                assertEquals("Food", m.type);
+                assertEquals(3, m.tier, r.name + ": Tier III");
+                assertEquals(1, Production.landing(m, m.tier, 1), r.name + ": low rarity is fine");
+            }
+            assertEquals("Base", r.building, "free-ranging: the pens and the kitchen cap their output below Tier III");
+        }
+        assertEquals(30, fat.days, 1e-9, "a month on clean feed before slaughter");
+        assertTrue(eggs.inputs.stream().filter(i -> i.type.equals("Livestock")).findFirst().orElseThrow().tool, "the layers are kept");
+        assertEquals(List.of("Clean eggs"), eggs.makes.get(0).items);
+        assertEquals(List.of("Clean meat", "Clean fat"), fat.makes.get(0).items);
+        assertArrayEquals(new String[]{"Food", "3", "1", "Clean meat"}, Items.ttrOf(Items.storeId("Food", 3, 1, "Clean meat")));
+    }
 }

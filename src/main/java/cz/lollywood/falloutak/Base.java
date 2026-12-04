@@ -71,6 +71,7 @@ final class Base {
         List<String> unlocked = new ArrayList<>();
         Map<String, List<Spot>> chests = new LinkedHashMap<>();
         Map<String, Integer> wornOut = new LinkedHashMap<>();
+        Map<String, Double> extraCarry = new LinkedHashMap<>();
         List<OldUnit> units;
         List<Data.Recipe> genePool;
     }
@@ -273,6 +274,57 @@ final class Base {
         for (Production.Part p : d.parts) n = Math.min(n, count(p.type, p.tier, p.rarity(d)) / Math.max(1, p.count));
         return n;
     }
+
+    /** RULED 12-04 (4): a part's units at its rarity and every rarity above (a higher rarity stands in for a lower). */
+    int countUp(String type, int tier, int rarity) {
+        int n = 0;
+        for (int r = Math.max(1, rarity); r <= 4; r++) n += count(type, tier, r);
+        return n;
+    }
+
+    /** RULED 12-04 (4): does the store hold any part above the design's rarity that it could take (the assembly's choice). */
+    boolean betterParts(Production.Design d) {
+        for (Production.Part p : d.parts) if (countUp(p.type, p.tier, p.rarity(d) + 1) > 0) return true;
+        return false;
+    }
+
+    /** How many batches the store's parts make, the better ones standing in ({@code better}) or only the design's own rarity. */
+    int canAssemble(Production.Design d, boolean better) {
+        if (!better) return canAssemble(d);
+        if (!unlocked(d) || d.parts.isEmpty()) return 0;
+        int n = Integer.MAX_VALUE;
+        for (Production.Part p : d.parts) n = Math.min(n, countUp(p.type, p.tier, p.rarity(d)) / Math.max(1, p.count));
+        return n;
+    }
+
+    /**
+     * RULED 12-04 (4): the parts of {@code batches} batches, the BETTER first (the highest rarity down to the design's own), the worn
+     * or ({@code fresh}) the undamaged first within a row. Returns {the items' condition, the mean rarity steps above the design's
+     * over every unit taken}, or null (nothing taken) if it cannot.
+     */
+    double[] assembleBetter(Production.Design d, int batches, boolean fresh) {
+        if (batches <= 0 || canAssemble(d, true) < batches) return null;
+        double sum = 0, steps = 0;
+        int n = 0;
+        for (Production.Part p : d.parts) {
+            int k = p.count * batches, own = p.rarity(d);
+            for (int r = 4; r >= own && k > 0; r--) {
+                int t = Math.min(k, count(p.type, p.tier, r));
+                if (t <= 0) continue;
+                sum += take(p.type, p.tier, r, t, fresh);
+                steps += (r - own) * (double) t;
+                n += t;
+                k -= t;
+            }
+        }
+        save();
+        double c = n == 0 ? 100 : sum / n;
+        return new double[]{c >= UNDAMAGED ? 100 : c, n == 0 ? 0 : steps / n};
+    }
+
+    /** RULED 12-04 (4): what an assembly from better parts gives beyond its batches (not weapons or armour: theirs is the item's
+     *  quality), carried by design to the next assembly: {@code design key → fraction}, saved with the store [mine]. */
+    final Map<String, Double> extraCarry = new HashMap<>();
 
     /** What is missing for one batch ("" = nothing). */
     String missing(Production.Design d) {
@@ -497,6 +549,7 @@ final class Base {
             if (s == null) return;
             if (s.unlocked != null) unlocked.addAll(s.unlocked);
             if (s.wornOut != null) wornOut.putAll(s.wornOut);
+            if (s.extraCarry != null) extraCarry.putAll(s.extraCarry);
             if (s.genePool != null) for (Data.Recipe r : s.genePool) {
                 Data.Gene g = r == null ? null : r.build();
                 if (g != null) { genePool.put(g.name(), r); Data.POOL.put(g.name(), g); }
@@ -527,6 +580,7 @@ final class Base {
         s.unlocked = new ArrayList<>(unlocked);
         s.chests = chests;
         s.wornOut = wornOut;
+        s.extraCarry = extraCarry;
         s.genePool = new ArrayList<>(genePool.values());
         Store.save(file, s);
     }

@@ -5098,6 +5098,97 @@
    "note": "its meat and fat (Food I R1, never its R3)"
   },
   {
+   "id": "collect-clean-goose-eggs",
+   "name": "Collect clean goose eggs",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 1,
+   "days": 7,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Clean eggs"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 4,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "geese on clean feed (Tier III) lay clean eggs; the layers are kept (a tool)"
+  },
+  {
+   "id": "fatten-and-slaughter-a-goose",
+   "name": "Fatten and slaughter a goose",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 15,
+   "hours": 2,
+   "days": 30,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 8,
+     "items": [
+      "Clean meat",
+      "Clean fat"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a month on clean feed, then its clean meat and fat (Food III R1)"
+  },
+  {
    "id": "sew-soft-armour-parts",
    "name": "Sew soft armour parts",
    "building": "Workbench",
