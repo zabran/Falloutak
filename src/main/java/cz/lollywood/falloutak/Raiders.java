@@ -952,6 +952,12 @@ final class Raiders {
     /** TODO 77: the % that any of {@code bites} bites carries rabies when each does at {@code pct} % (one roll for the round's bites). */
     static double rabiesPct(double pct, int bites) { return bites <= 0 ? 0 : 100 * (1 - Math.pow(1 - pct / 100, bites)); }
 
+    /** TODO 77 (12-04): a cloud's bites a round: its AP ÷ its attack's AP, thinned by the share of its bats still in it (at least 1). */
+    static int cloudBites(Battle.Target t) {
+        int n = Math.max(1, t.ap / Math.max(1, t.attackAp));
+        return t.cloud ? Math.max(1, (int) Math.round(n * Math.max(0, t.hp) / (double) Math.max(1, t.hpMax))) : n;
+    }
+
     /** TODO 77: the bats' colony has streamed past and is gone once the fight's round is past its {@code leaves} (0 = it stays). */
     static boolean gone(Battle.Target t, int round) { return t.leaves > 0 && round > t.leaves; }
 
@@ -962,7 +968,16 @@ final class Raiders {
             return;
         }
         if (s.fight != null && gone(t, s.fight.round)) {
-            q.add(() -> { b.driveOff(le, t, "its flight"); say(p, "The " + t.name + " streams past you and out of the roost: it is gone."); b.checkOver(p, s, c); });
+            q.add(() -> {
+                if (t.cloud && t.fallen > 0) {   // TODO 77 (12-04): its fallen stay on the floor, one body to butcher
+                    t.dead = true;
+                    say(p, "The " + t.name + " streams past you and out of the roost; " + t.fallen + " dead bats lie on the floor.");
+                } else {
+                    b.driveOff(le, t, "its flight");
+                    say(p, "The " + t.name + " streams past you and out of the roost: it is gone.");
+                }
+                b.checkOver(p, s, c);
+            });
             return;
         }
         World w = le.getWorld();
@@ -982,7 +997,7 @@ final class Raiders {
         Location mid = le.getLocation();
         Battle.cosmetic(() -> mid.getWorld().spawnParticle(Particle.DUST, mid, 60, t.swarm / 2, 0.6, t.swarm / 2, 0,
                 new Particle.DustOptions(org.bukkit.Color.fromRGB(60, 40, 10), 0.6f)));
-        int n = Math.max(1, t.ap / Math.max(1, t.attackAp));
+        int n = cloudBites(t);
         boolean anyone = false;
         for (Player q : s.fight != null ? b.players(s.fight) : List.of(p)) {
             Location at = q.getLocation().add(0, 1, 0);

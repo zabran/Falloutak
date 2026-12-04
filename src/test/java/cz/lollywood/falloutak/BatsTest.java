@@ -41,7 +41,88 @@ class BatsTest extends MockGame {
         Bats.Roost r = new Bats.Roost(l.getBlockX(), l.getBlockY(), l.getBlockZ() - 3, 6, 400);
         plugin.bats.roosts.add(r);
         plugin.bats.worlds.add(world.getName());
+        plugin.bats.saved = Bats.fresh(plugin.bats.roosts);
         return r;
+    }
+
+    private int count(PlayerMock a, String id) {
+        int n = 0;
+        for (org.bukkit.inventory.ItemStack it : a.getInventory().getContents()) if (it != null && id.equals(Items.id(it))) n += it.getAmount();
+        return n;
+    }
+
+    @Test
+    void guanoIsScrapedAtNightOrInWinterNotUnderTheAwakeColony() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        roostBy(a);
+        plugin.bats.flew.put(0, -1);
+        assertTrue(plugin.bats.collectGuano(a, c).contains("hangs overhead"), "a summer day: the colony is home");
+        c.setTimeOfDay(22);
+        double before = c.now();
+        String r = plugin.bats.collectGuano(a, c);
+        assertTrue(r.startsWith("An hour's scraping: 8 units of Bat guano"), r);   // 400 / 50 = 8 on the floor
+        assertEquals(8, count(a, Items.storeId("Chemicals", 1, 1, "Bat guano")));
+        assertEquals(1, c.now() - before, 1e-6, "an hour");
+        assertTrue(plugin.bats.collectGuano(a, c).startsWith("! the floor is scraped bare"));
+        Menus.actions(a);
+        assertTrue(page().buttons().stream().anyMatch(b -> b.label().equals("Collect guano")), "a button in the roost");
+        a.teleport(a.getLocation().clone().add(20, 0, 0));
+        Menus.actions(a);
+        assertFalse(page().buttons().stream().anyMatch(b -> b.label().equals("Collect guano")), "none outside it");
+    }
+
+    @Test
+    void aWinterHourPicksTheSleepingBatsForTheirMeat() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        roostBy(a);
+        assertTrue(plugin.bats.gatherBats(a, c).contains("only in winter"));
+        Travel.season = 0;
+        c.points[Rules.skillIndex("Survival")] += (int) Math.round(80 - c.skill("Survival"));
+        int n = Bats.gatherable(c.skill("Survival"), 400);
+        String r = plugin.bats.gatherBats(a, c);
+        assertTrue(r.contains(n + " torpid bats"), r);
+        assertEquals(Bats.portions(n), count(a, Items.storeId("Food", 1, 1, "Raw meat")));
+        assertEquals(400 - n, plugin.bats.saved.colony.get(0), "the colony is smaller for good");
+        Menus.actions(a);
+        assertTrue(page().buttons().stream().anyMatch(b -> b.label().equals("Gather the sleeping bats")));
+    }
+
+    @Test
+    void aBlastInTheCloudFellsABatAFiveOfItsDamage() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        roostBy(a);
+        plugin.bats.second(a, c, false);
+        Battle.State s = plugin.battle.state(a);
+        UUID u = s.fight.targets.keySet().iterator().next();
+        Battle.Target t = s.fight.targets.get(u);
+        StringBuilder log = new StringBuilder();
+        plugin.battle.explode(a, s, c, server.getEntity(u).getLocation(), (LivingEntity) server.getEntity(u), 0, log, 20, 35);
+        assertTrue(t.fallen >= 20 / Battle.BLAST_PER_BAT && t.fallen <= 35 / Battle.BLAST_PER_BAT, t.fallen + ": " + log);
+        assertEquals(40 - t.fallen, t.hp);
+        assertFalse(t.dead || t.escaped, "a frag's burst: a few of the cloud, not the cloud");
+        plugin.battle.stop(a);
+    }
+
+    @Test
+    void whenItStreamsOutItsFallenStayAndTheColonyIsThatMuchSmaller() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        roostBy(a);
+        plugin.bats.second(a, c, false);
+        Battle.Fight f = plugin.battle.state(a).fight;
+        UUID u = f.targets.keySet().iterator().next();
+        Battle.Target t = f.targets.get(u);
+        plugin.battle.fell(t, 4, new StringBuilder());
+        String heard = "";
+        for (int round = 0; round < 6 && !f.over; round++) heard += theirTurn(a);
+        assertTrue(t.dead, heard);
+        assertTrue(heard.contains("4 dead bats lie on the floor"), heard);
+        assertEquals(4 * Bats.MEAT_KG, t.meatKg, 1e-12, "a body to butcher");
+        plugin.battle.stop(a);   // the fight's end runs as the last of them leaves it
+        assertEquals(396, plugin.bats.saved.colony.get(0), "4 fewer in the roost");
     }
 
     private void enemies(Battle.Fight f) { for (int i = 0; i < 200 && f.enemyPhase && !f.over; i++) server.getScheduler().performTicks(20); }
@@ -69,6 +150,53 @@ class BatsTest extends MockGame {
         assertTrue(t.echo && t.swarm == 3.0 && t.leaves == 3 && t.rabies == 1.0);
         assertFalse(Arena.FOES.get("swarms").echo(), "the hornets have no echo");
         assertSame(f, Arena.foe(Bats.KIND.key()), "the colony's kind is its statblock");
+        assertEquals(40, f.cloud(), "12-04: a cloud of 40 bats");
+        assertEquals(40, f.hp(), "its HP the bats in it");
+        assertEquals(30, f.ac(), "erratic flyers: hard to hit");
+        assertTrue(t.cloud);
+        assertEquals(40, t.hp);
+        assertEquals(40, t.hpMax);
+        assertFalse(Arena.target(Arena.FOES.get("swarms"), "Hornet swarm", new Random(1)).cloud, "the hornets stay a cloud nothing hits");
+    }
+
+    @Test
+    void aHitFellsOneBatAndTheCloudThinsUntilItBreaksUp() {
+        Battle.Target t = Arena.target(Arena.FOES.get("bats"), "Bat colony", new Random(1));
+        assertEquals(2, Battle.cloudHits(List.of(12, 0, 7)), "a burst: each bullet that did harm a bat");
+        assertEquals(0, Battle.cloudHits(List.of(0)), "a hit that did no harm fells none");
+        t.ap = 10;   // its turn's AP (5 + Agility 10 / 2)
+        assertEquals(5, Raiders.cloudBites(t), "the whole cloud: 5 bites");
+        StringBuilder log = new StringBuilder();
+        plugin.battle.fell(t, 2, log);
+        assertEquals(38, t.hp);
+        assertEquals(2, t.fallen);
+        assertEquals(2 * Bats.MEAT_KG, t.meatKg, 1e-12, "their meat on the floor");
+        assertTrue(log.toString().contains("2 bats fall (38 left in the cloud)"), log.toString());
+        t.hp = 8;
+        assertEquals(1, Raiders.cloudBites(t), "a fifth of it left: a fifth of the bites");
+        t.hp = 20;
+        assertEquals(Math.max(1, Math.round(5 * 0.5)), Raiders.cloudBites(t));
+        t.hp = 3;
+        log.setLength(0);
+        plugin.battle.fell(t, 9, log);
+        assertEquals(0, t.hp, "no more fall than there are");
+        assertTrue(t.dead);
+        assertTrue(log.toString().contains("THE CLOUD BREAKS UP"), log.toString());
+    }
+
+    @Test
+    void theGuanoBuildsUpAndAWinterHourPicksTheSleepingBats() {
+        assertEquals(12 + 600 * Bats.GUANO_DAY * 10, Bats.guanoNow(12, 600, 1, 11), 1e-9);
+        assertEquals(12, Bats.guanoNow(12, 600, 11, 11), 1e-9, "the same day: nothing added");
+        assertEquals(30, Bats.gatherable(0, 600));
+        assertEquals(30 + 40, Bats.gatherable(80, 600), "half his Survival");
+        assertEquals(7, Bats.gatherable(80, 7), "at most what is left");
+        assertEquals(1, Bats.portions(50), "50 bats a portion");
+        assertEquals(1, Bats.portions(99));
+        assertEquals(0, Bats.portions(49));
+        Bats.Saved s = Bats.fresh(List.of(new Bats.Roost(0, 0, 0, 6, 600)));
+        assertEquals(List.of(600), s.colony);
+        assertEquals(600 * Bats.GUANO_START, s.guano.get(0), 1e-9, "the old deposit");
     }
 
     @Test
@@ -79,7 +207,8 @@ class BatsTest extends MockGame {
         assertTrue(Raiders.smokeDrives(hornets));
         assertFalse(Raiders.smokeDrives(bats), "they find their way by echo");
         assertFalse(Raiders.smokeDrives(tick), "a figure is no swarm");
-        assertTrue(Battle.unaimable(bats, false).contains("echo"), Battle.unaimable(bats, false));
+        assertNull(Battle.unaimable(bats, false), "12-04: big enough to shoot");
+        assertNull(Battle.unaimable(bats, true), "or to strike");
         assertTrue(Battle.unaimable(hornets, false).contains("smoke or fire"), Battle.unaimable(hornets, false));
     }
 

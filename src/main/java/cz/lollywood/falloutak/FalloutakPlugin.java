@@ -31,6 +31,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** TODO 77: the raven flocks, the dying's sign (RULED 12-02). */
     Ravens ravens;
     Bats bats;
+    Gang gang;
     /** Saved games (round 11): a character with its inventory; /game off and on. */
     Saves saves;
     /** The base's store of generic items (05c §7, Marek 11-18: chosen in the base before going out). */
@@ -117,6 +118,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, ravens::draw, 20L, 2L);   // TODO 77: the flocks circling (the look: real time)
         bats = new Bats(this);
         getLogger().info(bats.load(getDataFolder().toPath()));   // TODO 77: the bats' roosts under Jihlava (underground.json)
+        gang = new Gang(this);
+        getLogger().info(gang.load(getDataFolder().toPath()));   // 12-04: the cellar gang's gates and people under Jihlava
+        getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
@@ -159,7 +163,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     }
 
     @Override
-    public void onDisable() { battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); saveAll(); }
+    public void onDisable() { battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); }
 
     /** /sounds: Fallout 2's sounds (the player's own private pack) or Minecraft's, a man's or a woman's body, a test, the list. */
     String soundsCommand(Player p, String[] a) {

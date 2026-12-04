@@ -253,7 +253,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves) {}
+               boolean echo, double rabies, int leaves, int cloud) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -288,7 +288,8 @@ final class Arena {
         JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
         return new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                 o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
-                o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp, body), o.get("ac").getAsInt(),
+                o.has("scale") ? o.get("scale").getAsDouble() : 1,
+                o.has("cloud") ? o.get("cloud").getAsInt() : Rules.bodyHp(mass, a, tplHp, body), o.get("ac").getAsInt(),   // a cloud: its animals
                 o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
                 d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
                 o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",
@@ -316,7 +317,8 @@ final class Arena {
                 o.has("snatch") && o.get("snatch").getAsBoolean(),   // TODO 77: the eagle-owl snatches a small thing from a pack
                 o.has("echo") && o.get("echo").getAsBoolean(),   // TODO 77: the bats find their way by echo: smoke does not drive them off
                 o.has("rabies") ? o.get("rabies").getAsDouble() : 0,   // TODO 77: the bats, % a bite that gets through carries rabies
-                o.has("leaves") ? o.get("leaves").getAsInt() : 0);   // TODO 77: the bats' colony streams past and is gone after these rounds
+                o.has("leaves") ? o.get("leaves").getAsInt() : 0,   // TODO 77: the bats' colony streams past and is gone after these rounds
+                o.has("cloud") ? o.get("cloud").getAsInt() : 0);   // TODO 77: the bats, the animals in the cloud: its HP, a hit fells one
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -967,6 +969,7 @@ final class Arena {
         t.pierceLight = foe.pierceLight();   // TODO 77: the guard goose
         t.stoop = foe.stoop(); t.snatch = foe.snatch();   // TODO 77: the eagle-owl
         t.echo = foe.echo(); t.rabies = foe.rabies(); t.leaves = foe.leaves();   // TODO 77: the bats
+        t.cloud = foe.cloud() > 0;   // TODO 77: a cloud of animals a hit fells one at a time (the bats, 12-04)
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)

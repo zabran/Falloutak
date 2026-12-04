@@ -279,6 +279,10 @@ public final class Battle implements Listener {
         boolean echo;
         double rabies;
         int leaves;
+        /** TODO 77, the bats (Marek 12-04: *"they should be possible to fight with normal weapons, just ineffectively"*): a CLOUD of animals
+         *  (its HP their count) that every hit fells one of; the fallen so far (their meat stays on the floor). */
+        boolean cloud;
+        int fallen;
         /** TODO 77, the templated dogs (round 7): the ghost dog UNSEEN until it bites (invisible, nothing to aim at); the howler's howl
          *  radius and the round it last howled. */
         boolean unseen;
@@ -2374,8 +2378,7 @@ public final class Battle implements Listener {
      * dog unseen (its chameleon skin, until it bites); else null.
      */
     static String unaimable(Target t, boolean melee) {
-        if (t.swarm > 0 && t.echo) return "a cloud of bats: nothing to " + (melee ? "strike" : "shoot") + "; smoke does not stop them (they find you "
-                + "by echo), a flame drives them off, and they stream past in a few rounds";
+        if (t.cloud) return null;   // TODO 77, the bats (12-04): big enough to shoot or strike; a hit fells one of the cloud
         if (t.swarm > 0) return "a cloud of hornets: nothing to " + (melee ? "strike" : "shoot") + "; smoke or fire drives it off";
         if (t.unseen) return "you cannot see it to aim: its chameleon skin hides it until it bites";
         return null;
@@ -2582,7 +2585,7 @@ public final class Battle implements Listener {
                     Narrator.crit(a.target().getLocation(), part, fx, false);   // the raiders are men (the workbook's Nájezdník)
                 }
                 if (tg != null) {
-                    hurt(a.target(), tg, total, fx, r.crit(), deg, log);
+                    hurt(a.target(), tg, tg.cloud ? cloudHits(each) : total, fx, r.crit(), deg, log);   // TODO 77: a bat cloud, a hit a bat
                     if (Combat.fireWeapon(w.damageType) && total > 0) ignite(p, s, a.target(), tg, log);   // TODO 77: set aflame
                     if (!tg.dead && !w.entangle.isEmpty()) {   // 05d round 7: the bolas the legs, the net the whole body
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
@@ -2945,8 +2948,30 @@ public final class Battle implements Listener {
         return total;
     }
 
+    /** TODO 77: the bats a shot, a burst, a spray or a blow fells in a cloud: one each hit that did harm (the rest of its damage spent). */
+    static int cloudHits(List<Integer> each) { return (int) each.stream().filter(d -> d > 0).count(); }
+
+    /** TODO 77: a blast's damage that fells one bat of a cloud (a fragment a bat) [mine, EXAMPLE]. */
+    static final int BLAST_PER_BAT = 5;
+
+    /**
+     * TODO 77, A CLOUD OF BATS hit (Marek 12-04: *"possible to fight with normal weapons, just ineffectively"*): {@code n} bats fall, each
+     * its {@link Bats#MEAT_KG} of meat on the floor; the cloud thins (fewer bites, {@link Raiders#cloudBites}); the last one fallen, it
+     * breaks up and its fallen lie there as one body to butcher.
+     */
+    void fell(Target t, int n, StringBuilder log) {
+        t.touched = true; t.byParty = true;
+        int k = Math.max(0, Math.min(n, t.hp));
+        t.hp -= k;
+        t.fallen += k;
+        t.meatKg = t.fallen * Bats.MEAT_KG;
+        log.append(" ").append(k == 1 ? "A bat falls" : k + " bats fall").append(" (").append(Math.max(0, t.hp)).append(" left in the cloud).");
+        if (t.hp <= 0) { t.dead = true; log.append(" THE CLOUD BREAKS UP: the last bats scatter into the dark."); }
+    }
+
     /** Damage, the crit's effects and the wound on a target dummy; its name shows the state. */
     void hurt(LivingEntity e, Target t, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log) {
+        if (t.cloud) { fell(t, dmg, log); label(e, t); return; }   // TODO 77: no blood, no crit: a bat each
         t.touched = true; t.byParty = true;   // a danger's own hit puts both back (Raiders.cross)
         if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
         t.hp -= dmg;
@@ -3637,7 +3662,9 @@ public final class Battle implements Listener {
             double dist = Math.sqrt(Math.pow(mid.getX() - centre.getX(), 2) + Math.pow(mid.getY() - centre.getY(), 2) + Math.pow(mid.getZ() - centre.getZ(), 2));   // TODO 28: in 3D (a drone straight above it) [mine]
             Target st = s.targets.get(le.getUniqueId());
             if (st != null && st.swarm > 0) {   // TODO 77 (`09d` §1): no burst harms a cloud of hornets; a flame inside it drives it off
-                if (fire && !st.escaped && dist <= r + 0.5 + st.swarm) log.append(driveOff(le, st, "the fire"));
+                if (st.cloud && !st.escaped && !st.dead && dist <= r + 0.5 + st.swarm)   // the bats (12-04): a fragment fells one
+                    fell(st, Math.max(1, (dmgMin + rnd.nextInt(dmgMax - dmgMin + 1)) / BLAST_PER_BAT), log);
+                if (fire && !st.escaped && !st.dead && dist <= r + 0.5 + st.swarm) log.append(driveOff(le, st, "the fire"));
                 continue;
             }
             if (dist > r + 0.5 && !le.equals(direct)) continue;

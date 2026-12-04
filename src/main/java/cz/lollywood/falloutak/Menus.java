@@ -407,6 +407,13 @@ final class Menus {
             b.add(btn(c.working ? "Stop working" : "Work in the base", "downtime work: 1 XP an hour while the GM passes time (06b), "
                     + "into your group's pool too" + (c.workedHours > 0 ? "; " + c.workedHours + " h waiting" : ""),
                     x -> { c.working = !c.working; if (c.working) c.sleeping = false; actions(x); }));
+            if (pl.bats != null && pl.bats.at(p) >= 0 && !pl.battle.inBattle(p)) {   // TODO 77 (12-04): in a bats' roost under Jihlava
+                b.add(btn("Collect guano", "an hour scraping the roost's floor: Bat guano, Chemicals I (the nitre of black powder)",
+                        x -> { say(x, pl.bats.collectGuano(x, c)); actions(x); }));
+                if (Travel.season == 0) b.add(btn("Gather the sleeping bats", "winter: an hour picking torpid bats off the vault ("
+                        + Bats.GATHER_BASE + " and half your Survival), 50 a portion of Raw meat", x -> { say(x, pl.bats.gatherBats(x, c)); actions(x); }));
+                else cannot.add("Gather the sleeping bats: only in winter, when they hibernate");
+            }
             if (c.synthetic()) {
                 if (nearCharger(p)) b.add(btn("Recharge", "an hour at the charging point: Power +30 (the GM passes the hour)", x -> {
                     c.survival.put(Rules.Stat.FOOD, Math.min(c.max(Rules.Stat.FOOD), c.survival.get(Rules.Stat.FOOD) + 30));
