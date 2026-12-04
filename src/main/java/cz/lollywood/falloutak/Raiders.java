@@ -41,6 +41,46 @@ final class Raiders {
         return t.pierceLight && kind.equals("Normal") && c.armourClass() == 0 ? dt / 2 : dt;
     }
 
+    /**
+     * TODO 77 (the Pirates' eagle-owl, `09d` §1: *"a stoop from above at the head (blinds or knocks down)"* [mine, EXAMPLE]): every hit
+     * of its stoop lands on the head; a bare head's eyes are raked (blinded for the fight: −25 to hit), headgear takes the talons and
+     * the blow throws him down (prone; Psycho and Stonewall keep him up as for any knockdown); lying already, not further.
+     */
+    static Combat.CritEffects stoop(Combat.CritEffects fx, boolean headgear, int stance) {
+        boolean blind = !headgear, down = headgear && stance != 2;
+        return new Combat.CritEffects(fx.bypass(), fx.knockedDown() || down, fx.knockedOut(), fx.crippledArm(), fx.crippledLeg(),
+                fx.blinded() || blind, fx.losesTurn(), fx.dropsWeapon(), fx.dies(), fx.heart());
+    }
+
+    /** A small thing, the eagle-owl's to snatch [EXAMPLE]: a game item of the pack weighing at most this a unit. */
+    static final double SNATCH_KG = 0.5;
+
+    /**
+     * TODO 77 (the eagle-owl: *"snatches a small thing from a pack"*): one unit of a small game item ({@link #SNATCH_KG}) from his
+     * PACK (the inventory's rows above the hotbar: what he holds and his belt are in his hands), drawn among them; null if none. Not
+     * what the fight itself counts from his gear (his Stimpaks and grenades on the belt, his rounds and cells in the guns, his
+     * weapons: anything assembled), so that the gear he gets back after it stays right [mine].
+     */
+    static org.bukkit.inventory.ItemStack snatch(Player p, Random rnd) {
+        org.bukkit.inventory.ItemStack[] inv = p.getInventory().getStorageContents();
+        List<Integer> small = new ArrayList<>();
+        for (int i = 9; i < inv.length; i++) {
+            String id = Items.id(inv[i]);
+            if (id == null || id.equals("gear:Stimpak") || Items.made(id) != null) continue;
+            String[] th = Items.thing(id);
+            if (th != null && th[0].equals("Power")) continue;
+            double kg = Items.kg(id);
+            if (kg > 0 && kg <= SNATCH_KG) small.add(i);
+        }
+        if (small.isEmpty()) return null;
+        int i = small.get(rnd.nextInt(small.size()));
+        org.bukkit.inventory.ItemStack one = inv[i].clone(), left = inv[i].clone();
+        one.setAmount(1);
+        left.setAmount(inv[i].getAmount() - 1);
+        p.getInventory().setItem(i, left.getAmount() > 0 ? left : null);   // the storage's slot i is the inventory's slot i
+        return one;
+    }
+
     /** One shot's AP with his weapon (the pistol's 5, a crossbow's 6). */
     static int shotAp(Battle.Target t) { return t.gun.modes.get(0).ap(); }
 
@@ -1055,6 +1095,7 @@ final class Raiders {
         if (b.pl.anomalies.hidden(p.getLocation(), le.getLocation())) { q.add(() -> say(p, t.name + " cannot find you (a blind spot hides you).")); return; }
         World w = le.getWorld();
         Vector at = le.getLocation().toVector(), him = p.getLocation().toVector();
+        if (!t.machine && t.flees) { flyOff(p, s, c, le, t); return; }   // TODO 77: a flying creature that breaks flies off
         if (!t.machine) {   // TODO 77 (RULED 12-02: the giant hornets, *"big enough to shoot"*): a flying creature flies in and strikes from above
             Vector side = at.clone().subtract(him).setY(0);
             side = side.lengthSquared() < 1e-9 ? new Vector(1, 0, 0) : side.normalize();
@@ -1097,6 +1138,40 @@ final class Raiders {
             return;
         }
         q.add(() -> say(p, t.name + " has nothing left to fight with: it hovers."));
+    }
+
+    /**
+     * A flying creature that breaks (its run-away level, blinded, or the eagle-owl with what it snatched, TODO 77) flies straight away
+     * from him its move a turn at its height, and is gone at the battle map's edge (Marek 11-27: *"yes, only escaped at the map
+     * edge."*), with none {@link #GONE} blocks from everyone; what it snatched goes with it [mine, EXAMPLE]. Found with the eagle-owl:
+     * a breaking flyer (the giant hornet under its run-away level) had kept striking.
+     */
+    private void flyOff(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        Deque<Runnable> q = s.pending;
+        World w = le.getWorld();
+        Vector at = le.getLocation().toVector(), him = p.getLocation().toVector();
+        Vector away = at.clone().subtract(him).setY(0);
+        away = away.lengthSquared() < 1e-9 ? new Vector(1, 0, 0) : away.normalize();
+        List<Vector> way = Drones.flight(at, at.clone().add(away.multiply(t.drone.move())), t.drone.move(), v -> airy(w, v));
+        for (Vector v : way) q.add(() -> {
+            if (le.isDead()) return;
+            Location l = new Location(w, v.getX(), v.getY(), v.getZ());
+            Vector look = v.clone().subtract(him).setY(0);   // its back to him
+            if (look.lengthSquared() > 1e-9) l.setDirection(look);
+            le.teleport(l);
+        });
+        final int n = way.size();
+        q.add(() -> {
+            if (!b.inBattle(p) || t.dead || t.dying() || t.escaped) return;
+            Location l = le.getLocation();
+            String with = t.snatched == null ? "" : " with your " + Items.title(Items.id(t.snatched));
+            if (gone(t, l.getBlockX(), l.getBlockZ(), nearest(s, p, l))) {
+                t.escaped = true;
+                say(p, t.name + " flies off" + with + ": GONE" + (t.snatched == null ? "." : ", and your thing with it."));
+                le.remove();
+                b.checkOver(p, s, c);
+            } else say(p, t.name + (n == 0 ? " beats its wings, hemmed in" : " flies " + n + " block(s) away") + with + ".");
+        });
     }
 
     /** The FPV's dive (the table: *"flies into the target and explodes (one use)"*): its skill at point-blank; a miss bursts a block or two off. */
@@ -1729,6 +1804,7 @@ final class Raiders {
     /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the torso). */
     private void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
+        if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
         if (!reaches(le.getLocation(), p, t)) { say(p, t.name + " cannot reach you."); return; }
         if (t.unseen) {   // TODO 77, the ghost dog: *"unseen until it bites"*: it shows itself as it bites
             t.unseen = false;
@@ -1775,8 +1851,9 @@ final class Raiders {
             Sfx.at(p.getLocation(), "bullet.miss");
         } else {
             int deg = r.crit() ? r.degree() : 0;
-            Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
-            double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
+            Rules.Part table = t.stoop ? Rules.Part.HEAD : Rules.Part.TORSO;   // TODO 77: the eagle-owl's stoop, the head's table
+            Combat.CritEffects fx = Combat.critEffects(table, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
+            double mult = Combat.critMultiplier(table, deg);
             double base = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
             // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest;
             // TODO 32 (RULED 11-28 evening): a creature smaller than him reaches only what is below its height
@@ -1784,6 +1861,7 @@ final class Raiders {
             double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
             double reach = Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
             Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, s.stance(), b.rnd.nextDouble());
+            if (t.stoop) at = Rules.Part.HEAD;   // TODO 77: the eagle-owl stoops from above at the head (the draw kept: the stream stays)
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation
@@ -1806,6 +1884,21 @@ final class Raiders {
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
             result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
             Sfx.at(p.getLocation(), "knife.flesh");
+            if (t.stoop) {   // TODO 77: the eagle-owl's talons at the head
+                boolean helmet = c.armour.get("Head") != null;
+                log.append(helmet ? " Its talons strike your headgear" + (s.stance() == 2 ? "." : ": the blow throws you down.") : " Its talons rake your eyes.");
+                fx = stoop(fx, helmet, s.stance());
+            }
+            if (t.snatch && t.snatched == null) {   // TODO 77: and a small thing torn from his pack: it makes off with it
+                org.bukkit.inventory.ItemStack took = snatch(p, b.rnd);
+                if (took != null) {
+                    t.snatched = took;
+                    t.snatchedFrom = p.getUniqueId();
+                    t.flees = true;
+                    s.used.merge("item:" + Items.id(took), 1, Integer::sum);   // gone from the gear he gets back (settleGear), unless it comes back
+                    log.append(" It tears your ").append(Items.title(Items.id(took))).append(" from your pack and makes off with it: bring it down before it gets away.");
+                }
+            }
             // 04b §5: a bite 40 %, a tusk's gore a dirty wound, claws and blades a cut
             b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut", at);
             // `09b` §4 (Marek: *"radiation has made them several times bigger"*; 11-24: the small ticks are out, only the giant tick):

@@ -282,6 +282,12 @@ public final class Battle implements Listener {
         double fumes;
         /** TODO 77 (RULED 12-04 (2)): a guard goose's steel beak: light armour's DT halved ({@link Raiders#beakDt}). */
         boolean pierceLight;
+        /** TODO 77 (the Pirates' eagle-owl, a candidate: Marek 12-02 *"could be"*): it STOOPS at the head ({@link Raiders#stoop}) and
+         *  SNATCHES a small thing from his pack ({@link Raiders#snatch}), then flies off with it: what it holds and whose (back to
+         *  him at the fight's end unless it got away). */
+        boolean stoop, snatch;
+        ItemStack snatched;
+        UUID snatchedFrom;
         /** 05d round 7: entangled (1 the bolas: the legs, 2 the net: the body); the round a sedative dart puts him to sleep (-1 none). */
         int entangled, sedatedAt = -1, hold;
         /** `04j` §7h (0.111.0): the round the double dose's breathing stage kills him unless naloxone reaches him (-1 none); drowsy
@@ -3007,6 +3013,7 @@ public final class Battle implements Listener {
         for (Target t : f.targets.values()) if (!t.outOfIt() && !t.ally && !neutral(f, t)) return false;
         f.over = true;
         drones.spot(f);   // TODO 28: the spotters' glow off
+        for (Target t : f.targets.values()) giveBack(t);   // TODO 77: what the eagle-owl snatched, back from its talons
         List<Player> ps = players(f);
         if (!ps.contains(p)) ps.add(p);
         List<String> why = new ArrayList<>();
@@ -3409,6 +3416,19 @@ public final class Battle implements Listener {
     static final int SMOKE_RADIUS = 3, SMOKE_ROUNDS = 5;
     /** TODO 77: how far beyond a blast's radius its search reaches for a swarm's cloud (the widest swarm's radius). */
     static final double SWARM_REACH = 3;
+
+    /** TODO 77 (the eagle-owl): what a creature snatched goes back to its owner at the fight's end unless it got away (then it is lost). */
+    void giveBack(Target t) {
+        if (t.snatched == null || t.escaped) return;
+        Player owner = t.snatchedFrom == null ? null : pl.getServer().getPlayer(t.snatchedFrom);
+        if (owner != null) {
+            State os = states.get(owner.getUniqueId());
+            if (os != null) os.used.merge("item:" + Items.id(t.snatched), -1, Integer::sum);   // his gear after the fight keeps it (settleGear)
+            for (ItemStack left : owner.getInventory().addItem(t.snatched).values()) owner.getWorld().dropItem(owner.getLocation(), left);
+            owner.sendMessage(Component.text("You take your " + Items.title(Items.id(t.snatched)) + " back from the " + t.name + "'s talons.", NamedTextColor.GREEN));
+        }
+        t.snatched = null;
+    }
 
     /** TODO 77: a swarm driven off (`09d` §1: smoke and fire): it leaves the fight (escaped), its cloud gone. Returns the log's sentence. */
     String driveOff(LivingEntity le, Target t, String by) {

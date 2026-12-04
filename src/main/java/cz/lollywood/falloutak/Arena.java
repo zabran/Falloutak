@@ -252,7 +252,7 @@ final class Arena {
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
-               boolean watchful, double chews, double fumes, double steals, boolean pierceLight) {}
+               boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -309,7 +309,9 @@ final class Arena {
                 o.has("chews") ? o.get("chews").getAsDouble() : 0,   // TODO 77: the copper fox, the base's power a day one of them cuts
                 o.has("fumes") ? o.get("fumes").getAsDouble() : 0,   // TODO 77: the dream frog's fumes, their reach in blocks
                 o.has("steals") ? o.get("steals").getAsDouble() : 0,   // TODO 77: the lock raccoon, the store's portions a night
-                o.has("pierce_light") && o.get("pierce_light").getAsBoolean());   // TODO 77: the guard goose's beak, light armour's DT halved
+                o.has("pierce_light") && o.get("pierce_light").getAsBoolean(),   // TODO 77: the guard goose's beak, light armour's DT halved
+                o.has("stoop") && o.get("stoop").getAsBoolean(),   // TODO 77: the eagle-owl's stoop at the head
+                o.has("snatch") && o.get("snatch").getAsBoolean());   // TODO 77: the eagle-owl snatches a small thing from a pack
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -913,6 +915,7 @@ final class Arena {
         t.howl = foe.howl();   // TODO 77: the howler
         t.fumes = foe.fumes();   // TODO 77: the dream frog
         t.pierceLight = foe.pierceLight();   // TODO 77: the guard goose
+        t.stoop = foe.stoop(); t.snatch = foe.snatch();   // TODO 77: the eagle-owl
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
@@ -1151,6 +1154,7 @@ final class Arena {
             Battle.cosmetic(() -> le.setGravity(false));
             le.teleport(at.clone().add(0, Drones.HOVER, 0));
         }
+        if (le instanceof org.bukkit.entity.Parrot pa) Battle.cosmetic(() -> pa.setVariant(org.bukkit.entity.Parrot.Variant.GRAY));   // TODO 77: the eagle-owl's stand-in, grey (Minecraft has no owl)
         if (foe.swarm() > 0) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: a swarm is its cloud (Raiders.swarm draws it)
         if (foe.unseen()) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: the ghost dog's chameleon skin
         Battle.cosmetic(() -> le.setSilent(true));
