@@ -250,7 +250,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Spoil` | 116 | food spoiling by tier, rarity and place |
 | `Storage` | 336 | the base's store as Minecraft chests |
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
-| `Talks` | 429 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
+| `Talks` | 432 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`); a kind of the dens met in peace as people (the Mývalové: their trade) talks as people (`talks`) |
 | `Tick` | 402 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs and takes a newer map's new kinds; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
 | `Travel` | 1095 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |

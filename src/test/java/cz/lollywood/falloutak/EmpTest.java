@@ -115,6 +115,11 @@ class EmpTest extends MockGame {
         assertEquals("empgren", plugin.battle.id(a.getInventory().getItem(slot)), "on the belt");
         Character c = plugin.character(a);
         assertNull(c.fit(Data.IMPLANTS.get("Neural Link"), 2, null));
+        // clear air round him: the battle map's cover is random (its seed the plugin's own), and a block beside him once stopped the
+        // burst a block away (found 12-04: one run in three of 0.196.0's suite)
+        Location me = a.getLocation();
+        for (int x = -2; x <= 3; x++) for (int z = -2; z <= 2; z++) for (int y = 0; y <= 2; y++)
+            world.getBlockAt(me.getBlockX() + x, me.getBlockY() + y, me.getBlockZ() + z).setType(org.bukkit.Material.AIR);
         StringBuilder far = new StringBuilder();
         plugin.battle.emp(a, s, c, a.getLocation().clone().add(10, 0, 0), far);
         assertFalse(Emp.anyOff(c), "ten blocks off: the blast does not reach him: " + far);

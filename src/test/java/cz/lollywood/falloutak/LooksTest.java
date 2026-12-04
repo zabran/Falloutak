@@ -223,7 +223,7 @@ class LooksTest extends MockGame {
                 n++;
             }
         }
-        assertEquals(18, n);
+        assertEquals(21, n, "six kinds of men, and the Mývalové's three raccoons (0.196.0)");
     }
 
     @Test

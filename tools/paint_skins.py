@@ -321,10 +321,60 @@ FACES = {   # three men a kind: the face, the hair, the beard [mine]
               {"tone": "pale", "hair": "8A3A1E", "eyes": "4A6A3A"}],
 }
 MEN = {f"{k}_{i + 1}": {**KINDS[k], **f} for k in KINDS for i, f in enumerate(FACES[k])}
+# TODO 77, the Mývalové (round 8: an NPC people, the Pirates' uplift of raccoons; `09d` §1): three raccoon furs [mine]
+RACCOONS = [{"fur": "8A8A84", "dark": "3A3836", "light": "DCD8CC", "mask": "1C1A18", "eye": "B8862E"},
+            {"fur": "8E8474", "dark": "403830", "light": "D8CEB8", "mask": "201C18", "eye": "A87A2A"},
+            {"fur": "6E6E6A", "dark": "2E2C2A", "light": "CCC8BC", "mask": "161514", "eye": "C0902E"}]
+MEN.update({f"myvalove_{i + 1}": {"raccoon": True, **f} for i, f in enumerate(RACCOONS)})
+
+
+def raccoon(s, m):
+    """A Mýval (the Mývaloid's genes, `tables/genes.md`: the Masked face, the Clever paws, the Raccoon frame): grey fur, the black
+    mask over the eyes wrapping round the sides, white brows over it and a white muzzle with the black nose, the eyes' night glint,
+    the ears' tips on the crown's corners, black hands and feet, the ringed tail painted down the back and between the legs [mine]."""
+    fur, dark, light, mask, eye = (hexc(m[k]) for k in ("fur", "dark", "light", "mask", "eye"))
+    for part in ("head", "body", "rarm", "larm", "rleg", "lleg"):
+        s.fill(part, fur, noise=0.08)
+    for y in range(1, 12):   # the belly, paler
+        for x in range(2, 6):
+            s.at("body", "front", x, y, shade(light, 0.82), noise=0.06)
+    for x in range(8):
+        s.at("head", "front", x, 1, light)   # the white brows
+        for y in (2, 3, 4):
+            s.at("head", "front", x, y, mask)   # the mask
+    for y in (2, 3, 4):   # the mask round the sides (the right face's x 7 and the left's x 0 meet the front)
+        for x in (5, 6, 7):
+            s.at("head", "right", x, y, mask)
+        for x in (0, 1, 2):
+            s.at("head", "left", x, y, mask)
+    for x in (2, 5):
+        s.at("head", "front", x, 3, eye)   # the night glint
+    for y in (5, 6, 7):
+        for x in range(2, 6):
+            s.at("head", "front", x, y, light)   # the muzzle
+    for x in (3, 4):
+        s.at("head", "front", x, 5, mask)   # the nose
+    for x in (0, 7):
+        s.at("head", "front", x, 0, light)   # the ears' white tips at the crown's corners
+    for x, y in ((0, 6), (1, 6), (0, 7), (1, 7), (6, 6), (7, 6), (6, 7), (7, 7)):
+        s.at("head", "top", x, y, dark)   # the ears on the crown, toward the front
+    for part in ("rarm", "larm", "rleg", "lleg"):   # the black hands (the clever paws) and feet
+        s.fill(part, mask, rows=range(9, 12), noise=0.05)
+        s.fill(part, mask, sides=("bottom",), noise=0.05)
+    for y in range(5, 12):   # the ringed tail down the back
+        for x in (3, 4):
+            s.at("body", "back", x, y, mask if (y // 2) % 2 else light)
+    for y in range(0, 8):   # and on between the legs (the right leg's inner edge at x 0 seen from behind, the left's at x 3)
+        c = mask if (y // 2) % 2 == 0 else light
+        s.at("rleg", "back", 0, y, c)
+        s.at("lleg", "back", 3, y, c)
 
 
 def paint(name, m):
     s = Skin(name)
+    if m.get("raccoon"):
+        raccoon(s, m)
+        return s.im
     head(s, m)
     torso(s, m)
     legs(s, m)

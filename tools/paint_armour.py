@@ -1929,6 +1929,8 @@ def render(quads, yaw, pitch=12, scale=8, size=(30, 40)):
 
 SHEETS = {   # the outfits (arena-foes.json, the Airmen's own: worldmap LOOKS), on men of Jihlava's kinds
     "r2_parts": [("pond_1", ["Silk vest"]), ("traders_2", ["Down jacket"])],   # RULED 12-04 (4): the creature parts' R2 pieces
+    "myvalove": [("myvalove_1", ["Leather Jacket"]), ("myvalove_2", ["Gambeson"]),   # TODO 77: the Mývalové in their scraps
+                 ("myvalove_3", ["Work trousers with knee pads"])],
     "redrawn": [("d1_2", ["Raider Armor", "Hard hat"]), ("pond_1", ["Leather Jacket", "Work trousers with knee pads"]),
                 ("pond_2", ["Gambeson", "Forged helmet"]), ("bands_3", ["Hide armour"])],
     "airmen": [("airmen_1", ["Combat Armor", "Army boots"]), ("airmen_2", ["Combat Armor"]),

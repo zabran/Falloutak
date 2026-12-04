@@ -46,8 +46,11 @@ final class Talks {
 
     static final int SEEN_FIRST = 20, HOSTILE = -20, TOLL_TALK = -10, TOLL_A_HEAD = 10, NEWS_KM = 15, NEWS_PRICE = 20, NEWS_TALK = -10;
 
-    /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures nor the robots (TODO 28). */
-    static boolean talks(WorldMap.Kind k) { return !k.key().startsWith("creature:") && !k.key().startsWith("robot:"); }
+    /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures nor the robots (TODO 28); a kind of the dens met
+     *  in peace as people (TODO 77, the Mývalové: round 8 *"an NPC people"*, *"negotiable"*; their peace a trade, not a sight) talks too. */
+    static boolean talks(WorldMap.Kind k) {
+        return !k.key().startsWith("robot:") && (!k.key().startsWith("creature:") || k.people());
+    }
 
     /**
      * TODO 77 (`09d` §1): the creatures that talk. Every wolf pack through its ALPHA (Marek 11-22: *"there are several sapient wolf
