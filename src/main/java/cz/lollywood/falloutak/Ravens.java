@@ -6,9 +6,11 @@ import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Bat;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,6 +144,7 @@ final class Ravens {
         String id = p.getUniqueId().toString();
         if (over(c)) {
             flocks.put(id, p.getLocation());
+            if (landable(c) && lain(c) >= LAND_MIN - 1e-6) landing.add(id);   // two of them land beside him while they peck
             if (!c.ravensTold) {
                 c.ravensTold = true;
                 p.sendMessage(net.kyori.adventure.text.Component.text("Ravens gather and circle high over you: a sign seen from far by whoever "
@@ -174,6 +177,7 @@ final class Ravens {
      */
     void places() {
         flocks.clear();
+        landing.clear();
         boolean nest = here();
         for (Zones.Zone z : pl.zones.list) {
             if (!nest || !ANOMALIES.contains(z.anomaly)) continue;
@@ -249,6 +253,80 @@ final class Ravens {
 
     static String where(Location l) { return l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ(); }
 
+    // ------------------------------------------------------------------ the birds (12-04 (9): "I would base them on MC bats")
+    /**
+     * Within {@link #NEAR} blocks a flock is birds: our raven model on a bat (BetterModel, `tools/models/raven.py`), the bat itself
+     * without it (a bat is tracked about so far); beyond it the black specks. {@link #LANDED} of a player's flock land beside him while
+     * they peck. A bird flies at most {@link #STEP} blocks a frame to its place.
+     */
+    static final double NEAR = 48, STEP = 1.2;
+    static final int LANDED = 2;
+    static final String BIRD = "falloutak_raven";
+    /** Each flock's birds now; the flocks whose birds have landed (a player's, while they peck); the birds on the ground. */
+    final Map<String, List<Bat>> birds = new LinkedHashMap<>();
+    final Set<String> landing = new HashSet<>();
+    private final Set<java.util.UUID> grounded = new HashSet<>();
+
+    /** A bird: a bat that flies on our track (no AI, no gravity, unhurt, never saved), wearing the raven model when it can. */
+    static Bat bird(Location at) {
+        World w = at.getWorld();
+        if (w == null) return null;
+        Bat b;
+        try {
+            b = w.spawn(at, Bat.class, s -> {
+                s.setAI(false);
+                s.setSilent(true);
+                s.setInvulnerable(true);
+                s.setPersistent(false);
+                Battle.cosmetic(() -> s.setAwake(true));
+                Battle.cosmetic(() -> s.setGravity(false));
+                Battle.cosmetic(() -> s.setRemoveWhenFarAway(false));
+                s.addScoreboardTag(BIRD);
+                s.addScoreboardTag(Creatures.TAG + ":raven");
+            });
+        } catch (RuntimeException e) {
+            if (!e.getClass().getSimpleName().equals("UnimplementedOperationException")) throw e;
+            return null;
+        }
+        if (Creatures.modelsOn()) BmModels.attach(b, "raven");
+        return b;
+    }
+
+    static void gone(Bat b) {
+        if (Creatures.modelsOn()) BmModels.close(b);
+        b.remove();
+    }
+
+    /** Every bird gone (the plugin stops). */
+    void clear() {
+        for (List<Bat> l : birds.values()) l.forEach(Ravens::gone);
+        birds.clear();
+        grounded.clear();
+    }
+
+    /** The ground beside the one they peck: the i-th bird a step and a half off him, facing him. */
+    static Location ground(Location c, int i) {
+        double a = i * Math.PI + 0.6;
+        Location at = c.clone().add(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5);
+        at.setDirection(c.toVector().subtract(at.toVector()));
+        at.setPitch(0);
+        return at;
+    }
+
+    /** Toward its place, at most {@link #STEP} blocks; facing the way it flies (on the ground, its place's facing). */
+    void move(Bat b, Location to, boolean onGround) {
+        Location cur = b.getLocation();
+        org.bukkit.util.Vector d = to.toVector().subtract(cur.toVector());
+        double len = d.length();
+        Location next = len <= STEP ? to.clone() : cur.clone().add(d.multiply(STEP / len));
+        if (!onGround && len > 1e-6) { next.setDirection(to.toVector().subtract(cur.toVector())); next.setPitch(0); }
+        else if (onGround && len <= STEP) { next.setYaw(to.getYaw()); next.setPitch(0); }
+        b.teleport(next);
+        boolean down = onGround && len <= STEP;
+        if (down && grounded.add(b.getUniqueId())) { if (Creatures.modelsOn()) BmModels.animate(b, "peck"); }
+        else if (!down && grounded.remove(b.getUniqueId())) { if (Creatures.modelsOn()) BmModels.animate(b, "spawn"); }
+    }
+
     // ------------------------------------------------------------------ the look (every 2 ticks)
     /** Each bird of a flock: its place on the circle at this frame (a little apart in radius, height and speed), its wings. */
     static List<double[]> birds(long frame, int seed) {
@@ -264,24 +342,62 @@ final class Ravens {
         return out;
     }
 
-    /** Draws every flock to the players within {@link #SEEN} blocks: a body and two wings a bird, black specks high up. */
+    /**
+     * Every flock: to the players within {@link #NEAR} blocks its birds (bats with the raven model) on their circle, the landed ones on
+     * the ground beside the one they peck, a croak now and then; to those farther, up to {@link #SEEN}, black specks (a body and two
+     * wings a bird). The birds of a flock gone, or with nobody near, go.
+     */
     void draw() {
         frame++;
+        for (var it = birds.entrySet().iterator(); it.hasNext(); ) {
+            var e = it.next();
+            if (!flocks.containsKey(e.getKey())) { e.getValue().forEach(Ravens::gone); it.remove(); }
+        }
         for (Map.Entry<String, Location> e : flocks.entrySet()) {
             Location c = e.getValue();
             World w = c.getWorld();
             if (w == null) continue;
-            List<Player> see = new ArrayList<>();
-            for (Player p : w.getPlayers()) if (p.getLocation().distanceSquared(c) <= SEEN * SEEN) see.add(p);
-            if (see.isEmpty()) continue;
-            for (double[] b : birds(frame, e.getKey().hashCode() & 7)) {
-                double x = c.getX() + b[0], y = c.getY() + b[1], z = c.getZ() + b[2];
-                double tx = -Math.sin(b[3]), tz = Math.cos(b[3]);   // the flight: along the circle's tangent
-                double sx = -tz * 0.45, sz = tx * 0.45;             // a wing's reach, across it
-                spawn(w, see, x, y, z);
-                spawn(w, see, x + sx, y + b[4], z + sz);
-                spawn(w, see, x - sx, y + b[4], z - sz);
+            List<Player> far = new ArrayList<>();
+            boolean near = false;
+            for (Player p : w.getPlayers()) {
+                double d = p.getLocation().distanceSquared(c);
+                if (d <= NEAR * NEAR) near = true;
+                else if (d <= SEEN * SEEN) far.add(p);
             }
+            int seed = e.getKey().hashCode() & 7;
+            List<double[]> track = birds(frame, seed);
+            if (!far.isEmpty())
+                for (double[] b : track) {
+                    double x = c.getX() + b[0], y = c.getY() + b[1], z = c.getZ() + b[2];
+                    double tx = -Math.sin(b[3]), tz = Math.cos(b[3]);   // the flight: along the circle's tangent
+                    double sx = -tz * 0.45, sz = tx * 0.45;             // a wing's reach, across it
+                    spawn(w, far, x, y, z);
+                    spawn(w, far, x + sx, y + b[4], z + sz);
+                    spawn(w, far, x - sx, y + b[4], z - sz);
+                }
+            List<Bat> flock = birds.get(e.getKey());
+            if (!near) {
+                if (flock != null) { flock.forEach(Ravens::gone); birds.remove(e.getKey()); }
+                continue;
+            }
+            if (flock == null) birds.put(e.getKey(), flock = new ArrayList<>());
+            flock.removeIf(b -> !b.isValid());
+            while (flock.size() < BIRDS) {
+                double[] q = track.get(flock.size());
+                Bat b = bird(c.clone().add(q[0], q[1], q[2]));
+                if (b == null) break;
+                flock.add(b);
+            }
+            boolean down = landing.contains(e.getKey());
+            for (int i = 0; i < flock.size(); i++) {
+                Bat b = flock.get(i);
+                if (down && i < LANDED) { move(b, ground(c, i), true); continue; }
+                double[] q = track.get(i % track.size());
+                Location at = c.clone().add(q[0], q[1], q[2]);
+                at.setDirection(new org.bukkit.util.Vector(-Math.sin(q[3]), 0, Math.cos(q[3])));
+                move(b, at, false);
+            }
+            if (!flock.isEmpty() && (frame + seed * 7) % 80 == 0) Sfx.at(flock.get((int) (frame % flock.size())).getLocation(), "raven");
         }
     }
 

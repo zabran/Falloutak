@@ -269,4 +269,89 @@ class RavensTest extends MockGame {
         assertFalse(plugin.ravens.flocks.containsKey("field"), "the field left");
         assertNull(plugin.ravens.field);
     }
+
+    private java.util.List<org.bukkit.entity.Bat> ravens() {
+        java.util.List<org.bukkit.entity.Bat> l = new java.util.ArrayList<>();
+        for (org.bukkit.entity.Entity e : world.getEntities())
+            if (e instanceof org.bukkit.entity.Bat b && b.getScoreboardTags().contains(Ravens.BIRD) && b.isValid()) l.add(b);
+        return l;
+    }
+
+    @Test
+    void nearHimTheFlockIsBirdsOnBatsAndTheyGoWhenHeIsUp() {
+        // 12-04 (9): "yes, I would base them on MC bats, they can be similar."
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.hp = -1;
+        plugin.hud.tick();
+        Hud.pass(c, 15);
+        plugin.hud.tick();
+        plugin.ravens.draw();
+        java.util.List<org.bukkit.entity.Bat> bs = ravens();
+        assertEquals(Ravens.BIRDS, bs.size(), "the flock's seven, each a bat");
+        for (org.bukkit.entity.Bat b : bs) {
+            double r = Math.hypot(b.getLocation().getX() - p.getLocation().getX(), b.getLocation().getZ() - p.getLocation().getZ());
+            assertTrue(r >= Ravens.RADIUS * 0.8 - 1e-6 && r <= Ravens.RADIUS * 1.15 + 1e-6, "on its circle: " + r);
+            assertEquals(Ravens.HEIGHT, b.getLocation().getY() - p.getLocation().getY(), 2.6, "high up");
+            assertFalse(b.hasAI(), "flown on our track");
+            assertTrue(b.isInvulnerable() && !b.isPersistent(), "unhurt, never saved");
+            assertTrue(b.getScoreboardTags().contains(Creatures.TAG + ":raven"), "the model's name for BetterModel");
+        }
+        for (int i = 0; i < 5; i++) plugin.ravens.draw();
+        assertEquals(Ravens.BIRDS, ravens().size(), "the same birds go round, none added");
+        c.hp = 5;
+        plugin.hud.tick();
+        plugin.ravens.draw();
+        assertTrue(ravens().isEmpty(), "up again: they fly off");
+    }
+
+    @Test
+    void farOffTheyAreOnlySpecks() {
+        PlayerMock p = player();
+        plugin.character(p);
+        org.bukkit.Location far = p.getLocation().clone().add(100, 0, 0);
+        plugin.ravens.gm.put("gm:far", new Object[]{far, System.currentTimeMillis() + 60_000});
+        plugin.hud.tick();
+        assertTrue(plugin.ravens.flocks.containsKey("gm:far"));
+        plugin.ravens.draw();
+        assertTrue(ravens().isEmpty(), "beyond " + Ravens.NEAR + " blocks no bird is spawned, only the specks");
+        p.teleport(far.clone().add(10, 0, 0));
+        plugin.ravens.draw();
+        assertEquals(Ravens.BIRDS, ravens().size(), "come near and they are birds");
+    }
+
+    @Test
+    void twoLandBesideTheLoneOneTheyPeckAndRiseWhenAFriendComes() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.hp = -1;
+        plugin.hud.tick();
+        Hud.pass(c, Ravens.LAND_MIN);
+        plugin.hud.tick();
+        assertTrue(plugin.ravens.landing.contains(p.getUniqueId().toString()));
+        for (int i = 0; i < 40; i++) plugin.ravens.draw();
+        long onGround = ravens().stream().filter(b -> b.getLocation().distance(p.getLocation()) < 2.0).count();
+        assertEquals(Ravens.LANDED, onGround, "two beside him, pecking");
+        assertEquals(Ravens.BIRDS - Ravens.LANDED, ravens().stream().filter(b -> b.getLocation().getY() - p.getLocation().getY() > 15).count(),
+                "the rest circle on");
+
+        PlayerMock q = player(6.5, 0.5, false);
+        plugin.character(q);
+        plugin.hud.tick();
+        assertFalse(plugin.ravens.landing.contains(p.getUniqueId().toString()), "a friend up beside him");
+        for (int i = 0; i < 40; i++) plugin.ravens.draw();
+        assertEquals(0, ravens().stream().filter(b -> b.getLocation().getY() - p.getLocation().getY() < 15).count(), "they rise back up");
+    }
+
+    @Test
+    void itsModelHasEveryAnimationTheGamePlaysAndABatUnderIt() throws Exception {
+        Creatures.Kind k = Creatures.KINDS.get("raven");
+        assertEquals(org.bukkit.entity.Bat.class, k.base(), "built as Minecraft's bat is, and on one");
+        com.google.gson.JsonObject m = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
+                java.nio.file.Path.of("models/raven.bbmodel"))).getAsJsonObject();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (var a : m.getAsJsonArray("animations")) names.add(a.getAsJsonObject().get("name").getAsString());
+        for (String a : k.animations()) assertTrue(names.contains(a), a);
+        assertTrue(names.containsAll(java.util.List.of("idle_fly", "walk_fly", "peck", "spawn")), "the flyer's names, the peck, the take-off: " + names);
+    }
 }

@@ -23,8 +23,9 @@ import java.util.Map;
  * The game's own creatures in the world (Marek 11-19: *"Is there some way that you could create and / or animate the models?"* → yes,
  * the Radmie first, the Trhač next). A creature is a plain base entity (AI off, our code moves it) wearing a Blockbench model through
  * BetterModel when that plugin is on the server (`models/<name>.bbmodel`, made by `tools/models/<name>.py`); without it, the base
- * itself is the stand-in, scaled up: a silverfish for the Radmie, a hoglin (a boar) for the Trhač, a grey parrot for the eagle-owl
- * (`look-and-sound.md` §3). /creature spawn radmie|trhac|eagleowl · play <animation> · remove (GMs).
+ * itself is the stand-in, scaled up: a silverfish for the Radmie, a hoglin (a boar) for the Trhač, a grey parrot for the eagle-owl,
+ * a bat for the raven (`look-and-sound.md` §3; the ravens' flocks are {@link Ravens}'). /creature spawn radmie|trhac|eagleowl|raven ·
+ * play <animation> · remove (GMs).
  */
 final class Creatures {
     private Creatures() {}
@@ -46,7 +47,11 @@ final class Creatures {
             // TODO 77 (Marek 12-04: "Looks - just as always, please create the model."): the Pirates' eagle-owl, ~1.3 blocks perched,
             // its wings ~3 across; met in the air, so its idle is the hover; a grey parrot (0.9 blocks) x 1.4 its hitbox, x 1.5 the stand-in
             "eagleowl", new Kind("eagleowl", "Eagle-owl", List.of("idle", "walk", "stoop", "spawn", "death"),
-                    Parrot.class, 1.4, 1.5, List.of("stoop")));
+                    Parrot.class, 1.4, 1.5, List.of("stoop")),
+            // TODO 77 (Marek 12-04 (9): "I would base them on MC bats, they can be similar."): the raven of the flocks (Ravens), built as
+            // Minecraft's bat is and on one; ~1.6 blocks across its spread wings [mine]; the bat itself without BetterModel
+            "raven", new Kind("raven", "Raven", List.of("idle", "walk", "land", "peck", "spawn", "death"),
+                    org.bukkit.entity.Bat.class, 1.0, 1.0, List.of("peck")));
 
     static final String TAG = "falloutak_creature";
 

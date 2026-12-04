@@ -178,7 +178,7 @@ def posed_quads(model, anim=None, t=0.0):
     return quads
 
 
-def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.2, center=(0, 10, -10), ground=True):
+def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.2, center=(0, 10, -10), ground=True, bg=(34, 38, 46)):
     W, H = size
     tex = np.asarray(model.texture.convert("RGBA"), dtype=np.float32)
     th, tw = tex.shape[:2]
@@ -188,7 +188,7 @@ def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.
     Rp = np.array([[1, 0, 0], [0, cp, -sp], [0, sp, cp]])
     V = Rp @ Ryaw
     img = np.zeros((H, W, 3), np.float32)
-    img[:] = (34, 38, 46)
+    img[:] = bg   # a black bird needs a sky behind it (the raven)
     zbuf = np.full((H, W), -1e9, np.float32)
     light = np.array([0.4, 0.8, -0.45])
     light /= np.linalg.norm(light)

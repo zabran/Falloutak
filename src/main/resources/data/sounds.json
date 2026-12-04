@@ -564,6 +564,14 @@
    "f2": []
   },
   {
+   "key": "raven",
+   "what": "a raven's croak over a flock (a parrot's call, low, as a stand-in; TODO 77)",
+   "mc": "entity.parrot.ambient",
+   "volume": 3.0,
+   "pitch": 0.5,
+   "f2": []
+  },
+  {
    "key": "robot.hurt",
    "what": "a robot is hit (TODO 28)",
    "mc": "entity.iron_golem.hurt",
