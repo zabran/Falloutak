@@ -1966,12 +1966,15 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "P +1, A +1: feeling fingertips; +20 to opening locks and to stealing (the Mývaloid's)",
+   "text": "P +1, A +1, Sneak +20: feeling fingertips, quiet hands; a lock or a pocket is the Sneak's (the Mývaloid's)",
    "free": false,
    "real": "a raccoon's forepaws fill a large share of its sensory cortex",
    "mods": {
     "perception": 1,
     "agility": 1
+   },
+   "skills": {
+    "Sneak": 20
    },
    "adult": false
   },

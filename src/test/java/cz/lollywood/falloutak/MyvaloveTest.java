@@ -91,6 +91,20 @@ class MyvaloveTest extends MockGame {
     }
 
     @Test
+    void theirCleverPawsAreASneakBonusNotLocks() {
+        // Marek 12-04 (8): "Opening locks - just sneak bonus seem enough for that." (the +20 EXAMPLE, as the Cat frame's)
+        Character m = Part3Test.of("Mývaloid", 5, 5, 5, 5, 5, 5, 5);
+        Character h = Part3Test.of("Human", 5, 5, 5, 5, 5, 5, 5);
+        int a = m.attrs(false)[Rules.A];
+        assertEquals(9, a, "A +4 on a 5");
+        assertEquals(3 * a + 20, m.skill("Sneak"), 1e-9, "Sneak = 3 A + the Clever paws' 20");
+        assertEquals(15, h.skill("Sneak"), 1e-9, "a human of fives: 3 A");
+        assertEquals(20.0, Data.gene("Clever paws").skills().get("Sneak"), 1e-9, "the gene itself, for a therapy");
+        assertTrue(Data.gene("Clever paws").text().contains("Sneak +20"), Data.gene("Clever paws").text());
+        assertFalse(Data.gene("Clever paws").text().contains("opening locks"), "no lock-opening of its own");
+    }
+
+    @Test
     void theirSkinsAreRaccoons() throws Exception {
         for (int i = 1; i <= 3; i++) {
             BufferedImage im = ImageIO.read(new File("pack/assets/falloutak/textures/entity/people/myvalove_" + i + ".png"));

@@ -2091,6 +2091,9 @@
    "rad_resistance": 0.2,
    "isolation": 0,
    "bonus_damage": 0,
+   "skills": {
+    "Sneak": 20
+   },
    "senses": "dark halved",
    "forbidden_traits": [
     "Brittle Bones",
@@ -2098,7 +2101,7 @@
     "Garrakg Returnz",
     "Small Frame"
    ],
-   "notes": "the Pirates' uplift of raccoons (09b §4): a child's size (carry x1/2, no two-handed heavy weapons, every armour refitted); clever paws: +20 to opening locks and to stealing; eats anything; a little speech; LOCKED until the player joins their faction",
+   "notes": "the Pirates' uplift of raccoons (09b §4): a child's size (carry x1/2, no two-handed heavy weapons, every armour refitted); clever paws: Sneak +20 (a lock or a pocket is the Sneak's, Marek 12-04); eats anything; a little speech; LOCKED until the player joins their faction",
    "genes": [
     {
      "name": "Raccoon frame",
@@ -2144,12 +2147,15 @@
      "slot": "ORGAN",
      "tier": "T3",
      "load": 10,
-     "text": "P +1, A +1: feeling fingertips; +20 to opening locks and to stealing (the Mývaloid's)",
+     "text": "P +1, A +1, Sneak +20: feeling fingertips, quiet hands; a lock or a pocket is the Sneak's (the Mývaloid's)",
      "free": false,
      "real": "a raccoon's forepaws fill a large share of its sensory cortex",
      "mods": {
       "perception": 1,
       "agility": 1
+     },
+     "skills": {
+      "Sneak": 20
      },
      "adult": false
     },
