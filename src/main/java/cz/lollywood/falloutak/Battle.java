@@ -280,6 +280,8 @@ public final class Battle implements Listener {
         int howledRound = -99;
         /** TODO 77 (RULED 12-04 (1)): a dream frog's fumes, their reach in blocks (`Dream`); 0 = none. */
         double fumes;
+        /** TODO 77 (RULED 12-04 (2)): a guard goose's steel beak: light armour's DT halved ({@link Raiders#beakDt}). */
+        boolean pierceLight;
         /** 05d round 7: entangled (1 the bolas: the legs, 2 the net: the body); the round a sedative dart puts him to sleep (-1 none). */
         int entangled, sedatedAt = -1, hold;
         /** `04j` §7h (0.111.0): the round the double dose's breathing stage kills him unless naloxone reaches him (-1 none); drowsy

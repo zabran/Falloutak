@@ -77,7 +77,7 @@ final class Items {
             };
             case "supplies" -> Material.PAPER;
             case "body" -> k[1].startsWith("Donor") ? Material.RABBIT_FOOT : Material.GHAST_TEAR;   // the field's samples (09d round 4)
-            case "live" -> Material.SLIME_BALL;   // TODO 77: a creature carried alive (the dream frog): no use on a right click
+            case "live" -> id.equals(Geese.GOOSE) ? Material.FEATHER : Material.SLIME_BALL;   // TODO 77: a creature carried alive (the dream frog, a guard goose): no use on a right click
             case "thing" -> thingMaterial(k[1]);
             case "made" -> madeMaterial(k[1]);
             default -> Material.CLOCK;   // the Pip-Boy
@@ -363,7 +363,9 @@ final class Items {
     static String describe(String id) {
         String[] k = id.split(":", 2);
         return switch (k[0]) {
-            case "live" -> "carried alive; its fumes go on: the Dream (the echo's fear, confusion, left and right swapped)\n"
+            case "live" -> id.equals(Geese.GOOSE) ? "carried alive; put it in the base's pens (the Actions menu: Your guard geese): a flock of "
+                    + Geese.FLOCK + " keeps the copper foxes and the lock raccoons off the base"
+                    : "carried alive; its fumes go on: the Dream (the echo's fear, confusion, left and right swapped)\n"
                     + "unless a gas mask with a gas filter, an air bottle or a held breath keeps them out; no place in the base's store\n"
                     + "its sweat: a dose of Dream a week (the Actions menu: Your dream frogs)";
             case "chem" -> {
@@ -610,7 +612,7 @@ final class Items {
             case "gear" -> { return GEAR_KG.getOrDefault(body, 0.5); }
             case "chem", "implant", "therapy", "geneset" -> { return 0.1; }
             case "artifact" -> { return 0.5; }
-            case "live" -> { return 0.3; }   // TODO 77: a dream frog [EXAMPLE]
+            case "live" -> { return id.equals(Geese.GOOSE) ? 6 : 0.3; }   // TODO 77: a guard goose, a dream frog [EXAMPLE]
             case "supplies" -> { return 1; }
             default -> { return 0; }
         }

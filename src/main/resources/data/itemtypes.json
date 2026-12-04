@@ -1678,7 +1678,7 @@
     "I": "rats, pigeons",
     "II": "rabbits, chickens",
     "III": "goats, pigs",
-    "IV": "pre-war cattle, the Pirates' giant bees"
+    "IV": "pre-war cattle, the Pirates' giant bees and guard geese"
    },
    "found_only": false,
    "items": [
@@ -1728,6 +1728,12 @@
      "name": "Giant bee colony",
      "tier": 4,
      "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Guard geese",
+     "tier": 4,
+     "rarity": 3,
      "id": ""
     }
    ]

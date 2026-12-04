@@ -172,6 +172,8 @@ final class WorldMap {
     final Map<String, Kind> kinds = new LinkedHashMap<>();
     /** TODO 93: the kinds' looks (only the kinds that have one). */
     final Map<String, Look> looks = new HashMap<>();
+    /** TODO 77: a kind's hostile share by season where it differs (the guard geese fierce at their nests in spring); else its one share. */
+    final Map<String, double[]> hostileBy = new HashMap<>();
     final List<Src> bases = new ArrayList<>(), lairs = new ArrayList<>();
     final List<Place> places = new ArrayList<>();
     final List<Unique> uniques = new ArrayList<>();
@@ -203,6 +205,10 @@ final class WorldMap {
                     k.has("sneak") ? k.get("sneak").getAsInt() : 0, k.has("stealth") ? k.get("stealth").getAsDouble() : 0, k.has("loud") ? k.get("loud").getAsInt() : 0,
                     k.has("notice") ? k.get("notice").getAsInt() : 100));
             if (k.has("look")) looks.put(e.getKey(), Look.parse(k.getAsJsonObject("look")));
+            if (k.has("hostile_season")) {
+                JsonArray h = k.getAsJsonArray("hostile_season");
+                hostileBy.put(e.getKey(), new double[]{h.get(0).getAsDouble(), h.get(1).getAsDouble(), h.get(2).getAsDouble(), h.get(3).getAsDouble()});
+            }
         }
         for (JsonElement e : o.getAsJsonArray("bases")) {
             JsonObject b = e.getAsJsonObject();
@@ -377,6 +383,12 @@ final class WorldMap {
         return d;
     }
 
+    /** A kind's hostile share this season (0 winter .. 3 autumn): its own by season where the export gives one, else its one share. */
+    double hostile(Kind k, int season) {
+        double[] h = hostileBy.get(k.key());
+        return h != null ? h[season] : k.hostile();
+    }
+
     /** The sector's encounter table: every kind's meetings an hour for a party on foot, by season (0 winter .. 3 autumn) and day part. */
     List<Row> table(int i, int j, int season, boolean day) {
         String t = terrainAt(i, j);
@@ -387,8 +399,9 @@ final class WorldMap {
             Kind k = kinds.get(e.getKey());
             if (k == null) continue;
             double r = e.getValue() * (day ? k.day() : k.night()) * k.season()[season] * sweep;
-            double peace = r * (1 - k.hostile()) * (!day && k.peace().equals("sight") ? nightSight : 1);
-            if (r > 0) rows.add(new Row(k, r * k.hostile(), peace));
+            double h = hostile(k, season);
+            double peace = r * (1 - h) * (!day && k.peace().equals("sight") ? nightSight : 1);
+            if (r > 0) rows.add(new Row(k, r * h, peace));
         }
         rows.sort((a, b) -> Double.compare(b.all(), a.all()));
         return rows;

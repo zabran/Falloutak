@@ -1008,13 +1008,15 @@ final class Production {
         powerUsed = 0;
         // TODO 77: the copper foxes denned round the base chewed its lines last night, once it stands above ground (12-03)
         PowerLines.Chew chew = aboveGround ? PowerLines.today() : PowerLines.NONE;
-        chewed = chew.share();
+        double geese = Geese.guard(base);   // TODO 77 (RULED 12-04 (2)): a flock of 10 keeps them off, fewer their share
+        chewed = chew.share() * (1 - geese);
         if (chewed > 0 && produced("power") > 0)
             out.add("The base's power lines chewed in the night (" + chew.who() + " round the base): power −" + Math.round(chewed * 100)
-                    + " % today; clearing the area round the base drives them off");
+                    + " % today" + (geese > 0 ? " (the geese kept " + Math.round(geese * 100) + " % of them off)" : "")
+                    + "; clearing the area round the base drives them off, a flock of " + Geese.FLOCK + " guard geese keeps them off");
         if (aboveGround && base != null) {   // TODO 77 (12-04 (1)): the lock raccoons open the store, above ground
             PowerLines.Chew th = PowerLines.food();
-            int took = th.share() > 0 ? steal(base, th.share()) : 0;
+            int took = th.share() * (1 - geese) > 0 ? steal(base, th.share() * (1 - geese)) : 0;
             if (took > 0) out.add("The store opened in the night (" + th.who() + " round the base): " + took + " portion" + (took == 1 ? "" : "s")
                     + " of food gone, the cheapest first; clearing the area round the base drives them off");
         }

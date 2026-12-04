@@ -35,6 +35,12 @@ final class Raiders {
     Raiders(Battle b) { this.b = b; }
 
     static final int SHOT_AP = Battle.SMG.modes.get(0).ap();
+
+    /** TODO 77 (RULED 12-04 (2)): a guard goose's steel beak halves the DT of a light outfit (his class, 05b §2) against its blow [EXAMPLE]. */
+    static int beakDt(Battle.Target t, Character c, int dt, String kind) {
+        return t.pierceLight && kind.equals("Normal") && c.armourClass() == 0 ? dt / 2 : dt;
+    }
+
     /** One shot's AP with his weapon (the pistol's 5, a crossbow's 6). */
     static int shotAp(Battle.Target t) { return t.gun.modes.get(0).ap(); }
 
@@ -1783,11 +1789,13 @@ final class Raiders {
             boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation
             boolean fire = t.attackType.equals("Fire");   // TODO 77: the hell dog's breath, through his Fire DT and DR
             String kind = arc ? "Isolation" : fire ? "Fire" : "Normal";
-            int dmg = Combat.damage(raw, 1, 0, 0, c.dtAt(at, kind), c.drAt(at, kind), fx.bypass());
+            int dtv = beakDt(t, c, c.dtAt(at, kind), kind);   // TODO 77: the guard goose's steel beak
+            int dmg = Combat.damage(raw, 1, 0, 0, dtv, c.drAt(at, kind), fx.bypass());
             String wear = c.wearArmour(at, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
             log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
-                    .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : fire ? " Fire" : "").append("; your ").append(arc ? "Isolation " : fire ? "Fire " : "").append("DT ").append(c.dtAt(at, kind)).append(", DR ")
+                    .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : fire ? " Fire" : "").append("; your ").append(arc ? "Isolation " : fire ? "Fire " : "").append("DT ").append(dtv)
+                    .append(dtv < c.dtAt(at, kind) ? " (its steel beak halves light armour's " + c.dtAt(at, kind) + ")" : "").append(", DR ")
                     .append(Math.round(c.drAt(at, kind) * 100)).append(" %).").append(onShield).append(wear);
             if (arc && dmg > 0) log.append(b.shockPlayer(p, s, c, dmg, Battle.orElse(p::isInWaterOrRain, () -> false)));   // 05d §2e, TODO 40
             if (fire && dmg > 0) {   // the fire as the flamer's: x3 into Hyperthermia, burning to see (Fallout 2: no harm over time)

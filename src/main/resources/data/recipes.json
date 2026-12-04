@@ -4970,6 +4970,134 @@
    ]
   },
   {
+   "id": "breed-the-guard-geese",
+   "name": "Breed the guard geese",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 30,
+   "hours": 10,
+   "days": 120,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 5,
+     "rarity": 3,
+     "items": [
+      "Guard geese"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 2,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 8,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a pair and the goslings it raises in a season, free-ranging round the base as farm geese do (their Tier IV is their genes, not a building's tools [mine])"
+  },
+  {
+   "id": "collect-goose-eggs",
+   "name": "Collect goose eggs",
+   "building": "Pens",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 15,
+   "hours": 1,
+   "days": 7,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 3,
+     "items": [
+      "Eggs"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 4,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "the geese are kept (a tool); their fodder (Tier I) eaten"
+  },
+  {
+   "id": "slaughter-a-goose",
+   "name": "Slaughter a goose",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 15,
+   "hours": 1,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 8,
+     "items": [
+      "Raw meat",
+      "Raw fat"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    }
+   ],
+   "note": "its meat and fat (Food I R1, never its R3)"
+  },
+  {
    "id": "sew-soft-armour-parts",
    "name": "Sew soft armour parts",
    "building": "Workbench",
