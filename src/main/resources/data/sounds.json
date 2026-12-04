@@ -556,6 +556,14 @@
    ]
   },
   {
+   "key": "eagleowl",
+   "what": "the eagle-owl's stoop (a phantom's swoop as a stand-in; TODO 77)",
+   "mc": "entity.phantom.swoop",
+   "volume": 1.0,
+   "pitch": 0.8,
+   "f2": []
+  },
+  {
    "key": "robot.hurt",
    "what": "a robot is hit (TODO 28)",
    "mc": "entity.iron_golem.hurt",

@@ -1154,7 +1154,6 @@ final class Arena {
             Battle.cosmetic(() -> le.setGravity(false));
             le.teleport(at.clone().add(0, Drones.HOVER, 0));
         }
-        if (le instanceof org.bukkit.entity.Parrot pa) Battle.cosmetic(() -> pa.setVariant(org.bukkit.entity.Parrot.Variant.GRAY));   // TODO 77: the eagle-owl's stand-in, grey (Minecraft has no owl)
         if (foe.swarm() > 0) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: a swarm is its cloud (Raiders.swarm draws it)
         if (foe.unseen()) Battle.cosmetic(() -> le.setInvisible(true));   // TODO 77: the ghost dog's chameleon skin
         Battle.cosmetic(() -> le.setSilent(true));

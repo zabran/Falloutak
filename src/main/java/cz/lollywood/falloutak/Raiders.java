@@ -340,7 +340,7 @@ final class Raiders {
         sh.targetDown = o.lying();
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
-        Creatures.play(le, t.attack.equals("gore") ? "gore" : "lunge");
+        Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
         StringBuilder log = new StringBuilder(t.name).append(" attacks ").append(o.name).append(" (to hit ").append(th.chance()).append(" %, rolled ").append(r.d100()).append("): ");
         if (!r.hit()) { log.append("miss."); b.tell(f, log.toString(), NamedTextColor.GRAY); return; }
         int deg = r.crit() ? r.degree() : 0;
@@ -1836,7 +1836,7 @@ final class Raiders {
         }
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
-        Creatures.play(le, t.attack.equals("gore") ? "gore" : "lunge");
+        Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
         StringBuilder log = new StringBuilder(t.name).append(" attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");

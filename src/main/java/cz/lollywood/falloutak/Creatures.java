@@ -10,6 +10,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Hoglin;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
+import org.bukkit.entity.Parrot;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Silverfish;
 
@@ -22,8 +23,8 @@ import java.util.Map;
  * The game's own creatures in the world (Marek 11-19: *"Is there some way that you could create and / or animate the models?"* → yes,
  * the Radmie first, the Trhač next). A creature is a plain base entity (AI off, our code moves it) wearing a Blockbench model through
  * BetterModel when that plugin is on the server (`models/<name>.bbmodel`, made by `tools/models/<name>.py`); without it, the base
- * itself is the stand-in, scaled up: a silverfish for the Radmie, a hoglin (a boar) for the Trhač (`look-and-sound.md` §3).
- * /creature spawn radmie|trhac · play <animation> · remove (GMs).
+ * itself is the stand-in, scaled up: a silverfish for the Radmie, a hoglin (a boar) for the Trhač, a grey parrot for the eagle-owl
+ * (`look-and-sound.md` §3). /creature spawn radmie|trhac|eagleowl · play <animation> · remove (GMs).
  */
 final class Creatures {
     private Creatures() {}
@@ -41,7 +42,11 @@ final class Creatures {
             // Marek 11-13: "a gigantic boar ... can move fast in straight direction and even just the mass alone makes it deadly";
             // the model 3.75 blocks at the shoulder, ~7.4 long [mine]: a hoglin (1.4 blocks) x 2.6 is its hitbox and its stand-in
             "trhac", new Kind("trhac", "Trhač", List.of("idle", "walk", "charge", "gore", "pollen", "spawn", "death"),
-                    Hoglin.class, 2.6, 2.6, List.of("charge", "gore")));
+                    Hoglin.class, 2.6, 2.6, List.of("charge", "gore")),
+            // TODO 77 (Marek 12-04: "Looks - just as always, please create the model."): the Pirates' eagle-owl, ~1.3 blocks perched,
+            // its wings ~3 across; met in the air, so its idle is the hover; a grey parrot (0.9 blocks) x 1.4 its hitbox, x 1.5 the stand-in
+            "eagleowl", new Kind("eagleowl", "Eagle-owl", List.of("idle", "walk", "stoop", "spawn", "death"),
+                    Parrot.class, 1.4, 1.5, List.of("stoop")));
 
     static final String TAG = "falloutak_creature";
 
@@ -107,6 +112,7 @@ final class Creatures {
             s.addScoreboardTag(TAG);
             s.addScoreboardTag(TAG + ":" + k.name());
             if (s instanceof Hoglin h) h.setImmuneToZombification(true);   // a hoglin outside the Nether turns into a zoglin
+            if (s instanceof Parrot pa) Battle.cosmetic(() -> pa.setVariant(Parrot.Variant.GRAY));   // the eagle-owl's stand-in: a grey one
             var scale = s.getAttribute(Attribute.SCALE);
             if (scale != null) scale.setBaseValue(scale(k, modelsOn()));
         });

@@ -203,7 +203,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Character` | 3310 | one character's sheet and body: attributes, skills, survival bars, effects, armour, chems, mutations, grafts |
 | `Combat` | 562 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
-| `Creatures` | 160 | the game's creatures in the world (spawning, their sounds and motion) |
+| `Creatures` | 166 | the game's creatures in the world (spawning, their sounds and motion); our own models (`tools/models/*.py` → `models/*.bbmodel`): the Radmie, the Trhač, the eagle-owl |
 | `Crews` | 442 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them: a fight by both sides' strength, `harm`, `casualties`; the haul into the store); `crews.json` |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |

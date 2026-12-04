@@ -71,7 +71,8 @@ class EagleOwlTest extends MockGame {
         assertEquals(Rules.bodyHp(f.massKg(), f.a(), Rules.BODY_TEMPLATE_HP), f.hp());
         assertTrue(f.drone().flying() && !f.machine() && f.fromAbove() && f.stoop() && f.snatch() && f.watchful());
         assertEquals(15, f.drone().move());
-        assertEquals("PARROT", f.mob(), "Minecraft has no owl: a grey parrot stands in");
+        assertEquals("eagleowl", f.creature(), "our own model (Marek 12-04: \"just as always, please create the model\")");
+        assertEquals(org.bukkit.entity.Parrot.class, Creatures.KINDS.get("eagleowl").base(), "Minecraft has no owl: a grey parrot under it");
         Arena.Part talons = f.parts().get(0);
         assertEquals(java.util.List.of("Eagle-owl talons", "Hard weapon parts", 1, 2), java.util.List.of(talons.name(), talons.row(), talons.tier(), talons.rarity()),
                 "with the claws: Hard weapon parts I R2 (the claw knuckles' row)");
@@ -79,6 +80,30 @@ class EagleOwlTest extends MockGame {
         assertTrue(t.flying() && t.melee && t.stoop && t.snatch);
         assertFalse(Arena.FOES.get("hornets").stoop() || Arena.FOES.get("hornets").snatch(), "the others keep their own strikes");
         assertTrue(t.xp > 0);
+    }
+
+    @Test
+    void itsModelHasEveryAnimationTheGamePlays() throws Exception {
+        // tools/models/eagleowl.py: met in the air, its idle a hover; the stoop played on every strike (Raiders: Creatures.play)
+        com.google.gson.JsonObject m = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(
+                java.nio.file.Path.of("models/eagleowl.bbmodel"))).getAsJsonObject();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (var a : m.getAsJsonArray("animations")) names.add(a.getAsJsonObject().get("name").getAsString());
+        for (String a : Creatures.KINDS.get("eagleowl").animations()) assertTrue(names.contains(a), a);
+        assertTrue(names.containsAll(java.util.List.of("idle_fly", "walk_fly")), "BetterModel's own names for a flyer: " + names);
+        assertTrue(Creatures.KINDS.get("eagleowl").cries().contains("stoop"));
+    }
+
+    @Test
+    void theGmSpawnsItAsAGreyParrotWithoutTheModel() {
+        PlayerMock gm = player();
+        gm.setOp(true);
+        assertTrue(Creatures.command(gm, new String[]{"spawn", "eagleowl"}).startsWith("Eagle-owl spawned as the stand-in"));
+        org.bukkit.entity.LivingEntity o = Creatures.nearest(gm);
+        assertInstanceOf(org.bukkit.entity.Parrot.class, o);
+        assertEquals("eagleowl", Creatures.kindOf(o).name());
+        assertTrue(Creatures.command(gm, new String[]{"play", "stoop"}).startsWith("Playing stoop."));
+        o.remove();
     }
 
     @Test
