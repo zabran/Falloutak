@@ -116,7 +116,7 @@ final class Items {
             "Winter clothes", "Welding leathers", "Work boots", "Rubber boots", "Hiking boots", "Safety boots",
             "Mail", "Brigandine", "Workshop steel plates", "Forged plate harness", "Leather Armor Mk II", "Metal Armor Mk II",
             "Desert robe", "Ice-hockey gear", "Arctic gear", "Ghillie suit", "Chainsaw trousers", "Motocross pants", "Reaver Banding",
-            "Greater Banding");
+            "Greater Banding", "Silk vest", "Down jacket");   // RULED 12-04 (4): the R2 pieces of the creature parts
 
     /** Our drawings only while the server requires our pack (as the people's skins, {@link Arena#skinsOn}): a player without it would
      *  see a drawn piece's wearer with nothing on. */

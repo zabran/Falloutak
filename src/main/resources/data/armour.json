@@ -1106,6 +1106,88 @@
    "power_armour": false
   },
   {
+   "name": "Silk vest",
+   "source": "ours (RULED 12-04 (4): the silk spider's silk, an R2 piece)",
+   "ac": 5,
+   "dt": {
+    "Normal": 1,
+    "Heat": 0,
+    "Fire": 0,
+    "Isolation": 2
+   },
+   "dr": {
+    "Normal": 30,
+    "Heat": 10,
+    "Fire": 0,
+    "Isolation": 15
+   },
+   "gas_dr": 0,
+   "weight_kg": 1.0,
+   "value": 400,
+   "pieces": [
+    "Chest"
+   ],
+   "shares": {
+    "Chest": 1.0
+   },
+   "health": 40,
+   "mods": {},
+   "rad_res": 0,
+   "poison_res": 0,
+   "skills": {},
+   "sealed": false,
+   "repair": "Crafting",
+   "carry_str": 0,
+   "was": [],
+   "material": "leather",
+   "colour": "E8DFC4",
+   "tier": 1,
+   "rarity": 2,
+   "cooled": false,
+   "power_armour": false
+  },
+  {
+   "name": "Down jacket",
+   "source": "ours (RULED 12-04 (4): the guard geese's down, an R2 piece)",
+   "ac": 2,
+   "dt": {
+    "Normal": 0,
+    "Heat": 0,
+    "Fire": 0,
+    "Isolation": 25
+   },
+   "dr": {
+    "Normal": 10,
+    "Heat": 0,
+    "Fire": -30,
+    "Isolation": 60
+   },
+   "gas_dr": 0,
+   "weight_kg": 1.5,
+   "value": 400,
+   "pieces": [
+    "Chest"
+   ],
+   "shares": {
+    "Chest": 1.0
+   },
+   "health": 50,
+   "mods": {},
+   "rad_res": 0,
+   "poison_res": 0,
+   "skills": {},
+   "sealed": false,
+   "repair": "Crafting",
+   "carry_str": 0,
+   "was": [],
+   "material": "leather",
+   "colour": "55697A",
+   "tier": 2,
+   "rarity": 2,
+   "cooled": false,
+   "power_armour": false
+  },
+  {
    "name": "Desert robe",
    "source": "ours (05c §3, DRAFT 2: the European pieces)",
    "ac": 3,

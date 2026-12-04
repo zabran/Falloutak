@@ -330,13 +330,17 @@ final class Production {
         return (t.tool ? "tool: " : t.extra ? "extra: " : "") + t.count + " " + t.type + " " + Rules.roman(t.tier) + (t.rarity > 0 ? " R" + t.rarity : "") + (t.sets_rarity ? "*" : "");
     }
 
-    /** 0.60.0: a row whose named items (the catalogue's) are none of these: salt's row, Chemicals I R2, for a recipe making lye. */
+    /**
+     * 0.60.0: a row whose named items (the catalogue's) are none of these: salt's row, Chemicals I R2, for a recipe making lye. RULED
+     * 12-04 (4), 0.192.0: and a named output lands only where one of its names lives (above R1 an empty row no longer takes a nameless
+     * woven cloth or gas filter: it comes out at its own row, {@link #stepUp} more); a nameless output still takes an empty row.
+     */
     static boolean reserved(String type, int tier, int rarity, List<String> made) {
         ItemType t = TYPES.get(type);
         if (t == null) return false;
         boolean any = false;
         for (Named n : t.items) if (n.tier == tier && n.rarity == rarity) { any = true; if (made != null && made.contains(n.name)) return false; }
-        return any;
+        return any || (rarity > 1 && made != null && !made.isEmpty());
     }
 
     /**

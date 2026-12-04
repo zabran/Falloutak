@@ -3084,7 +3084,7 @@ public final class Character {
             Worn w = armour.get(slot);
             Data.Armour a = setOf(w);
             if (a == null) { o[0] += sh * CLOTHES_ISOLATION_DT; if (slot.equals("Feet")) o[1] += sh * SHOES_ISOLATION_DR; continue; }
-            double c = conditionShare(w.condition());
+            double c = conditionShare(w.condition()) * w.quality();   // RULED 12-04 (4): a piece of better parts a little better
             o[0] += sh * pieceDt(a, w, "Isolation") * c;   // 05b §3: a lining warms
             o[1] += sh * pieceDr(a, w, "Isolation") * c;
             o[2] += sh * pieceDt(a, w, "Heat") * c;

@@ -66,7 +66,7 @@ class DrawingsTest extends MockGame {
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
-        assertEquals(36, files.size(), "Jihlava's kinds' fifteen and every other set of Tier I-II");
+        assertEquals(38, files.size(), "Jihlava's kinds' fifteen and every other set of Tier I-II (0.192.0: the silk vest, the down jacket)");
     }
 
     @Test
@@ -78,7 +78,7 @@ class DrawingsTest extends MockGame {
         for (Data.Armour a : new LinkedHashSet<>(Data.ARMOUR.values()))
             if (a.tier() <= 2) { n++; if (!Items.DRAWN.contains(a.name())) missing.add(a.name()); }
         assertEquals(List.of(), missing);
-        assertEquals(32, n, "fifteen of Tier I, seventeen of Tier II");
+        assertEquals(34, n, "sixteen of Tier I, eighteen of Tier II (0.192.0: the silk vest, the down jacket)");
     }
 
     /** A face of the armour layer's box UV (u, v, w, h, d): {x, y, w, h}. */
@@ -177,6 +177,6 @@ class DrawingsTest extends MockGame {
                 pieces++;
             }
         }
-        assertEquals(66, pieces, "thirty-six sets: sixty-six pieces");
+        assertEquals(68, pieces, "thirty-eight sets: sixty-eight pieces (0.192.0: the silk vest, the down jacket)");
     }
 }

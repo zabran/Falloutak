@@ -1927,6 +1927,31 @@
    "category": "Spears",
    "group": "Melee weapons",
    "skill": "Spears",
+   "name": "Beak spear",
+   "tier": 2,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Spears",
+   "group": "Melee weapons",
+   "skill": "Spears",
    "name": "Steel spear",
    "tier": 3,
    "rarity": 1,
@@ -2027,6 +2052,31 @@
      "type": "Textile",
      "tier": 1,
      "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Unarmed weapons",
+   "group": "Melee weapons",
+   "skill": "Unarmed",
+   "name": "Claw knuckles",
+   "tier": 1,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1,
+     "rarity": 1
     }
    ],
    "makes": 1,
@@ -9801,6 +9851,56 @@
    "makes": 1,
    "slot": "Feet",
    "set": "Arctic gear"
+  },
+  {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Silk vest",
+   "tier": 1,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 2,
+     "rarity": 2
+    },
+    {
+     "type": "Soft armour parts",
+     "tier": 1,
+     "count": 1,
+     "rarity": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "Chest",
+   "set": "Silk vest"
+  },
+  {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Down jacket",
+   "tier": 2,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "Chest",
+   "set": "Down jacket"
   },
   {
    "category": "Head armour",

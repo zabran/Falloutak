@@ -237,7 +237,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Poison` | 542 | the poison (04d §1): the venomous bite's roll, the bitten limbs' depots and what holds them, the tourniquets' clock, the hourly roll that only takes away, the antidotes on venom only, excision, `/sheet poison` |
 | `Population` | 198 | the base's people and their groups (the workbook's Population and Factions) |
 | `PowerLines` | 56 | TODO 77, the pests round the base, once it stands above ground (`Production.aboveGround`, the GM's switch): the animals of a kind denned within 3 km cut the day's power by the statblock's `chews` (the copper fox, at most half: `Production.chewed`) and take the store's food by its `steals` (the lock raccoon, the cheapest first: `Production.steal`); clearing the area drives them off |
-| `Production` | 1494 | buildings, jobs, recipes (an output's rarity: `landing`), power and water (`chewed`: `PowerLines`), the base's day (food, water, soap) |
+| `Production` | 1498 | buildings, jobs, recipes (an output's rarity: `landing`), power and water (`chewed`: `PowerLines`), the base's day (food, water, soap) |
 | `Quests` | 459 | TODO 94: the hidden quests' engine (their data only in the server's private `quests.json`): a creature found in a player's catch, kept or let go; its care day by day (`catchUp`: fed and clean water or it weakens, dies at 0); the stages by a check, taming (`Rules.tameNeed`: by its kill XP), care; the other ways the GM's call; the keeper's page, the GM's page |
 | `Raiders` | 1865 | the enemies' turn: choosing, moving, shooting, melee and bites; a robot's (its melee when the gun is off, the electric arm); a flying creature's (`flyer`: to a block off him at his chest, then its strikes from above); the hornet swarm's (`swarm`, `stings`: onto him, everyone inside stung); TODO 77: the howler's howl (a flashbang: the ears, AP lost unless covered), a Fire breath, the ghost dog shown as it bites |
 | `Research` | 614 | research: inspiration, experiments, prototypes, the cards |
@@ -260,5 +260,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 463 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs; the water, villages, ruins and the tick's habitats round a sector (`around`, `hab`, TODO 94) |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 294 | gas and anomaly zones in the world; a gas cloud near a point (`gasNear`: smoke round a swarm) |
-| **69 classes** | **36285** | |
+| **69 classes** | **36289** | |
 <!-- /CLASSES -->

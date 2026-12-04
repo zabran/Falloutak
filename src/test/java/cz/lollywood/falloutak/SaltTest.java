@@ -112,7 +112,9 @@ class SaltTest {
         assertTrue(Production.reserved("Chemicals", 1, 2, List.of("Lye")), "Chemicals I R2 is kept for salt");
         assertFalse(Production.reserved("Chemicals", 1, 2, List.of("Salt")));
         assertFalse(Production.reserved("Chemicals", 1, 1, List.of("Lye")));
-        assertFalse(Production.reserved("Water", 2, 2, List.of("Boiled water")), "rows without named items take any rarity");
+        assertFalse(Production.reserved("Water", 2, 2, List.of()), "rows without named items take any nameless output");
+        // RULED 12-04 (4), 0.192.0: a named output lands only where its name lives (boiled water has no R2: R1 and a tenth more)
+        assertTrue(Production.reserved("Water", 2, 2, List.of("Boiled water")));
         assertTrue(Production.reserved("Food", 2, 2, List.of("Cooked meat")), "Food II R2 is kept for the cleaning's step (09d round 5)");
         assertFalse(Production.reserved("Food", 3, 2, List.of("Jerky")), "and the kept food (07 §19 round 2: Food III R2)");
         assertTrue(Production.reserved("Food", 3, 2, List.of("Potatoes")), "a plain Food III input never eats the kept food");

@@ -1394,6 +1394,64 @@ def arctic_gear(top, legs):
         L.ring("leg", y, shadow)
 
 
+def silk_vest(top, legs):
+    """Silk vest (ours; Tier I R2, RULED 12-04 (4): the silk spider's silk): a sleeveless vest of the spider's raw silk, pale cream
+    with a faint sheen, woven in fine diagonal bands (the cloth laid crosswise, as the old silk vests were), a low stand collar,
+    laced shut down each side with sinew, short sleeves to the elbow (the chest slot covers the arms, 05 §6b)."""
+    silk, sheen, band, lace = hexc("E8DFC4"), hexc("F4EEDC"), hexc("CFC3A2"), hexc("6E5A3E")
+    L = top
+    L.fill("body", silk, noise=0.03)
+    for side in ("front", "back"):   # the crosswise bands, a soft diagonal every fourth pixel
+        for y in range(1, 12):
+            for x in range(8):
+                if (x + y) % 4 == 0:
+                    L.px("body", side, x, y, band, 0.02)
+                elif (x + y) % 4 == 2:
+                    L.px("body", side, x, y, sheen, 0.02)
+    for side in ("right", "left"):   # the side lacing
+        for y in range(1, 11, 2):
+            L.px("body", side, 1, y, lace)
+            L.px("body", side, 2, y + 1, lace)
+    for x in range(8):   # the stand collar
+        L.px("body", "front", x, 0, band, 0.02)
+    L.ring("body", 0, band)
+    L.ring("body", 11, band)
+    L.fill("arm", silk, sides=("right", "front", "left", "back", "top"), rows=range(0, 5), noise=0.03)   # the short sleeves
+    for side in ("right", "front", "left", "back"):
+        for y in range(0, 5):
+            for x in range(4):
+                if (x + y) % 4 == 0:
+                    L.px("arm", side, x, y, band, 0.02)
+    L.ring("arm", 4, band)   # the sleeve's hem
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+
+
+def down_jacket(top, legs):
+    """Down jacket (ours; Tier II R2, RULED 12-04 (4): the guard geese's down): a slate-blue jacket quilted in horizontal baffles
+    (the down kept in its bands), zipped to a high collar, the sleeves baffled to elastic cuffs, a waistband; no hood (the arctic
+    gear's parka has one)."""
+    blue, shadow, zipc, cuff = hexc("55697A"), hexc("3A4A58"), hexc("B8BCC0"), hexc("2E3A46")
+    L = top
+    L.fill("body", blue, noise=0.04)
+    for y in (2, 5, 8):   # the baffles' seams
+        L.ring("body", y, shadow)
+    for y in range(0, 11):   # the zip
+        L.px("body", "front", 4, y, zipc, 0.03)
+    for x in range(8):   # the high collar
+        L.px("body", "front", x, 0, shadow, 0.03)
+    L.ring("body", 11, cuff)   # the waistband
+    L.fill("arm", blue, sides=("right", "front", "left", "back", "top"), rows=range(0, 11), noise=0.04)
+    for y in (2, 5, 8):
+        L.ring("arm", y, shadow)
+    L.ring("arm", 11, cuff)
+    L.fill("arm", cuff, sides=("bottom",))
+    for x in range(3, 5):
+        for y in range(1, 3):
+            L.px("body", "top", x, y, CLEAR)
+
+
 GHILLIE = [hexc(c) for c in ("4E5B2E", "6A7238", "5A4A2E", "8A7E52", "3A4426")]
 
 
@@ -1585,6 +1643,8 @@ SETS = {   # the set's name in armour.json -> (painter, its pieces' pictures' co
     "Desert robe": (desert_robe, ("D9C49A", "8A6A4A")),
     "Ice-hockey gear": (ice_hockey_gear, ("B02020", "E8E8E0")),
     "Arctic gear": (arctic_gear, ("E4E4E2", "C8B89A")),
+    "Silk vest": (silk_vest, ("E8DFC4", "6E5A3E")),
+    "Down jacket": (down_jacket, ("55697A", "B8BCC0")),
     "Ghillie suit": (ghillie_suit, ("4E5B2E", "8A7E52")),
     "Chainsaw trousers": (chainsaw_trousers, ("3E4440", "C8601A")),
     "Motocross pants": (motocross_pants, ("1E4AA0", "E8E8E0")),
@@ -1848,6 +1908,7 @@ def render(quads, yaw, pitch=12, scale=8, size=(30, 40)):
 
 
 SHEETS = {   # the outfits (arena-foes.json, the Airmen's own: worldmap LOOKS), on men of Jihlava's kinds
+    "r2_parts": [("pond_1", ["Silk vest"]), ("traders_2", ["Down jacket"])],   # RULED 12-04 (4): the creature parts' R2 pieces
     "redrawn": [("d1_2", ["Raider Armor", "Hard hat"]), ("pond_1", ["Leather Jacket", "Work trousers with knee pads"]),
                 ("pond_2", ["Gambeson", "Forged helmet"]), ("bands_3", ["Hide armour"])],
     "airmen": [("airmen_1", ["Combat Armor", "Army boots"]), ("airmen_2", ["Combat Armor"]),

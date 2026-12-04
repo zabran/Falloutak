@@ -62,6 +62,12 @@
      "tier": 1,
      "rarity": 2,
      "id": ""
+    },
+    {
+     "name": "Steel beak",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
     }
    ]
   },
@@ -272,6 +278,12 @@
      "name": "Woven cloth",
      "tier": 2,
      "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Goose down",
+     "tier": 2,
+     "rarity": 2,
      "id": ""
     }
    ]

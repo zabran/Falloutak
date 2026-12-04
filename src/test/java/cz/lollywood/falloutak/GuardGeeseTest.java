@@ -129,6 +129,7 @@ class GuardGeeseTest extends MockGame {
         assertEquals(List.of(Geese.NAME), young.items);
         for (Production.Recipe r : List.of(eggs, kill))
             for (Production.Ttr m : r.makes) {
+                if (m.type.equals("Hard weapon parts")) continue;   // 0.192.0: the slaughter's steel beak (CreaturePartsDesignsTest)
                 assertEquals("Food", m.type);
                 assertEquals(1, m.tier);
                 assertEquals(1, Production.landing(m, m.tier, 1), r.name + ": Food I R1, never the birds' R3");
@@ -148,6 +149,7 @@ class GuardGeeseTest extends MockGame {
             assertEquals(3, feed.tier, r.name + ": clean feed");
             assertTrue(r.inputs.stream().noneMatch(i -> i.sets_rarity), r.name);
             for (Production.Ttr m : r.makes) {
+                if (m.type.equals("Hard weapon parts")) continue;   // 0.192.0: the steel beak
                 assertEquals("Food", m.type);
                 assertEquals(3, m.tier, r.name + ": Tier III");
                 assertEquals(1, Production.landing(m, m.tier, 1), r.name + ": low rarity is fine");

@@ -102,6 +102,8 @@
   {"slug": "reaver_banding_chest", "items": ["chainmail_chestplate"], "thing": "Reaver Banding (chest), painted by tools/paint_armour.py"},
   {"slug": "reaver_banding_legs", "items": ["chainmail_leggings"], "thing": "Reaver Banding (legs), painted by tools/paint_armour.py"},
   {"slug": "greater_banding_chest", "items": ["iron_chestplate"], "thing": "Greater Banding (chest), painted by tools/paint_armour.py"},
-  {"slug": "greater_banding_legs", "items": ["iron_leggings"], "thing": "Greater Banding (legs), painted by tools/paint_armour.py"}
+  {"slug": "greater_banding_legs", "items": ["iron_leggings"], "thing": "Greater Banding (legs), painted by tools/paint_armour.py"},
+  {"slug": "silk_vest_chest", "items": ["leather_chestplate"], "thing": "Silk vest (chest), painted by tools/paint_armour.py"},
+  {"slug": "down_jacket_chest", "items": ["leather_chestplate"], "thing": "Down jacket (chest), painted by tools/paint_armour.py"}
  ]
 }

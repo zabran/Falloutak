@@ -63,7 +63,7 @@ class ArmourTest {
 
     @Test
     void roundSevenAndEight() {   // 05d rounds 7-8 (RULED 11-27, 05c §12)
-        assertEquals(57, Data.ARMOUR.size());
+        assertEquals(59, Data.ARMOUR.size());   // 0.192.0: the silk vest, the down jacket
         // today's gear Tier III, the 2040s Tier IV (Marek: *"transport them to T3 and add new T4 equivalent"*)
         assertEquals(3, Data.ARMOUR.get("Combat Armor").tier());
         assertEquals(3, Data.ARMOUR.get("Environmental Armor Mk II").tier());
@@ -75,7 +75,7 @@ class ArmourTest {
         assertEquals(3, sf.tier());
         assertEquals(3, sf.rarity());
         assertSame(sf, Data.ARMOUR.get("Brotherhood Armor"));
-        assertEquals(57, Data.ARMOUR.values().size(), "the old name is no second set");
+        assertEquals(59, Data.ARMOUR.values().size(), "the old name is no second set");
         // the slots that had nothing alone, the improvised full armours
         assertEquals(java.util.List.of("Legs"), Data.ARMOUR.get("Chainsaw trousers").pieces());
         assertEquals(java.util.List.of("Feet"), Data.ARMOUR.get("Hiking boots").pieces());

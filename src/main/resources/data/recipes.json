@@ -5064,7 +5064,7 @@
    "id": "slaughter-a-goose",
    "name": "Slaughter a goose",
    "building": "Kitchen",
-   "tier": 1,
+   "tier": 2,
    "skill": "Survival",
    "min": 15,
    "hours": 1,
@@ -5078,6 +5078,15 @@
      "items": [
       "Raw meat",
       "Raw fat"
+     ]
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Steel beak"
      ]
     }
    ],
@@ -5095,7 +5104,7 @@
      ]
     }
    ],
-   "note": "its meat and fat (Food I R1, never its R3)"
+   "note": "its meat and fat (Food I R1, never its R3) and its steel beak (Hard weapon parts II R2; the kitchen II: the beak's tier)"
   },
   {
    "id": "collect-clean-goose-eggs",
@@ -5161,6 +5170,15 @@
       "Clean meat",
       "Clean fat"
      ]
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Steel beak"
+     ]
     }
    ],
    "inputs": [
@@ -5186,7 +5204,44 @@
      "extra": false
     }
    ],
-   "note": "a month on clean feed, then its clean meat and fat (Food III R1)"
+   "note": "a month on clean feed, then its clean meat and fat (Food III R1) and its beak"
+  },
+  {
+   "id": "gather-goose-down",
+   "name": "Gather goose down",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 2,
+   "days": 42,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Goose down"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 8,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Guard geese"
+     ]
+    }
+   ],
+   "note": "the flock is kept (a tool); a unit of down from eight geese in the moult"
   },
   {
    "id": "sew-soft-armour-parts",
