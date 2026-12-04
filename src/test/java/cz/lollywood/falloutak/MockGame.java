@@ -94,6 +94,9 @@ abstract class MockGame {
         plugin.base.unlocked.clear();
         plugin.base.chests.clear();
         plugin.base.save();
+        Reputation.values.clear();      // TODO 53: static, and its file in the data folder too
+        Reputation.ledger.clear();
+        Reputation.save();
     }
 
     @AfterEach

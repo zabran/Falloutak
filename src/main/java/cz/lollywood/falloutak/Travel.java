@@ -645,7 +645,8 @@ final class Travel {
         if (!r.startsWith("!")) {
             talkKind = mode == Arena.Mode.TALK ? talkKey : "";
             clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
-            if (mode == Arena.Mode.AMBUSH) for (Met m : scene) if (m.hostile() && m.e.kind().people()) feuds.add(m.e.kind().key());   // they were struck first
+            if (mode == Arena.Mode.AMBUSH) for (Met m : scene) if (m.hostile() && m.e.kind().people())
+                Reputation.feud(m.e.kind().key(), "ambushed by the players");   // they were struck first: an enemy (TODO 53)
             save();
         }
         return r;
@@ -660,6 +661,7 @@ final class Travel {
     /** The party struck in the middle of a talk: a feud with that kind (09d round 6). */
     static void struckFirst() {
         if (talkKind.isEmpty()) return;
+        Reputation.feud(talkKind, "struck in the middle of a talk");
         feuds.add(talkKind);
         save();
     }
@@ -957,11 +959,12 @@ final class Travel {
             case "attack" -> { return gmAttack(pl); }
             case "feud" -> {
                 if (a.length > 1 && a[1].equalsIgnoreCase("clear")) {
+                    for (String f : new ArrayList<>(feuds)) if (a.length <= 2 || f.equals(a[2])) Reputation.endFeud(f, "the GM");
                     if (a.length > 2) feuds.remove(a[2]); else feuds.clear();
                     save();
                     return "Feuds: " + (feuds.isEmpty() ? "none" : String.join(", ", feuds));
                 }
-                if (a.length > 1 && map != null && map.kinds.containsKey(a[1])) { feuds.add(a[1]); save(); }
+                if (a.length > 1 && map != null && map.kinds.containsKey(a[1])) { Reputation.feud(a[1], "the GM's feud"); feuds.add(a[1]); save(); }
                 return "Feuds (they shoot on sight): " + (feuds.isEmpty() ? "none" : String.join(", ", feuds)) + " · /travel feud <kind> | clear [kind]";
             }
             case "weather" -> {

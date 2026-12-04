@@ -32,6 +32,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     Ravens ravens;
     Bats bats;
     Gang gang;
+    /** 12-04 (11): the GM in an NPC's body. */
+    Possess possess;
     /** Saved games (round 11): a character with its inventory; /game off and on. */
     Saves saves;
     /** The base's store of generic items (05c §7, Marek 11-18: chosen in the base before going out). */
@@ -97,6 +99,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         saves = new Saves(this);
         base = new Base(getDataFolder().toPath());
         Travel.load(getDataFolder().toPath());   // part 9d: the world map's travel and its encounter roll
+        Reputation.clock = () -> getServer().getOnlinePlayers().stream().mapToInt(q -> character(q).day()).max().orElse(0);
+        Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         production = Production.load(getDataFolder().toPath());
@@ -158,12 +162,17 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(dream, this);
         storage = new Storage(this);
         getServer().getPluginManager().registerEvents(storage, this);
+        possess = new Possess(this);
+        getServer().getPluginManager().registerEvents(possess, this);
+        getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, this::saveAll, 1200L, 1200L);   // every minute
     }
 
     @Override
-    public void onDisable() { battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); }
+    public void onDisable() {
+        if (possess != null) for (java.util.UUID g : new java.util.ArrayList<>(Possess.byGm.keySet())) { Player gm = getServer().getPlayer(g); if (gm != null) possess.leave(gm); }
+        battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); }
 
     /** /sounds: Fallout 2's sounds (the player's own private pack) or Minecraft's, a man's or a woman's body, a test, the list. */
     String soundsCommand(Player p, String[] a) {

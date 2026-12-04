@@ -1318,9 +1318,20 @@ final class Menus {
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",
                 x -> Quests.gmPage(pl, x)));
+        b.add(btn("Reputation (all factions)", "one number a faction toward the players, its ledger of deeds with their reasons (06 §6, TODO 53)",
+                Reputation::gmPage));
+        if (pl.possess != null) {
+            Possess.Held h = Possess.of(g);
+            if (h != null) b.add(btn("Leave " + h.name() + "'s body", "you are seen again, back where you stood; it stays where you left it",
+                    x -> { say(x, pl.possess.leave(x)); gm(x); }));
+            else b.add(btn("Take over the NPC you look at", "the others see only it: it goes, looks, crouches and swings with you, your chat is its (12-04)",
+                    x -> {
+                        org.bukkit.entity.LivingEntity npc = Possess.lookedAt(x);
+                        say(x, npc == null ? "! look at a figure within " + (int) Possess.REACH + " blocks first" : pl.possess.take(x, npc));
+                    }));
+        }
         if (pl.gang != null)
-            b.add(btn("The cellar gang" + (Gang.friends.isEmpty() ? "" : " (" + Gang.friends.size() + " trusted)"), "Jihlava's underground (12-04): who they trust, "
-                    + "the feud; their errands are among the hidden quests", x -> pl.gang.gmPage(x)));
+            b.add(btn("The cellar gang", "Jihlava's underground: who is at their gates, let in for the day, their reputation", x -> pl.gang.gmPage(x)));
         menu(g, "GM menu", List.of(line("Game time moves only here (and by a fight's rounds). NPC statblocks: /npc.", NamedTextColor.GRAY)), b, null);
     }
 

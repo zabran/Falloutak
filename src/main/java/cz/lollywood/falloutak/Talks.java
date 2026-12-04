@@ -397,11 +397,20 @@ final class Talks {
         Character c = pl.character(p);
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line(m.e.text() + ": barter (your Economy " + Math.round(c.skill("Economy")) + "). Credit: " + credit + ". They give no change.", NamedTextColor.GOLD));
+        Reputation.Band rb = Reputation.bandOf(m.e.kind().key());   // TODO 53: hostile, no trade; the band sets the prices
+        if (!Reputation.trades(rb)) {
+            lines.add(line(m.e.text() + " will not trade with you (" + rb.text + ").", NamedTextColor.RED));
+            b.add(btn("Leave them", "they go their way", x -> { Travel.scene.remove(m); tradingWith = null; credit = 0; wares.clear(); Travel.menu(pl, x); }));
+            Menus.menu(p, "Trade: " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
+            return;
+        }
+        double rf = Reputation.priceFactor(rb);
+        lines.add(line(m.e.text() + ": barter (your Economy " + Math.round(c.skill("Economy")) + (rf != 1 ? "; they are " + rb.text + ": their prices × " + rf : "")
+                + "). Credit: " + credit + ". They give no change.", NamedTextColor.GOLD));
         for (Map.Entry<String, Integer> w : wares.entrySet()) {
             int[] t = tr(w.getKey());
             if (t == null || w.getValue() <= 0) continue;
-            int price = buyPrice(t[0], t[1], c);
+            int price = (int) Math.ceil(buyPrice(t[0], t[1], c) * rf);
             b.add(btn("Buy: " + name(w.getKey()) + " (" + price + ")", w.getValue() + " left; tier " + t[0] + ", rarity " + t[1], x -> {
                 if (credit < price) say(x, "! not enough credit: sell them something first");
                 else {
@@ -416,7 +425,7 @@ final class Talks {
         if (Bees.queenForSale) b.add(btn("Buy: a young giant bee queen (" + Bees.price(c) + ")", "the Pirates' breed (tier " + Bees.QUEEN_TIER
                 + "); she needs " + Bees.DRONES + " drones to found a colony", x -> { say(x, Bees.buy(pl, x)); tradeMenu(pl, x, m); }));
         for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-            int price = sellPrice(e.getValue()[0], e.getValue()[1], c);
+            int price = Math.min(value(e.getValue()[0], e.getValue()[1]), (int) Math.floor(sellPrice(e.getValue()[0], e.getValue()[1], c) / rf));
             if (price <= 0) continue;
             b.add(btn("Sell: " + name(e.getKey()) + " (" + price + ")", "one of " + e.getValue()[2] + " you carry", x -> {
                 if (take(x, e.getKey())) { credit += price; bartered = true; }

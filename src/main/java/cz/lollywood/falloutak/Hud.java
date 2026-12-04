@@ -74,6 +74,7 @@ public final class Hud {
             if (pl.ravens != null) pl.ravens.second(p, c, pl.battle.inBattle(p));   // TODO 77: the ravens over one lying out there
             if (pl.bats != null) pl.bats.second(p, c, pl.battle.inBattle(p));   // TODO 77: a bats' roost under Jihlava woken
             if (pl.gang != null) pl.gang.second(p, c, pl.battle.inBattle(p));   // 12-04: the cellar gang's gates
+            Quests.second(p);   // 12-04 (11): a quest's place reached
             // out of battle a round of bleeding every 6 s [mine: a round of about six seconds]; in battle at each end of turn
             // no real time (Marek 11-16): bleeding, clinical death and the rest move only when game time passes (pass(), a fight's rounds)
             if (!pl.battle.inBattle(p)) {

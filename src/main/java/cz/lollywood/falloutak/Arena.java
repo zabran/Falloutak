@@ -857,7 +857,11 @@ final class Arena {
         }
         Travel.dug.clear();
         f.onLeave = q -> { unborder(q); Location l = back.remove(q.getUniqueId()); if (l != null) q.teleport(l); };
-        f.onEnd = () -> { current = null; Runnable a = afterAll; afterAll = () -> { }; a.run(); };
+        List<String> kinds = groups.stream().map(g -> g.kind().key()).distinct().toList();
+        f.onEnd = () -> {
+            Quests.onFight(party, kinds, Travel.beaten(f));   // 12-04 (11): a quest's fight step done by the fight won
+            current = null; Runnable a = afterAll; afterAll = () -> { }; a.run();
+        };
         f.started = true;
         pl.battle.begin(f);   // 05-BATTLE §1: round 1's order, the side that starts first
         if (!f.enemiesFirst) for (Player q : party) { Battle.State s = pl.battle.state(q); if (s != null) pl.battle.show(q, s, pl.character(q), "round 1: your turn"); }
