@@ -1041,6 +1041,7 @@ final class Travel {
                         Talks.alphaKind(m.e.kind()) ? "it knows what prowls round its ground" : "one of them is not feral: it holds out a find",
                         x -> Talks.beastMenu(pl, x, m)));
             for (Met m : scene) if (Bees.colony(m) && !m.hostile()) Bees.buttons(pl, p, m, b);   // RULED 12-03 (2): a colony's drones and queen
+            for (Met m : scene) if (Dream.frogs(m) && !m.hostile()) Dream.buttons(pl, p, m, b);   // RULED 12-04 (1): catch a dream frog
             for (Met m : scene) if (m.e.type().equals("sight"))
                 b.add(btn((m.hunt ? "Do not hunt: " : "Hunt: ") + m.e.kind().name(), "a sight turned into a hunt: it runs unless it is the hostile kind"
                         + (anyHostile() ? " (it joins the ambush)" : ""), x -> { m.hunt = !m.hunt; menu(pl, x); }));

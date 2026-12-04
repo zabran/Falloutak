@@ -77,6 +77,7 @@ final class Items {
             };
             case "supplies" -> Material.PAPER;
             case "body" -> k[1].startsWith("Donor") ? Material.RABBIT_FOOT : Material.GHAST_TEAR;   // the field's samples (09d round 4)
+            case "live" -> Material.SLIME_BALL;   // TODO 77: a creature carried alive (the dream frog): no use on a right click
             case "thing" -> thingMaterial(k[1]);
             case "made" -> madeMaterial(k[1]);
             default -> Material.CLOCK;   // the Pip-Boy
@@ -164,6 +165,7 @@ final class Items {
             case "gear" -> k[1];
             case "artifact" -> "Artifact: " + k[1];
             case "body" -> k[1].replace("|", " (") + ")";
+            case "live" -> k[1] + " (alive)";
             case "supplies" -> "Surgical supplies (" + switch (k[1]) { case "tier3" -> "Tier III"; case "tier4" -> "Tier IV"; default -> "improvised"; } + ")";
             case "thing", "made" -> k[1].replaceAll(".*\\|", "");
             default -> "Pip-Boy";
@@ -361,6 +363,8 @@ final class Items {
     static String describe(String id) {
         String[] k = id.split(":", 2);
         return switch (k[0]) {
+            case "live" -> "carried alive; its fumes go on: the Dream (the echo's fear, confusion, left and right swapped)\n"
+                    + "unless a gas mask with a gas filter, an air bottle or a held breath keeps them out; no place in the base's store";
             case "chem" -> {
                 Data.Chem ch = Data.CHEMS.get(k[1]);
                 yield ch == null ? "" : Menus.chemText(ch);
@@ -605,6 +609,7 @@ final class Items {
             case "gear" -> { return GEAR_KG.getOrDefault(body, 0.5); }
             case "chem", "implant", "therapy", "geneset" -> { return 0.1; }
             case "artifact" -> { return 0.5; }
+            case "live" -> { return 0.3; }   // TODO 77: a dream frog [EXAMPLE]
             case "supplies" -> { return 1; }
             default -> { return 0; }
         }

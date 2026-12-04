@@ -64,6 +64,7 @@ public final class Hud {
             c.nearby = near;
             String det = pl.anomalies.detect(p, carry);      // the anomaly detector (09c §1.4)
             c.setArmour(Items.readArmour(p), carry.containsKey("gear:Gas filter"), carry.containsKey("gear:CO filter"));
+            if (pl.dream != null) pl.dream.second(p, c, carry);   // TODO 77: a dream frog's fumes, the Dream (12-04)
             // Marek 11-18: "battle rounds should also be active during taking damage from environment"
             // (not in creative or spectator mode: the GM placing a zone around himself is not caught in it)
             boolean gmMode = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;

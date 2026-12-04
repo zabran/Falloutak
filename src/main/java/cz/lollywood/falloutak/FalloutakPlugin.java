@@ -26,6 +26,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** Gas zones in the world (03b §3c, Marek 11-18: localized). */
     Zones zones;
     Anomalies anomalies;
+    /** TODO 77: the dream frog's fumes and the Dream (RULED 12-04 (1)). */
+    Dream dream;
     /** Saved games (round 11): a character with its inventory; /game off and on. */
     Saves saves;
     /** The base's store of generic items (05c §7, Marek 11-18: chosen in the base before going out). */
@@ -140,6 +142,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (Player p : getServer().getOnlinePlayers()) Items.ensurePipBoy(p);
         getServer().getPluginManager().registerEvents(this, this);
         getServer().getPluginManager().registerEvents(battle, this);
+        dream = new Dream(this);
+        getServer().getPluginManager().registerEvents(dream, this);
         storage = new Storage(this);
         getServer().getPluginManager().registerEvents(storage, this);
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);

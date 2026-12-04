@@ -193,9 +193,9 @@ javadoc's first sentence marked NEW (then describe it here).
 |---|---|---|
 | `Accessories` | 284 | the weapons' accessories (05d §5): their effects, what fits what, `/sheet fit`, kept on the weapon's item |
 | `Anomalies` | 789 | the anomalies, their artifacts and effects, the Black Rain storm |
-| `Arena` | 1204 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`; a swarm's radius) and `target`; TODO 77: a pack's `variants` (the templated dogs, one of each in turn, as a mixed robots' lair); the two-headed deer `watchful` (a hunt or ambush with it starts with their turn) |
+| `Arena` | 1206 | the battle maps of world-map encounters (terrain, size, placing the sides); the statblocks (HP from mass, robots; one row: `parseFoe`; a swarm's radius) and `target`; TODO 77: a pack's `variants` (the templated dogs, one of each in turn, as a mixed robots' lair); the two-headed deer `watchful` (a hunt or ambush with it starts with their turn) |
 | `Base` | 533 | the base's store of generic items (type, tier, rarity, condition), unlocks, the gene pool |
-| `Battle` | 4427 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end; a swarm nothing hits, driven off by smoke or a flame (`driveOff`), the smoke pot on the belt; TODO 77: `unaimable` (a swarm's cloud, a ghost dog unseen) |
+| `Battle` | 4441 | the turn-based battle: state, the player's actions and AP, hits on players, a medic's doses on another (by hand, by dart), the battle's end; a swarm nothing hits, driven off by smoke or a flame (`driveOff`), the smoke pot on the belt; TODO 77: `unaimable` (a swarm's cloud, a ghost dog unseen) |
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `CaptiveMenus` | 201 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
 | `Captives` | 176 | captives (TODO 14): taken alive into the base's people, the guards' watch (1 + Survival / 25 each), the weekly escapes, joining by Rhetorics, a slave's share of his skill, blood a week |
@@ -206,15 +206,16 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Crews` | 442 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them: a fight by both sides' strength, `harm`, `casualties`; the haul into the store); `crews.json` |
 | `Data` | 991 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
 | `Diseases` | 622 | the diseases' race, catching, vaccines, the treatments and the tending check |
+| `Dream` | 129 | TODO 77, the dream frog (RULED 12-04 (1)): its fumes (a statblock's `fumes` round a live one in a fight, a carried `live:Dream frog`) unless shielded; the Dream (the echo's fear, nausea, its sounds, left and right swapped: `mirror`, `onMove`); catching one on the world map (Survival in the fumes) |
 | `Drones` | 71 | the drones' pure parts (TODO 28, `05d-MACHINES` §2): the statblock's drone part, the hover height, the straight flight; their turn is `Raiders`; a creature's statblock with a flying drone part flies the same way (TODO 77, the giant hornet) |
 | `Emp` | 201 | EMP (TODO 27, 39, 40): the pulse grenade's EMP through the chest's Isolation, and an Electrical hit's or hazard's current (`surge`): powered sets and implants off from 10, the hardened heart and defibrillator from 125 (the pump stops: `restart`), mending by Engineering (a check); a robot's systems by the part hit (`robotOff`, TODO 28) |
 | `FalloutakPlugin` | 464 | the plugin's entry: enable/disable, `/sheet` and the other commands, the events, the server clock |
 | `Forage` | 406 | TODO 94: the forage action where the party stands: hunt and fish, gather plants, scavenge (a sector's stock); the checks hour by hour, the hour shared among the finds, the mishaps lowered by Survival; `haul` = one forager's hours, whoever he is; a player's catch may hold a hidden quest's creature (`Quests.onCatch`) |
 | `Forms` | 425 | the dialog forms: create a character, spend points, the level-up |
 | `Hauls` | 266 | the prologue's last-minute hauls |
-| `Hud` | 488 | each character's game hour and passing time, healing, the action bar |
+| `Hud` | 489 | each character's game hour and passing time, healing, the action bar |
 | `Icons` | 131 | pictures in hover texts |
-| `Items` | 701 | items in the pack: ids, giving and taking, armour as items, item stacks for the menus |
+| `Items` | 706 | items in the pack: ids (`live:` a creature carried alive), giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 218 | the research pages |
 | `Loot` | 514 | the field after a fight: bodies, gear, what can be taken; `meatId`: a statblock's own meat row (the two-headed venison, Food I R2) |
@@ -250,7 +251,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 429 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`) |
 | `Tick` | 402 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs and takes a newer map's new kinds; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
-| `Travel` | 1090 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
+| `Travel` | 1094 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
 | `Upgrades` | 77 | the armour upgrades (05b §3, 0.126.0): accessories' designs in a piece's two slots (the shell, the inside), kept on its item, fitted by `/sheet fit` with the piece in hand (`Accessories.armour`); their DT, DR, weight and rads read by `Character.pieceDt`/`pieceDr`/`wornKg`/`outfit`/`armourRes` |
