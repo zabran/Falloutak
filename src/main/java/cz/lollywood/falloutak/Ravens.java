@@ -22,14 +22,26 @@ import java.util.Set;
  *   sky by day, {@link #GATHER_MIN} game minutes after he went down: a sign seen from far by whoever looks for him;</li>
  *   <li><b>they peck only the lone and defenceless:</b> {@link #LAND_MIN} game minutes after he went down they land and peck, 1 HP
  *   every {@link #PECK_MIN}, while nobody who is up stands within {@link #ALONE} blocks and he cannot drive them off (dying, in clinical
- *   death or unconscious); never a real foe, never one who can fight, never at night (they roost);</li>
+ *   death or unconscious); never a real foe, never one who can fight, never at night (they roost), never the undead (12-04 (9):
+ *   *"they should also ignore undead"*);</li>
+ *   <li><b>over a fight</b> (12-04 (9): *"automate this to show anomalies, fights or dying people"*): from its {@link #FIGHT_ROUND}nd
+ *   round, the shots heard (ravens fly toward gunshots: White 2005, *Ecology* 86: 1057), or once anyone in it is down; then over its
+ *   field while its bodies lie there ({@link Loot#bodies});</li>
  *   <li><b>over gravity and time</b> (`09c` §1, their tells): a flock circles over a throw, pull, lift or time anomaly by day;</li>
- *   <li><b>the GM's sign:</b> a flock over any place for an hour (a band, a fight or a dying man ahead).</li>
+ *   <li><b>their nests</b> (12-04 (9): *"it should be possible to remove their nests in the area"*): a pair holds a territory of
+ *   13-14 km² (Białowieża), 1-20 pairs a 100 km² (5-7 on average: the Polish counts), so they are everywhere by default; the party
+ *   takes down the nests within {@link #REACH_KM} of it ({@link Travel#takeDownNests}) and none come there for
+ *   {@link Travel#NESTS_DAYS} days, until a new pair moves in;</li>
+ *   <li><b>the GM's sign:</b> a flock over any place for an hour.</li>
  * </ul>
  * Game time only (Marek 11-16: *"only DM changes it"*): they gather and peck as game time passes ({@link Hud#pass}); the flock seen in
- * the sky is drawn in real time, as every tell. The numbers mine, EXAMPLE.
+ * the sky is drawn in real time, as every tell. The numbers mine, EXAMPLE, but the territory's.
  */
 final class Ravens {
+    /** A fight draws them from this round (the shots of the first heard). */
+    static final int FIGHT_ROUND = 2;
+    /** A pair's reach from its nest: a territory of 13-14 km² (Białowieża's ravens) is a circle of ~2 km. */
+    static final double REACH_KM = 2;
     /** Game minutes after he went down: the flock circles over him; they land and peck; one peck every so many [EXAMPLE]. */
     static final double GATHER_MIN = 15, LAND_MIN = 30, PECK_MIN = 10;
     /** Nobody up within so many blocks: he lies alone [EXAMPLE]. */
@@ -64,6 +76,21 @@ final class Ravens {
      */
     static boolean defenceless(Character c) { return !c.dead && (c.hp <= 0 || c.inArrest() || c.unconscious()); }
 
+    /** An undead template (the Vampire, the Revenant, the Coldvein): no one for them to peck (12-04 (9)). */
+    static boolean undead(Character c) { return "undead".equals(c.tpl().family()); }
+
+    /**
+     * Ravens nest here: nowhere has the party taken their nests down within {@link #REACH_KM} in the last {@link Travel#NESTS_DAYS}
+     * days (no world map: everywhere, as their territories cover the land).
+     */
+    static boolean here() {
+        WorldMap m = Travel.map;
+        if (m == null || Double.isNaN(Travel.pi)) return true;
+        for (Travel.NestsGone x : Travel.nestsGone)
+            if (x.until() >= Travel.today && m.km(Travel.pi, Travel.pj, x.i() + 0.5, x.j() + 0.5) <= REACH_KM) return false;
+        return true;
+    }
+
     /** Notes the game time he went down; clears it once he is up again. */
     static void mark(Character c) {
         if (!lying(c)) { c.lyingSince = -1; c.lastPeck = -1; }
@@ -73,11 +100,14 @@ final class Ravens {
     /** Game minutes he has lain there, or −1. */
     static double lain(Character c) { return c.lyingSince < 0 ? -1 : (c.now() - c.lyingSince) * 60; }
 
-    /** The flock circles over him: he lies out under the open sky by day, {@link #GATHER_MIN} game minutes or more. */
+    /**
+     * The flock circles over him: he lies out under the open sky where they nest, by day, {@link #GATHER_MIN} game minutes or more (over
+     * the undead too: the sign is for whoever looks for him).
+     */
     static boolean over(Character c) { return lying(c) && c.ravensSky && !c.night() && lain(c) >= GATHER_MIN - 1e-6; }
 
-    /** They would land on him now if their time came: alone, defenceless, out under the sky. */
-    static boolean landable(Character c) { return c.lyingSince >= 0 && c.ravensSky && c.alone && defenceless(c); }
+    /** They would land on him now if their time came: alone, defenceless, out under the sky where they nest, and not undead. */
+    static boolean landable(Character c) { return c.lyingSince >= 0 && c.ravensSky && c.alone && defenceless(c) && !undead(c); }
 
     /**
      * Game minutes to the next peck, or +∞: the pecks fall on a grid from {@link #LAND_MIN} after he went down, one every
@@ -101,12 +131,12 @@ final class Ravens {
 
     // ------------------------------------------------------------------ the world (each second: what the flags read)
     /**
-     * Each second for a player: out under the open sky (no fight, not in creative or spectator), alone (nobody up within {@link #ALONE}
-     * blocks), when he went down; his flock while it circles, and his note the first time it does.
+     * Each second for a player: out under the open sky where they nest (no fight, not in creative or spectator), alone (nobody up within
+     * {@link #ALONE} blocks), when he went down; his flock while it circles, and his note the first time it does.
      */
     void second(Player p, Character c, boolean inFight) {
         boolean gmMode = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
-        c.ravensSky = !inFight && !gmMode && Anomalies.openSky(p.getWorld(), p.getLocation());
+        c.ravensSky = !inFight && !gmMode && Anomalies.openSky(p.getWorld(), p.getLocation()) && here();
         c.alone = alone(p);
         mark(c);
         String id = p.getUniqueId().toString();
@@ -134,22 +164,58 @@ final class Ravens {
         return true;
     }
 
+    /** Where the last fight was (its field, while its bodies lie there). */
+    Location field;
+
     /**
-     * Each second, before the players' {@link #second}: the flocks drawn anew, over the anomalies of gravity and time while someone near
-     * has day, and the GM's that still circle.
+     * Each second, before the players' {@link #second}: the flocks drawn anew where they nest, while someone near has day: over the
+     * anomalies of gravity and time, over every fight from its {@link #FIGHT_ROUND}nd round or once anyone in it is down, over the last
+     * fight's field while its bodies lie there; and the GM's that still circle.
      */
     void places() {
         flocks.clear();
+        boolean nest = here();
         for (Zones.Zone z : pl.zones.list) {
-            if (!ANOMALIES.contains(z.anomaly)) continue;
+            if (!nest || !ANOMALIES.contains(z.anomaly)) continue;
             World w = Bukkit.getWorld(z.world);
             if (w == null) continue;
             Location mid = z.centre(w);
             if (dayNear(w, mid)) flocks.put("a:" + z.id, mid);
         }
+        java.util.Collection<Battle.Fight> fights = pl.battle == null ? List.of() : pl.battle.fights();
+        int n = 0;
+        for (Battle.Fight f : fights) {
+            Location at = centre(f);
+            if (at == null) continue;
+            field = at;
+            if (nest && (f.round >= FIGHT_ROUND || anyDown(f)) && dayNear(at.getWorld(), at)) flocks.put("f:" + (n++), at);
+        }
+        if (fights.isEmpty() && field != null) {
+            if (Loot.bodies.isEmpty()) field = null;
+            else if (nest && field.getWorld() != null && dayNear(field.getWorld(), field)) flocks.put("field", field);
+        }
         long now = System.currentTimeMillis();
         gm.values().removeIf(v -> (long) v[1] < now);
         for (Map.Entry<String, Object[]> e : gm.entrySet()) flocks.put(e.getKey(), (Location) e.getValue()[0]);
+    }
+
+    /** A fight's middle: its battle map's ground, else where its players stand (in the first one's world). */
+    static Location centre(Battle.Fight f) {
+        List<Location> at = new ArrayList<>();
+        for (java.util.UUID u : f.players) { Player p = Bukkit.getPlayer(u); if (p != null) at.add(p.getLocation()); }
+        if (at.isEmpty()) return null;
+        World w = at.get(0).getWorld();
+        if (f.field != null) return new Location(w, f.field.getCenterX(), f.field.getMinY(), f.field.getCenterZ());
+        double x = 0, y = 0, z = 0;
+        for (Location l : at) { x += l.getX(); y += l.getY(); z += l.getZ(); }
+        return new Location(w, x / at.size(), y / at.size(), z / at.size());
+    }
+
+    /** Anyone in the fight down: a figure dead or dying, a player lying. */
+    boolean anyDown(Battle.Fight f) {
+        for (Battle.Target t : f.targets.values()) if (t.dead || t.dying()) return true;
+        for (java.util.UUID u : f.players) { Character c = pl.characters.get(u); if (c != null && lying(c)) return true; }
+        return false;
     }
 
     /** Someone within sight of it whose game clock has day (the ravens roost at night). */

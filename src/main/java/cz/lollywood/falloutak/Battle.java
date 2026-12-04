@@ -655,6 +655,13 @@ public final class Battle implements Listener {
 
     boolean inBattle(Player p) { return states.containsKey(p.getUniqueId()); }
 
+    /** The fights going on now, each once (not the environment's rounds): the ravens circle over them (TODO 77, 12-04 (9)). */
+    java.util.Collection<Fight> fights() {
+        Set<Fight> s = new java.util.LinkedHashSet<>();
+        for (State st : states.values()) if (!st.env && st.fight != null) s.add(st.fight);
+        return s;
+    }
+
     /** TODO 28: he is flying his drone (his body stands where he left it, his eyes are the drone's). */
     boolean flying(Player p) { State s = states.get(p.getUniqueId()); return s != null && s.flight != null; }
 

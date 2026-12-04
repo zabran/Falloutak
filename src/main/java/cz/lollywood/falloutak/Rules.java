@@ -93,8 +93,15 @@ public final class Rules {
      * {@link #hpMax}) scaled by GURPS's cube-root law, ∛(mass ÷ 70 kg), the realism model of the weapons' √ energy: a 70 kg human IS a
      * character. Rounded.
      */
-    public static int bodyHp(double massKg, int[] a, int templateHp) {
-        return (int) Math.round(Math.cbrt(Math.max(0, massKg) / BODY_KG) * hpMax(a, templateHp));
+    public static int bodyHp(double massKg, int[] a, int templateHp) { return bodyHp(massKg, a, templateHp, BODY_KG); }
+
+    /**
+     * The same against the body its template's HP is for (OPEN 69, RULED 12-04 (9): *"the figures get the player's 18 HP - yes,
+     * exactly."*): a template whose frame sets its size (the Mývaloid's Raccoon frame, HP −7) is a character at its own mass, so a
+     * figure of it is never shrunk twice; every other one's body is a human's 70 kg.
+     */
+    public static int bodyHp(double massKg, int[] a, int templateHp, double bodyKg) {
+        return (int) Math.round(Math.cbrt(Math.max(0, massKg) / (bodyKg > 0 ? bodyKg : BODY_KG)) * hpMax(a, templateHp));
     }
     public static int ap(int[] a) { return 5 + a[A] / 2; }
     public static int ac(int[] a) { return a[A]; }

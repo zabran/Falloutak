@@ -29,6 +29,8 @@ class MyvaloveTest extends MockGame {
 
     private WorldMap.Kind kind() { return Travel.map.kinds.get("creature:myvalove"); }
 
+    private double kindHp() { return kind().hp(); }
+
     @Test
     void theirFigureIsAChildSizedMyvaloidWithAScavengersKnife() {
         Arena.Foe f = Arena.FOES.get("myvalove");
@@ -36,7 +38,11 @@ class MyvaloveTest extends MockGame {
         assertEquals(5 + 3, f.a()[Rules.P], "the template's P +3 on a 5 (round 9: all they are about)");
         assertEquals(5 + 4, f.a()[Rules.A], "and its A +4");
         assertEquals(Data.TEMPLATES.get("Mývaloid").hp(), f.templateHp(), "the template's HP");
-        assertEquals(Rules.bodyHp(f.massKg(), f.a(), f.templateHp()), f.hp());
+        // OPEN 69, RULED 12-04 (9): "the figures get the player's 18 HP - yes, exactly." (its 23 kg is its template's own body)
+        assertEquals(Rules.hpMax(f.a(), f.templateHp()), f.hp(), "a player's HP: S + 2 E + the template's");
+        assertEquals(18, f.hp());
+        assertTrue(Rules.bodyHp(f.massKg(), f.a(), f.templateHp()) < f.hp(), "the human's 70 kg would shrink it twice");
+        assertEquals(18, kindHp(), "the world map's kind carries it too");
         assertTrue(f.scale() < 0.7, "child-sized");
         assertFalse(f.wears().isEmpty(), "a Mannequin, so the kind's skins show");
         assertTrue(f.watchful(), "night eyes and big ears: never ambushed");

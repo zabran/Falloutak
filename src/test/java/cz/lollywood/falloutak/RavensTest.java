@@ -182,4 +182,91 @@ class RavensTest extends MockGame {
             }
         }
     }
+
+    @org.junit.jupiter.api.AfterEach
+    void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.nestsGone.clear(); Loot.clear(); }
+
+    @Test
+    void theUndeadAreNeverPeckedButTheSignShows() {
+        // 12-04 (9): "Pecking - they should also ignore undead."
+        Character v = Part3Test.of("Coldvein", 5, 5, 5, 5, 5, 5, 5);
+        assertTrue(Ravens.undead(v));
+        assertFalse(Ravens.undead(Part3Test.of("Ghoul", 5, 5, 5, 5, 5, 5, 5)), "a ghoul lives");
+        v.hp = -1;
+        v.ravensSky = v.alone = true;
+        Ravens.mark(v);
+        Hud.pass(v, 60);
+        assertEquals(-1, v.hp, "an hour alone and down: not one peck");
+        assertTrue(Ravens.over(v), "the sign for whoever looks for him");
+        assertEquals(Double.POSITIVE_INFINITY, Ravens.nextPeck(v));
+    }
+
+    @Test
+    void theirNestsTakenDownKeepThemAwayForAMonth() {
+        // 12-04 (9): "it should be possible to remove their nests in the area"
+        Travel.use(WorldMapTest.fixture());
+        Travel.here("Roadside");
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        assertTrue(Ravens.here(), "their territories cover the land: everywhere by default");
+        double t0 = c.now();
+        Travel.menu(plugin, p);
+        Ui.Page pg = click("Take down the raven nests");
+        assertFalse(Ravens.here());
+        assertEquals(t0 + Travel.NESTS_HOURS, c.now(), 1e-6, "two hours of his game time");
+        assertTrue(pg.toString().contains("No ravens nest within") || said(p).contains("take them down"), pg.toString());
+        assertTrue(Travel.takeDownNests(plugin, p).startsWith("!"), "down already");
+
+        c.hp = -1;
+        plugin.hud.tick();
+        Hud.pass(c, 60);
+        plugin.hud.tick();
+        assertFalse(c.ravensSky, "none nest here");
+        assertFalse(Ravens.over(c));
+        assertEquals(-1, c.hp);
+
+        Travel.today += Travel.NESTS_DAYS + 1;
+        assertTrue(Ravens.here(), "a month on, a new pair has moved in");
+        Travel.today -= Travel.NESTS_DAYS + 1;
+        Travel.pi += 6;   // ~2.7 km away: another pair's ground
+        assertTrue(Ravens.here(), "beyond " + Ravens.REACH_KM + " km they still nest");
+    }
+
+    @Test
+    void aFightDrawsThemFromItsSecondRoundThenTheyCircleOverItsField() {
+        // 12-04 (9): "please automate this to show anomalies, fights or dying people"
+        Arena.use = world;
+        Travel.use(WorldMapTest.fixture());
+        Travel.here("Roadside");
+        PlayerMock a = player();
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("creature:myvalove"), "fight", 3), true));
+        Travel.sceneTerrain = "forest";
+        String r = Travel.battleMap(plugin, a, Arena.Mode.TALK);
+        assertFalse(r.startsWith("!"), r);
+        Battle.Fight f = plugin.battle.state(a).fight;
+        f.round = 1;
+        plugin.hud.tick();
+        assertFalse(plugin.ravens.flocks.keySet().stream().anyMatch(k -> k.startsWith("f:")), "not before the shots are heard");
+        f.round = Ravens.FIGHT_ROUND;
+        plugin.hud.tick();
+        assertTrue(plugin.ravens.flocks.containsKey("f:0"), "the fight's noise: " + plugin.ravens.flocks.keySet());
+        org.bukkit.Location at = plugin.ravens.flocks.get("f:0");
+
+        Travel.nestsGone.add(new Travel.NestsGone((int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj), Integer.MAX_VALUE));
+        plugin.hud.tick();
+        assertFalse(plugin.ravens.flocks.containsKey("f:0"), "their nests taken down: none come");
+        Travel.nestsGone.clear();
+
+        Battle.Target t = f.targets.values().iterator().next();
+        t.dead = true;
+        plugin.battle.stop(a);
+        assertTrue(Loot.collect(f, new java.util.Random(1)) >= 1);
+        a.teleport(at);
+        plugin.hud.tick();
+        assertTrue(plugin.ravens.flocks.containsKey("field"), "over the field while its bodies lie there");
+        Loot.clear();
+        plugin.hud.tick();
+        assertFalse(plugin.ravens.flocks.containsKey("field"), "the field left");
+        assertNull(plugin.ravens.field);
+    }
 }

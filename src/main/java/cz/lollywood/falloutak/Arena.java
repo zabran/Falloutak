@@ -283,10 +283,11 @@ final class Arena {
         JsonArray d = o.has("dmg") ? o.getAsJsonArray("dmg") : null;
         double mass = o.has("mass_kg") ? o.get("mass_kg").getAsDouble() : Rules.BODY_KG;
         int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
+        double body = o.has("body_kg") ? o.get("body_kg").getAsDouble() : Rules.BODY_KG;   // OPEN 69 (RULED 12-04 (9)): its template's own body
         JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
         return new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                 o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
-                o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp), o.get("ac").getAsInt(),
+                o.has("scale") ? o.get("scale").getAsDouble() : 1, Rules.bodyHp(mass, a, tplHp, body), o.get("ac").getAsInt(),
                 o.get("dt").getAsInt(), o.get("dr").getAsDouble(), a, o.get("skill").getAsInt(), d == null ? 5 : d.get(0).getAsInt(),
                 d == null ? 12 : d.get(1).getAsInt(), o.has("reach") ? o.get("reach").getAsInt() : 1,
                 o.has("attack_ap") ? o.get("attack_ap").getAsInt() : 4, o.has("attack") ? o.get("attack").getAsString() : "",

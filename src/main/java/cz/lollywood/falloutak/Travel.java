@@ -166,13 +166,20 @@ final class Travel {
     static List<WorldMap.Src> clearing;
     static int[] clearingAt;
     static Battle.Fight clearFight;
+    /**
+     * TODO 77, the ravens (12-04 (9): *"it should be possible to remove their nests in the area"*): where the party took the nests down
+     * (its sector, the last day no pair has moved in yet). How long until one does, and the work [mine, EXAMPLE].
+     */
+    record NestsGone(int i, int j, int until) {}
+    static final List<NestsGone> nestsGone = new ArrayList<>();
+    static final int NESTS_DAYS = 30, NESTS_HOURS = 2;
 
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
-        searched.clear(); foraged.clear(); safe.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
+        searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
         tickFile = dataFolder.resolve("worldmap-state.json");
         tick = map != null && map.tick != null ? Tick.load(map, tickFile, new Random()) : null;
         tickDay = Integer.MIN_VALUE;
@@ -191,6 +198,7 @@ final class Travel {
                 if (o.has("renewDay")) renewDay = o.get("renewDay").getAsInt();
                 if (o.has("today")) today = o.get("today").getAsInt();
                 if (o.has("safe")) o.getAsJsonArray("safe").forEach(e -> { var a = e.getAsJsonArray(); safe.add(new Safe(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); });
+                if (o.has("nests")) o.getAsJsonArray("nests").forEach(e -> { var a = e.getAsJsonArray(); nestsGone.add(new NestsGone(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); });
             } catch (IOException | RuntimeException e) { /* a broken file: start again at the start */ }
         }
         applyCleared();
@@ -199,7 +207,7 @@ final class Travel {
 
     static void use(WorldMap m) {
         map = m; pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); cleared.clear(); feuds.clear();
-        searched.clear(); foraged.clear(); safe.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
+        searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
         tick = m != null && m.tick != null ? new Tick(m, new Random(1)) : null; tickFile = null; tickDay = Integer.MIN_VALUE;
         start();
     }
@@ -247,6 +255,9 @@ final class Travel {
         com.google.gson.JsonArray sa = new com.google.gson.JsonArray();
         for (Safe x : safe) { com.google.gson.JsonArray a = new com.google.gson.JsonArray(); a.add(x.i()); a.add(x.j()); a.add(x.until()); sa.add(a); }
         o.add("safe", sa);
+        com.google.gson.JsonArray na = new com.google.gson.JsonArray();   // TODO 77: the ravens' nests taken down
+        for (NestsGone x : nestsGone) { com.google.gson.JsonArray a = new com.google.gson.JsonArray(); a.add(x.i()); a.add(x.j()); a.add(x.until()); na.add(a); }
+        o.add("nests", na);
         Store.save(file, o);   // the next save tries again if the disk refused
     }
 
@@ -822,6 +833,34 @@ final class Travel {
         return r;
     }
 
+    /**
+     * TODO 77, the ravens (12-04 (9): *"it should be possible to remove their nests in the area"*): the party finds the nests within
+     * {@link Ravens#REACH_KM} (a pair or two: their territories of ~14 km²), high in the pines and on the pylons, and takes them down:
+     * {@link #NESTS_HOURS} hours of everyone's game time; no raven comes here for {@link #NESTS_DAYS} days, until a new pair moves in.
+     */
+    static String takeDownNests(FalloutakPlugin pl, Player p) {
+        if (map == null || Double.isNaN(pi)) return "! no world map is loaded";
+        if (!scene.isEmpty()) return "! an encounter waits (" + sceneShort() + ")";
+        Character lead = pl.character(p);
+        renew(lead.day());
+        if (!Ravens.here()) return "! the ravens' nests within " + Txt.f(Ravens.REACH_KM) + " km are down already";
+        List<String> news = new ArrayList<>();
+        for (Player q : party(p)) {
+            Character c = pl.character(q);
+            c.outside = true;
+            String r = Hud.pass(c, NESTS_HOURS * 60);
+            if (r != null) news.add(c.name + ": " + r);
+        }
+        renew(lead.day());
+        int[] c = cell(pi, pj);
+        nestsGone.removeIf(x -> x.until() < today);
+        nestsGone.add(new NestsGone(c[0], c[1], today + NESTS_DAYS));
+        save();
+        return "You find the ravens' nests within " + Txt.f(Ravens.REACH_KM) + " km, high in the pines and on the pylons, and take them down ("
+                + NESTS_HOURS + " hours): no raven comes here for " + NESTS_DAYS + " days, until a new pair moves in."
+                + (news.isEmpty() ? "" : "\n" + String.join("\n", news));
+    }
+
     // ------------------------------------------------------------------ the GM's
     /** The area's table at the party's sector: every kind with its meetings in 4 hours and its type. */
     static List<String> table() {
@@ -1065,6 +1104,10 @@ final class Travel {
                                 : "attack all that lives within " + CLEAR_KM + " km on the battle map, you first; won, nobody working here is attacked for " + CLEAR_DAYS + " days",
                         x -> { say(x, clearArea(pl, x)); if (Arena.current == null) menu(pl, x); }));   // RULED 12-02 (7)
             }
+            if (Ravens.here())   // TODO 77, 12-04 (9): the ravens' nests in the area
+                b.add(btn("Take down the raven nests", "the nests within " + Txt.f(Ravens.REACH_KM) + " km (" + NESTS_HOURS + " hours): no raven "
+                        + "circles over or pecks the lone ones here for " + NESTS_DAYS + " days", x -> { say(x, takeDownNests(pl, x)); menu(pl, x); }));
+            else lines.add(line("No ravens nest within " + Txt.f(Ravens.REACH_KM) + " km: their nests were taken down.", NamedTextColor.GRAY));
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
             int shown = 0, depots = 0;
