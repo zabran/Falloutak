@@ -252,7 +252,8 @@ final class Arena {
                double massKg, int templateHp, boolean machine, int isoDt, double isoDr, boolean fixed, String attackType,
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
-               boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch) {}
+               boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
+               boolean echo, double rabies, int leaves) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -312,7 +313,10 @@ final class Arena {
                 o.has("steals") ? o.get("steals").getAsDouble() : 0,   // TODO 77: the lock raccoon, the store's portions a night
                 o.has("pierce_light") && o.get("pierce_light").getAsBoolean(),   // TODO 77: the guard goose's beak, light armour's DT halved
                 o.has("stoop") && o.get("stoop").getAsBoolean(),   // TODO 77: the eagle-owl's stoop at the head
-                o.has("snatch") && o.get("snatch").getAsBoolean());   // TODO 77: the eagle-owl snatches a small thing from a pack
+                o.has("snatch") && o.get("snatch").getAsBoolean(),   // TODO 77: the eagle-owl snatches a small thing from a pack
+                o.has("echo") && o.get("echo").getAsBoolean(),   // TODO 77: the bats find their way by echo: smoke does not drive them off
+                o.has("rabies") ? o.get("rabies").getAsDouble() : 0,   // TODO 77: the bats, % a bite that gets through carries rabies
+                o.has("leaves") ? o.get("leaves").getAsInt() : 0);   // TODO 77: the bats' colony streams past and is gone after these rounds
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -709,6 +713,51 @@ final class Arena {
         Layout lay = on != null ? survey(w, terrain, on.x(), on.z(), on.u().size(), sizeFor(groups.size(), reach), startDistance(reach), mode == Mode.AMBUSHED)
                 : build(w, terrain, seed, sizeFor(groups.size(), reach), startDistance(reach));
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map";
+        return run(pl, party, groups, mode, seed, done, talk, talkKey, years, w, lay, where, false);
+    }
+
+    /**
+     * TODO 77, A FIGHT WHERE THE PARTY STANDS (the bats' roost under Jihlava, RULED 12-02: *"Yes, lets use bats underground."*): no battle map
+     * and no survey of the surface (it would put them on the street over the passages); each player keeps his own spot, the enemies come
+     * from {@code from}, the field the {@link #SIZE} blocks round them and a few blocks over and under their level; after it everyone stays
+     * where he ended (nobody is taken back) [mine].
+     */
+    static String fightHere(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Location from, String where) {
+        if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
+        for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
+        List<int[]> at = new ArrayList<>();
+        for (Player q : party) at.add(new int[]{q.getLocation().getBlockX(), q.getLocation().getBlockY(), q.getLocation().getBlockZ()});
+        Layout lay = here(new int[]{from.getBlockX(), from.getBlockY(), from.getBlockZ()}, at, SIZE);
+        size = SIZE; dist = 0; coverZ = ESCAPE;
+        return run(pl, party, groups, mode, seed, done, null, "", Travel.years(), from.getWorld(), lay, where, true);
+    }
+
+    /** How far under and over the party's level the field of a fight where they stand reaches (a cellar's levels lie 4 apart) [mine]. */
+    static final int HERE_BELOW = 6, HERE_ABOVE = 6;
+
+    /**
+     * The layout of a fight where they stand: the {@code sz} blocks round the party's middle (inside the world's x and z as given), the
+     * party's spots their own (in cover and in the open alike), the enemies' (far and on the ring) at {@code from}; the field from
+     * {@value #HERE_BELOW} under the lowest of them to {@value #HERE_ABOVE} over the highest.
+     */
+    static Layout here(int[] from, List<int[]> party, int sz) {
+        double mx = from[0], mz = from[2];
+        int lo = from[1], hi = from[1];
+        List<Spot> ours = new ArrayList<>();
+        for (int[] p : party) {
+            mx += p[0]; mz += p[2];
+            lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]);
+            ours.add(new Spot(p[0], p[1], p[2]));
+        }
+        mx /= party.size() + 1; mz /= party.size() + 1;
+        int x0 = (int) Math.floor(mx) - sz / 2, z0 = (int) Math.floor(mz) - sz / 2;
+        List<Spot> theirs = List.of(new Spot(from[0], from[1], from[2]));
+        return new Layout("underground", x0, z0, sz, ours, ours, theirs, theirs, lo - HERE_BELOW, hi + HERE_ABOVE);
+    }
+
+    /** The fight itself on a laid-out field: the enemies, the party, the order (the body shared by {@link #fight} and {@link #fightHere}). */
+    private static String run(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Battle.Talk talk,
+                              String talkKey, double years, World w, Layout lay, String where, boolean inPlace) {
         Battle.Fight f = new Battle.Fight("the enemies");
         f.demo = false;
         f.enemiesFirst = mode == Mode.AMBUSHED || mode == Mode.PARLEY || watchful(mode, groups);
@@ -786,7 +835,7 @@ final class Arena {
         };
         int i = 0;
         for (Player q : party) {
-            back.put(q.getUniqueId(), q.getLocation().clone());
+            if (!inPlace) back.put(q.getUniqueId(), q.getLocation().clone());   // TODO 77: a fight where they stand leaves them where they end
             Spot sp = ours.get(Math.min(ours.size() - 1, i++));
             Location at = sp.at(w);
             at.setDirection(lay.centre(w).toVector().subtract(at.toVector()).setY(0));
@@ -917,6 +966,7 @@ final class Arena {
         t.fumes = foe.fumes();   // TODO 77: the dream frog
         t.pierceLight = foe.pierceLight();   // TODO 77: the guard goose
         t.stoop = foe.stoop(); t.snatch = foe.snatch();   // TODO 77: the eagle-owl
+        t.echo = foe.echo(); t.rabies = foe.rabies(); t.leaves = foe.leaves();   // TODO 77: the bats
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)

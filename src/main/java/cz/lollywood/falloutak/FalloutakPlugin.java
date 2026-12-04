@@ -30,6 +30,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     Dream dream;
     /** TODO 77: the raven flocks, the dying's sign (RULED 12-02). */
     Ravens ravens;
+    Bats bats;
     /** Saved games (round 11): a character with its inventory; /game off and on. */
     Saves saves;
     /** The base's store of generic items (05c §7, Marek 11-18: chosen in the base before going out). */
@@ -114,6 +115,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         battle = new Battle(this);
         ravens = new Ravens(this);
         getServer().getScheduler().runTaskTimer(this, ravens::draw, 20L, 2L);   // TODO 77: the flocks circling (the look: real time)
+        bats = new Bats(this);
+        getLogger().info(bats.load(getDataFolder().toPath()));   // TODO 77: the bats' roosts under Jihlava (underground.json)
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }

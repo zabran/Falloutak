@@ -946,10 +946,23 @@ final class Raiders {
         });
     }
 
+    /** TODO 77: whether smoke drives this swarm off: the hornets' yes, the bats' no (they find their way by echo; RULED 12-02, `09d` §1). */
+    static boolean smokeDrives(Battle.Target t) { return t.swarm > 0 && !t.echo; }
+
+    /** TODO 77: the % that any of {@code bites} bites carries rabies when each does at {@code pct} % (one roll for the round's bites). */
+    static double rabiesPct(double pct, int bites) { return bites <= 0 ? 0 : 100 * (1 - Math.pow(1 - pct / 100, bites)); }
+
+    /** TODO 77: the bats' colony has streamed past and is gone once the fight's round is past its {@code leaves} (0 = it stays). */
+    static boolean gone(Battle.Target t, int round) { return t.leaves > 0 && round > t.leaves; }
+
     private void swarm(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         Deque<Runnable> q = s.pending;
-        if (b.pl.zones.gasNear(le.getLocation(), "smoke", t.swarm) != null) {
+        if (smokeDrives(t) && b.pl.zones.gasNear(le.getLocation(), "smoke", t.swarm) != null) {
             q.add(() -> { say(p, b.driveOff(le, t, "the smoke").trim()); b.checkOver(p, s, c); });
+            return;
+        }
+        if (s.fight != null && gone(t, s.fight.round)) {
+            q.add(() -> { b.driveOff(le, t, "its flight"); say(p, "The " + t.name + " streams past you and out of the roost: it is gone."); b.checkOver(p, s, c); });
             return;
         }
         World w = le.getWorld();
@@ -992,7 +1005,12 @@ final class Raiders {
                     if (!v.isEmpty()) venom.add(v.trim());
                 }
             }
-            StringBuilder log = new StringBuilder(t.name).append(" engulfs you: ").append(n).append(" stings, ").append(through)
+            if (t.rabies > 0 && through > 0 && !qc.dead) {   // TODO 77: the bats' bites (rabies: the European bat lyssaviruses [real]), one roll
+                String v = Diseases.expose(qc, "Rabies", rabiesPct(t.rabies, through), false, false, b.rnd);
+                if (!v.startsWith("!") && !v.contains("already")) venom.add("Bitten by bats: " + v.trim());
+            }
+            String verb = t.attack == null || t.attack.isEmpty() ? "stings" : t.attack;
+            StringBuilder log = new StringBuilder(t.name).append(" engulfs you: ").append(n).append(" ").append(verb).append(", ").append(through)
                     .append(through == n ? "" : " (the rest stopped by what you wear)").append(through > 0 ? ", " + total + " HP" : "")
                     .append(qc.allergic() && through > 0 ? ". YOU ARE ALLERGIC: " + ALLERGY + " times the venom" : "").append(".");
             if (total > 0) b.hitPlayer(q, qs, qc, q.getLocation(), total, Combat.critEffects(Rules.Part.TORSO, 0, qc.attrs(false)), false, 0, log, "cut");

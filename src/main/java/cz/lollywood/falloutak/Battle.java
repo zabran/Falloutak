@@ -273,6 +273,12 @@ public final class Battle implements Listener {
         boolean melee, flees, escaped;
         /** TODO 77: a SWARM's radius (the hornet swarm; 0 = a figure): no figure but a cloud, nothing to hit; smoke or fire drives it off. */
         double swarm;
+        /** TODO 77, the bats (RULED 12-02: *"Yes, lets use bats underground."*): a swarm that finds its way by ECHO (smoke does not drive
+         *  it off, darkness does not hinder it), the % a bite that gets through carries rabies, the rounds after which the colony has
+         *  streamed past and is gone (0 = it stays). */
+        boolean echo;
+        double rabies;
+        int leaves;
         /** TODO 77, the templated dogs (round 7): the ghost dog UNSEEN until it bites (invisible, nothing to aim at); the howler's howl
          *  radius and the round it last howled. */
         boolean unseen;
@@ -2368,6 +2374,8 @@ public final class Battle implements Listener {
      * dog unseen (its chameleon skin, until it bites); else null.
      */
     static String unaimable(Target t, boolean melee) {
+        if (t.swarm > 0 && t.echo) return "a cloud of bats: nothing to " + (melee ? "strike" : "shoot") + "; smoke does not stop them (they find you "
+                + "by echo), a flame drives them off, and they stream past in a few rounds";
         if (t.swarm > 0) return "a cloud of hornets: nothing to " + (melee ? "strike" : "shoot") + "; smoke or fire drives it off";
         if (t.unseen) return "you cannot see it to aim: its chameleon skin hides it until it bites";
         return null;
@@ -3391,9 +3399,9 @@ public final class Battle implements Listener {
             Sfx.at(boom, "gas.release");
             log.append(" A cloud of smoke rolls out: radius ").append(SMOKE_RADIUS).append(", ").append(SMOKE_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
             Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
-            for (Map.Entry<UUID, Target> en : ts.entrySet()) {   // a swarm the cloud reaches is driven off at once
+            for (Map.Entry<UUID, Target> en : ts.entrySet()) {   // a swarm the cloud reaches is driven off at once (not the bats: echo)
                 Target t = en.getValue();
-                if (t.swarm <= 0 || t.escaped || !(org.bukkit.Bukkit.getEntity(en.getKey()) instanceof LivingEntity le)) continue;
+                if (!Raiders.smokeDrives(t) || t.escaped || !(org.bukkit.Bukkit.getEntity(en.getKey()) instanceof LivingEntity le)) continue;
                 if (le.getWorld().equals(boom.getWorld()) && le.getLocation().distance(boom.clone().add(0, 1, 0)) <= SMOKE_RADIUS + t.swarm) log.append(driveOff(le, t, "the smoke"));
             }
             pl.zones.apply(c, p);
