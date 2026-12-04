@@ -34,8 +34,10 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   it gains health, a day hungry or in foul water it loses it, at 0 it dies; food for a few days ahead at most, its water clean for a
  *   few days after a change (free where the party stands by water, else the keeper's own water);</li>
  *   <li><b>the stages</b>, one after another, each done by any one of its ways: a CHECK of a skill (a comparison, no roll), TAMING
- *   (Biology against the creature's strength, {@link Rules#tameNeed}), CARE (days fed and clean, then well); any other way is the GM's
- *   call until built (his button on the keeper's page and on his own).</li>
+ *   (Biology against the creature's strength, {@link Rules#tameNeed}), CARE (days fed and clean, then well), GIVE (items handed over);
+ *   any other way is the GM's call until built (his button on the keeper's page and on his own);</li>
+ *   <li><b>errands</b> (12-04, no creature): taken from their giver (the cellar gang's at its gate, {@link Gang}), one taker at a time,
+ *   stage by stage; done, the giver trusts its doer ({@code befriends}).</li>
  * </ul>
  * Its state: {@code quest-state.json} in the plugin's folder.
  */
@@ -58,6 +60,9 @@ final class Quests {
         String kind = "", skill = "", button = "", text = "";
         int need, days;
         double well;
+        /** A "give" way: {@code count} of the item named {@code give}, or of any item of the type {@code giveType}, handed over. */
+        String give = "", giveType = "";
+        int count;
     }
 
     static final class Stage { String name = "", text = "", done = ""; List<Way> ways = new ArrayList<>(); }
@@ -66,6 +71,9 @@ final class Quests {
 
     static final class Def {
         String key = "", name = "", creature = "", called = "", named = "";
+        /** AN ERRAND (no creature, Marek 12-04: *"the various quest should be prepared in advance"*): who gives it (a world-map kind,
+         *  e.g. {@link Gang#KEY}) and who trusts its doer once it is done. */
+        String giver = "", befriends = "";
         Find find = new Find();
         Care care = new Care();
         List<Stage> stages = new ArrayList<>();
@@ -73,7 +81,10 @@ final class Quests {
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give");
+
+    /** An errand: a quest with no creature to keep (taken from its giver, no care). */
+    static boolean errand(Def d) { return d != null && d.creature.isEmpty(); }
 
     static final Map<String, Def> defs = new LinkedHashMap<>();
     /** The quests' own creatures (their statblocks, {@link Arena#parseFoe}), apart from the battle map's {@link Arena#FOES}. */
@@ -149,6 +160,7 @@ final class Quests {
     static String called(Kept k) {
         Def d = def(k);
         if (d == null) return "a creature";
+        if (errand(d) && d.called.isEmpty()) return d.name;
         return k.stage > 0 && !d.named.isEmpty() ? d.named : d.called;
     }
 
@@ -202,9 +214,61 @@ final class Quests {
     static String letGo(Kept k) {
         kept.remove(k);
         save();
-        tellGm("hidden quest '" + (def(k) == null ? k.quest : def(k).name) + "': " + k.ownerName + " let " + called(k) + " go (stage " + k.stage + ")");
-        return "You let " + called(k) + " go. It is gone.";
+        boolean er = errand(def(k));
+        tellGm("hidden quest '" + (def(k) == null ? k.quest : def(k).name) + "': " + k.ownerName + (er ? " gave up " : " let ") + called(k)
+                + (er ? "" : " go") + " (stage " + k.stage + ")");
+        return er ? "You give up " + called(k) + "." : "You let " + called(k) + " go. It is gone.";
     }
+
+    // ------------------------------------------------------------------ errands
+    /** A giver's errands a player may take: not taken by anyone now, nor done. */
+    static List<Def> errands(String giver) {
+        List<Def> l = new ArrayList<>();
+        for (Def d : defs.values()) if (errand(d) && d.giver.equals(giver) && !live(d.key)) l.add(d);
+        return l;
+    }
+
+    /** He takes an errand: it is his from its first stage (one taker at a time on the server). */
+    static Kept take(Player p, Character c, Def d) {
+        Kept k = new Kept();
+        k.quest = d.key;
+        k.owner = p.getUniqueId().toString();
+        k.ownerName = p.getName();
+        k.kept = true;
+        k.health = 100;
+        k.day = c.day();
+        k.log.add("day " + c.day() + ": taken by " + c.name);
+        kept.add(k);
+        save();
+        tellGm("hidden quest '" + d.name + "': " + c.name + " took it");
+        return k;
+    }
+
+    /** What a "give" way takes: carried items of its name or its type. */
+    static boolean gives(Way w, String id) {
+        String[] t = Items.thing(id);
+        if (t == null) return false;
+        return !w.give.isEmpty() ? w.give.equals(t[3]) : !w.giveType.isEmpty() && w.giveType.equals(t[0]);
+    }
+
+    static int countGiven(Player p, Way w) {
+        int n = 0;
+        for (var e : Items.carried(p).entrySet()) if (gives(w, e.getKey())) n += e.getValue();
+        return n;
+    }
+
+    /** "Hand over": its count of what it takes, from what he carries; the stage done. */
+    static String give(Player p, Kept k, Way w) {
+        Def d = def(k);
+        if (!w.kind.equals("give")) return "! not a give";
+        if (d.stages.get(k.stage).ways.stream().noneMatch(x -> x == w)) return "! not this stage's";
+        int has = countGiven(p, w);
+        if (has < w.count) return "! " + w.count + " " + what(w) + " needed: you carry " + has;
+        Battle.removeIds(p, id -> gives(w, id), w.count);
+        return stageDone(k, d, "handing over " + w.count + " " + what(w));
+    }
+
+    static String what(Way w) { return !w.give.isEmpty() ? w.give : "of " + w.giveType; }
 
     // ------------------------------------------------------------------ the care, day by day
     /**
@@ -215,7 +279,7 @@ final class Quests {
     static List<String> catchUp(Kept k, int today) {
         List<String> news = new ArrayList<>();
         Def d = def(k);
-        if (d == null || !k.kept) return news;
+        if (d == null || !k.kept || errand(d)) return news;
         int hungry = 0, foul = 0;
         for (int day = k.day + 1; day <= today - 1; day++) {
             boolean fed = k.fedUntil >= day, clean = k.cleanUntil >= day;
@@ -267,6 +331,10 @@ final class Quests {
         k.stage++;
         k.careDays = 0;
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
+        if (k.stage >= d.stages.size() && d.befriends.equals(Gang.KEY)) {     // the errand done: its giver trusts him
+            Gang.trust(k.owner, k.ownerName, "the errand '" + d.name + "' done");
+            k.log.add("trusted by the cellar gang");
+        }
         save();
         return s.done;
     }
@@ -336,6 +404,7 @@ final class Quests {
             case "check" -> (w.button.isEmpty() ? "Look closely" : w.button) + " (" + w.skill + " " + w.need + ")";
             case "tame" -> (w.button.isEmpty() ? "Tame it" : w.button) + " (" + w.skill + " " + need(d, w) + ", by its strength)";
             case "care" -> "care: " + w.days + " days fed and in clean water, then well (health " + Math.round(w.well) + " %)";
+            case "give" -> (w.button.isEmpty() ? "Hand over" : w.button) + " (" + w.count + " " + what(w) + ")";
             default -> w.text.isEmpty() ? w.kind : w.text;
         };
     }
@@ -346,6 +415,12 @@ final class Quests {
         List<Ui.Btn> b = new ArrayList<>();
         Character c = pl.character(p);
         for (Kept k : of(p)) {
+            if (errand(def(k))) {
+                Def d = def(k);
+                b.add(btn(cap(called(k)) + (k.stage < d.stages.size() ? " (" + d.stages.get(k.stage).name + ")" : " (done)"),
+                        "an errand you took: its stages and what each needs", x -> page(pl, x, k)));
+                continue;
+            }
             if (k.kept) catchUp(k, c.day());
             if (!kept.contains(k)) continue;
             String tag = !k.kept ? ": keep it or let it go" : " (health " + Math.round(k.health) + " %" + (k.fedUntil < c.day() ? ", hungry" : "")
@@ -363,6 +438,7 @@ final class Quests {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         if (d == null || !kept.contains(k)) { Menus.actions(p); return; }
+        if (errand(d)) { errandPage(pl, p, k); return; }
         if (!k.kept) {
             lines.add(line(cap(d.find.text), NamedTextColor.WHITE));
             b.add(btn("Keep it (a tub of water)", "it is weak: feed it and keep its water clean every few days", x -> { say(x, keep(k)); page(pl, x, k); }));
@@ -405,6 +481,33 @@ final class Quests {
         Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
     }
 
+    /** An errand's page: the stages done, the one now and a button for each of its built ways; the GM's call for the rest. */
+    static void errandPage(FalloutakPlugin pl, Player p, Kept k) {
+        Def d = def(k);
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) lines.add(line("✔ " + d.stages.get(i).name + ": " + d.stages.get(i).done, NamedTextColor.DARK_GREEN));
+        if (k.stage < d.stages.size()) {
+            Stage s = d.stages.get(k.stage);
+            lines.add(line(s.name + ": " + s.text, NamedTextColor.GOLD));
+            for (Way w : s.ways) {
+                lines.add(line(" · " + label(d, w) + (BUILT.contains(w.kind) ? "" : " (the GM's call)"), NamedTextColor.YELLOW));
+                if (w.kind.equals("check"))
+                    b.add(btn(label(d, w), "a check, no roll", x -> {
+                        String r = attempt(k, w, pl.character(x));
+                        say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
+                        page(pl, x, k);
+                    }));
+                if (w.kind.equals("give"))
+                    b.add(btn(label(d, w), "you carry " + countGiven(p, w), x -> { say(x, give(x, k, w)); page(pl, x, k); }));
+            }
+        } else lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
+        if (Works.gm(p) && k.stage < d.stages.size())
+            b.add(btn("GM: this stage done", "the GM's call: the stage's ways not built yet, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
+        if (k.stage < d.stages.size()) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
+        Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
+    }
+
     static void letGoAsk(FalloutakPlugin pl, Player p, Kept k) {
         List<Ui.Btn> b = new ArrayList<>();
         b.add(btn("Yes, let it go", "it is gone for good", x -> { say(x, letGo(k)); Menus.actions(x); }));
@@ -418,6 +521,13 @@ final class Quests {
         List<Ui.Btn> b = new ArrayList<>();
         if (defs.isEmpty()) lines.add(line("No hidden quests: quests.json (private, the GM's) belongs in the plugin's folder.", NamedTextColor.RED));
         for (Def d : defs.values()) {
+            if (errand(d)) {
+                lines.add(line(d.name + ": " + d.stages.size() + " stages; an errand of " + d.giver + (d.befriends.isEmpty() ? "" : ", done: trusted by "
+                        + d.befriends), NamedTextColor.GOLD));
+                if (!live(d.key)) b.add(btn("Give me the errand '" + d.name + "'", "as if you took it from " + d.giver + " now (to test, or the GM's hand)",
+                        x -> page(pl, x, take(x, pl.character(x), d))));
+                continue;
+            }
             lines.add(line(d.name + ": " + d.stages.size() + " stages; found as one in " + Math.round(1 / Math.max(1e-9, d.find.share)) + " of a player's "
                     + d.find.catchKey + " (" + d.called + ")", NamedTextColor.GOLD));
             if (!live(d.key)) b.add(btn("Give me " + d.called, "as if you caught it now (to test, or the GM's hand)", x -> {
@@ -433,6 +543,12 @@ final class Quests {
         }
         for (Kept k : new ArrayList<>(kept)) {
             Def d = def(k);
+            if (errand(d)) {
+                lines.add(line(" " + k.ownerName + ": " + called(k) + ", stage " + k.stage + "/" + d.stages.size(), NamedTextColor.WHITE));
+                if (k.stage < d.stages.size())
+                    b.add(btn(k.ownerName + ": stage done", d.stages.get(k.stage).name, x -> { say(x, stageDone(k, d, "the GM")); gmPage(pl, x); }));
+                continue;
+            }
             lines.add(line(" " + k.ownerName + ": " + called(k) + (k.kept ? "" : " (just caught)") + ", stage " + k.stage + "/" + (d == null ? "?" : d.stages.size())
                     + ", health " + Math.round(k.health) + " %, food till day " + k.fedUntil + ", clean till day " + k.cleanUntil, NamedTextColor.WHITE));
             if (d != null && k.stage < d.stages.size())

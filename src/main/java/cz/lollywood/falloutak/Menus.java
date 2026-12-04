@@ -1318,6 +1318,9 @@ final class Menus {
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",
                 x -> Quests.gmPage(pl, x)));
+        if (pl.gang != null)
+            b.add(btn("The cellar gang" + (Gang.friends.isEmpty() ? "" : " (" + Gang.friends.size() + " trusted)"), "Jihlava's underground (12-04): who they trust, "
+                    + "the feud; their errands are among the hidden quests", x -> pl.gang.gmPage(x)));
         menu(g, "GM menu", List.of(line("Game time moves only here (and by a fight's rounds). NPC statblocks: /npc.", NamedTextColor.GRAY)), b, null);
     }
 
