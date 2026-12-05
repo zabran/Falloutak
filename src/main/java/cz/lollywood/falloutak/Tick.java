@@ -127,12 +127,19 @@ final class Tick {
     // ------------------------------------------------------------------ 3. where they are
     record Site(int i, int j, double v) {}
 
-    /** The best ground for a camp of b within rmin-rmax km: its prospective food against the others' claims. */
-    Site candidate(WorldMap.Src b, double rmin, double rmax, double[][] w, double[] fig) {
+    /** Each place's claims this week (the supply's snapshot): once a week, not in every camp's search (`09j` stage D: the region's
+     *  ~1 500 searches a week each summed places x bases again). */
+    static double[] others(Supply sp) {
+        double[][] w = sp.w();
+        double[] fig = sp.fig(), others = new double[w.length];
+        for (int p = 0; p < w.length; p++) { double s = 0; for (int k = 0; k < fig.length; k++) s += w[p][k] * fig[k]; others[p] = s; }
+        return others;
+    }
+
+    /** The best ground for a camp of b within rmin-rmax km: its prospective food against the others' claims ({@link #others}). */
+    Site candidate(WorldMap.Src b, double rmin, double rmax, double[] others) {
         int gi = b.kind.equals("band") ? -1 : d.groups.indexOf(b.group);
         Site best = null;
-        double[] others = new double[d.pop.length];
-        for (int p = 0; p < d.pop.length; p++) { double s = 0; for (int k = 0; k < fig.length; k++) s += w[p][k] * fig[k]; others[p] = s; }
         for (int t = 0; t < 48; t++) {
             double ang = rnd.nextDouble() * 2 * Math.PI, r = rmin + rnd.nextDouble() * (rmax - rmin);
             int i = (int) (b.i + r * Math.sin(ang) / m.ey), j = (int) (b.j + r * Math.cos(ang) / m.ex);
@@ -158,6 +165,7 @@ final class Tick {
 
     void where(Supply sp, Map<Integer, Double> sat) {
         List<WorldMap.Src> news = new ArrayList<>();
+        double[] others = others(sp);
         for (Map.Entry<Integer, Double> e : sat.entrySet()) {
             WorldMap.Src b = m.bases.get(e.getKey());
             if (b.gone || b.cleared) continue;
@@ -165,13 +173,13 @@ final class Tick {
             double gotK = sp.got()[e.getKey()];
             boolean look = s < d.moveBelow || rnd.nextDouble() < d.opportunity;
             if ((b.kind.equals("camp") || b.kind.equals("band")) && look && week - b.moved >= d.moveEvery) {
-                Site c = candidate(b, 2.0, 10.0, sp.w(), sp.fig());
+                Site c = candidate(b, 2.0, 10.0, others);
                 if (c != null && c.v > gotK * (s < d.moveBelow ? 1.2 : 1.5)) { b.i = c.i; b.j = c.j; b.moved = week; moves++; }
             }
             if (b.kind.equals("seat")) {
                 double surplus = b.fighters - b.start;
                 if (surplus > Math.max(d.campMin + 5, 0.25 * b.start)) {
-                    Site c = candidate(b, 3.0, 10.0, sp.w(), sp.fig());
+                    Site c = candidate(b, 3.0, 10.0, others);
                     if (c != null) {
                         double give = Math.min(surplus, d.campMax);
                         b.fighters -= give;
@@ -181,7 +189,7 @@ final class Tick {
                     }
                 }
             } else if (b.fighters > mx) {
-                Site c = candidate(b, 3.0, 8.0, sp.w(), sp.fig());
+                Site c = candidate(b, 3.0, 8.0, others);
                 if (c != null) {
                     double half = b.fighters / 2;
                     b.fighters = half;
@@ -312,6 +320,8 @@ final class Tick {
     void save(Path file) {
         JsonObject o = new JsonObject();
         o.addProperty("week", week); o.addProperty("need", need); o.addProperty("raiders0", raiders0); o.addProperty("clearedShare", clearedShare);
+        // `09j` stage E: the box the sectors count from, so a bigger map can take the save over
+        o.addProperty("bx0", m.bx0); o.addProperty("by0", m.by0); o.addProperty("w", m.w); o.addProperty("h", m.h);
         Gson g = new Gson();
         o.add("startCount", g.toJsonTree(startCount)); o.add("startAnimals", g.toJsonTree(startAnimals));
         byte[] h = new byte[held.length];
@@ -351,20 +361,33 @@ final class Tick {
         return l;
     }
 
+    /** The district's box (bx0, by0, w, h) in Arag's sectors: a save made before saves kept their box (`09j` stage E) was made on it. */
+    static final int[] LEGACY_BOX = {504, 314, 303, 213};
+
     /**
      * The saved state onto the map (its bases and lairs replaced), or a new tick from the map's start. The fixed lairs (the bosses, the
      * robots' places, TODO 28) are the map's, never the tick's (it neither breeds nor removes them): one a newer map has and the save
-     * lacks is added; so are the lairs of a creature kind the save never knew (a newer map's new kind, TODO 77).
+     * lacks is added; so are the lairs of a creature kind the save never knew (a newer map's new kind, TODO 77). A save made on ANOTHER
+     * BOX (`09j` stage E: the district's before the region's map) is moved onto this one: its bases, lairs, held and owned ground by the
+     * difference; outside its old box the map's own bases and lairs are added, and the start's counts and raiders with them.
      */
     static Tick load(WorldMap m, Path file, Random rnd) {
         Tick t = new Tick(m, rnd);
         if (file == null || !Files.isRegularFile(file)) return t;
-        List<WorldMap.Src> fixed = new ArrayList<>(), mapLairs = new ArrayList<>(m.lairs);
+        List<WorldMap.Src> fixed = new ArrayList<>(), mapLairs = new ArrayList<>(m.lairs), mapBases = new ArrayList<>(m.bases);
         for (WorldMap.Src l : m.lairs) if (l.boss) fixed.add(l);
         try {
             JsonObject o = JsonParser.parseString(Store.readText(file)).getAsJsonObject();
+            byte[] own = Base64.getDecoder().decode(o.get("own").getAsString());
+            int[] ob = o.has("bx0") ? new int[]{o.get("bx0").getAsInt(), o.get("by0").getAsInt(), o.get("w").getAsInt(), o.get("h").getAsInt()}
+                    : own.length == m.w * m.h ? new int[]{m.bx0, m.by0, m.w, m.h} : LEGACY_BOX.clone();
+            int di = ob[1] - m.by0, dj = ob[0] - m.bx0, ow = ob[2], oh = ob[3];
+            boolean other = di != 0 || dj != 0 || ow != m.w || oh != m.h;
+            java.util.function.BiPredicate<Integer, Integer> inOld = (i, j) -> i - di >= 0 && i - di < oh && j - dj >= 0 && j - dj < ow;
             m.bases.clear(); m.bases.addAll(unlist(o.getAsJsonArray("bases")));
             m.lairs.clear(); m.lairs.addAll(unlist(o.getAsJsonArray("lairs")));
+            for (WorldMap.Src s : m.bases) { s.i += di; s.j += dj; }
+            for (WorldMap.Src s : m.lairs) { s.i += di; s.j += dj; }
             for (WorldMap.Src f : fixed)
                 if (m.lairs.stream().noneMatch(l -> l.boss && l.key.equals(f.key) && l.i == f.i && l.j == f.j)) m.lairs.add(f);
             t.week = o.get("week").getAsInt();
@@ -380,10 +403,26 @@ final class Tick {
                 if (!l.boss && !t.startAnimals.containsKey(l.kind)) { m.lairs.add(l); nc.merge(l.kind, 1, Integer::sum); na.merge(l.kind, l.animals, Double::sum); }
             t.startCount.putAll(nc);
             t.startAnimals.putAll(na);
+            if (other) {   // `09j` stage E: outside the save's old box, the map's own bases and lairs (of kinds the save knows; new kinds above)
+                for (WorldMap.Src b : mapBases)
+                    if (!inOld.test(b.i, b.j)) { m.bases.add(b); if (b.type.equals("raiders")) t.raiders0 += b.fighters; }
+                for (WorldMap.Src l : mapLairs)
+                    if (!l.boss && !inOld.test(l.i, l.j) && !na.containsKey(l.kind)) {
+                        m.lairs.add(l);
+                        t.startCount.merge(l.kind, 1, Integer::sum);
+                        t.startAnimals.merge(l.kind, l.animals, Double::sum);
+                    }
+            }
             byte[] h = Base64.getDecoder().decode(o.get("held").getAsString());
-            for (int k = 0; k < Math.min(h.length, t.held.length); k++) t.held[k] = h[k] != 0;
-            byte[] own = Base64.getDecoder().decode(o.get("own").getAsString());
-            if (own.length == m.tick.own.length) System.arraycopy(own, 0, m.tick.own, 0, own.length);
+            for (int k = 0; k < h.length && k < ow * oh; k++) {
+                int i = k / ow + di, j = k % ow + dj;
+                if (m.inside(i, j)) t.held[i * m.w + j] = h[k] != 0;
+            }
+            if (own.length == ow * oh)
+                for (int k = 0; k < own.length; k++) {
+                    int i = k / ow + di, j = k % ow + dj;
+                    if (m.inside(i, j)) m.tick.own[i * m.w + j] = own[k];
+                }
         } catch (IOException | RuntimeException e) { /* a broken state: the map's start */ }
         return t;
     }

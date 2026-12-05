@@ -195,13 +195,13 @@ public final class Rules {
         long x = Math.max(CHECK_XP_MIN, Math.round(Math.abs(difficulty)));
         return doctor ? 2 * x : x;
     }
-    /** A quest stage's and a quest end's share of the level step a size ({@link #questXp}) [mine, EXAMPLE: OPEN 74, the pace]. */
+    /** A quest stage's and a quest end's share of the level step a size ({@link #questXp}) [mine, RULED 12-05 (3): *"Quest XP - I agree with you."*]. */
     public static final double QUEST_STAGE_SHARE = 0.025, QUEST_END_SHARE = 0.05;
     /**
      * A quest's stage or its end (Marek 12-05 (2), verbatim: *"XP - I think it should scale with how hard and complex the quest/step was,
      * with less XP at lower level and more at higher level."*): how HARD = the level it is meant for, how COMPLEX = its size (1 one deed,
      * 2 a few deeds or a day's work, 3 a long task over days and places); a stage pays 2.5 % of that level's step ({@link #levelStep}) a
-     * size, the end 5 % a size [the shares mine, EXAMPLE: OPEN 74], rounded to 5, at least a check's least ({@value #CHECK_XP_MIN}).
+     * size, the end 5 % a size [the shares mine, RULED 12-05 (3)], rounded to 5, at least a check's least ({@value #CHECK_XP_MIN}).
      * A level-3 stage of size 1: 30; a level-10 end of size 3: 1 185.
      */
     public static long questXp(int level, double size, boolean end) {

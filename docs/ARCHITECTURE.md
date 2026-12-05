@@ -256,7 +256,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Storage` | 336 | the base's store as Minecraft chests |
 | `Store` | 127 | character files and THE SAVING HELPER for every saved file |
 | `Talks` | 441 | an encounter's talk: tolls, threats, allies; the creatures that talk (TODO 77): the wolf alpha's parley (`dens`), a lucid Jóžin's bargain (`find`); a kind of the dens met in peace as people (the Mývalové: their trade) talks as people (`talks`) |
-| `Tick` | 402 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs and takes a newer map's new kinds; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground) |
+| `Tick` | 441 | the weekly world tick (bases, lairs, the raiders' strength); a save keeps the map's fixed lairs and takes a newer map's new kinds; the kinds the living hunt and each creature's ground fit from the export (TODO 77: the food animals, the deer never on hot ground); `09j`: the places' claims once a week (`others`), a save keeps its box and one made on another (`LEGACY_BOX`) is moved onto a bigger map, the map's own bases and lairs outside it added |
 | `Travel` | 1141 | world-map travel: steps by terrain, the encounter roll, weather and season, the scene (`meet`, shared with the forage); `stay`: the roll while the party stands (TODO 94); the land foraged renewing (`foraged`, `renew`), the scavenged for good (`searched`); clearing the area (`clearArea`, a won fight empties the lairs: `afterFight`, `beaten`) and the safe areas (`safe`, `safeAt`, held ground too) |
 | `Txt` | 276 | text in columns inside a dialog (pixel widths), the sheet's number format `Txt.f` |
 | `Ui` | 181 | pages as plain data (lines, inputs, buttons), shown as Paper dialogs or clicked in tests |
@@ -265,5 +265,5 @@ javadoc's first sentence marked NEW (then describe it here).
 | `WorldMap` | 463 | the area's danger map (`worldmap.json`): sectors, hazards, bases, lairs; the water, villages, ruins and the tick's habitats round a sector (`around`, `hab`, TODO 94) |
 | `Wounds` | 195 | the wound care (04c §2): a wound open for its first hour, irrigation, the antiseptic by its strength, the stitches, then its infection roll; `/sheet wound` |
 | `Zones` | 305 | gas and anomaly zones in the world; a gas cloud near a point (`gasNear`: smoke round a swarm); a map's own anomaly (`place`, `anomalyAt`) |
-| **74 classes** | **38523** | |
+| **74 classes** | **38562** | |
 <!-- /CLASSES -->

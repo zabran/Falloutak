@@ -174,4 +174,63 @@ class TickTest {
         assertEquals(mapCount, m2.lairs.stream().filter(l -> !l.boss && l.kind.equals(kind)).count(), "a save that knows it: not twice");
         Files.deleteIfExists(f);
     }
+
+    @Test
+    void aSaveOfASmallerBoxIsMovedOntoABiggerMap() throws Exception {   // `09j` stage E: the district's save onto the region's map
+        WorldMap m = map();
+        Tick t = new Tick(m, new Random(8));
+        for (int w = 0; w < 10; w++) t.step();
+        t.hold(12, 20, 1);
+        Path f = Files.createTempFile("worldmap-state-box", ".json");
+        t.save(f);
+        // the same save as if it had been made on a smaller map: rows 5-19 and columns 10-29 of this one
+        int by = 5, bx = 10, h = 15, w = 20;
+        java.util.function.BiPredicate<Integer, Integer> in = (i, j) -> i >= by && i < by + h && j >= bx && j < bx + w;
+        JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
+        o.addProperty("bx0", bx); o.addProperty("by0", by); o.addProperty("w", w); o.addProperty("h", h);
+        for (String key : java.util.List.of("bases", "lairs")) {
+            JsonArray kept = new JsonArray();
+            for (com.google.gson.JsonElement e : o.getAsJsonArray(key)) {
+                JsonObject s = e.getAsJsonObject();
+                int i = s.get("i").getAsInt(), j = s.get("j").getAsInt();
+                if (in.test(i, j)) { s.addProperty("i", i - by); s.addProperty("j", j - bx); kept.add(s); }
+            }
+            o.add(key, kept);
+        }
+        byte[] heldAll = java.util.Base64.getDecoder().decode(o.get("held").getAsString()), ownAll = java.util.Base64.getDecoder().decode(o.get("own").getAsString());
+        byte[] hb = new byte[w * h], ob = new byte[w * h];
+        for (int i = 0; i < h; i++) for (int j = 0; j < w; j++) { hb[i * w + j] = heldAll[(i + by) * m.w + j + bx]; ob[i * w + j] = ownAll[(i + by) * m.w + j + bx]; }
+        o.addProperty("held", java.util.Base64.getEncoder().encodeToString(hb));
+        o.addProperty("own", java.util.Base64.getEncoder().encodeToString(ob));
+        Files.writeString(f, o.toString());
+        int keptBases = o.getAsJsonArray("bases").size(), keptLairs = o.getAsJsonArray("lairs").size();
+        assertTrue(keptBases > 0 && keptLairs > 0, "something inside the smaller box");
+        // what the map's own start has outside that box
+        WorldMap fresh = map();
+        double outRaiders = 0;
+        int outBases = 0, outLairs = 0;
+        Map<String, Double> outAnimals = new HashMap<>();
+        for (WorldMap.Src b : fresh.bases) if (!in.test(b.i, b.j)) { outBases++; if (b.type.equals("raiders")) outRaiders += b.fighters; }
+        for (WorldMap.Src l : fresh.lairs) if (!in.test(l.i, l.j)) { outLairs++; if (!l.boss) outAnimals.merge(l.kind, l.animals, Double::sum); }
+        assertTrue(outBases > 0 && outLairs > 0, "something outside it");
+        WorldMap m2 = map();
+        Tick t2 = Tick.load(m2, f, new Random(9));
+        assertEquals(10, t2.week);
+        assertEquals(keptBases + outBases, m2.bases.size(), "the save's bases and the map's outside its old box");
+        assertEquals(keptLairs + outLairs, m2.lairs.size(), "the same for the lairs (the fixed ones outside by the map)");
+        for (WorldMap.Src b : m.bases)
+            if (in.test(b.i, b.j))
+                assertTrue(m2.bases.stream().anyMatch(x -> x.i == b.i && x.j == b.j && Math.abs(x.fighters - b.fighters) < 1e-9), "a saved base back where it was");
+        assertEquals(t.raiders0 + outRaiders, t2.raiders0, 1e-9, "the record's start counts the map's raiders outside");
+        for (Map.Entry<String, Double> e : t.startAnimals.entrySet())
+            assertEquals(e.getValue() + outAnimals.getOrDefault(e.getKey(), 0.0), t2.startAnimals.get(e.getKey()), 1e-9, e.getKey());
+        assertTrue(t2.held[12 * m2.w + 20], "held ground moved with it");
+        assertFalse(t2.held[0], "nothing else held");
+        t2.save(f);
+        WorldMap m3 = map();
+        Tick.load(m3, f, new Random(9));
+        assertEquals(m2.bases.size(), m3.bases.size(), "saved on this map's box, it is not moved again");
+        assertEquals(m2.lairs.size(), m3.lairs.size());
+        Files.deleteIfExists(f);
+    }
 }
