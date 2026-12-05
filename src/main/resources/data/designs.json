@@ -10211,6 +10211,24 @@
    "set": "Police vest"
   },
   {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Bio-silk vest",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "Chest",
+   "set": "Bio-silk vest"
+  },
+  {
    "category": "Head armour",
    "group": "Armour",
    "skill": "",

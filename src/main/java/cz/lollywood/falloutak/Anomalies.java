@@ -611,6 +611,122 @@ final class Anomalies {
         return made;
     }
 
+    // ------------------------------------------------------------------ a map's own fields (12-05 (2))
+    /**
+     * A MAP'S OWN FIELDS (Marek 12-05 (2): *"I agree with you idea, lets add it."*): the private {@value Bats#FILE}'s {@code fields},
+     * written by the Lore tool that cuts that map, each with its anomalies (kind, the feet's x y z, radius, an artifact) and the cells that
+     * GLOW. Its anomalies are made once in each of the file's {@code fields_worlds} (else its {@code worlds}), remembered in
+     * {@value #FIELDS_STATE} (one the GM removes stays removed), and never moved by the Black Rain. A glowing field's walls and vault give
+     * a faint green light that needs no lamp, {@value #GLOW_SURGE} times as much while the Black Rain comes or falls in its world [the
+     * form mine, EXAMPLE]. None of it is known to the players until they find it.
+     */
+    record Field(String id, String world, List<int[]> glow) {}
+    final List<Field> fields = new ArrayList<>();
+    static final String FIELDS_STATE = "fields-state.json";
+    /** Seen from so many blocks; particles a wall face a second, the surge's factor. */
+    static final int GLOW_SEEN = 24, GLOW_SURGE = 3;
+    static final Color GLOW = Color.fromRGB(170, 255, 190);
+    /** Which of the map's anomalies were made (field:number@world). */
+    static final class FieldsMade { List<String> made = new ArrayList<>(); }
+    /** Each glowing cell's wall faces (lazily, from the world): field id@world → per cell the faces' offsets. */
+    private final Map<String, List<double[][]>> faces = new HashMap<>();
+
+    /** Reads the map's own fields from {@code folder} and makes their anomalies once. Returns a line for the log. */
+    String loadFields(java.nio.file.Path folder) {
+        fields.clear();
+        faces.clear();
+        java.nio.file.Path f = folder.resolve(Bats.FILE);
+        if (!java.nio.file.Files.exists(f)) return "fields: no " + Bats.FILE + " in the plugin's folder";
+        com.google.gson.JsonObject o;
+        try {
+            o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (Exception e) {
+            return "fields: " + Bats.FILE + " unreadable (" + e.getMessage() + ")";
+        }
+        if (!o.has("fields")) return "fields: none in " + Bats.FILE;
+        List<String> worlds = new ArrayList<>();
+        for (com.google.gson.JsonElement w : o.getAsJsonArray(o.has("fields_worlds") ? "fields_worlds" : "worlds")) worlds.add(w.getAsString());
+        FieldsMade done = Store.read(folder.resolve(FIELDS_STATE), FieldsMade.class);
+        if (done == null || done.made == null) done = new FieldsMade();
+        int made = 0, i = 0;
+        for (com.google.gson.JsonElement fe : o.getAsJsonArray("fields")) {
+            com.google.gson.JsonObject fo = fe.getAsJsonObject();
+            String id = fo.has("id") ? fo.get("id").getAsString() : "field" + i;
+            i++;
+            List<int[]> glow = new ArrayList<>();
+            if (fo.has("glow"))
+                for (com.google.gson.JsonElement c : fo.getAsJsonArray("glow")) {
+                    com.google.gson.JsonArray a = c.getAsJsonArray();
+                    glow.add(new int[]{a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()});
+                }
+            com.google.gson.JsonArray an = fo.has("anomalies") ? fo.getAsJsonArray("anomalies") : new com.google.gson.JsonArray();
+            for (String w : worlds) {
+                fields.add(new Field(id, w, glow));
+                for (int n = 0; n < an.size(); n++) {
+                    String place = id + ":" + n + "@" + w;
+                    com.google.gson.JsonObject a = an.get(n).getAsJsonObject();
+                    String kind = a.get("kind").getAsString();
+                    if (done.made.contains(place) || !KINDS.containsKey(kind)) continue;
+                    // the ball's centre a block over the feet, as the GM's field puts it
+                    Zones.Zone z = pl.zones.anomalyAt(w, a.get("x").getAsInt() + 0.5, a.get("y").getAsInt() + 1, a.get("z").getAsInt() + 0.5,
+                            a.has("r") ? a.get("r").getAsDouble() : 1.5, kind);
+                    z.place = place;
+                    String art = a.has("artifact") ? a.get("artifact").getAsString() : "";
+                    if (ARTIFACTS.containsKey(art)) z.artifact = art;
+                    done.made.add(place);
+                    made++;
+                }
+            }
+        }
+        if (made > 0) {
+            pl.zones.save();
+            Store.save(folder.resolve(FIELDS_STATE), done);
+        }
+        return "fields: " + (fields.size() / Math.max(1, worlds.size())) + " in " + worlds + (made > 0 ? ", " + made + " anomalies made" : "");
+    }
+
+    /** Particles a wall face a second: more while the Black Rain comes or falls in its world. */
+    static int glowCount(boolean surge) { return surge ? GLOW_SURGE : 1; }
+
+    /** Each second: the glowing fields near him show their glow to him (his eyes only; no lamp needed). Returns the particles shown. */
+    int glow(Player p) {
+        int shown = 0;
+        Location me = p.getLocation();
+        for (Field f : fields) {
+            if (f.glow().isEmpty() || !f.world().equals(p.getWorld().getName())) continue;
+            int n = glowCount(rainPhase > 0 && rainWorld.equals(f.world()));
+            List<double[][]> fs = faces.computeIfAbsent(f.id() + "@" + f.world(), k -> wallFaces(p.getWorld(), f.glow()));
+            for (int c = 0; c < f.glow().size(); c++) {
+                int[] cell = f.glow().get(c);
+                double dx = cell[0] + 0.5 - me.getX(), dy = cell[1] + 1 - me.getY(), dz = cell[2] + 0.5 - me.getZ();
+                if (dx * dx + dy * dy + dz * dz > GLOW_SEEN * GLOW_SEEN) continue;
+                for (double[] face : fs.get(c))
+                    for (int k = 0; k < n; k++) {
+                        Location at = new Location(p.getWorld(), cell[0] + face[0] + (face[3] == 0 ? rnd.nextDouble() : 0),
+                                cell[1] + face[1] + (face[4] == 0 ? rnd.nextDouble() * 2 : 0), cell[2] + face[2] + (face[5] == 0 ? rnd.nextDouble() : 0));
+                        Battle.cosmetic(() -> p.spawnParticle(Particle.DUST, at, 1, 0, 0, 0, 0, new Particle.DustOptions(GLOW, 0.7f)));
+                        shown++;
+                    }
+            }
+        }
+        return shown;
+    }
+
+    /** Each cell's wall faces: a side whose block at head height is solid, the vault over a 2-high passage: {offset x y z, fixed x y z}. */
+    static List<double[][]> wallFaces(World w, List<int[]> cells) {
+        List<double[][]> out = new ArrayList<>();
+        for (int[] c : cells) {
+            List<double[]> fs = new ArrayList<>();
+            int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (int[] d : dirs)
+                if (w.getBlockAt(c[0] + d[0], c[1] + 1, c[2] + d[1]).getType().isSolid())
+                    fs.add(d[0] != 0 ? new double[]{d[0] > 0 ? 0.98 : 0.02, 0.2, 0, 1, 0, 0} : new double[]{0, 0.2, d[1] > 0 ? 0.98 : 0.02, 0, 0, 1});
+            if (w.getBlockAt(c[0], c[1] + 2, c[2]).getType().isSolid()) fs.add(new double[]{0, 1.98, 0, 0, 1, 0});
+            out.add(fs.toArray(new double[0][]));
+        }
+        return out;
+    }
+
     /** The top of the ground at x, z near {@code y} (the first solid block scanning down from 24 above). */
     static int ground(World w, int x, int z, int y) {
         for (int k = y + 24; k > y - 48; k--) if (w.getBlockAt(x, k, z).getType().isSolid()) return k;
@@ -715,10 +831,12 @@ final class Anomalies {
         int moved = 0, seeded = 0;
         for (Zones.Zone z : pl.zones.list) {
             if (z.anomaly.isEmpty() || !z.world.equals(rainWorld)) continue;
-            double dx = rnd.nextInt(17) - 8, dz = rnd.nextInt(17) - 8;
-            z.x1 += dx; z.z1 += dz;
-            if (!z.ball) { z.x2 += dx; z.z2 += dz; }
-            moved++;
+            if (z.place.isEmpty()) {   // a map's own field stays where the map puts it (12-05 (2))
+                double dx = rnd.nextInt(17) - 8, dz = rnd.nextInt(17) - 8;
+                z.x1 += dx; z.z1 += dz;
+                if (!z.ball) { z.x2 += dx; z.z2 += dz; }
+                moved++;
+            }
             String art = KINDS.get(z.anomaly).artifact();
             if (z.artifact.isEmpty() && !art.isEmpty() && rnd.nextBoolean()) { z.artifact = art; seeded++; }
         }

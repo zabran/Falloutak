@@ -5,6 +5,9 @@ import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -225,5 +228,56 @@ class AnomaliesTest extends MockGame {
         assertTrue(Menus.anomalyCommand(gm, new String[]{"remove"}).startsWith("removed"));
         assertEquals("No anomalies.", Menus.anomalyCommand(gm, new String[]{"list"}));
         assertEquals("GMs only.", Menus.anomalyCommand(player(2.5, 2.5, false), new String[]{"list"}));
+    }
+
+    @Test
+    void aMapsOwnFieldIsMadeOnceGlowsMoreInASurgeAndStaysPut() throws Exception {   // 12-05 (2): "lets add it"
+        // a made-up passage of 3 cells along x at the feet's y 4: stone walls on both sides at head height, a vault over it
+        for (int x = 40; x <= 42; x++) {
+            world.getBlockAt(x, 5, 1).setType(Material.STONE);
+            world.getBlockAt(x, 5, -1).setType(Material.STONE);
+            world.getBlockAt(x, 6, 0).setType(Material.STONE);
+        }
+        String w = world.getName();
+        String json = "{\"worlds\": [\"elsewhere\"], \"fields_worlds\": [\"" + w + "\"], \"fields\": [{\"id\": \"a-test-field\", "
+                + "\"glow\": [[40, 4, 0], [41, 4, 0], [42, 4, 0]], \"anomalies\": [{\"kind\": \"echo\", \"x\": 40, \"y\": 4, \"z\": 0, \"r\": 1.5}, "
+                + "{\"kind\": \"radio\", \"x\": 42, \"y\": 4, \"z\": 0, \"r\": 1.5, \"artifact\": \"Crystal\"}, "
+                + "{\"kind\": \"no such kind\", \"x\": 0, \"y\": 4, \"z\": 0}]}]}";
+        Path dir = Files.createTempDirectory("fields");
+        assertTrue(plugin.anomalies.loadFields(dir).contains("no underground.json"));
+        Files.writeString(dir.resolve(Bats.FILE), json);
+        int before = plugin.zones.list.size();
+        assertEquals("fields: 1 in [" + w + "], 2 anomalies made", plugin.anomalies.loadFields(dir));
+        List<Zones.Zone> mine = plugin.zones.list.stream().filter(z -> !z.place.isEmpty()).toList();
+        assertEquals(2, mine.size(), "an unknown kind skipped");
+        Zones.Zone echo = mine.get(0), radio = mine.get(1);
+        assertEquals("echo", echo.anomaly);
+        assertEquals(40.5, echo.x1, 1e-9);
+        assertEquals(5.0, echo.y1, 1e-9, "the ball's centre a block over the feet");
+        assertEquals(1.5, echo.r, 1e-9);
+        assertEquals("", echo.artifact);
+        assertEquals("Crystal", radio.artifact);
+        assertEquals("a-test-field:0@" + w, echo.place);
+        assertTrue(echo.describe().contains("the map's own"), echo.describe());
+        assertEquals("fields: 1 in [" + w + "]", plugin.anomalies.loadFields(dir), "made once: a restart makes none again");
+        plugin.zones.list.remove(echo);                                        // the GM removes one: it stays removed
+        assertEquals("fields: 1 in [" + w + "]", plugin.anomalies.loadFields(dir));
+        assertEquals(before + 1, plugin.zones.list.size());
+        // the glow: each cell's two walls and its vault, a particle a face a second, within 24 blocks
+        PlayerMock p = player(41.5, 0.5, false);
+        assertEquals(3 * 3, plugin.anomalies.glow(p));
+        assertEquals(0, plugin.anomalies.glow(player(100.5, 0.5, false)), "too far to see it");
+        PlayerMock gm = player(0.5, 0.5, true);
+        double x0 = radio.x1, z0 = radio.z1;
+        assertTrue(Menus.rainCommand(gm, new String[]{"start", "3", "0"}).startsWith("The Black Rain falls"));
+        assertEquals(3 * 3 * Anomalies.GLOW_SURGE, plugin.anomalies.glow(p), "brighter in the surge");
+        plugin.zones.rounds(3);
+        plugin.anomalies.rainTick();
+        assertEquals(0, plugin.anomalies.rainPhase);
+        assertEquals(x0, radio.x1, 1e-9, "the Black Rain never moves the map's own");
+        assertEquals(z0, radio.z1, 1e-9);
+        assertEquals(3 * 3, plugin.anomalies.glow(p), "after it, as before");
+        plugin.zones.list.removeIf(z -> !z.place.isEmpty());
+        plugin.zones.save();
     }
 }

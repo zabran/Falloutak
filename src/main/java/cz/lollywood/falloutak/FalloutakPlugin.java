@@ -124,6 +124,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getLogger().info(bats.load(getDataFolder().toPath()));   // TODO 77: the bats' roosts under Jihlava (underground.json)
         gang = new Gang(this);
         getLogger().info(gang.load(getDataFolder().toPath()));   // 12-04: the cellar gang's gates and people under Jihlava
+        getLogger().info(anomalies.loadFields(getDataFolder().toPath()));   // 12-05 (2): the map's own anomaly fields
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);

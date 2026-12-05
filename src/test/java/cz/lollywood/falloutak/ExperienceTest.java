@@ -317,4 +317,17 @@ class ExperienceTest extends MockGame {
         assertEquals(List.of("The base", "Jihlava"), Menus.boundChoices(c, Data.PERKS.get("Home Turf")));
         assertFalse(Menus.boundChoices(c, Data.PERKS.get("Tag!")).stream().anyMatch(c.tags::contains));
     }
+
+    @Test
+    void aQuestsXpByHowHardAndHowComplex() {   // Marek 12-05 (2): "less XP at lower level and more at higher level"
+        // a stage 2.5 % of its level's step a size, an end 5 %, rounded to 5, at least 10 (the steps: L1 250, L3 1 299, L10 7 906)
+        assertEquals(30, Rules.questXp(3, 1, false));                  // 32.5
+        assertEquals(95, Rules.questXp(3, 3, false));                  // more complex, more: 97.4
+        assertEquals(10, Rules.questXp(1, 1, false));                  // 6.25: a check's least
+        assertEquals(1185, Rules.questXp(10, 3, true));                // 1 185.9
+        assertEquals(2 * Rules.questXp(4, 1, false), Rules.questXp(4, 1, true), 5);
+        for (int l = 1; l < 20; l++) assertTrue(Rules.questXp(l + 1, 1, false) > Rules.questXp(l, 1, false), "harder pays more: " + l);
+        assertEquals(0, Rules.questXp(0, 2, false));
+        assertEquals(0, Rules.questXp(3, 0, true));
+    }
 }

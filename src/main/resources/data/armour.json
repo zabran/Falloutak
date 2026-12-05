@@ -1534,6 +1534,47 @@
    "power_armour": false
   },
   {
+   "name": "Bio-silk vest",
+   "source": "ours (RULED 12-05 (2): factory spider silk in a sealed cover, a III R2 piece)",
+   "ac": 12,
+   "dt": {
+    "Normal": 3,
+    "Heat": 0,
+    "Fire": 0,
+    "Isolation": 1
+   },
+   "dr": {
+    "Normal": 45,
+    "Heat": 10,
+    "Fire": 10,
+    "Isolation": 20
+   },
+   "gas_dr": 0,
+   "weight_kg": 1.5,
+   "value": 1500,
+   "pieces": [
+    "Chest"
+   ],
+   "shares": {
+    "Chest": 1.0
+   },
+   "health": 50,
+   "mods": {},
+   "rad_res": 0,
+   "poison_res": 0,
+   "skills": {},
+   "sealed": false,
+   "repair": "Crafting",
+   "carry_str": 0,
+   "was": [],
+   "material": "leather",
+   "colour": "8C8470",
+   "tier": 3,
+   "rarity": 2,
+   "cooled": false,
+   "power_armour": false
+  },
+  {
    "name": "Riot gear",
    "source": "ours (05c §3, DRAFT 2: the European pieces)",
    "ac": 12,

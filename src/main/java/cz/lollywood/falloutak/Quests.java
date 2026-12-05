@@ -73,17 +73,29 @@ final class Quests {
         int x, y, z, r;
     }
 
-    /** A stage; done, its XP to each of the party on line (Marek 12-05: *"all quests and quest steps should have completition XP rewards"*). */
-    static final class Stage { String name = "", text = "", done = ""; long xp; List<Way> ways = new ArrayList<>(); }
+    /**
+     * A stage; done, its XP to each of the party on line (Marek 12-05: *"all quests and quest steps should have completition XP rewards"*):
+     * by how hard and how complex (12-05 (2)): {@link Rules#questXp} of its {@code level} (0 = the quest's) and its {@code size}; a stage
+     * with no size pays its fixed {@code xp}.
+     */
+    static final class Stage { String name = "", text = "", done = ""; long xp; int level; double size; List<Way> ways = new ArrayList<>(); }
 
-    /** The quest's end: its text and its own XP (beside its stages'). */
-    static final class End { String text = ""; long xp; }
+    /** The quest's end: its text and its own XP (beside its stages'), as a stage's. */
+    static final class End { String text = ""; long xp; int level; double size; }
+
+    /** A stage's XP: by its level (or the quest's) and its size; with no size its fixed XP. */
+    static long xpOf(Def d, Stage s) { return s.size > 0 ? Rules.questXp(s.level > 0 ? s.level : d.level, s.size, false) : s.xp; }
+
+    /** The quest end's XP, as a stage's. */
+    static long xpOf(Def d, End e) { return e.size > 0 ? Rules.questXp(e.level > 0 ? e.level : d.level, e.size, true) : e.xp; }
 
     static final class Def {
         String key = "", name = "", creature = "", called = "", named = "";
         /** AN ERRAND (no creature, Marek 12-04: *"the various quest should be prepared in advance"*): who gives it (a faction, e.g.
          *  {@link Gang#KEY}); done, the reputation it brings, faction → by how much ({@link Reputation}). */
         String giver = "";
+        /** How hard the quest is: the level it is meant for (a stage may have its own). */
+        int level;
         Map<String, Integer> reward = new LinkedHashMap<>();
         /** An event's first journal line instead of "the giver asked you" (a visit arrives: nobody asks). */
         String starts = "";
@@ -505,8 +517,8 @@ final class Quests {
         k.careDays = 0;
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
         String next = k.stage < d.stages.size() ? "Next: " + d.stages.get(k.stage).text : d.end.text;
-        awardParty(k, s.xp, "the quest '" + d.name + "': " + s.name);
-        if (k.stage >= d.stages.size()) awardParty(k, d.end.xp, "the quest '" + d.name + "' done");
+        awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
+        if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)
             for (var r : d.reward.entrySet()) {
                 Reputation.change(r.getKey(), r.getValue(), "the quest '" + d.name + "' done", "the game");

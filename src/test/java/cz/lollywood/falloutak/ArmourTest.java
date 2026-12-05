@@ -3,6 +3,7 @@ package cz.lollywood.falloutak;
 import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -63,7 +64,16 @@ class ArmourTest {
 
     @Test
     void roundSevenAndEight() {   // 05d rounds 7-8 (RULED 11-27, 05c §12)
-        assertEquals(59, Data.ARMOUR.size());   // 0.192.0: the silk vest, the down jacket
+        assertEquals(60, Data.ARMOUR.size());   // 0.206.0: the bio-silk vest; 0.192.0: the silk vest, the down jacket
+        // RULED 12-05 (2) (OPEN 73): spider silk made in vats, III R2: the police vest's DT, a better DR at half its weight, sealed
+        // in plastic, so no wet drawback
+        Data.Armour bio = Data.ARMOUR.get("Bio-silk vest"), police = Data.ARMOUR.get("Police vest");
+        assertEquals(3, bio.tier());
+        assertEquals(2, bio.rarity());
+        assertEquals(List.of("Chest"), bio.pieces());
+        assertEquals(police.dt("Normal"), bio.dt("Normal"));
+        assertEquals(45, bio.dr("Normal"), 1e-9);
+        assertTrue(bio.dr("Normal") > police.dr("Normal") && bio.weightKg() < police.weightKg(), "a lot better: R2");
         // today's gear Tier III, the 2040s Tier IV (Marek: *"transport them to T3 and add new T4 equivalent"*)
         assertEquals(3, Data.ARMOUR.get("Combat Armor").tier());
         assertEquals(3, Data.ARMOUR.get("Environmental Armor Mk II").tier());
@@ -75,7 +85,7 @@ class ArmourTest {
         assertEquals(3, sf.tier());
         assertEquals(3, sf.rarity());
         assertSame(sf, Data.ARMOUR.get("Brotherhood Armor"));
-        assertEquals(59, Data.ARMOUR.values().size(), "the old name is no second set");
+        assertEquals(60, Data.ARMOUR.values().size(), "the old name is no second set");
         // the slots that had nothing alone, the improvised full armours
         assertEquals(java.util.List.of("Legs"), Data.ARMOUR.get("Chainsaw trousers").pieces());
         assertEquals(java.util.List.of("Feet"), Data.ARMOUR.get("Hiking boots").pieces());

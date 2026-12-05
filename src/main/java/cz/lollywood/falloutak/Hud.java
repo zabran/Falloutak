@@ -50,6 +50,7 @@ public final class Hud {
             pl.zones.apply(c, p);           // the gas zone his eyes are in (Marek 11-18: localized)
             pl.anomalies.apply(p, c);       // the anomaly his body is in (09c, round 9)
             pl.anomalies.belt(p, c);        // the artifacts on his belt
+            pl.anomalies.glow(p);           // 12-05 (2): a map's own field that glows
             Map<String, Integer> carry = Items.carried(p);   // what he wears (05c), the big gas mask with the filters he carries
             // 04b §5 (Marek 11-24: washing with soap is a setting): a new bar from his pack when the last one is used up
             if (c.washSoap && c.soapDays <= 0 && carry.containsKey(Diseases.SOAP_ID) && Items.take(p, Diseases.SOAP_ID)) {

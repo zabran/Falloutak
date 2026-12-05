@@ -72,7 +72,8 @@ class QuestJournalTest extends MockGame {
         long xp0 = c.xp;
         assertEquals("You found the leak.", Quests.attempt(k, d.stages.get(0).ways.get(0), c));
         assertTrue(k.log.get(k.log.size() - 1).endsWith("You found the leak."), "what has happened");
-        assertEquals(xp0 + 40, c.xp, "the stage's XP (12-05: every step has its XP)");
+        // 12-05 (2): by how hard (the quest's level 3) and how complex (size 1): 2.5 % of level 3's step (1 299) = 32.5, to 30
+        assertEquals(xp0 + 30, c.xp, "the stage's XP (12-05: every step has its XP)");
         Quests.Way meds = d.stages.get(1).ways.get(0);
         medicine(a, 1);
         assertTrue(Quests.give(a, k, meds).startsWith("! hand it over to"), "in person only");
@@ -97,7 +98,9 @@ class QuestJournalTest extends MockGame {
         Quests.second(a);
         assertEquals(4, k.stage, "the place reached");
         assertEquals(20, Reputation.of(Gang.KEY), "done: the giver's reputation");
-        assertEquals(xp0 + 40 + 30 + 50 + 20 + 200, c.xp, "each stage's XP and the quest's own at its end");
+        // the bandages size 2 at level 3 (65), the rats their own level 4 size 2 (5 % of 2 000 = 100), the valve its fixed 20 (a stage
+        // with no size), the end size 2 at level 3 (10 % of 1 299 = 130)
+        assertEquals(xp0 + 30 + 65 + 100 + 20 + 130, c.xp, "each stage's XP and the quest's own at its end");
         assertTrue(Reputation.ledger.stream().anyMatch(x -> x.why().equals("the quest 'The leaking pipe (a test)' done")));
         assertTrue(k.log.get(k.log.size() - 1).endsWith("think better of you."), k.log.toString());
         assertTrue(said(a).contains("Quest 'The leaking pipe (a test)': The valve is shut. They nod to you now."), "the party told");

@@ -35,6 +35,9 @@ final class Zones {
          *  scene's round until which it is spent (the kinds that recharge). */
         String anomaly = "", artifact = "";
         long spentUntil = 0;
+        /** A MAP'S OWN anomaly ({@link Anomalies#loadFields}): its field's id, its number and its world; "" = the GM's. It stays where the map
+         *  puts it (the Black Rain never moves it). */
+        String place = "";
 
         boolean contains(Location l) { return l.getWorld() != null && contains(l.getWorld().getName(), l.getX(), l.getY(), l.getZ()); }
 
@@ -58,7 +61,8 @@ final class Zones {
                 Anomalies.Kind k = Anomalies.KINDS.get(anomaly);
                 return "anomaly: " + (k == null ? anomaly : k.name()) + ", " + (ball ? "a ball of radius " + Txt.f(r) + " at " + (int) Math.floor(x1) + " "
                         + (int) Math.floor(y1) + " " + (int) Math.floor(z1) : "a box from " + (int) x1 + " " + (int) y1 + " " + (int) z1)
-                        + (artifact == null || artifact.isEmpty() ? "" : ", the " + artifact + " inside");
+                        + (artifact == null || artifact.isEmpty() ? "" : ", the " + artifact + " inside")
+                        + (place == null || place.isEmpty() ? "" : ", the map's own (it never moves)");
             }
             String shape = ball ? "a ball of radius " + Txt.f(r) + " at " + (int) Math.floor(x1) + " " + (int) Math.floor(y1) + " " + (int) Math.floor(z1)
                     : "a box " + (int) (x2 - x1) + "×" + (int) (y2 - y1) + "×" + (int) (z2 - z1) + " from " + (int) x1 + " " + (int) y1 + " " + (int) z1;
@@ -85,6 +89,7 @@ final class Zones {
                     if (z == null) continue;
                     if (z.anomaly == null) z.anomaly = "";
                     if (z.artifact == null) z.artifact = "";
+                    if (z.place == null) z.place = "";
                     if (Rules.GASES.containsKey(z.gas) || Anomalies.KINDS.containsKey(z.anomaly)) list.add(z);
                 }
             for (Zone z : list) try { seq = Math.max(seq, Integer.parseInt(z.id)); } catch (NumberFormatException ignored) { }
@@ -110,15 +115,21 @@ final class Zones {
 
     /** An anomaly: a lasting ball of a kind (09c; the GM's), no gas. */
     Zone anomaly(Location c, double r, String kind) {
-        Zone z = new Zone();
-        z.id = String.valueOf(++seq);
-        z.world = c.getWorld().getName();
-        z.ball = true;
-        z.x1 = c.getX(); z.y1 = c.getY(); z.z1 = c.getZ(); z.r = r;
-        z.anomaly = kind;
-        list.add(z);
+        Zone z = anomalyAt(c.getWorld().getName(), c.getX(), c.getY(), c.getZ(), r, kind);
         save();
         return z;
+    }
+
+    /** The same by the world's name (it need not be loaded); not saved yet. */
+    Zone anomalyAt(String world, double x, double y, double z, double r, String kind) {
+        Zone a = new Zone();
+        a.id = String.valueOf(++seq);
+        a.world = world;
+        a.ball = true;
+        a.x1 = x; a.y1 = y; a.z1 = z; a.r = r;
+        a.anomaly = kind;
+        list.add(a);
+        return a;
     }
 
     /**

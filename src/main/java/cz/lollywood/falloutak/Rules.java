@@ -195,6 +195,19 @@ public final class Rules {
         long x = Math.max(CHECK_XP_MIN, Math.round(Math.abs(difficulty)));
         return doctor ? 2 * x : x;
     }
+    /** A quest stage's and a quest end's share of the level step a size ({@link #questXp}) [mine, EXAMPLE: OPEN 74, the pace]. */
+    public static final double QUEST_STAGE_SHARE = 0.025, QUEST_END_SHARE = 0.05;
+    /**
+     * A quest's stage or its end (Marek 12-05 (2), verbatim: *"XP - I think it should scale with how hard and complex the quest/step was,
+     * with less XP at lower level and more at higher level."*): how HARD = the level it is meant for, how COMPLEX = its size (1 one deed,
+     * 2 a few deeds or a day's work, 3 a long task over days and places); a stage pays 2.5 % of that level's step ({@link #levelStep}) a
+     * size, the end 5 % a size [the shares mine, EXAMPLE: OPEN 74], rounded to 5, at least a check's least ({@value #CHECK_XP_MIN}).
+     * A level-3 stage of size 1: 30; a level-10 end of size 3: 1 185.
+     */
+    public static long questXp(int level, double size, boolean end) {
+        if (level <= 0 || size <= 0) return 0;
+        return Math.max(CHECK_XP_MIN, 5 * Math.round(levelStep(level) * size * (end ? QUEST_END_SHARE : QUEST_STAGE_SHARE) / 5));
+    }
     /** Reaching a non-generic area: 100 × the areas found before it, to EACH PC (06b §5.4.5: the 1st 0, the 10th 900). */
     public static long discoveryXp(int foundBefore) { return 100L * Math.max(0, foundBefore); }
     /** A finished schematic: 100 × tier × rarity to each researcher (06b §5.4.6: a T1 R1 100, a T3 R2 600). */

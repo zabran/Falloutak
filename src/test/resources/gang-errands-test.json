@@ -1,18 +1,18 @@
 {
   "source": "A MADE-UP errand for the tests only: the real errands live only in the server's private quests.json, never in this repository.",
   "quests": [
-    {"key": "test-errand", "name": "The leaking pipe (a test)", "giver": "raiders:cellar", "reward": {"raiders:cellar": 20},
+    {"key": "test-errand", "name": "The leaking pipe (a test)", "giver": "raiders:cellar", "reward": {"raiders:cellar": 20}, "level": 3,
      "stages": [
-       {"name": "The leak", "text": "A pipe leaks somewhere in their cellars.", "done": "You found the leak.", "xp": 40,
+       {"name": "The leak", "text": "A pipe leaks somewhere in their cellars.", "done": "You found the leak.", "size": 1,
         "ways": [{"kind": "check", "skill": "Engineering", "need": 40, "button": "Look for the leak"}]},
-       {"name": "Bandages", "text": "Three of them cut their hands on it.", "done": "Their hands are bound.", "xp": 30,
+       {"name": "Bandages", "text": "Three of them cut their hands on it.", "done": "Their hands are bound.", "size": 2,
         "ways": [{"kind": "deliver", "give_type": "Medicine", "count": 3, "button": "Hand over medicine"}]},
-       {"name": "The rats", "text": "Rats came with the water.", "done": "The rats are gone.", "xp": 50,
+       {"name": "The rats", "text": "Rats came with the water.", "done": "The rats are gone.", "level": 4, "size": 2,
         "ways": [{"kind": "fight", "foe": "creature:rats-test", "text": "a fight with the rats"}]},
        {"name": "The valve", "text": "Shut the valve down the passage.", "done": "The valve is shut.", "xp": 20,
         "ways": [{"kind": "visit", "world": "set-by-the-test", "x": 20, "y": 4, "z": 0, "r": 3, "text": "go to the valve"},
                  {"kind": "hunt", "text": "a hunt for them (the GM's call)"}]}
      ],
-     "end": {"text": "They nod to you now.", "xp": 200}}
+     "end": {"text": "They nod to you now.", "size": 2}}
   ]
 }
