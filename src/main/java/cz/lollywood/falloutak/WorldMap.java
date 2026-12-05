@@ -91,6 +91,9 @@ final class WorldMap {
         double start, cap;
         int moved = -99;
         boolean boss, gone;
+        /** `09j` H: the food economy it belongs to (0 the district's box, 1 the region round it; -1 not yet set): where it stood at the
+         *  start, a camp split from it the same. */
+        int eco = -1;
         Src(String key, String kind, String group, String type, int i, int j, double fighters, double animals, double party, double reach,
             boolean hidden, boolean lair) {
             this.key = key; this.kind = kind; this.group = group; this.type = type; this.i = i; this.j = j; this.fighters = fighters;
@@ -98,7 +101,7 @@ final class WorldMap {
         }
         Src copy() {
             Src c = new Src(key, kind, group, type, i, j, fighters, animals, party, reach, hidden, lair);
-            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss;
+            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss; c.eco = eco;
             return c;
         }
     }

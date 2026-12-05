@@ -25,7 +25,8 @@ import java.util.Random;
  * move as the game's weeks pass [every rule and number the simulation's, tested there with `--test`]:
  * <ol>
  *   <li><b>food:</b> each base claims a share of the villagers in its reach (its fighters x e^(−d / (reach/2))), a ghoul faction none;
- *   fed above its need it grows by recruits, hungry it starves; a little loss to fights and disease;</li>
+ *   fed above its need it grows by recruits, hungry it starves; a little loss to fights and disease; the need: the raiders' food over
+ *   their fighters at the start, apart in the district's box and in the region round it (`09j` H);</li>
  *   <li><b>the record:</b> the region's raiders scaled to the run of record (`09b`), less what clearing took off;</li>
  *   <li><b>where:</b> a hungry hidden camp or band moves to better ground in its group's (2-10 km), a fed one now and then when much
  *   better opens; a seat grown by a quarter sends a new hidden camp out; a camp over 40 or a band over 15 splits; a small one joins a
@@ -41,7 +42,11 @@ final class Tick {
     final WorldMap.TickData d;
     final Random rnd;
     int week;
-    double need = Double.NaN, raiders0 = Double.NaN, clearedShare = 1.0;
+    /** The raiders' need in the district's box and in the region round it (`09j` H); NaN until the first week sets it. */
+    double need = Double.NaN, needRegion = Double.NaN, raiders0 = Double.NaN, clearedShare = 1.0;
+    /** `09j` H: the region's economy follows the run of record on its own (its start's raiders, what clearing took off it); the
+     *  district's are {@link #raiders0} and {@link #clearedShare}. One total for both drained the district into the region. */
+    double raiders0Region = 0, clearedShareRegion = 1.0;
     final Map<String, Integer> startCount = new HashMap<>();
     final Map<String, Double> startAnimals = new HashMap<>();
     final boolean[] held;
@@ -53,7 +58,8 @@ final class Tick {
         this.m = m; this.d = m.tick; this.rnd = rnd;
         held = new boolean[m.w * m.h];
         for (WorldMap.Src l : m.lairs) if (!l.boss) { startCount.merge(l.kind, 1, Integer::sum); startAnimals.merge(l.kind, l.animals, Double::sum); }
-        raiders0 = raiders();
+        for (WorldMap.Src b : m.bases) if (b.eco < 0) b.eco = located(b);
+        raiders0 = raiders(0); raiders0Region = raiders(1);
     }
 
     static double interp(double x, double[][] t) {
@@ -68,6 +74,12 @@ final class Tick {
     double people(int p) { return d.pop[p] * aliveShare(); }
 
     double raiders() { double s = 0; for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared) s += b.fighters; return s; }
+    /** The raiders of one economy: 0 the district's box, 1 the region round it (`09j` H). */
+    double raiders(int e) {
+        double s = 0;
+        for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared && (inRegion(b) ? 1 : 0) == e) s += b.fighters;
+        return s;
+    }
 
     int own(int i, int j) { return (d.own[i * m.w + j] & 0xff) - 1; }
     double campable(int i, int j) { return (d.campable[i * m.w + j] & 0xff) / d.campableScale; }
@@ -98,13 +110,32 @@ final class Tick {
             double pe = people(p);
             for (int k = 0; k < n; k++) got[k] += pe * w[p][k] * fig[k] / Math.max(tot, 1e-12);
         }
-        if (Double.isNaN(need)) {   // the start is in balance: the region's villagers fed to it over its fighters
-            double g = 0, f = 0;
-            for (int k = 0; k < n; k++) if (fig[k] > 0) { g += got[k]; f += fig[k]; }
-            need = g / f;
+        if (Double.isNaN(need) || Double.isNaN(needRegion)) {
+            // the start is in balance: the RAIDERS' food over their fighters (every armed base claims its share, the patrols too, but
+            // only the raiders grow or starve by it), apart in the district's box and in the region round it (`09j` H, 12-05)
+            double[] g = new double[2], f = new double[2];
+            for (int k = 0; k < n; k++) {
+                WorldMap.Src b = bs.get(k);
+                if (fig[k] <= 0 || !b.type.equals("raiders")) continue;
+                int e = inRegion(b) ? 1 : 0;
+                g[e] += got[k]; f[e] += fig[k];
+            }
+            if (Double.isNaN(need)) need = f[0] > 0 ? g[0] / f[0] : f[1] > 0 ? g[1] / f[1] : 1;
+            if (Double.isNaN(needRegion)) needRegion = f[1] > 0 ? g[1] / f[1] : need;
         }
         return new Supply(got, fig, w);
     }
+
+    /** `09j` H: a base of the region's food economy: it stood outside the district's box at the start, or split from one that did (a
+     *  base keeps its economy: a band crossing the box's edge would carry its fighters from one economy's record to the other's); a
+     *  map of the district alone has none. */
+    boolean inRegion(WorldMap.Src b) { return (b.eco < 0 ? located(b) : b.eco) == 1; }
+
+    /** Where a base stands: 1 outside the district's box. */
+    int located(WorldMap.Src b) { return m.traderBox != null && !m.traded(b.i, b.j) ? 1 : 0; }
+
+    /** The need of a base's economy. */
+    double needOf(WorldMap.Src b) { return inRegion(b) ? needRegion : need; }
 
     /** Steps 1-2: grow or starve by the food, then the region's raiders to the record. Each fed base's share of its need. */
     Map<Integer, Double> feed(double[] got) {
@@ -112,15 +143,21 @@ final class Tick {
         for (int k = 0; k < m.bases.size(); k++) {
             WorldMap.Src b = m.bases.get(k);
             if (!b.type.equals("raiders") || d.ghouls.contains(b.group)) continue;
-            double s = got[k] / Math.max(1e-9, b.fighters * need);
+            double s = got[k] / Math.max(1e-9, b.fighters * needOf(b));
             sat.put(k, s);
             if (s >= 1) b.fighters *= 1 + d.grow * Math.min(s - 1, 1);
             else b.fighters *= 1 - d.starve * (1 - s);
             b.fighters *= 1 - d.loss;
         }
-        double cur = raiders();
-        double target = raiders0 * record(d.startYear + (week + 1) / 52.0) / record(d.startYear) * clearedShare;
-        if (cur > 0) for (WorldMap.Src b : m.bases) if (b.type.equals("raiders")) b.fighters *= target / cur;
+        // 2. each economy's raiders to the run of record on its own (`09j` H), what clearing took off staying off
+        double[] cur = {raiders(0), raiders(1)};
+        double[] target = {raiders0 * record(d.startYear + (week + 1) / 52.0) / record(d.startYear) * clearedShare,
+                raiders0Region * record(d.startYear + (week + 1) / 52.0) / record(d.startYear) * clearedShareRegion};
+        for (WorldMap.Src b : m.bases) {
+            if (!b.type.equals("raiders")) continue;
+            int e = inRegion(b) ? 1 : 0;
+            if (cur[e] > 0) b.fighters *= target[e] / cur[e];
+        }
         return sat;
     }
 
@@ -184,7 +221,7 @@ final class Tick {
                         double give = Math.min(surplus, d.campMax);
                         b.fighters -= give;
                         WorldMap.Src nb = new WorldMap.Src(b.key, "camp", b.group, b.type, c.i, c.j, give, 0, b.party, Math.min(b.reach, 8), true, false);
-                        nb.moved = week; nb.start = give;
+                        nb.moved = week; nb.start = give; nb.eco = b.eco;
                         news.add(nb); splits++;
                     }
                 }
@@ -296,14 +333,16 @@ final class Tick {
     /** Every raider base within km of (i, j) is gone; what it held comes off the region's raiders for good; a group with no base left
      *  leaves its ground to whoever moves in. Returns {bases, fighters}. */
     double[] clear(double i0, double j0, double km) {
-        double before = raiders(), n = 0, f = 0;
+        double[] before = {raiders(0), raiders(1)};
+        double n = 0, f = 0;
         java.util.Set<String> lost = new java.util.HashSet<>();
         for (WorldMap.Src b : m.bases) {
             if (b.cleared || !b.type.equals("raiders") || dist(b.i + 0.5, b.j + 0.5, i0, j0) > km) continue;
             b.cleared = true; n++; f += b.fighters; lost.add(b.group);
         }
-        double after = raiders();
-        clearedShare *= after / Math.max(1e-9, before);
+        // what came off each economy stays off it (`09j` H)
+        if (before[0] > 0) clearedShare *= raiders(0) / Math.max(1e-9, before[0]);
+        if (before[1] > 0) clearedShareRegion *= raiders(1) / Math.max(1e-9, before[1]);
         for (WorldMap.Src b : m.bases) if (!b.cleared) lost.remove(b.group);
         for (String g : lost) {
             int gi = d.groups.indexOf(g);
@@ -324,6 +363,9 @@ final class Tick {
     void save(Path file) {
         JsonObject o = new JsonObject();
         o.addProperty("week", week); o.addProperty("need", need); o.addProperty("raiders0", raiders0); o.addProperty("clearedShare", clearedShare);
+        o.addProperty("needOf", "raiders");   // `09j` H: the need over the raiders (an older save's counted the patrols)
+        if (!Double.isNaN(needRegion)) o.addProperty("needRegion", needRegion);
+        o.addProperty("raiders0Region", raiders0Region); o.addProperty("clearedShareRegion", clearedShareRegion);
         // `09j` stage E: the box the sectors count from, so a bigger map can take the save over
         o.addProperty("bx0", m.bx0); o.addProperty("by0", m.by0); o.addProperty("w", m.w); o.addProperty("h", m.h);
         Gson g = new Gson();
@@ -346,6 +388,7 @@ final class Tick {
             o.addProperty("party", s.party); o.addProperty("reach", s.reach); o.addProperty("hidden", s.hidden); o.addProperty("lair", s.lair);
             o.addProperty("cleared", s.cleared); o.addProperty("start", s.start); o.addProperty("cap", s.cap); o.addProperty("moved", s.moved);
             o.addProperty("boss", s.boss);
+            if (s.eco >= 0) o.addProperty("eco", s.eco);
             a.add(o);
         }
         return a;
@@ -360,6 +403,7 @@ final class Tick {
                     o.get("party").getAsDouble(), o.get("reach").getAsDouble(), o.get("hidden").getAsBoolean(), o.get("lair").getAsBoolean());
             s.cleared = o.get("cleared").getAsBoolean(); s.start = o.get("start").getAsDouble(); s.cap = o.get("cap").getAsDouble();
             s.moved = o.get("moved").getAsInt(); s.boss = o.get("boss").getAsBoolean();
+            if (o.has("eco")) s.eco = o.get("eco").getAsInt();
             l.add(s);
         }
         return l;
@@ -390,13 +434,25 @@ final class Tick {
             java.util.function.BiPredicate<Integer, Integer> inOld = (i, j) -> i - di >= 0 && i - di < oh && j - dj >= 0 && j - dj < ow;
             m.bases.clear(); m.bases.addAll(unlist(o.getAsJsonArray("bases")));
             m.lairs.clear(); m.lairs.addAll(unlist(o.getAsJsonArray("lairs")));
-            for (WorldMap.Src s : m.bases) { s.i += di; s.j += dj; }
+            for (WorldMap.Src s : m.bases) { s.i += di; s.j += dj; if (s.eco < 0) s.eco = t.located(s); }   // an older save: where it stands
             for (WorldMap.Src s : m.lairs) { s.i += di; s.j += dj; }
             for (WorldMap.Src f : fixed)
                 if (m.lairs.stream().noneMatch(l -> l.boss && l.key.equals(f.key) && l.i == f.i && l.j == f.j)) m.lairs.add(f);
             t.week = o.get("week").getAsInt();
             t.scaleCoarse();
-            t.need = o.get("need").getAsDouble(); t.raiders0 = o.get("raiders0").getAsDouble(); t.clearedShare = o.get("clearedShare").getAsDouble();
+            t.raiders0 = o.get("raiders0").getAsDouble(); t.clearedShare = o.get("clearedShare").getAsDouble();
+            // `09j` H: an older save's need counted the patrols: set again (over the raiders, by economy) at its next week
+            t.need = o.has("needOf") ? o.get("need").getAsDouble() : Double.NaN;
+            t.needRegion = o.has("needRegion") ? o.get("needRegion").getAsDouble() : Double.NaN;
+            // `09j` H: an older save's raiders0 counted both economies: split by where its raiders stand (a district's save: all the
+            // district's; the region's start then comes from the map's own bases below)
+            if (o.has("raiders0Region")) t.raiders0Region = o.get("raiders0Region").getAsDouble();
+            else {
+                double r0 = t.raiders(0), r1 = t.raiders(1);
+                t.raiders0Region = r0 + r1 > 0 ? t.raiders0 * r1 / (r0 + r1) : 0;
+                t.raiders0 -= t.raiders0Region;
+            }
+            t.clearedShareRegion = o.has("clearedShareRegion") ? o.get("clearedShareRegion").getAsDouble() : 1.0;
             t.startCount.clear(); t.startAnimals.clear();
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("startCount").entrySet()) t.startCount.put(e.getKey(), e.getValue().getAsInt());
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("startAnimals").entrySet()) t.startAnimals.put(e.getKey(), e.getValue().getAsDouble());
@@ -410,7 +466,10 @@ final class Tick {
             t.startAnimals.putAll(na);
             if (other) {   // `09j` stage E: outside the save's old box, the map's own bases and lairs (of kinds the save knows; new kinds above)
                 for (WorldMap.Src b : mapBases)
-                    if (!inOld.test(b.i, b.j)) { m.bases.add(b); if (b.type.equals("raiders")) t.raiders0 += b.fighters; }
+                    if (!inOld.test(b.i, b.j)) {
+                        m.bases.add(b);
+                        if (b.type.equals("raiders")) { if (t.inRegion(b)) t.raiders0Region += b.fighters; else t.raiders0 += b.fighters; }
+                    }
                 for (WorldMap.Src l : mapLairs)
                     if (!l.boss && !inOld.test(l.i, l.j) && !na.containsKey(l.kind)) {
                         m.lairs.add(l);

@@ -175,6 +175,90 @@ class TickTest {
         Files.deleteIfExists(f);
     }
 
+    /** The fixture as a map bigger than its district: the district's box its west half (rows 0-29, columns 0-19). */
+    static WorldMap withDistrict() {
+        try (var in = TickTest.class.getResourceAsStream("/worldmap-test.json")) {
+            JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonArray box = new JsonArray();
+            for (int v : new int[]{0, 30, 0, 20}) box.add(v);
+            o.add("traderBox", box);
+            return WorldMap.read(new java.io.StringReader(o.toString()));
+        } catch (java.io.IOException e) { throw new RuntimeException(e); }
+    }
+
+    @Test
+    void theNeedIsTheRaidersApartInTheDistrictAndTheRegion() throws Exception {
+        // `09j` H (12-05): every armed base claims its share of the villagers, a town's patrol too, but the need is the RAIDERS' food over
+        // their fighters at the start, apart in the district's box and in the region round it: each economy's raiders start balanced
+        WorldMap m = withDistrict();
+        WorldMap.Src patrol = new WorldMap.Src("patrol:test", "seat", "test", "patrol", 3, 4, 300, 0, 6, 8, false, false);
+        m.bases.add(patrol);   // a town's patrol on Westtown, in the district
+        Tick t = new Tick(m, new Random(1));
+        Tick.Supply sp = t.supply();
+        double[] g = new double[2], f = new double[2], all = new double[2];
+        for (int k = 0; k < m.bases.size(); k++) {
+            WorldMap.Src b = m.bases.get(k);
+            if (sp.fig()[k] > 0) { all[0] += sp.got()[k]; all[1] += sp.fig()[k]; }
+            if (!b.type.equals("raiders")) continue;
+            int e = t.inRegion(b) ? 1 : 0;
+            g[e] += sp.got()[k]; f[e] += sp.fig()[k];
+        }
+        assertTrue(f[0] > 0 && f[1] > 0, "raiders in both: the Pond seat and the band in the district, the Pond camp (column 30) round it");
+        assertTrue(sp.got()[m.bases.indexOf(patrol)] > 0, "the patrol takes its share of Westtown");
+        assertEquals(1, g[0] / (f[0] * t.need), 1e-12, "the district's raiders start balanced");
+        assertEquals(1, g[1] / (f[1] * t.needRegion), 1e-12, "the region's too");
+        assertTrue(Math.abs(t.need / t.needRegion - 1) > 0.05, "two economies, two needs: " + t.need + " and " + t.needRegion);
+        assertTrue(Math.abs(all[0] / all[1] / t.need - 1) > 0.05, "the patrol's food is not in the need: " + all[0] / all[1] + " against " + t.need);
+        // a map of the district alone: one economy
+        Tick one = new Tick(map(), new Random(1));
+        one.supply();
+        assertEquals(one.need, one.needRegion, 0);
+        // saved and loaded: kept; a save from before (its need counted the patrols) sets it again at its next week
+        Path file = Files.createTempFile("worldmap-state-need", ".json");
+        t.save(file);
+        WorldMap m2 = withDistrict();
+        Tick t2 = Tick.load(m2, file, new Random(2));
+        assertEquals(t.need, t2.need, 0);
+        assertEquals(t.needRegion, t2.needRegion, 0);
+        assertEquals(t.raiders0Region, t2.raiders0Region, 0);
+        JsonObject o = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+        o.remove("needOf"); o.remove("needRegion"); o.addProperty("need", 123.0);
+        o.remove("raiders0Region"); o.remove("clearedShareRegion"); o.addProperty("raiders0", t.raiders0 + t.raiders0Region);   // one total
+        Files.writeString(file, o.toString());
+        Tick t3 = Tick.load(withDistrict(), file, new Random(2));
+        assertTrue(Double.isNaN(t3.need) && Double.isNaN(t3.needRegion), "the old need dropped");
+        t3.supply();
+        assertEquals(t.need, t3.need, 1e-9 * t.need, "set again: the same bases, the same need");
+        assertEquals(t.needRegion, t3.needRegion, 1e-9 * t.needRegion);
+        assertEquals(t.raiders0, t3.raiders0, 1e-9 * t.raiders0, "the old total split by where the raiders stand");
+        assertEquals(t.raiders0Region, t3.raiders0Region, 1e-9 * t.raiders0Region);
+        Files.deleteIfExists(file);
+    }
+
+    @Test
+    void eachEconomyFollowsTheRecordOnItsOwn() {
+        // `09j` H (12-05): one total for the district and the region drained the district into the region (its bases fed more unevenly
+        // lose more net: a hungry one starves 2.5 x as fast as a fed one grows); each economy is scaled to the record apart
+        WorldMap m = withDistrict();
+        Tick t = new Tick(m, new Random(4));
+        double d0 = t.raiders(0), r0 = t.raiders(1);
+        assertTrue(d0 > 0 && r0 > 0, "raiders in both");
+        assertEquals(t.raiders(), d0 + r0, 1e-9);
+        for (int w = 0; w < 52; w++) {
+            t.step();
+            double ratio = t.record(t.years()) / t.record(m.tick.startYear);
+            assertEquals(d0 * ratio, t.raiders(0), 1e-9 * d0, "week " + t.week + ": the district's raiders, the record's");
+            assertEquals(r0 * ratio, t.raiders(1), 1e-9 * r0, "week " + t.week + ": the region's");
+        }
+        // clearing the region's camp comes off the region alone, for good
+        WorldMap.Src camp = m.bases.stream().filter(b -> b.type.equals("raiders") && t.inRegion(b)).findFirst().orElseThrow();
+        double dBefore = t.raiders(0);
+        t.clear(camp.i + 0.5, camp.j + 0.5, 0.3);
+        assertEquals(1.0, t.clearedShare, 0, "the district untouched");
+        assertTrue(t.clearedShareRegion < 1, "the region's share: " + t.clearedShareRegion);
+        assertEquals(dBefore, t.raiders(0), 1e-9 * dBefore);
+    }
+
     @Test
     void theTickPlacesNothingOutsideTheDetail() {   // `09j` G: there the coarse layer has them; a camp, band or new lair would count twice
         // the fixture's south-middle cell (rows 20-29, columns 20-29) lies outside the detail
