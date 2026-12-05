@@ -1,0 +1,11 @@
+{
+  "source": "A MADE-UP monthly visit for the tests only: the real one lives only in the server's private quests.json.",
+  "quests": [
+    {"key": "gang-visit", "name": "The visit (a test)", "giver": "raiders:cellar", "starts": "Someone comes, as every month.",
+     "stages": [
+       {"name": "Watch", "text": "See what they take.", "done": "You saw it.", "xp": 30,
+        "ways": [{"kind": "watch", "text": "the GM's call"}]}
+     ],
+     "end": {"text": "They leave.", "xp": 50}}
+  ]
+}

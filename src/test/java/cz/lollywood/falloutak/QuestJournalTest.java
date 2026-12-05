@@ -69,8 +69,10 @@ class QuestJournalTest extends MockGame {
         Quests.Kept k = Quests.take(a, c, d);
         int ei = Rules.skillIndex("Engineering");
         c.points[ei] += 300;
+        long xp0 = c.xp;
         assertEquals("You found the leak.", Quests.attempt(k, d.stages.get(0).ways.get(0), c));
         assertTrue(k.log.get(k.log.size() - 1).endsWith("You found the leak."), "what has happened");
+        assertEquals(xp0 + 40, c.xp, "the stage's XP (12-05: every step has its XP)");
         Quests.Way meds = d.stages.get(1).ways.get(0);
         medicine(a, 1);
         assertTrue(Quests.give(a, k, meds).startsWith("! hand it over to"), "in person only");
@@ -95,6 +97,7 @@ class QuestJournalTest extends MockGame {
         Quests.second(a);
         assertEquals(4, k.stage, "the place reached");
         assertEquals(20, Reputation.of(Gang.KEY), "done: the giver's reputation");
+        assertEquals(xp0 + 40 + 30 + 50 + 20 + 200, c.xp, "each stage's XP and the quest's own at its end");
         assertTrue(Reputation.ledger.stream().anyMatch(x -> x.why().equals("the quest 'The leaking pipe (a test)' done")));
         assertTrue(k.log.get(k.log.size() - 1).endsWith("think better of you."), k.log.toString());
         assertTrue(said(a).contains("Quest 'The leaking pipe (a test)': The valve is shut. They nod to you now."), "the party told");
@@ -130,6 +133,35 @@ class QuestJournalTest extends MockGame {
         assertFalse(Quests.resolves(bare), "a visit with no place: the GM's call");
         assertEquals("You give up The leaking pipe (a test).", Quests.letGo(k));
         assertEquals(1, Quests.errands(Gang.KEY).size(), "free to give again");
+    }
+
+    @Test
+    void aGenericSkillCheckAnyTimeTheGmSetsItThePlayerAsksForIt() throws Exception {
+        Quests.Def d = withErrand();
+        PlayerMock g = player();
+        PlayerMock a = player(0.5, 0.5, false);
+        Character c = plugin.character(a);
+        Quests.Kept k = Quests.take(a, c, d);
+        int ei = Rules.skillIndex("Engineering");
+        while (c.skill("Engineering") >= 50) c.points[ei] -= 10;
+        Quests.page(plugin, g, k);
+        click("GM: a skill check");
+        click("Check it", "who", a.getName(), "skill", "Engineering", "need", 50f, "what", "pry the grate open");
+        assertTrue(k.log.get(k.log.size() - 1).endsWith("it did not."), k.log.toString());
+        assertEquals(0, k.stage, "off the quest's ways: its stage stays");
+        long xp0 = c.xp;
+        c.points[ei] += 300;
+        Quests.page(plugin, g, k);
+        click("GM: a skill check");
+        click("Check it", "who", a.getName(), "skill", "Engineering", "need", 50f, "what", "pry the grate open");
+        assertTrue(k.log.get(k.log.size() - 1).contains("tried pry the grate open (Engineering "), k.log.toString());
+        assertTrue(k.log.get(k.log.size() - 1).endsWith("it worked."));
+        assertEquals(xp0 + Rules.checkXp(50, false), c.xp, "passed: the check's XP");
+        assertEquals("! what is tried?", Quests.genericCheck(k, a, c, "Engineering", 50, " "));
+        Quests.page(plugin, a, k);
+        click("Try something else (a skill check)");
+        click("Ask the GM", "skill", "Sneak", "what", "slip past the guards");
+        assertTrue(said(a).contains("The GM decides how hard it is."));
     }
 
     @Test

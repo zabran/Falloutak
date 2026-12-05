@@ -37,8 +37,9 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>the stages</b>, one after another, each done by any one of its ways: a CHECK of a skill (a comparison, no roll), TAMING
  *   (Biology against the creature's strength, {@link Rules#tameNeed}), CARE (days fed and clean, then well), GIVE (items handed over);
  *   any other way is the GM's call until built (his button on the keeper's page and on his own);</li>
- *   <li><b>errands</b> (12-04, no creature): taken from their giver (the cellar gang's at its gate, {@link Gang}), one taker at a time,
- *   stage by stage; done, the giver trusts its doer ({@code befriends}).</li>
+ *   <li><b>errands</b> (12-04, no creature): given by the GM, in the party's journal, stage by stage; done, the giver's reputation;</li>
+ *   <li><b>XP</b> (12-05): each stage's and the quest's own, to each of the party on line; <b>a generic skill check</b> at any time for
+ *   what the quest does not list ({@link #genericCheck}: the player asks, the GM sets how hard).</li>
  * </ul>
  * Its state: {@code quest-state.json} in the plugin's folder.
  */
@@ -72,9 +73,11 @@ final class Quests {
         int x, y, z, r;
     }
 
-    static final class Stage { String name = "", text = "", done = ""; List<Way> ways = new ArrayList<>(); }
+    /** A stage; done, its XP to each of the party on line (Marek 12-05: *"all quests and quest steps should have completition XP rewards"*). */
+    static final class Stage { String name = "", text = "", done = ""; long xp; List<Way> ways = new ArrayList<>(); }
 
-    static final class End { String text = ""; }
+    /** The quest's end: its text and its own XP (beside its stages'). */
+    static final class End { String text = ""; long xp; }
 
     static final class Def {
         String key = "", name = "", creature = "", called = "", named = "";
@@ -82,6 +85,8 @@ final class Quests {
          *  {@link Gang#KEY}); done, the reputation it brings, faction → by how much ({@link Reputation}). */
         String giver = "";
         Map<String, Integer> reward = new LinkedHashMap<>();
+        /** An event's first journal line instead of "the giver asked you" (a visit arrives: nobody asks). */
+        String starts = "";
         Find find = new Find();
         Care care = new Care();
         List<Stage> stages = new ArrayList<>();
@@ -253,6 +258,72 @@ final class Quests {
         if (!Travel.party(o).contains(o)) o.sendMessage(Component.text(msg, NamedTextColor.GOLD));
     }
 
+    /** The players of a quest's owner's party on line (himself among them). */
+    static List<Player> partyOf(Kept k) {
+        List<Player> l = new ArrayList<>();
+        Player o;
+        try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException e) { o = null; }
+        if (o == null) return l;
+        l.add(o);
+        for (Player q : Travel.party(o)) if (!l.contains(q)) l.add(q);
+        return l;
+    }
+
+    /** A stage's or a quest's XP, the same to each of the party on line (the GM's "A quest or any XP", given by the game). */
+    static void awardParty(Kept k, long xp, String why) {
+        if (xp <= 0 || Menus.pl == null || Menus.pl.roster == null) return;
+        for (Player q : partyOf(k)) Menus.pl.roster.award(q, xp, why);
+    }
+
+    /**
+     * A GENERIC SKILL CHECK at any time (Marek 12-05: *"there should be the option to make generic skill check any time, if players
+     * choose to diverge the quest or start something unexpected"*): the GM names what is tried, by whom, the skill and how hard; a
+     * comparison, no roll; its line in the journal; passed, the check's XP.
+     */
+    static String genericCheck(Kept k, Player who, Character c, String skill, int need, String what) {
+        if (what == null || what.isBlank()) return "! what is tried?";
+        double sk = c.skill(skill);
+        boolean ok = sk >= need;
+        String line = c.name + " tried " + what.trim() + " (" + skill + " " + Math.round(sk) + " against " + need + "): " + (ok ? "it worked." : "it did not.");
+        k.log.add(dayTag() + line);
+        save();
+        tellParty(k, "Quest '" + def(k).name + "': " + line);
+        if (ok && Menus.pl != null && Menus.pl.roster != null) Menus.pl.roster.award(who, Rules.checkXp(need, false), "a check (" + skill + " " + need + ")");
+        return line;
+    }
+
+    static void checkForm(FalloutakPlugin pl, Player gm, Kept k) {
+        List<String> who = partyOf(k).stream().map(Player::getName).toList();
+        if (who.isEmpty()) { say(gm, "! nobody of the party on line"); return; }
+        List<String> skills = Rules.SKILLS.stream().map(Rules.Skill::name).filter(n -> !n.equals("Occultism")).toList();
+        Menus.ask(gm, "A skill check: " + def(k).name, "What they try, who, the skill and how hard (a comparison, no roll; passed: the check's XP).",
+                List.of(Ui.In.choice("who", "Who", who), Ui.In.choice("skill", "The skill", skills),
+                        Ui.In.numberRange("need", Component.text("How hard (the skill needed)"), 0, 150).step(5f).initial(50f).width(300).build(),
+                        Ui.In.text("what", Component.text("What they try")).initial("").maxLength(120).build()),
+                Menus.form("Check it", "into their journal", (v, x) -> {
+                    Player p = Bukkit.getPlayerExact(v.getText("who"));
+                    if (p == null) { say(x, "! " + v.getText("who") + " is not on line"); return; }
+                    say(x, genericCheck(k, p, pl.character(p), v.getText("skill"), Math.round(v.getFloat("need")), v.getText("what")));
+                    page(pl, x, k);
+                }), x -> page(pl, x, k));
+    }
+
+    /** A player asks to try something the quest does not list: the GM is told, he decides how hard. */
+    static void tryForm(FalloutakPlugin pl, Player p, Kept k) {
+        List<String> skills = Rules.SKILLS.stream().map(Rules.Skill::name).filter(n -> !n.equals("Occultism")).toList();
+        Menus.ask(p, "Try something else", "Say what you try and with which skill: the GM decides how hard it is.",
+                List.of(Ui.In.choice("skill", "The skill", skills), Ui.In.text("what", Component.text("What you try")).initial("").maxLength(120).build()),
+                Menus.form("Ask the GM", "he sets how hard", (v, x) -> {
+                    String what = v.getText("what").trim();
+                    if (what.isEmpty()) { say(x, "! say what you try"); return; }
+                    String sk = v.getText("skill");
+                    tellGm("quest '" + def(k).name + "': " + x.getName() + " wants to try " + what + " (" + sk + " " + Math.round(pl.character(x).skill(sk))
+                            + "): his journal, GM: a skill check");
+                    say(x, "The GM decides how hard it is.");
+                    page(pl, x, k);
+                }), x -> page(pl, x, k));
+    }
+
     /** The quests of a player's party (his own and his comrades'), errands and creatures alike. */
     static List<Kept> ofParty(Player p) {
         java.util.Set<String> ids = new java.util.HashSet<>();
@@ -280,7 +351,9 @@ final class Quests {
         k.kept = true;
         k.health = 100;
         k.day = c.day();
-        k.log.add("day " + c.day() + ": " + (d.giver.isEmpty() ? "" : cap(Reputation.name(d.giver)) + " asked you: ") + d.name + ".");
+        k.log.add("day " + c.day() + ": " + (!d.starts.isEmpty() ? d.starts
+                : (d.giver.isEmpty() ? "" : cap(Reputation.name(d.giver)) + " asked you: ") + d.name + "."));
+        if (d.giver.equals(Gang.KEY)) Gang.met(c.day());
         kept.add(k);
         save();
         tellGm("hidden quest '" + d.name + "': " + c.name + " has it");
@@ -432,6 +505,8 @@ final class Quests {
         k.careDays = 0;
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
         String next = k.stage < d.stages.size() ? "Next: " + d.stages.get(k.stage).text : d.end.text;
+        awardParty(k, s.xp, "the quest '" + d.name + "': " + s.name);
+        if (k.stage >= d.stages.size()) awardParty(k, d.end.xp, "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)
             for (var r : d.reward.entrySet()) {
                 Reputation.change(r.getKey(), r.getValue(), "the quest '" + d.name + "' done", "the game");
@@ -621,7 +696,9 @@ final class Quests {
                 b.add(btn("GM: this stage done", "the GM's call: what the game does not resolve, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
             if (k.stage > 0) b.add(btn("GM: a stage back", "undo the last stage done", x -> { say(x, stageBack(k)); page(pl, x, k); }));
             b.add(btn("GM: a line in their journal", "what has happened, in your words", x -> noteForm(pl, x, k)));
+            b.add(btn("GM: a skill check", "anything they try: who, the skill, how hard (a comparison)", x -> checkForm(pl, x, k)));
         }
+        b.add(btn("Try something else (a skill check)", "what you try and with which skill: the GM decides how hard", x -> tryForm(pl, x, k)));
         if (k.stage < d.stages.size()) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
         Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
     }

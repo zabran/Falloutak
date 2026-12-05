@@ -153,6 +153,45 @@ class GangTest extends MockGame {
     }
 
     @Test
+    void aMonthlyVisitNotOnTheFirstDayAlwaysOnItsDayThenEachMonth() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("visit");
+        try (var in = GangTest.class.getResourceAsStream("/gang-visit-test.json")) { java.nio.file.Files.copy(in, dir.resolve("quests.json")); }
+        Quests.load(dir);
+        try {
+            PlayerMock a = player(0.5, 0.5, false);
+            Character c = plugin.character(a);
+            gateBy(a);
+            int first = c.day();
+            plugin.gang.second(a, c, false);
+            assertEquals(first, Gang.firstMet, "met at the gate");
+            assertEquals(first + Gang.VISIT_FIRST, Gang.nextVisit, "not on the first day");
+            assertTrue(Quests.kept.isEmpty());
+            c.dayStart += 24.0 * (Gang.VISIT_FIRST - 1);
+            assertFalse(plugin.gang.visit(a, c), "a day before: not yet");
+            c.dayStart += 24;
+            assertEquals(first + Gang.VISIT_FIRST, c.day());
+            assertTrue(plugin.gang.visit(a, c), "its day, a player among them: it comes");
+            assertEquals(1, Quests.kept.size(), "its quest given");
+            assertEquals("day " + c.day() + ": Someone comes, as every month.", Quests.kept.get(0).log.get(0), "an event, not an ask");
+            assertEquals(first + Gang.VISIT_FIRST + Gang.VISIT_EVERY, Gang.nextVisit, "then a month on");
+            assertFalse(plugin.gang.visit(a, c), "once a visit");
+            Quests.stageDone(Quests.kept.get(0), Quests.defs.get(Gang.VISIT_QUEST), "the GM");
+            c.dayStart += 24.0 * Gang.VISIT_EVERY;
+            a.teleport(a.getLocation().clone().add(300, 0, 0));
+            assertFalse(plugin.gang.visit(a, c), "nobody among them: it waits");
+            a.teleport(a.getLocation().clone().add(-300, 0, 0));
+            assertTrue(plugin.gang.visit(a, c), "the next month's");
+            assertEquals(1, Quests.kept.size(), "last month's, done, gives way to this one");
+            assertEquals(0, Quests.kept.get(0).stage);
+            Gang.firstMet = Gang.nextVisit = Integer.MIN_VALUE;
+            Gang.loadState(Gang.stateFile.getParent());
+            assertEquals(first + Gang.VISIT_FIRST + 2 * Gang.VISIT_EVERY, Gang.nextVisit, "saved");
+        } finally {
+            Quests.defs.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null;
+        }
+    }
+
+    @Test
     void notTheGmNotInAFightNotOutsideTheirWorld() {
         PlayerMock a = player();
         Character c = plugin.character(a);

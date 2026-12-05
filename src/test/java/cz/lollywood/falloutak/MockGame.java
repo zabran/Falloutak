@@ -97,6 +97,8 @@ abstract class MockGame {
         Reputation.values.clear();      // TODO 53: static, and its file in the data folder too
         Reputation.ledger.clear();
         Reputation.save();
+        Gang.firstMet = Gang.nextVisit = Integer.MIN_VALUE;   // 12-05: the monthly visit's days, static and saved too
+        Gang.saveState();
     }
 
     @AfterEach

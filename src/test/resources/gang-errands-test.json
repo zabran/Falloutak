@@ -3,16 +3,16 @@
   "quests": [
     {"key": "test-errand", "name": "The leaking pipe (a test)", "giver": "raiders:cellar", "reward": {"raiders:cellar": 20},
      "stages": [
-       {"name": "The leak", "text": "A pipe leaks somewhere in their cellars.", "done": "You found the leak.",
+       {"name": "The leak", "text": "A pipe leaks somewhere in their cellars.", "done": "You found the leak.", "xp": 40,
         "ways": [{"kind": "check", "skill": "Engineering", "need": 40, "button": "Look for the leak"}]},
-       {"name": "Bandages", "text": "Three of them cut their hands on it.", "done": "Their hands are bound.",
+       {"name": "Bandages", "text": "Three of them cut their hands on it.", "done": "Their hands are bound.", "xp": 30,
         "ways": [{"kind": "deliver", "give_type": "Medicine", "count": 3, "button": "Hand over medicine"}]},
-       {"name": "The rats", "text": "Rats came with the water.", "done": "The rats are gone.",
+       {"name": "The rats", "text": "Rats came with the water.", "done": "The rats are gone.", "xp": 50,
         "ways": [{"kind": "fight", "foe": "creature:rats-test", "text": "a fight with the rats"}]},
-       {"name": "The valve", "text": "Shut the valve down the passage.", "done": "The valve is shut.",
+       {"name": "The valve", "text": "Shut the valve down the passage.", "done": "The valve is shut.", "xp": 20,
         "ways": [{"kind": "visit", "world": "set-by-the-test", "x": 20, "y": 4, "z": 0, "r": 3, "text": "go to the valve"},
                  {"kind": "hunt", "text": "a hunt for them (the GM's call)"}]}
      ],
-     "end": {"text": "They nod to you now."}}
+     "end": {"text": "They nod to you now.", "xp": 200}}
   ]
 }

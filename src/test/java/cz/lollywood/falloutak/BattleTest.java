@@ -149,7 +149,9 @@ class BattleTest extends MockGame {
         assertTrue(s.over || s.targets.values().stream().noneMatch(Battle::canFight), "the fight ends when no raider can fight (deaths " + deaths
                 + ", round " + s.round + ", his yaw " + p.getLocation().getYaw() + ")" + why);
         // part 6: each raider beaten gives his kill XP (TODO 41: 5 × the harm he can do before he dies, a raider 138) to the one player
-        if (s.over) assertEquals(xp0 + s.targets.values().stream().mapToLong(Battle::xpOf).sum(), c.xp);
+        // ... but one who broke and ran off the field ESCAPED and is not paid (Battle.settle; the flake of 12-05: a raider fled, 138 short)
+        if (s.over) assertEquals(xp0 + s.targets.values().stream().filter(t -> !t.escaped && !t.paid).mapToLong(Battle::xpOf).sum(), c.xp,
+                "the beaten paid, the escaped not (" + s.targets.values().stream().filter(t -> t.escaped).count() + " escaped)" + why);
         Sfx.recorder = null;
         // every action is heard (Marek 11-19): his shots, the hits or misses, the clock, his turns, the raiders' shots and the end
         assertTrue(heard.containsAll(List.of("pistol.single", "turn.end", "turn.start", "combat.end")), heard.toString());

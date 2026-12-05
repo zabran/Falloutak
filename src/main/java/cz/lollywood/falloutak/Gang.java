@@ -45,7 +45,8 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   is told, he plays the guards, {@link Possess}), <b>turn back</b>, or <b>force your way</b> (a fight with the gate's guards where you
  *   stand, {@link Arena#fightHere}, and a feud: an enemy);</li>
  *   <li><b>their figures</b> (the guards at the gates, the people by the beds) stand there while a player is within {@value #NEAR}
- *   blocks, in the kind's look (its trim and skins), never saved.</li>
+ *   blocks, in the kind's look (its trim and skins), never saved;</li>
+ *   <li><b>a monthly visit</b> they expect (who and why: the GM's notes), never on the day they first met ({@link #visit}).</li>
  * </ul>
  * What they want of the players and where it may lead is the GM's (his notes; their quests in the private {@code quests.json}).
  */
@@ -60,6 +61,15 @@ final class Gang {
     static final double NEAR = 40;
     /** The tag on their figures (removed when nobody is near, and on a restart). */
     static final String TAG = "falloutak_gang";
+    /**
+     * A MONTHLY VISIT (Marek 12-05: *"it should not happen on first day, but yes, it should 100% happen"*): its first day
+     * {@value #VISIT_FIRST} days after the players first met the gang, then every {@value #VISIT_EVERY} [mine, EXAMPLE]; on its day the
+     * first player among them makes it come: the GM is told and the quest {@value #VISIT_QUEST} (the private quests.json) is given him.
+     */
+    static final int VISIT_FIRST = 7, VISIT_EVERY = 30;
+    static final String VISIT_QUEST = "gang-visit", STATE = "gang-state.json";
+    static int firstMet = Integer.MIN_VALUE, nextVisit = Integer.MIN_VALUE;
+    static Path stateFile;
 
     record Spot(int x, int y, int z, int guards) {}
 
@@ -81,6 +91,7 @@ final class Gang {
     /** Reads the gang's part of {@value Bats#FILE} (its gates, people and worlds); none = no gang below ground. */
     String load(Path folder) {
         gates.clear(); people.clear(); worlds.clear();
+        loadState(folder);
         Path f = folder.resolve(Bats.FILE);
         if (!Files.exists(f)) return "gang: no " + Bats.FILE + ": no cellar gang below ground";
         try {
@@ -90,6 +101,57 @@ final class Gang {
         } catch (Exception e) {
             return "gang: " + Bats.FILE + " unreadable (" + e.getMessage() + ")";
         }
+    }
+
+    static void loadState(Path folder) {
+        stateFile = folder.resolve(STATE);
+        firstMet = nextVisit = Integer.MIN_VALUE;
+        try {
+            String t = Store.readText(stateFile);
+            if (t == null) return;
+            JsonObject o = JsonParser.parseString(t).getAsJsonObject();
+            if (o.has("first_met")) firstMet = o.get("first_met").getAsInt();
+            if (o.has("next_visit")) nextVisit = o.get("next_visit").getAsInt();
+        } catch (Exception e) { firstMet = nextVisit = Integer.MIN_VALUE; }
+    }
+
+    static void saveState() {
+        if (stateFile == null) return;
+        JsonObject o = new JsonObject();
+        o.addProperty("first_met", firstMet);
+        o.addProperty("next_visit", nextVisit);
+        Store.save(stateFile, o);
+    }
+
+    /** The players met the gang (a gate, or a quest of theirs): the first visit's day set, not that day. */
+    static void met(int day) {
+        if (firstMet != Integer.MIN_VALUE) return;
+        firstMet = day;
+        nextVisit = day + VISIT_FIRST;
+        saveState();
+    }
+
+    /** Among them: within {@value #NEAR} blocks of a gate or of their people, in their world. */
+    boolean among(Player p) {
+        if (!worlds.contains(p.getWorld().getName())) return false;
+        Location l = p.getLocation();
+        for (List<Spot> part : List.of(gates, people))
+            for (Spot s : part) if (Math.hypot(l.getX() - s.x() - 0.5, l.getZ() - s.z() - 0.5) <= NEAR && Math.abs(l.getY() - s.y()) <= 8) return true;
+        return false;
+    }
+
+    /** The visit's day come and a player among them: the GM told, its quest given to him (anew after the last one's). */
+    boolean visit(Player p, Character c) {
+        if (nextVisit == Integer.MIN_VALUE || c.day() < nextVisit || !among(p)) return false;
+        tellGm("gang: the monthly visit comes today, " + p.getName() + " among the gang (GMc §2)");
+        Quests.Def d = Quests.defs.get(VISIT_QUEST);
+        if (d != null) {
+            Quests.kept.removeIf(k -> k.quest.equals(d.key) && k.stage >= d.stages.size());   // last month's, done
+            if (!Quests.live(d.key)) { Quests.take(p, c, d); say(p, "Quest '" + d.name + "': see your journal (the Actions menu)."); }
+        }
+        while (nextVisit <= c.day()) nextVisit += VISIT_EVERY;
+        saveState();
+        return true;
     }
 
     /** The gang's part of the file: {@code gang.posts} the gates (and their guards), {@code gang.people}, {@code gang_worlds}. */
@@ -128,6 +190,7 @@ final class Gang {
     void second(Player p, Character c, boolean inFight) {
         if (inFight || gates.isEmpty() || !worlds.contains(p.getWorld().getName())) return;
         if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        visit(p, c);   // 12-05: the monthly visit on its day
         Location l = p.getLocation();
         for (Spot g : gates) {
             if (!near(g, l.getX(), l.getY(), l.getZ())) continue;
@@ -138,6 +201,7 @@ final class Gang {
             if (last != null && now - last < 15_000) return;   // not every second (the look: real time)
             stopped.put(p.getUniqueId(), now);
             if (m == Meet.ATTACK) { fight(p, g, Arena.Mode.AMBUSHED, "the cellar gang's guards know you: they fall on you at the gate"); return; }
+            met(c.day());
             page(p, g);
             return;
         }
