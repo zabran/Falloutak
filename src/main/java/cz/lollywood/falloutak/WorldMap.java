@@ -7,6 +7,8 @@ import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -179,6 +181,14 @@ final class WorldMap {
     final List<Unique> uniques = new ArrayList<>();
     private final double roadSum;
     private final Map<Double, Double> norms = new HashMap<>();
+    /** `09j` stage G: the encounters outside the full detail (where the map has no camps or lairs) as a density per kind, groups out a
+     *  km² at a daytime hour, on cells of {@code coarseCell} x {@code coarseCell} sectors; empty in a map without it. The raiders' and
+     *  the bands' follow the record over game time ({@link #coarseRaiders}, set by the {@link Tick}). */
+    final int coarseCell, coarseW, coarseH;
+    final Map<String, float[]> coarse = new LinkedHashMap<>();
+    double coarseRaiders = 1.0;
+    /** `09j` stage G: the traders on the district's roads only, its box in the map's sectors (i0, i1, j0, j1); null = the whole map. */
+    final int[] traderBox;
 
     private WorldMap(JsonObject o) {
         w = o.get("width").getAsInt(); h = o.get("height").getAsInt();
@@ -244,8 +254,21 @@ final class WorldMap {
                     az.get(0).getAsDouble(), az.get(1).getAsDouble(), az.get(2).getAsDouble(), u.get("size").getAsInt(),
                     u.has("nearKm") ? u.get("nearKm").getAsDouble() : 0.5));
         }
+        if (o.has("coarse")) {
+            JsonObject c = o.getAsJsonObject("coarse");
+            coarseCell = c.get("cell").getAsInt(); coarseW = c.get("w").getAsInt(); coarseH = c.get("h").getAsInt();
+            for (Map.Entry<String, JsonElement> e : c.getAsJsonObject("kinds").entrySet()) {
+                float[] a = new float[coarseW * coarseH];
+                ByteBuffer.wrap(Base64.getDecoder().decode(e.getValue().getAsString())).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(a);
+                coarse.put(e.getKey(), a);
+            }
+        } else { coarseCell = 0; coarseW = 0; coarseH = 0; }
+        if (o.has("traderBox")) {
+            JsonArray t = o.getAsJsonArray("traderBox");
+            traderBox = new int[]{t.get(0).getAsInt(), t.get(1).getAsInt(), t.get(2).getAsInt(), t.get(3).getAsInt()};
+        } else traderBox = null;
         double rs = 0;
-        for (int k = 0; k < w * h; k++) if (ground[k] <= 1) rs += road16[k] / 16.0;
+        for (int k = 0; k < w * h; k++) if (ground[k] <= 1 && traded(k / w, k % w)) rs += road16[k] / 16.0;
         roadSum = rs;
         if (o.has("tick")) tick = readTick(o.getAsJsonObject("tick"));
     }
@@ -300,6 +323,14 @@ final class WorldMap {
     }
 
     boolean inside(int i, int j) { return i >= 0 && i < h && j >= 0 && j < w; }
+
+    /** `09j` G: inside the traders' box (the whole map without one). */
+    boolean traded(int i, int j) {
+        return traderBox == null || (i >= traderBox[0] && i < traderBox[1] && j >= traderBox[2] && j < traderBox[3]);
+    }
+
+    /** `09j` G: a kind that follows the raiders' record (the raiders and the small bands). */
+    static boolean raiderKind(String key) { return key.startsWith("raiders:") || key.equals("bands"); }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
     int groundAt(int i, int j) { return ground[i * w + j]; }
 
@@ -371,8 +402,15 @@ final class WorldMap {
             if (k == 0) continue;
             d.merge(b.key, k * (b.fighters * outShare / b.party * hoursOut / 12) / area, Double::sum);
         }
-        if (inside(i, j) && ground[i * w + j] <= 1 && roadSum > 0 && road16[i * w + j] > 0)
+        if (inside(i, j) && traded(i, j) && ground[i * w + j] <= 1 && roadSum > 0 && road16[i * w + j] > 0)
             d.merge("traders", road16[i * w + j] / 16.0 / roadSum * traders * hoursOut / 12 / area, Double::sum);
+        if (coarseCell > 0 && inside(i, j)) {
+            int c = (i / coarseCell) * coarseW + j / coarseCell;
+            for (Map.Entry<String, float[]> e : coarse.entrySet()) {
+                double v = e.getValue()[c];
+                if (v > 0) d.merge(e.getKey(), v * (raiderKind(e.getKey()) ? coarseRaiders : 1.0), Double::sum);
+            }
+        }
         for (Src l : lairs) {
             if (l.cleared) continue;
             if (Math.abs(i - l.i) * ey > l.reach || Math.abs(j - l.j) * ex > l.reach) continue;   // TODO 77: ~20 000 lairs with the food animals

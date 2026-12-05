@@ -286,7 +286,11 @@ final class Tick {
         where(sp, sat);
         creatures();
         week++;
+        scaleCoarse();
     }
+
+    /** `09j` G: the coarse layer's raiders and bands (outside the full detail) follow the record over game time, as the bases do. */
+    void scaleCoarse() { m.coarseRaiders = record(years()) / record(d.startYear); }
 
     // ------------------------------------------------------------------ the GM's
     /** Every raider base within km of (i, j) is gone; what it held comes off the region's raiders for good; a group with no base left
@@ -391,6 +395,7 @@ final class Tick {
             for (WorldMap.Src f : fixed)
                 if (m.lairs.stream().noneMatch(l -> l.boss && l.key.equals(f.key) && l.i == f.i && l.j == f.j)) m.lairs.add(f);
             t.week = o.get("week").getAsInt();
+            t.scaleCoarse();
             t.need = o.get("need").getAsDouble(); t.raiders0 = o.get("raiders0").getAsDouble(); t.clearedShare = o.get("clearedShare").getAsDouble();
             t.startCount.clear(); t.startAnimals.clear();
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("startCount").entrySet()) t.startCount.put(e.getKey(), e.getValue().getAsInt());

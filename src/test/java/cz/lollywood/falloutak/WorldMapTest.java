@@ -185,4 +185,48 @@ class WorldMapTest {
         double p = 1 - Math.exp(-rate * hours);
         assertEquals(p, hits / (double) N, 0.03, "rate " + rate + " over " + hours + " h");
     }
+
+    @Test
+    void theCoarseLayerAddsItsCellsDensityAndItsRaidersFollowTheRecord() {
+        // `09j` G: the fixture's made-up cells of 10 sectors: boar 0.004 and bands 0.001 in cell (2, 2), boar 0.0004 in cell (1, 1)
+        assertEquals(10, m.coarseCell); assertEquals(4, m.coarseW); assertEquals(3, m.coarseH);
+        assertEquals((double) 0.004f, m.coarse.get("creature:boar")[2 * 4 + 2], 0);
+        WorldMap bare = fixture();
+        bare.coarse.clear();
+        double boar = m.density(24, 24).get("creature:boar"), boar0 = bare.density(24, 24).getOrDefault("creature:boar", 0.0);
+        assertEquals((double) 0.004f, boar - boar0, 1e-12, "the cell's boar on top of the lairs'");
+        assertEquals((double) 0.0004f, m.density(13, 10).get("creature:boar") - bare.density(13, 10).getOrDefault("creature:boar", 0.0), 1e-12);
+        assertEquals(bare.density(25, 5), m.density(25, 5), "a cell without a coarse density changes nothing");
+        double bands = m.density(24, 24).get("bands") - bare.density(24, 24).getOrDefault("bands", 0.0);
+        assertEquals((double) 0.001f, bands, 1e-12);
+        m.coarseRaiders = 0.5;    // the record halved: the bands' coarse part halves, the boar's stays
+        assertEquals(bands * 0.5, m.density(24, 24).get("bands") - bare.density(24, 24).getOrDefault("bands", 0.0), 1e-12);
+        assertEquals(boar, m.density(24, 24).get("creature:boar"), 1e-12);
+        assertTrue(WorldMap.raiderKind("raiders:region") && WorldMap.raiderKind("bands") && !WorldMap.raiderKind("patrol:towns"));
+    }
+
+    @Test
+    void theTickScalesTheCoarseRaidersToTheRecord() {
+        Tick t = new Tick(m, new Random(1));
+        for (int k = 0; k < 30; k++) t.step();
+        double want = t.record(t.years()) / t.record(m.tick.startYear);
+        assertEquals(want, m.coarseRaiders, 1e-12);
+        assertTrue(m.coarseRaiders < 1, "the record falls from 1.5 years: " + m.coarseRaiders);
+    }
+
+    @Test
+    void theTradersKeepToTheirBox() throws Exception {
+        // `09j` G: a map bigger than the district spreads the traders over the district's roads only (the fixture's road: rows 12-14)
+        JsonObject o;
+        try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) {
+            o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        com.google.gson.JsonArray box = new com.google.gson.JsonArray();
+        for (int v : new int[]{10, 16, 0, 15}) box.add(v);
+        o.add("traderBox", box);
+        WorldMap b = WorldMap.read(new java.io.StringReader(o.toString()));
+        assertEquals(0.0, b.density(13, 20).getOrDefault("traders", 0.0), 0, "outside the box: none");
+        // the whole road is 3 rows x 40 sectors, the box's 3 x 15: the same caravans on 45 of the 120 sectors
+        assertEquals(m.density(13, 10).get("traders") * 120 / 45, b.density(13, 10).get("traders"), 1e-12);
+    }
 }
