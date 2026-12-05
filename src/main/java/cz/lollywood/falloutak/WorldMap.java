@@ -125,6 +125,10 @@ final class WorldMap {
         double[] pop;
         byte[] own, campable, bandable;
         final Map<String, byte[]> hab = new LinkedHashMap<>();
+        /** `09j` G: where the full detail stands, a sector a bit (the first the high bit); null = everywhere (a map without a coarse
+         *  layer). Outside it the coarse layer has the creatures: the tick founds no lair there (it would count twice). */
+        byte[] detail;
+        boolean detailAt(int k) { return detail == null || (detail[k >> 3] >> (7 - (k & 7)) & 1) != 0; }
     }
 
     TickData tick;
@@ -310,6 +314,7 @@ final class WorldMap {
         d.bandable = b64.decode(t.get("bandable").getAsString()); d.bandableScale = t.get("bandableScale").getAsDouble();
         d.habScale = t.get("habScale").getAsDouble();
         for (Map.Entry<String, JsonElement> h : t.getAsJsonObject("hab").entrySet()) d.hab.put(h.getKey(), b64.decode(h.getValue().getAsString()));
+        if (t.has("detail")) d.detail = b64.decode(t.get("detail").getAsString());
         return d;
     }
 

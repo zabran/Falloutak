@@ -63,6 +63,8 @@ class FoodAnimalsTest extends MockGame {
         m.lairs.add(pigs);
         Tick t = new Tick(m, new Random(11));
         t.week = 45;   // no winter, no births
+        // every new lair kept and checked (the cap, 1.6 x the start's one lair, would keep a single new one, chosen by the draw)
+        t.startCount.put("roe", 1000); t.startCount.put("pigs", 1000);
         t.creatures();
         int roeNew = 0, pigsHot = 0;
         for (WorldMap.Src l : m.lairs) {

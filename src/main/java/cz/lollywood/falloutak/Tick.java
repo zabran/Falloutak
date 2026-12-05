@@ -252,7 +252,7 @@ final class Tick {
                 for (int t = 0; t < 30 && site == null; t++) {
                     double ang = rnd.nextDouble() * 2 * Math.PI, r = 0.5 + rnd.nextDouble() * (c.disp() - 0.5);
                     int i = (int) (l.i + r * Math.sin(ang) / m.ey), j = (int) (l.j + r * Math.cos(ang) / m.ex);
-                    if (!m.inside(i, j)) continue;
+                    if (!m.inside(i, j) || !d.detailAt(i * m.w + j)) continue;   // `09j` G: none outside the full detail
                     double h = 0;
                     for (Map.Entry<String, Double> e : c.hab().entrySet()) h += hab(e.getKey(), i, j) * e.getValue();
                     if (h * c.fit(m.groundAt(i, j)) > 0.3) site = new int[]{i, j};   // TODO 77: the deer not on hot ground

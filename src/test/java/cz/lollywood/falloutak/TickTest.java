@@ -176,6 +176,37 @@ class TickTest {
     }
 
     @Test
+    void theTickPlacesNothingOutsideTheDetail() {   // `09j` G: there the coarse layer has them; a camp, band or new lair would count twice
+        // the fixture's south-middle cell (rows 20-29, columns 20-29) lies outside the detail
+        WorldMap f = map();
+        assertNotNull(f.tick.detail, "the fixture marks its detail");
+        int outside = 0;
+        for (int i = 0; i < f.h; i++) for (int j = 0; j < f.w; j++)
+            if (!f.tick.detailAt(i * f.w + j)) { outside++; assertTrue(i >= 20 && j >= 20 && j < 30, "outside at " + i + ", " + j); }
+        assertEquals(100, outside, "the whole cell, nothing else");
+        Tick t0 = new Tick(f, new Random(1));
+        assertEquals(0, t0.bandable(25, 27), "no band's ground in the cell's forest");
+        assertTrue(t0.bandable(15, 27) > 0.5, "the same forest north of it is a band's");
+        // an overfull boar lair at the cell's north edge founds new lairs in the forest round it (5 km), never inside the cell
+        int[] inCell = new int[2], founded = new int[2];
+        for (int run = 0; run < 2; run++) {
+            WorldMap m = map();
+            if (run == 1) m.tick.detail = null;   // the control: a map without a coarse layer founds there
+            Tick t = new Tick(m, new Random(12));
+            WorldMap.Src boar = m.lairs.stream().filter(l -> l.kind.equals("boar")).findFirst().orElseThrow();
+            boar.i = 19; boar.j = 25; boar.animals = 6 * 80;
+            t.startCount.put("boar", 1000); t.startAnimals.put("boar", 1e6);   // no cap on the lairs, no density deaths: every founding kept
+            int before = m.lairs.size();
+            t.creatures();
+            founded[run] = m.lairs.size() - before;
+            for (WorldMap.Src l : m.lairs) if (l.i >= 20 && l.i < 30 && l.j >= 20 && l.j < 30) inCell[run]++;
+        }
+        assertTrue(founded[0] > 20, "lairs founded: " + founded[0]);
+        assertEquals(0, inCell[0], "none outside the detail");
+        assertTrue(inCell[1] > 5, "the control founds there: " + inCell[1]);
+    }
+
+    @Test
     void aSaveOfASmallerBoxIsMovedOntoABiggerMap() throws Exception {   // `09j` stage E: the district's save onto the region's map
         WorldMap m = map();
         Tick t = new Tick(m, new Random(8));
