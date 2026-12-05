@@ -1,6 +1,7 @@
 package cz.lollywood.falloutak;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
@@ -257,6 +258,49 @@ class TickTest {
         assertEquals(1.0, t.clearedShare, 0, "the district untouched");
         assertTrue(t.clearedShareRegion < 1, "the region's share: " + t.clearedShareRegion);
         assertEquals(dBefore, t.raiders(0), 1e-9 * dBefore);
+    }
+
+    @Test
+    void theRegionsCommunitiesFollowTheirOwnCourse() {
+        // `09j` I1 (12-06): a region community's living, its patrol and the coarse patrols follow its own course in the region model from 2
+        // to 15 years, the shape between them the district's curve's (the fixture: the last 20 places made up at 0.3 and 1.5)
+        WorldMap m = map();
+        Tick t = new Tick(m, new Random(1));
+        for (JsonElement e : ref().getAsJsonArray("course")) {   // the simulation's own numbers
+            JsonArray a = e.getAsJsonArray();
+            assertEquals(a.get(2).getAsDouble(), t.course(a.get(0).getAsDouble(), a.get(1).getAsDouble()), 1e-12, a.toString());
+        }
+        assertEquals(1, t.course(0.3, 2.0), 1e-12, "its own at 2 years");
+        assertEquals(0.3, t.course(0.3, 15.0), 1e-12, "and at 15");
+        int own = 0;
+        for (int p = 0; p < m.tick.pop.length; p++) {
+            if (m.tick.r15[p] < 0) { assertEquals(m.tick.pop[p] * t.aliveShare(), t.people(p), 1e-9, "the district's curve"); continue; }
+            own++;
+            t.week = 26;    // 2 years after day D
+            double at2 = t.people(p);
+            t.week = 702;   // 15
+            assertEquals(at2 * m.tick.r15[p], t.people(p), 1e-9 * at2, "place " + p + ": its own share at 15 years");
+            t.week = 0;
+        }
+        assertEquals(20, own);
+        // a growing town's patrol (its living 1.5 x at 15 years) grows with it, week by week
+        WorldMap.Src patrol = new WorldMap.Src("patrol:test", "seat", "test", "patrol", 3, 4, 60, 0, 6, 8, false, false);
+        patrol.r15 = 1.5;
+        m.bases.add(patrol);
+        Tick g = new Tick(m, new Random(2));
+        for (int w = 0; w < 52; w++) {
+            g.step();
+            assertEquals(60 * g.course(1.5, g.years()) / g.course(1.5, m.tick.startYear), patrol.fighters, 1e-9, "week " + g.week);
+        }
+        assertTrue(patrol.fighters > 65, "a year on it has grown: " + patrol.fighters);
+        // the coarse patrols (the fixture's south-middle cell: 0.002 at the start, 0.0005 at 15 years) on the same course
+        g.week = 0; g.scaleCoarse();
+        assertEquals(0.002, m.density(24, 24).get("patrol:count"), 1e-8, "the start");
+        g.week = 702; g.scaleCoarse();
+        assertEquals(0.0005, m.density(24, 24).get("patrol:count"), 1e-8, "15 years");
+        g.week = 182; g.scaleCoarse();   // 5 years: between them, as the course's shape is
+        double s = (g.course(0, 5.0)) / g.course(0, m.tick.startYear);
+        assertEquals(0.0005 + 0.0015 * s, m.density(24, 24).get("patrol:count"), 1e-8);
     }
 
     @Test

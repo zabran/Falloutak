@@ -71,7 +71,20 @@ final class Tick {
     double years() { return d.startYear + week / 52.0; }
     double record(double years) { return interp(years, d.record); }
     double aliveShare() { return interp(years(), d.alive); }
-    double people(int p) { return d.pop[p] * aliveShare(); }
+    double people(int p) {
+        if (d.r15 == null || d.r15[p] < 0) return d.pop[p] * aliveShare();
+        return d.pop[p] * interp(2.0, d.alive) * course(d.r15[p], years());   // `09j` I1: a region community on its own course
+    }
+
+    /**
+     * `09j` I1: a region community's living (or its patrol) at {@code years} as a share of its own at 2 years, from its share at 15
+     * ({@code r}): between them the shape of the district's own curve [the simulation's `course`]; a place of the district's curve stays
+     * on it exactly.
+     */
+    double course(double r, double years) {
+        double a = interp(years, d.alive), a2 = interp(2.0, d.alive), a15 = interp(15.0, d.alive);
+        return r + (1 - r) * (a - a15) / (a2 - a15);
+    }
 
     double raiders() { double s = 0; for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared) s += b.fighters; return s; }
     /** The raiders of one economy: 0 the district's box, 1 the region round it (`09j` H). */
@@ -158,6 +171,10 @@ final class Tick {
             int e = inRegion(b) ? 1 : 0;
             if (cur[e] > 0) b.fighters *= target[e] / cur[e];
         }
+        // `09j` I1: a region community's patrol follows its community's course
+        double y1 = d.startYear + (week + 1) / 52.0;
+        for (WorldMap.Src b : m.bases)
+            if (!Double.isNaN(b.r15)) b.fighters = b.start * course(b.r15, y1) / course(b.r15, d.startYear);
         return sat;
     }
 
@@ -327,7 +344,11 @@ final class Tick {
     }
 
     /** `09j` G: the coarse layer's raiders and bands (outside the full detail) follow the record over game time, as the bases do. */
-    void scaleCoarse() { m.coarseRaiders = record(years()) / record(d.startYear); }
+    void scaleCoarse() {
+        m.coarseRaiders = record(years()) / record(d.startYear);
+        // `09j` I1: the coarse patrols between the start's density (1) and the one at 15 years (0), on the course's shape
+        m.coarseCourse = (course(0, years()) - course(0, 15)) / (course(0, d.startYear) - course(0, 15));
+    }
 
     // ------------------------------------------------------------------ the GM's
     /** Every raider base within km of (i, j) is gone; what it held comes off the region's raiders for good; a group with no base left
@@ -389,6 +410,7 @@ final class Tick {
             o.addProperty("cleared", s.cleared); o.addProperty("start", s.start); o.addProperty("cap", s.cap); o.addProperty("moved", s.moved);
             o.addProperty("boss", s.boss);
             if (s.eco >= 0) o.addProperty("eco", s.eco);
+            if (!Double.isNaN(s.r15)) o.addProperty("r15", s.r15);
             a.add(o);
         }
         return a;
@@ -404,6 +426,7 @@ final class Tick {
             s.cleared = o.get("cleared").getAsBoolean(); s.start = o.get("start").getAsDouble(); s.cap = o.get("cap").getAsDouble();
             s.moved = o.get("moved").getAsInt(); s.boss = o.get("boss").getAsBoolean();
             if (o.has("eco")) s.eco = o.get("eco").getAsInt();
+            if (o.has("r15")) s.r15 = o.get("r15").getAsDouble();
             l.add(s);
         }
         return l;

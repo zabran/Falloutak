@@ -34,7 +34,8 @@ import java.util.Random;
  * lets give all encounter types."*); a sight at night needs half the distance.
  */
 final class WorldMap {
-    static final String[] TERRAIN = {"field", "road", "forest", "town"};
+    /** The terrains by their code; `09j` I2: v6's sea (4), never walked onto (no boats yet). */
+    static final String[] TERRAIN = {"field", "road", "forest", "town", "sea"};
     static final String[] SEASONS = {"winter", "spring", "summer", "autumn"};
 
     /**
@@ -94,6 +95,8 @@ final class WorldMap {
         /** `09j` H: the food economy it belongs to (0 the district's box, 1 the region round it; -1 not yet set): where it stood at the
          *  start, a camp split from it the same. */
         int eco = -1;
+        /** `09j` I1: a region community's patrol follows its community's course: its living at 15 years over at 2 (NaN: none). */
+        double r15 = Double.NaN;
         Src(String key, String kind, String group, String type, int i, int j, double fighters, double animals, double party, double reach,
             boolean hidden, boolean lair) {
             this.key = key; this.kind = kind; this.group = group; this.type = type; this.i = i; this.j = j; this.fighters = fighters;
@@ -101,7 +104,7 @@ final class WorldMap {
         }
         Src copy() {
             Src c = new Src(key, kind, group, type, i, j, fighters, animals, party, reach, hidden, lair);
-            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss; c.eco = eco;
+            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss; c.eco = eco; c.r15 = r15;
             return c;
         }
     }
@@ -126,6 +129,9 @@ final class WorldMap {
         final Map<String, Creature> creatures = new LinkedHashMap<>();
         int[] pi, pj;
         double[] pop;
+        /** `09j` I1: each place's living at 15 years over at 2, a region community on its own course (negative: the district's
+         *  curve); null in a map without the region. */
+        double[] r15;
         byte[] own, campable, bandable;
         final Map<String, byte[]> hab = new LinkedHashMap<>();
         /** `09j` G: where the full detail stands, a sector a bit (the first the high bit); null = everywhere (a map without a coarse
@@ -194,6 +200,10 @@ final class WorldMap {
     final int coarseCell, coarseW, coarseH;
     final Map<String, float[]> coarse = new LinkedHashMap<>();
     double coarseRaiders = 1.0;
+    /** `09j` I1: the coarse patrols' density at 15 years (each its community's course), and how far from the start's toward it the
+     *  game's time is ({@link Tick#scaleCoarse}: 1 at the start, 0 at 15 years). */
+    final Map<String, float[]> coarse15 = new LinkedHashMap<>();
+    double coarseCourse = 1.0;
     /** `09j` stage G: the traders on the district's roads only, its box in the map's sectors (i0, i1, j0, j1); null = the whole map. */
     final int[] traderBox;
 
@@ -235,6 +245,7 @@ final class WorldMap {
                     b.get("party").getAsDouble(), b.get("reach").getAsDouble(), b.get("hidden").getAsBoolean(), false);
             if (b.has("start")) sb.start = b.get("start").getAsDouble();
             if (b.has("moved")) sb.moved = b.get("moved").getAsInt();
+            if (b.has("r15")) sb.r15 = b.get("r15").getAsDouble();
             bases.add(sb);
         }
         for (JsonElement e : o.getAsJsonArray("lairs")) {
@@ -268,6 +279,11 @@ final class WorldMap {
                 float[] a = new float[coarseW * coarseH];
                 ByteBuffer.wrap(Base64.getDecoder().decode(e.getValue().getAsString())).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(a);
                 coarse.put(e.getKey(), a);
+            }
+            if (c.has("at15")) for (Map.Entry<String, JsonElement> e : c.getAsJsonObject("at15").entrySet()) {
+                float[] a = new float[coarseW * coarseH];
+                ByteBuffer.wrap(Base64.getDecoder().decode(e.getValue().getAsString())).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(a);
+                coarse15.put(e.getKey(), a);
             }
         } else { coarseCell = 0; coarseW = 0; coarseH = 0; }
         if (o.has("traderBox")) {
@@ -312,6 +328,11 @@ final class WorldMap {
         JsonArray ai = pp.getAsJsonArray("i"), aj = pp.getAsJsonArray("j"), ap = pp.getAsJsonArray("pop");
         d.pi = new int[ai.size()]; d.pj = new int[ai.size()]; d.pop = new double[ai.size()];
         for (int k = 0; k < ai.size(); k++) { d.pi[k] = ai.get(k).getAsInt(); d.pj[k] = aj.get(k).getAsInt(); d.pop[k] = ap.get(k).getAsDouble(); }
+        if (pp.has("r15")) {
+            JsonArray r = pp.getAsJsonArray("r15");
+            d.r15 = new double[r.size()];
+            for (int k = 0; k < r.size(); k++) d.r15[k] = r.get(k).getAsDouble();
+        }
         d.own = b64.decode(t.get("own").getAsString());
         d.campable = b64.decode(t.get("campable").getAsString()); d.campableScale = t.get("campableScale").getAsDouble();
         d.bandable = b64.decode(t.get("bandable").getAsString()); d.bandableScale = t.get("bandableScale").getAsDouble();
@@ -416,6 +437,8 @@ final class WorldMap {
             int c = (i / coarseCell) * coarseW + j / coarseCell;
             for (Map.Entry<String, float[]> e : coarse.entrySet()) {
                 double v = e.getValue()[c];
+                float[] at15 = coarse15.get(e.getKey());   // `09j` I1: the patrols on their communities' course
+                if (at15 != null) v = at15[c] + (v - at15[c]) * coarseCourse;
                 if (v > 0) d.merge(e.getKey(), v * (raiderKind(e.getKey()) ? coarseRaiders : 1.0), Double::sum);
             }
         }

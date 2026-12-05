@@ -168,6 +168,24 @@ class WorldMapTest {
     }
 
     @Test
+    void theWalkStopsAtTheCoast() {   // `09j` I2: v6's sea is not walked, no boats yet (the fixture's made-up strip: rows 27-29, columns 0-9)
+        Travel.use(m);
+        assertEquals("sea", m.terrainAt(28, 5));
+        Travel.Walk w = Travel.walk(20.5, 5.5, 29.5, 5.5, 1.0, 9, 0, false, fixed(0.999999));
+        assertEquals("the sea", w.why());
+        assertTrue(w.i() > 26 && w.i() < 27, "at the coast, in the last row of land: " + w.i());
+        assertEquals(5.5, w.j(), 1e-9);
+        assertEquals(m.km(20.5, 5.5, w.i(), w.j()), w.km(), 1e-9, "the km walked to it");
+        Travel.Walk out = Travel.walk(w.i(), w.j(), 29.5, 5.5, 1.0, 9, 0, false, fixed(0.999999));
+        assertEquals("the sea", out.why(), "from the coast, heading out: not a step");
+        assertEquals(0, out.km(), 0);
+        assertEquals("arrived", Travel.walk(20.5, 5.5, 20.5, 15.5, 1.0, 9, 0, false, fixed(0.999999)).why(), "along the coast it walks on");
+        assertEquals(0, WorldMap.total(m.table(28, 5, 2, true)), 0, "nobody is met at sea");
+        // a roll of 0 on the way to the coast still meets someone: the hours walked there are rolled for
+        assertEquals("an encounter", Travel.walk(20.5, 5.5, 29.5, 5.5, 1.0, 9, 0, false, fixed(0.0)).why());
+    }
+
+    @Test
     void theRollsChanceIsOneMinusEToTheHazard() {
         // a 4-hour window in one sector: over many walks the share with an encounter matches 1 - e^(-meetings x hours)
         Travel.use(m);

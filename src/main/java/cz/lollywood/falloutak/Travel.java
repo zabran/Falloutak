@@ -422,6 +422,14 @@ final class Travel {
         double dist = map.km(i, j, ti, tj);
         int n = Math.max(1, (int) Math.ceil(dist / STEP_KM));
         double stepKm = dist / n;
+        String end = "arrived";
+        for (int k = 0; k < n; k++) {   // `09j` I2: the sea on the way: the walk ends at the coast (no boats yet)
+            int[] c = cell(i + (ti - i) * (k + 0.5) / n, j + (tj - j) * (k + 0.5) / n);
+            if (!map.inside(c[0], c[1]) || !map.terrainAt(c[0], c[1]).equals("sea")) continue;
+            if (k == 0) return new Walk(i, j, 0, 0, null, "the sea");
+            ti = i + (ti - i) * k / n; tj = j + (tj - j) * k / n; n = k; end = "the sea";
+            break;
+        }
         double t = 0, window = 0, hazard = 0, km = 0;
         List<double[]> steps = new ArrayList<>();          // per step since the last roll: index, cumulative hazard, end time, hour
         for (int k = 0; k < n; k++) {
@@ -452,7 +460,7 @@ final class Travel {
             }
             if (tired && !last) return new Walk(ci, cj, t, km, null, "8 hours marched today");
         }
-        return new Walk(ti, tj, t, km, null, "arrived");
+        return new Walk(ti, tj, t, km, null, end);
     }
 
     /** The party sets out (or goes on) to a place. Returns what happened. */
@@ -495,6 +503,7 @@ final class Travel {
         else out.append(" ").append(switch (wk.why()) {
             case "arrived" -> "Arrived.";
             case "8 hours marched today" -> "8 hours marched today: rest, or push on.";
+            case "the sea" -> "Stopped at the coast: the sea is not walked (no boats yet); choose a way round it.";
             default -> "Stopped: " + wk.why() + ".";
         });
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
