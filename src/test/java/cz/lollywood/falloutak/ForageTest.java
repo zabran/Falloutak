@@ -281,6 +281,40 @@ class ForageTest extends MockGame {
     }
 
     @Test
+    void aJourneySavedOnAnotherBoxIsMovedOntoThisMap() throws Exception {   // `09j`: the district's journey onto the region's map
+        Path dir = Files.createTempDirectory("journey");
+        try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) { Files.copy(in, dir.resolve("worldmap.json")); }
+        Travel.load(dir);
+        WorldMap m = Travel.map;
+        // a journey saved on a smaller map: its box 10 sectors east and 5 south of this one's corner, 20 sectors wide
+        JsonObject o = new JsonObject();
+        o.addProperty("bx0", m.bx0 + 10); o.addProperty("by0", m.by0 + 5); o.addProperty("w", 20);
+        o.addProperty("i", 3.5); o.addProperty("j", 4.5); o.addProperty("season", 2); o.addProperty("marched", 0.0); o.addProperty("marchDay", 7);
+        JsonObject s = new JsonObject(); s.addProperty(String.valueOf(2 * 20 + 7), 6.0); o.add("searched", s);         // its sector (2, 7)
+        JsonObject f = new JsonObject(); f.addProperty("hunt:" + (4 * 20 + 1), 2.5); o.add("foraged", f);             // its (4, 1)
+        o.add("safe", JsonParser.parseString("[[1, 2, 30]]"));
+        o.add("nests", JsonParser.parseString("[[0, 19, 40]]"));
+        Files.writeString(dir.resolve("travel.json"), o.toString());
+        Travel.load(dir);
+        assertEquals(8.5, Travel.pi, 1e-9, "the party moved with its box");
+        assertEquals(14.5, Travel.pj, 1e-9);
+        assertEquals(Map.of(7 * m.w + 17, 6.0), Travel.searched, "the searched sector moved");
+        assertEquals(Map.of("hunt:" + (9 * m.w + 11), 2.5), Travel.foraged, "the hunted one too");
+        assertEquals(java.util.List.of(new Travel.Safe(6, 12, 30)), Travel.safe);
+        assertEquals(java.util.List.of(new Travel.NestsGone(5, 29, 40)), Travel.nestsGone);
+        Travel.save();   // saved again it keeps this map's box: nothing moves at the next load
+        Travel.load(dir);
+        assertEquals(8.5, Travel.pi, 1e-9);
+        assertEquals(Map.of(7 * m.w + 17, 6.0), Travel.searched);
+        // one saved before journeys kept a box was the district's: off this made-up map, the party starts again at its first place
+        o.remove("bx0"); o.remove("by0"); o.remove("w");
+        Files.writeString(dir.resolve("travel.json"), o.toString());
+        Travel.load(dir);
+        assertEquals(m.places.get(0).i() + 0.5, Travel.pi, 1e-9, "the start");
+        assertTrue(Travel.searched.isEmpty() && Travel.foraged.isEmpty() && Travel.safe.isEmpty() && Travel.nestsGone.isEmpty(), "nothing of it here");
+    }
+
+    @Test
     void mushroomsInTheWood() {
         Travel.here("Deep Wood");
         Travel.map.kinds.clear();

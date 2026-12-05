@@ -186,19 +186,46 @@ final class Travel {
         if (Files.isRegularFile(file)) {
             try {
                 JsonObject o = JsonParser.parseString(Store.readText(file)).getAsJsonObject();
-                pi = o.get("i").getAsDouble(); pj = o.get("j").getAsDouble(); season = o.get("season").getAsInt();
+                // `09j`: a journey saved on another map's box (one saved before journeys kept theirs: the district's, as the tick's
+                // `LEGACY_BOX`) is moved onto this one: the party, the sectors searched and foraged, the cleared areas, the nests
+                int ow = o.has("w") ? o.get("w").getAsInt() : Tick.LEGACY_BOX[2];
+                int di = map == null ? 0 : (o.has("by0") ? o.get("by0").getAsInt() : Tick.LEGACY_BOX[1]) - map.by0;
+                int dj = map == null ? 0 : (o.has("bx0") ? o.get("bx0").getAsInt() : Tick.LEGACY_BOX[0]) - map.bx0;
+                boolean moved = di != 0 || dj != 0;
+                java.util.function.IntUnaryOperator at = k -> {   // an old sector index on this map (-1 off it)
+                    if (!moved) return k;
+                    int i = k / ow + di, j = k % ow + dj;
+                    return map.inside(i, j) ? i * map.w + j : -1;
+                };
+                pi = o.get("i").getAsDouble() + di; pj = o.get("j").getAsDouble() + dj; season = o.get("season").getAsInt();
+                if (moved && !map.inside((int) Math.floor(pi), (int) Math.floor(pj))) pi = pj = Double.NaN;   // off this map: the start
                 marched = o.get("marched").getAsDouble(); marchDay = o.get("marchDay").getAsInt();
                 if (o.has("cleared")) o.getAsJsonArray("cleared").forEach(e -> cleared.add(e.getAsInt()));
                 if (o.has("feuds")) o.getAsJsonArray("feuds").forEach(e -> feuds.add(e.getAsString()));
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
-                if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) searched.put(Integer.parseInt(e.getKey()), e.getValue().getAsDouble());
-                if (o.has("foraged")) for (var e : o.getAsJsonObject("foraged").entrySet()) foraged.put(e.getKey(), e.getValue().getAsDouble());
+                if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) {
+                    int k = at.applyAsInt(Integer.parseInt(e.getKey()));
+                    if (k >= 0) searched.put(k, e.getValue().getAsDouble());
+                }
+                if (o.has("foraged")) for (var e : o.getAsJsonObject("foraged").entrySet()) {   // "hunt:<sector>", "gather:<sector>"
+                    int c = e.getKey().lastIndexOf(':');
+                    int k = at.applyAsInt(Integer.parseInt(e.getKey().substring(c + 1)));
+                    if (k >= 0) foraged.put(e.getKey().substring(0, c + 1) + k, e.getValue().getAsDouble());
+                }
                 if (o.has("renewDay")) renewDay = o.get("renewDay").getAsInt();
                 if (o.has("today")) today = o.get("today").getAsInt();
-                if (o.has("safe")) o.getAsJsonArray("safe").forEach(e -> { var a = e.getAsJsonArray(); safe.add(new Safe(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); });
-                if (o.has("nests")) o.getAsJsonArray("nests").forEach(e -> { var a = e.getAsJsonArray(); nestsGone.add(new NestsGone(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); });
+                if (o.has("safe")) o.getAsJsonArray("safe").forEach(e -> {
+                    var a = e.getAsJsonArray();
+                    Safe s = new Safe(a.get(0).getAsInt() + di, a.get(1).getAsInt() + dj, a.get(2).getAsInt());
+                    if (!moved || map.inside(s.i(), s.j())) safe.add(s);
+                });
+                if (o.has("nests")) o.getAsJsonArray("nests").forEach(e -> {
+                    var a = e.getAsJsonArray();
+                    NestsGone n = new NestsGone(a.get(0).getAsInt() + di, a.get(1).getAsInt() + dj, a.get(2).getAsInt());
+                    if (!moved || map.inside(n.i(), n.j())) nestsGone.add(n);
+                });
             } catch (IOException | RuntimeException e) { /* a broken file: start again at the start */ }
         }
         applyCleared();
@@ -237,6 +264,7 @@ final class Travel {
     static void save() {
         if (file == null) return;
         JsonObject o = new JsonObject();
+        if (map != null) { o.addProperty("bx0", map.bx0); o.addProperty("by0", map.by0); o.addProperty("w", map.w); }   // `09j`: its box
         o.addProperty("i", pi); o.addProperty("j", pj); o.addProperty("season", season); o.addProperty("marched", marched);
         o.addProperty("marchDay", marchDay);
         if (!Double.isNaN(air)) o.addProperty("air", air);
