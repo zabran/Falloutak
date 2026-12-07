@@ -105,6 +105,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         production = Production.load(getDataFolder().toPath());
         base.knownMaker = production::makesNamed;   // 0.60.0: a named item is open when a recipe the base knows makes it
+        base.researched = k -> Research.opensDesign(production, k);   // OPEN 78 (RULED 12-07 (3)): a design card done opens its designs
+        Quests.base = base;                                            // 12-07 (3): a quest's stage locks or opens the base's items
         Items.KEY = new org.bukkit.NamespacedKey(this, "fo_thing");
         Items.NPC = new org.bukkit.NamespacedKey(this, "fo_npc");
         Npcs.SIDE = new org.bukkit.NamespacedKey(this, "fo_side");     // the GM's NPC tools (Marek 11-24)

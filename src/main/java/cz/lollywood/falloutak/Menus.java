@@ -1253,7 +1253,8 @@ final class Menus {
                         t -> "opens as the " + t.toLowerCase(Locale.ROOT) + ": the unlocked items by tier and rarity, a click assembles one",
                         (y, t) -> { say(y, setChest(y.getTargetBlockExact(6), t)); gmBase(y); }, Menus::gmBase)));
         b.add(btn("No store chest: the chest you look at", "a plain chest again (what the store holds stays)", x -> say(x, setChest(x.getTargetBlockExact(6), null))));
-        b.add(btn("Unlocked items", "beyond Tier I-II at rarity 1 (made from the start) and what was brought in", Menus::unlockMenu));
+        b.add(btn("Open and locked: assembled items", "every set and design: open (the start, research, brought in, the GM) or locked again", Menus::unlockMenu));
+        b.add(btn("Open and locked: named items", "every named item and row: lock it again (an event, a quest) or open it (12-07 (3))", x -> lockTypes(x)));
         menu(g, "Base", lines, b, Menus::gm);
     }
 
@@ -1266,13 +1267,15 @@ final class Menus {
         return "That chest is now the " + (what.equals(Base.MESS) ? Base.MESS : what.toLowerCase(Locale.ROOT) + " chest") + " (" + s.get(0).text() + ").";
     }
 
-    /** The GM unlocks a set for the base, or locks it again (pieces brought in stay unlocked). */
+    /** The GM opens a set or an item for the base, or locks it again (RULED 12-07 (3): a lock closes it whatever opened it). */
     static void unlockMenu(Player g) {
         List<String> l = new ArrayList<>();
-        for (Data.Armour a : Data.ARMOUR.values()) if (!Character.knownAtStart(a)) l.add(a.name());
-        for (Production.Design d : Production.DESIGNS.values()) if (!d.armour() && !Base.madeAtStart(d.tier, d.rarity)) l.add(d.key());   // round 4
-        pick(g, "Unlocked items", "Unlocked from the start: every item of Tier I-II at rarity 1 (the base can make it). An item brought in through "
-                        + "the Mess Chest unlocks itself. A click unlocks a whole set or an item for the assembly, or locks it again.", l,
+        for (Data.Armour a : Data.ARMOUR.values()) l.add(a.name());
+        for (Production.Design d : Production.DESIGNS.values()) if (!d.armour()) l.add(d.key());   // round 4
+        pick(g, "Open and locked: assembled items", "Open from the start: every item of Tier I-II at rarity 1 (the base can make it); by "
+                        + "research: what a design card done opens (OPEN 78); an item brought in through the Mess Chest opens itself. A click takes "
+                        + "back your own opening; one open otherwise is LOCKED again (an event, a quest: only a find or the GM opens it); a "
+                        + "closed or locked one opens.", l,
                 n -> n.contains("|") ? Production.DESIGNS.get(n).label() + " · " + Production.DESIGNS.get(n).category + unlockedText(n)
                         : n + " (" + Rules.roman(Data.ARMOUR.get(n).tier()) + "/" + Data.ARMOUR.get(n).rarity() + ")" + unlockedText(n),
                 n -> n.contains("|") ? "assembled from " + Production.partsText(Production.DESIGNS.get(n)) : Items.pieceText(n, Data.ARMOUR.get(n).pieces().get(0), 100),
@@ -1280,11 +1283,44 @@ final class Menus {
     }
 
     static String unlockedText(String set) {
+        if (pl.base.locked.contains(set)) return " · LOCKED";
         if (pl.base.unlocked.contains(set)) return " · unlocked";
-        if (Data.ARMOUR.get(set) == null) return "";   // an assembled item's key (round 4)
+        if (Data.ARMOUR.get(set) == null) {   // an assembled item's key (round 4)
+            Production.Design d = Production.DESIGNS.get(set);
+            return d == null || !pl.base.unlocked(d) ? "" : Base.madeAtStart(d.tier, d.rarity) ? " · open (the start)" : " · open (research)";
+        }
+        if (Character.knownAtStart(Data.ARMOUR.get(set))) return " · open (the start)";
+        if (pl.base.openNow(set) && Data.ARMOUR.get(set).pieces().stream().anyMatch(s -> pl.base.researched(Production.piece(set, s) == null ? "" : Production.piece(set, s).key())))
+            return " · open (research)";
         List<String> in = new ArrayList<>();
         for (String s : Data.ARMOUR.get(set).pieces()) if (pl.base.unlocked.contains(Base.pieceId(set, s))) in.add(s.toLowerCase(Locale.ROOT));
         return in.isEmpty() ? "" : " · brought in: " + String.join(", ", in);
+    }
+
+    /** RULED 12-07 (3) (Marek: *"there should be the option to get some item locked again (through event or quest)"*): the types, then a
+     *  type's named items and rows, each locked again or opened by a click. */
+    static void lockTypes(Player g) {
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Production.ItemType t : Production.TYPES.values()) {
+            long locked = t.items.stream().filter(n -> pl.base.locked.contains(n.name)).count()
+                    + java.util.stream.IntStream.rangeClosed(1, 4).filter(i -> pl.base.locked.contains(Base.rowKey(t.name, i))).count();
+            b.add(btn(t.name + (locked > 0 ? " · " + locked + " locked" : ""), t.items.size() + " named items and its four rows", x -> lockMenu(x, t.name)));
+        }
+        menu(g, "Open and locked: named items", List.of(line("A locked name is not handed out and every recipe naming it waits, whatever opened it "
+                + "(the start, a recipe, what was made or brought in); a locked row (a type and tier) stops the recipes' nameless inputs of it. "
+                + "A find brought in through the Mess Chest opens its name again; so do the GM and a quest's stage.", NamedTextColor.GRAY)), b, Menus::gmBase);
+    }
+
+    static void lockMenu(Player g, String type) {
+        Production.ItemType t = Production.TYPES.get(type);
+        if (t == null) { lockTypes(g); return; }
+        List<String> l = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) l.add(Base.rowKey(type, i));
+        for (Production.Named n : t.items) l.add(n.name);
+        pick(g, "Open and locked: " + type, "A click locks an open one again or opens a closed or locked one.", l,
+                n -> n + (Base.isRow(n) ? " (the row's nameless inputs)" : "") + (pl.base.locked.contains(n) ? " · LOCKED" : pl.base.openNow(n) ? " · open" : " · closed"),
+                n -> Base.isRow(n) ? "the recipes' inputs of " + n + " that name nothing" : "named by " + Production.namedBy(n) + " recipes' inputs",
+                (x, n) -> { say(x, pl.base.openNow(n) ? pl.base.lock(n) : pl.base.open(n)); lockMenu(x, type); }, Menus::lockTypes);
     }
 
     // ------------------------------------------------------------------ the GM's menu

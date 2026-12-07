@@ -27,7 +27,10 @@ import java.util.*;
  * into the item, if there is enough parts)"*): its items assemble from the parts on a click ({@link Storage}).</li>
  * <li>UNLOCKED items (Marek 11-19: *"we should keep track of which items are "unlocked" (can be made in base, or were already brought
  * there). Only unlocked items are shown and selectable."*): everything of Tier I-II at rarity 1 (it can be made), every item that came
- * in through the Mess Chest, and what the GM unlocks.</li>
+ * in through the Mess Chest, what the GM unlocks, and (RULED 12-07 (3), OPEN 78) the designs a research card done opens.</li>
+ * <li>LOCKED again (RULED 12-07 (3), OPEN 79: *"there should be the option to get some item locked again (through event or quest)"*):
+ * a name, a design, a set or a row ("Chemicals III") the GM, an event or a quest closes; it stays closed whatever made it open
+ * (made, researched, the start) until it is opened again: brought in through the Mess Chest, the GM, an event or a quest.</li>
  * <li>ONE store for the whole base, shared by every group (Marek 11-19).</li>
  * <li>An armour piece assembled is made for the taker's body (the base's crafters fit it while he prepares) [mine]; free for now
  * (Marek 11-19: *"maybe it does not matter and we should allow it for the sake of simplification"*).</li>
@@ -74,6 +77,7 @@ final class Base {
         Map<String, Double> extraCarry = new LinkedHashMap<>();
         List<OldUnit> units;
         List<Data.Recipe> genePool;
+        List<String> locked = new ArrayList<>();
     }
 
     /** The Mess Chest's name among the chests. */
@@ -82,6 +86,10 @@ final class Base {
     final Map<String, Pool> pools = new LinkedHashMap<>();
     /** Unlocked beyond the start: an armour piece ({@code set|slot}, brought in), a set (its name, the GM's), an item ({@code category|name}), a row (its key). */
     final Set<String> unlocked = new TreeSet<>();
+    /** RULED 12-07 (3): closed again (a name, a design's key, a set, a row's "type tier"), over every way it was open. */
+    final Set<String> locked = new TreeSet<>();
+    /** OPEN 78: a design's key ({@code category|name}) a research card done opens; the plugin sets it to the base's Production. Null = none. */
+    transient java.util.function.Predicate<String> researched;
     /** The chests: a type (or {@link #MESS}) → its blocks (a double chest has two). */
     final Map<String, List<Spot>> chests = new LinkedHashMap<>();
     /** Items worn out in the base's work, by type (part 8 round 4: a eureka counts them). */
@@ -109,23 +117,76 @@ final class Base {
     // ------------------------------------------------------------------ unlocked
     /** Can the base assemble this armour piece: made from the start (Tier I-II, rarity 1), brought in, or unlocked by the GM. */
     boolean unlocked(Data.Armour a, String slot) {
-        return a != null && a.pieces().contains(slot)
-                && (Character.knownAtStart(a) || unlocked.contains(a.name()) || unlocked.contains(pieceId(a.name(), slot)));
+        if (a == null || !a.pieces().contains(slot) || locked.contains(a.name()) || locked.contains(pieceId(a.name(), slot))) return false;
+        if (Character.knownAtStart(a) || unlocked.contains(a.name()) || unlocked.contains(pieceId(a.name(), slot))) return true;
+        Production.Design d = Production.piece(a.name(), slot);
+        return d != null && !locked.contains(d.key()) && researched(d.key());
     }
 
-    /** Can the base assemble this item: Tier I-II at rarity 1 from the start, brought in, or unlocked by the GM. */
+    /** Can the base assemble this item: Tier I-II at rarity 1 from the start, brought in, unlocked by the GM, or opened by research
+     *  (OPEN 78); never while locked. */
     boolean unlocked(Production.Design d) {
-        if (d == null) return false;
+        if (d == null || locked.contains(d.key())) return false;
         if (d.armour()) return unlocked(Data.ARMOUR.get(d.set), d.slot);
-        return madeAtStart(d.tier, d.rarity) || unlocked.contains(d.key());
+        return madeAtStart(d.tier, d.rarity) || unlocked.contains(d.key()) || researched(d.key());
     }
 
-    /** The GM unlocks a whole set or an item (its key), or locks it again (what was brought in stays). Returns whether it is unlocked now. */
-    boolean toggleSet(String set) {
-        boolean on = !unlocked.remove(set);
-        if (on) unlocked.add(set);
+    boolean researched(String designKey) { return researched != null && researched.test(designKey); }
+
+    /** Is this open now: a set (any of its pieces), a design's key, a row ("type tier"), or a named item. */
+    boolean openNow(String what) {
+        Data.Armour a = Data.ARMOUR.get(what);
+        if (a != null) { for (String s : a.pieces()) if (unlocked(a, s)) return true; return false; }
+        if (Production.DESIGNS.containsKey(what)) return unlocked(Production.DESIGNS.get(what));
+        if (isRow(what)) return !locked.contains(what);
+        return unlockedName(what);
+    }
+
+    /** A row's lock key: "Chemicals III" (the type and the tier, any rarity: its nameless inputs). */
+    static String rowKey(String type, int tier) { return type + " " + Rules.roman(tier); }
+
+    static boolean isRow(String what) {
+        int i = what.lastIndexOf(' ');
+        return i > 0 && Production.TYPES.containsKey(what.substring(0, i)) && List.of("I", "II", "III", "IV").contains(what.substring(i + 1));
+    }
+
+    /** RULED 12-07 (3): a nameless input of this type and tier waits while its row is locked. */
+    boolean rowLocked(String type, int tier) { return locked.contains(rowKey(type, tier)); }
+
+    /** RULED 12-07 (3): locks it again (the GM, an event, a quest): closed over the start, a recipe, research and what was brought in. */
+    String lock(String what) {
+        if (what == null || what.isBlank()) return "! nothing to lock";
+        locked.add(what);
+        unlocked.remove(what);
         save();
-        return on;
+        return what + " is locked: the base cannot use it until it is opened again.";
+    }
+
+    /** Opens it again (brought in, the GM, an event, a quest): the lock gone, open as one brought in. */
+    String open(String what) {
+        if (what == null || what.isBlank()) return "! nothing to open";
+        locked.remove(what);
+        if (!isRow(what)) unlocked.add(what);
+        save();
+        return what + " is open to the base.";
+    }
+
+    /** The GM's click on a set or an item: his own opening taken back (what else opened it stays: a piece brought in); one open
+     *  otherwise (the start, research, brought in) locked again (12-07 (3)); a closed or locked one opened. Returns whether it is
+     *  wholly open now (a set: every piece). */
+    boolean toggleSet(String set) {
+        if (unlocked.remove(set)) save();
+        else if (wholly(set)) lock(set);
+        else open(set);
+        return wholly(set);
+    }
+
+    /** Open as a whole: a set's every piece; anything else {@link #openNow}. */
+    boolean wholly(String what) {
+        Data.Armour a = Data.ARMOUR.get(what);
+        if (a == null) return openNow(what);
+        for (String s : a.pieces()) if (!unlocked(a, s)) return false;
+        return true;
     }
 
     // ------------------------------------------------------------------ the rows
@@ -157,7 +218,7 @@ final class Base {
         Production.ItemType t = Production.TYPES.get(p.type);
         if (t != null) for (Production.Named n : t.items)
             if (n.tier == p.tier && n.rarity == p.rarity && unlocked(t.name, n)) l.add(n.name);
-        if (l.isEmpty() && (madeAtStart(p.tier, p.rarity) || unlocked.contains(key(p.type, p.tier, p.rarity))))
+        if (l.isEmpty() && !rowLocked(p.type, p.tier) && (madeAtStart(p.tier, p.rarity) || unlocked.contains(key(p.type, p.tier, p.rarity))))
             l.add(genericName(p.type, p.tier, p.rarity));   // a row with no named item: the type itself (part 7)
         return l;
     }
@@ -183,7 +244,23 @@ final class Base {
     }
 
     /** 0.60.0: a named item is open to the base: a known recipe makes it, or it was made, brought in or unlocked by the GM. */
-    boolean unlockedName(String name) { return name != null && (unlocked.contains(name) || makeable(name)); }
+    boolean unlockedName(String name) { return name != null && !locked.contains(name) && (unlocked.contains(name) || makeable(name)); }
+
+    /** RULED 12-07 (3): a row's only name, or null (none, or several). Its units are that thing: arriving, they open it. */
+    static String onlyName(String type, int tier, int rarity) {
+        Production.ItemType t = Production.TYPES.get(type);
+        if (t == null) return null;
+        String one = null;
+        for (Production.Named n : t.items) if (n.tier == tier && n.rarity == rarity) { if (one != null) return null; one = n.name; }
+        return one;
+    }
+
+    /** A name opened by units arriving (made, a haul, a prototype): never one that is locked. */
+    private void openArrived(String type, int tier, int rarity, List<String> items) {
+        if (items != null && !items.isEmpty()) { for (String n : items) if (!locked.contains(n)) unlocked.add(n); return; }
+        String one = onlyName(type, tier, rarity);
+        if (one != null && !locked.contains(one)) unlocked.add(one);
+    }
 
     static String genericName(String type, int tier, int rarity) { return type + " " + Rules.roman(tier) + (rarity > 1 ? " R" + rarity : ""); }
 
@@ -228,7 +305,7 @@ final class Base {
         for (int i = 0; i < n; i++) add(type, tier, rarity, 100);
         if (n > 0) {
             unlocked.add(key(type, tier, rarity));
-            if (items != null) unlocked.addAll(items);
+            openArrived(type, tier, rarity, items);   // 12-07 (3): a nameless one on a one-name row is that thing; a locked name stays locked
         }
         save();
     }
@@ -250,7 +327,8 @@ final class Base {
     boolean putThing(String type, int tier, int rarity, String name, int n) {
         if (!Production.TYPES.containsKey(type) || n <= 0) return false;
         for (int i = 0; i < n; i++) add(type, tier, rarity, 100);
-        if (name != null && !name.isBlank()) unlocked.add(name);
+        if (name != null && !name.isBlank()) { locked.remove(name); unlocked.add(name); }   // brought in: open again (12-07 (3))
+        else openArrived(type, tier, rarity, null);
         save();
         return true;
     }
@@ -548,6 +626,7 @@ final class Base {
             Saved s = Store.GSON.fromJson(Store.readText(file), Saved.class);
             if (s == null) return;
             if (s.unlocked != null) unlocked.addAll(s.unlocked);
+            if (s.locked != null) locked.addAll(s.locked);
             if (s.wornOut != null) wornOut.putAll(s.wornOut);
             if (s.extraCarry != null) extraCarry.putAll(s.extraCarry);
             if (s.genePool != null) for (Data.Recipe r : s.genePool) {
@@ -566,6 +645,9 @@ final class Base {
                 if (v != null && !v.isEmpty() && (k.equals(MESS) || Production.TYPES.containsKey(k) || category(k))) chests.put(k, new ArrayList<>(v));
             });
             if (s.units != null) for (OldUnit u : s.units) if (u != null) converted |= legacy(u.type, u.tier, u.rarity, 1, u.condition / 100) >= 0;
+            // 12-07 (3): every input takes its name now; the units already in the store of a one-name row are that thing (no save needed:
+            // the next save keeps it)
+            for (Pool p : pools.values()) if (p.count > 0) openArrived(p.type, p.tier, p.rarity, null);
         } catch (IOException | RuntimeException e) {
             Store.keepBad(file);
         }
@@ -578,6 +660,7 @@ final class Base {
         Saved s = new Saved();
         s.pools = new ArrayList<>(pools.values());
         s.unlocked = new ArrayList<>(unlocked);
+        s.locked = new ArrayList<>(locked);
         s.chests = chests;
         s.wornOut = wornOut;
         s.extraCarry = extraCarry;

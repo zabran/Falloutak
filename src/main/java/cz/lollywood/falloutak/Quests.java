@@ -78,10 +78,29 @@ final class Quests {
      * by how hard and how complex (12-05 (2)): {@link Rules#questXp} of its {@code level} (0 = the quest's) and its {@code size}; a stage
      * with no size pays its fixed {@code xp}.
      */
-    static final class Stage { String name = "", text = "", done = ""; long xp; int level; double size; List<Way> ways = new ArrayList<>(); }
+    static final class Stage {
+        String name = "", text = "", done = "";
+        long xp;
+        int level;
+        double size;
+        List<Way> ways = new ArrayList<>();
+        /** RULED 12-07 (3) (Marek: *"there should be the option to get some item locked again (through event or quest)"*): done, these
+         *  names, designs, sets or rows ("Chemicals III") are locked for the base, and these opened again ({@link Base#lock}). */
+        List<String> locks = new ArrayList<>(), opens = new ArrayList<>();
+    }
 
-    /** The quest's end: its text and its own XP (beside its stages'), as a stage's. */
-    static final class End { String text = ""; long xp; int level; double size; }
+    /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
+    static final class End { String text = ""; long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
+
+    /** The base whose items a quest locks or opens (the plugin's; a test's own). */
+    static Base base;
+
+    /** RULED 12-07 (3): a stage's or the end's locks and opens on the base; told to the GM. */
+    static void locks(Def d, List<String> locks, List<String> opens) {
+        if (base == null) return;
+        for (String n : locks == null ? List.<String>of() : locks) tellGm("the quest '" + d.name + "': " + base.lock(n));
+        for (String n : opens == null ? List.<String>of() : opens) tellGm("the quest '" + d.name + "': " + base.open(n));
+    }
 
     /** A stage's XP: by its level (or the quest's) and its size; with no size its fixed XP. */
     static long xpOf(Def d, Stage s) { return s.size > 0 ? Rules.questXp(s.level > 0 ? s.level : d.level, s.size, false) : s.xp; }
@@ -518,6 +537,8 @@ final class Quests {
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
         String next = k.stage < d.stages.size() ? "Next: " + d.stages.get(k.stage).text : d.end.text;
         awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
+        locks(d, s.locks, s.opens);                                        // 12-07 (3): what the stage locks or opens
+        if (k.stage >= d.stages.size()) locks(d, d.end.locks, d.end.opens);
         if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)
             for (var r : d.reward.entrySet()) {

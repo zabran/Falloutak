@@ -1803,6 +1803,2347 @@
    "better": "half the reagents and hours",
    "parked": true,
    "basic": false
+  },
+  {
+   "id": "designs-accessories-iii",
+   "name": "Accessories III",
+   "recipes": [],
+   "designs": [
+    "Magazines|Extended magazine",
+    "Muzzle devices|Suppressor",
+    "Sights|Telescopic sight",
+    "Under-barrel|Bayonet"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Light weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Light weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the accessories of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Magazines|Extended magazine",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-armour-iii",
+   "name": "Armour III",
+   "recipes": [],
+   "designs": [
+    "Body armour|Combat Armor",
+    "Body armour|Combat Leather Jacket",
+    "Body armour|Environmental Armor",
+    "Body armour|Firefighters' gear",
+    "Body armour|Hazard suit",
+    "Body armour|Police vest",
+    "Footwear|Army boots",
+    "Footwear|Environmental Armor",
+    "Footwear|Firefighters' gear",
+    "Footwear|Hazard suit",
+    "Footwear|Motocross boots",
+    "Head armour|Ballistic helmet",
+    "Head armour|Combat Armor",
+    "Head armour|Environmental Armor",
+    "Head armour|Firefighters' gear",
+    "Head armour|Gas mask",
+    "Head armour|Hazard suit",
+    "Leg armour|Ballistic leg plates",
+    "Leg armour|Combat Armor",
+    "Leg armour|Environmental Armor",
+    "Leg armour|Firefighters' gear",
+    "Leg armour|Hazard suit"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "armour"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Soft armour parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Soft armour parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the armour of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Footwear|Environmental Armor",
+    "inputs": [
+     {
+      "type": "Soft armour parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-drones-iii",
+   "name": "Drones III",
+   "recipes": [],
+   "designs": [
+    "Drones|FPV strike drone",
+    "Drones|Recon quadcopter"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "precision-parts",
+    "edison-cell"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Electronics",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Electronics of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the drones of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Engineering",
+    "min": 60,
+    "hours": 6,
+    "lead": "Drones|FPV strike drone",
+    "inputs": [
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Explosives",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Power",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-grenades-and-traps-iii",
+   "name": "Grenades and traps III",
+   "recipes": [],
+   "designs": [
+    "Alarms|Motion sensor",
+    "Grenades|Frag grenade",
+    "Grenades|Riot gas grenade",
+    "Traps|Factory leg-hold trap"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the grenades and traps of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Grenades|Frag grenade",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-melee-weapons-iii",
+   "name": "Melee weapons III",
+   "recipes": [],
+   "designs": [
+    "Axes|Bearded axe",
+    "Axes|Felling axe",
+    "Hammers|Spiked mace",
+    "Hammers|Steel sledgehammer",
+    "Knives|Combat knife",
+    "Knives|Hunting knife",
+    "Spears|Steel spear",
+    "Swords|Factory machete",
+    "Swords|Leaf-spring sword",
+    "Unarmed weapons|Steel knuckles"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the melee weapons of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Unarmed weapons|Steel knuckles",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-ranged-weapons-iii",
+   "name": "Ranged weapons III",
+   "recipes": [],
+   "designs": [
+    "Bows|Laminated bow",
+    "Bows|Steel crossbow",
+    "Pistols|10mm Pistol",
+    "Rifles|Dart gun",
+    "Rifles|Workshop carbine",
+    "Shotguns|Workshop pump shotgun",
+    "Throwing weapons|Throwing axe"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "precision-parts"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Light weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Light weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the ranged weapons of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Throwing weapons|Throwing axe",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-rounds-iii",
+   "name": "Rounds III",
+   "recipes": [],
+   "designs": [
+    ".22 LR rounds|.22 LR works ball",
+    ".338 rounds|.338 works ball",
+    ".357 rounds|.357 works ball",
+    "10mm rounds|10mm works ball",
+    "12 ga shells|12 ga works buckshot",
+    "12.7 mm rounds|12.7 works ball",
+    "4.6x30 rounds|4.6x30 works ball",
+    "5.45x39 rounds|5.45 works ball",
+    "5.56x45 rounds|5.56 works ball",
+    "7.62x39 rounds|7.62x39 works ball",
+    "7.62x51 rounds|7.62x51 works ball",
+    "7.62x54R rounds|7.62x54R works ball",
+    "9x18 rounds|9x18 works ball",
+    "9x19 rounds|9x19 works ball",
+    "Arrows|Broadhead arrows",
+    "Darts|Ketamine darts",
+    "Darts|Poison darts",
+    "Darts|Tranquilliser darts",
+    "Darts|Tranquilliser darts, double dose",
+    "Heavy rounds|Belted rounds",
+    "Hunting rounds|hunting works ball"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Ammo",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Ammo of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the rounds of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": ".22 LR rounds|.22 LR works ball",
+    "inputs": [
+     {
+      "type": "Ammo",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-shields-iii",
+   "name": "Shields III",
+   "recipes": [],
+   "designs": [
+    "Shields|Riot shield"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "armour"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard armour parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard armour parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the shields of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Shields|Riot shield",
+    "inputs": [
+     {
+      "type": "Hard armour parts",
+      "tier": 3,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Soft armour parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-60-mm-mortar-bombs-iii",
+   "name": "60 mm mortar bombs III",
+   "recipes": [],
+   "designs": [
+    "60 mm mortar bombs|60 mm HE bomb"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-rounds-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Explosives",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Explosives of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the mortar rounds of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "60 mm mortar bombs|60 mm HE bomb",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 3,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-energy-weapons-iii",
+   "name": "Energy weapons III",
+   "recipes": [],
+   "designs": [
+    "Energy weapons|Cutter laser"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "designs-ranged-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the lasers of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Energy weapons|Cutter laser",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 3,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-heavy-guns-iii",
+   "name": "Heavy guns III",
+   "recipes": [],
+   "designs": [
+    "Heavy guns|Workshop machine gun"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "precision-parts",
+    "designs-ranged-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the machine guns of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Heavy guns|Workshop machine gun",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 3,
+      "count": 6,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
+      "tier": 3,
+      "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-mines-iii",
+   "name": "Mines III",
+   "recipes": [],
+   "designs": [
+    "Mines|Directional mine"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "designs-grenades-and-traps-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the triggered charges of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Mines|Directional mine",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-rocket-launchers-iii",
+   "name": "Rocket launchers III",
+   "recipes": [],
+   "designs": [
+    "Rocket launchers|Recoilless tube"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-ranged-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the launch tubes of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Rocket launchers|Recoilless tube",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 3,
+      "count": 3,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-techno-weapons-iii",
+   "name": "Techno weapons III",
+   "recipes": [],
+   "designs": [
+    "Techno weapons|Chainsaw",
+    "Techno weapons|Police stun baton",
+    "Techno weapons|Ripper"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "precision-parts",
+    "edison-cell",
+    "circuit-boards",
+    "designs-melee-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the powered blades and batons of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Techno weapons|Police stun baton",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Power",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-accessories-iv",
+   "name": "Accessories IV",
+   "recipes": [],
+   "designs": [
+    "Magazines|Drum magazine",
+    "Muzzle devices|Factory suppressor",
+    "Sights|Night sight",
+    "Sights|Red-dot sight",
+    "Under-barrel|Under-barrel launcher"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "microelectronics",
+    "servos-and-turbines",
+    "designs-accessories-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the accessories of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Magazines|Drum magazine",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-armour-iv",
+   "name": "Armour IV",
+   "recipes": [],
+   "designs": [
+    "Body armour|Combat Armor 2040s",
+    "Body armour|Sealed suit 2040s",
+    "Footwear|Sealed suit 2040s",
+    "Head armour|Combat Armor 2040s",
+    "Head armour|Sealed suit 2040s",
+    "Leg armour|Combat Armor 2040s",
+    "Leg armour|Load exoskeleton",
+    "Leg armour|Sealed suit 2040s"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "armour"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "designs-armour-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard armour parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard armour parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the armour of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Footwear|Sealed suit 2040s",
+    "inputs": [
+     {
+      "type": "Soft armour parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-grenades-and-traps-iv",
+   "name": "Grenades and traps IV",
+   "recipes": [],
+   "designs": [
+    "Grenades|Military frag grenade"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "designs-grenades-and-traps-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the grenades and traps of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Grenades|Military frag grenade",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-melee-weapons-iv",
+   "name": "Melee weapons IV",
+   "recipes": [],
+   "designs": [
+    "Axes|Titanium axe",
+    "Hammers|Tungsten maul",
+    "Knives|Titanium knife",
+    "Spears|Carbon spear",
+    "Swords|Titanium sword",
+    "Unarmed weapons|Servo gloves"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "servos-and-turbines",
+    "designs-melee-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the melee weapons of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Knives|Titanium knife",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-ranged-weapons-iv",
+   "name": "Ranged weapons IV",
+   "recipes": [],
+   "designs": [
+    "Bows|Carbon bow",
+    "Pistols|.357 revolver",
+    "Pistols|4.6 PDW",
+    "Pistols|9mm SMG",
+    "Pistols|9mm pistol",
+    "Pistols|Makarov pistol",
+    "Rifles|.22 rifle",
+    "Rifles|5.45 assault rifle",
+    "Rifles|5.56 assault carbine",
+    "Rifles|7.62 assault rifle",
+    "Rifles|Hunting rifle",
+    "Rifles|Smart dart rifle",
+    "Shotguns|Over-under shotgun",
+    "Shotguns|Pump shotgun",
+    "Throwing weapons|Titanium tomahawk"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "designs-ranged-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the ranged weapons of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Throwing weapons|Titanium tomahawk",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-rounds-iv",
+   "name": "Rounds IV",
+   "recipes": [],
+   "designs": [
+    ".22 LR rounds|.22 LR ball",
+    ".22 LR rounds|.22 LR hollow point",
+    ".338 rounds|.338 AP",
+    ".338 rounds|.338 ball",
+    ".357 rounds|.357 JHP",
+    ".357 rounds|.357 ball",
+    "10mm rounds|10mm AP",
+    "10mm rounds|10mm JHP",
+    "10mm rounds|10mm ball",
+    "12 ga shells|12 ga buckshot",
+    "12 ga shells|12 ga slug",
+    "12.7 mm rounds|12.7 AP",
+    "12.7 mm rounds|12.7 ball",
+    "4.6x30 rounds|4.6x30 AP",
+    "4.6x30 rounds|4.6x30 ball",
+    "5.45x39 rounds|5.45 AP",
+    "5.45x39 rounds|5.45 ball",
+    "5.56x45 rounds|5.56 AP",
+    "5.56x45 rounds|5.56 ball",
+    "5.56x45 rounds|5.56 soft point",
+    "7.62x39 rounds|7.62x39 AP",
+    "7.62x39 rounds|7.62x39 ball",
+    "7.62x39 rounds|7.62x39 soft point",
+    "7.62x51 rounds|7.62x51 AP",
+    "7.62x51 rounds|7.62x51 ball",
+    "7.62x51 rounds|7.62x51 soft point",
+    "7.62x54R rounds|7.62x54R AP",
+    "7.62x54R rounds|7.62x54R ball",
+    "9x18 rounds|9x18 AP",
+    "9x18 rounds|9x18 ball",
+    "9x19 rounds|9x19 AP",
+    "9x19 rounds|9x19 JHP",
+    "9x19 rounds|9x19 ball",
+    "Arrows|Carbon arrows",
+    "Darts|Dream darts",
+    "Darts|Knockout darts",
+    "Darts|Toxin darts",
+    "Hunting rounds|hunting ball",
+    "Hunting rounds|hunting soft point"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "designs-rounds-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Ammo",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Ammo of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the rounds of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": ".22 LR rounds|.22 LR ball",
+    "inputs": [
+     {
+      "type": "Ammo",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-40-mm-grenades-iv",
+   "name": "40 mm grenades IV",
+   "recipes": [],
+   "designs": [
+    "40 mm grenades|40 mm HE"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "designs-rounds-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the grenade rounds of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "40 mm grenades|40 mm HE",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-energy-weapons-iv",
+   "name": "Energy weapons IV",
+   "recipes": [],
+   "designs": [
+    "Energy weapons|Civilian laser pistol"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "microelectronics",
+    "designs-ranged-weapons-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the lasers of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Energy weapons|Civilian laser pistol",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 4,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 4,
+      "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-techno-weapons-iv",
+   "name": "Techno weapons IV",
+   "recipes": [],
+   "designs": [
+    "Techno weapons|Arc baton"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "microelectronics",
+    "designs-melee-weapons-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Power",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Power of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the powered blades and batons of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Techno weapons|Arc baton",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Power",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-armour-i-r2",
+   "name": "Armour I R2",
+   "recipes": [],
+   "designs": [
+    "Body armour|Hide armour",
+    "Body armour|Ice-hockey gear",
+    "Body armour|Leather Armor",
+    "Body armour|Silk vest",
+    "Head armour|Ice-hockey gear",
+    "Leg armour|Hide armour",
+    "Leg armour|Ice-hockey gear",
+    "Leg armour|Leather Armor"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 2,
+   "points": 200,
+   "gate": 25,
+   "lab": 2,
+   "lines": [
+    "armour"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Soft armour parts",
+    "tier": 1,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Soft armour parts of Tier I or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the armour of Tier I at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 20,
+    "hours": 2,
+    "lead": "Head armour|Ice-hockey gear",
+    "inputs": [
+     {
+      "type": "Hard armour parts",
+      "tier": 1,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-melee-weapons-i-r2",
+   "name": "Melee weapons I R2",
+   "recipes": [],
+   "designs": [
+    "Unarmed weapons|Claw knuckles"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 2,
+   "points": 200,
+   "gate": 25,
+   "lab": 2,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Textile",
+    "tier": 1,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Textile of Tier I or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the melee weapons of Tier I at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 20,
+    "hours": 2,
+    "lead": "Unarmed weapons|Claw knuckles",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 1,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Textile",
+      "tier": 1,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-armour-ii-r2",
+   "name": "Armour II R2",
+   "recipes": [],
+   "designs": [
+    "Body armour|Down jacket",
+    "Body armour|Forged plate harness",
+    "Body armour|Metal Armor Mk II",
+    "Body armour|Reaver Banding",
+    "Body armour|Workshop steel plates",
+    "Footwear|Forged plate harness",
+    "Footwear|Safety boots",
+    "Head armour|Forged plate harness",
+    "Head armour|Metal Armor Mk II",
+    "Leg armour|Forged plate harness",
+    "Leg armour|Metal Armor Mk II",
+    "Leg armour|Motocross pants",
+    "Leg armour|Reaver Banding"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "armour"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard armour parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard armour parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the armour of Tier II at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 25,
+    "hours": 4,
+    "lead": "Body armour|Down jacket",
+    "inputs": [
+     {
+      "type": "Textile",
+      "tier": 2,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Textile",
+      "tier": 2,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-grenades-and-traps-ii-r2",
+   "name": "Grenades and traps II R2",
+   "recipes": [],
+   "designs": [
+    "Alarms|Electric wire"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Machinery",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Machinery of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the grenades and traps of Tier II at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 25,
+    "hours": 4,
+    "lead": "Alarms|Electric wire",
+    "inputs": [
+     {
+      "type": "Electronics",
+      "tier": 2,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Machinery",
+      "tier": 2,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-melee-weapons-ii-r2",
+   "name": "Melee weapons II R2",
+   "recipes": [],
+   "designs": [
+    "Spears|Beak spear"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Light weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Light weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the melee weapons of Tier II at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 25,
+    "hours": 4,
+    "lead": "Spears|Beak spear",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 2,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 2,
+      "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-ranged-weapons-ii-r2",
+   "name": "Ranged weapons II R2",
+   "recipes": [],
+   "designs": [
+    "Rifles|Inline muzzle-loader"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the ranged weapons of Tier II at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 25,
+    "hours": 4,
+    "lead": "Rifles|Inline muzzle-loader",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 2,
+      "count": 3,
+      "rarity": 2
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 2,
+      "count": 2,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-shields-ii-r2",
+   "name": "Shields II R2",
+   "recipes": [],
+   "designs": [
+    "Shields|Workshop steel shield"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "armour"
+   ],
+   "needs": [],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard armour parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard armour parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the shields of Tier II at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 2,
+    "skill": "Crafting",
+    "min": 25,
+    "hours": 4,
+    "lead": "Shields|Workshop steel shield",
+    "inputs": [
+     {
+      "type": "Hard armour parts",
+      "tier": 2,
+      "count": 2,
+      "rarity": 2
+     },
+     {
+      "type": "Soft armour parts",
+      "tier": 2,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-armour-iii-r2",
+   "name": "Armour III R2",
+   "recipes": [],
+   "designs": [
+    "Body armour|Bio-silk vest",
+    "Body armour|Combat Armor Mk II",
+    "Body armour|Environmental Armor Mk II",
+    "Body armour|Riot gear",
+    "Footwear|Environmental Armor Mk II",
+    "Footwear|Riot gear",
+    "Head armour|Combat Armor Mk II",
+    "Head armour|Environmental Armor Mk II",
+    "Head armour|Riot gear",
+    "Leg armour|Combat Armor Mk II",
+    "Leg armour|Environmental Armor Mk II",
+    "Leg armour|Riot gear"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "armour"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-armour-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Soft armour parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Soft armour parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the armour of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Footwear|Environmental Armor Mk II",
+    "inputs": [
+     {
+      "type": "Soft armour parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-drones-iii-r2",
+   "name": "Drones III R2",
+   "recipes": [],
+   "designs": [
+    "Drones|Bomber hexacopter",
+    "Drones|Rifle drone"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "precision-parts",
+    "edison-cell",
+    "designs-drones-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Machinery",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Machinery of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the drones of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Engineering",
+    "min": 60,
+    "hours": 6,
+    "lead": "Drones|Bomber hexacopter",
+    "inputs": [
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 2,
+      "rarity": 2
+     },
+     {
+      "type": "Machinery",
+      "tier": 3,
+      "count": 2,
+      "rarity": 2
+     },
+     {
+      "type": "Power",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-grenades-and-traps-iii-r2",
+   "name": "Grenades and traps III R2",
+   "recipes": [],
+   "designs": [
+    "Alarms|Drone jammer",
+    "Alarms|Stun mine"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "precision-parts",
+    "edison-cell",
+    "designs-grenades-and-traps-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Electronics",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Electronics of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the grenades and traps of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Alarms|Stun mine",
+    "inputs": [
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Machinery",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-melee-weapons-iii-r2",
+   "name": "Melee weapons III R2",
+   "recipes": [],
+   "designs": [
+    "Knives|Survival knife",
+    "Spears|Hunting spear",
+    "Unarmed weapons|Tactical gloves"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-melee-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Light weapon parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the melee weapons of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Knives|Survival knife",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-ranged-weapons-iii-r2",
+   "name": "Ranged weapons III R2",
+   "recipes": [],
+   "designs": [
+    "Bows|Compound bow",
+    "Bows|Compound crossbow",
+    "Throwing weapons|Tactical tomahawk"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "precision-parts",
+    "designs-ranged-weapons-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Light weapon parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the ranged weapons of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Throwing weapons|Tactical tomahawk",
+    "inputs": [
+     {
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-shields-iii-r2",
+   "name": "Shields III R2",
+   "recipes": [],
+   "designs": [
+    "Shields|Ballistic shield"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "armour"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-shields-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard armour parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard armour parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the shields of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Shields|Ballistic shield",
+    "inputs": [
+     {
+      "type": "Hard armour parts",
+      "tier": 3,
+      "count": 2,
+      "rarity": 2
+     },
+     {
+      "type": "Soft armour parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
   }
  ]
 }

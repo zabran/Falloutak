@@ -135,7 +135,7 @@ class StorageTest extends MockGame {
         assertNull(plugin.base.chestAt(world.getName(), 4, 4, 4));
         // unlocking a set, and an item, for the assembly
         Menus.gmBase(gm);
-        click("Unlocked items");
+        click("Open and locked: assembled items");
         click("Filter", "f", "leather");
         click("Leather Armor (I/2)");
         assertTrue(plugin.base.unlocked(Data.ARMOUR.get("Leather Armor"), "Chest"));

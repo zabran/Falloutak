@@ -57,7 +57,8 @@ class ResearchTest {
 
     @Test
     void theCardsAreTheCataloguesResearchedWays() {
-        assertEquals(50, Research.CARDS.size());                                            // 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
+        assertEquals(86, Research.CARDS.size());                                            // 12-07 (3), OPEN 78: + 36 design cards
+        assertEquals(50, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());                                            // 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
         assertEquals(2, Research.CARDS.values().stream().filter(c -> c.parked).count());     // gene research PARKED (Marek 11-13)
         int[] gate = {0, 25, 50, 100, 150};
         for (Research.Card c : Research.CARDS.values()) {

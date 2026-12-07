@@ -92,6 +92,7 @@ abstract class MockGame {
         Ui.recorder = pages::add;
         plugin.base.pools.clear();      // the data folder may outlive a test
         plugin.base.unlocked.clear();
+        plugin.base.locked.clear();     // RULED 12-07 (3)
         plugin.base.chests.clear();
         plugin.base.save();
         Reputation.values.clear();      // TODO 53: static, and its file in the data folder too

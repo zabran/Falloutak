@@ -33,6 +33,11 @@ import java.util.*;
  * 50 % + (skill − gate), +10 % a failed test before, a 100 always fails. Passed: the way is the base's, 100 × T × R XP to each
  * researcher (06b). Failed: the prototype works, one rarity lower; at rarity 1 the GM rules it (round 2: *"I would rule each on case
  * by case basis when it happens..."*).</li>
+ * <li>A DESIGN CARD (RULED 12-07 (3), OPEN 78: *"Most of them should come from (a) (the generic version), with some specific items
+ * needing (b) (these more specific ones) and (c) (mainly the R2+, but some less unique ones should be researchable as well, only
+ * harder)."*): its {@code designs} open when it is done (a group's Tier III-IV designs, a specific category's, the less unique R2);
+ * its prototype is a test piece assembled in a Workshop of its tier from the lead design's parts, which go back into the store
+ * ({@code proto}); the rest of the R2+ stay finds and the GM's.</li>
  * <li>The perks and traits in their RULED forms (round 2, *"yes, that sounds a lot better!"*; round 3, *"yes, fine"*): Absent-Minded
  * Genius (inspirations 20 %, the weekly roll × 1.5), Tinkerer (a third experiment, prototypes −25 % time), Lab Rat (experiments 15 %
  * each, half the apparatus), Flash of Insight (was Eureka until round 7: once a project the inspiration at will, worth 10 % more), Prototype (the prototype at 90 %, its
@@ -76,9 +81,24 @@ final class Research {
         boolean parked;
         /** Round 5 (Marek 11-21): the first way to a TTR or a building's tier; round 6: a laboratory ONE tier below may research it. */
         boolean basic;
+        /** OPEN 78 (RULED 12-07 (3)): the designs ({@code category|name}) this card opens when done; its prototype's way. */
+        List<String> designs = new ArrayList<>();
+        Proto proto;
+        transient Production.Recipe way;
 
-        Production.Recipe target() { return recipes.isEmpty() ? null : Production.RECIPES.get(recipes.get(0)); }
+        Production.Recipe target() { return recipes.isEmpty() ? way : Production.RECIPES.get(recipes.get(0)); }
     }
+
+    /** A design card's prototype: a test piece of the lead design assembled in a Workshop of the card's tier, its parts back after. */
+    static final class Proto {
+        String building = "Workshop", skill = "Crafting", lead = "";
+        int tier = 2, min;
+        double hours = 1;
+        List<Production.Ttr> inputs = new ArrayList<>();
+    }
+
+    /** OPEN 78: a design's key → the cards that open it. */
+    static final Map<String, List<Card>> BY_DESIGN = new LinkedHashMap<>();
 
     static final class Rules {
         double find = 50, inspiration = 10, experiment = 10, related_each = 5, related = 25, theory_max = 4,
@@ -130,6 +150,26 @@ final class Research {
             }
         } catch (Exception e) {
             throw new IllegalStateException("data/research.json: " + e.getMessage(), e);
+        }
+        for (Card c : CARDS.values()) {   // OPEN 78: a design card's way, the test piece's assembly
+            for (String k : c.designs) BY_DESIGN.computeIfAbsent(k, x -> new ArrayList<>()).add(c);
+            if (!c.recipes.isEmpty() || c.proto == null) continue;
+            Production.Design lead = Production.DESIGNS.get(c.proto.lead);
+            Production.Recipe w = new Production.Recipe();
+            w.id = "research|" + c.id + "|way";
+            w.name = "A test piece: " + (lead == null ? c.name : lead.name);
+            w.building = c.proto.building;
+            w.tier = Math.max(1, Math.min(4, c.proto.tier));
+            w.skill = c.proto.skill;
+            w.min = c.proto.min;
+            w.hours = c.proto.hours;
+            for (Production.Ttr i : c.proto.inputs) {
+                Production.Ttr in = ttr(i.type, i.tier, i.count);
+                in.rarity = i.rarity;
+                w.inputs.add(in);
+                w.makes.add(ttr(i.type, i.tier, i.count));   // the piece tested, taken apart into the store again
+            }
+            c.way = w;
         }
         for (Card c : CARDS.values()) {
             Production.Recipe t = c.target();
@@ -190,6 +230,20 @@ final class Research {
     static Project project(Production pr, Card c) { return pr.research.computeIfAbsent(c.id, k -> new Project()); }
 
     static boolean done(Production pr, Card c) { Project p = pr.research.get(c.id); return p != null && "done".equals(p.status); }
+
+    /** OPEN 78: a card done opens this design ({@code category|name}). */
+    static boolean opensDesign(Production pr, String key) {
+        if (pr == null) return false;
+        for (Card c : BY_DESIGN.getOrDefault(key, List.of())) if (done(pr, c)) return true;
+        return false;
+    }
+
+    /** The designs' names a card opens (an armour set once), for its page. */
+    static List<String> designNames(Card c) {
+        List<String> l = new ArrayList<>();
+        for (String k : c.designs) { String n = k.substring(k.indexOf('|') + 1); if (!l.contains(n)) l.add(n); }
+        return l;
+    }
 
     /** The cards it needs are done; a card that raises a building also counts when that building already stands at its tier (the
      * GM's build button: a Laboratory III, a kiln: round 6 [mine]; round 7, Marek 11-21: *"Probably fine. But it should not give
@@ -388,6 +442,7 @@ final class Research {
     static void assembled(Production pr, Production.Design d, int items, List<String> out) {
         if (d == null || items <= 0) return;
         for (Card c : waiting(pr, "assembled")) {
+            if (d.tier < c.eureka.tier) continue;   // OPEN 78: a design card's eureka counts the items of the tier below it or better
             boolean uses = false;
             for (Production.Part p : d.parts) if (p.type.equals(c.eureka.part)) uses = true;
             if (uses) count(pr, c, items, out);
@@ -527,6 +582,7 @@ final class Research {
             long xp = cz.lollywood.falloutak.Rules.researchXp(c.tier, c.rarity);
             for (String id : p.researchers) wf.award(id, xp, "research: " + c.name);
             out.add(b.name + ": " + r.name + ": " + test + ": PASSED. The base knows " + c.name + " now (" + c.better + "); "
+                    + (c.designs.isEmpty() ? "" : "the designs open: " + String.join(", ", designNames(c)) + "; ")
                     + (made.length() == 0 ? "" : "the prototype: " + made + "; ") + xp + " XP to each of " + p.researchers.size()
                     + (p.researchers.size() == 1 ? " researcher" : " researchers"));
         } else {

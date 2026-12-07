@@ -207,6 +207,24 @@ class QuestsTest extends MockGame {
     }
 
     @Test
+    void aStageDoneLocksAndOpensTheBasesItems() throws Exception {   // RULED 12-07 (3): *"locked again (through event or quest)"*
+        withQuests();
+        PlayerMock p = player();
+        Quests.Kept k = caught(p);
+        Quests.keep(k);
+        Quests.Def d = Quests.def(k);
+        d.stages.get(0).locks.add("Lye");
+        d.stages.get(0).opens.add("Salt");
+        assertTrue(plugin.base.unlockedName("Lye"), "the control: a start recipe makes lye");
+        assertFalse(plugin.base.unlockedName("Salt"), "the control: nothing makes salt");
+        Quests.stageDone(k, d, "the GM");
+        assertFalse(plugin.base.unlockedName("Lye"), "the stage locked it");
+        assertTrue(plugin.base.unlockedName("Salt"), "and opened salt");
+        d.stages.get(0).locks.clear();
+        d.stages.get(0).opens.clear();
+    }
+
+    @Test
     void caredButNotWellYetWaits() throws Exception {
         withQuests();
         PlayerMock p = player();

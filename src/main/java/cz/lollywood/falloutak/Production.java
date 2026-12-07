@@ -370,6 +370,13 @@ final class Production {
         return l;
     }
 
+    /** RULED 12-07 (3): how many recipes name this item in their inputs (a lock on it stops them). */
+    static int namedBy(String name) {
+        int n = 0;
+        for (Recipe r : RECIPES.values()) for (Ttr i : r.inputs) if (i.items != null && i.items.contains(name)) { n++; break; }
+        return n;
+    }
+
     /** 0.60.0: does a recipe this base knows (from the start or researched) make this named item. */
     boolean makesNamed(String name) {
         for (Recipe r : makersOf(name)) if (known(r)) return true;
@@ -1229,7 +1236,12 @@ final class Production {
         StringJoiner miss = new StringJoiner(", ");
         for (Ttr i : r.inputs) {   // 0.60.0: a named input only while one of its items is unlocked (salt: brought in, later traded)
             if (i.extra) continue;      // 0.61.0: a named EXTRA (the salt lick) is only left out, never a reason to wait
-            if (i.items == null || i.items.isEmpty() || i.items.stream().anyMatch(base::unlockedName)) continue;
+            boolean named = i.items != null && !i.items.isEmpty();
+            if (!named) {               // RULED 12-07 (3): a nameless input (a part, a reagent) waits while its row is locked
+                if (base.rowLocked(i.type, i.tier)) miss.add(i.count + " " + Base.rowKey(i.type, i.tier) + " (locked)");
+                continue;
+            }
+            if (i.items.stream().anyMatch(base::unlockedName)) continue;
             miss.add(i.count + " " + String.join(" or ", i.items) + " (not available: bring it in or trade for it)");
         }
         if (miss.length() > 0) return miss.toString();

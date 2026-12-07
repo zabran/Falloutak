@@ -32,7 +32,8 @@ class SaltTest {
         assertTrue(base.unlocked("Chemicals", named("Chemicals", "Lye")), "Leach lye is a start recipe");
         assertTrue(base.unlocked("Chemicals", named("Chemicals", "Vinegar")));
         assertFalse(base.unlocked("Chemicals", named("Chemicals", "Salt")), "nothing makes salt");
-        assertFalse(base.unlocked("Textile", named("Textile", "Rags")), "Tier I rarity 1, but no recipe makes rags: brought in only");
+        assertFalse(base.unlocked("Textile", named("Textile", "Sinew")), "Tier I rarity 1, but no recipe makes sinew: brought in only");
+        assertTrue(base.unlocked("Textile", named("Textile", "Rags")), "12-07 (3): taking junk apart gives rags");
         assertTrue(base.unlocked("Fuel", named("Fuel", "Firewood")));
         // making a row no longer opens the row's other names: lye made, salt (another row anyway) and vinegar's state unchanged
         base.addUnits("Chemicals", 1, 1, 2, List.of("Lye"));

@@ -28,6 +28,7 @@ final class Labs {
 
     static String gives(Research.Card c) {
         StringJoiner j = new StringJoiner(", ");
+        if (!c.designs.isEmpty()) j.add("the designs of " + c.better + ": " + String.join(", ", Research.designNames(c)));   // OPEN 78
         for (String id : c.recipes) { Production.Recipe r = Production.RECIPES.get(id); if (r != null) j.add(r.name + " → " + Production.makesText(r)); }
         return j.toString();
     }
