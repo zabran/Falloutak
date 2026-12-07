@@ -136,6 +136,12 @@ final class Arena {
     }
 
     static List<Foe> mix(String kindKey) {
+        String[] kit = WorldMap.KITS.get(kindKey);   // `09j` I3: a big faction's kind: the figures its map lists
+        if (kit != null) {
+            List<Foe> m = new ArrayList<>();
+            for (String s : kit) { Foe f = FOES.get(s); if (f != null) m.add(f); }
+            return m;
+        }
         if (!kindKey.startsWith("robot:")) {   // TODO 77: a pack of the templated dogs: its statblock's variants, the n-th figure the n-th
             Foe f = kindKey.startsWith("creature:") ? FOES.get(kindKey.substring(9)) : null;
             if (f == null || f.variants().isEmpty()) return List.of();
@@ -153,7 +159,8 @@ final class Arena {
     /** The {@code n}-th figure's statblock of a group (a mixed lair's by its order, {@link #mix}; a raider's drawn). */
     static Foe kitFor(String kindKey, double years, Random r, int n) {
         List<Foe> m = mix(kindKey);
-        if (m.size() > 1) return m.get(Math.floorMod(n, m.size()));
+        // `09j` I3: a faction's group draws each figure from its kit (the Alpine command's eight machines, four met at a time)
+        if (m.size() > 1) return WorldMap.KITS.containsKey(kindKey) ? m.get(r.nextInt(m.size())) : m.get(Math.floorMod(n, m.size()));
         if (!raiderKind(kindKey)) return foe(kindKey);
         double gun, bow;
         if (kindKey.equals("bands")) { gun = Math.max(0.05, 0.15 - 0.03 * Math.max(0, years - 2)); bow = 0.45; }
@@ -178,10 +185,28 @@ final class Arena {
     /** The villages' militia (`01b`: the Masks of Hlinsko): as a small band [mine, EXAMPLE]. */
     static final Set<String> VILLAGE_PATROLS = Set.of("hlinsko");
 
+    /** `09j` I3: a big faction's kind's side (union, russia, league, hungary): army:side-front, army:side-base, patrol:side; else null. */
+    static String faction(String kindKey) {
+        if (kindKey.startsWith("army:")) { String s = kindKey.substring(5); int d = s.indexOf('-'); return d < 0 ? s : s.substring(0, d); }
+        if (kindKey.equals("patrol:union") || kindKey.equals("patrol:russia") || kindKey.equals("patrol:league")) return kindKey.substring(7);
+        return null;
+    }
+
+    /** A figure that leaves another peaceable group be (a patrol and a caravan): a town's guards and the traders; of the big factions'
+     *  kinds (`09j` I3) the ones that hardly ever fight, the Union's patrols and garrisons, not the occupiers' or the fronts'. */
+    static boolean peaceable(WorldMap.Kind k, String foeKey) {
+        if (WorldMap.KITS.containsKey(k.key())) return k.hostile() < 0.1;
+        return foeKey.equals("patrol") || foeKey.equals("trader");
+    }
+
     /** A group's {@link Ops} by its kind, or null: no operator (the caravans, the creatures, the robots). */
     static Ops ops(String kindKey) {
         if (kindKey.equals("bands")) return Ops.BAND;
         if (kindKey.startsWith("raiders:")) return Ops.CAMP;
+        // `09j` I3: the Union's machines fly their own drones (they are in their kit); Russia's and Hungary's men an army's operator; the
+        // African League's men, with almost no resources (`01-WORLD`), a camp's [mine]
+        String fa = faction(kindKey);
+        if (fa != null) return fa.equals("union") ? null : fa.equals("league") ? Ops.CAMP : Ops.ARMY;
         if (!kindKey.startsWith("patrol:")) return null;
         String c = kindKey.substring(7);
         return ARMY_PATROLS.contains(c) ? Ops.ARMY : VILLAGE_PATROLS.contains(c) ? Ops.BAND : Ops.CAMP;
@@ -198,6 +223,8 @@ final class Arena {
         if (r.nextDouble() >= switch (o) { case BAND -> OPERATOR_BAND; case CAMP -> OPERATOR_CAMP; case ARMY -> OPERATOR_ARMY; }) return null;
         if (o == Ops.BAND) return "Home-built FPV";
         double u = r.nextDouble();
+        if (o == Ops.ARMY && "russia".equals(faction(kindKey)))   // RULED 11-30: Russia flies FPV, bomber and recon drones [a third each mine]
+            return u < 1 / 3.0 ? "FPV strike drone" : u < 2 / 3.0 ? "Bomber hexacopter" : "Recon quadcopter";
         if (o == Ops.ARMY) return u < 0.5 ? "FPV strike drone" : "Recon quadcopter";
         return u < 0.5 ? "Home-built FPV" : u < 0.75 ? "FPV strike drone" : "Recon quadcopter";
     }
@@ -376,6 +403,7 @@ final class Arena {
     /** The statblock of a world map kind: raiders:* and bands = the raider, patrol:* the guard, traders the caravan's, creature:x its own,
      *  robot:x@place the robot x's (TODO 28: a robots' lair at a fixed place); a mixed one's first ({@link #mix}). */
     static Foe foe(String kindKey) {
+        if (WorldMap.KITS.containsKey(kindKey)) { List<Foe> m = mix(kindKey); if (!m.isEmpty()) return m.get(0); }   // `09j` I3: its kit's first
         if (kindKey.startsWith("creature:")) { Foe f = FOES.get(kindKey.substring(9)); if (f != null) return f; }
         if (kindKey.startsWith("robot:")) {
             List<Foe> m = mix(kindKey);
@@ -799,7 +827,7 @@ final class Arena {
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
                 t.group = gi;
-                t.peaceable = foe.key().equals("patrol") || foe.key().equals("trader");
+                t.peaceable = peaceable(g.kind(), foe.key());
                 t.byParty = false;
                 t.talking = talk != null && g.kind().key().equals(talkKey);
                 f.dummies.add(e.getUniqueId());

@@ -70,6 +70,10 @@ final class WorldMap {
         }
     }
 
+    /** `09j` I3: a big faction's kind's figures, the statblocks its map lists ("kit": a+b+c), by the kind's key; a group draws from them
+     *  ({@link Arena#mix}, {@link Arena#kitFor}). Filled as maps load. */
+    static final Map<String, String[]> KITS = new java.util.concurrent.ConcurrentHashMap<>();
+
     record Kind(String key, String name, double day, double night, double hostile, double[] season, String peace, double group,
                 double range, double hp, int party, int sneak, double stealth, int loud, int notice) {
         Kind(String key, String name, double day, double night, double hostile, double[] season, String peace, double group, double range, double hp, int party) {
@@ -232,6 +236,7 @@ final class WorldMap {
                     k.has("sneak") ? k.get("sneak").getAsInt() : 0, k.has("stealth") ? k.get("stealth").getAsDouble() : 0, k.has("loud") ? k.get("loud").getAsInt() : 0,
                     k.has("notice") ? k.get("notice").getAsInt() : 100));
             if (k.has("look")) looks.put(e.getKey(), Look.parse(k.getAsJsonObject("look")));
+            if (k.has("kit")) KITS.put(e.getKey(), k.get("kit").getAsString().split("\\+"));
             if (k.has("hostile_season")) {
                 JsonArray h = k.getAsJsonArray("hostile_season");
                 hostileBy.put(e.getKey(), new double[]{h.get(0).getAsDouble(), h.get(1).getAsDouble(), h.get(2).getAsDouble(), h.get(3).getAsDouble()});
