@@ -185,9 +185,12 @@ final class Arena {
     /** The villages' militia (`01b`: the Masks of Hlinsko): as a small band [mine, EXAMPLE]. */
     static final Set<String> VILLAGE_PATROLS = Set.of("hlinsko");
 
-    /** `09j` I3: a big faction's kind's side (union, russia, league, hungary): army:side-front, army:side-base, patrol:side; else null. */
-    /** The big factions of the travel map (`09j` I3; Ukraine RULED 12-07 (4): *"Ukraine should be here as faction against Russia"*). */
-    static final java.util.Set<String> FACTIONS = java.util.Set.of("union", "russia", "league", "ukraine");
+    /** The big factions of the travel map (`09j` I3; Ukraine RULED 12-07 (4): *"Ukraine should be here as faction against Russia"*;
+     *  Hungary's remnant army 12-07 (7): *"either show it as part of union, or as another faction"*, another faction). */
+    static final java.util.Set<String> FACTIONS = java.util.Set.of("union", "russia", "league", "ukraine", "hungary");
+
+    /** `09j` I3: a big faction's kind's side (union, russia, league, ukraine, hungary): army:side-front, army:side-base, patrol:side;
+     *  else null. */
 
     static String faction(String kindKey) {
         if (kindKey.startsWith("army:")) { String s = kindKey.substring(5); int d = s.indexOf('-'); return d < 0 ? s : s.substring(0, d); }

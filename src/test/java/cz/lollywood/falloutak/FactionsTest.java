@@ -50,6 +50,10 @@ class FactionsTest extends MockGame {
         assertEquals("ukraine", Arena.faction("patrol:ukraine"), "12-07 (4): Ukraine a faction");
         assertEquals(Arena.Ops.ARMY, Arena.ops("patrol:ukraine"), "Ukraine's men: an army's operator");
         assertEquals(Arena.Ops.ARMY, Arena.ops("army:ukraine-ua"));
+        assertEquals("hungary", Arena.faction("patrol:hungary"), "12-07 (7): Hungary's remnant army a faction");
+        assertEquals(Arena.Ops.ARMY, Arena.ops("patrol:hungary"), "Hungary's men: an army's operator, not a camp's");
+        assertEquals("hungary", Arena.faction("army:hungary-screen"));
+        assertEquals(Arena.Ops.ARMY, Arena.ops("army:hungary-base"));
         assertNull(Arena.faction("patrol:tabor"), "the control: a community's patrol is no faction");
         assertEquals("union", Arena.faction("army:union-alps"));
         assertNull(Arena.faction("patrol:towns"));
