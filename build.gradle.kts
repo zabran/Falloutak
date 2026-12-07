@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "cz.lollywood"
-version = "0.213.0"
+version = "0.214.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))

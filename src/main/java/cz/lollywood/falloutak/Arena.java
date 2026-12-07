@@ -186,9 +186,12 @@ final class Arena {
     static final Set<String> VILLAGE_PATROLS = Set.of("hlinsko");
 
     /** `09j` I3: a big faction's kind's side (union, russia, league, hungary): army:side-front, army:side-base, patrol:side; else null. */
+    /** The big factions of the travel map (`09j` I3; Ukraine RULED 12-07 (4): *"Ukraine should be here as faction against Russia"*). */
+    static final java.util.Set<String> FACTIONS = java.util.Set.of("union", "russia", "league", "ukraine");
+
     static String faction(String kindKey) {
         if (kindKey.startsWith("army:")) { String s = kindKey.substring(5); int d = s.indexOf('-'); return d < 0 ? s : s.substring(0, d); }
-        if (kindKey.equals("patrol:union") || kindKey.equals("patrol:russia") || kindKey.equals("patrol:league")) return kindKey.substring(7);
+        if (kindKey.startsWith("patrol:") && FACTIONS.contains(kindKey.substring(7))) return kindKey.substring(7);
         return null;
     }
 
