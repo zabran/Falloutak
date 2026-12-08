@@ -1122,6 +1122,7 @@ final class Travel {
             for (Met m : scene) if (Bees.colony(m) && !m.hostile()) Bees.buttons(pl, p, m, b);   // RULED 12-03 (2): a colony's drones and queen
             for (Met m : scene) if (Dream.frogs(m) && !m.hostile()) Dream.buttons(pl, p, m, b);   // RULED 12-04 (1): catch a dream frog
             for (Met m : scene) if (Geese.geese(m) && !m.hostile()) Geese.buttons(pl, p, m, b);   // RULED 12-04 (2): catch a guard goose
+            for (Met m : scene) if (!m.hostile()) Taming.buttons(pl, p, m, b);   // RULED 12-08 (7): catch a wild animal alive
             for (Met m : scene) if (m.e.type().equals("sight"))
                 b.add(btn((m.hunt ? "Do not hunt: " : "Hunt: ") + m.e.kind().name(), "a sight turned into a hunt: it runs unless it is the hostile kind"
                         + (anyHostile() ? " (it joins the ambush)" : ""), x -> { m.hunt = !m.hunt; menu(pl, x); }));

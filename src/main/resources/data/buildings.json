@@ -269,6 +269,21 @@
    "condensate": 0
   },
   {
+   "kind": "Gene pens",
+   "makes": "the genetically modified animals: their genetic checks and their weekly dose",
+   "slots": 1,
+   "power": 5,
+   "water": 5,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Biology",
+   "note": "T III, built (Build gene pens): monitors, a sequencer, the dosing; draws its power every day",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0
+  },
+  {
    "kind": "Apiary",
    "makes": "the giant bees' hives: honey, medical honey, wax",
    "slots": 2,

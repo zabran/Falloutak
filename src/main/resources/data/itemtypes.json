@@ -1263,6 +1263,12 @@
      "id": "chem:Pseudoephedrine"
     },
     {
+     "name": "Naloxone",
+     "tier": 3,
+     "rarity": 1,
+     "id": "chem:Naloxone"
+    },
+    {
      "name": "Prussian blue",
      "tier": 3,
      "rarity": 2,
@@ -1381,12 +1387,6 @@
      "tier": 3,
      "rarity": 1,
      "id": "chem:Propranolol"
-    },
-    {
-     "name": "Naloxone",
-     "tier": 3,
-     "rarity": 1,
-     "id": "chem:Naloxone"
     },
     {
      "name": "Activated charcoal",
@@ -1742,9 +1742,9 @@
    "use": "animals",
    "tiers": {
     "I": "rats, pigeons (caught)",
-    "II": "rabbits, chickens (the small stock)",
-    "III": "goats; R2 pigs and cattle (the big stock)",
-    "IV": "the genetically modified: the Pirates' giant bees and guard geese"
+    "II": "rabbits, chickens (the small stock); R2 dogs (the guard)",
+    "III": "goats, deer, mouflons; R2 pigs, cattle, horses (the big stock); R3 the big beasts kept caged",
+    "IV": "the genetically modified: the Pirates' giant bees, guard geese and escapees"
    },
    "found_only": false,
    "items": [
@@ -1773,7 +1773,25 @@
      "id": ""
     },
     {
+     "name": "Dogs",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
      "name": "Goats",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Deer",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Mouflons",
      "tier": 3,
      "rarity": 1,
      "id": ""
@@ -1788,6 +1806,78 @@
      "name": "Cattle",
      "tier": 3,
      "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Horses",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Radmie",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Trhač",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Krtek",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Ropák",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Tigers",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Two-headed deer",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Copper foxes",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Lock raccoons",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Eagle-owls",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Silk spiders",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Templated dogs",
+     "tier": 4,
+     "rarity": 1,
      "id": ""
     },
     {

@@ -448,6 +448,7 @@ final class Menus {
         b.addAll(Bees.actions(pl, p));   // RULED 12-03 (2): the bees he carries, a colony founded
         b.addAll(Dream.actions(pl, p));   // RULED 12-04 (2): the dream frogs he carries, their sweat
         b.addAll(Geese.actions(pl, p));   // RULED 12-04 (2): the guard geese he carries, into the base's pens
+        b.addAll(Taming.actions(pl, p));   // RULED 12-08 (7): the wild animals bound at the base, to tame
         b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",

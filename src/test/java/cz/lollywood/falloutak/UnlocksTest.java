@@ -144,7 +144,9 @@ class UnlocksTest {
             for (Production.Ttr i : r.inputs) {
                 if (i.items.isEmpty() || i.extra) continue;
                 boolean open = i.items.stream().anyMatch(b::unlockedName) || i.items.stream().anyMatch(n -> Base.onlyName(i.type, i.tier, i.rarity == 0 ? 1 : i.rarity) != null);
-                boolean gated = i.items.contains("Salt") || r.id.equals("refine-poison") || i.items.stream().anyMatch(n -> n.equals("Guard geese"));
+                boolean gated = i.items.contains("Salt") || r.id.equals("refine-poison") || i.items.stream().anyMatch(n -> n.equals("Guard geese"))
+                        // 12-08 (7): a tamed wild animal opens its name (the catalogue's START_GATED)
+                        || i.items.stream().allMatch(n -> Taming.INTO.values().stream().anyMatch(t -> t.name().equals(n)));
                 assertTrue(open || gated, r.name + ": " + i.items + " none open from the start");
             }
         }
@@ -359,5 +361,35 @@ class UnlocksTest {
         }
         assertEquals(2, makerOf("Varespladib").makes.get(0).rarity == 0 ? 2 : makerOf("Varespladib").makes.get(0).rarity, "Medicine III R2");
         assertEquals(2, card("Varespladib").rarity);
+    }
+
+    /** TODO 6, RULED 12-08 (7) (*"either use something reasonable based on real world process, or just think of some generic way which
+     *  makes sense"*): today's chems and the Tier IV chems and medicines by research, a family a way; no name left without a maker. */
+    @Test
+    void everyChemAndMedicineHasAMakerNow() {
+        java.util.Set<String> found = java.util.Set.of("Caffeine", "Dream");   // pre-war stock; the dream frog's sweat (an action)
+        for (String type : List.of("Chems", "Medicine"))
+            for (Production.Named n : Production.TYPES.get(type).items)
+                if (!found.contains(n.name)) assertFalse(Production.makersOf(n.name).isEmpty(), n.name + " has no maker");
+        for (String n : List.of("Morphine", "Codeine", "Naloxone", "Pseudoephedrine")) assertEquals("Alkaloid extraction", makerOf(n).research, n);
+        for (String n : List.of("Aspirin", "Paracetamol", "Ibuprofen", "Metamizole")) assertEquals("Analgesic synthesis", makerOf(n).research, n);
+        assertEquals(List.of("Willow bark"), makerOf("Aspirin").inputs.get(0).items, "aspirin from the willow's salicin");
+        assertEquals(List.of("Opium"), makerOf("Morphine").inputs.get(0).items, "the poppy's alkaloids");
+        assertEquals("Fermentation tanks", makerOf("Tacrolimus").research);
+        for (String n : List.of("Stimpak", "Super Stimpak", "Trauma pack", "Blood Pack", "Hypo", "Hydra"))
+            assertEquals("Regenerative medicine", makerOf(n).research, n);
+        for (String n : List.of("Buffout", "Mentats", "Psycho", "Jet", "Steady", "Cateye")) assertEquals("Military chems", makerOf(n).research, n);
+        for (String n : List.of("Hydrotab", "Torpor", "Nightcap", "Furnace", "Coolant", "Numb", "O-Shot")) assertEquals("Survival chems", makerOf(n).research, n);
+        for (String n : List.of("Stimpak", "Lysin", "Virex", "Buffout", "RadAway", "Fixer")) {
+            Production.Recipe r = makerOf(n);
+            assertEquals("Workshop", r.building, n);
+            assertEquals(4, r.tier, n + ": Tier IV in a Workshop IV");
+            assertTrue(r.inputs.stream().anyMatch(i -> i.type.equals("Chemicals") && i.tier == 4), n + ": the lab-grade reagents");
+        }
+        assertEquals("Lab-grade reagents", Production.RECIPES.get("refine-lab-grade-reagents").research);
+        assertTrue(card("Military chems").needs.contains("lab-grade-reagents"), "the reagents' card first");
+        assertTrue(card("Antidotes and blockers").needs.contains("alkaloid-extraction"), "from naloxone");
+        assertFalse(card("Pervitin kitchen").needs.contains("alkaloid-extraction"), "the tablets are found; the ephedra way needs no card");
+        assertTrue(card("Pre-war vectors").needs.isEmpty(), "the vector is found, never a stimpak");
     }
 }

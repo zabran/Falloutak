@@ -57,7 +57,7 @@ class SaltLivestockTest {
         assertFalse(pens.job.extra);
     }
 
-    /** RULED 12-08 (4) (OPEN 84 (a): *"pig and cattle R2"*), `07b` §5b: the goats in a shed, the big stock (pigs, cattle) in the stalls. */
+    /** RULED 12-08 (4) (OPEN 84 (a): *"pig and cattle R2"*), `07c` §1: the goats in a shed, the big stock (pigs, cattle) in the stalls. */
     @Test
     void goatsLiveInAShedAndTheBigStockInStalls() {
         Production.Recipe goats = ProductionTest.recipe("breed-goats");
@@ -65,7 +65,7 @@ class SaltLivestockTest {
         assertEquals(2, goats.tier, "an animal's tier is its genes', not the building's (12-08 (3))");
         assertEquals(List.of("Goats"), goats.makes.get(0).items);
         assertEquals(3, goats.makes.get(0).tier);
-        Production.Recipe big = ProductionTest.recipe("breed-pigs-and-cattle");
+        Production.Recipe big = ProductionTest.recipe("breed-the-big-stock");
         assertEquals(3, big.tier);
         assertEquals(List.of("Pigs", "Cattle"), big.makes.get(0).items);
         assertTrue(big.inputs.stream().anyMatch(t -> t.type.equals("Livestock") && t.tier == 3 && t.rarity == 2), "the big stock's row, R2");
@@ -84,7 +84,9 @@ class SaltLivestockTest {
             assertEquals(w[1], n.tier, (String) w[0]);
             assertEquals(w[2], n.rarity, (String) w[0]);
         }
-        assertTrue(Production.TYPES.get("Livestock").items.stream().noneMatch(x -> x.tier == 4 && x.rarity == 1), "no plain Tier IV animal");
+        // 12-08 (7): Tier IV R1 holds only the Pirates' escapees tamed (genetically modified)
+        assertTrue(Production.TYPES.get("Livestock").items.stream().filter(x -> x.tier == 4 && x.rarity == 1)
+                .allMatch(x -> Taming.INTO.values().stream().anyMatch(i -> i.name().equals(x.name))), "only the tamed escapees");
         // an old save's job runs the new way
         assertSame(goats, Production.recipe("breed-goats-and-pigs"));
         assertNull(Production.RECIPES.get("breed-goats-and-pigs"));
@@ -92,7 +94,7 @@ class SaltLivestockTest {
         assertEquals(450, ProductionTest.recipe("slaughter-big-stock").makes.get(0).count);
     }
 
-    /** RULED 12-08 (3)-(4), `07b` §5b: the pens' care by the head count; missed: fewer young, a second week losses. */
+    /** RULED 12-08 (3)-(4), `07c` §1: the pens' care by the head count; missed: fewer young, a second week losses. */
     @Test
     void thePensCareForTheirAnimalsOrLoseThem() {
         Base base = new Base(null);

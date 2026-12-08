@@ -458,10 +458,14 @@ final class Loot {
         if (x.breathless) return "! " + x.name + " is not breathing: naloxone first";
         x.taken = true;
         String how = x.asleep ? "asleep from a dart" : "surrendered";
-        tellGm("the field: " + p.getName() + " took " + x.name + " (" + x.foe + ") alive, " + how + ": " + (x.person ? "a captive in the base" : "for the pens or the lab"));
+        boolean tame = !x.person && Taming.tamable(x.foe);   // RULED 12-08 (7): an animal goes to the base bound, to be tamed
+        tellGm("the field: " + p.getName() + " took " + x.name + " (" + x.foe + ") alive, " + how + ": " + (x.person ? "a captive in the base"
+                : tame ? "bound at the base, to tame" : "for the lab"));
         if (x.person) captive(pl, x);   // TODO 14: one of the base's captives (Actions -> Captives)
+        if (tame) return "You bind " + x.name + " and take it alive, " + (x.asleep ? "still asleep" : "surrendered") + ". "
+                + Taming.bind(pl.production, x.foe) + spend(pl.character(p), 10);
         return "You bind " + x.name + " and take " + (x.person ? "him" : "it") + " alive, " + (x.asleep ? "still asleep" : "surrendered") + ": "
-                + (x.person ? "a captive: he goes to the base (Actions, Captives: guard him, feed him, talk him round, put him to work)" : "for the pens or the lab; the GM places it")
+                + (x.person ? "a captive: he goes to the base (Actions, Captives: guard him, feed him, talk him round, put him to work)" : "for the lab; the GM places it")
                 + "." + spend(pl.character(p), 10);
     }
 

@@ -274,6 +274,8 @@ class BeeColonyTest extends MockGame {
         assertNotNull(pr.takeInputs(ap, take, base, 0), "no colony: nothing to take");
         base.addUnits("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY, 1, List.of(Bees.COLONY));
         base.addUnits("Gear and tools", 3, 1, 2);   // the building's upkeep tool, if it asks one
+        pr.build("Gene pens", 3, "G");   // 12-08 (7): the genetically modified colony dosed each week, so it lives
+        base.addUnits("Medicine", 4, 1, 30, List.of("Stimpak"));
         double t = 0;
         for (int d = 0; d < 400 && ap.job != null; d++) { pr.advance(24, t, base, crew, 0); t += 24; }
         assertNull(ap.job, "the season is over");

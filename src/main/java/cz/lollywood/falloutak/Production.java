@@ -274,7 +274,8 @@ final class Production {
     }
 
     /** Recipes renamed since a save was made: the old id runs the new way (12-08 (4): the goats and the big stock split). */
-    static final Map<String, String> RENAMED_RECIPES = Map.of("breed-goats-and-pigs", "breed-goats");
+    static final Map<String, String> RENAMED_RECIPES = Map.of("breed-goats-and-pigs", "breed-goats",
+            "breed-pigs-and-cattle", "breed-the-big-stock");   // 12-08 (7): the horses joined the big stock
 
     /** A recipe by its id: the catalogue's, or a repair job's. */
     static Recipe recipe(String id) {
@@ -433,12 +434,14 @@ final class Production {
         String id = "", kind = "", name = "";
         int tier = 1;
         double condition = 100, upkeepDone;
-        /** RULED 12-08 (4), `07b` §5b: the pens' care of the animals this week (a keeper's hours, in the upkeep), and the share of
+        /** RULED 12-08 (4), `07c` §1: the pens' care of the animals this week (a keeper's hours, in the upkeep), and the share of
          *  last week's care missed (fewer young until the next week). */
         double careNeed, careShort;
         /** The hours it worked this week (an automatic room every hour it stands, a job room the hours its crew worked the job). */
         double ranHours;
         long upkeepWeek = -1, chargedDay = -1;
+        /** RULED 12-08 (7): the gene pens' days this week without power (its checks undone those days). */
+        int darkDays;
         /** The condensate's fraction of a litre, carried to the next day (round 8). */
         double condensateCarry;
         /** The workers (their ids), at most the kind's slots. */
@@ -535,6 +538,17 @@ final class Production {
     final List<Research.Pending> pending = new ArrayList<>();
     /** The week of the last research roll (the lead's weekly inspiration). */
     long researchWeek = Long.MIN_VALUE;
+    /** RULED 12-08 (7): the week the genetically modified animals' dose was last judged; the short life's part of a head carried. */
+    long geneWeek = Long.MIN_VALUE;
+    double leashCarry;
+
+    /** RULED 12-08 (7) (`Taming`): a wild animal taken alive, bound at the base until it is tamed or let go. */
+    static final class Bound {
+        String key = "", name = "";
+    }
+
+    /** The wild animals bound at the base, waiting to be tamed. */
+    List<Bound> bound = new ArrayList<>();
     /** The prologue's last-minute hauls (07 §16, RULED 11-21): each player's pick by his UUID, and the base's books (the XP books). */
     final Map<String, Hauls.Pick> hauls = new LinkedHashMap<>();
     final List<Hauls.Book> library = new ArrayList<>();
@@ -751,38 +765,108 @@ final class Production {
     double upkeep(Building b) { return b.upkeepNeed() * (quartermaster ? 0.8 : 1) + b.careNeed; }
 
     /**
-     * RULED 12-08 (3)-(4) (`07b` §5b; Marek: *"These we need the building also need some care"*): a keeper's hours a head a day by the
-     * row [EXAMPLE]: an hour for 20 of the small stock (II), 5 goats (III R1), 2 of the big stock (III R2: the cows' milking); the caught
-     * (I) and the genetically modified (IV: the free-ranging geese, the apiary's bees) none in the pens.
+     * RULED 12-08 (3)-(4) (`07c` §1; Marek: *"These we need the building also need some care"*): a keeper's hours a head a day by the
+     * row [EXAMPLE]: an hour for 20 of the small stock and the dogs (II), 5 goats or deer (III R1), 2 of the big stock (III R2: the cows'
+     * milking) or of the caged beasts (III R3); the caught (I) none. RULED 12-08 (7) (*"they may need genetic checks to stay balanced"*):
+     * the genetically modified (IV) an hour for 10 heads, their genetic checks, done in the gene pens [EXAMPLE].
      */
-    static double careHours(int tier, int rarity) { return tier == 2 ? 0.05 : tier == 3 ? (rarity >= 2 ? 0.5 : 0.2) : 0; }
+    static double careHours(int tier, int rarity) { return tier == 2 ? 0.05 : tier == 3 ? (rarity >= 2 ? 0.5 : 0.2) : tier == 4 ? 0.1 : 0; }
+
+    /** The building that cares for the animals of this tier: the gene pens the genetically modified (IV), the pens the rest. */
+    static String careKind(int tier) { return tier == 4 ? GENE_PENS : "Pens"; }
+
+    static final String GENE_PENS = "Gene pens";
 
     /** A week's missed care, again the next week: this share of the uncared heads dies [EXAMPLE]. */
     static double CARE_LOSS = 0.1;
 
     /** The keeper's hours a day the base's animals need. */
-    static double careDay(Base base) {
+    static double careDay(Base base) { return careDay(base, "Pens") + careDay(base, GENE_PENS); }
+
+    /** ... those a building of this kind cares for ({@link #careKind}). */
+    static double careDay(Base base, String kind) {
         if (base == null) return 0;
         double h = 0;
-        for (int t = 1; t <= 4; t++) for (int r = 1; r <= 4; r++) h += base.count("Livestock", t, r) * careHours(t, r);
+        for (int t = 1; t <= 4; t++)
+            if (careKind(t).equals(kind)) for (int r = 1; r <= 4; r++) h += base.count("Livestock", t, r) * careHours(t, r);
         return h;
     }
 
-    /** The week's care judged (its share missed with the pens' upkeep): fewer young next week; a second such week, losses. */
+    /** The week's care judged (its share missed with the pens' upkeep): fewer young next week; a second such week, losses. The gene
+     *  pens (12-08 (7)): the genetic checks of the genetically modified, also undone on its days without power. */
     void careWeek(Building b, Base base, List<String> out) {
+        boolean gene = GENE_PENS.equals(b.kind);
         double s = b.careNeed <= 0 || upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
+        if (gene) { if (b.careNeed > 0) s = Math.max(s, Math.min(1, b.darkDays / 7.0)); b.darkDays = 0; }
         if (s <= 1e-9) { b.careShort = 0; return; }
         if (b.careShort > 0 && base != null) {
             int lost = 0;
             for (int t = 1; t <= 4; t++)
-                for (int r = 1; r <= 4; r++) {
-                    int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS + 1e-9);
-                    if (k > 0 && careHours(t, r) > 0 && base.takeUnits("Livestock", t, r, k) > 0) lost += k;
-                }
-            if (lost > 0) out.add(b.name + ": the animals uncared for a second week: " + lost + " died");
+                if (careKind(t).equals(b.kind))
+                    for (int r = 1; r <= 4; r++) {
+                        int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS + 1e-9);
+                        if (k > 0 && careHours(t, r) > 0 && base.takeUnits("Livestock", t, r, k) > 0) lost += k;
+                    }
+            if (lost > 0) out.add(b.name + (gene ? ": the genetic checks undone a second week: " : ": the animals uncared for a second week: ") + lost + " died");
         }
         b.careShort = s;
-        out.add(b.name + ": the animals' care missed (" + Math.round(s * 100) + " %): fewer young next week");
+        out.add(b.name + (gene ? ": the genetic checks missed (" : ": the animals' care missed (") + Math.round(s * 100) + " %): fewer "
+                + (gene ? "sound " : "") + "young next week");
+    }
+
+    /** RULED 12-08 (7): a Tier IV medicine unit a week doses this many genetically modified heads [EXAMPLE]. */
+    static double DOSE_HEADS = 10;
+    /** ... an undosed head's chance a week to die: made not to live long away from its lab, half a year [EXAMPLE]. */
+    static double SHORT_LIFE = 1.0 / 26;
+    /** ... with no gene pens standing, the young the unchecked genes lose [EXAMPLE]. */
+    static double DRIFT_BARE = 0.5;
+
+    /** The gene pens standing (condition above 0), or null. */
+    Building genePens() {
+        for (Building b : buildings) if (GENE_PENS.equals(b.kind) && b.condition > 0) return b;
+        return null;
+    }
+
+    /** The share of the genetically modified animals' young lost to unchecked genes: the gene pens' last week, or {@link #DRIFT_BARE}. */
+    double geneShort() {
+        Building g = genePens();
+        return g == null ? DRIFT_BARE : g.careShort;
+    }
+
+    /**
+     * RULED 12-08 (7) (Marek: *"maybe they are actually made to not live long in case they get away from researchers (so self-destruct
+     * unless treated properly)"* · *"maintanance requires electricity + some amount of T4 medicine"*): each week the gene pens dose the
+     * base's genetically modified animals, a Tier IV medicine unit for {@link #DOSE_HEADS} heads from the store; an undosed head (no gene
+     * pens, no medicine) dies with {@link #SHORT_LIFE} a week, as the escapees in the wild do (they breed fast).
+     */
+    void geneWeek(Base base, List<String> out) {
+        if (base == null) return;
+        int heads = 0;
+        for (int r = 1; r <= 4; r++) heads += base.count("Livestock", 4, r);
+        if (heads == 0) { leashCarry = 0; return; }
+        Building g = genePens();
+        int dosed = 0, used = 0;
+        if (g != null) {
+            int need = (int) Math.ceil(heads / DOSE_HEADS - 1e-9);
+            used = Math.min(need, base.count("Medicine", 4, 0));
+            if (used > 0) base.takeUnits("Medicine", 4, 0, used);
+            dosed = Math.min(heads, (int) Math.round(used * DOSE_HEADS));
+        }
+        int undosed = heads - dosed;
+        double n = undosed * SHORT_LIFE + leashCarry;
+        int k = (int) Math.floor(n + 1e-9);
+        leashCarry = Math.max(0, n - k);
+        int died = 0;
+        while (died < k) {
+            int best = 0, most = 0;
+            for (int r = 1; r <= 4; r++) { int c = base.count("Livestock", 4, r); if (c > most) { most = c; best = r; } }
+            if (best == 0 || base.takeUnits("Livestock", 4, best, 1) == 0) break;
+            died++;
+        }
+        if (used > 0) out.add((g == null ? "The gene pens" : g.name) + ": the genetically modified animals dosed (" + used + " Tier IV medicine)");
+        if (undosed > 0)
+            out.add("The genetically modified animals: " + undosed + " undosed this week (" + (g == null ? "no gene pens" : "no Tier IV medicine")
+                    + ")" + (died > 0 ? ", " + died + " died: made not to live long away from their lab" : ""));
     }
 
     /**
@@ -1016,6 +1100,7 @@ final class Production {
             if (d != day) newDay(d, people, base, out);
             long week = (long) Math.floor(t / 168);
             if (week != researchWeek) { if (researchWeek != Long.MIN_VALUE) Research.weekRolls(this, byId, out); researchWeek = week; }
+            if (week != geneWeek) { if (geneWeek != Long.MIN_VALUE) geneWeek(base, out); geneWeek = week; }   // 12-08 (7)
             for (Building b : new ArrayList<>(buildings)) {
                 if (b.upkeepWeek != week) {
                     if (b.upkeepWeek >= 0 && upkeep(b) > 0 && b.upkeepDone < upkeep(b) - 1e-9) {
@@ -1023,11 +1108,12 @@ final class Production {
                         b.condition = Math.max(0, b.condition - weekWear(b));
                         m[1]++;
                     }
-                    if ("Pens".equals(b.kind) && b.upkeepWeek >= 0) careWeek(b, base, out);
+                    boolean cares = "Pens".equals(b.kind) || GENE_PENS.equals(b.kind);
+                    if (cares && b.upkeepWeek >= 0) careWeek(b, base, out);
                     b.upkeepWeek = week;
                     b.upkeepDone = 0;
                     b.ranHours = 0;
-                    if ("Pens".equals(b.kind)) b.careNeed = careDay(base) * 7 / Math.max(1, buildings.stream().filter(x -> "Pens".equals(x.kind)).count());
+                    if (cares) b.careNeed = careDay(base, b.kind) * 7 / Math.max(1, buildings.stream().filter(x -> b.kind.equals(x.kind)).count());
                 }
                 hour(b, t, dt, base, wf, byId, out);
             }
@@ -1082,12 +1168,13 @@ final class Production {
         powerUsed = 0;
         // TODO 77: the copper foxes denned round the base chewed its lines last night, once it stands above ground (12-03)
         PowerLines.Chew chew = aboveGround ? PowerLines.today() : PowerLines.NONE;
-        double geese = Geese.guard(base);   // TODO 77 (RULED 12-04 (2)): a flock of 10 keeps them off, fewer their share
+        double geese = Taming.guard(base);   // TODO 77 (RULED 12-04 (2)): a flock of 10 geese keeps them off, fewer their share; 12-08 (7): two dogs as well
         chewed = chew.share() * (1 - geese);
         if (chewed > 0 && produced("power") > 0)
             out.add("The base's power lines chewed in the night (" + chew.who() + " round the base): power −" + Math.round(chewed * 100)
-                    + " % today" + (geese > 0 ? " (the geese kept " + Math.round(geese * 100) + " % of them off)" : "")
-                    + "; clearing the area round the base drives them off, a flock of " + Geese.FLOCK + " guard geese keeps them off");
+                    + " % today" + (geese > 0 ? " (the guard kept " + Math.round(geese * 100) + " % of them off)" : "")
+                    + "; clearing the area round the base drives them off, a flock of " + Geese.FLOCK + " guard geese or " + Taming.DOG_PAIR
+                    + " dogs keep them off");
         if (aboveGround && base != null) {   // TODO 77 (12-04 (1)): the lock raccoons open the store, above ground
             PowerLines.Chew th = PowerLines.food();
             int took = th.share() * (1 - geese) > 0 ? steal(base, th.share() * (1 - geese)) : 0;
@@ -1097,10 +1184,10 @@ final class Production {
         // RULED 12-08 (6): the free-ranging small stock above ground with nothing to shut it in for the night (a coop or pens) loses a
         // share to the foxes, the martens, the eagle-owl and the lock raccoons (`09d`); the geese keep some off [EXAMPLE]
         if (aboveGround && base != null && !sheltered()) {
-            double n = base.count("Livestock", 2, 0) * PREY_NIGHT * (1 - geese) + preyCarry;
+            double n = base.count("Livestock", 2, 1) * PREY_NIGHT * (1 - geese) + preyCarry;
             int k = (int) Math.floor(n + 1e-9);
             preyCarry = Math.max(0, n - k);
-            if (k > 0 && base.takeUnits("Livestock", 2, 0, k) > 0)
+            if (k > 0 && base.takeUnits("Livestock", 2, 1, k) > 0)
                 out.add("Foxes and martens took " + k + " of the free-ranging small stock in the night; a coop (Build a coop) or pens shut them in");
         }
         // round 8: the scrubbers give the people's breath and sweat back as Tier II water (no rads, the roll stays) [EXAMPLE]
@@ -1184,7 +1271,10 @@ final class Production {
         condensateLeft = 0;
         if (dayHook != null && !buildings.isEmpty()) dayHook.accept(base);   // the characters in the base eat and drink
         for (Building b : buildings)
-            if (everyDay(b, base) && !charge(b, base)) out.add(b.name + ": no power or water for it today");
+            if (everyDay(b, base) && !charge(b, base)) {
+                out.add(b.name + ": no power or water for it today");
+                if (GENE_PENS.equals(b.kind)) b.darkDays++;   // 12-08 (7): its checks undone today
+            }
     }
 
     /**
@@ -1407,6 +1497,7 @@ final class Production {
         for (Ttr m : r.makes) {
             double n0 = m.count;
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
+            if ("Livestock".equals(m.type) && m.tier == 4) n0 *= 1 - geneShort();   // 12-08 (7): the genetic checks missed, fewer sound young
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]
             // 09e round 4: a field on medium or heavy ground grows only Tier I food (no step, no named crop)
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;

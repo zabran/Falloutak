@@ -521,7 +521,8 @@
    "recipes": [
     "ferment-penicillin",
     "ferment-oxytetracycline",
-    "ferment-streptomycin"
+    "ferment-streptomycin",
+    "ferment-tacrolimus"
    ],
    "science": "Biology",
    "tier": 3,
@@ -677,7 +678,8 @@
     "refine-antitoxin",
     "raise-antivenom",
     "raise-antivenom-in-hens",
-    "raise-antivenom-in-cattle"
+    "raise-antivenom-in-cattle",
+    "raise-antivenom-in-a-horse"
    ],
    "science": "Medicine",
    "tier": 3,
@@ -803,7 +805,9 @@
     "make-adrenaline",
     "make-vitamin-c-tablets",
     "make-potassium-iodide",
-    "make-povidone-iodine"
+    "make-povidone-iodine",
+    "make-propranolol",
+    "make-amphetamine"
    ],
    "science": "Chemistry",
    "tier": 3,
@@ -901,7 +905,8 @@
     "recipes": [
      "raise-antivenom",
      "raise-antivenom-in-hens",
-     "raise-antivenom-in-cattle"
+     "raise-antivenom-in-cattle",
+     "raise-antivenom-in-a-horse"
     ],
     "count": 2,
     "text": "Raise antivenom twice",
@@ -917,6 +922,524 @@
     "machinery": 2
    },
    "better": "the venom pill of the 2020s (04d §1) made from its papers",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "alkaloid-extraction",
+   "name": "Alkaloid extraction",
+   "recipes": [
+    "extract-the-opium-alkaloids",
+    "make-naloxone",
+    "extract-pseudoephedrine"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chems"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "grow-poppies-for-opium"
+    ],
+    "count": 2,
+    "text": "Grow poppies for opium twice",
+    "model": "— (Sertürner's morphine, 1804)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 2
+   },
+   "better": "the poppy's painkillers drawn from opium (morphine since 1804, codeine)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "analgesic-synthesis",
+   "name": "Analgesic synthesis",
+   "recipes": [
+    "make-aspirin",
+    "make-painkillers"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chems"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "willow-bark-extract"
+    ],
+    "count": 3,
+    "text": "Make the willow-bark extract 3 times",
+    "model": "— (Hoffmann's aspirin, 1897)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 1
+   },
+   "better": "the common painkillers by chemistry: aspirin from the willow's salicin (1897), the rest from reagents",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "synthetic-opioids",
+   "name": "Synthetic opioids",
+   "recipes": [
+    "make-synthetic-opioids"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chems"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Chems",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Chems III made in the base",
+    "model": "— (methadone, 1937)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "opioids without the poppy (methadone 1937, tramadol)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "sedatives-and-anaesthetics",
+   "name": "Sedatives and anaesthetics",
+   "recipes": [
+    "make-sedatives"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chems"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "ether",
+     "chloroform"
+    ],
+    "count": 3,
+    "text": "Make ether or chloroform 3 times",
+    "model": "— (Sternbach's chlordiazepoxide, 1955)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "today's sedatives and anaesthetics (diazepam, ketamine)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "activated-charcoal",
+   "name": "Activated charcoal",
+   "recipes": [
+    "activate-charcoal"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "poisons"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "burn-charcoal",
+     "charcoal-clamp"
+    ],
+    "count": 5,
+    "text": "Burn charcoal 5 times",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 2
+   },
+   "better": "charcoal opened by steam at heat into a fine powder that binds poisons in the gut",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "lab-grade-reagents",
+   "name": "Lab-grade reagents",
+   "recipes": [
+    "refine-lab-grade-reagents"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chemicals"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Chemicals",
+    "tier": 3,
+    "count": 30,
+    "text": "30 Chemicals III made in the base",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "the pre-war laboratories' reagents made again, pure enough for the 2040s' drugs",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "regenerative-medicine",
+   "name": "Regenerative medicine",
+   "recipes": [
+    "make-stimpaks",
+    "make-trauma-medicine",
+    "make-hypos",
+    "make-hydra"
+   ],
+   "science": "Medicine",
+   "tier": 4,
+   "rarity": 3,
+   "points": 4800,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "blood-bank",
+    "lab-grade-reagents",
+    "precision-parts",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "collect-a-blood-bag"
+    ],
+    "count": 5,
+    "text": "Collect 5 blood bags",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 3
+   },
+   "better": "the 2040s' healing: plasma with grown clotting and growth factors in an autoinjector (04c)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "lysins-and-antivirals",
+   "name": "Lysins and antivirals",
+   "recipes": [
+    "make-lysins",
+    "make-broad-antivirals"
+   ],
+   "science": "Biology",
+   "tier": 4,
+   "rarity": 3,
+   "points": 4800,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "medicine",
+    "diseases"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "phage-therapy",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "phages"
+    ],
+    "count": 5,
+    "text": "Grow phages 5 times",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 3
+   },
+   "better": "a phage's enzyme that splits any bacterium, grown in a culture; broad antivirals beside it",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "military-chems",
+   "name": "Military chems",
+   "recipes": [
+    "make-military-chems"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chems"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Chems",
+    "tier": 4,
+    "count": 5,
+    "text": "5 Chems IV (found) in the store at once",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "the 2040s' soldiers' chems made again (Buffout, Mentats, Psycho, Jet, Steady, Cateye)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "survival-chems",
+   "name": "Survival chems",
+   "recipes": [
+    "make-survival-chems"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chems"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Chems",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Chems III made in the base",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "a 2040s drug for each survival need (water, food, sleep, cold, heat, pain, air)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "radioprotectors",
+   "name": "Radioprotectors",
+   "recipes": [
+    "make-radioprotectors"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chems",
+    "radiation"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "lab-grade-reagents",
+    "prussian-blue",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "make-prussian-blue",
+     "make-potassium-iodide"
+    ],
+    "count": 3,
+    "text": "Make Prussian blue or potassium iodide 3 times",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "RadAway and Rad-X from today's chelators and protectors",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "antidotes-and-blockers",
+   "name": "Antidotes and blockers",
+   "recipes": [
+    "make-antidotes-and-blockers"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chems",
+    "poisons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "alkaloid-extraction",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "make-naloxone"
+    ],
+    "count": 3,
+    "text": "Make naloxone 3 times",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "the antidote, Fixer and Jet's antidote from today's blockers (naloxone)",
    "parked": false,
    "basic": true
   },
@@ -1079,7 +1602,8 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iv"
+    "workshop-iv",
+    "lab-grade-reagents"
    ],
    "eureka": {
     "kind": "gm",
@@ -1154,7 +1678,9 @@
     "model": "— (the Czech home kitchens since the 1970s)",
     "auto": false
    },
-   "notes": [],
+   "notes": [
+    "1 Chems III: found (the pharmacies' flu tablets; the ephedra way needs no card)"
+   ],
    "experiment": {
     "electronics": 1,
     "machinery": 2
@@ -2349,7 +2875,7 @@
    "needs": [],
    "eureka": null,
    "notes": [
-    "1 Medicine IV: found only (no way makes it)"
+    "1 Medicine IV: found (a vector, never made)"
    ],
    "experiment": {
     "electronics": 2,

@@ -282,8 +282,11 @@ class FieldCraftTest extends MockGame {
         assertTrue(x.asleep && !x.dead && !x.trail);
         assertEquals("asleep", x.state());
         PlayerMock a = player();
+        int bound = plugin.production.bound.size();
         String r = Loot.takeAlive(plugin, a, x);
-        assertTrue(r.contains("alive") && r.contains("pens or the lab"), r);
+        assertTrue(r.contains("alive") && r.contains("goes to the base bound"), r);   // 12-08 (7): to be tamed there
+        assertEquals(bound + 1, plugin.production.bound.size());
+        assertEquals("boar", plugin.production.bound.get(bound).key);
         assertTrue(x.taken);
         assertEquals("taken alive", x.state());
         assertTrue(Loot.takeAlive(plugin, a, x).startsWith("!"), "once");

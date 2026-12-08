@@ -3871,7 +3871,7 @@
     }
    ],
    "research": "Antiserum",
-   "note": "from an animal in the pens (a goat or a cow; no horses here), immunised and bled (not used up): the allergy roll (04g §4b)"
+   "note": "from an animal in the pens (a goat, a cow or a horse), immunised and bled (not used up): the allergy roll (04g §4b)"
   },
   {
    "id": "refine-antitoxin",
@@ -4116,6 +4116,76 @@
    ],
    "research": "Purified antisera",
    "note": "a cow immunised as horses are elsewhere: more serum a head; the cow is kept"
+  },
+  {
+   "id": "raise-antivenom-in-a-horse",
+   "name": "Raise antivenom in a horse",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 70,
+   "hours": 12,
+   "days": 42,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 6,
+     "items": [
+      "Antivenom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 3,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Radmie venom"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Horses"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Purified antisera",
+   "note": "the world's way: a big, calm animal with much plasma, bled a little and kept (12-08 (7))"
   },
   {
    "id": "make-tetanus-toxoid",
@@ -4816,6 +4886,1083 @@
    ],
    "research": "Varespladib",
    "better": "the venom pill of the 2020s (04d §1) made from its papers"
+  },
+  {
+   "id": "extract-the-opium-alkaloids",
+   "name": "Extract the opium alkaloids",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Morphine",
+      "Codeine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chems",
+     "tier": 2,
+     "count": 3,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Opium"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Alkaloid extraction",
+   "better": "the poppy's painkillers drawn from opium (morphine since 1804, codeine)"
+  },
+  {
+   "id": "make-naloxone",
+   "name": "Make naloxone",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 10,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Naloxone"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chems",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Opium"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Alkaloid extraction",
+   "note": "the opioids' blocker, made from one of opium's alkaloids"
+  },
+  {
+   "id": "extract-pseudoephedrine",
+   "name": "Extract pseudoephedrine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 50,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Pseudoephedrine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 1,
+     "count": 3,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Ephedra"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Alkaloid extraction",
+   "note": "the ephedra's own alkaloid, the flu tablets' drug"
+  },
+  {
+   "id": "make-aspirin",
+   "name": "Make aspirin",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 50,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Aspirin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chems",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Willow bark"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Analgesic synthesis",
+   "better": "the common painkillers by chemistry: aspirin from the willow's salicin (1897), the rest from reagents"
+  },
+  {
+   "id": "make-painkillers",
+   "name": "Make painkillers",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Paracetamol",
+      "Ibuprofen",
+      "Metamizole"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Analgesic synthesis",
+   "note": "paracetamol, ibuprofen and metamizole from reagents"
+  },
+  {
+   "id": "make-synthetic-opioids",
+   "name": "Make synthetic opioids",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 75,
+   "hours": 10,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Tramadol",
+      "Methadone"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Synthetic opioids",
+   "better": "opioids without the poppy (methadone 1937, tramadol)"
+  },
+  {
+   "id": "make-sedatives",
+   "name": "Make sedatives",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 10,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Diazepam",
+      "Ketamine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Sedatives and anaesthetics",
+   "better": "today's sedatives and anaesthetics (diazepam, ketamine)"
+  },
+  {
+   "id": "make-propranolol",
+   "name": "Make propranolol",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Propranolol"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "the heart's beta blocker (1964)"
+  },
+  {
+   "id": "make-amphetamine",
+   "name": "Make amphetamine",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Amphetamine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "the old stimulant of the pharmacies"
+  },
+  {
+   "id": "ferment-tacrolimus",
+   "name": "Ferment tacrolimus",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 12,
+   "days": 14,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Tacrolimus"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Fermentation tanks",
+   "note": "the transplant drug, made by a soil bacterium in the tanks (1984); a month's course"
+  },
+  {
+   "id": "activate-charcoal",
+   "name": "Activate charcoal",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 40,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Activated charcoal"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 3,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Charcoal"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Boiled water",
+      "Filtered water"
+     ]
+    }
+   ],
+   "research": "Activated charcoal",
+   "better": "charcoal opened by steam at heat into a fine powder that binds poisons in the gut"
+  },
+  {
+   "id": "refine-lab-grade-reagents",
+   "name": "Refine lab-grade reagents",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 80,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Lab-grade reagents",
+   "better": "the pre-war laboratories' reagents made again, pure enough for the 2040s' drugs"
+  },
+  {
+   "id": "make-stimpaks",
+   "name": "Make stimpaks",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 80,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 4,
+     "count": 2,
+     "items": [
+      "Stimpak"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Blood bag"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Regenerative medicine",
+   "better": "the 2040s' healing: plasma with grown clotting and growth factors in an autoinjector (04c)"
+  },
+  {
+   "id": "make-trauma-medicine",
+   "name": "Make trauma medicine",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 90,
+   "hours": 16,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 4,
+     "count": 2,
+     "rarity": 2,
+     "items": [
+      "Super Stimpak",
+      "Trauma pack",
+      "Blood Pack"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Blood bag"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Regenerative medicine",
+   "note": "the Super Stimpak, the Trauma pack, the Blood Pack"
+  },
+  {
+   "id": "make-hypos",
+   "name": "Make hypos",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 100,
+   "hours": 16,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 4,
+     "count": 1,
+     "rarity": 3,
+     "items": [
+      "Hypo"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Blood bag"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 3,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Regenerative medicine",
+   "note": "the army's: keeps a dying man up"
+  },
+  {
+   "id": "make-hydra",
+   "name": "Make hydra",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 85,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 2,
+     "items": [
+      "Hydra"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Blood bag"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Regenerative medicine",
+   "note": "a crippled limb's healing sped to days"
+  },
+  {
+   "id": "make-lysins",
+   "name": "Make lysins",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Biology",
+   "min": 90,
+   "hours": 12,
+   "days": 14,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 4,
+     "count": 1,
+     "rarity": 3,
+     "items": [
+      "Lysin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Phages"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Lysins and antivirals",
+   "better": "a phage's enzyme that splits any bacterium, grown in a culture; broad antivirals beside it"
+  },
+  {
+   "id": "make-broad-antivirals",
+   "name": "Make broad antivirals",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 100,
+   "hours": 16,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 4,
+     "count": 1,
+     "rarity": 3,
+     "items": [
+      "Virex"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 3,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Lysins and antivirals",
+   "note": "one drug against many viruses"
+  },
+  {
+   "id": "make-military-chems",
+   "name": "Make military chems",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 85,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 3,
+     "items": [
+      "Buffout",
+      "Mentats",
+      "Psycho",
+      "Jet",
+      "Steady",
+      "Cateye"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Military chems",
+   "better": "the 2040s' soldiers' chems made again (Buffout, Mentats, Psycho, Jet, Steady, Cateye)"
+  },
+  {
+   "id": "make-survival-chems",
+   "name": "Make survival chems",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 85,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 3,
+     "items": [
+      "Hydrotab",
+      "Torpor",
+      "Nightcap",
+      "Furnace",
+      "Coolant",
+      "Numb",
+      "O-Shot"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Survival chems",
+   "better": "a 2040s drug for each survival need (water, food, sleep, cold, heat, pain, air)"
+  },
+  {
+   "id": "make-radioprotectors",
+   "name": "Make radioprotectors",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 85,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 2,
+     "items": [
+      "RadAway",
+      "Rad-X"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Prussian blue"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Radioprotectors",
+   "better": "RadAway and Rad-X from today's chelators and protectors"
+  },
+  {
+   "id": "make-antidotes-and-blockers",
+   "name": "Make antidotes and blockers",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Chemistry",
+   "min": 85,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 4,
+     "count": 2,
+     "items": [
+      "Fixer",
+      "Jet Antidote",
+      "Antidote"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chems",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Naloxone"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Antidotes and blockers",
+   "better": "the antidote, Fixer and Jet's antidote from today's blockers (naloxone)"
   },
   {
    "id": "ether",
@@ -7664,7 +8811,7 @@
      "type": "Livestock",
      "tier": 2,
      "count": 2,
-     "rarity": 0,
+     "rarity": 1,
      "sets_rarity": true,
      "tool": false,
      "extra": false,
@@ -7677,7 +8824,7 @@
      "tier": 1,
      "count": 5,
      "rarity": 0,
-     "sets_rarity": false,
+     "sets_rarity": true,
      "tool": false,
      "extra": false,
      "items": [
@@ -7823,8 +8970,8 @@
    "note": "the goats are kept (a tool: they tire); the milk carries what their fodder did (Tier II); a salt lick speeds it"
   },
   {
-   "id": "breed-pigs-and-cattle",
-   "name": "Breed pigs and cattle",
+   "id": "breed-the-big-stock",
+   "name": "Breed the big stock",
    "building": "Pens",
    "tier": 3,
    "skill": "Biology",
@@ -7855,7 +9002,8 @@
      "extra": false,
      "items": [
       "Pigs",
-      "Cattle"
+      "Cattle",
+      "Horses"
      ]
     },
     {
@@ -7884,7 +9032,7 @@
      ]
     }
    ],
-   "note": "the big stock (one row): a sow's litter or a cow's calf; a salt lick (the extra) speeds it"
+   "note": "the big stock (one row): a sow's litter, a cow's calf or a mare's foal; a salt lick (the extra) speeds it"
   },
   {
    "id": "milk-the-cows",
@@ -7945,7 +9093,7 @@
      ]
     }
    ],
-   "note": "the cows are kept (a tool); about six times a goat's milk (07b §5b); the milk carries what their fodder did (Tier II)"
+   "note": "the cows are kept (a tool); about six times a goat's milk (07c §1); the milk carries what their fodder did (Tier II)"
   },
   {
    "id": "slaughter-small-stock",
@@ -7980,7 +9128,7 @@
      "type": "Livestock",
      "tier": 2,
      "count": 1,
-     "rarity": 0,
+     "rarity": 1,
      "sets_rarity": true,
      "tool": false,
      "extra": false,
@@ -8034,7 +9182,7 @@
      ]
     }
    ],
-   "note": "its meat and hide (07b §5b: ~20 kg)"
+   "note": "its meat and hide (07c §1: ~20 kg)"
   },
   {
    "id": "slaughter-big-stock",
@@ -8076,11 +9224,261 @@
      "extra": false,
      "items": [
       "Pigs",
-      "Cattle"
+      "Cattle",
+      "Horses"
      ]
     }
    ],
-   "note": "a pig or a cow (one row, the TTR: a pig ~280 portions, a cow ~700); salt the meat in brine to keep it"
+   "note": "a pig, a cow or a horse (one row, the TTR: a pig ~280 portions, a cow ~700); salt the meat in brine to keep it"
+  },
+  {
+   "id": "breed-deer-in-an-enclosure",
+   "name": "Breed deer in an enclosure",
+   "building": "Pens",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 30,
+   "hours": 12,
+   "days": 180,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Deer",
+      "Mouflons"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 8,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": true,
+     "items": [
+      "Salt"
+     ]
+    }
+   ],
+   "note": "tamed deer and mouflons in a fenced enclosure (an obora): a calf or a lamb a year; a salt lick (the extra) speeds it"
+  },
+  {
+   "id": "slaughter-a-deer",
+   "name": "Slaughter a deer",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 20,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 30,
+     "items": [
+      "Raw meat"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1,
+     "items": [
+      "Raw hide"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Deer",
+      "Mouflons"
+     ]
+    }
+   ],
+   "note": "a deer or a mouflon from the enclosure: its meat and hide, about a goat's (07c §1)"
+  },
+  {
+   "id": "breed-dogs",
+   "name": "Breed dogs",
+   "building": "Pens",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 25,
+   "hours": 8,
+   "days": 120,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 3,
+     "rarity": 2
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Dogs"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Raw meat",
+      "Raw fat"
+     ]
+    }
+   ],
+   "note": "tamed dogs and wolves, a litter raised: the guard of the stock and the store (two keep the night's predators off)"
+  },
+  {
+   "id": "milk-a-radmie",
+   "name": "Milk a Radmie",
+   "building": "Pens",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 50,
+   "hours": 2,
+   "days": 21,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Radmie venom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Radmie"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Raw meat"
+     ]
+    }
+   ],
+   "note": "a tamed Radmie's venom drawn from its fangs every three weeks; it lives (the antivenom's venom without a hunt)"
+  },
+  {
+   "id": "draw-spider-silk",
+   "name": "Draw spider silk",
+   "building": "Pens",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 40,
+   "hours": 3,
+   "days": 7,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Spider silk"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 4,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Silk spiders"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Raw meat"
+     ]
+    }
+   ],
+   "note": "the silk drawn from a kept silk spider's spinnerets, as the Pirates bred them to give it"
   },
   {
    "id": "raise-free-range-chicks",
@@ -8178,7 +9576,7 @@
      ]
     }
    ],
-   "note": "six hens lay ~18 eggs a week (07b §5b); the hens are kept (a tool)"
+   "note": "six hens lay ~18 eggs a week (07c §1); the hens are kept (a tool)"
   },
   {
    "id": "catch-rats-and-pigeons",
@@ -11007,6 +12405,64 @@
    "builds": {
     "kind": "Coop",
     "tier": 2
+   }
+  },
+  {
+   "id": "build-gene-pens",
+   "name": "Build gene pens",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 40,
+   "hours": 16,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    }
+   ],
+   "note": "the genetically modified animals' pens: a climate, monitors, a sequencer and dosing pumps (12-08 (7))",
+   "builds": {
+    "kind": "Gene pens",
+    "tier": 3
    }
   },
   {
