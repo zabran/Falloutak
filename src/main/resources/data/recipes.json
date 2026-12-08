@@ -6711,10 +6711,10 @@
    "note": "a salt lick (the extra) speeds it"
   },
   {
-   "id": "breed-goats-and-pigs",
-   "name": "Breed goats and pigs",
+   "id": "breed-goats",
+   "name": "Breed goats",
    "building": "Pens",
-   "tier": 3,
+   "tier": 2,
    "skill": "Biology",
    "min": 30,
    "hours": 12,
@@ -6726,8 +6726,7 @@
      "tier": 3,
      "count": 3,
      "items": [
-      "Goats",
-      "Pigs"
+      "Goats"
      ]
     }
    ],
@@ -6736,13 +6735,12 @@
      "type": "Livestock",
      "tier": 3,
      "count": 2,
-     "rarity": 0,
-     "sets_rarity": true,
+     "rarity": 1,
+     "sets_rarity": false,
      "tool": false,
      "extra": false,
      "items": [
-      "Goats",
-      "Pigs"
+      "Goats"
      ]
     },
     {
@@ -6750,7 +6748,7 @@
      "tier": 1,
      "count": 8,
      "rarity": 0,
-     "sets_rarity": false,
+     "sets_rarity": true,
      "tool": false,
      "extra": false,
      "items": [
@@ -6771,13 +6769,13 @@
      ]
     }
    ],
-   "note": "the feral goats and pigs caught outside; a salt lick (the extra) speeds it"
+   "note": "the feral goats caught outside; a salt lick (the extra) speeds it"
   },
   {
    "id": "milk-the-goats",
    "name": "Milk the goats",
    "building": "Pens",
-   "tier": 3,
+   "tier": 2,
    "skill": "Biology",
    "min": 20,
    "hours": 2,
@@ -6798,7 +6796,7 @@
      "type": "Livestock",
      "tier": 3,
      "count": 2,
-     "rarity": 0,
+     "rarity": 1,
      "sets_rarity": false,
      "tool": true,
      "extra": false,
@@ -6833,6 +6831,364 @@
     }
    ],
    "note": "the goats are kept (a tool: they tire); the milk carries what their fodder did (Tier II); a salt lick speeds it"
+  },
+  {
+   "id": "breed-pigs-and-cattle",
+   "name": "Breed pigs and cattle",
+   "building": "Pens",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 35,
+   "hours": 16,
+   "days": 120,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 3,
+     "rarity": 2,
+     "items": [
+      "Pigs",
+      "Cattle"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Pigs",
+      "Cattle"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 16,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": true,
+     "items": [
+      "Salt"
+     ]
+    }
+   ],
+   "note": "the big stock (one row): a sow's litter or a cow's calf; a salt lick (the extra) speeds it"
+  },
+  {
+   "id": "milk-the-cows",
+   "name": "Milk the cows",
+   "building": "Pens",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 25,
+   "hours": 3,
+   "days": 1,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 12,
+     "items": [
+      "Cow milk"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Cattle"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 16,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": true,
+     "items": [
+      "Salt"
+     ]
+    }
+   ],
+   "note": "the cows are kept (a tool); about six times a goat's milk (07b §5b); the milk carries what their fodder did (Tier II)"
+  },
+  {
+   "id": "slaughter-small-stock",
+   "name": "Slaughter small stock",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 15,
+   "hours": 1,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 3,
+     "items": [
+      "Raw meat"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1,
+     "items": [
+      "Raw hide"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rabbits",
+      "Chickens"
+     ]
+    }
+   ],
+   "note": "a rabbit or a hen: its meat and skin"
+  },
+  {
+   "id": "slaughter-a-goat",
+   "name": "Slaughter a goat",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 20,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 30,
+     "items": [
+      "Raw meat"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1,
+     "items": [
+      "Raw hide"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Goats"
+     ]
+    }
+   ],
+   "note": "its meat and hide (07b §5b: ~20 kg)"
+  },
+  {
+   "id": "slaughter-big-stock",
+   "name": "Slaughter big stock",
+   "building": "Kitchen",
+   "tier": 2,
+   "skill": "Survival",
+   "min": 25,
+   "hours": 10,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 450,
+     "items": [
+      "Raw meat",
+      "Raw fat"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 2,
+     "items": [
+      "Raw hide"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Pigs",
+      "Cattle"
+     ]
+    }
+   ],
+   "note": "a pig or a cow (one row, the TTR: a pig ~280 portions, a cow ~700); salt the meat in brine to keep it"
+  },
+  {
+   "id": "raise-free-range-chicks",
+   "name": "Raise free-range chicks",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 15,
+   "hours": 4,
+   "days": 60,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 3,
+     "items": [
+      "Chickens"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Chickens"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    }
+   ],
+   "note": "a broody hen's chicks, raised free-ranging round the base"
+  },
+  {
+   "id": "collect-hen-eggs",
+   "name": "Collect hen eggs",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Biology",
+   "min": 10,
+   "hours": 1,
+   "days": 7,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 2,
+     "items": [
+      "Eggs"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 6,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Chickens"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    }
+   ],
+   "note": "six hens lay ~18 eggs a week (07b §5b); the hens are kept (a tool)"
   },
   {
    "id": "catch-rats-and-pigeons",

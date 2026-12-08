@@ -57,18 +57,67 @@ class SaltLivestockTest {
         assertFalse(pens.job.extra);
     }
 
+    /** RULED 12-08 (4) (OPEN 84 (a): *"pig and cattle R2"*), `07b` §5b: the goats in a shed, the big stock (pigs, cattle) in the stalls. */
     @Test
-    void goatsAndPigsLiveInStalls() {
-        Production.Recipe goats = ProductionTest.recipe("breed-goats-and-pigs");
+    void goatsLiveInAShedAndTheBigStockInStalls() {
+        Production.Recipe goats = ProductionTest.recipe("breed-goats");
         assertEquals("Pens", goats.building);
-        assertEquals(3, goats.tier);
-        assertEquals(List.of("Goats", "Pigs"), goats.makes.get(0).items);
+        assertEquals(2, goats.tier, "an animal's tier is its genes', not the building's (12-08 (3))");
+        assertEquals(List.of("Goats"), goats.makes.get(0).items);
+        assertEquals(3, goats.makes.get(0).tier);
+        Production.Recipe big = ProductionTest.recipe("breed-pigs-and-cattle");
+        assertEquals(3, big.tier);
+        assertEquals(List.of("Pigs", "Cattle"), big.makes.get(0).items);
+        assertTrue(big.inputs.stream().anyMatch(t -> t.type.equals("Livestock") && t.tier == 3 && t.rarity == 2), "the big stock's row, R2");
         Production.Recipe stalls = ProductionTest.recipe("build-stalls");
         assertEquals("Pens", stalls.builds.kind);
         assertEquals(3, stalls.builds.tier);
         Production.Recipe milk = ProductionTest.recipe("milk-the-goats");
         assertTrue(milk.inputs.stream().anyMatch(t -> t.tool && t.type.equals("Livestock") && t.tier == 3), "the goats are kept");
         assertEquals(List.of("Goat milk"), milk.makes.get(0).items);
+        Production.Recipe cows = ProductionTest.recipe("milk-the-cows");
+        assertTrue(cows.inputs.stream().anyMatch(t -> t.tool && t.rarity == 2 && t.items.contains("Cattle")), "the cows are kept");
+        assertTrue(cows.makes.get(0).count > milk.makes.get(0).count, "a cow's milk several times a goat's");
+        // the rows: goats III R1, pigs and cattle III R2, Tier IV only the genetically modified
+        for (Object[] w : new Object[][]{{"Goats", 3, 1}, {"Pigs", 3, 2}, {"Cattle", 3, 2}, {"Giant bee colony", 4, 2}, {"Guard geese", 4, 3}}) {
+            Production.Named n = Production.TYPES.get("Livestock").items.stream().filter(x -> x.name.equals(w[0])).findFirst().orElseThrow();
+            assertEquals(w[1], n.tier, (String) w[0]);
+            assertEquals(w[2], n.rarity, (String) w[0]);
+        }
+        assertTrue(Production.TYPES.get("Livestock").items.stream().noneMatch(x -> x.tier == 4 && x.rarity == 1), "no plain Tier IV animal");
+        // an old save's job runs the new way
+        assertSame(goats, Production.recipe("breed-goats-and-pigs"));
+        assertNull(Production.RECIPES.get("breed-goats-and-pigs"));
+        // the slaughter by the row: the big stock's head about a pig's and a cow's mean
+        assertEquals(450, ProductionTest.recipe("slaughter-big-stock").makes.get(0).count);
+    }
+
+    /** RULED 12-08 (3)-(4), `07b` §5b: the pens' care by the head count; missed: fewer young, a second week losses. */
+    @Test
+    void thePensCareForTheirAnimalsOrLoseThem() {
+        Base base = new Base(null);
+        base.addUnits("Livestock", 3, 1, 10);   // 10 goats: 2 h a day
+        base.addUnits("Livestock", 1, 1, 5);    // caught rats: no care
+        assertEquals(2.0, Production.careDay(base), 1e-9);
+        Production pr = new Production();
+        Production.Building pens = pr.build("Pens", 2, "Shed");
+        pens.careNeed = 14;
+        // the care done: nothing short (the control)
+        pens.upkeepDone = pr.upkeep(pens);
+        List<String> out = new java.util.ArrayList<>();
+        pr.careWeek(pens, base, out);
+        assertEquals(0, pens.careShort, 1e-9);
+        assertTrue(out.isEmpty());
+        // none done: fewer young, nobody dies yet
+        pens.upkeepDone = 0;
+        pr.careWeek(pens, base, out);
+        assertEquals(1, pens.careShort, 1e-9);
+        assertEquals(10, base.count("Livestock", 3, 1), "a first week: fewer young only");
+        // a second week: a tenth of the uncared die; the caught rats need no care
+        pr.careWeek(pens, base, out);
+        assertEquals(9, base.count("Livestock", 3, 1));
+        assertEquals(5, base.count("Livestock", 1, 1));
+        assertTrue(out.stream().anyMatch(x -> x.contains("1 died")), out.toString());
     }
 
     @Test

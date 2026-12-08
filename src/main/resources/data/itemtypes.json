@@ -663,6 +663,12 @@
      "id": ""
     },
     {
+     "name": "Cow milk",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Field mushrooms",
      "tier": 2,
      "rarity": 1,
@@ -1735,10 +1741,10 @@
    "group": "Supplies",
    "use": "animals",
    "tiers": {
-    "I": "rats, pigeons",
-    "II": "rabbits, chickens",
-    "III": "goats, pigs",
-    "IV": "pre-war cattle, the Pirates' giant bees and guard geese"
+    "I": "rats, pigeons (caught)",
+    "II": "rabbits, chickens (the small stock)",
+    "III": "goats; R2 pigs and cattle (the big stock)",
+    "IV": "the genetically modified: the Pirates' giant bees and guard geese"
    },
    "found_only": false,
    "items": [
@@ -1775,13 +1781,13 @@
     {
      "name": "Pigs",
      "tier": 3,
-     "rarity": 1,
+     "rarity": 2,
      "id": ""
     },
     {
      "name": "Cattle",
-     "tier": 4,
-     "rarity": 1,
+     "tier": 3,
+     "rarity": 2,
      "id": ""
     },
     {

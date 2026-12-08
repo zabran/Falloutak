@@ -273,9 +273,12 @@ final class Production {
             }
     }
 
+    /** Recipes renamed since a save was made: the old id runs the new way (12-08 (4): the goats and the big stock split). */
+    static final Map<String, String> RENAMED_RECIPES = Map.of("breed-goats-and-pigs", "breed-goats");
+
     /** A recipe by its id: the catalogue's, or a repair job's. */
     static Recipe recipe(String id) {
-        Recipe r = RECIPES.get(id);
+        Recipe r = RECIPES.get(RENAMED_RECIPES.getOrDefault(id, id));
         if (r == null) r = REPAIRS.get(id);
         return r != null ? r : Research.JOBS.get(id);   // part 8: theory, experiments, prototypes
     }
@@ -430,6 +433,9 @@ final class Production {
         String id = "", kind = "", name = "";
         int tier = 1;
         double condition = 100, upkeepDone;
+        /** RULED 12-08 (4), `07b` §5b: the pens' care of the animals this week (a keeper's hours, in the upkeep), and the share of
+         *  last week's care missed (fewer young until the next week). */
+        double careNeed, careShort;
         /** The hours it worked this week (an automatic room every hour it stands, a job room the hours its crew worked the job). */
         double ranHours;
         long upkeepWeek = -1, chargedDay = -1;
@@ -742,7 +748,42 @@ final class Production {
     }
 
     /** A building's upkeep this week: its hours, −20 % with a Quartermaster in the base (02c) [the base's upkeep: mine]. */
-    double upkeep(Building b) { return b.upkeepNeed() * (quartermaster ? 0.8 : 1); }
+    double upkeep(Building b) { return b.upkeepNeed() * (quartermaster ? 0.8 : 1) + b.careNeed; }
+
+    /**
+     * RULED 12-08 (3)-(4) (`07b` §5b; Marek: *"These we need the building also need some care"*): a keeper's hours a head a day by the
+     * row [EXAMPLE]: an hour for 20 of the small stock (II), 5 goats (III R1), 2 of the big stock (III R2: the cows' milking); the caught
+     * (I) and the genetically modified (IV: the free-ranging geese, the apiary's bees) none in the pens.
+     */
+    static double careHours(int tier, int rarity) { return tier == 2 ? 0.05 : tier == 3 ? (rarity >= 2 ? 0.5 : 0.2) : 0; }
+
+    /** A week's missed care, again the next week: this share of the uncared heads dies [EXAMPLE]. */
+    static double CARE_LOSS = 0.1;
+
+    /** The keeper's hours a day the base's animals need. */
+    static double careDay(Base base) {
+        if (base == null) return 0;
+        double h = 0;
+        for (int t = 1; t <= 4; t++) for (int r = 1; r <= 4; r++) h += base.count("Livestock", t, r) * careHours(t, r);
+        return h;
+    }
+
+    /** The week's care judged (its share missed with the pens' upkeep): fewer young next week; a second such week, losses. */
+    void careWeek(Building b, Base base, List<String> out) {
+        double s = b.careNeed <= 0 || upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
+        if (s <= 1e-9) { b.careShort = 0; return; }
+        if (b.careShort > 0 && base != null) {
+            int lost = 0;
+            for (int t = 1; t <= 4; t++)
+                for (int r = 1; r <= 4; r++) {
+                    int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS + 1e-9);
+                    if (k > 0 && careHours(t, r) > 0 && base.takeUnits("Livestock", t, r, k) > 0) lost += k;
+                }
+            if (lost > 0) out.add(b.name + ": the animals uncared for a second week: " + lost + " died");
+        }
+        b.careShort = s;
+        out.add(b.name + ": the animals' care missed (" + Math.round(s * 100) + " %): fewer young next week");
+    }
 
     /**
      * The tool a building's upkeep (and a broken room's repair) needs (round 5, Marek 11-20, verbatim: *"upkeep needs tools of the same
@@ -975,9 +1016,11 @@ final class Production {
                         b.condition = Math.max(0, b.condition - weekWear(b));
                         m[1]++;
                     }
+                    if ("Pens".equals(b.kind) && b.upkeepWeek >= 0) careWeek(b, base, out);
                     b.upkeepWeek = week;
                     b.upkeepDone = 0;
                     b.ranHours = 0;
+                    if ("Pens".equals(b.kind)) b.careNeed = careDay(base) * 7 / Math.max(1, buildings.stream().filter(x -> "Pens".equals(x.kind)).count());
                 }
                 hour(b, t, dt, base, wf, byId, out);
             }
@@ -1347,6 +1390,7 @@ final class Production {
         int cap = kd != null && "product".equals(kd.water_use) && j.water < 5 ? j.water : 5;
         for (Ttr m : r.makes) {
             double n0 = m.count;
+            if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]
             // 09e round 4: a field on medium or heavy ground grows only Tier I food (no step, no named crop)
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;

@@ -70,7 +70,8 @@ class ProductionTest {
             assertTrue(Production.KINDS.containsKey(r.building), r.name + ": " + r.building);
             for (Production.Ttr t : r.makes) {
                 assertTrue(Production.TYPES.containsKey(t.type), r.name + ": " + t.type);
-                if (!Production.SITES.contains(r.building)) assertTrue(t.tier <= r.tier, r.name + ": the building's tier caps what it makes");
+                // 12-08 (3): an animal's tier is its genes', not the building's (the goats bred in a shed, Pens II)
+                if (!Production.SITES.contains(r.building) && !t.type.equals("Livestock")) assertTrue(t.tier <= r.tier, r.name + ": the building's tier caps what it makes");
             }
             for (Production.Ttr t : r.inputs) assertTrue(Production.TYPES.containsKey(t.type), r.name + ": " + t.type);
             if (!r.atStart()) assertFalse(r.research.isEmpty(), r.name + ": a researched way names its research");
