@@ -3454,6 +3454,364 @@
    "note": "a good strain fermented and purified roughly (04g §4c: the Czech lands' first in 1944)"
   },
   {
+   "id": "ferment-penicillin",
+   "name": "Ferment penicillin",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 12,
+   "days": 7,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Penicillin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Fermentation tanks",
+   "better": "the region's own antibiotics: deep tanks, air and a good strain (Roztoky, 1949)"
+  },
+  {
+   "id": "ferment-oxytetracycline",
+   "name": "Ferment oxytetracycline",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 12,
+   "days": 7,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Oxytetracycline"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Fermentation tanks",
+   "note": "a soil mould's strain in the same tanks (04g §4c)"
+  },
+  {
+   "id": "ferment-streptomycin",
+   "name": "Ferment streptomycin",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 12,
+   "days": 7,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Streptomycin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Fermentation tanks",
+   "note": "the tuberculosis drug (04g §4c)"
+  },
+  {
+   "id": "make-amoxicillin",
+   "name": "Make amoxicillin",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Amoxicillin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Penicillin"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Semi-synthetic antibiotics",
+   "better": "penicillin's core rebuilt into a broader drug (amoxicillin, 1972)"
+  },
+  {
+   "id": "make-doxycycline",
+   "name": "Make doxycycline",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Doxycycline"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Oxytetracycline"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Semi-synthetic antibiotics",
+   "note": "the typhus drug from oxytetracycline (04g §4c)"
+  },
+  {
+   "id": "make-chloramphenicol",
+   "name": "Make chloramphenicol",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Chloramphenicol"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Synthetic antibiotics",
+   "better": "antibiotics from reagents alone, no tanks (chloramphenicol, 1949)"
+  },
+  {
+   "id": "make-ciprofloxacin",
+   "name": "Make ciprofloxacin",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 80,
+   "hours": 10,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Ciprofloxacin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Synthetic antibiotics",
+   "note": "typhoid, dysentery, cholera (04g §4c)"
+  },
+  {
    "id": "crude-antiserum",
    "name": "Crude antiserum",
    "building": "Infirmary",

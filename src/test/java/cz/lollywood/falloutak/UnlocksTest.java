@@ -288,4 +288,25 @@ class UnlocksTest {
         // the control (0.192.0): the recasting stays nameless, so an R2 recast stays R2
         assertTrue(Production.RECIPES.values().stream().filter(r -> r.name.equals("Recast scrap")).findFirst().orElseThrow().makes.get(0).items.isEmpty());
     }
+    /** TODO 6, the medicines by research, the first family: `04g` §4c's ladder to its fermentation plant, today's pharmacy on top. */
+    @Test
+    void theAntibioticsAreMadeByResearchWithoutAFarm() {
+        for (String n : List.of("Penicillin", "Oxytetracycline", "Streptomycin", "Amoxicillin", "Doxycycline", "Chloramphenicol", "Ciprofloxacin")) {
+            Production.Recipe r = makerOf(n);
+            assertNotNull(r, n + " has a maker");
+            assertEquals("research", r.known, n);
+            Production.Ttr m = r.makes.get(0);
+            assertEquals("Medicine", m.type, n);
+            assertEquals(3, m.tier, n);
+            // the TTR: a run that takes the row's own units gives no more of them (a name opened, no new doses)
+            int same = r.inputs.stream().filter(i -> i.type.equals("Medicine") && i.tier == 3).mapToInt(i -> i.count).sum();
+            if (same > 0) assertTrue(m.count <= same, n + ": " + m.count + " made from " + same + " of its own row");
+        }
+        assertEquals(List.of("fermentation-tanks"), card("Semi-synthetic antibiotics").needs, "the fermented drugs first");
+        assertTrue(card("Fermentation tanks").needs.isEmpty());
+        // the control: the crude penicillin of the ladder's rung 3 stays Medicine II R2
+        Production.Ttr crude = makerOf("Crude penicillin").makes.get(0);
+        assertEquals(2, crude.tier);
+        assertEquals(2, crude.rarity);
+    }
 }

@@ -516,6 +516,127 @@
    "basic": false
   },
   {
+   "id": "fermentation-tanks",
+   "name": "Fermentation tanks",
+   "recipes": [
+    "ferment-penicillin",
+    "ferment-oxytetracycline",
+    "ferment-streptomycin"
+   ],
+   "science": "Biology",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "crude-penicillin"
+    ],
+    "count": 5,
+    "text": "Make crude penicillin 5 times",
+    "model": "— (Roztoky near Prague, Central Europe's first penicillin plant, 1949)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the region's own antibiotics: deep tanks, air and a good strain (Roztoky, 1949)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "semi-synthetic-antibiotics",
+   "name": "Semi-synthetic antibiotics",
+   "recipes": [
+    "make-amoxicillin",
+    "make-doxycycline"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [
+    "fermentation-tanks"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Medicine",
+    "tier": 3,
+    "count": 6,
+    "text": "6 Medicine III made in the base",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 1
+   },
+   "better": "penicillin's core rebuilt into a broader drug (amoxicillin, 1972)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "synthetic-antibiotics",
+   "name": "Synthetic antibiotics",
+   "recipes": [
+    "make-chloramphenicol",
+    "make-ciprofloxacin"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chemicals"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Chemicals",
+    "tier": 3,
+    "count": 5,
+    "text": "5 Chemicals III in the store at once",
+    "model": "— (chloramphenicol, 1949: an antibiotic made by chemistry alone)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "antibiotics from reagents alone, no tanks (chloramphenicol, 1949)",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "antiserum",
    "name": "Antiserum",
    "recipes": [
