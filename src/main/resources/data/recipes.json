@@ -3990,6 +3990,356 @@
    "note": "a goat given small doses of the Radmie's venom for weeks, its serum refined; the goat is kept (04d §1)"
   },
   {
+   "id": "make-tetanus-toxoid",
+   "name": "Make tetanus toxoid",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 60,
+   "hours": 10,
+   "days": 21,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Tetanus vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Killed vaccines",
+   "better": "the old vaccines made again: killed germs or an inactivated toxin (04b §2)"
+  },
+  {
+   "id": "make-typhoid-vaccine",
+   "name": "Make typhoid vaccine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 60,
+   "hours": 10,
+   "days": 14,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Typhoid vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Killed vaccines",
+   "note": "killed germs (the 1890s' way)"
+  },
+  {
+   "id": "make-cholera-vaccine",
+   "name": "Make cholera vaccine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 60,
+   "hours": 10,
+   "days": 14,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Cholera vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Killed vaccines",
+   "note": "killed germs (the 1890s' way)"
+  },
+  {
+   "id": "make-rabies-vaccine",
+   "name": "Make rabies vaccine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 70,
+   "hours": 16,
+   "days": 21,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Rabies vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Killed vaccines",
+   "note": "Pasteur's way of 1885, made safer later; a dose after a bite (04b §3)"
+  },
+  {
+   "id": "grow-hepatitis-a-vaccine",
+   "name": "Grow hepatitis A vaccine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 80,
+   "hours": 16,
+   "days": 28,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Hepatitis A vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Potatoes",
+      "Clean meat"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Cell-culture vaccines",
+   "better": "the vaccines grown in cell cultures (hepatitis A, TBE)"
+  },
+  {
+   "id": "grow-tbe-vaccine",
+   "name": "Grow TBE vaccine",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 80,
+   "hours": 16,
+   "days": 28,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "TBE vaccine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Potatoes",
+      "Clean meat"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Cell-culture vaccines",
+   "note": "the tick-borne encephalitis vaccine of the Czech forests (04b §2)"
+  },
+  {
    "id": "ether",
    "name": "Ether",
    "building": "Workshop",

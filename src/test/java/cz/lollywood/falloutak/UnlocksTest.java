@@ -326,4 +326,18 @@ class UnlocksTest {
         // the control: the crude antiserum stays Medicine II R2, its card the old one
         assertEquals("Antiserum", makerOf("Crude antiserum").research);
     }
+    /** TODO 6, the third family: the vaccines made again (`04b` §2): the old killed ones first, the cell-culture ones after. */
+    @Test
+    void theVaccinesAreMadeByResearch() {
+        for (String n : List.of("Tetanus vaccine", "Typhoid vaccine", "Cholera vaccine", "Rabies vaccine")) assertEquals("Killed vaccines", makerOf(n).research, n);
+        for (String n : List.of("Hepatitis A vaccine", "TBE vaccine")) assertEquals("Cell-culture vaccines", makerOf(n).research, n);
+        for (String n : List.of("Tetanus vaccine", "Typhoid vaccine", "Cholera vaccine", "Rabies vaccine", "Hepatitis A vaccine", "TBE vaccine")) {
+            Production.Ttr m = makerOf(n).makes.get(0);
+            assertEquals("Medicine", m.type);
+            assertEquals(3, m.tier, n);
+            assertTrue(makerOf(n).inputs.stream().noneMatch(i -> i.type.equals("Medicine")), n + ": no doses of its own row taken (no farm)");
+        }
+        assertEquals(List.of("killed-vaccines"), card("Cell-culture vaccines").needs);
+        assertTrue(card("Killed vaccines").needs.isEmpty());
+    }
 }

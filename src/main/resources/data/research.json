@@ -713,6 +713,88 @@
    "basic": true
   },
   {
+   "id": "killed-vaccines",
+   "name": "Killed vaccines",
+   "recipes": [
+    "make-tetanus-toxoid",
+    "make-typhoid-vaccine",
+    "make-cholera-vaccine",
+    "make-rabies-vaccine"
+   ],
+   "science": "Biology",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "crude-penicillin",
+     "ferment-penicillin"
+    ],
+    "count": 3,
+    "text": "Grow a culture 3 times (penicillin)",
+    "model": "— (Pasteur's rabies vaccine, 1885)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the old vaccines made again: killed germs or an inactivated toxin (04b §2)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "cell-culture-vaccines",
+   "name": "Cell-culture vaccines",
+   "recipes": [
+    "grow-hepatitis-a-vaccine",
+    "grow-tbe-vaccine"
+   ],
+   "science": "Biology",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [
+    "killed-vaccines"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Medicine",
+    "tier": 3,
+    "count": 12,
+    "text": "12 Medicine III made in the base",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the vaccines grown in cell cultures (hepatitis A, TBE)",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "ether-anaesthesia",
    "name": "Ether anaesthesia",
    "recipes": [
