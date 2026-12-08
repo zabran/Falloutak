@@ -675,7 +675,9 @@
    "name": "Purified antisera",
    "recipes": [
     "refine-antitoxin",
-    "raise-antivenom"
+    "raise-antivenom",
+    "raise-antivenom-in-hens",
+    "raise-antivenom-in-cattle"
    ],
    "science": "Medicine",
    "tier": 3,
@@ -791,6 +793,130 @@
     "machinery": 2
    },
    "better": "the vaccines grown in cell cultures (hepatitis A, TBE)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "pharmaceutical-synthesis",
+   "name": "Pharmaceutical synthesis",
+   "recipes": [
+    "make-adrenaline",
+    "make-vitamin-c-tablets",
+    "make-potassium-iodide",
+    "make-povidone-iodine"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "chemicals"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Medicine",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Medicine III in the store at once",
+    "model": "— (Stolz's adrenaline, 1904)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "today's small drugs made by chemistry (adrenaline since 1904)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "blood-bank",
+   "name": "Blood bank",
+   "recipes": [
+    "collect-a-blood-bag",
+    "make-hemostatic-gauze"
+   ],
+   "science": "Medicine",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Medicine",
+    "tier": 2,
+    "count": 20,
+    "text": "20 Medicine II made in the base (dressings, saline)",
+    "model": "— (the first blood banks, the 1930s)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the base's own blood: a donor's ~0.45 l in a bag that keeps it (at most every 3 months a donor)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "varespladib",
+   "name": "Varespladib",
+   "recipes": [
+    "make-varespladib"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "poisons"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "raise-antivenom",
+     "raise-antivenom-in-hens",
+     "raise-antivenom-in-cattle"
+    ],
+    "count": 2,
+    "text": "Raise antivenom twice",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the venom pill of the 2020s (04d §1) made from its papers",
    "parked": false,
    "basic": true
   },
@@ -1195,7 +1321,8 @@
    "id": "pressure-vessels",
    "name": "Pressure vessels",
    "recipes": [
-    "make-an-air-bottle"
+    "make-an-air-bottle",
+    "fill-an-oxygen-cylinder"
    ],
    "science": "Engineering",
    "tier": 3,

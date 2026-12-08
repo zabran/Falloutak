@@ -3871,7 +3871,7 @@
     }
    ],
    "research": "Antiserum",
-   "note": "from a horse in the pens, immunised and bled (not used up): the allergy roll (04g §4b)"
+   "note": "from an animal in the pens (a goat or a cow; no horses here), immunised and bled (not used up): the allergy roll (04g §4b)"
   },
   {
    "id": "refine-antitoxin",
@@ -3988,6 +3988,134 @@
    ],
    "research": "Purified antisera",
    "note": "a goat given small doses of the Radmie's venom for weeks, its serum refined; the goat is kept (04d §1)"
+  },
+  {
+   "id": "raise-antivenom-in-hens",
+   "name": "Raise antivenom in hens",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 70,
+   "hours": 10,
+   "days": 42,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Antivenom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Radmie venom"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 6,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Chickens"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Purified antisera",
+   "note": "hens given the venom lay its antibodies into the yolks: no bleeding, less of it; the hens are kept"
+  },
+  {
+   "id": "raise-antivenom-in-cattle",
+   "name": "Raise antivenom in cattle",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 70,
+   "hours": 12,
+   "days": 42,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Antivenom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Radmie venom"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Cattle"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Purified antisera",
+   "note": "a cow immunised as horses are elsewhere: more serum a head; the cow is kept"
   },
   {
    "id": "make-tetanus-toxoid",
@@ -4338,6 +4466,356 @@
    ],
    "research": "Cell-culture vaccines",
    "note": "the tick-borne encephalitis vaccine of the Czech forests (04b §2)"
+  },
+  {
+   "id": "make-adrenaline",
+   "name": "Make adrenaline",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 80,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Adrenaline"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "better": "today's small drugs made by chemistry (adrenaline since 1904)"
+  },
+  {
+   "id": "make-vitamin-c-tablets",
+   "name": "Make vitamin C tablets",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 6,
+     "items": [
+      "Vitamin C tablets"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "rose hips' vitamin C drawn out and pressed (the industry's way, from glucose, since 1933)"
+  },
+  {
+   "id": "make-potassium-iodide",
+   "name": "Make potassium iodide",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 70,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Potassium iodide"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Potash"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Salt"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "potash and the iodine of the brine the salt trade brings (Darkov's iodine-bromine brine, 09e §1)"
+  },
+  {
+   "id": "make-povidone-iodine",
+   "name": "Make povidone-iodine",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 80,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Povidone-iodine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Potassium iodide"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "the iodine bound to a polymer: the antiseptic (04c); a name opened, no new doses"
+  },
+  {
+   "id": "collect-a-blood-bag",
+   "name": "Collect a blood bag",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 50,
+   "hours": 1,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Blood bag"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Blood bank",
+   "better": "the base's own blood: a donor's ~0.45 l in a bag that keeps it (at most every 3 months a donor)"
+  },
+  {
+   "id": "make-hemostatic-gauze",
+   "name": "Make hemostatic gauze",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 50,
+   "hours": 3,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Hemostatic gauze"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Bandage"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Clay"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Blood bank",
+   "note": "kaolin clay on gauze speeds the clotting (the combat gauze's way); Czech kaolin is famous (Sedlec)"
+  },
+  {
+   "id": "make-varespladib",
+   "name": "Make varespladib",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 90,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Varespladib"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Varespladib",
+   "better": "the venom pill of the 2020s (04d §1) made from its papers"
   },
   {
    "id": "ether",
@@ -6393,6 +6871,52 @@
    ],
    "research": "Pressure vessels",
    "better": "an hour of air: a steel bottle filled by a compressor (03c §7)"
+  },
+  {
+   "id": "fill-an-oxygen-cylinder",
+   "name": "Fill an oxygen cylinder",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Oxygen cylinder"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Pressure vessels",
+   "note": "oxygen split from water by the workshop's current into a steel cylinder (TODO 6, 12-08 (6))"
   },
   {
    "id": "build-a-defibrillator",
@@ -10430,6 +10954,58 @@
    ],
    "builds": {
     "kind": "Pens",
+    "tier": 2
+   }
+  },
+  {
+   "id": "build-a-coop",
+   "name": "Build a coop",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 20,
+   "hours": 10,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Scrap metal"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "planks and a board roof (the eagle-owl), the town's wire netting dug in at the edge (foxes dig, martens slip through a hand's gap) and a latch the lock raccoons cannot open (09d)",
+   "builds": {
+    "kind": "Coop",
     "tier": 2
    }
   },

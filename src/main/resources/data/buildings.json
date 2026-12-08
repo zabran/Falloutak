@@ -254,6 +254,21 @@
    "condensate": 0
   },
   {
+   "kind": "Coop",
+   "makes": "a night's shelter for the free-ranging small stock",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T II, built (Build a coop): safe from the night's predators",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0
+  },
+  {
    "kind": "Apiary",
    "makes": "the giant bees' hives: honey, medical honey, wax",
    "slots": 2,

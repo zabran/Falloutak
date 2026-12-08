@@ -181,4 +181,31 @@ class SaltLivestockTest {
         assertTrue(Research.CARDS.containsKey("chlor-alkali"), "the card exists: " + Research.CARDS.keySet());
         assertNotNull(Research.CARDS.get("chlor-alkali").eureka);
     }
+    /** RULED 12-08 (6): the free-ranging small stock above ground loses a share to the night's predators unless a coop or pens shut it in. */
+    @Test
+    void theCoopShutsTheFreeRangersInForTheNight() {
+        Production.Recipe coop = ProductionTest.recipe("build-a-coop");
+        assertEquals("Coop", coop.builds.kind);
+        assertEquals(2, coop.builds.tier, "a simple Tier II pen");
+        assertTrue(Production.KINDS.containsKey("Coop"));
+        Production open = new Production();
+        open.aboveGround = true;
+        Base hens = new Base(null);
+        hens.addUnits("Livestock", 2, 1, 100);
+        open.advance(24 * 3, 0, hens, new ProductionTest.Crew(), 0);
+        assertEquals(99, hens.count("Livestock", 2, 1), "0.4 a night of 100: one taken on the third night");
+        // the controls: shut in a coop; or the base still underground
+        Production shut = new Production();
+        shut.aboveGround = true;
+        shut.build("Coop", 2, "Coop");
+        Base safe = new Base(null);
+        safe.addUnits("Livestock", 2, 1, 100);
+        shut.advance(24 * 3, 0, safe, new ProductionTest.Crew(), 0);
+        assertEquals(100, safe.count("Livestock", 2, 1));
+        Production under = new Production();
+        Base below = new Base(null);
+        below.addUnits("Livestock", 2, 1, 100);
+        under.advance(24 * 3, 0, below, new ProductionTest.Crew(), 0);
+        assertEquals(100, below.count("Livestock", 2, 1), "underground: no predators");
+    }
 }

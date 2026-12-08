@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "cz.lollywood"
-version = "0.222.0"
+version = "0.223.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -31,9 +31,10 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "4g"   // the battle maps are 128 x 128 (09d round 5): the mock world keeps every block it builds
-    // three JVMs side by side (Marek 11-24: the builds took the time); the coverage report only when asked:
+    // six JVMs side by side (Marek 11-24 and 12-08 (5): the builds took the time; a full run ~2 min, 4 GB each of the PC's 64);
+    // the coverage report only when asked:
     // ./gradlew test jacocoTestReport
-    maxParallelForks = 3
+    maxParallelForks = 6
 }
 
 tasks.jacocoTestReport {

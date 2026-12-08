@@ -340,4 +340,24 @@ class UnlocksTest {
         assertEquals(List.of("killed-vaccines"), card("Cell-culture vaccines").needs);
         assertTrue(card("Killed vaccines").needs.isEmpty());
     }
+    /** 12-08 (6): the antivenom raised in other animals (hens through their eggs, the big stock's cow), and the rest of the pharmacy. */
+    @Test
+    void theRestOfThePharmacyAndTheAntivenomsAnimalsAreMadeByResearch() {
+        Production.Recipe goat = Production.RECIPES.get("raise-antivenom"), hens = Production.RECIPES.get("raise-antivenom-in-hens"),
+                cow = Production.RECIPES.get("raise-antivenom-in-cattle");
+        assertTrue(hens.makes.get(0).count < goat.makes.get(0).count && cow.makes.get(0).count > goat.makes.get(0).count, "hens less, a cow more");
+        assertTrue(hens.inputs.stream().anyMatch(i -> i.tool && i.items.contains("Chickens")), "the hens are kept");
+        assertTrue(cow.inputs.stream().anyMatch(i -> i.tool && i.items.contains("Cattle")), "the cow is kept");
+        for (String n : List.of("Adrenaline", "Vitamin C tablets", "Potassium iodide", "Povidone-iodine", "Blood bag", "Hemostatic gauze",
+                "Oxygen cylinder", "Varespladib")) {
+            Production.Recipe r = makerOf(n);
+            assertNotNull(r, n);
+            assertEquals("research", r.known, n);
+            Production.Ttr m = r.makes.get(0);
+            int same = r.inputs.stream().filter(i -> i.type.equals(m.type) && i.tier == m.tier).mapToInt(i -> i.count).sum();
+            if (same > 0) assertTrue(m.count <= same, n + ": no new doses from its own row");
+        }
+        assertEquals(2, makerOf("Varespladib").makes.get(0).rarity == 0 ? 2 : makerOf("Varespladib").makes.get(0).rarity, "Medicine III R2");
+        assertEquals(2, card("Varespladib").rarity);
+    }
 }

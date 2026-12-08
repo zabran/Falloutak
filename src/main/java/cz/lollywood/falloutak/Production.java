@@ -815,6 +815,13 @@ final class Production {
      * ground."*). The base starts as the shelter, below.
      */
     boolean aboveGround;
+    /** 12-08 (6): the night's predators' share of a free-ranging small-stock head, carried to the next night. */
+    double preyCarry;
+    /** 12-08 (6): the share of the unsheltered small stock the night's predators take [EXAMPLE: ~3 % a week]. */
+    static double PREY_NIGHT = 0.004;
+
+    /** A coop or pens standing to shut the small stock in for the night (12-08 (6)). */
+    boolean sheltered() { return buildings.stream().anyMatch(b -> ("Coop".equals(b.kind) || "Pens".equals(b.kind)) && b.condition > 0); }
     /** TODO 77 (RULED 12-04 (1)): the lock raccoons' theft carried to the next night (a part of a portion). */
     double stolenCarry;
 
@@ -1086,6 +1093,15 @@ final class Production {
             int took = th.share() * (1 - geese) > 0 ? steal(base, th.share() * (1 - geese)) : 0;
             if (took > 0) out.add("The store opened in the night (" + th.who() + " round the base): " + took + " portion" + (took == 1 ? "" : "s")
                     + " of food gone, the cheapest first; clearing the area round the base drives them off");
+        }
+        // RULED 12-08 (6): the free-ranging small stock above ground with nothing to shut it in for the night (a coop or pens) loses a
+        // share to the foxes, the martens, the eagle-owl and the lock raccoons (`09d`); the geese keep some off [EXAMPLE]
+        if (aboveGround && base != null && !sheltered()) {
+            double n = base.count("Livestock", 2, 0) * PREY_NIGHT * (1 - geese) + preyCarry;
+            int k = (int) Math.floor(n + 1e-9);
+            preyCarry = Math.max(0, n - k);
+            if (k > 0 && base.takeUnits("Livestock", 2, 0, k) > 0)
+                out.add("Foxes and martens took " + k + " of the free-ranging small stock in the night; a coop (Build a coop) or pens shut them in");
         }
         // round 8: the scrubbers give the people's breath and sweat back as Tier II water (no rads, the roll stays) [EXAMPLE]
         // round 9 (Marek 11-21: *"Washing takes the scrubbers' condensed water of the day first" - seems usable.*): the day's
