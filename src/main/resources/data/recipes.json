@@ -4223,7 +4223,10 @@
     {
      "type": "Chems",
      "tier": 1,
-     "count": 2
+     "count": 2,
+     "items": [
+      "Alcohol"
+     ]
     }
    ],
    "inputs": [
@@ -4272,7 +4275,10 @@
     {
      "type": "Chems",
      "tier": 1,
-     "count": 2
+     "count": 2,
+     "items": [
+      "Alcohol"
+     ]
     }
    ],
    "inputs": [
@@ -4355,6 +4361,217 @@
     }
    ],
    "note": "roasted roots: chicory, acorns"
+  },
+  {
+   "id": "mix-lime-mortar",
+   "name": "Mix lime mortar",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 15,
+   "hours": 2,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 3,
+     "items": [
+      "Lime mortar"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Quicklime"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Sand"
+     ]
+    },
+    {
+     "type": "Water",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Dirty water",
+      "Sewer water",
+      "Cellar water",
+      "Black rain water",
+      "Crater-lake water"
+     ]
+    }
+   ],
+   "note": "quicklime slaked and mixed with three parts sand, the old builders' mortar"
+  },
+  {
+   "id": "grow-and-cure-tobacco",
+   "name": "Grow and cure tobacco",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 25,
+   "hours": 10,
+   "days": 150,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 1,
+     "count": 3,
+     "items": [
+      "Nicotine"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "a summer in the field, then weeks in a curing shed (Moravia's old tobacco)"
+  },
+  {
+   "id": "grow-cannabis",
+   "name": "Grow cannabis",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 6,
+   "days": 120,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 1,
+     "count": 3,
+     "items": [
+      "Cannabis"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "hemp, an old Czech field crop"
+  },
+  {
+   "id": "press-sugar-pills",
+   "name": "Press sugar pills",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Medicine",
+   "min": 10,
+   "hours": 1,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 1,
+     "count": 4,
+     "items": [
+      "Placebo"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Field potatoes",
+      "Potash-grown crops",
+      "Skimmed-field crops"
+     ]
+    }
+   ],
+   "note": "a pill of starch: the placebo (04c §6)"
+  },
+  {
+   "id": "grow-poppies-for-opium",
+   "name": "Grow poppies for opium",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 30,
+   "hours": 8,
+   "days": 100,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chems",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "items": [
+      "Opium"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "the Czech blue poppy"
   },
   {
    "id": "chicory-beds",
