@@ -57,8 +57,8 @@ class ResearchTest {
 
     @Test
     void theCardsAreTheCataloguesResearchedWays() {
-        assertEquals(94, Research.CARDS.size());                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics)
-        assertEquals(58, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());                                            // TODO 6: + the 3 antibiotics' cards; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
+        assertEquals(95, Research.CARDS.size());                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics), + 1 (the antisera)
+        assertEquals(59, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());                                            // TODO 6: + the 3 antibiotics' cards, the antisera's; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
         assertEquals(2, Research.CARDS.values().stream().filter(c -> c.parked).count());     // gene research PARKED (Marek 11-13)
         int[] gate = {0, 25, 50, 100, 150};
         for (Research.Card c : Research.CARDS.values()) {

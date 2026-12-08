@@ -3874,6 +3874,122 @@
    "note": "from a horse in the pens, immunised and bled (not used up): the allergy roll (04g §4b)"
   },
   {
+   "id": "refine-antitoxin",
+   "name": "Refine antitoxin",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Antitoxin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 2,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Crude antiserum"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Purified antisera",
+   "better": "the antitoxin refined: fewer reactions than the crude serum (04d §1)"
+  },
+  {
+   "id": "raise-antivenom",
+   "name": "Raise antivenom",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 70,
+   "hours": 12,
+   "days": 42,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Antivenom"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Radmie venom"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Goats"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    }
+   ],
+   "research": "Purified antisera",
+   "note": "a goat given small doses of the Radmie's venom for weeks, its serum refined; the goat is kept (04d §1)"
+  },
+  {
    "id": "ether",
    "name": "Ether",
    "building": "Workshop",

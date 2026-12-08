@@ -309,4 +309,21 @@ class UnlocksTest {
         assertEquals(2, crude.tier);
         assertEquals(2, crude.rarity);
     }
+    /** TODO 6, the second family: the antisera refined (`04d` §1: the antitoxin, the Radmie's antivenom). */
+    @Test
+    void theAntiseraAreRefinedByResearch() {
+        Production.Recipe tox = makerOf("Antitoxin"), ven = makerOf("Antivenom");
+        assertEquals("Purified antisera", tox.research);
+        assertEquals("Purified antisera", ven.research);
+        assertTrue(tox.inputs.stream().anyMatch(i -> i.items.contains("Crude antiserum")), "refined from the crude serum");
+        assertTrue(ven.inputs.stream().anyMatch(i -> i.items.contains("Radmie venom")), "raised against the Radmie's own venom");
+        assertTrue(ven.inputs.stream().anyMatch(i -> i.tool && i.items.contains("Goats")), "the immunised goat is kept");
+        for (Production.Recipe r : List.of(tox, ven)) {
+            assertEquals(3, r.makes.get(0).tier);
+            assertEquals(1, r.makes.get(0).rarity == 0 ? 1 : r.makes.get(0).rarity);
+        }
+        assertEquals(List.of("antiserum"), card("Purified antisera").needs, "refining follows the crude antiserum");
+        // the control: the crude antiserum stays Medicine II R2, its card the old one
+        assertEquals("Antiserum", makerOf("Crude antiserum").research);
+    }
 }

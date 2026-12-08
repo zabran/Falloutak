@@ -671,6 +671,48 @@
    "basic": false
   },
   {
+   "id": "purified-antisera",
+   "name": "Purified antisera",
+   "recipes": [
+    "refine-antitoxin",
+    "raise-antivenom"
+   ],
+   "science": "Medicine",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "poisons"
+   ],
+   "needs": [
+    "antiserum"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "crude-antiserum"
+    ],
+    "count": 3,
+    "text": "Raise the crude antiserum 3 times",
+    "model": "— (Behring and Kitasato's antitoxin, 1890)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1
+   },
+   "better": "the antitoxin refined: fewer reactions than the crude serum (04d §1)",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "ether-anaesthesia",
    "name": "Ether anaesthesia",
    "recipes": [
