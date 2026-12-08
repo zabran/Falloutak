@@ -243,7 +243,7 @@ class EncounterRoundFiveTest extends MockGame {
         assertEquals(0, count(a, "Radmie venom"));
         String r2 = Loot.butcher(plugin, a, new Loot.Body(creature("radmie"), new Random(1)), Loot.Focus.PARTS);
         assertFalse(r2.contains("ruptured"), r2);
-        assertEquals(1, count(a, "Radmie venom"));
+        assertEquals(6, count(a, "Radmie venom"), "12-08 (8): a tonne of snake, a lot of venom");
         // donor organs by Medicine: the kidneys at 40, the liver beyond 50, the heart ends a dying donor
         c.points[Rules.skillIndex("Medicine")] += (int) Math.round(50 - c.skill("Medicine"));
         Battle.Target pt = new Battle.Target("Raider 3");

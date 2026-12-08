@@ -248,7 +248,7 @@ final class PlayerDrones {
     }
 
     /** A spot beside him for the n-th drone of the company: two blocks to either side, then behind, where it can stand [mine]. */
-    private static Location beside(Player p, int n) {
+    static Location beside(Player p, int n) {
         Location me = p.getLocation();
         Vector fwd = me.getDirection().setY(0);
         if (fwd.lengthSquared() < 1e-9) fwd = new Vector(0, 0, 1);

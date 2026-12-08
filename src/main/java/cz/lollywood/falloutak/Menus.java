@@ -246,11 +246,30 @@ final class Menus {
         b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
                 + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
                 + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
+        if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
+            b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
+                    + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));
         if (!pl.battle.patients(p, s).isEmpty())   // TODO 15
             b.add(btn("Help another (a medic's dose)", "by hand within " + Txt.f(MedDarts.HAND_REACH) + " blocks (" + MedDarts.HAND_AP
                     + " AP), or a plain dart filled with the dose and shot (a Dart gun or a Blowgun in hand)", Menus::helpPick));
         if (b.isEmpty()) lines.add(line("Nothing here now: no standing shield, no trap, no weapon in hand, nobody to help.", NamedTextColor.DARK_GRAY));
         menu(p, "In the fight", lines, b, null);
+    }
+
+    /** RULED 12-08 (8): the animals within reach to tame in the fight (Q → Tame an animal). */
+    static void tamePick(Player p) {
+        Battle.State s = pl.battle.state(p);
+        if (s == null || s.fight == null) { actions(p); return; }
+        long bio = Math.round(pl.character(p).skill("Biology"));
+        List<Ui.Btn> b = new ArrayList<>();
+        for (java.util.UUID id : pl.battle.tamableNear(p, s)) {
+            Battle.Target t = s.fight.targets.get(id);
+            int need = Taming.fightNeed(t.foe);
+            b.add(btn(t.name + " (Biology " + need + ")", bio >= need ? "you can: " + Taming.FIGHT_AP + " AP" : "beyond you (your Biology " + bio + ")",
+                    x -> { say(x, pl.battle.tameInFight(x, id)); fightActions(x); }));
+        }
+        menu(p, "Tame which?", List.of(line("Your Biology " + bio + "; in a fight an animal needs its calm need + " + Taming.FIGHT_MARGIN + ".",
+                NamedTextColor.GRAY)), b, Menus::fightActions);
     }
 
     /** TODO 15: the others a medic can help in this fight (Q → Help another). */

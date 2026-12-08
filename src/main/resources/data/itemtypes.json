@@ -287,6 +287,12 @@
      "id": ""
     },
     {
+     "name": "Trhač bristles",
+     "tier": 1,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Spider silk",
      "tier": 1,
      "rarity": 2,
@@ -541,6 +547,24 @@
     {
      "name": "Beeswax",
      "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Rapeseed oil",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Ropák diesel",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Biodiesel",
+     "tier": 3,
      "rarity": 1,
      "id": ""
     }
@@ -1742,8 +1766,8 @@
    "use": "animals",
    "tiers": {
     "I": "rats, pigeons (caught)",
-    "II": "rabbits, chickens (the small stock); R2 dogs (the guard)",
-    "III": "goats, deer, mouflons; R2 pigs, cattle, horses (the big stock); R3 the big beasts kept caged",
+    "II": "rabbits, chickens (the small stock); R2 dogs and wolves (the guard)",
+    "III": "goats, deer, mouflons, wild boar; R2 pigs, cattle, horses (the big stock); R3 the big beasts kept caged",
     "IV": "the genetically modified: the Pirates' giant bees, guard geese and escapees"
    },
    "found_only": false,
@@ -1779,6 +1803,12 @@
      "id": ""
     },
     {
+     "name": "Wolves",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
      "name": "Goats",
      "tier": 3,
      "rarity": 1,
@@ -1792,6 +1822,12 @@
     },
     {
      "name": "Mouflons",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Wild boar",
      "tier": 3,
      "rarity": 1,
      "id": ""

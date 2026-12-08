@@ -66,6 +66,8 @@
     {"name": "Spear-thrower", "skill": "Throwing", "min": 7, "max": 16, "str_dmg": 3.06, "ap": 4, "range": 30, "str": 3, "hands": 1, "thrown": true, "throws": "Javelin", "health": 0, "tier": 1, "rarity": 1, "models": "the atlatl: a javelin thrown off a hooked stick"},
     {"name": "Bolas", "skill": "Throwing", "min": 2, "max": 6, "str_dmg": 1.53, "ap": 4, "range": 12, "str": 2, "hands": 1, "thrown": true, "entangle": "legs", "health": 0, "tier": 1, "rarity": 1},
     {"name": "Net", "skill": "Throwing", "min": 0, "max": 0, "ap": 4, "range": 5, "str": 2, "hands": 2, "thrown": true, "entangle": "body", "health": 0, "tier": 1, "rarity": 1, "models": "a fishing or cargo net, weighted"},
+    {"name": "Lasso", "skill": "Throwing", "min": 0, "max": 0, "ap": 4, "range": 8, "str": 2, "hands": 2, "thrown": true, "entangle": "body", "health": 0, "tier": 1, "rarity": 1, "models": "a running noose of braided rawhide (the vaqueros' reata) or rope"},
+    {"name": "Boomerang", "skill": "Throwing", "min": 2, "max": 6, "str_dmg": 1.53, "ap": 3, "range": 25, "str": 1, "hands": 1, "thrown": true, "health": 0, "tier": 1, "rarity": 1, "models": "a returning throwing stick of bent wood: it stuns birds and small game"},
     {"name": "Throwing knife", "skill": "Throwing", "min": 5, "max": 13, "str_dmg": 1.66, "ap": 3, "range": 15, "str": 1, "hands": 1, "thrown": true, "health": 0, "tier": 2, "rarity": 1},
     {"name": "Tomahawk", "skill": "Throwing", "min": 7, "max": 18, "str_dmg": 2.3, "ap": 4, "range": 15, "str": 3, "hands": 1, "thrown": true, "health": 0, "tier": 2, "rarity": 1},
     {"name": "Throwing axe", "skill": "Throwing", "min": 8, "max": 19, "str_dmg": 2.3, "ap": 4, "range": 15, "str": 3, "hands": 1, "thrown": true, "health": 0, "tier": 3, "rarity": 1},

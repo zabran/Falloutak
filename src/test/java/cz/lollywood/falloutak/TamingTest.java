@@ -43,9 +43,10 @@ class TamingTest extends MockGame {
         }
         // the farm kinds into their stock; the genetically modified only at Tier IV (07c §1)
         assertEquals(new Taming.Into("Horses", 3, 2), Taming.into("horses"));
-        assertEquals("Pigs", Taming.into("boar").name(), "the pig's wild form");
+        assertEquals(new Taming.Into("Wild boar", 3, 1), Taming.into("boar"), "12-08 (8): taming is not domestication: never pigs");
         assertEquals("Deer", Taming.into("roe").name());
-        assertEquals("Dogs", Taming.into("wolves").name());
+        assertEquals(new Taming.Into("Wolves", 2, 2), Taming.into("wolves"), "wolves beside the dogs, the same guard's row");
+        assertEquals("Pigs", Taming.into("pigs").name(), "a feral pig is a pig gone wild: tamed back");
         for (String k : List.of("deer2", "copperfox", "lockraccoon", "eagleowl", "spider", "hound_hell", "guardgeese"))
             assertEquals(4, Taming.into(k).tier(), k);
         for (String k : List.of("radmie", "tigers", "trhac", "krtek", "ropak")) assertEquals(3, Taming.into(k).tier(), k);
@@ -95,6 +96,136 @@ class TamingTest extends MockGame {
         assertTrue(plugin.base.unlockedName("Horses"), "the horse's name opened by the taming");
         assertTrue(plugin.production.bound.isEmpty());
         assertTrue(Taming.actions(plugin, p).isEmpty());
+    }
+
+    /** RULED 12-08 (8): the big beasts are the big prizes: the Trhač's pollen, bristles and rapeseed oil, the Ropák's diesel. */
+    @Test
+    void theBigBeastsAreTheBigPrizes() {
+        Production.Recipe tr = ProductionTest.recipe("harvest-a-trha");
+        assertEquals("Harvest a Trhač", tr.name);
+        assertEquals(List.of("Trhač"), tr.inputs.get(0).items);
+        assertTrue(tr.inputs.get(0).tool, "it lives and grows them again");
+        assertEquals(List.of("Trhač pollen", "Trhač bristles", "Rapeseed oil"), tr.makes.stream().map(m -> m.items.get(0)).toList());
+        Production.Recipe ro = ProductionTest.recipe("feed-a-rop-k-scrap-plastics");
+        assertEquals(List.of("Ropák"), ro.inputs.get(0).items);
+        assertEquals("Fuel", ro.makes.get(0).type);
+        assertEquals(3, ro.makes.get(0).tier, "advanced fuel: Tier III, as biodiesel");
+        assertEquals(List.of("Ropák diesel"), ro.makes.get(0).items);
+        Production.Recipe bd = ProductionTest.recipe("make-biodiesel-from-rapeseed-oil");
+        assertEquals("Biodiesel", bd.research);
+        assertEquals(List.of("Rapeseed oil"), bd.inputs.get(0).items);
+        assertEquals(List.of("Biodiesel"), bd.makes.get(0).items);
+    }
+
+    /** RULED 12-08 (8): bare-handed the catch is really hard; a lasso, a net or bolas make it 60 % (Throwing or Survival). */
+    @Test
+    void aLassoANetOrBolasMakeTheCatchPossible() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        plugin.production.bound.clear();
+        int bare = Taming.catchNeed("horses", false), gear = Taming.catchNeed("horses", true);
+        assertEquals(Taming.need("horses"), bare);
+        assertEquals(Math.round(bare * 0.6), gear);
+        assertNotNull(Arena.FOES.get("horses"));
+        for (String w : List.of("Lasso", "Boomerang")) assertNotNull(Battle.GEAR.get(w), w + " is a weapon");
+        assertEquals("body", Battle.GEAR.get("Lasso").entangle, "it holds the body, as the net");
+        assertTrue(Battle.GEAR.get("Lasso").range > Battle.GEAR.get("Net").range, "farther than a net");
+        int s = Rules.skillIndex("Survival"), th = Rules.skillIndex("Athletics");   // Throwing = Athletics (a combo)
+        while (Math.round(c.skill("Survival")) >= gear) c.points[s]--;
+        while (Math.round(Battle.weaponSkill(c, "Throwing")) < gear) c.points[th]++;
+        Travel.Met m = new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("creature:horses"), "sight", 6), true);
+        Travel.scene.add(m);
+        assertNull(Taming.gear(p));
+        String r = Taming.katch(plugin, p, m);
+        assertTrue(r.contains("bare-handed") && r.contains("breaks away"), r);
+        Production.Design lasso = Production.design("Throwing weapons", "Lasso");
+        assertNotNull(lasso);
+        p.getInventory().addItem(Items.make(Items.madeId(lasso), 1));
+        assertEquals("Lasso", Taming.gear(p));
+        Travel.scene.add(m);
+        r = Taming.katch(plugin, p, m);
+        assertTrue(r.startsWith("Throwing") && r.contains("with your lasso"), r);
+        assertEquals(1, plugin.production.bound.size(), r);
+    }
+
+    /** RULED 12-08 (8): a very high Biology tames an animal in the fight: it turns on its own, then goes to the base. */
+    @Test
+    void aVeryHighBiologyTamesAnAnimalInTheFight() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("creature:wolves"), "fight", 1), true));
+        Travel.sceneTerrain = "field";
+        String r = Travel.battleMap(plugin, a, Arena.Mode.TALK);
+        assertFalse(r.startsWith("!"), r);
+        Battle.State s = plugin.battle.state(a);
+        java.util.UUID u = s.fight.targets.keySet().iterator().next();
+        Battle.Target t = s.fight.targets.get(u);
+        assertEquals("wolves", t.foe);
+        server.getEntity(u).teleport(a.getLocation().clone().add(2, 0, 0));
+        assertEquals(List.of(u), plugin.battle.tamableNear(a, s));
+        int need = Taming.fightNeed("wolves");
+        assertEquals(Taming.need("wolves") + Taming.FIGHT_MARGIN, need);
+        int k = Rules.skillIndex("Biology");
+        while (Math.round(c.skill("Biology")) >= need) c.points[k]--;
+        int ap = s.ap;
+        r = plugin.battle.tameInFight(a, u);
+        assertTrue(r.startsWith("!") && r.contains("too wild in a fight"), r);
+        assertEquals(ap, s.ap, "no AP for a try beyond him");
+        assertFalse(t.ally);
+        while (Math.round(c.skill("Biology")) < need) c.points[k]++;
+        int before = plugin.base.count("Livestock", 2, 2);
+        r = plugin.battle.tameInFight(a, u);
+        assertTrue(r.contains("turns on its own"), r);
+        assertTrue(t.ally && t.tamed && t.paid);
+        assertEquals(Npcs.group(Npcs.Side.PARTY), t.group, "it fights for the party, against its own");
+        assertTrue(s.fight.over, "the last enemy tamed: the fight is over");
+        assertEquals(before + 1, plugin.base.count("Livestock", 2, 2), "it went to the base");
+        assertTrue(plugin.base.unlockedName("Wolves"));
+    }
+
+    /** RULED 12-08 (8): a big beast trained to fight walks beside its trainer and comes into each fight on his side; fallen, it is gone. */
+    @Test
+    void aTrainedWarBeastFightsBesideItsTrainer() {
+        PlayerMock a = player();
+        Character c = plugin.character(a);
+        assertTrue(Taming.trainable(plugin.base).isEmpty(), "none tamed yet");
+        plugin.base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
+        assertEquals(List.of("Trhač"), Taming.trainable(plugin.base));
+        int need = Taming.trainNeed("Trhač");
+        assertEquals(Taming.need("trhac") + Taming.TRAIN_MARGIN, need);
+        assertEquals(Integer.MAX_VALUE, Taming.trainNeed("Ropák"), "the Ropák makes diesel, not war");
+        int k = Rules.skillIndex("Biology");
+        while (Math.round(c.skill("Biology")) >= need) c.points[k]--;
+        assertTrue(Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology")).startsWith("!"));
+        while (Math.round(c.skill("Biology")) < need) c.points[k]++;
+        String r = Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology"));
+        assertTrue(r.contains("walks beside you"), r);
+        assertEquals(List.of("Trhač"), Taming.leads(a));
+        assertEquals(0, plugin.base.count("Livestock", 3, 3), "out of the base, with him");
+        assertEquals("War Trhač (alive)", Items.title(Taming.BEAST + "Trhač"));
+        // a fight: it comes along on his side
+        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("creature:wolves"), "fight", 1), true));
+        Travel.sceneTerrain = "field";
+        r = Travel.battleMap(plugin, a, Arena.Mode.TALK);
+        assertFalse(r.startsWith("!"), r);
+        Battle.State s = plugin.battle.state(a);
+        Battle.Target beast = s.fight.targets.values().stream().filter(x -> a.getUniqueId().equals(x.beastOf)).findFirst().orElseThrow();
+        assertEquals("trhac", beast.foe);
+        assertTrue(beast.ally && beast.paid);
+        assertEquals(Npcs.group(Npcs.Side.PARTY), beast.group);
+        // it falls, the wolves are beaten: its lead is gone
+        beast.dead = true;
+        for (Battle.Target x : s.fight.targets.values()) if (!x.ally) { x.dead = true; x.hp = -20; }
+        assertTrue(plugin.battle.checkOver(a, s, c));
+        assertTrue(Taming.leads(s.saved).isEmpty(), "fallen: gone from his gear");
+        server.getScheduler().performTicks(100);
+        assertNull(plugin.battle.state(a), "the fight over, his own gear back");
+        assertTrue(Taming.leads(a).isEmpty(), "fallen: gone");
+        // sent home: back into the base
+        plugin.base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
+        Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology"));
+        assertEquals("Your war trhač goes back to the base.", Taming.sendHome(plugin.base, a, "Trhač"));
+        assertEquals(1, plugin.base.count("Livestock", 3, 3));
     }
 
     /** The geese, frogs and bees keep their own ways; a hostile meeting is fought, not caught. */
@@ -153,13 +284,18 @@ class TamingTest extends MockGame {
         assertEquals("Purified antisera", horse.research);
         assertTrue(horse.inputs.stream().anyMatch(t -> t.tool && t.items.contains("Horses")), "the horse is kept");
         assertTrue(horse.makes.get(0).count > cow.makes.get(0).count, "the world's way: the most a head");
-        Production.Recipe deer = ProductionTest.recipe("breed-deer-in-an-enclosure");
-        assertEquals(List.of("Deer", "Mouflons"), deer.inputs.get(0).items);
+        Production.Recipe deer = ProductionTest.recipe("breed-game-in-an-enclosure");
+        assertSame(deer, Production.recipe("breed-deer-in-an-enclosure"), "the old id runs the renamed way");
+        assertEquals(List.of("Deer", "Mouflons", "Wild boar"), deer.inputs.get(0).items);
         assertEquals(1, deer.inputs.get(0).rarity, "the enclosure's row, never the big stock");
-        assertEquals(30, ProductionTest.recipe("slaughter-a-deer").makes.get(0).count, "about a goat (the TTR)");
+        assertEquals(30, ProductionTest.recipe("slaughter-enclosure-game").makes.get(0).count, "about a goat (the TTR)");
+        assertSame(ProductionTest.recipe("slaughter-enclosure-game"), Production.recipe("slaughter-a-deer"));
+        assertEquals(List.of("Dogs", "Wolves"), ProductionTest.recipe("breed-dogs").inputs.get(0).items);
         assertEquals(2, ProductionTest.recipe("breed-dogs").makes.get(0).rarity);
         Production.Recipe milk = ProductionTest.recipe("milk-a-radmie");
         assertEquals(List.of("Radmie venom"), milk.makes.get(0).items);
+        assertEquals(4, milk.makes.get(0).count, "12-08 (8): a tonne of snake gives a lot every three weeks");
+        assertEquals(6, Arena.FOES.get("radmie").parts().get(0).count(), "its full glands when butchered");
         assertTrue(milk.inputs.get(0).tool, "the Radmie lives");
         assertEquals(List.of("Spider silk"), ProductionTest.recipe("draw-spider-silk").makes.get(0).items);
         // the small stock's runs take only the small stock (R1), never the dogs (R2)

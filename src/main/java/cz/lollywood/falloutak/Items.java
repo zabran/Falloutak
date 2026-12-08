@@ -77,7 +77,7 @@ final class Items {
             };
             case "supplies" -> Material.PAPER;
             case "body" -> k[1].startsWith("Donor") ? Material.RABBIT_FOOT : Material.GHAST_TEAR;   // the field's samples (09d round 4)
-            case "live" -> id.equals(Geese.GOOSE) ? Material.FEATHER : Material.SLIME_BALL;   // TODO 77: a creature carried alive (the dream frog, a guard goose): no use on a right click
+            case "live" -> id.equals(Geese.GOOSE) ? Material.FEATHER : id.startsWith(Taming.BEAST) ? Material.LEAD : Material.SLIME_BALL;   // TODO 77: a creature carried alive (the dream frog, a guard goose): no use on a right click
             case "thing" -> thingMaterial(k[1]);
             case "made" -> madeMaterial(k[1]);
             default -> Material.CLOCK;   // the Pip-Boy
@@ -392,6 +392,8 @@ final class Items {
         return switch (k[0]) {
             case "live" -> id.equals(Geese.GOOSE) ? "carried alive; put it in the base's pens (the Actions menu: Your guard geese): a flock of "
                     + Geese.FLOCK + " keeps the copper foxes and the lock raccoons off the base"
+                    : id.startsWith(Taming.BEAST) ? "your war beast's lead: it walks beside you and comes into each fight on your side; fallen, it is "
+                    + "gone; send it home from the Actions menu (War beasts)"
                     : "carried alive; its fumes go on: the Dream (the echo's fear, confusion, left and right swapped)\n"
                     + "unless a gas mask with a gas filter, an air bottle or a held breath keeps them out; no place in the base's store\n"
                     + "its sweat: a dose of Dream a week (the Actions menu: Your dream frogs)";

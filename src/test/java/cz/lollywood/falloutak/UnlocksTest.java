@@ -144,9 +144,8 @@ class UnlocksTest {
             for (Production.Ttr i : r.inputs) {
                 if (i.items.isEmpty() || i.extra) continue;
                 boolean open = i.items.stream().anyMatch(b::unlockedName) || i.items.stream().anyMatch(n -> Base.onlyName(i.type, i.tier, i.rarity == 0 ? 1 : i.rarity) != null);
-                boolean gated = i.items.contains("Salt") || r.id.equals("refine-poison") || i.items.stream().anyMatch(n -> n.equals("Guard geese"))
-                        // 12-08 (7): a tamed wild animal opens its name (the catalogue's START_GATED)
-                        || i.items.stream().allMatch(n -> Taming.INTO.values().stream().anyMatch(t -> t.name().equals(n)));
+                // a gate by design: salt; the guard geese; 12-08 (8): the catalogue's START_GATED (a find, a tamed animal)
+                boolean gated = i.items.contains("Salt") || i.items.stream().anyMatch(n -> n.equals("Guard geese")) || !r.opensNames();
                 assertTrue(open || gated, r.name + ": " + i.items + " none open from the start");
             }
         }
@@ -361,6 +360,20 @@ class UnlocksTest {
         }
         assertEquals(2, makerOf("Varespladib").makes.get(0).rarity == 0 ? 2 : makerOf("Varespladib").makes.get(0).rarity, "Medicine III R2");
         assertEquals(2, card("Varespladib").rarity);
+    }
+
+    /** 12-08 (8): a start recipe that waits for a tamed animal or a find never opens its outputs' names from the start: the salt's units
+     *  never stand in for the Trhač's pollen; made, the name opens. */
+    @Test
+    void aGatedStartRecipeOpensItsNamesOnlyWhenItMakesThem() {
+        Production pr = new Production();
+        Base b = base(pr);
+        assertFalse(Production.RECIPES.get("harvest-a-trha").opensNames());
+        assertFalse(b.unlockedName("Trhač pollen"), "no Trhač tamed: the pollen's name is closed");
+        assertFalse(b.unlockedName("Radmie venom"));
+        assertTrue(b.unlockedName("Raw meat"), "an ordinary start recipe's output is open");
+        b.addUnits("Chemicals", 1, 2, 3, List.of("Trhač pollen"));
+        assertTrue(b.unlockedName("Trhač pollen"), "made (or butchered): open");
     }
 
     /** TODO 6, RULED 12-08 (7) (*"either use something reasonable based on real world process, or just think of some generic way which

@@ -239,7 +239,7 @@ final class Base {
 
     boolean makeable(String name) {
         if (knownMaker != null) return knownMaker.test(name);
-        for (Production.Recipe r : Production.makersOf(name)) if (r.atStart()) return true;
+        for (Production.Recipe r : Production.makersOf(name)) if (r.atStart() && r.opensNames()) return true;
         return false;
     }
 

@@ -268,6 +268,9 @@ public final class Battle implements Listener {
         /** An ALLY OF CONVENIENCE (09d round 5, Marek 11-24: *"if some other enemy attacks on the same map, it may make the group that does
          *  not fight already allies of convinience instead"*): he fights the others, never the party; his kill XP is paid (once). */
         boolean ally, paid;
+        /** RULED 12-08 (8): tamed in this fight (it goes to the base after it); a war beast's tamer (it comes along with him). */
+        boolean tamed;
+        UUID beastOf;
         /** A creature of the world map's encounters (09d round 2): its own attack in melee instead of the gun; a HUNTED one that is not
          *  hostile runs from the party (and is gone once it is far enough: escaped). */
         boolean melee, flees, escaped;
@@ -885,6 +888,7 @@ public final class Battle implements Listener {
         inv.setHeldItemSlot(0);
         s.kits = 0;
         drones.deploy(p, s, pl.character(p));   // TODO 28: the drones that came along with the company, up beside him
+        deployBeasts(p, s);   // 12-08 (8): the war beasts he leads
         show(p, s, pl.character(p), null);
     }
 
@@ -2437,7 +2441,7 @@ public final class Battle implements Listener {
         if (s.fight != null && s.fight.talk != null && s.ap >= apOf(c, w, m)) breakTalk(s.fight, p);
         if (s.fight != null && s.ap >= apOf(c, w, m)) {
             Target ta = s.fight.targets.get(a.target().getUniqueId());
-            if (ta != null && ta.ally && ta.owner == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
+            if (ta != null && ta.ally && ta.owner == null && !ta.tamed && ta.beastOf == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
             if (ta != null && neutral(s.fight, ta)) provoke(s.fight, ta.group, p);
         }
         Target sw = s.fight == null ? null : s.fight.targets.get(a.target().getUniqueId());
@@ -3071,6 +3075,13 @@ public final class Battle implements Listener {
             q.sendMessage(Component.text(text, NamedTextColor.GREEN));
         }
         settle(f, false);
+        for (String m : Taming.afterFight(pl.base, f)) tell(f, m, NamedTextColor.GREEN);   // 12-08 (8): the tamed go to the base
+        for (Target t : f.targets.values()) {   // 12-08 (8): a fallen war beast's lead out of its tamer's gear
+            State sq = t.beastOf == null || !t.dead ? null : states.get(t.beastOf);
+            String n = Taming.beastName(t.foe);
+            if (sq != null && sq.saved != null && n != null && Taming.dropLead(sq.saved, n))
+                tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
+        }
         for (Player q : ps) { State sq = states.get(q.getUniqueId()); if (sq != null) show(q, sq, pl.character(q), "the fight is over"); }
         pl.getServer().getScheduler().runTaskLater(pl, () -> {
             for (Player q : ps) if (inBattle(q) && states.get(q.getUniqueId()).fight == f) stop(q);
@@ -4209,6 +4220,66 @@ public final class Battle implements Listener {
         String r = pl.roster != null && !team.isEmpty() && !hps.isEmpty() ? pl.roster.killAward(team, hps, "allies of convenience on the battle map") : "";
         tell(f, "ALLIES OF CONVENIENCE: another danger falls on the map, and " + k.who + " (still talking with " + k.speakerName + ") turn their weapons on it. "
                 + "Resolved without killing: their full kill XP. " + r, NamedTextColor.GREEN);
+    }
+
+    /** RULED 12-08 (8): the war beasts he leads come into the fight beside him, on the party's side (the AI drives them). */
+    void deployBeasts(Player p, State s) {
+        if (s == null || s.fight == null) return;
+        int k = 5;
+        for (String n : Taming.leads(s.saved != null ? s.saved : p.getInventory().getContents())) {
+            Arena.Foe foe = Arena.FOES.get(Taming.WAR.get(n));
+            if (foe == null) continue;
+            Location at = PlayerDrones.beside(p, k++);
+            String name = p.getName() + "'s " + n.toLowerCase(java.util.Locale.ROOT);
+            LivingEntity e = Arena.spawn(p.getWorld(), foe, at, name);
+            Target t = Arena.target(foe, name, rnd);
+            t.ally = true;
+            t.paid = true;   // the party's own: no kill XP for it
+            t.beastOf = p.getUniqueId();
+            t.group = Npcs.group(Npcs.Side.PARTY);
+            t.field = s.fight.field;
+            s.fight.dummies.add(e.getUniqueId());
+            s.fight.targets.put(e.getUniqueId(), t);
+            label(e, t);
+            p.sendMessage(Component.text("Your war " + n.toLowerCase(java.util.Locale.ROOT) + " came along: it fights beside you.", NamedTextColor.GREEN));
+        }
+    }
+
+    /** RULED 12-08 (8): the enemy animals within his reach that could be tamed in the fight (Q). */
+    List<UUID> tamableNear(Player p, State s) {
+        List<UUID> l = new ArrayList<>();
+        if (s == null || s.fight == null) return l;
+        for (var en : s.fight.targets.entrySet()) {
+            Target t = en.getValue();
+            if (t.dead || t.escaped || t.ally || !Taming.tamable(t.foe)) continue;
+            Entity e = pl.getServer().getEntity(en.getKey());
+            if (e == null || !e.getWorld().equals(p.getWorld()) || e.getLocation().distance(p.getLocation()) > Taming.FIGHT_REACH) continue;
+            l.add(en.getKey());
+        }
+        return l;
+    }
+
+    /** RULED 12-08 (8) (*"taming animals during fight"*): Biology against its need in a fight ({@link Taming#fightNeed}), its AP; it
+     *  turns on its own and pays its kill XP. */
+    String tameInFight(Player p, UUID id) {
+        State s = state(p);
+        if (s == null || s.fight == null) return "! taming in a fight is one of the fight's actions";
+        if (s.enemyTurn) return "! their turn: wait";
+        Target t = s.fight.targets.get(id);
+        if (t == null || !tamableNear(p, s).contains(id)) return "! nothing to tame within " + Txt.f(Taming.FIGHT_REACH) + " blocks";
+        Character c = pl.character(p);
+        int need = Taming.fightNeed(t.foe);
+        if (Math.round(c.skill("Biology")) < need) return Taming.tameInFight(t, c.skill("Biology"));
+        if (!pay(p, s, c, Taming.FIGHT_AP, "taming " + t.name)) return "! not enough AP (" + Taming.FIGHT_AP + ")";
+        long xp = xpOf(t);
+        String r = Taming.tameInFight(t, c.skill("Biology"));
+        Entity e = pl.getServer().getEntity(id);
+        if (e instanceof LivingEntity le) label(le, t);
+        String award = pl.roster != null ? pl.roster.killAward(List.of(p), List.of(xp), t.name + " tamed in the fight") : "";
+        tell(s.fight, p.getName() + " tames " + t.name + " in the middle of the fight: it turns on its own. " + award, NamedTextColor.GREEN);
+        show(p, s, c, t.name + " tamed (" + Taming.FIGHT_AP + " AP)");
+        checkOver(p, s, c);   // the last enemy tamed: the fight is over
+        return r;
     }
 
     /** A NEUTRAL figure (the GM's tools, `Npcs`): it holds as a talker does, but outside any talk; it does not keep the fight going. */

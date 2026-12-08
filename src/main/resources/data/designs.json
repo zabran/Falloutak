@@ -3959,6 +3959,42 @@
    "category": "Throwing weapons",
    "group": "Ranged weapons",
    "skill": "Throwing",
+   "name": "Lasso",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 1,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Throwing weapons",
+   "group": "Ranged weapons",
+   "skill": "Throwing",
+   "name": "Boomerang",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 1,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Throwing weapons",
+   "group": "Ranged weapons",
+   "skill": "Throwing",
    "name": "Throwing knife",
    "tier": 2,
    "rarity": 1,

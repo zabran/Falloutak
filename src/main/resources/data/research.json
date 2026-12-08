@@ -2124,6 +2124,47 @@
    "basic": true
   },
   {
+   "id": "biodiesel",
+   "name": "Biodiesel",
+   "recipes": [
+    "make-biodiesel-from-rapeseed-oil"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "fuel"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "harvest-a-trha"
+    ],
+    "count": 1,
+    "text": "Harvest a tamed Trhač's rapeseed",
+    "model": "— (Diesel's own peanut oil, 1900)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 2
+   },
+   "better": "rapeseed oil turned into a diesel fuel, as Czechia makes its own from rapeseed [real]",
+   "parked": false,
+   "basic": false
+  },
+  {
    "id": "armour-patterns",
    "name": "Armour patterns",
    "recipes": [

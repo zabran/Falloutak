@@ -75,6 +75,13 @@ final class Production {
         Builds builds;
 
         boolean atStart() { return "start".equals(known); }
+
+        /** 12-08 (8): a start recipe that waits for a find or a tamed animal (the catalogue's START_GATED): its outputs' names open when
+         *  it makes them, never from the start (else the salt's units would stand in for the Trhač's pollen). */
+        String gated = "";
+
+        /** Does it open its outputs' names by being known: a start or researched recipe, not a gated one. */
+        boolean opensNames() { return gated == null || gated.isEmpty(); }
     }
     static final class Kind {
         String kind = "", makes = "", upkeep_skill = "Crafting", note = "";
@@ -275,7 +282,8 @@ final class Production {
 
     /** Recipes renamed since a save was made: the old id runs the new way (12-08 (4): the goats and the big stock split). */
     static final Map<String, String> RENAMED_RECIPES = Map.of("breed-goats-and-pigs", "breed-goats",
-            "breed-pigs-and-cattle", "breed-the-big-stock");   // 12-08 (7): the horses joined the big stock
+            "breed-pigs-and-cattle", "breed-the-big-stock",   // 12-08 (7): the horses joined the big stock
+            "breed-deer-in-an-enclosure", "breed-game-in-an-enclosure", "slaughter-a-deer", "slaughter-enclosure-game");   // 12-08 (8): the wild boar too
 
     /** A recipe by its id: the catalogue's, or a repair job's. */
     static Recipe recipe(String id) {
@@ -387,7 +395,7 @@ final class Production {
 
     /** 0.60.0: does a recipe this base knows (from the start or researched) make this named item. */
     boolean makesNamed(String name) {
-        for (Recipe r : makersOf(name)) if (known(r)) return true;
+        for (Recipe r : makersOf(name)) if (known(r) && r.opensNames()) return true;
         return false;
     }
 

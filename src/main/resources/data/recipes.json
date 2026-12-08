@@ -6457,7 +6457,8 @@
      ]
     }
    ],
-   "note": "any Tier I poison, 2 -> 1 in spirit: the dose doubled (15 -> 30)"
+   "note": "any Tier I poison, 2 -> 1 in spirit: the dose doubled (15 -> 30)",
+   "gated": "a Tier I poison found and brought in (Trhač pollen, aconite); before 12-07 it took salt for one"
   },
   {
    "id": "refine-poison-further",
@@ -6504,7 +6505,8 @@
      "extra": false
     }
    ],
-   "note": "any Tier II poison (the Radmie's venom too), 2 -> 1 in a solvent: 30 -> 60"
+   "note": "any Tier II poison (the Radmie's venom too), 2 -> 1 in a solvent: 30 -> 60",
+   "gated": "a refined poison made first, or the Radmie's venom (butchered or milked)"
   },
   {
    "id": "grow-poison-plants",
@@ -9232,8 +9234,8 @@
    "note": "a pig, a cow or a horse (one row, the TTR: a pig ~280 portions, a cow ~700); salt the meat in brine to keep it"
   },
   {
-   "id": "breed-deer-in-an-enclosure",
-   "name": "Breed deer in an enclosure",
+   "id": "breed-game-in-an-enclosure",
+   "name": "Breed game in an enclosure",
    "building": "Pens",
    "tier": 2,
    "skill": "Biology",
@@ -9259,7 +9261,8 @@
      "extra": false,
      "items": [
       "Deer",
-      "Mouflons"
+      "Mouflons",
+      "Wild boar"
      ]
     },
     {
@@ -9288,11 +9291,12 @@
      ]
     }
    ],
-   "note": "tamed deer and mouflons in a fenced enclosure (an obora): a calf or a lamb a year; a salt lick (the extra) speeds it"
+   "note": "tamed deer, mouflons and wild boar in a fenced enclosure (an obora): a calf, a lamb or a litter a year; a salt lick speeds it",
+   "gated": "a deer, a mouflon or a wild boar tamed"
   },
   {
-   "id": "slaughter-a-deer",
-   "name": "Slaughter a deer",
+   "id": "slaughter-enclosure-game",
+   "name": "Slaughter enclosure game",
    "building": "Kitchen",
    "tier": 1,
    "skill": "Survival",
@@ -9329,11 +9333,13 @@
      "extra": false,
      "items": [
       "Deer",
-      "Mouflons"
+      "Mouflons",
+      "Wild boar"
      ]
     }
    ],
-   "note": "a deer or a mouflon from the enclosure: its meat and hide, about a goat's (07c §1)"
+   "note": "a deer, a mouflon or a wild boar from the enclosure: its meat and hide, about a goat's (07c §1)",
+   "gated": "one of them tamed"
   },
   {
    "id": "breed-dogs",
@@ -9363,7 +9369,8 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Dogs"
+      "Dogs",
+      "Wolves"
      ]
     },
     {
@@ -9380,7 +9387,8 @@
      ]
     }
    ],
-   "note": "tamed dogs and wolves, a litter raised: the guard of the stock and the store (two keep the night's predators off)"
+   "note": "tamed dogs and wolves, a litter raised: the guard of the stock and the store (two keep the night's predators off)",
+   "gated": "a feral dog or a wolf tamed"
   },
   {
    "id": "milk-a-radmie",
@@ -9396,7 +9404,7 @@
     {
      "type": "Chemicals",
      "tier": 2,
-     "count": 1,
+     "count": 4,
      "rarity": 2,
      "items": [
       "Radmie venom"
@@ -9429,7 +9437,185 @@
      ]
     }
    ],
-   "note": "a tamed Radmie's venom drawn from its fangs every three weeks; it lives (the antivenom's venom without a hunt)"
+   "note": "a tamed Radmie's venom drawn from its fangs every three weeks, a great deal for its size; it lives (the antivenom without a hunt)",
+   "gated": "a Radmie tamed"
+  },
+  {
+   "id": "harvest-a-trha",
+   "name": "Harvest a Trhač",
+   "building": "Pens",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 50,
+   "hours": 4,
+   "days": 30,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 3,
+     "rarity": 2,
+     "items": [
+      "Trhač pollen"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 2,
+     "items": [
+      "Trhač bristles"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 3,
+     "items": [
+      "Rapeseed oil"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Trhač"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Wild greens",
+      "Whey"
+     ]
+    }
+   ],
+   "note": "a tamed Trhač's ripe rapeseed taken off its back and pressed, its pollen and its bristles; it lives and grows them again",
+   "gated": "a Trhač tamed"
+  },
+  {
+   "id": "feed-a-rop-k-scrap-plastics",
+   "name": "Feed a Ropák scrap plastics",
+   "building": "Pens",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 40,
+   "hours": 2,
+   "days": 7,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Fuel",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Ropák diesel"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Ropák"
+     ]
+    },
+    {
+     "type": "Salvage",
+     "tier": 1,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Junk"
+     ]
+    }
+   ],
+   "note": "a tamed Ropák eats the junk's plastics and oil; the light oil it gives burns as diesel (Fuel III)",
+   "gated": "a Ropák tamed"
+  },
+  {
+   "id": "make-biodiesel-from-rapeseed-oil",
+   "name": "Make biodiesel from rapeseed oil",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 50,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Fuel",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "Biodiesel"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 4,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rapeseed oil"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 1,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lye"
+     ]
+    }
+   ],
+   "research": "Biodiesel",
+   "better": "rapeseed oil turned into a diesel fuel, as Czechia makes its own from rapeseed [real]"
   },
   {
    "id": "draw-spider-silk",
@@ -9478,7 +9664,8 @@
      ]
     }
    ],
-   "note": "the silk drawn from a kept silk spider's spinnerets, as the Pirates bred them to give it"
+   "note": "the silk drawn from a kept silk spider's spinnerets, as the Pirates bred them to give it",
+   "gated": "a silk spider tamed"
   },
   {
    "id": "raise-free-range-chicks",
