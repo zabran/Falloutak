@@ -78,10 +78,17 @@ final class Meals {
         SOURCES.put("Filtered water", new Source(GERMS_T2, 0, WATER_T2));              // the rads gone, a spring's roll stays
     }
 
-    /** A litre's harms by its name, or by its tier (I Dirty water, II filtered unless boiled); null = clean. */
+    /**
+     * RULED 12-08 (3) (*"herbal and tannin teas - these seems simple, so do them."*; TODO 4's rule: tea is water, a litre gives its
+     * chem's dose): a brew = a water name that is a chem's (the folk teas, Water II R2), brewed in boiling water; null = no brew.
+     */
+    static Data.Chem brew(String name) { return name == null || name.isEmpty() ? null : Data.CHEMS.get(name); }
+
+    /** A litre's harms by its name, or by its tier (I Dirty water, II filtered unless boiled; a brew boiled); null = clean. */
     static Source source(int tier, String name) {
         Source s = name == null ? null : SOURCES.get(name);
         if (s != null) return s;
+        if (tier <= 2 && brew(name) != null) return SOURCES.get("Boiled water");
         return switch (tier) {
             case 1 -> SOURCES.get("Dirty water");
             case 2 -> SOURCES.get(boiled(name) ? "Boiled water" : "Filtered water");
@@ -118,6 +125,7 @@ final class Meals {
         if (type.equals("Water")) {
             Source w = tier <= 2 ? source(tier, name) : null;
             if (w == null) return tier == 3 ? "clean" : "clean (a bonus: the item rounds)";
+            if (brew(name) != null) return "+" + Txt.f(w.rads()) + " rads a litre (brewed: the germs gone); a litre = a dose of " + name;
             if (w.germs() <= 0) return "+" + Txt.f(w.rads()) + " rads a litre (" + (name != null && name.startsWith("Chlorinated") ? "chlorinated" : "boiled") + ": the germs gone)";
             return (w.rads() > 0 ? "+" + Txt.f(w.rads()) + " rads a litre and the germs' roll (" : "the germs' roll (") + Txt.f(w.germs()) + " % a day)"
                     + (w.rads() > 0 ? "" : ", no rads") + (w.mix() == WATER_CELLAR ? ", leptospirosis among them" : "");
@@ -186,6 +194,8 @@ final class Meals {
             if (w.rads() > 0) rads(c, w.rads(), j);
             if (w.germs() > 0) germs(c, w.germs(), 1, w.mix(), j, rnd);
         }
+        Data.Chem ch = brew(name);   // 12-08 (3): a brew's litre is its chem's dose
+        if (ch != null) j.add(c.dose(ch, rnd));
         return j.toString();
     }
 

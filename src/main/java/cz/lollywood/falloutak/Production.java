@@ -188,11 +188,15 @@ final class Production {
         return null;
     }
 
-    /** A litre for a character in the base: the filtration's spare clean water first (Tier III), then the store's best tier; 0 = none. */
+    /**
+     * A litre for a character in the base: the filtration's spare clean water first (Tier III), then the store's best tier of PLAIN
+     * water (R1), and a brew (R2+: the folk teas, kept for their dose, 12-08 (3)) only when no plain water is left; 0 = none.
+     */
     int takeDrink(Base base) {
         if (waterUsed + 1 <= waterCap() + 1e-9) { waterUsed += 1; return 3; }
         if (base == null) return 0;
-        for (int t = 4; t >= 1; t--) if (base.count("Water", t, 0) > 0) { base.takeUnits("Water", t, 0, 1); return t; }
+        for (int r : new int[]{1, 0})
+            for (int t = 4; t >= 1; t--) if (base.count("Water", t, r) > 0) { base.takeUnits("Water", t, r, 1); return t; }
         return 0;
     }
     /**

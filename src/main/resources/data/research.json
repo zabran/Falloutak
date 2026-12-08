@@ -776,10 +776,7 @@
    "lines": [
     "chems"
    ],
-   "needs": [
-    "prussian-blue",
-    "immunosuppressants"
-   ],
+   "needs": [],
    "eureka": {
     "kind": "gm",
     "text": "Find a raiders' or a Pirates' kitchen, or question its cook",
@@ -909,6 +906,132 @@
    "basic": false
   },
   {
+   "id": "respirators",
+   "name": "Respirators",
+   "recipes": [
+    "pack-co-filters",
+    "mould-small-gas-masks"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "filters",
+    "chemicals"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Gear and tools",
+    "tier": 2,
+    "count": 6,
+    "text": "6 Gear and tools II made in the base (hand tools, gas filters)",
+    "model": "— (hopcalite, 1918: the masks against carbon monoxide)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the CO filter: a catalyst layer in a gas filter's can turns the carbon monoxide to CO2 (03c §7)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "pressure-vessels",
+   "name": "Pressure vessels",
+   "recipes": [
+    "make-an-air-bottle"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "metalworking",
+    "machinery"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "precision-parts",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Metal",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Metal III (iron, steel) in the store at once",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 3
+   },
+   "better": "an hour of air: a steel bottle filled by a compressor (03c §7)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "defibrillator",
+   "name": "Defibrillator",
+   "recipes": [
+    "build-a-defibrillator"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "medicine",
+    "electronics"
+   ],
+   "needs": [
+    "circuit-boards",
+    "edison-cell",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Electronics",
+    "tier": 3,
+    "count": 4,
+    "text": "4 Electronics III made in the base",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 2
+   },
+   "better": "a heart restarted by a shock: a charged capacitor and its paddles (03c §6)",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "hardening-and-tempering",
    "name": "Hardening and tempering",
    "recipes": [
@@ -1016,6 +1139,89 @@
     "machinery": 2
    },
    "better": "the first Tier III power: a cell that outlives its owner",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "pasted-plates",
+   "name": "Pasted plates",
+   "recipes": [
+    "make-a-car-battery"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "make-a-lead-battery",
+     "rebuild-a-lead-battery"
+    ],
+    "count": 3,
+    "text": "Make or rebuild 3 lead batteries",
+    "model": "— (Faure's pasted plates, 1881)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "a car's starter battery: thin pasted plates, more current than a lead battery",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "heavy-water",
+   "name": "Heavy water",
+   "recipes": [
+    "refill-fusion-microcells"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "power",
+    "water"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "circuit-boards",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Power",
+    "tier": 4,
+    "count": 3,
+    "text": "3 fusion microcells (Power IV) in the store at once",
+    "model": "— (Vemork's heavy water by electrolysis, 1934)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 2
+   },
+   "better": "new Tier IV power: fusion microcells filled again (09f §3)",
    "parked": false,
    "basic": true
   },
@@ -1261,7 +1467,8 @@
    "id": "circuit-boards",
    "name": "Circuit boards",
    "recipes": [
-    "etch-circuit-boards"
+    "etch-circuit-boards",
+    "build-electronic-muffs"
    ],
    "science": "Engineering",
    "tier": 3,
@@ -1584,6 +1791,7 @@
     "auto": true
    },
    "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
     "the experiments' Electronics IV: from Microelectronics (or found)",
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
@@ -1707,6 +1915,7 @@
     "auto": true
    },
    "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
     "the experiments' Electronics IV: from Microelectronics (or found)",
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
@@ -3289,6 +3498,7 @@
     "laboratory-iv",
     "workshop-iv",
     "microelectronics",
+    "heavy-water",
     "designs-melee-weapons-iv"
    ],
    "notes": [],

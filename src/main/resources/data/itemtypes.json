@@ -174,7 +174,7 @@
    "use": "units (1 = about a kg)",
    "tiers": {
     "I": "scrap, rusty iron, cold-hammered",
-    "II": "copper, brass, bronze, recast scrap",
+    "II": "copper, tin, zinc, brass, bronze, recast scrap",
     "III": "iron, mild steel",
     "IV": "alloys: titanium, aluminium, tool steel"
    },
@@ -188,6 +188,24 @@
     },
     {
      "name": "Recast metal",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Copper",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Tin",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Zinc",
      "tier": 2,
      "rarity": 1,
      "id": ""
@@ -760,7 +778,7 @@
    "use": "litres (04 §3.9, RULED)",
    "tiers": {
     "I": "dirty or irradiated water",
-    "II": "one harm: boiled (the rads stay) or filtered (the roll stays)",
+    "II": "one harm: boiled (the rads stay) or filtered (the roll stays); R2 the folk teas, a litre a dose",
     "III": "purified, boiled clean water",
     "IV": "mineral water, tea, coffee"
    },
@@ -818,6 +836,18 @@
      "name": "River water",
      "tier": 2,
      "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Herbal tea",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Tannin tea",
+     "tier": 2,
+     "rarity": 2,
      "id": ""
     },
     {
@@ -1257,18 +1287,6 @@
      "id": "chem:Cannabis"
     },
     {
-     "name": "Herbal tea",
-     "tier": 1,
-     "rarity": 1,
-     "id": "chem:Herbal tea"
-    },
-    {
-     "name": "Tannin tea",
-     "tier": 1,
-     "rarity": 1,
-     "id": "chem:Tannin tea"
-    },
-    {
      "name": "Placebo",
      "tier": 1,
      "rarity": 1,
@@ -1569,8 +1587,8 @@
    "tiers": {
     "I": "stone tools, rag filters, earplugs",
     "II": "hand tools, gas filters, the armour repair kit",
-    "III": "power tools, CO filters, small gas masks, air bottles",
-    "IV": "electronic muffs, defibrillators"
+    "III": "power tools, CO filters, small gas masks, air bottles, electronic muffs; R2 the defibrillator",
+    "IV": "the 2040s tools: found only (their recipe by research later)"
    },
    "found_only": false,
    "items": [
@@ -1624,14 +1642,14 @@
     },
     {
      "name": "Electronic muffs",
-     "tier": 4,
+     "tier": 3,
      "rarity": 1,
      "id": "gear:Electronic muffs"
     },
     {
      "name": "Defibrillator",
-     "tier": 4,
-     "rarity": 1,
+     "tier": 3,
+     "rarity": 2,
      "id": "gear:Defibrillator"
     }
    ]

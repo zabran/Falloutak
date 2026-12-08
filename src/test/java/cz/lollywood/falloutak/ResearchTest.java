@@ -57,8 +57,8 @@ class ResearchTest {
 
     @Test
     void theCardsAreTheCataloguesResearchedWays() {
-        assertEquals(86, Research.CARDS.size());                                            // 12-07 (3), OPEN 78: + 36 design cards
-        assertEquals(50, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());                                            // 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
+        assertEquals(91, Research.CARDS.size());                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power)
+        assertEquals(55, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());                                            // 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
         assertEquals(2, Research.CARDS.values().stream().filter(c -> c.parked).count());     // gene research PARKED (Marek 11-13)
         int[] gate = {0, 25, 50, 100, 150};
         for (Research.Card c : Research.CARDS.values()) {
@@ -418,7 +418,7 @@ class ResearchTest {
         Research.project(pr, card("bellows-furnace")).status = "done";
         assertTrue(Research.open(pr, iron));
         assertTrue(Research.opens(lab3).containsAll(List.of(card("rad-scrubbing"), card("mushrooms-on-straw"), card("solar-still"), lab4)));
-        assertEquals(List.of(edison, card("precision-parts"), lab3, lab4, ws3, ws4), Research.opens(iron));
+        assertEquals(List.of(card("pressure-vessels"), edison, card("precision-parts"), lab3, lab4, ws3, ws4), Research.opens(iron));   // 12-08 (3): the air bottle's steel
         // a Laboratory III the GM placed stands: the cards that need Laboratory III open without it [mine, round 6]
         Production pkg = new Production();
         assertFalse(Research.open(pkg, card("mushrooms-on-straw")));

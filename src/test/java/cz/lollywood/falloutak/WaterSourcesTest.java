@@ -108,4 +108,54 @@ class WaterSourcesTest {
         assertTrue(s.diseases.stream().anyMatch(x -> x.name.equals("Dysentery")), "the sewer's pick at 60: dysentery (45-75)");
         assertFalse(s.diseases.stream().anyMatch(x -> x.name.equals("Leptospirosis")));
     }
+
+    /** RULED 12-08 (3) (the teas; TODO 4's rule: tea is water, a litre its chem's dose): the folk teas are Water II R2, not chems. */
+    @Test
+    void theTeasAreWaterTwoRarityTwoAndNoChemsRow() {
+        for (String tea : List.of("Herbal tea", "Tannin tea")) {
+            Production.Named n = Production.TYPES.get("Water").items.stream().filter(x -> x.name.equals(tea)).findFirst().orElseThrow();
+            assertEquals(2, n.tier, tea);
+            assertEquals(2, n.rarity, tea + ": a brew is rarer than the plain boiled water");
+            assertTrue(Production.TYPES.get("Chems").items.stream().noneMatch(x -> x.name.equals(tea)), tea + " is in one type only");
+            assertNotNull(Data.CHEMS.get(tea), tea + "'s dose stays a chem's effect");
+        }
+        assertTrue(Production.TYPES.get("Water").items.stream().anyMatch(x -> x.name.equals("Boiled water") && x.rarity == 1), "control");
+    }
+
+    @Test
+    void aLitreOfABrewIsBoiledWaterAndItsDose() {
+        Character t = human();
+        double kept = 1 - t.resistances()[1] / 100;
+        String r = Meals.drink(t, 2, "Herbal tea", new PoisonTest.Dice(0));   // a germs' roll at 0 would catch: there is none
+        assertEquals(18 * kept, t.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9, "brewed in boiling water: the rads stay");
+        assertTrue(t.diseases.isEmpty(), "the germs gone: " + r);
+        assertNotNull(t.inSlot("chem:Herbal tea"), "a litre = a dose: " + r);
+        // the control: plain boiled water, the same harm and no dose
+        Character b = human();
+        Meals.drink(b, 2, "Boiled water", new PoisonTest.Dice(0));
+        assertEquals(18 * kept, b.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9);
+        assertNull(b.inSlot("chem:Herbal tea"));
+        assertTrue(b.effects.stream().noneMatch(e -> e.slot().startsWith("chem:")), "no chem from plain water");
+        Character n = human();
+        Meals.drink(n, 2, "Tannin tea", new PoisonTest.Dice(0));
+        assertNotNull(n.inSlot("chem:Tannin tea"));
+        assertEquals("+18 rads a litre (brewed: the germs gone); a litre = a dose of Herbal tea", Meals.harmText("Water", 2, 2, "Herbal tea"));
+    }
+
+    /** 12-08 (3): the base's people drink the plain water (R1) first; a brew is kept for its dose, drunk only when nothing else is left. */
+    @Test
+    void theBaseDrinksPlainWaterBeforeABrew() {
+        Production pr = new Production();
+        Base base = new Base(null);
+        base.addUnits("Water", 2, 2, 1);   // a litre of tea
+        base.addUnits("Water", 2, 1, 1);
+        base.addUnits("Water", 1, 1, 1);
+        assertEquals(2, pr.takeDrink(base));
+        assertEquals(1, base.count("Water", 2, 2), "the plain Water II first, the tea kept");
+        assertEquals(1, pr.takeDrink(base));
+        assertEquals(1, base.count("Water", 2, 2), "even the worse plain water before the tea");
+        assertEquals(2, pr.takeDrink(base), "the tea only when no plain water is left");
+        assertEquals(0, base.count("Water", 2, 0));
+        assertEquals(0, pr.takeDrink(base), "nothing left");
+    }
 }

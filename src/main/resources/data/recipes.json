@@ -140,6 +140,212 @@
    "note": "an electric crucible in the workshop"
   },
   {
+   "id": "sort-non-ferrous-scrap",
+   "name": "Sort non-ferrous scrap",
+   "building": "Workbench",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 3,
+     "items": [
+      "Copper",
+      "Zinc"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 2,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Appliances"
+     ]
+    }
+   ],
+   "note": "cables and windings give the copper; taps, handles and die-cast parts the zinc (the zamak alloy); the iron left behind"
+  },
+  {
+   "id": "sweat-solder-from-boards",
+   "name": "Sweat solder from boards",
+   "building": "Workbench",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Tin"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 2,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Appliances"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Firewood",
+      "Ropák oil"
+     ]
+    }
+   ],
+   "note": "circuit boards heated until their solder runs: the lead-free solder of the EU since 2006 is ~96 % tin"
+  },
+  {
+   "id": "cast-brass",
+   "name": "Cast brass",
+   "building": "Workshop",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 3,
+     "items": [
+      "Brass"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Copper"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Zinc"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Charcoal"
+     ]
+    }
+   ],
+   "note": "two parts copper to one of zinc"
+  },
+  {
+   "id": "cast-bronze",
+   "name": "Cast bronze",
+   "building": "Workshop",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 4,
+     "items": [
+      "Bronze"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 3,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Copper"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tin"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Charcoal"
+     ]
+    }
+   ],
+   "note": "bell metal: three parts copper to one of tin"
+  },
+  {
    "id": "bellows-furnace",
    "name": "Bellows furnace",
    "building": "Kiln",
@@ -2589,6 +2795,138 @@
      ]
     }
    ]
+  },
+  {
+   "id": "brew-herbal-tea",
+   "name": "Brew herbal tea",
+   "building": "Kitchen",
+   "tier": 2,
+   "skill": "Medicine",
+   "min": 10,
+   "hours": 1,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Water",
+     "tier": 2,
+     "count": 4,
+     "rarity": 2,
+     "items": [
+      "Herbal tea"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Water",
+     "tier": 1,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Dirty water",
+      "Sewer water",
+      "Cellar water",
+      "Black rain water",
+      "Crater-lake water"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Herbs"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Firewood",
+      "Ropák oil"
+     ]
+    }
+   ],
+   "note": "linden, elderflower or chamomile steeped in boiling water: a litre a dose (04c §5)"
+  },
+  {
+   "id": "brew-tannin-tea",
+   "name": "Brew tannin tea",
+   "building": "Kitchen",
+   "tier": 2,
+   "skill": "Medicine",
+   "min": 10,
+   "hours": 1,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Water",
+     "tier": 2,
+     "count": 4,
+     "rarity": 2,
+     "items": [
+      "Tannin tea"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Water",
+     "tier": 1,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Dirty water",
+      "Sewer water",
+      "Cellar water",
+      "Black rain water",
+      "Crater-lake water"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Herbs"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Firewood",
+      "Ropák oil"
+     ]
+    }
+   ],
+   "note": "oak bark or dried blueberries boiled: a litre a dose against the runs' water loss (04c §5)"
   },
   {
    "id": "solar-still",
@@ -5067,6 +5405,229 @@
    "note": "05c §5"
   },
   {
+   "id": "pack-co-filters",
+   "name": "Pack CO filters",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 4,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "count": 2,
+     "items": [
+      "CO filter"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Gas filter"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit",
+      "Quicklime",
+      "Soap",
+      "Powder",
+      "Bleach"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Respirators",
+   "better": "the CO filter: a catalyst layer in a gas filter's can turns the carbon monoxide to CO2 (03c §7)"
+  },
+  {
+   "id": "mould-small-gas-masks",
+   "name": "Mould small gas masks",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Crafting",
+   "min": 60,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Small gas mask"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Gas filter"
+     ]
+    }
+   ],
+   "research": "Respirators",
+   "note": "a rubberised facepiece, a glass visor and a filter's can"
+  },
+  {
+   "id": "make-an-air-bottle",
+   "name": "Make an air bottle",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Air bottle"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pressure vessels",
+   "better": "an hour of air: a steel bottle filled by a compressor (03c §7)"
+  },
+  {
+   "id": "build-a-defibrillator",
+   "name": "Build a defibrillator",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 70,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "items": [
+      "Defibrillator"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Nickel-iron cell",
+      "Car battery"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Defibrillator",
+   "better": "a heart restarted by a shock: a charged capacitor and its paddles (03c §6)"
+  },
+  {
    "id": "tempered-tools",
    "name": "Tempered tools",
    "building": "Workshop",
@@ -5491,6 +6052,123 @@
    ],
    "research": "Edison cell",
    "better": "the first Tier III power: a cell that outlives its owner"
+  },
+  {
+   "id": "make-a-car-battery",
+   "name": "Make a car battery",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 8,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Car battery"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit",
+      "Quicklime",
+      "Soap",
+      "Powder",
+      "Bleach"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass"
+     ]
+    }
+   ],
+   "research": "Pasted plates",
+   "better": "a car's starter battery: thin pasted plates, more current than a lead battery"
+  },
+  {
+   "id": "refill-fusion-microcells",
+   "name": "Refill fusion microcells",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Engineering",
+   "min": 100,
+   "hours": 24,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 2,
+     "items": [
+      "Fusion microcell"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 4,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Water",
+     "tier": 3,
+     "count": 10,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Purified water"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Heavy water",
+   "better": "new Tier IV power: fusion microcells filled again (09f §3)"
   },
   {
    "id": "gather-wild-seeds",
@@ -7602,6 +8280,65 @@
    ],
    "research": "Circuit boards",
    "better": "the first Tier III electronics: boards etched from copper sheet, tubes from glass"
+  },
+  {
+   "id": "build-electronic-muffs",
+   "name": "Build electronic muffs",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 4,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Electronic muffs"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tanned leather",
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    }
+   ],
+   "research": "Circuit boards",
+   "note": "earmuffs with a microphone and a limiter: speech comes through, a shot's crack is cut"
   },
   {
    "id": "machine-precision-parts",

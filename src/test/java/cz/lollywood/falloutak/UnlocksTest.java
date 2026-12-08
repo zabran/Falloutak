@@ -125,7 +125,8 @@ class UnlocksTest {
         for (Production.Recipe r : Production.RECIPES.values()) for (Production.Ttr i : r.inputs) { all++; if (!i.items.isEmpty()) named++; }
         assertTrue(named > 290, named + " of " + all + " inputs named (33 before 12-07)");
         for (Production.Recipe r : Production.RECIPES.values()) for (Production.Ttr i : r.inputs)
-            if (i.type.equals("Metal") && i.tier == 2) assertTrue(i.items.isEmpty(), r.name + ": Metal II stays nameless (its names made by nothing yet)");
+            if (i.type.equals("Metal") && i.tier == 2 && !r.name.startsWith("Cast b"))   // 12-08 (3): only the alloys' casting names its metals
+                assertTrue(i.items.isEmpty(), r.name + ": Metal II stays nameless (any metal of the row serves, the row gated as a whole)");
         assertTrue(ProductionTest.recipe("recast-scrap").makes.get(0).items.isEmpty(), "the recast metal nameless: an R2 recast stays R2 metal (0.192.0)");
         assertEquals(List.of("Powder"), ProductionTest.recipe("reload-ammo").inputs.stream().filter(i -> i.type.equals("Chemicals")).findFirst().orElseThrow().items,
                 "the reload's chemical is powder, by name");
@@ -240,5 +241,51 @@ class UnlocksTest {
         assertTrue(again.locked.contains("Charcoal"));
         assertFalse(again.unlockedName("Charcoal"));
         assertTrue(again.rowLocked("Chemicals", 3));
+    }
+
+    private static Production.Recipe makerOf(String name) {
+        return Production.RECIPES.values().stream().filter(r -> r.makes.stream().anyMatch(m -> m.items.contains(name))).findFirst().orElse(null);
+    }
+
+    /** TODO 6 and 12-08 (3): the Tier III-IV gear and power made by research; TODO 71 (RULED 11-30): the muffs III R1, the defibrillator III R2. */
+    @Test
+    void theTierThreeAndFourGearAndPowerAreMadeByResearch() {
+        Map<String, int[]> want = Map.of("CO filter", new int[]{3, 1}, "Small gas mask", new int[]{3, 1}, "Air bottle", new int[]{3, 1},
+                "Electronic muffs", new int[]{3, 1}, "Defibrillator", new int[]{3, 2}, "Car battery", new int[]{3, 1},
+                "Fusion microcell", new int[]{4, 1});
+        for (Map.Entry<String, int[]> e : want.entrySet()) {
+            Production.Recipe r = makerOf(e.getKey());
+            assertNotNull(r, e.getKey() + " has a maker");
+            assertEquals("research", r.known, e.getKey() + ": by research");
+            assertNotNull(card(r.research), e.getKey() + "'s card");
+            Production.Ttr m = r.makes.stream().filter(x -> x.items.contains(e.getKey())).findFirst().orElseThrow();
+            assertEquals(e.getValue()[0], m.tier, e.getKey());
+            assertEquals(e.getValue()[1], m.rarity == 0 ? 1 : m.rarity, e.getKey());
+            assertTrue(Production.TYPES.get(m.type).items.stream().anyMatch(n -> n.name.equals(e.getKey()) && n.tier == e.getValue()[0]
+                    && n.rarity == e.getValue()[1]), e.getKey() + " lives in the row it is made at");
+        }
+        assertTrue(Production.TYPES.get("Gear and tools").items.stream().noneMatch(n -> n.tier == 4), "Gear IV: the 2040s tools, found only");
+        // a Tier IV card needs no second card for an input another card also makes (the plugin needs every card listed)
+        assertFalse(card("Laboratory IV").needs.contains("pasted-plates") && card("Laboratory IV").needs.contains("edison-cell"));
+        // the control: the gas filter, Tier II, a start way
+        assertEquals("start", makerOf("Gas filter").known);
+    }
+
+    /** RULED 12-08 (3) (*"copper, tin and zinc - We will only use the unlock system and after that, they will be replacable with TTR"*). */
+    @Test
+    void copperTinAndZincOpenBrassAndBronze() {
+        for (String n : List.of("Copper", "Tin", "Zinc", "Brass", "Bronze")) {
+            Production.Recipe r = makerOf(n);
+            assertNotNull(r, n + " has a maker");
+            assertEquals("start", r.known, n + ": found in the town's scrap or cast from the start");
+            assertTrue(Production.TYPES.get("Metal").items.stream().anyMatch(x -> x.name.equals(n) && x.tier == 2 && x.rarity == 1), n);
+        }
+        Production.Recipe bronze = makerOf("Bronze"), brass = makerOf("Brass");
+        assertTrue(bronze.inputs.stream().anyMatch(i -> i.items.equals(List.of("Copper"))) && bronze.inputs.stream().anyMatch(i -> i.items.equals(List.of("Tin"))));
+        assertTrue(brass.inputs.stream().anyMatch(i -> i.items.equals(List.of("Zinc"))));
+        // the names gate, the units are the TTR's: the inputs and the output all Metal II
+        assertTrue(bronze.inputs.stream().filter(i -> i.type.equals("Metal")).allMatch(i -> i.tier == 2));
+        // the control (0.192.0): the recasting stays nameless, so an R2 recast stays R2
+        assertTrue(Production.RECIPES.values().stream().filter(r -> r.name.equals("Recast scrap")).findFirst().orElseThrow().makes.get(0).items.isEmpty());
     }
 }
