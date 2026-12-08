@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PartArmourTest extends MockGame {
 
-    private static final Set<String> PEOPLE = Set.of("raider", "raider-bow", "raider-melee", "patrol", "trader");
+    private static final Set<String> PEOPLE = Set.of("raider", "raider-bow", "raider-melee", "patrol", "trader", "league");
 
     @Test
     void aPersonsArmourByPartIsHisOwnCataloguePieces() {

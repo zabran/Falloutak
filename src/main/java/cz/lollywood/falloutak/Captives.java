@@ -33,8 +33,8 @@ final class Captives {
     static final String GUARDING = "Guarding";
 
     /** His loyalty to his own side by what he was (the recruiting difficulty 50 + 10 x this) [EXAMPLE]: a raider's band holds little,
-     *  a patrol's discipline more, a caravan's pay between. */
-    static final Map<String, Integer> LOYALTY = Map.of("raider", 1, "raider-bow", 1, "raider-melee", 1, "patrol", 3, "trader", 2);
+     *  a patrol's discipline more, a caravan's pay between; the African League's fighter as a guard (12-08 (1)). */
+    static final Map<String, Integer> LOYALTY = Map.of("raider", 1, "raider-bow", 1, "raider-melee", 1, "patrol", 3, "trader", 2, "league", 3);
 
     /** A guard holds 1 + Survival / 25 captives. */
     static int holds(double survival) { return 1 + (int) Math.floor(Math.max(0, survival) / 25); }

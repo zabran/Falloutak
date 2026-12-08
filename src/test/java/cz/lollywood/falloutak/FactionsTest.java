@@ -76,6 +76,31 @@ class FactionsTest extends MockGame {
     }
 
     @Test
+    void theLeaguesFightersCarryMostlyTierTwoAndFewRounds() {
+        // 12-08 (1): *"Africa should have massive army, but with only some T3 and mostly using T2 equipment. And terrible supply+medicine"*
+        Arena.Foe league = Arena.FOES.get("league"), guard = Arena.FOES.get("patrol");
+        assertNotNull(league, "the League fighter's block");
+        int t2 = 0;
+        for (String w : league.weapons()) {
+            int t = Loot.named(w).tier;
+            assertTrue(t == 2 || t == 3, w + ": Tier II or III");
+            if (t == 2) t2++;
+        }
+        assertTrue(t2 * 2 > league.weapons().size() && t2 < league.weapons().size(), "most weapons Tier II, some Tier III: " + t2);
+        int o2 = 0;
+        for (List<String> set : league.wears()) {
+            int top = set.stream().mapToInt(n -> Data.ARMOUR.get(n).tier()).max().orElse(0);
+            assertTrue(top == 2 || top == 3, set + ": Tier II or III");
+            if (top == 2) o2++;
+        }
+        assertTrue(o2 * 2 > league.wears().size() && o2 < league.wears().size(), "most outfits Tier II, some Tier III: " + o2);
+        assertTrue(league.reserve() < guard.reserve(), "terrible supply: fewer spare rounds than a guard");
+        assertTrue(Loot.PEOPLE.contains("league"), "a person: searched, taken alive");
+        // the control: the guard's block draws no weapon of its own (a gunner's pistol)
+        assertTrue(guard.weapons().isEmpty());
+    }
+
+    @Test
     void theUnionsPatrolsLeaveACaravanBeTheFrontsDoNot() {
         WorldMap m = WorldMapTest.fixture();
         assertTrue(Arena.peaceable(m.kinds.get("patrol:union"), "humanoid-light"), "the Union's patrol (hostile 2 %)");

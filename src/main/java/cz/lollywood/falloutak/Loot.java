@@ -45,7 +45,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
 final class Loot {
     private Loot() {}
 
-    static final Set<String> PEOPLE = Set.of("raider", "raider-bow", "raider-melee", "patrol", "trader");
+    static final Set<String> PEOPLE = Set.of("raider", "raider-bow", "raider-melee", "patrol", "trader", "league");
     static final double FAT_SHARE = 0.15;
     /** How much less the priority's own parts need, and how much more the others do [mine, EXAMPLE]. */
     static final int FOCUS = 15, OFF_FOCUS = 10;

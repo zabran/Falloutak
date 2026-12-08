@@ -158,7 +158,7 @@ class CaptivesTest extends MockGame {
         assertEquals(x.blood, caps.get(0).blood);
         assertTrue(Loot.takeAlive(plugin, a, x).startsWith("!"), "taken once");
         plugin.roster.pop.people.clear();
-        assertEquals(Map.of("raider", 1, "raider-bow", 1, "raider-melee", 1, "patrol", 3, "trader", 2), Captives.LOYALTY, "every person kind has its loyalty");
+        assertEquals(Map.of("raider", 1, "raider-bow", 1, "raider-melee", 1, "patrol", 3, "trader", 2, "league", 3), Captives.LOYALTY, "every person kind has its loyalty");
         assertEquals(Loot.PEOPLE, Captives.LOYALTY.keySet());
     }
 
