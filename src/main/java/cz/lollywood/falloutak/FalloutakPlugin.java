@@ -103,6 +103,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
+        getLogger().info(Cos.load(getDataFolder().toPath()));   // TODO 97: the CoS shop's options (the private cos.json)
         production = Production.load(getDataFolder().toPath());
         base.knownMaker = production::makesNamed;   // 0.60.0: a named item is open when a recipe the base knows makes it
         base.researched = k -> Research.opensDesign(production, k);   // OPEN 78 (RULED 12-07 (3)): a design card done opens its designs
@@ -131,6 +132,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
+        var cosCmd = getCommand("cos");   // TODO 97: the GM grants the CoS shop's options
+        if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Cos.command(this, s, a)); return true; });
         var gmCmd = getCommand("gm");
         if (gmCmd != null) gmCmd.setExecutor((s, c, l, a) -> { if (s instanceof Player p) Menus.gm(p); else s.sendMessage("Players only."); return true; });
         var sndCmd = getCommand("sounds");

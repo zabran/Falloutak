@@ -266,7 +266,7 @@ public final class SheetView {
             boolean tag = c.tags.contains(s.name());
             Table t = i < 8 ? l : rt;
             double bonus = c.skillBonus(s.name(), false);
-            if (Rules.HIDDEN.contains(s.name())) {   // 03f §3: the player sees a word, the GM the number (his own menus)
+            if (c.hidden(s.name())) {   // 03f §3 (opened by the CoS shop: a normal skill, TODO 100): the player sees a word, the GM the number (his own menus)
                 t.row(c((tag ? "◆ " : "") + s.name(), tag ? NamedTextColor.GREEN : WHITE), r(Rules.hiddenWord(now[i]), tag ? NamedTextColor.GREEN : WHITE), c("", HOW));
                 continue;
             }

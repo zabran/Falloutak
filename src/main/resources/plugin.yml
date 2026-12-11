@@ -15,6 +15,10 @@ commands:
   pop:
     description: The base's population. /pop [list|add <name> <group> [species]|set <name> <field> <value>|remove <name>]
     usage: /pop [list|add|set|remove]
+  cos:
+    description: The CoS shop's options (GM). /cos grant <player> <id> [attribute] | revoke <player> <id> | list <player> | options [filter]
+    usage: /cos [grant|revoke|list|options]
+    permission: falloutak.gm
   group:
     description: The players' groups (part 6). /group [list|add <name>|xp <name> <amount>|spend <group>|unlock|grant|join]
     usage: /group [list|add|xp|spend|unlock|grant|join]

@@ -206,6 +206,9 @@ final class Menus {
         draft.name = p.getName();
         draft.group = c.group;          // the premium templates he may pick follow him (03b §2b)
         draft.unlocked.addAll(c.unlocked);
+        Cos.carry(c, draft);            // TODO 97: the CoS shop's grants follow the player into the form
+        Population.Group g = pl.roster.pop.group(c.group);   // TODO 100: Occultism opened for his group (grp-occultism) opens it for him
+        if (g != null && g.unlocked.contains("Occultism") && !draft.unlocked.contains("Occultism")) draft.unlocked.add("Occultism");
         Forms.create(p, pl, draft);
     }
 

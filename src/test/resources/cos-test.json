@@ -1,0 +1,19 @@
+{"source": "made-up options for CosTest (the real ones are the GM's, only in the server's private cos.json)",
+ "rows": [
+  {"id": "x-tag", "name": "Tag test", "kind": "opt", "price": 6, "owners": ["A"], "repeat": false, "tags": ["Rhetorics"], "gm": "a made-up rule"},
+  {"id": "x-tag-a", "name": "Sneak test A", "kind": "opt", "price": 6, "owners": ["A"], "repeat": false, "tags": ["Sneak"]},
+  {"id": "x-tag-b", "name": "Sneak test B", "kind": "opt", "price": 6, "owners": ["B"], "repeat": false, "tags": ["Sneak"]},
+  {"id": "x-med", "name": "Medic test", "kind": "opt", "price": 6, "owners": ["B"], "repeat": false, "tags": ["Medicine"], "other": {"poison_res": 20}},
+  {"id": "x-perk", "name": "Perk test", "kind": "opt", "price": 8, "owners": ["A"], "repeat": false, "tags": ["Chemistry"], "perk": "Demolition Expert"},
+  {"id": "x-mods", "name": "Attributes test", "kind": "opt", "price": 4, "owners": ["B"], "repeat": false, "mods": {"strength": 1, "endurance": 1}},
+  {"id": "x-skill", "name": "Skill test", "kind": "opt", "price": 1, "owners": ["A"], "repeat": false, "other": {"skill:Crafting": 15}},
+  {"id": "x-point", "name": "Point test", "kind": "com", "price": 2, "owners": ["*"], "repeat": true, "attr_points": 1},
+  {"id": "x-sp", "name": "Skill points test", "kind": "com", "price": 1, "owners": ["*"], "repeat": true, "skill_points": 5},
+  {"id": "x-occ", "name": "Hidden skill test", "kind": "opt", "price": 4, "owners": ["A"], "repeat": false, "tags": ["Occultism"], "other": {"skill:Occultism": 20}, "unlocks": ["Occultism"]},
+  {"id": "x-grp-occ", "name": "Hidden skill test, group", "kind": "grp", "price": 8, "owners": ["A"], "repeat": false, "tags": ["Occultism"], "unlocks": ["Occultism"], "group_unlocks": ["Occultism"]},
+  {"id": "x-tpl", "name": "Template test", "kind": "tpl", "price": 3, "owners": ["*"], "repeat": false, "template": "Orc"},
+  {"id": "x-trait", "name": "Trait test", "kind": "com", "price": 3, "owners": ["*"], "repeat": false, "unlocks": ["Fast Shot"]},
+  {"id": "x-gene", "name": "Gene test", "kind": "opt", "price": 2, "owners": ["B"], "repeat": false, "gene": "Racing metabolism"},
+  {"id": "x-set", "name": "Set test", "kind": "set", "price": 7, "owners": ["A"], "repeat": false, "set": "Witcher"},
+  {"id": "x-dt", "name": "Toughness test", "kind": "opt", "price": 2, "owners": ["B"], "repeat": false, "other": {"dt": 2}, "items": ["a made-up item"], "gm": "a made-up rule"}
+ ]}

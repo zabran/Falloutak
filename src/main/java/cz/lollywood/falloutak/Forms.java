@@ -90,8 +90,8 @@ public final class Forms {
     static void startPoints(Character draft) {
         Data.Template t = draft.tpl();
         for (int i = 0; i < 7; i++) draft.base[i] = t.fixedAttr(i) ? 0 : Math.max(Math.max(1, 1 - t.mods()[i]), Math.min(10, 5));
-        for (int i = 6; i >= 0 && draft.pointsSpent() > t.attributePoints(); i--)
-            while (!t.fixedAttr(i) && draft.base[i] > Math.max(1, 1 - t.mods()[i]) && draft.pointsSpent() > t.attributePoints()) draft.base[i]--;
+        for (int i = 6; i >= 0 && draft.pointsSpent() > draft.attributePoints(); i--)
+            while (!t.fixedAttr(i) && draft.base[i] > Math.max(1, 1 - t.mods()[i]) && draft.pointsSpent() > draft.attributePoints()) draft.base[i]--;
     }
 
     // ------------------------------------------------------------------ step 2: the name and the attributes, a point at a time
@@ -102,9 +102,9 @@ public final class Forms {
      */
     static void attributes(Player p, FalloutakPlugin pl, Character draft, String msg) {
         Data.Template t = draft.tpl();
-        int left = t.attributePoints() - draft.pointsSpent();
+        int left = draft.attributePoints() - draft.pointsSpent();   // + the CoS shop's free points (TODO 97)
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.text("Template: " + t.name() + " · points left: " + left + " of " + t.attributePoints(),
+        lines.add(Component.text("Template: " + t.name() + " · points left: " + left + " of " + draft.attributePoints(),
                 left == 0 ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
         double[] sk = draft.skills();
         double[] res = draft.resistances();
@@ -132,7 +132,7 @@ public final class Forms {
             }));
             b.add(Menus.form("+ " + now, "one point more (the highest: " + (10 + t.mods()[i]) + ")", (v, x) -> {
                 keepName(v, draft);
-                if (draft.tpl().attributePoints() - draft.pointsSpent() <= 0) { attributes(x, pl, draft, "No points left: take one back elsewhere first."); return; }
+                if (draft.attributePoints() - draft.pointsSpent() <= 0) { attributes(x, pl, draft, "No points left: take one back elsewhere first."); return; }
                 if (draft.base[a] >= 10) { attributes(x, pl, draft, name + " is at its highest."); return; }
                 draft.base[a]++;
                 attributes(x, pl, draft, "");
@@ -237,17 +237,28 @@ public final class Forms {
     }
 
     // ------------------------------------------------------------------ step 2: three tags
+    /** The skills the creation's tags offer: the CoS shop's free tags are given on top, a hidden skill only when opened (TODO 97, 100). */
+    static List<String> taggable(Character draft) {
+        List<String> free = Cos.freeTags(draft), l = new ArrayList<>();
+        for (Rules.Skill s : Rules.SKILLS) if (!free.contains(s.name()) && !draft.hidden(s.name())) l.add(s.name());
+        return l;
+    }
+
     private static void tags(Player p, FalloutakPlugin pl, Character draft) {
         List<Ui.In> in = new ArrayList<>();
+        List<String> free = Cos.freeTags(draft), offer = taggable(draft);
         for (Rules.Skill s : Rules.SKILLS)
-            in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")")).initial(draft.tags.contains(s.name())).build());
-        show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly three skills: they start better and grow twice as fast.")),
+            if (offer.contains(s.name()))
+                in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")")).initial(draft.tags.contains(s.name())).build());
+        show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly three skills: they start better and grow twice as fast."
+                        + (free.isEmpty() ? "" : " Tagged free by the CoS shop, on top of the three: " + String.join(", ", free) + "."))),
                 in,
                 button("Next", "check the three, then the traits", (v, pp) -> {
                     List<String> chosen = new ArrayList<>();
-                    for (Rules.Skill s : Rules.SKILLS) if (Boolean.TRUE.equals(v.getBoolean(key(s.name())))) chosen.add(s.name());
+                    for (Rules.Skill s : Rules.SKILLS) if (offer.contains(s.name()) && Boolean.TRUE.equals(v.getBoolean(key(s.name())))) chosen.add(s.name());
                     draft.tags.clear();
                     draft.tags.addAll(chosen);
+                    draft.tags.addAll(free);
                     if (chosen.size() != 3) {
                         notice(pp, chosen.size() + " tagged", "Tag exactly three skills (you tagged " + chosen.size() + ").",
                                 button("Back", "fix the tags", (v2, p2) -> tags(p2, pl, draft)));
@@ -363,9 +374,11 @@ public final class Forms {
             }
         draft.effects.clear();
         applyTraits(draft);
-        if (draft.fromGroup != null) { pl.roster.finishFromGroup(pp, draft); return; }   // Marek 11-20: from the group
+        if (draft.fromGroup != null) { Cos.applyPending(draft); pl.roster.finishFromGroup(pp, draft); return; }   // Marek 11-20: from the group
         java.util.Arrays.fill(draft.points, 0);
         draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints);
+        String cos = Cos.applyPending(draft);   // TODO 97: the CoS shop's grants (perks, numbers, +5 skill points, genes) on the new body
+        if (!cos.isEmpty()) pp.sendMessage(Component.text("CoS shop: " + cos, NamedTextColor.GOLD));
         draft.hp = draft.hpMax();
         for (Rules.Stat st : Rules.Stat.values())
             draft.survival.put(st, switch (st) { case POISON, RADS, HYPOTHERMIA, HYPERTHERMIA, PAIN -> 0.0; default -> draft.max(st); });
@@ -384,7 +397,7 @@ public final class Forms {
         int max = Math.max(1, c.unspentSkillPoints);
         for (int i = 0; i < Rules.SKILLS.size(); i++) {
             String n = Rules.SKILLS.get(i).name();
-            in.add(Ui.In.numberRange("s" + i, Component.text(n + " " + Txt.f(perm[i]) + " %" + (c.tags.contains(n) ? " (tag)" : "")), 0, max)
+            in.add(Ui.In.numberRange("s" + i, Component.text(n + " " + (c.hidden(n) ? Rules.hiddenWord(perm[i]) : Txt.f(perm[i]) + " %") + (c.tags.contains(n) ? " (tag)" : "")), 0, max)
                     .step(1f).initial(0f).width(300).labelFormat("%s: +%s points").build());
         }
         show(p, "Skill points: " + c.unspentSkillPoints, List.of(Component.text(
@@ -415,7 +428,7 @@ public final class Forms {
                         }
                         c.points[i] += gain;
                         c.unspentSkillPoints -= want[i] - pts;
-                        sb.append(Rules.SKILLS.get(i).name()).append(" +").append(Txt.f(gain)).append(" %  ");
+                        sb.append(Rules.SKILLS.get(i).name()).append(c.hidden(Rules.SKILLS.get(i).name()) ? " (the GM's number)  " : " +" + Txt.f(gain) + " %  ");
                     }
                     pp.sendMessage(Component.text("Spent: " + sb, NamedTextColor.GREEN));
                     if (onSpent != null) onSpent.accept(pp); else SheetView.open(pp, c, SheetView.Page.SKILLS);   // onSpent opens what follows

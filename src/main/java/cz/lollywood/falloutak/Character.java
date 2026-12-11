@@ -169,6 +169,12 @@ public final class Character {
     /** /sounds narrator on|off: the narrator's comments on crits and fumbles (Narrator); null = on. */
     public Boolean narrator;
     public final List<String> unlocked = new ArrayList<>();
+    /** TODO 97 (RULED 12-11): the CoS shop's options the GM granted ("id" or "id:attribute", {@link Cos}), those applied to this body,
+     *  and whether the creation form was finished (null = a save from before 0.226.0, a finished one). */
+    public final List<String> cos = new ArrayList<>(), cosApplied = new ArrayList<>();
+    /** The tags each grant added (a skill he had tagged himself is never taken back with a grant). */
+    public final Map<String, List<String>> cosTags = new LinkedHashMap<>();
+    public Boolean created;
     /** The game hours this character has lived through (the demo clock, later the world's): the chems' 7-day dose count reads it. */
     public double clock = 0;
     /** Each chem's doses by {@link #clock}, and the chems he is addicted to (03b §8). */
@@ -368,7 +374,7 @@ public final class Character {
     /** The level perks owned (02c §2: one each perk level), not the point shop's. */
     public int levelPerks() {
         int n = 0;
-        for (Feat f : perks) if (Data.PERKS.containsKey(perkBase(f.name()))) n++;
+        for (Feat f : perks) if (Data.PERKS.containsKey(perkBase(f.name())) && !f.gate().startsWith("CoS")) n++;   // a CoS perk is not the level's
         return n;
     }
 
@@ -903,9 +909,15 @@ public final class Character {
             if (base[i] + t.mods()[i] < 1)
                 return Rules.SPECIAL[i] + " would be " + (base[i] + t.mods()[i]) + ": never below 1, so at least " + (1 - t.mods()[i]) + " points";
         }
-        if (pointsSpent() != t.attributePoints()) return "the points add up to " + pointsSpent() + "; a " + t.name() + " has " + t.attributePoints();
+        if (pointsSpent() != attributePoints()) return "the points add up to " + pointsSpent() + "; a " + t.name() + " has " + attributePoints();
         return null;
     }
+
+    /** The attribute points to place: the template's and the CoS shop's free points (TODO 97, never above 10 an attribute). */
+    public int attributePoints() { return tpl().attributePoints() + Cos.attrPoints(this); }
+
+    /** Occultism (03f §3) shows a word, never its number, unless the CoS shop opened it for him (TODO 100). */
+    public boolean hidden(String skill) { return Rules.HIDDEN.contains(skill) && !unlocked.contains(skill); }
 
     /** The sum of an effect value over the effects ({@code permanentOnly}: level-up's view). */
     public double other(String key, boolean permanentOnly) {
@@ -3256,6 +3268,7 @@ public final class Character {
     public static Character sample(String player) {
         Character c = new Character();
         c.player = player;
+        c.created = false;   // the sample waits for the creation form (a CoS grant waits with it)
         c.applyTemplate("Human");
         c.fit(Data.IMPLANTS.get("Audio Implant"), 4, null);
         c.effects.add(new Effect("Hangover (example)", false, new int[]{0, -1, 0, -1, 0, 0, 0}, 3));
