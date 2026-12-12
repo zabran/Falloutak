@@ -20,7 +20,7 @@ class CosTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("20 options"));
+        assertTrue(Cos.load(dir).contains("21 options"));
     }
 
     @AfterEach

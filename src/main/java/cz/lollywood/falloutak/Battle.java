@@ -470,6 +470,8 @@ public final class Battle implements Listener {
         final Set<String> dropped = new HashSet<>(), broken = new HashSet<>();
         /** TODO 26 ({@link Senses}): sneaking (a mode, free); the block his turn began on and whether he attacked since (a sneaker's sound). */
         boolean sneaking, attacked, loud;
+        /** A rage cannot aim (the CoS shop's 12-12): the aimed modes are not offered. */
+        boolean noAim;
         Location turnFrom;
         /** Each weapon's item health (FNV); missing = new. */
         final Map<String, Double> health = new HashMap<>();
@@ -2168,7 +2170,8 @@ public final class Battle implements Listener {
         List<Mode> l = new ArrayList<>();
         if (moved(s, at) && !s.steadied && !w.melee()) l.add(new Mode("Steady yourself", 1, 0, 0, false));
         for (Mode x : w.modes)   // 05d round 6: the Chi Master's punches by their names
-            l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
+            if (x.aimed() && s.noAim) continue;   // a rage cannot aim (the CoS shop's 12-12)
+            else l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
                     ? new Mode(x.name().equals("Thrust") ? chiName(s.chi) + ", focused" : chiName(s.chi), x.ap(), x.toHit(), x.ammo(), x.aimed()) : x);
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
         if (fouled(s, w)) l.add(new Mode(CLEAN + " (" + CLEAN_AP + " AP)", CLEAN_AP, 0, 0, false));   // 05d round 7: black powder
@@ -2737,7 +2740,7 @@ public final class Battle implements Listener {
         if (nemesis(c, tg)) sh.extra.put("Nemesis", 15);
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
         if (m.aimed()) sh.extra.put("aimed (targeting eyes, Steady, propranolol)", (int) Math.round(c.other("aimed")));
-        if (c.other("to_hit") != 0) sh.extra.put("Twitchy", (int) Math.round(c.other("to_hit")));   // the trait as a gene (03c §8)
+        if (c.other("to_hit") != 0) sh.extra.put(Cos.raging(c) ? "rage, Twitchy" : "Twitchy", (int) Math.round(c.other("to_hit")));   // the trait as a gene (03c §8); a rage
         int gasHit = c.gasPenalty()[1];
         if (gasHit != 0) sh.extra.put(c.gasHere() != null ? c.gasHere().name() : "riot gas", gasHit);   // smoke −10, riot gas −20 (03b §3c)
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
@@ -4380,6 +4383,8 @@ public final class Battle implements Listener {
         boolean out = c.unconscious();   // Oxygen 0 (03b §3c): no turn while it lasts
         boolean lost = s.lostTurns > 0 || out;
         if (s.lostTurns > 0) s.lostTurns--;
+        String over = rageOver(p, s, c);   // a rage ends before the AP are counted: the crash's AP come at once
+        if (over != null) { s.noAim = false; p.sendMessage(Component.text(Cos.rageEnd(c, over), NamedTextColor.DARK_RED)); }
         int shockAp = lost ? 0 : Math.min(c.apMax(), s.apLoss);   // 05d round 5: a shock last round
         s.apLoss = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max
@@ -4396,6 +4401,48 @@ public final class Battle implements Listener {
                     + " of " + TALK_ROUNDS + "): move into position. An attack breaks the talk and catches them off guard; the talk can still go wrong.", NamedTextColor.YELLOW));
         }
         show(p, s, c, out ? "unconscious" : lost ? "this turn is lost" : "your turn: " + s.ap + " AP" + (c.bleeding > 0 ? "; bleeding " + Txt.f(c.bleeding) + " Blood a round" : ""));
+    }
+
+    /** Why his rage ends at his turn (its rounds over, no foe in sight), or null while it goes on or there is none. */
+    String rageOver(Player p, State s, Character c) {
+        if (!Cos.raging(c)) return null;
+        Cos.Option o = Cos.rager(c);
+        if (s.fight == null) return "the fight is over";
+        if (Cos.rageRounds(c, s.fight.round) >= o.rage().rounds()) return o.rage().rounds() + " rounds";
+        return foeInSight(p, s, c) ? null : "no foe in sight";
+    }
+
+    /** A foe of his fight he could see: alive, not his, within his sight (Perception × {@link Senses#SEE}) and nothing between [mine]. */
+    boolean foeInSight(Player p, State s, Character c) {
+        double reach = c.attrs(false)[Rules.P] * Senses.SEE;
+        for (var e : s.targets.entrySet()) {
+            Target t = e.getValue();
+            if (t.dead || t.ally || t.tamed || t.escaped) continue;
+            Entity x = pl.getServer().getEntity(e.getKey());
+            if (!(x instanceof LivingEntity l) || l.isDead() || !x.getWorld().equals(p.getWorld())) continue;
+            if (x.getLocation().distance(p.getLocation()) <= reach && clearLine(p.getEyeLocation(), l.getEyeLocation())) return true;
+        }
+        return false;
+    }
+
+    /** A rage started in the fight (the fight's actions, Q): its AP paid, its own AP given at once (TODO 52, Berserk). */
+    String rage(Player p, Character c) {
+        State s = states.get(p.getUniqueId());
+        if (s == null || s.fight == null) return "! only in a fight";
+        Cos.Option o = Cos.rager(c);
+        if (o == null) return "! no rage of yours";
+        if (s.enemyTurn) return "! not your turn";
+        if (s.ap < o.rage().ap()) return "! " + o.name() + " takes " + o.rage().ap() + " AP (you have " + s.ap + ")";
+        int before = c.apMax();
+        String r = Cos.rageStart(c, s.fight.round);
+        if (r.startsWith("!")) return r;
+        int delta = c.apMax() - before - o.rage().ap();
+        s.ap += delta;
+        s.apAtAnchor += delta;
+        s.noAim = c.other("no_aim") > 0;
+        Sfx.at(p.getLocation(), Sfx.body("hurt", c.female));
+        show(p, s, c, o.name().toLowerCase(Locale.ROOT) + ": " + s.ap + " AP");
+        return r;
     }
 
     private void nextMode(Player p, State s, Character c, Weapon w) {

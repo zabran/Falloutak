@@ -44,7 +44,7 @@ final class Cos {
     record Option(String id, String name, String kind, Integer price, List<String> owners, boolean repeat, List<String> tags, String perk,
                   int[] mods, Map<String, Double> other, List<String> unlocks, List<String> groupUnlocks, int attrPoints, int skillPoints,
                   String gene, String set, String template, String groupTemplate, List<String> items, String gm, int[] stateMods,
-                  Map<String, Double> stateOther) {
+                  Map<String, Double> stateOther, Rage rage) {
         boolean hasNumbers() {
             for (int m : mods) if (m != 0) return true;
             return !other.isEmpty();
@@ -56,6 +56,13 @@ final class Cos {
             return !stateOther.isEmpty();
         }
     }
+
+    /**
+     * A rage the player starts in a fight (Berserk, RULED 12-12: *"1 AP, once an in-game hour, never in the crash, until no foe is in
+     * sight or 10 rounds"*): its AP, its rounds at most, the hours between two, its numbers while it lasts, then the crash's for its hours.
+     */
+    record Rage(int ap, int rounds, double everyHours, int[] onMods, Map<String, Double> onOther, double crashHours, int[] crashMods,
+                Map<String, Double> crashOther, double crashPain) {}
 
     static final Map<String, Option> OPTIONS = new LinkedHashMap<>();
     /** Each player's purchases by his Minecraft name in lower case (the private cos-lists.json). */
@@ -119,11 +126,17 @@ final class Cos {
                 int[] mods = mods(o), stateMods = new int[7];
                 Map<String, Double> other = other(o), stateOther = new LinkedHashMap<>();
                 if (o.has("state")) { stateMods = mods(o.getAsJsonObject("state")); stateOther = other(o.getAsJsonObject("state")); }
+                Rage rage = null;
+                if (o.has("rage")) {
+                    JsonObject r = o.getAsJsonObject("rage"), on = r.getAsJsonObject("on"), cr = r.getAsJsonObject("crash");
+                    rage = new Rage(r.get("ap").getAsInt(), r.get("rounds").getAsInt(), r.get("every_hours").getAsDouble(), mods(on), other(on),
+                            cr.get("hours").getAsDouble(), mods(cr), other(cr), cr.has("pain") ? cr.get("pain").getAsDouble() : 0);
+                }
                 m.put(str(o, "id"), new Option(str(o, "id"), str(o, "name"), str(o, "kind"), o.has("price") && !o.get("price").isJsonNull() ? o.get("price").getAsInt() : null,
                         strs(o, "owners"), o.has("repeat") && o.get("repeat").getAsBoolean(), strs(o, "tags"), str(o, "perk"), mods, other,
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
-                        str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther));
+                        str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
             }
         } catch (Exception ex) {
             throw new IllegalStateException("cos.json: " + ex.getMessage(), ex);
@@ -355,6 +368,8 @@ final class Cos {
                         case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
                         case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                         case "no_knockout" -> "never knocked out";
+                        case "no_aim" -> "cannot aim";
+                        case "to_hit" -> (v > 0 ? "+" : "") + Math.round(v) + " % to hit";
                         case "pain_felt" -> v <= -100 ? "feels no Pain (nor its paralysis)" : null;
                         default -> null;
                     };
@@ -363,6 +378,57 @@ final class Cos {
             sb.append(sb.isEmpty() ? "" : ", ").append(w);
         }
         return sb.toString();
+    }
+
+    // ------------------------------------------------------------------ a rage (TODO 52, Berserk RULED 12-12)
+    /** His option with a rage, or null. */
+    static Option rager(Character c) {
+        for (String e : c.cos) { Option o = OPTIONS.get(idOf(e)); if (o != null && o.rage() != null) return o; }
+        return null;
+    }
+
+    static boolean raging(Character c) { return c.effects.stream().anyMatch(x -> x.slot().startsWith("cos-rage:")); }
+
+    static boolean crashing(Character c) { return c.effects.stream().anyMatch(x -> x.slot().startsWith("cos-crash:")); }
+
+    /** Why he cannot start his rage now ("" = he can): none, one already, the crash, not yet an hour since the last. */
+    static String rageRefused(Character c) {
+        Option o = rager(c);
+        if (o == null) return "no rage of his";
+        if (raging(c)) return o.name() + " already";
+        if (crashing(c)) return "still in the crash after " + o.name();
+        double left = o.rage().everyHours() - (c.timeAbs() - c.rageSince);
+        if (left > 1e-9) return o.name() + " again in " + Math.max(1, Math.round(left * 60)) + " game minutes (once an hour)";
+        return "";
+    }
+
+    /** Starts his rage in a fight's round (the AP are the fight's to take). Returns what happens, "!" when refused. */
+    static String rageStart(Character c, int round) {
+        String no = rageRefused(c);
+        if (!no.isEmpty()) return "! " + no;
+        Option o = rager(c);
+        Rage r = o.rage();
+        c.effects.add(new Character.Effect(o.name(), "cos", "cos-rage:" + o.id(), true, r.onMods().clone(), new LinkedHashMap<>(r.onOther()), 0, null, 100));
+        c.rageSince = c.timeAbs();
+        c.rageRound = round;
+        return o.name().toUpperCase(Locale.ROOT) + ": " + numbers(r.onMods(), r.onOther()) + "; until no foe is in sight or " + r.rounds() + " rounds.";
+    }
+
+    /** The rounds his rage has lasted at a fight's round (0 in its first). */
+    static int rageRounds(Character c, int round) { return c.rageRound < 0 ? 0 : round - c.rageRound; }
+
+    /** Ends his rage: its numbers go, the crash's come for its hours (the Pain it held off is felt again). */
+    static String rageEnd(Character c, String why) {
+        Option o = rager(c);
+        if (o == null || !raging(c)) return "";
+        c.effects.removeIf(x -> x.slot().startsWith("cos-rage:"));
+        c.rageRound = -1;
+        Rage r = o.rage();
+        c.effects.add(new Character.Effect(o.name() + ": the crash", "cos", "cos-crash:" + o.id(), false, r.crashMods().clone(),
+                new LinkedHashMap<>(r.crashOther()), r.crashHours(), null, 100));
+        if (r.crashPain() > 0) c.survival.merge(Rules.Stat.PAIN, r.crashPain(), Double::sum);   // RULED 12-12: "all the Pain it held off at once (+25)"
+        return o.name() + " ends (" + why + "): the crash, " + numbers(r.crashMods(), r.crashOther()) + " for " + Txt.f(r.crashHours())
+                + " h, and the Pain it held off" + (r.crashPain() > 0 ? " (+" + Txt.f(r.crashPain()) + ")" : "") + ".";
     }
 
     /**

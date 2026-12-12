@@ -29,7 +29,7 @@ class CosGiftsTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosGiftsTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("20 options"));
+        assertTrue(Cos.load(dir).contains("21 options"));
     }
 
     @AfterEach
@@ -147,5 +147,71 @@ class CosGiftsTest extends MockGame {
             assertTrue(log.toString().contains("You stay conscious"), log.toString());
             assertEquals(0, s.lostTurns, "no turn lost");
         } finally { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
+    }
+
+    @Test
+    void aRageOnceAnHourNeverInTheCrashThenThePainItHeldOff() {   // Berserk (RULED 12-12)
+        Character c = made();
+        assertTrue(Cos.rageStart(c, 1).startsWith("!"), "no rage of his");
+        Cos.grant(c, "x-rage", "");
+        int ap = c.apMax();
+        c.survival.put(Rules.Stat.PAIN, 40.0);
+        double felt = c.painFelt();
+        String on = Cos.rageStart(c, 3);
+        assertTrue(on.startsWith("RAGE TEST") && on.contains("cannot aim") && on.contains("-20 % to hit") && on.contains("10 rounds"), on);
+        assertEquals(ap + 2, c.apMax());
+        assertEquals(0, c.painFelt(), 1e-9, "no Pain felt");
+        assertEquals(1, c.other("no_knockout"), 1e-9);
+        assertTrue(Cos.rageStart(c, 3).startsWith("!"), "one at a time");
+        assertEquals(4, Cos.rageRounds(c, 7));
+        String end = Cos.rageEnd(c, "a test");
+        assertTrue(end.contains("the crash") && end.contains("+25"), end);
+        assertFalse(Cos.raging(c));
+        assertTrue(c.apMax() <= ap - 2, "AP -2 (and A -2) in the crash");
+        assertEquals(felt + 25, c.painFelt(), 1e-9, "the Pain it held off, +25 at once");
+        assertTrue(Cos.rageRefused(c).contains("crash"), "never during the crash");
+        Hud.pass(c, 61);
+        assertFalse(Cos.crashing(c), "the crash lasts an hour");
+        assertEquals("", Cos.rageRefused(c), "an hour after it began: again");
+    }
+
+    @Test
+    void aRageInAFightTakesItsApGivesItsOwnAndEndsWithNoFoeInSight() {
+        Arena.use = world;
+        Travel.use(WorldMapTest.fixture());
+        Travel.here("Roadside");
+        try {
+            PlayerMock a = player();
+            Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 1), true));
+            Travel.sceneTerrain = "field";
+            assertFalse(Travel.battleMap(plugin, a, Arena.Mode.AMBUSH).startsWith("!"));
+            Battle.State s = plugin.battle.state(a);
+            Character c = plugin.character(a);
+            assertTrue(plugin.battle.rage(a, c).startsWith("!"), "no rage of his");
+            c.cos.add("x-rage");
+            int ap = s.ap;
+            String r = plugin.battle.rage(a, c);
+            assertFalse(r.startsWith("!"), r);
+            assertEquals(ap - 1 + 2, s.ap, "1 AP for it, its +2 at once");
+            assertTrue(s.noAim, "no aimed modes");
+            assertTrue(plugin.battle.rage(a, c).startsWith("!"), "not twice");
+            s.fight.round += 10;
+            assertEquals("10 rounds", plugin.battle.rageOver(a, s, c));
+            s.fight.round -= 10;
+            for (Battle.Target t : s.targets.values()) t.dead = true;
+            assertEquals("no foe in sight", plugin.battle.rageOver(a, s, c));
+        } finally { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
+    }
+
+    @Test
+    void aRageEndsWithItsFight() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.created = true;
+        Cos.grant(c, "x-rage", "");
+        Cos.rageStart(c, 1);
+        plugin.hud.gifts(p, c);
+        assertFalse(Cos.raging(c), "out of a fight it ends");
+        assertTrue(Cos.crashing(c));
     }
 }

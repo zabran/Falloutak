@@ -252,6 +252,15 @@ final class Menus {
         b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
                 + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
                 + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
+        Cos.Option rage = Cos.rager(c);   // TODO 52: a rage of his (Berserk, RULED 12-12)
+        if (rage != null) {
+            String no = Cos.rageRefused(c);
+            b.add(btn(rage.name() + (Cos.raging(c) ? ": ON (" + Cos.rageRounds(c, s.fight.round) + " of " + rage.rage().rounds() + " rounds)" : " (" + rage.rage().ap() + " AP)"),
+                    no.isEmpty() ? Cos.numbers(rage.rage().onMods(), rage.rage().onOther()) + "; until no foe is in sight or " + rage.rage().rounds()
+                            + " rounds, then the crash: " + Cos.numbers(rage.rage().crashMods(), rage.rage().crashOther()) + " for " + Txt.f(rage.rage().crashHours()) + " h"
+                            : "not now: " + no,
+                    x -> { say(x, pl.battle.rage(x, c)); fightActions(x); }));
+        }
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
                     + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));

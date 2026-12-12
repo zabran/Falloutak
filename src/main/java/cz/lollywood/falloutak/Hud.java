@@ -143,6 +143,8 @@ public final class Hud {
      * while it lasts, of a hostile creature near that he may not see.
      */
     void gifts(Player p, Character c) {   // package-visible: the tests call it
+        if (Cos.raging(c) && !pl.battle.inBattle(p))   // a rage ends with its fight
+            p.sendMessage(Component.text(Cos.rageEnd(c, "the fight is over"), NamedTextColor.DARK_RED));
         int haste = (int) Math.round(c.other("haste_shovel"));
         if (haste > 0 && p.getInventory().getItemInMainHand().getType().name().endsWith("_SHOVEL"))
             p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.HASTE, 40, haste - 1, true, false, true));

@@ -177,6 +177,9 @@ public final class Character {
     public Boolean created;
     /** The game hours this character has lived through (the demo clock, later the world's): the chems' 7-day dose count reads it. */
     public double clock = 0;
+    /** A rage (the CoS shop's 12-12): the game hour it last began and the fight's round it began in (−1 = none now). */
+    public double rageSince = -1e9;
+    public int rageRound = -1;
     /** Each chem's doses by {@link #clock}, and the chems he is addicted to (03b §8). */
     public final Map<String, List<Double>> doses = new LinkedHashMap<>();
     public final Set<String> addictions = new LinkedHashSet<>();

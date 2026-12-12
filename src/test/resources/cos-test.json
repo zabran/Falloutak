@@ -18,5 +18,6 @@
   {"id": "x-sense", "name": "Sense test", "kind": "opt", "price": 2, "owners": ["A"], "repeat": false, "mods": {"perception": 1}, "other": {"danger_sense": 100, "ambush_survival": 10}, "gm": "made up"},
   {"id": "x-gear", "name": "Gear test", "kind": "opt", "price": 6, "owners": ["B"], "repeat": false, "tags": ["Survival"], "other": {"gear:Anomaly detector II": 1, "gear:Geiger counter": 1}, "gm": "made up"},
   {"id": "x-dig", "name": "Dig test", "kind": "opt", "price": 6, "owners": ["A"], "repeat": false, "other": {"dig_speed": 1, "haste_shovel": 2}, "gm": "made up"},
-  {"id": "x-state", "name": "State test", "kind": "opt", "price": 3, "owners": ["A"], "repeat": false, "state": {"other": {"pain_felt": -1000, "skill:Guns": 20, "no_knockout": 1}}, "gm": "made up"}
+  {"id": "x-state", "name": "State test", "kind": "opt", "price": 3, "owners": ["A"], "repeat": false, "state": {"other": {"pain_felt": -1000, "skill:Guns": 20, "no_knockout": 1}}, "gm": "made up"},
+  {"id": "x-rage", "name": "Rage test", "kind": "opt", "price": 6, "owners": ["B"], "repeat": false, "tags": ["Athletics"], "rage": {"ap": 1, "rounds": 10, "every_hours": 1, "on": {"other": {"ap": 2, "pain_felt": -1000, "no_knockout": 1, "to_hit": -20, "no_aim": 1}}, "crash": {"hours": 1, "mods": {"agility": -2, "perception": -1}, "other": {"ap": -2}, "pain": 25}}, "gm": "made up"}
 ]}
