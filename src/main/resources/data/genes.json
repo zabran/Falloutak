@@ -1478,45 +1478,6 @@
    }
   },
   {
-   "name": "Gifted",
-   "slot": "Mind",
-   "tier": "T3",
-   "load": 10,
-   "text": "+1 every attribute, every skill -10, skill points -5 a level",
-   "free": true,
-   "real": "a designer genome of the 2030s",
-   "rule": "Gifted",
-   "mods": {
-    "strength": 1,
-    "perception": 1,
-    "endurance": 1,
-    "charisma": 1,
-    "intelligence": 1,
-    "agility": 1,
-    "luck": 1
-   },
-   "skills": {
-    "Athletics": -10,
-    "Medicine": -10,
-    "Computer Science": -10,
-    "Sneak": -10,
-    "Survival": -10,
-    "Crafting": -10,
-    "Engineering": -10,
-    "Chemistry": -10,
-    "Biology": -10,
-    "Pilot": -10,
-    "Economy": -10,
-    "Rhetorics": -10,
-    "Gambling": -10,
-    "Guns": -10,
-    "Leadership": -10
-   },
-   "other": {
-    "skill_points_level": -5
-   }
-  },
-  {
    "name": "Sharp-plus",
    "slot": "Mind",
    "tier": "T3",

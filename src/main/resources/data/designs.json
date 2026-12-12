@@ -6557,7 +6557,7 @@
    "skill": "Guns",
    "name": ".357 high-pressure JHP",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
@@ -7294,7 +7294,7 @@
    "skill": "Guns",
    "name": "7.62x51 high-pressure soft point",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
@@ -7316,7 +7316,7 @@
    "skill": "Guns",
    "name": "7.62x51 tungsten AP",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
@@ -7780,7 +7780,7 @@
    "skill": "Guns",
    "name": "12.7 tungsten AP",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
@@ -7802,12 +7802,17 @@
    "skill": "Guns",
    "name": "12.7 guided",
    "tier": 4,
-   "rarity": 3,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
      "tier": 4,
      "count": 5
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 1
     }
    ],
    "makes": 1,
@@ -8036,7 +8041,7 @@
    "skill": "Guns",
    "name": "12/76 magnum slug",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Ammo",

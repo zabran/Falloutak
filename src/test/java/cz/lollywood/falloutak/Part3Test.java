@@ -449,18 +449,18 @@ class Part3Test {
         assertTrue(Forms.offeredTraits(d).stream().anyMatch(t -> t.name().equals("Tinkerer")));     // part 8 in the plugin (0.51.0)
         d.unlocked.add("Fast Shot");
         assertTrue(Forms.offeredTraits(d).stream().anyMatch(t -> t.name().equals("Fast Shot")));
-        // the numbers become a permanent effect: Bruiser +2 S, -2 AP
+        // the numbers become a permanent effect: Bruiser +2 S, -2 AP; Gifted +1 everything, -10 every skill
         int s0 = d.attr(Rules.S, true), ap0 = d.apMax();
+        double guns0 = d.skill("Guns");
         d.traits.add(new Character.Feat("Bruiser", "trait (F1, F2)", ""));
+        d.traits.add(new Character.Feat("Gifted", "trait (F)", ""));
         Forms.applyTraits(d);
-        assertEquals(s0 + 2, d.attr(Rules.S, true));
-        assertEquals(ap0 - 2, d.apMax(), "Bruiser's -2 AP");
-        // Marek 12-12: "Gifted is both a trait and a gene - if they are the same, make it just gene": one gene, in the pool, the
-        // trait's numbers whole (every skill -10 too)
-        assertFalse(Data.TRAITS.containsKey("Gifted"));
-        Data.Gene gifted = Data.GENES.get("Gifted");
-        assertTrue(gifted.free() && "Gifted".equals(gifted.rule()), "offered like the body's other traits");
-        assertEquals(-10.0, gifted.skills().get("Guns"), 1e-9);
+        assertEquals(s0 + 3, d.attr(Rules.S, true));
+        assertTrue(d.apMax() <= ap0 - 1, "Bruiser's -2 AP (Gifted's +1 A may give some back)");
+        assertTrue(d.skill("Guns") < guns0, "Gifted's -10 to every skill outweighs its +1 A and +1 P (Guns = 2 A + P)");
+        // Marek 12-12 (15th): "Gifted go back to being one trait, with no gene": a gene takes its slot (six templates fill Mind) and only
+        // the custom genome picks genes, so as a gene most characters lost it (0.233.0)
+        assertFalse(Data.GENES.containsKey("Gifted"), "an inborn trait stays a trait, never also a gene");
         assertEquals("+2 Strength, -2 AP", Forms.traitNumbers(Data.TRAITS.get("Bruiser")));
     }
 

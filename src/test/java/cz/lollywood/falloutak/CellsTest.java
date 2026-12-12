@@ -85,7 +85,9 @@ class CellsTest extends MockGame {
             assertEquals(0, w.magazine % (Battle.CELL_UNITS / w.draw), w.name + ": its magazine is whole cells");
             mean += w.draw;
         }
-        assertEquals(100, mean / guns.size(), 3, "the average gun: 10 shots a cell");
+        // the 10 shots a cell calibrated on the eleven guns of 11-30 and FROZEN there (TODO 108: the Gauss rifle's 40-60 moves no other
+        // gun's draw), so the mean now runs a little over
+        assertEquals(100, mean / guns.size(), 5, "the average gun: about 10 shots a cell");
         Battle.Weapon spark = Battle.GEAR.get("Spark gun"), pp = Battle.GEAR.get("Plasma pistol"), pr = Battle.GEAR.get("Plasma rifle");
         assertEquals(100, pp.draw, "the plasma pistol (25 a shot) is the average gun");
         assertTrue(spark.draw < pp.draw && pp.draw < pr.draw, "the energy a shot follows the output");
@@ -93,8 +95,28 @@ class CellsTest extends MockGame {
         assertEquals(5, Battle.CELL_UNITS / pr.draw, "a better gun needs more of a cell a shot");
         assertEquals(2, pr.magazine / (Battle.CELL_UNITS / pr.draw), "the plasma rifle holds two cells");
         Battle.Weapon gr = Battle.GEAR.get("Gauss rifle");
-        assertEquals(3, gr.magazine / (Battle.CELL_UNITS / gr.draw), "the Gauss rifle three");
+        assertEquals(5, gr.magazine / (Battle.CELL_UNITS / gr.draw), "the Gauss rifle five (its 22 kJ slug, TODO 108)");
         assertEquals(1, pp.magazine / (Battle.CELL_UNITS / pp.draw), "a pistol one");
+    }
+
+    @Test
+    void thePowerSettingTradesCellsForDamageByTheWeaponsPhysics() {   // TODO 108 (`05e-T4-MOVE` §7, RULED 12-12, 15th)
+        Battle.Weapon lr = Battle.GEAR.get("Laser rifle"), gr = Battle.GEAR.get("Gauss rifle");
+        Battle.Mode low = lr.modes.stream().filter(m -> m.power() == 0.5).findFirst().orElseThrow();
+        Battle.Mode over = lr.modes.stream().filter(m -> m.power() == 2).findFirst().orElseThrow();
+        assertEquals(4, low.ap(), "5 AP = 3 handling + 2 charging: half the charge");
+        assertEquals(7, over.ap(), "twice the charge");
+        assertEquals(2, over.need(), "an overcharge takes two shots of the magazine");
+        assertTrue(Battle.GEAR.get("Civilian laser pistol").modes.stream().allMatch(m -> m.power() == 1), "locked at x1");
+        assertEquals(2, Battle.powerDamage(lr, 2), 1e-9, "a laser's heat in step with the energy");
+        assertEquals(Math.sqrt(2), Battle.powerDamage(gr, 2), 1e-9, "a Gauss slug by the guns' square root");
+        assertEquals(0.5, Battle.powerDamage(lr, 0.5), 1e-9);
+        Battle.State st = new Battle.State();
+        assertEquals(0, Battle.drained(st, lr, low, 1), "the first low shot: half a shot owed");
+        assertEquals(1, Battle.drained(st, lr, low, 1), "the second takes the whole one");
+        assertEquals(2, Battle.drained(st, lr, over, 1));
+        assertEquals(40, gr.minDmg); assertEquals(60, gr.maxDmg);   // the guns' law at the 2040s 12.7's energy (RULED 15th)
+        assertEquals(0.5, gr.pen, 1e-9, "a hypervelocity needle");
     }
 
     @Test

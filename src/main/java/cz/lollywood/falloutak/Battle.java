@@ -44,7 +44,13 @@ import java.util.*;
  * to an earlier stance on the same block refunds the changes.
  */
 public final class Battle implements Listener {
-    record Mode(String name, int ap, int toHit, int ammo, boolean aimed) {}
+    /** A way to attack; {@code power} = an energy weapon's power setting (TODO 108, `05e-T4-MOVE` §7, RULED 12-12: ½, 1, ×2). */
+    record Mode(String name, int ap, int toHit, int ammo, boolean aimed, double power) {
+        Mode(String name, int ap, int toHit, int ammo, boolean aimed) { this(name, ap, toHit, ammo, aimed, 1); }
+
+        /** The shots it takes from the magazine (an overcharge two; the low setting's half is counted in {@link #drained}). */
+        int need() { return power > 1 ? (int) Math.ceil(power) * Math.max(1, ammo) : ammo; }
+    }
 
     static final class Weapon {
         final String name, skill; final List<Mode> modes; final int magazine, range; final boolean twoHanded;
@@ -158,6 +164,10 @@ public final class Battle implements Listener {
                         modes.add(new Mode("Single", ap, 0, 1, false));
                         if (burst > 1) modes.add(new Mode("Burst (" + burst + ")", ap + 1, 0, burst, false));
                         modes.add(new Mode("Aimed", ap + 1, 0, 1, true));
+                        if (powerSet(name, skill, o.has("ammo") ? o.get("ammo").getAsString() : "")) {   // TODO 108 (`05e` §7)
+                            modes.add(new Mode("Low power (½)", Math.max(1, ap - CHARGE_AP / 2), 0, 1, false, 0.5));
+                            modes.add(new Mode("Overcharge (×2)", ap + CHARGE_AP, 0, 1, false, 2));
+                        }
                     }
                     w = new Weapon(name, skill, mag, range, two, modes.toArray(new Mode[0]));
                     w.minDmg = o.get("min").getAsInt(); w.maxDmg = o.get("max").getAsInt();
@@ -497,6 +507,8 @@ public final class Battle implements Listener {
         final Set<String> jammed = new HashSet<>();
         /** TODO 81: his fusion guns' heat (by tag) and his fusion shots, this fight only. */
         final Map<String, Combat.Heat> heat = new HashMap<>();
+        /** TODO 108: the guns that fired half a shot at low power (the next low shot takes the whole one). */
+        final Set<String> halfShot = new HashSet<>();
         int fusionShots;
         int round = 1, lostTurns;
         /** The Chi Master's Occultism for the punches' names (05d round 6), -1 without the perk; set before the modes are read. */
@@ -791,6 +803,34 @@ public final class Battle implements Listener {
 
     /** A fusion GUN (TODO 81): its shots heat it and give rads; the plasma saber's blows are no shots [mine]. */
     static boolean fusion(Weapon w) { return w.ammoKind.equals("Power") && !w.melee(); }
+
+    // ------------------------------------------------------------------ TODO 108 (`05e-T4-MOVE` §7, RULED 12-12, 15th: *"Power setting - this
+    // is cool. Accepted."*): an energy weapon's shot set from ½ to ×2 (the civilian laser pistol locked at ×1). The cell's draw, the heat and
+    // the AP's charge part follow the energy (the cell gives a fixed power: a 5-AP gun = 3 handling + 2 charging); the damage by physics:
+    // heat put into the target (laser, plasma, electric) in step with the energy, a Gauss slug by the guns' square root; above ×1 the
+    // waste heat wears it by the setting squared [the wear mine]
+    /** The AP of the charge at ×1. */
+    static final int CHARGE_AP = 2;
+
+    /** Which guns get the setting: a Power gun of the Energy Weapons skill, but the civilian laser pistol (locked at ×1). A method, not
+     *  a field: the weapons load in the class's static start, before any later field is set. */
+    static boolean powerSet(String name, String skill, String ammo) {
+        return skill.equals("Energy Weapons") && ammo.equals("Power") && !name.equals("Civilian laser pistol");
+    }
+
+    /** The damage at this setting: a slug (Normal damage) by the square root of the energy, heat in step with it. */
+    static double powerDamage(Weapon w, double power) {
+        return power == 1 ? 1 : w.damageType.equals("Normal") ? Math.sqrt(power) : power;
+    }
+
+    /** The shots a shot at this setting takes from the magazine; the low setting takes one every second shot. */
+    static int drained(State s, Weapon w, Mode m, int spent) {
+        if (m.power() >= 1) return (int) Math.round(spent * m.power());
+        if (spent <= 0) return 0;
+        boolean owed = s.halfShot.remove(w.tag);
+        if (!owed) s.halfShot.add(w.tag);
+        return owed ? 1 : 0;
+    }
 
     /** TODO 81 (RULED 11-30, the heat by each gun): a fusion gun's heat capacity in a cell's units, a shot heating it by its draw: a
      *  one-handed gun {@value #HEAT_HAND} (6 shots of the average gun), a two-handed one twice that, a gun with a burst mode at least
@@ -2473,7 +2513,7 @@ public final class Battle implements Listener {
             return;
         }
         if (!w.melee() && !w.thrown && ammoOf(s, w) == 0 && (!s.own || spareOf(s, w) > 0)) { reloadStep(p, s, c, w); return; }   // 05d round 7
-        if (!w.melee() && ammoOf(s, w) < m.ammo()) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, w.thrown ? "none left to throw" : "not enough ammo for " + m.name() + (s.own ? " (" + spareOf(s, w) + " " + (fusion(w) ? "shots of Power" : w.ammoKind) + " left)" : "")); return; }
+        if (!w.melee() && ammoOf(s, w) < m.need()) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, w.thrown ? "none left to throw" : "not enough ammo for " + m.name() + (s.own ? " (" + spareOf(s, w) + " " + (fusion(w) ? "shots of Power" : w.ammoKind) + " left)" : "")); return; }
         if (s.broken.contains(w.name)) { show(p, s, c, "the " + w.name + " is destroyed (a critical failure)"); return; }
         if (s.dropped.contains(w.name)) {   // a critical failure dropped it: picking it up is an action [2 AP mine]
             if (pay(p, s, c, 2, "picking the weapon up")) { Sfx.at(p.getLocation(), "weapon.pickup"); s.dropped.remove(w.name); show(p, s, c, "picked the " + w.name + " up again (2 AP)"); }
@@ -2609,7 +2649,8 @@ public final class Battle implements Listener {
                     Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
                     landed.merge(hitAt, 1, Integer::sum);
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
-                            * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1);   // round 15: the body's melee damage
+                            * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
+                            * powerDamage(w, m.power());   // TODO 108: the power setting
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
@@ -2698,10 +2739,11 @@ public final class Battle implements Listener {
             double h = health(s, w);
             if (w.wears && !Combat.broken(h) && !signature(c, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
                 Production.Design ld = s.own ? loaded(s, w) : null;   // 05d round 1: black-powder loads foul x3
-                s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * spent * (ld != null ? ld.foul : 1)));
+                s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
                 if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): a repair kit (Q).");
             }
-            s.ammo.put(w.tag, Math.max(0, ammoOf(s, w) - spent));
+            int drawn = drained(s, w, m, spent);   // TODO 108: the power setting's share of the magazine
+            s.ammo.put(w.tag, Math.max(0, ammoOf(s, w) - drawn));
             if (w.powder && spent > 0) {   // 05d round 7: black powder fouls the bore and hangs a white cloud over the shooter for the round
                 s.fired.merge(w.tag, spent, Integer::sum);
                 s.smokeRound = s.round;
@@ -2709,12 +2751,12 @@ public final class Battle implements Listener {
                 if (s.fired.get(w.tag) == FOUL_SHOTS) log.append(" The bore is FOULED: each reload +50 % AP until it is cleaned (a mode, ").append(CLEAN_AP).append(" AP).");
             }
             if (s.own) s.used.merge(w.thrown ? "thrown:" + (w.throwsName.isEmpty() ? w.name : w.throwsName) : s.load.getOrDefault(w.tag, w.ammoKind),
-                    w.thrown ? spent : spent * drawOf(w), Integer::sum);
+                    w.thrown ? spent : drawn * drawOf(w), Integer::sum);
             if (fusion(w) && spent > 0) {   // TODO 81: the gun's heat and D-D's neutrons, within this fight
                 int rn = roundNow(s);
                 Combat.Heat hh = s.heat.computeIfAbsent(w.tag, k -> new Combat.Heat());
                 int cap = heatCap(w);
-                hh.fired(spent * drawOf(w), rn, cap);
+                hh.fired((int) Math.round(spent * m.power() * drawOf(w)), rn, cap);
                 log.append(" Heat ").append(hh.percent(rn, cap)).append(" %").append(hh.mustCool(rn, cap)
                         ? ": IT MUST COOL (no shot until under 50 %; a third off for each round it does not fire)" : "").append(".");
                 int rad = s.own ? Combat.fusionRads(s.fusionShots, spent) : 0;   // the demo's kit leaves no mark

@@ -125,6 +125,40 @@
    }
   },
   {
+   "name": "Gifted",
+   "from": "F",
+   "group": "Mind and trade",
+   "bonus": "+1 to every attribute",
+   "drawback": "−10 to every skill, −5 skill points a level",
+   "status": "in",
+   "mods": {
+    "strength": 1,
+    "perception": 1,
+    "endurance": 1,
+    "charisma": 1,
+    "intelligence": 1,
+    "agility": 1,
+    "luck": 1
+   },
+   "other": {
+    "skill:Athletics": -10,
+    "skill:Medicine": -10,
+    "skill:Computer Science": -10,
+    "skill:Sneak": -10,
+    "skill:Survival": -10,
+    "skill:Crafting": -10,
+    "skill:Engineering": -10,
+    "skill:Chemistry": -10,
+    "skill:Biology": -10,
+    "skill:Pilot": -10,
+    "skill:Economy": -10,
+    "skill:Rhetorics": -10,
+    "skill:Gambling": -10,
+    "skill:Guns": -10,
+    "skill:Leadership": -10
+   }
+  },
+  {
    "name": "Skilled",
    "from": "F2",
    "group": "Mind and trade",

@@ -4287,10 +4287,16 @@
    "name": "Rounds IV",
    "recipes": [],
    "designs": [
+    ".357 rounds|.357 high-pressure JHP",
     ".357 rounds|.357 high-pressure ball",
     "12 ga shells|12/76 magnum buckshot",
+    "12 ga shells|12/76 magnum slug",
+    "12.7 mm rounds|12.7 guided",
     "12.7 mm rounds|12.7 high-pressure ball",
+    "12.7 mm rounds|12.7 tungsten AP",
     "7.62x51 rounds|7.62x51 high-pressure ball",
+    "7.62x51 rounds|7.62x51 high-pressure soft point",
+    "7.62x51 rounds|7.62x51 tungsten AP",
     "Arrows|Carbon arrows",
     "Darts|Dream darts",
     "Darts|Knockout darts",
@@ -4335,7 +4341,7 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": ".357 rounds|.357 high-pressure ball",
+    "lead": ".357 rounds|.357 high-pressure JHP",
     "inputs": [
      {
       "type": "Ammo",
