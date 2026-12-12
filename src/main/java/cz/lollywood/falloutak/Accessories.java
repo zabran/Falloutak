@@ -37,15 +37,18 @@ final class Accessories {
         e("Telescopic sight", "Scope Range", 0, false, false, false, 1, false, "", "scope");    // F2: Perception x5, a penalty within 8
         e("Red-dot sight", "", 20, false, false, false, 1, false, "", "sight");                 // F2's Accurate +20
         e("Night sight", "", 0, true, false, false, 1, false, "", "sight");                     // F2's Night Sight
-        e("Smart scope", "Scope Range", 10, false, false, false, 1, false, "", "scope");        // the 2040s' ballistic computer [mine]
+        e("Smart scope", "Scope Range", 10, false, false, false, 1, false, "", "scope");        // today's ballistic computer (T III R3 since TODO 108) [mine]
+        e("Fire-control sight", "Scope Range", 20, true, false, false, 1, false, "", "scope");  // TODO 108: the XM157 (2022) grown up: rangefinder, computer, thermal [mine]
         e("Oil-filter suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
         e("Long barrel", "Long Range", 0, false, false, false, 1, false, "", "barrel");          // F2's Long Range: Perception x4
         e("Suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
         e("Factory suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
+        e("Flow-through suppressor", "", 5, false, true, false, 1, false, "", "suppressor");     // TODO 108: quiet, less recoil and flash [mine]
         e("Taped magazines", "", 0, false, false, true, 1, false, "", "magazine");             // two taped together: F2's Fast Reload
         e("Speed loader", "", 0, false, false, true, 1, false, "", "loader");                  // revolvers: Fast Reload
         e("Extended magazine", "", 0, false, false, false, 2, false, "", "magazine");          // F2's expanded magazine (x2, round 3)
         e("Drum magazine", "", 0, false, false, false, 3, false, "", "magazine");              // [mine]
+        e("Quad-stack smart magazine", "", 0, false, false, true, 2, false, "", "magazine");   // TODO 108: x2 and a counter that times the reload [mine]
         e("Spike bayonet", "", 0, false, false, false, 1, false, "Spike bayonet", "bayonet");   // a spear on the rifle (GURPS)
         e("Bipod", "", 0, false, false, false, 1, true, "", "bipod");                          // +10 on a burst, unmoved [mine]
         e("Bayonet", "", 0, false, false, false, 1, false, "Bayonet", "bayonet");

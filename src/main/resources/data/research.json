@@ -3360,19 +3360,33 @@
    "name": "Rounds III",
    "recipes": [],
    "designs": [
+    ".22 LR rounds|.22 LR ball",
     ".22 LR rounds|.22 LR works ball",
+    ".338 rounds|.338 ball",
     ".338 rounds|.338 works ball",
+    ".357 rounds|.357 ball",
     ".357 rounds|.357 works ball",
+    "10mm rounds|10mm ball",
     "10mm rounds|10mm works ball",
+    "12 ga shells|12 ga buckshot",
     "12 ga shells|12 ga works buckshot",
+    "12.7 mm rounds|12.7 ball",
     "12.7 mm rounds|12.7 works ball",
+    "4.6x30 rounds|4.6x30 ball",
     "4.6x30 rounds|4.6x30 works ball",
+    "5.45x39 rounds|5.45 ball",
     "5.45x39 rounds|5.45 works ball",
+    "5.56x45 rounds|5.56 ball",
     "5.56x45 rounds|5.56 works ball",
+    "7.62x39 rounds|7.62x39 ball",
     "7.62x39 rounds|7.62x39 works ball",
+    "7.62x51 rounds|7.62x51 ball",
     "7.62x51 rounds|7.62x51 works ball",
+    "7.62x54R rounds|7.62x54R ball",
     "7.62x54R rounds|7.62x54R works ball",
+    "9x18 rounds|9x18 ball",
     "9x18 rounds|9x18 works ball",
+    "9x19 rounds|9x19 ball",
     "9x19 rounds|9x19 works ball",
     "Arrows|Broadhead arrows",
     "Darts|Ketamine darts",
@@ -3380,6 +3394,7 @@
     "Darts|Tranquilliser darts",
     "Darts|Tranquilliser darts, double dose",
     "Heavy rounds|Belted rounds",
+    "Hunting rounds|hunting ball",
     "Hunting rounds|hunting works ball"
    ],
    "science": "Engineering",
@@ -3418,7 +3433,7 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": ".22 LR rounds|.22 LR works ball",
+    "lead": ".22 LR rounds|.22 LR ball",
     "inputs": [
      {
       "type": "Ammo",
@@ -3482,6 +3497,67 @@
      },
      {
       "type": "Soft armour parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-40-mm-grenades-iii",
+   "name": "40 mm grenades III",
+   "recipes": [],
+   "designs": [
+    "40 mm grenades|40 mm HE"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-rounds-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Hard weapon parts",
+    "tier": 2,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the grenade rounds of Tier III",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "40 mm grenades|40 mm HE",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 3,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
       "tier": 3,
       "count": 1,
       "rarity": 1
@@ -3880,11 +3956,10 @@
    "name": "Accessories IV",
    "recipes": [],
    "designs": [
-    "Magazines|Drum magazine",
-    "Muzzle devices|Factory suppressor",
-    "Sights|Night sight",
-    "Sights|Red-dot sight",
-    "Under-barrel|Under-barrel launcher"
+    "Magazines|Quad-stack smart magazine",
+    "Muzzle devices|Flow-through suppressor",
+    "Sights|Fire-control sight",
+    "Under-barrel|Guided under-barrel grenade"
    ],
    "science": "Engineering",
    "tier": 4,
@@ -3905,11 +3980,11 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Firearm parts",
+    "part": "Electronics",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "text": "10 items assembled from Electronics of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
@@ -3925,10 +4000,16 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Magazines|Drum magazine",
+    "lead": "Muzzle devices|Flow-through suppressor",
     "inputs": [
      {
       "type": "Firearm parts",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4003,7 +4084,7 @@
    "name": "Grenades and traps IV",
    "recipes": [],
    "designs": [
-    "Grenades|Military frag grenade"
+    "Alarms|Autonomous sentry net"
    ],
    "science": "Engineering",
    "tier": 4,
@@ -4017,16 +4098,19 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "microelectronics",
+    "servos-and-turbines",
+    "heavy-water",
     "designs-grenades-and-traps-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Electronics",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "text": "10 items assembled from Electronics of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
@@ -4042,16 +4126,22 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Grenades|Military frag grenade",
+    "lead": "Alarms|Autonomous sentry net",
     "inputs": [
      {
-      "type": "Explosives",
+      "type": "Electronics",
+      "tier": 4,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
       "tier": 4,
       "count": 1,
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Power",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4132,19 +4222,10 @@
    "recipes": [],
    "designs": [
     "Bows|Carbon bow",
-    "Pistols|.357 revolver",
-    "Pistols|4.6 PDW",
-    "Pistols|9mm SMG",
-    "Pistols|9mm pistol",
-    "Pistols|Makarov pistol",
-    "Rifles|.22 rifle",
-    "Rifles|5.45 assault rifle",
-    "Rifles|5.56 assault carbine",
-    "Rifles|7.62 assault rifle",
-    "Rifles|Hunting rifle",
+    "Pistols|2040s pistol",
+    "Rifles|2040s rifle",
     "Rifles|Smart dart rifle",
-    "Shotguns|Over-under shotgun",
-    "Shotguns|Pump shotgun",
+    "Shotguns|2040s auto-shotgun",
     "Throwing weapons|Titanium tomahawk"
    ],
    "science": "Engineering",
@@ -4206,45 +4287,15 @@
    "name": "Rounds IV",
    "recipes": [],
    "designs": [
-    ".22 LR rounds|.22 LR ball",
-    ".22 LR rounds|.22 LR hollow point",
-    ".338 rounds|.338 AP",
-    ".338 rounds|.338 ball",
-    ".357 rounds|.357 JHP",
-    ".357 rounds|.357 ball",
-    "10mm rounds|10mm AP",
-    "10mm rounds|10mm JHP",
-    "10mm rounds|10mm ball",
-    "12 ga shells|12 ga buckshot",
-    "12 ga shells|12 ga slug",
-    "12.7 mm rounds|12.7 AP",
-    "12.7 mm rounds|12.7 ball",
-    "4.6x30 rounds|4.6x30 AP",
-    "4.6x30 rounds|4.6x30 ball",
-    "5.45x39 rounds|5.45 AP",
-    "5.45x39 rounds|5.45 ball",
-    "5.56x45 rounds|5.56 AP",
-    "5.56x45 rounds|5.56 ball",
-    "5.56x45 rounds|5.56 soft point",
-    "7.62x39 rounds|7.62x39 AP",
-    "7.62x39 rounds|7.62x39 ball",
-    "7.62x39 rounds|7.62x39 soft point",
-    "7.62x51 rounds|7.62x51 AP",
-    "7.62x51 rounds|7.62x51 ball",
-    "7.62x51 rounds|7.62x51 soft point",
-    "7.62x54R rounds|7.62x54R AP",
-    "7.62x54R rounds|7.62x54R ball",
-    "9x18 rounds|9x18 AP",
-    "9x18 rounds|9x18 ball",
-    "9x19 rounds|9x19 AP",
-    "9x19 rounds|9x19 JHP",
-    "9x19 rounds|9x19 ball",
+    ".357 rounds|.357 high-pressure ball",
+    "12 ga shells|12/76 magnum buckshot",
+    "12.7 mm rounds|12.7 high-pressure ball",
+    "7.62x51 rounds|7.62x51 high-pressure ball",
     "Arrows|Carbon arrows",
     "Darts|Dream darts",
     "Darts|Knockout darts",
     "Darts|Toxin darts",
-    "Hunting rounds|hunting ball",
-    "Hunting rounds|hunting soft point"
+    "Rockets|Guided missile"
    ],
    "science": "Engineering",
    "tier": 4,
@@ -4258,6 +4309,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "microelectronics",
     "designs-rounds-iii"
    ],
    "notes": [],
@@ -4283,7 +4335,7 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": ".22 LR rounds|.22 LR ball",
+    "lead": ".357 rounds|.357 high-pressure ball",
     "inputs": [
      {
       "type": "Ammo",
@@ -4299,7 +4351,7 @@
    "name": "40 mm grenades IV",
    "recipes": [],
    "designs": [
-    "40 mm grenades|40 mm HE"
+    "40 mm grenades|40 mm guided"
    ],
    "science": "Engineering",
    "tier": 4,
@@ -4313,16 +4365,17 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "microelectronics",
     "designs-rounds-iv"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Explosives",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "text": "10 items assembled from Explosives of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
@@ -4338,16 +4391,22 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "40 mm grenades|40 mm HE",
+    "lead": "40 mm grenades|40 mm guided",
     "inputs": [
      {
       "type": "Explosives",
+      "tier": 4,
+      "count": 2,
+      "rarity": 1
+     },
+     {
+      "type": "Hard weapon parts",
       "tier": 4,
       "count": 1,
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Electronics",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4412,6 +4471,199 @@
       "type": "Electronics",
       "tier": 4,
       "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-heavy-guns-iv",
+   "name": "Heavy guns IV",
+   "recipes": [],
+   "designs": [
+    "Heavy guns|2040s machine gun"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "servos-and-turbines",
+    "designs-ranged-weapons-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the machine guns of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Heavy guns|2040s machine gun",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 4,
+      "count": 6,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
+      "tier": 4,
+      "count": 2,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-mines-iv",
+   "name": "Mines IV",
+   "recipes": [],
+   "designs": [
+    "Mines|Networked directional mine"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "servos-and-turbines",
+    "microelectronics",
+    "designs-grenades-and-traps-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Machinery",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Machinery of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the triggered charges of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Mines|Networked directional mine",
+    "inputs": [
+     {
+      "type": "Explosives",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 4,
+      "count": 1,
+      "rarity": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-rocket-launchers-iv",
+   "name": "Rocket launchers IV",
+   "recipes": [],
+   "designs": [
+    "Rocket launchers|Guided rocket launcher"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "workshop-iv",
+    "microelectronics",
+    "designs-ranged-weapons-iv"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 3,
+    "machinery": 3
+   },
+   "better": "the launch tubes of Tier IV",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 4,
+    "skill": "Crafting",
+    "min": 80,
+    "hours": 8,
+    "lead": "Rocket launchers|Guided rocket launcher",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 4,
+      "count": 3,
+      "rarity": 1
+     },
+     {
+      "type": "Electronics",
+      "tier": 4,
+      "count": 1,
       "rarity": 1
      }
     ]
@@ -4905,6 +5157,67 @@
    }
   },
   {
+   "id": "designs-accessories-iii-r2",
+   "name": "Accessories III R2",
+   "recipes": [],
+   "designs": [
+    "Magazines|Drum magazine",
+    "Muzzle devices|Factory suppressor",
+    "Sights|Night sight",
+    "Sights|Red-dot sight",
+    "Under-barrel|Under-barrel launcher"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "circuit-boards",
+    "precision-parts",
+    "designs-accessories-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Firearm parts",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the accessories of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": "Magazines|Drum magazine",
+    "inputs": [
+     {
+      "type": "Firearm parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
    "id": "designs-armour-iii-r2",
    "name": "Armour III R2",
    "recipes": [],
@@ -5047,7 +5360,8 @@
    "recipes": [],
    "designs": [
     "Alarms|Drone jammer",
-    "Alarms|Stun mine"
+    "Alarms|Stun mine",
+    "Grenades|Military frag grenade"
    ],
    "science": "Engineering",
    "tier": 3,
@@ -5089,16 +5403,16 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Alarms|Stun mine",
+    "lead": "Grenades|Military frag grenade",
     "inputs": [
      {
-      "type": "Electronics",
+      "type": "Explosives",
       "tier": 3,
       "count": 1,
       "rarity": 2
      },
      {
-      "type": "Machinery",
+      "type": "Hard weapon parts",
       "tier": 3,
       "count": 1,
       "rarity": 2
@@ -5176,6 +5490,18 @@
    "designs": [
     "Bows|Compound bow",
     "Bows|Compound crossbow",
+    "Pistols|.357 revolver",
+    "Pistols|4.6 PDW",
+    "Pistols|9mm SMG",
+    "Pistols|9mm pistol",
+    "Pistols|Makarov pistol",
+    "Rifles|.22 rifle",
+    "Rifles|5.45 assault rifle",
+    "Rifles|5.56 assault carbine",
+    "Rifles|7.62 assault rifle",
+    "Rifles|Hunting rifle",
+    "Shotguns|Over-under shotgun",
+    "Shotguns|Pump shotgun",
     "Throwing weapons|Tactical tomahawk"
    ],
    "science": "Engineering",
@@ -5196,11 +5522,11 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Light weapon parts",
+    "part": "Firearm parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Light weapon parts of Tier III or better",
+    "text": "10 items assembled from Firearm parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
@@ -5226,6 +5552,80 @@
      },
      {
       "type": "Light weapon parts",
+      "tier": 3,
+      "count": 1,
+      "rarity": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "designs-rounds-iii-r2",
+   "name": "Rounds III R2",
+   "recipes": [],
+   "designs": [
+    ".22 LR rounds|.22 LR hollow point",
+    ".338 rounds|.338 AP",
+    ".357 rounds|.357 JHP",
+    "10mm rounds|10mm AP",
+    "10mm rounds|10mm JHP",
+    "12 ga shells|12 ga slug",
+    "12.7 mm rounds|12.7 AP",
+    "4.6x30 rounds|4.6x30 AP",
+    "5.45x39 rounds|5.45 AP",
+    "5.56x45 rounds|5.56 AP",
+    "5.56x45 rounds|5.56 soft point",
+    "7.62x39 rounds|7.62x39 AP",
+    "7.62x39 rounds|7.62x39 soft point",
+    "7.62x51 rounds|7.62x51 AP",
+    "7.62x51 rounds|7.62x51 soft point",
+    "7.62x54R rounds|7.62x54R AP",
+    "9x18 rounds|9x18 AP",
+    "9x19 rounds|9x19 AP",
+    "9x19 rounds|9x19 JHP",
+    "Hunting rounds|hunting soft point"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iii",
+    "designs-rounds-iii"
+   ],
+   "notes": [],
+   "eureka": {
+    "kind": "assembled",
+    "part": "Ammo",
+    "tier": 3,
+    "count": 10,
+    "auto": true,
+    "text": "10 items assembled from Ammo of Tier III or better",
+    "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
+   },
+   "experiment": {
+    "electronics": 2,
+    "machinery": 2
+   },
+   "better": "the rounds of Tier III at rarity 2 (the better-made, not the unique)",
+   "parked": false,
+   "basic": false,
+   "proto": {
+    "building": "Workshop",
+    "tier": 3,
+    "skill": "Crafting",
+    "min": 60,
+    "hours": 6,
+    "lead": ".22 LR rounds|.22 LR hollow point",
+    "inputs": [
+     {
+      "type": "Ammo",
       "tier": 3,
       "count": 1,
       "rarity": 2

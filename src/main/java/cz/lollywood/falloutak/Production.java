@@ -119,6 +119,10 @@ final class Production {
          *  workbook's form), and its fouling (black powder: the gun wears x3). Null for anything else. */
         Double dmg, pen;
         int foul = 1;
+        /** TODO 108 (RULED 12-12, `05e-T4-MOVE` §4, §6): what a load needs of the gun ("high-pressure chamber": a 2040s load, "guided
+         *  launcher": a guided round; empty = any gun of its calibre), a guided round's to-hit bonus and its range (0 = the gun's). */
+        String needs = "";
+        int hit, range;
         /** TODO 28 (`05d-MACHINES` §2): a drone's flight (the Drones category), null for the rest. */
         Drone drone;
 

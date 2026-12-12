@@ -44,6 +44,66 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
+    void theTierIvMoveKeepsTheNumbersAndTheTwentyFortiesHoldTierIv() {   // TODO 108 (RULED 12-12, 14th message; `05e-T4-MOVE` §2-§3)
+        assertEquals(3, Production.design("Pistols", "9mm pistol").tier, "today's factory guns Tier III");
+        assertEquals(2, Production.design("Pistols", "9mm pistol").rarity, "the factory piece R2 (R1 the workshop's)");
+        assertEquals(4, Production.design("Rifles", "12.7 anti-materiel rifle").rarity, "the best R4");
+        Battle.Weapon b = Battle.GEAR.get("7.62 battle rifle");
+        assertEquals(10, b.minDmg); assertEquals(24, b.maxDmg);   // the numbers kept
+        Battle.Weapon r = Battle.GEAR.get("2040s rifle");
+        assertEquals(Battle.HOT_CHAMBER, r.provides);
+        assertEquals(4, Production.design("Rifles", "2040s rifle").tier);
+        assertTrue((r.minDmg + r.maxDmg) / 5.0 > (Battle.GEAR.get("Hunting rifle").minDmg + Battle.GEAR.get("Hunting rifle").maxDmg) / 5.0,
+                "over its type's best T III a AP");
+        assertEquals(1, Production.design("9x19 rounds", "9x19 ball").rarity, "the factory ball beside the works' one (4 % apart, trivial)");
+        assertEquals(2, Production.design("9x19 rounds", "9x19 JHP").rarity);
+        assertEquals(3, Production.design("9x19 rounds", "9x19 JHP").tier);
+    }
+
+    @Test
+    void aTwentyFortiesGunTakesItsHotLoadFirstAndTodaysAtTodaysEnergy() {   // TODO 108 (`05e-T4-MOVE` §6)
+        PlayerMock p = player();
+        p.getInventory().addItem(made("Rifles", "2040s rifle", 1, 100));
+        p.getInventory().addItem(made("7.62x51 rounds", "7.62x51 ball", 20, 100));
+        p.getInventory().addItem(made("7.62x51 rounds", "7.62x51 high-pressure ball", 5, 100));
+        Battle.State s = fight(p);
+        Battle.Weapon w = Battle.GEAR.get("2040s rifle");
+        assertEquals("7.62x51 rounds|7.62x51 high-pressure ball", s.load.get(w.tag), "its own load first, though he carries less of it");
+        assertArrayEquals(new double[]{-0.11, -0.2}, Battle.ammoMods(s, w), 1e-9, "its numbers are with its hot load");
+        s.ammo.put(w.tag, 0);
+        assertTrue(Battle.reload(s, w));
+        assertEquals("7.62x51 rounds|7.62x51 ball", s.load.get(w.tag), "the hot load spent: today's");
+        assertEquals(0.89 / Math.sqrt(1.25) - 1, Battle.ammoMods(s, w)[0], 1e-9, "today's cartridge at today's energy");
+        plugin.battle.stop(p);
+    }
+
+    @Test
+    void anOlderGunRefusesTheHotLoadAndALauncherWithoutTheLinkTheGuidedRound() {   // TODO 108 (`05e-T4-MOVE` §4, §6)
+        Battle.Weapon br = Battle.GEAR.get("7.62 battle rifle");
+        assertFalse(Battle.fits(br, "7.62x51 rounds|7.62x51 high-pressure ball"), "its chamber would burst");
+        assertTrue(Battle.fits(br, "7.62x51 rounds|7.62x51 ball"));
+        assertTrue(Battle.fits(Battle.GEAR.get("2040s rifle"), "7.62x51 rounds|7.62x51 ball"), "backward compatible");
+        assertFalse(Battle.fits(Battle.GEAR.get("Rocket launcher"), "Rockets|Guided missile"), "no data link to the seeker");
+        assertTrue(Battle.fits(Battle.GEAR.get("Guided rocket launcher"), "Rockets|Pipe rocket"), "today's rocket: the old shot");
+        Battle.State st = new Battle.State();
+        st.own = true;
+        st.reserve.put("Rockets|Guided missile", 1);
+        Battle.Weapon r = Battle.GEAR.get("Rocket launcher");
+        assertFalse(Battle.reload(st, r), "a launcher without the link takes none");
+        Battle.Weapon g = Battle.GEAR.get("Guided rocket launcher");
+        assertEquals(40, Battle.rangeOf(st, g), "empty: the gun's own range");
+        assertTrue(Battle.reload(st, g));
+        assertEquals(60, Battle.rangeOf(st, g), "a guided round flies farther");
+        assertEquals(0.26, Battle.ammoMods(st, g)[0], 1e-9, "twice the explosive: x1.26 (the blast too)");
+        assertEquals(20, Production.design("Rockets", "Guided missile").hit, "the seeker");
+        st.reserve.put("Rockets|Pipe rocket", 1);
+        st.ammo.put(g.tag, 0);
+        assertTrue(Battle.reload(st, g));
+        assertEquals(40, Battle.rangeOf(st, g), "today's rocket keeps the old range");
+        assertEquals(0, Battle.ammoMods(st, g)[0], 1e-9, "and its damage");
+    }
+
+    @Test
     void everyWeaponDesignHasItsBattleRow() {
         for (Production.Design d : Production.DESIGNS.values()) {
             Production.Category cat = null;
@@ -414,7 +474,7 @@ class OwnGearTest extends MockGame {
 
     @Test
     void traps() {   // 05d §7c (RULED rounds 7-8, 11-27)
-        assertEquals(16, Data.TRAPS.size());
+        assertEquals(18, Data.TRAPS.size());   // TODO 108: the networked directional mine, the autonomous sentry net (Tier IV)
         assertEquals("Traps", Data.TRAPS.get("Snare").kind());
         assertEquals("Mines", Data.TRAPS.get("Fused mine").kind());
         assertEquals("Alarms", Data.TRAPS.get("Tin-can line").kind());

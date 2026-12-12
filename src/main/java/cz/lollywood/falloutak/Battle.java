@@ -62,6 +62,8 @@ public final class Battle implements Listener {
          *  takes no archer's Strength; the real models (shown in the item's description). */
         int shockMin, shockMax;
         boolean crossbow;
+        /** TODO 108 (`05e-T4-MOVE` §3): what this gun gives its loads ("high-pressure chamber", "guided launcher"; empty = nothing). */
+        String provides = "";
         /** 05d round 4 (Marek: *"lets follow GURPS here"*): the damage a point of Strength over 5 adds (under 5 takes), GURPS's
          *  thrust or swing slope x the wound; the armour's DR a 2040s edge ignores (titanium 0.2, diamond 0.4, monomolecular 0.8). */
         double strDmg, pen;
@@ -166,6 +168,7 @@ public final class Battle implements Listener {
                     if (o.has("blast")) { w.blastMin = o.getAsJsonArray("blast").get(0).getAsInt(); w.blastMax = o.getAsJsonArray("blast").get(1).getAsInt(); }
                     if (o.has("shock")) { w.shockMin = o.getAsJsonArray("shock").get(0).getAsInt(); w.shockMax = o.getAsJsonArray("shock").get(1).getAsInt(); }
                     w.crossbow = o.has("crossbow") && o.get("crossbow").getAsBoolean();
+                    w.provides = o.has("provides") ? o.get("provides").getAsString() : "";
                     w.strDmg = o.has("str_dmg") ? o.get("str_dmg").getAsDouble() : 0;
                     w.pen = o.has("pen") ? o.get("pen").getAsDouble() : 0;
                     w.dartPen = o.has("dart_pen") ? o.get("dart_pen").getAsInt() : 0;
@@ -1159,6 +1162,9 @@ public final class Battle implements Listener {
     /** A weapon's reach or range in blocks, the Chi Master's longer punch counted. */
     static int reach(Character c, Weapon w) { return w.range + chiReach(c, w); }
 
+    /** TODO 108: the reach of a shot with the load in the magazine (a guided round flies farther than the gun's own range). */
+    static int reach(State s, Character c, Weapon w) { return rangeOf(s, w) + chiReach(c, w); }
+
     static String chiName(double occ) { return CHI_NAMES[(int) Math.max(0, Math.min(CHI_NAMES.length - 1, Math.floor(occ / 50)))]; }
 
     /**
@@ -1828,7 +1834,38 @@ public final class Battle implements Listener {
     static double[] ammoMods(State s, Weapon w) {
         if (w.melee() || w.thrown) return new double[]{0, w.pen};
         Production.Design d = s.own ? loaded(s, w) : null;
-        return d != null && d.dmg != null ? new double[]{d.dmg, d.pen != null ? d.pen : 0} : new double[]{w.ammoDamage, w.ammoPenetration};
+        double[] m = d != null && d.dmg != null ? new double[]{d.dmg, d.pen != null ? d.pen : 0} : new double[]{w.ammoDamage, w.ammoPenetration};
+        if (d != null && HOT_CHAMBER.equals(w.provides) && !HOT_CHAMBER.equals(d.needs)) m[0] = todaysLoad(m[0]);
+        return m;
+    }
+
+    /** TODO 108 (RULED 12-12, 14th; `05e-T4-MOVE` §6): the 2040s chamber, 1.25 the energy with its own Ammo IV load. */
+    static final String HOT_CHAMBER = "high-pressure chamber";
+
+    /** Today's load in a 2040s gun: the old cartridge's energy, so the damage / sqrt(1.25) (the gun's numbers are with its hot load). */
+    static double todaysLoad(double dmgMod) { return (1 + dmgMod) / Math.sqrt(1.25) - 1; }
+
+    /** May this load ("category|name") go into this gun? A 2040s load needs the 2040s chamber, a guided round the seeker's link. */
+    static boolean fits(Weapon w, String key) {
+        Production.Design d = design(key);
+        return d == null || d.needs == null || d.needs.isEmpty() || d.needs.equals(w.provides);
+    }
+
+    /** A load made for this gun (its "provides"): the one it reaches for first. */
+    static boolean own(Weapon w, String key) {
+        Production.Design d = design(key);
+        return d != null && d.needs != null && !d.needs.isEmpty() && d.needs.equals(w.provides);
+    }
+
+    private static Production.Design design(String key) {
+        int i = key.indexOf('|');
+        return i < 0 ? null : Production.design(key.substring(0, i), key.substring(i + 1));
+    }
+
+    /** TODO 108: the range of a shot: a guided round's own, else the gun's. */
+    static int rangeOf(State s, Weapon w) {
+        Production.Design d = s != null && s.own ? loaded(s, w) : null;
+        return d != null && d.range > 0 ? d.range : w.range;
     }
 
     /**
@@ -1841,11 +1878,14 @@ public final class Battle implements Listener {
         String key = w.ammoKind;
         if (s.reserve.getOrDefault(key, 0) <= 0) {
             String in = s.load.get(w.tag);
-            key = in != null && s.reserve.getOrDefault(in, 0) > 0 ? in : null;
-            if (key == null) {
-                int most = 0;
+            key = in != null && s.reserve.getOrDefault(in, 0) > 0 && fits(w, in) ? in : null;
+            if (key == null) {   // its own loads first (a 2040s gun's hot ones, a guided launcher's guided), then the most of the rest
+                long most = 0;
                 for (Map.Entry<String, Integer> e : s.reserve.entrySet())
-                    if (e.getKey().startsWith(w.ammoKind + "|") && e.getValue() > most) { most = e.getValue(); key = e.getKey(); }
+                    if (e.getKey().startsWith(w.ammoKind + "|") && e.getValue() > 0 && fits(w, e.getKey())) {
+                        long score = (own(w, e.getKey()) ? 1_000_000L : 0) + e.getValue();
+                        if (score > most) { most = score; key = e.getKey(); }
+                    }
             }
         }
         if (key == null) return false;
@@ -2231,7 +2271,7 @@ public final class Battle implements Listener {
             s.chi = chiLevel(c, w);
             Mode m = mode(s, w, at);
             int pen = movePenalty(s, w, at);
-            Aim a = aim(p, reach(c, w));
+            Aim a = aim(p, reach(s, c, w));
             String look = a == null ? (w.melee() ? "no enemy within reach" : "no enemy in your sights")
                     : a.part() == null ? who(a.target()) + ": aim at the body"
                     : who(a.target()) + " · " + a.part().label + (m.aimed() ? " (" + sign(a.part().toHit) + ")" : "") + " · " + Txt.f(Math.round(a.dist() * 10) / 10.0) + " bl."
@@ -2416,7 +2456,7 @@ public final class Battle implements Listener {
         Weapon sub = accessoryWeapon(s, w, m);   // 05d §5: the bayonet or the launcher on this gun
         if (sub != null) { w = sub; m = sub.modes.get(0); }
         if (w.melee() && s.stance() == 2) { show(p, s, c, "prone: no melee attacks (the stance table)"); return; }
-        Aim a = aim(p, reach(c, w));
+        Aim a = aim(p, reach(s, c, w));
         if (a == null) {
             Sfx.to(p, "ap.lacking");
             show(p, s, c, !w.melee() ? "no enemy in your sights (range " + w.range + "): aim at one" : "no enemy within reach: step next to one");
@@ -2466,7 +2506,7 @@ public final class Battle implements Listener {
         int pen = movePenalty(s, w, at);
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
         Combat.ToHit th = Combat.toHit(sh);
-        if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + w.range + " blocks)"); return; }
+        if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + rangeOf(s, w) + " blocks)"); return; }
         if (w.lock.equals("match") && p.isInWaterOrRain()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
         if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w))) {   // TODO 81: it must cool first
             Sfx.to(p, "ap.lacking");
@@ -2532,7 +2572,9 @@ public final class Battle implements Listener {
             if (!r.hit()) boom.add(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2);
             log.append(r.hit() ? (r.crit() ? "CRITICAL HIT" : "HIT") + ": it bursts on him." : "MISS: it bursts beside him.");
             result = r.hit() ? "the rocket hit" : "the rocket missed";
-            explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log, w.blastMin, w.blastMax, w.damageType, true);
+            double bm = 1 + ammoMods(s, w)[0];   // TODO 108: the load's warhead (a guided round's twice the explosive, a scrap shell's black powder)
+            explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log,
+                    (int) Math.round(w.blastMin * bm), (int) Math.round(w.blastMax * bm), w.damageType, true);
             if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         } else {
             int hits;
@@ -2759,7 +2801,9 @@ public final class Battle implements Listener {
         if (gasHit != 0) sh.extra.put(c.gasHere() != null ? c.gasHere().name() : "riot gas", gasHit);   // smoke −10, riot gas −20 (03b §3c)
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
         sh.movePenalty = pen;
-        sh.range = reach(c, w);
+        sh.range = reach(s, c, w);
+        Production.Design ld = s.own ? loaded(s, w) : null;
+        if (ld != null && ld.hit != 0) sh.extra.put("guided round", ld.hit);   // TODO 108: the seeker in the round
         return sh;
     }
 

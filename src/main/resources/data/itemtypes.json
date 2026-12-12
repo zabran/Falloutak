@@ -136,8 +136,8 @@
    "tiers": {
     "I": "remanufactured loads, paper shells",
     "II": "reloads",
-    "III": "factory-grade loads",
-    "IV": "pre-war military loads"
+    "III": "factory-grade loads (the works' and the pre-war)",
+    "IV": "the 2040s high-pressure loads, guided rounds"
    },
    "found_only": false,
    "items": []

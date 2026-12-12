@@ -263,13 +263,13 @@
    "name": "12 ga shells",
    "group": "Rounds",
    "skill": "Guns",
-   "note": "12/70: two Ammo a shell"
+   "note": "12/70: two Ammo a shell; the 2040s auto-shotgun's 12/76 magnum shell (x1.25 the energy) no 12/70 chamber takes"
   },
   {
    "name": "40 mm grenades",
    "group": "Rounds",
    "skill": "Grenades",
-   "note": "the grenade launcher's; the hand-made: black powder and scrap in a case [mine]"
+   "note": "the grenade launcher's; the hand-made: black powder and scrap in a case [mine]; the guided: the guided launchers' only"
   },
   {
    "name": "60 mm mortar bombs",
@@ -2534,17 +2534,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "9mm pistol",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -2557,17 +2557,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Makarov pistol",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -2580,17 +2580,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": ".357 revolver",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -2603,17 +2603,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "9mm SMG",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -2626,6 +2626,29 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "4.6 PDW",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Pistols",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "2040s pistol",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -2856,17 +2879,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": ".22 rifle",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -2879,17 +2902,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "5.56 assault carbine",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -2902,17 +2925,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "5.45 assault rifle",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -2925,17 +2948,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "7.62 assault rifle",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -2948,6 +2971,121 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Hunting rifle",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "7.62 battle rifle",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "SVD",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": ".338 sniper rifle",
+   "tier": 3,
+   "rarity": 4,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "12.7 anti-materiel rifle",
+   "tier": 3,
+   "rarity": 4,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rifles",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "2040s rifle",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -2993,78 +3131,9 @@
    "category": "Rifles",
    "group": "Ranged weapons",
    "skill": "Guns",
-   "name": "7.62 battle rifle",
+   "name": "2040s anti-materiel rifle",
    "tier": 4,
    "rarity": 2,
-   "parts": [
-    {
-     "type": "Firearm parts",
-     "tier": 4,
-     "count": 3
-    },
-    {
-     "type": "Light weapon parts",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "",
-   "set": ""
-  },
-  {
-   "category": "Rifles",
-   "group": "Ranged weapons",
-   "skill": "Guns",
-   "name": "SVD",
-   "tier": 4,
-   "rarity": 2,
-   "parts": [
-    {
-     "type": "Firearm parts",
-     "tier": 4,
-     "count": 3
-    },
-    {
-     "type": "Light weapon parts",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "",
-   "set": ""
-  },
-  {
-   "category": "Rifles",
-   "group": "Ranged weapons",
-   "skill": "Guns",
-   "name": ".338 sniper rifle",
-   "tier": 4,
-   "rarity": 3,
-   "parts": [
-    {
-     "type": "Firearm parts",
-     "tier": 4,
-     "count": 3
-    },
-    {
-     "type": "Light weapon parts",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "",
-   "set": ""
-  },
-  {
-   "category": "Rifles",
-   "group": "Ranged weapons",
-   "skill": "Guns",
-   "name": "12.7 anti-materiel rifle",
-   "tier": 4,
-   "rarity": 3,
    "parts": [
     {
      "type": "Firearm parts",
@@ -3155,17 +3224,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Pump shotgun",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -3178,17 +3247,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Over-under shotgun",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     },
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -3201,8 +3270,31 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "Combat shotgun",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Shotguns",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "2040s auto-shotgun",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Firearm parts",
@@ -3293,17 +3385,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "5.56 light machine gun",
-   "tier": 4,
-   "rarity": 2,
+   "tier": 3,
+   "rarity": 3,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 6
     },
     {
      "type": "Machinery",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -3316,17 +3408,17 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "7.62 machine gun",
-   "tier": 4,
-   "rarity": 2,
+   "tier": 3,
+   "rarity": 3,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 6
     },
     {
      "type": "Machinery",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -3339,8 +3431,31 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": "12.7 heavy machine gun",
+   "tier": 3,
+   "rarity": 4,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 6
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Heavy guns",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "2040s machine gun",
    "tier": 4,
-   "rarity": 3,
+   "rarity": 1,
    "parts": [
     {
      "type": "Firearm parts",
@@ -4165,12 +4280,12 @@
    "group": "Ranged weapons",
    "skill": "Rockets",
    "name": "Rocket launcher",
-   "tier": 4,
-   "rarity": 2,
+   "tier": 3,
+   "rarity": 3,
    "parts": [
     {
      "type": "Firearm parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     }
    ],
@@ -4183,13 +4298,36 @@
    "group": "Ranged weapons",
    "skill": "Rockets",
    "name": "Grenade launcher",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 3
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Rocket launchers",
+   "group": "Ranged weapons",
+   "skill": "Rockets",
+   "name": "Guided rocket launcher",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Firearm parts",
      "tier": 4,
      "count": 3
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 1
     }
    ],
    "makes": 1,
@@ -4265,22 +4403,22 @@
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Red-dot sight",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Light weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
      "type": "Stone and glass",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
      "type": "Electronics",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -4293,6 +4431,62 @@
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Night sight",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Sights",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Smart scope",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Sights",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Fire-control sight",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -4309,35 +4503,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
-    }
-   ],
-   "makes": 1,
-   "slot": "",
-   "set": ""
-  },
-  {
-   "category": "Sights",
-   "group": "Accessories",
-   "skill": "Crafting",
-   "name": "Smart scope",
-   "tier": 4,
-   "rarity": 2,
-   "parts": [
-    {
-     "type": "Light weapon parts",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Stone and glass",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Electronics",
-     "tier": 4,
-     "count": 2
+     "count": 3
     }
    ],
    "makes": 1,
@@ -4418,6 +4584,29 @@
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Factory suppressor",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Muzzle devices",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Flow-through suppressor",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -4500,11 +4689,34 @@
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Drum magazine",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Magazines",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Quad-stack smart magazine",
    "tier": 4,
    "rarity": 1,
    "parts": [
     {
      "type": "Firearm parts",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
      "tier": 4,
      "count": 1
     }
@@ -4587,6 +4799,29 @@
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Under-barrel launcher",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Guided under-barrel grenade",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -4597,6 +4832,11 @@
     },
     {
      "type": "Machinery",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
      "tier": 4,
      "count": 1
     }
@@ -4802,17 +5042,17 @@
    "group": "Grenades and traps",
    "skill": "Grenades",
    "name": "Military frag grenade",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Explosives",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
      "type": "Hard weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -5193,8 +5433,36 @@
    "group": "Grenades and traps",
    "skill": "Mines",
    "name": "Smart mine",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Mines",
+   "group": "Grenades and traps",
+   "skill": "Mines",
+   "name": "Networked directional mine",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
     {
      "type": "Explosives",
@@ -5354,16 +5622,44 @@
    "group": "Grenades and traps",
    "skill": "Alarms",
    "name": "Linked sensor net",
-   "tier": 4,
-   "rarity": 2,
+   "tier": 3,
+   "rarity": 3,
    "parts": [
     {
      "type": "Electronics",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
      "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Alarms",
+   "group": "Grenades and traps",
+   "skill": "Alarms",
+   "name": "Autonomous sentry net",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Machinery",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Power",
      "tier": 4,
      "count": 1
     }
@@ -5839,12 +6135,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "9x19 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -5860,12 +6156,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "9x19 JHP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -5881,12 +6177,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "9x19 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -5965,12 +6261,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "9x18 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -5986,12 +6282,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "9x18 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6070,12 +6366,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "10mm ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6091,12 +6387,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "10mm JHP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6112,12 +6408,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "10mm AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6196,12 +6492,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".357 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6217,6 +6513,27 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".357 JHP",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.6,
+   "pen": -0.2,
+   "foul": 1
+  },
+  {
+   "category": ".357 rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": ".357 high-pressure ball",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -6229,9 +6546,32 @@
    "makes": 1,
    "slot": "",
    "set": "",
+   "dmg": -0.11,
+   "pen": -0.2,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": ".357 rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": ".357 high-pressure JHP",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "needs": "high-pressure chamber"
   },
   {
    "category": ".22 LR rounds",
@@ -6301,12 +6641,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".22 LR ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6322,12 +6662,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".22 LR hollow point",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6406,12 +6746,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "4.6x30 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6427,12 +6767,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "4.6x30 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -6511,12 +6851,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "5.56 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6532,12 +6872,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "5.56 soft point",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6553,12 +6893,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "5.56 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6637,12 +6977,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "5.45 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6658,12 +6998,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "5.45 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6742,12 +7082,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x39 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6763,12 +7103,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x39 soft point",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6784,12 +7124,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x39 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6868,12 +7208,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x51 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6889,12 +7229,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x51 soft point",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -6910,6 +7250,27 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x51 AP",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": -0.25,
+   "pen": 0.5,
+   "foul": 1
+  },
+  {
+   "category": "7.62x51 rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "7.62x51 high-pressure ball",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -6922,9 +7283,54 @@
    "makes": 1,
    "slot": "",
    "set": "",
+   "dmg": -0.11,
+   "pen": -0.2,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": "7.62x51 rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "7.62x51 high-pressure soft point",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.6,
+   "pen": -0.2,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": "7.62x51 rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "7.62x51 tungsten AP",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
    "dmg": -0.25,
-   "pen": 0.5,
-   "foul": 1
+   "pen": 0.7,
+   "foul": 1,
+   "needs": "high-pressure chamber"
   },
   {
    "category": "Hunting rounds",
@@ -6993,34 +7399,13 @@
    "category": "Hunting rounds",
    "group": "Rounds",
    "skill": "Guns",
-   "name": "hunting soft point",
-   "tier": 4,
-   "rarity": 1,
-   "parts": [
-    {
-     "type": "Ammo",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "",
-   "set": "",
-   "dmg": 0.6,
-   "pen": -0.2,
-   "foul": 1
-  },
-  {
-   "category": "Hunting rounds",
-   "group": "Rounds",
-   "skill": "Guns",
    "name": "hunting ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -7028,6 +7413,27 @@
    "slot": "",
    "set": "",
    "dmg": -0.11,
+   "pen": -0.2,
+   "foul": 1
+  },
+  {
+   "category": "Hunting rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "hunting soft point",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.6,
    "pen": -0.2,
    "foul": 1
   },
@@ -7099,12 +7505,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x54R ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -7120,12 +7526,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "7.62x54R AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -7204,12 +7610,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".338 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     }
    ],
@@ -7225,12 +7631,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": ".338 AP",
-   "tier": 4,
-   "rarity": 1,
+   "tier": 3,
+   "rarity": 2,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     }
    ],
@@ -7309,12 +7715,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "12.7 ball",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 5
     }
    ],
@@ -7330,6 +7736,27 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "12.7 AP",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 5
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": -0.25,
+   "pen": 0.5,
+   "foul": 1
+  },
+  {
+   "category": "12.7 mm rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "12.7 high-pressure ball",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -7342,9 +7769,55 @@
    "makes": 1,
    "slot": "",
    "set": "",
+   "dmg": -0.11,
+   "pen": -0.2,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": "12.7 mm rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "12.7 tungsten AP",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 5
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
    "dmg": -0.25,
-   "pen": 0.5,
-   "foul": 1
+   "pen": 0.7,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": "12.7 mm rounds",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "12.7 guided",
+   "tier": 4,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 5
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": -0.11,
+   "pen": -0.2,
+   "foul": 1,
+   "needs": "high-pressure chamber",
+   "hit": 20
   },
   {
    "category": "Black-powder charges",
@@ -7498,12 +7971,12 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "12 ga buckshot",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Ammo",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],
@@ -7519,6 +7992,27 @@
    "group": "Rounds",
    "skill": "Guns",
    "name": "12 ga slug",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.3,
+   "pen": 0,
+   "foul": 1
+  },
+  {
+   "category": "12 ga shells",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "12/76 magnum buckshot",
    "tier": 4,
    "rarity": 1,
    "parts": [
@@ -7531,9 +8025,32 @@
    "makes": 1,
    "slot": "",
    "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1,
+   "needs": "high-pressure chamber"
+  },
+  {
+   "category": "12 ga shells",
+   "group": "Rounds",
+   "skill": "Guns",
+   "name": "12/76 magnum slug",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Ammo",
+     "tier": 4,
+     "count": 2
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
    "dmg": 0.3,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "needs": "high-pressure chamber"
   },
   {
    "category": "40 mm grenades",
@@ -7592,17 +8109,17 @@
    "group": "Rounds",
    "skill": "Grenades",
    "name": "40 mm HE",
-   "tier": 4,
+   "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Explosives",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
      "type": "Hard weapon parts",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     }
    ],
@@ -7612,6 +8129,40 @@
    "dmg": 0,
    "pen": 0,
    "foul": 1
+  },
+  {
+   "category": "40 mm grenades",
+   "group": "Rounds",
+   "skill": "Grenades",
+   "name": "40 mm guided",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.26,
+   "pen": 0,
+   "foul": 1,
+   "needs": "guided launcher",
+   "hit": 20,
+   "range": 60
   },
   {
    "category": "60 mm mortar bombs",
@@ -8258,6 +8809,40 @@
    "makes": 1,
    "slot": "",
    "set": ""
+  },
+  {
+   "category": "Rockets",
+   "group": "Rounds",
+   "skill": "Rockets",
+   "name": "Guided missile",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 4,
+     "count": 2
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 4,
+     "count": 1
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "dmg": 0.26,
+   "pen": 0,
+   "foul": 1,
+   "needs": "guided launcher",
+   "hit": 20,
+   "range": 60
   },
   {
    "category": "Body armour",
@@ -10369,17 +10954,17 @@
    "group": "Armour",
    "skill": "",
    "name": "EOD suit",
-   "tier": 4,
-   "rarity": 3,
+   "tier": 3,
+   "rarity": 4,
    "parts": [
     {
      "type": "Soft armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Hard armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 3
     }
    ],
@@ -10392,17 +10977,17 @@
    "group": "Armour",
    "skill": "",
    "name": "EOD suit",
-   "tier": 4,
-   "rarity": 3,
+   "tier": 3,
+   "rarity": 4,
    "parts": [
     {
      "type": "Soft armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 9
     },
     {
      "type": "Hard armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 9
     }
    ],
@@ -10415,17 +11000,17 @@
    "group": "Armour",
    "skill": "",
    "name": "EOD suit",
-   "tier": 4,
-   "rarity": 3,
+   "tier": 3,
+   "rarity": 4,
    "parts": [
     {
      "type": "Soft armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 4
     },
     {
      "type": "Hard armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 5
     }
    ],
@@ -10438,17 +11023,17 @@
    "group": "Armour",
    "skill": "",
    "name": "EOD suit",
-   "tier": 4,
-   "rarity": 3,
+   "tier": 3,
+   "rarity": 4,
    "parts": [
     {
      "type": "Soft armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     },
     {
      "type": "Hard armour parts",
-     "tier": 4,
+     "tier": 3,
      "count": 2
     }
    ],

@@ -52,7 +52,8 @@ class UnlocksTest {
     @Test
     void theGenericCardsCarryMostAndTheSpecificCategoriesTheirOwn() {
         Research.Card ranged = card("Ranged weapons IV"), energy = card("Energy weapons IV");
-        assertTrue(ranged.designs.contains(design("Hunting rifle").key()));
+        assertTrue(ranged.designs.contains(design("2040s rifle").key()), "Tier IV: the 2040s rows (TODO 108)");
+        assertTrue(card("Ranged weapons III R2").designs.contains(design("Hunting rifle").key()), "today's factory gun researched at III R2");
         assertFalse(ranged.designs.contains(design("Civilian laser pistol").key()), "a laser is its category's card's");
         assertTrue(energy.designs.contains(design("Civilian laser pistol").key()));
         assertTrue(energy.needs.contains(ranged.id), "the specific card after its group's");
