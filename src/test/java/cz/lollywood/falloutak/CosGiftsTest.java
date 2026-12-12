@@ -29,7 +29,7 @@ class CosGiftsTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosGiftsTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("22 options"));
+        assertTrue(Cos.load(dir).contains("23 options"));
     }
 
     @AfterEach

@@ -7,6 +7,12 @@ import com.google.gson.JsonParser;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -65,6 +71,87 @@ final class Cos {
                 Map<String, Double> crashOther, double crashPain) {}
 
     static final Map<String, Option> OPTIONS = new LinkedHashMap<>();
+
+    /**
+     * TODO 98 (RULED 12-12, 15th: *"The CoS weapons as variants - yes, this is much more based in reality"*): the weapon an option hands
+     * over is an existing public row ({@code base}, its numbers) under its own name, its effects on top, read from the private cos.json's
+     * generic keys: to hit, a damage factor under the open night sky, unbreakable, never jams, AC while held, re-rolls a day of a critical
+     * failure or of a miss, extra dice on a critical hit, a blade that turns cold near an anomaly. Its effects against kinds of creature
+     * wait for their marks (TODO 107): the GM's line on the sheet.
+     */
+    record CosWeapon(String base, String name, int toHit, double night, boolean unbreakable, boolean noJam, int ac, int fumbleRerolls,
+                     int missRerolls, int critDice, int critSides, boolean cold) {}
+
+    static final Map<String, CosWeapon> WEAPON_OF = new LinkedHashMap<>();
+
+    static CosWeapon weapon(JsonObject w) {
+        String[] dice = (w.has("crit_dice") ? w.get("crit_dice").getAsString() : "0d0").split("d");
+        return new CosWeapon(str(w, "base"), str(w, "name"), w.has("to_hit") ? w.get("to_hit").getAsInt() : 0,
+                w.has("night") ? w.get("night").getAsDouble() : 1, w.has("unbreakable") && w.get("unbreakable").getAsBoolean(),
+                w.has("no_jam") && w.get("no_jam").getAsBoolean(), w.has("ac") ? w.get("ac").getAsInt() : 0,
+                w.has("fumble_rerolls") ? w.get("fumble_rerolls").getAsInt() : 0, w.has("miss_rerolls") ? w.get("miss_rerolls").getAsInt() : 0,
+                Integer.parseInt(dice[0]), Integer.parseInt(dice[1]), w.has("cold") && w.get("cold").getAsBoolean());
+    }
+
+    /** A CoS weapon's item: its base row's design under its name, the option on it (never stacks with the plain row). */
+    static ItemStack item(CosWeapon w, String id) {
+        Production.Design d = null;
+        for (Production.Design x : Production.DESIGNS.values()) if (x.name.equals(w.base()) && !x.armour()) { d = x; break; }
+        if (d == null) return null;
+        ItemStack it = Items.made(d, 1, 100);
+        ItemMeta im = it.getItemMeta();
+        im.displayName(Component.text(w.name(), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.add(0, Component.text("a " + w.base() + " of its own (the CoS shop)", NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+        im.lore(lore);
+        if (Items.COS != null) im.getPersistentDataContainer().set(Items.COS, PersistentDataType.STRING, id);
+        it.setItemMeta(im);
+        return it;
+    }
+
+    /** Hands over the weapons of his applied grants not handed yet (into his pack; what does not fit drops at his feet). */
+    static String deliver(Player p, Character c) {
+        List<String> got = new ArrayList<>();
+        for (String e : c.cosApplied) {
+            CosWeapon w = WEAPON_OF.get(idOf(e));
+            if (w == null || c.cosGiven.contains(e)) continue;
+            ItemStack it = item(w, idOf(e));
+            if (it == null) continue;
+            for (ItemStack left : p.getInventory().addItem(it).values()) p.getWorld().dropItem(p.getLocation(), left);
+            c.cosGiven.add(e);
+            got.add(w.name());
+        }
+        return got.isEmpty() ? "" : "handed over: " + String.join(", ", got);
+    }
+
+    /** A revoke takes the weapon back: every item of an option he no longer has. */
+    static void takeBack(Player p, Character c) {
+        c.cosGiven.removeIf(e -> !c.cos.contains(e));
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            String id = Items.cosOf(inv.getItem(i));
+            if (id != null && c.cos.stream().noneMatch(e -> idOf(e).equals(id))) inv.setItem(i, null);
+        }
+    }
+
+    /** His CoS weapon's use of a day (a re-roll): true and counted while the day's allowance lasts. */
+    static boolean useToday(Character c, String key, int perDay, long day) {
+        if (perDay <= 0) return false;
+        if (c.cosDay != day) { c.cosDay = day; c.cosUses.clear(); }
+        int n = c.cosUses.getOrDefault(key, 0);
+        if (n >= perDay) return false;
+        c.cosUses.put(key, n + 1);
+        return true;
+    }
+
+    /** Does he carry a blade that turns cold near an anomaly (a CoS option's "cold")? */
+    static boolean coldBlade(Player p) {
+        for (ItemStack it : p.getInventory().getContents()) {
+            String id = Items.cosOf(it);
+            if (id != null && WEAPON_OF.containsKey(id) && WEAPON_OF.get(id).cold()) return true;
+        }
+        return false;
+    }
     /** Each player's purchases by his Minecraft name in lower case (the private cos-lists.json). */
     static final Map<String, List<String>> LISTS = new LinkedHashMap<>();
 
@@ -119,6 +206,7 @@ final class Cos {
 
     static Map<String, Option> read(InputStream in) {
         Map<String, Option> m = new LinkedHashMap<>();
+        WEAPON_OF.clear();
         try {
             JsonArray rows = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows");
             for (JsonElement e : rows) {
@@ -137,6 +225,7 @@ final class Cos {
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
+                if (o.has("weapon")) WEAPON_OF.put(str(o, "id"), weapon(o.getAsJsonObject("weapon")));   // TODO 98
             }
         } catch (Exception ex) {
             throw new IllegalStateException("cos.json: " + ex.getMessage(), ex);
@@ -343,7 +432,10 @@ final class Cos {
             Data.GeneSet s = Data.SETS.get(o.set());
             if (s != null) did.add(c.giveSet(s, 1000, 1.5, false, false, new java.util.Random(0)).replaceFirst("^! ", "not given: "));
         }
-        String gm = o.gm() + (o.items().isEmpty() ? "" : (o.gm().isEmpty() ? "" : "; ") + "the GM hands over: " + String.join(", ", o.items()));
+        CosWeapon cw = WEAPON_OF.get(o.id());   // TODO 98: the weapon is handed over by the plugin, the rest by the GM
+        List<String> byHand = o.items().stream().filter(n -> cw == null || !n.equals(cw.name())).toList();
+        if (cw != null) did.add(cw.name() + " (a " + cw.base() + " of its own) into the pack");
+        String gm = o.gm() + (byHand.isEmpty() ? "" : (o.gm().isEmpty() ? "" : "; ") + "the GM hands over: " + String.join(", ", byHand));
         c.perks.add(new Character.Feat("CoS: " + o.name(), "CoS shop" + (o.price() == null ? "" : " (" + o.price() + " points)"),
                 (did.isEmpty() ? "" : String.join(", ", did)) + (gm.isEmpty() ? "" : (did.isEmpty() ? "" : "; ") + "the GM: " + gm)));
         c.cosApplied.add(entry);
@@ -519,6 +611,10 @@ final class Cos {
                 if (a.length < 3) return "/cos " + sub + " <player> <id>";
                 String id = a[2];
                 String r = sub.equals("grant") ? grant(c, id, a.length > 3 ? a[3] : "") : revoke(c, id);
+                if (!r.startsWith("!")) {   // TODO 98: the weapon into his pack, or back from it
+                    if (sub.equals("grant")) { String h = deliver(who, c); if (!h.isEmpty()) r += " · " + h; }
+                    else takeBack(who, c);
+                }
                 Option o = OPTIONS.get(id);
                 if (o != null && !r.startsWith("!") && (!o.groupUnlocks().isEmpty() || !o.groupTemplate().isEmpty())) {
                     r += " · " + factionUnlock(pl.roster.pop, o, sub.equals("grant"));

@@ -389,7 +389,8 @@ final class Anomalies {
      */
     String detect(Player p, Map<String, Integer> carry) {
         int tier = detectorTier(carry);
-        if (tier == 0) return "";
+        boolean cold = tier == 0 && Cos.coldBlade(p);   // TODO 98: a CoS blade turns cold within the detector I's reach
+        if (tier == 0 && !cold) return "";
         Zones.Zone best = null;
         double bd = 1e9;
         for (Zones.Zone z : pl.zones.list) {
@@ -397,6 +398,7 @@ final class Anomalies {
             double d = surfaceDistance(z, p.getLocation());
             if (d < bd) { bd = d; best = z; }
         }
+        if (cold) return best == null || bd > DETECT_REACH ? "" : " · your blade turns COLD";
         if (best == null || bd > DETECT_REACH) return " · DETECTOR " + Rules.roman(tier) + ": quiet";
         int beeps = bd < 2 ? 4 : bd < 5 ? 2 : 1;
         for (int i = 0; i < beeps; i++) Battle.cosmetic(() -> p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 0.5f, 1.8f));

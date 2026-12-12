@@ -100,7 +100,7 @@ class CellsTest extends MockGame {
     }
 
     @Test
-    void thePowerSettingTradesCellsForDamageByTheWeaponsPhysics() {   // TODO 108 (`05e-T4-MOVE` §7, RULED 12-12, 15th)
+    void thePowerSettingTradesCellsForDamageByTheWeaponsPhysics() {   // TODO 108 (`05c-WEAPONS` §1-§3, RULED 12-12, 15th)
         Battle.Weapon lr = Battle.GEAR.get("Laser rifle"), gr = Battle.GEAR.get("Gauss rifle");
         Battle.Mode low = lr.modes.stream().filter(m -> m.power() == 0.5).findFirst().orElseThrow();
         Battle.Mode over = lr.modes.stream().filter(m -> m.power() == 2).findFirst().orElseThrow();

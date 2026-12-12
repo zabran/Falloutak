@@ -44,7 +44,7 @@ import java.util.*;
  * to an earlier stance on the same block refunds the changes.
  */
 public final class Battle implements Listener {
-    /** A way to attack; {@code power} = an energy weapon's power setting (TODO 108, `05e-T4-MOVE` §7, RULED 12-12: ½, 1, ×2). */
+    /** A way to attack; {@code power} = an energy weapon's power setting (TODO 108, `05c-WEAPONS` §1-§3, RULED 12-12: ½, 1, ×2). */
     record Mode(String name, int ap, int toHit, int ammo, boolean aimed, double power) {
         Mode(String name, int ap, int toHit, int ammo, boolean aimed) { this(name, ap, toHit, ammo, aimed, 1); }
 
@@ -68,7 +68,7 @@ public final class Battle implements Listener {
          *  takes no archer's Strength; the real models (shown in the item's description). */
         int shockMin, shockMax;
         boolean crossbow;
-        /** TODO 108 (`05e-T4-MOVE` §3): what this gun gives its loads ("high-pressure chamber", "guided launcher"; empty = nothing). */
+        /** TODO 108 (`05c-WEAPONS` §1-§3): what this gun gives its loads ("high-pressure chamber", "guided launcher"; empty = nothing). */
         String provides = "";
         /** 05d round 4 (Marek: *"lets follow GURPS here"*): the damage a point of Strength over 5 adds (under 5 takes), GURPS's
          *  thrust or swing slope x the wound; the armour's DR a 2040s edge ignores (titanium 0.2, diamond 0.4, monomolecular 0.8). */
@@ -471,6 +471,8 @@ public final class Battle implements Listener {
         boolean own;
         final Map<String, Integer> reserve = new HashMap<>(), used = new HashMap<>(), quick = new HashMap<>();
         final Map<String, String> source = new HashMap<>();
+        /** TODO 98: the CoS option of a weapon in his hands (its tag -> the option id). */
+        final Map<String, String> cos = new HashMap<>();
         /** RULED 12-04 (4): a weapon's quality by its tag (assembled from better parts: its damage a little more), from its item. */
         final Map<String, Double> quality = new HashMap<>();
         /** 05d round 1 (*"Ammo variants per calibre - yes."*): the load in each weapon's magazine ("category|load"; one load a
@@ -804,7 +806,31 @@ public final class Battle implements Listener {
     /** A fusion GUN (TODO 81): its shots heat it and give rads; the plasma saber's blows are no shots [mine]. */
     static boolean fusion(Weapon w) { return w.ammoKind.equals("Power") && !w.melee(); }
 
-    // ------------------------------------------------------------------ TODO 108 (`05e-T4-MOVE` §7, RULED 12-12, 15th: *"Power setting - this
+    // ------------------------------------------------------------------ TODO 98: a CoS weapon in his hands (`SHOP-OPEN.md`)
+    static Cos.CosWeapon cosW(State s, Weapon w) { String id = s == null ? null : s.cos.get(w.tag); return id == null ? null : Cos.WEAPON_OF.get(id); }
+
+    static boolean unbreakable(State s, Weapon w) { Cos.CosWeapon cw = cosW(s, w); return cw != null && cw.unbreakable(); }
+
+    /** The AC his CoS weapon gives while he holds it (the best of his two hands). */
+    static int cosAc(State s) {
+        int ac = 0;
+        if (s != null) for (String id : s.cos.values()) { Cos.CosWeapon cw = Cos.WEAPON_OF.get(id); if (cw != null) ac = Math.max(ac, cw.ac()); }
+        return ac;
+    }
+
+    /** Its damage factor under the open night sky (Minecraft's night, the sky's full light above him). */
+    static double cosNight(Player p, Cos.CosWeapon cw) {
+        if (cw == null || cw.night() == 1) return 1;
+        try {
+            long t = p.getWorld().getTime();
+            return t >= 13000 && t < 23000 && p.getLocation().getBlock().getLightFromSky() >= 15 ? cw.night() : 1;
+        } catch (RuntimeException ex) { return 1; }   // a test world without light
+    }
+
+    /** The day his CoS weapon's re-rolls count in (Minecraft's day). */
+    static long gameDay(Player p) { return p.getWorld().getFullTime() / 24000; }
+
+    // ------------------------------------------------------------------ TODO 108 (`05c-WEAPONS` §1-§3, RULED 12-12, 15th: *"Power setting - this
     // is cool. Accepted."*): an energy weapon's shot set from ½ to ×2 (the civilian laser pistol locked at ×1). The cell's draw, the heat and
     // the AP's charge part follow the energy (the cell gives a fixed power: a 5-AP gun = 3 handling + 2 charging); the damage by physics:
     // heat put into the target (laser, plasma, electric) in step with the energy, a Gauss slug by the guns' square root; above ×1 the
@@ -887,6 +913,8 @@ public final class Battle implements Listener {
                 s.source.put(w.tag, id);
                 s.quality.put(w.tag, Items.quality(it));   // RULED 12-04 (4)
                 s.acc.put(w.tag, Accessories.fitted(it));
+                String co = Items.cosOf(it);   // TODO 98: a CoS weapon
+                if (co != null) s.cos.put(w.tag, co); else s.cos.remove(w.tag);
                 if (w.wears) s.health.put(w.name, Items.madeCondition(it) / 100.0 * w.maxHealth);
             }
         }
@@ -1879,7 +1907,7 @@ public final class Battle implements Listener {
         return m;
     }
 
-    /** TODO 108 (RULED 12-12, 14th; `05e-T4-MOVE` §6): the 2040s chamber, 1.25 the energy with its own Ammo IV load. */
+    /** TODO 108 (RULED 12-12, 14th; `05c-WEAPONS` §1-§3): the 2040s chamber, 1.25 the energy with its own Ammo IV load. */
     static final String HOT_CHAMBER = "high-pressure chamber";
 
     /** Today's load in a 2040s gun: the old cartridge's energy, so the damage / sqrt(1.25) (the gun's numbers are with its hot load). */
@@ -2569,11 +2597,16 @@ public final class Battle implements Listener {
         double cc = Rules.critChance(me, c.skill("Sneak")) * (off ? 2 : 1);   // 05d round 5: the unaware
         int better = c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0;
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
-        Combat.Roll r = Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100);
+        Combat.Roll r0 = Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100);
+        Cos.CosWeapon cw = cosW(s, w);   // TODO 98: its re-rolls a day, of a critical failure or of a miss
+        boolean again = cw != null && (r0.critFail() ? Cos.useToday(c, "fumble:" + s.cos.get(w.tag), cw.fumbleRerolls(), gameDay(p))
+                : !r0.hit() && Cos.useToday(c, "miss:" + s.cos.get(w.tag), cw.missRerolls(), gameDay(p)));
+        Combat.Roll r = again ? Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100) : r0;
+        if (again) p.sendMessage(Component.text("The " + cw.name() + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
         Target tg = s.targets.get(a.target().getUniqueId());
         boolean burst = !w.melee() && m.ammo() > 1;
         // the jam (05 §9, round 11): which round sticks; those before it leave the barrel, the stuck one is lost (JA2)
-        int jamRound = w.melee() || signature(c, w) ? -1 : Combat.jamAt(cond(s, w), m.ammo(), d100, jamExtra(c));
+        int jamRound = w.melee() || signature(c, w) || (cw != null && cw.noJam()) ? -1 : Combat.jamAt(cond(s, w), m.ammo(), d100, jamExtra(c));
         int shots = jamRound < 0 ? m.ammo() : jamRound, spent = jamRound < 0 ? m.ammo() : jamRound + 1;
         if (jamRound >= 0) s.jammed.add(w.name);
         StringBuilder log = new StringBuilder();
@@ -2650,7 +2683,9 @@ public final class Battle implements Listener {
                     landed.merge(hitAt, 1, Integer::sum);
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
                             * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
-                            * powerDamage(w, m.power());   // TODO 108: the power setting
+                            * powerDamage(w, m.power())   // TODO 108: the power setting
+                            * cosNight(p, cw);   // TODO 98: under the open night sky
+                    if (r.crit() && cw != null) for (int k = 0; k < cw.critDice(); k++) base += 1 + rnd.nextInt(Math.max(1, cw.critSides()));   // its crit dice
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
@@ -2737,7 +2772,7 @@ public final class Battle implements Listener {
         }
         if (!w.melee()) {
             double h = health(s, w);
-            if (w.wears && !Combat.broken(h) && !signature(c, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
+            if (w.wears && !Combat.broken(h) && !signature(c, w) && !unbreakable(s, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
                 Production.Design ld = s.own ? loaded(s, w) : null;   // 05d round 1: black-powder loads foul x3
                 s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
                 if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): a repair kit (Q).");
@@ -2844,6 +2879,8 @@ public final class Battle implements Listener {
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
         sh.movePenalty = pen;
         sh.range = reach(s, c, w);
+        Cos.CosWeapon cw = cosW(s, w);
+        if (cw != null && cw.toHit() != 0) sh.extra.put(cw.name(), cw.toHit());   // TODO 98
         Production.Design ld = s.own ? loaded(s, w) : null;
         if (ld != null && ld.hit != 0) sh.extra.put("guided round", ld.hit);   // TODO 108: the seeker in the round
         return sh;
@@ -3289,14 +3326,15 @@ public final class Battle implements Listener {
      */
     private void critFailure(Player p, State s, Character c, Weapon w, Combat.Failure f, StringBuilder log) {
         if (f.losesAmmo() && !w.melee() && !w.thrown) { if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), ammoOf(s, w) * drawOf(w), Integer::sum); s.ammo.put(w.tag, 0); log.append(" The magazine is empty."); }
-        if (f.dropsWeapon()) { Sfx.at(p.getLocation(), "weapon.drop"); s.dropped.add(w.name); log.append(" Left click again to pick it up (2 AP)."); }
-        if ((f.weaponDamaged() || f.weaponDestroyed()) && signature(c, w)) log.append(" Your Signature Weapon takes no harm.");
+        if (f.dropsWeapon() && unbreakable(s, w)) log.append(" The ").append(w.name).append(" never leaves his hand (CoS).");
+        else if (f.dropsWeapon()) { Sfx.at(p.getLocation(), "weapon.drop"); s.dropped.add(w.name); log.append(" Left click again to pick it up (2 AP)."); }
+        if ((f.weaponDamaged() || f.weaponDestroyed()) && (signature(c, w) || unbreakable(s, w))) log.append(signature(c, w) ? " Your Signature Weapon takes no harm." : " It takes no harm (CoS).");
         else if (f.weaponDamaged()) {
             s.health.put(w.name, Combat.damaged(health(s, w), w.maxHealth));
             log.append(" The ").append(w.name).append(" is damaged: condition ").append(Math.round(cond(s, w) * 100)).append(" % (a tenth of its health, EXAMPLE)")
                     .append(Combat.broken(health(s, w)) ? ", BROKEN: a repair kit (Q)." : ".");
         }
-        if (f.weaponDestroyed() && !signature(c, w)) { s.broken.add(w.name); log.append(" The " + w.name + " is destroyed."); }
+        if (f.weaponDestroyed() && !signature(c, w) && !unbreakable(s, w)) { s.broken.add(w.name); log.append(" The " + w.name + " is destroyed."); }
         if (f.hitsRandom()) {
             List<UUID> others = new ArrayList<>(s.dummies);
             Collections.shuffle(others, rnd);

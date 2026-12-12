@@ -3239,6 +3239,7 @@
     "Spears|Steel spear",
     "Swords|Factory machete",
     "Swords|Leaf-spring sword",
+    "Swords|Two-handed sword",
     "Unarmed weapons|Steel knuckles"
    ],
    "science": "Engineering",
@@ -5498,6 +5499,7 @@
     "Bows|Compound crossbow",
     "Pistols|.357 revolver",
     "Pistols|4.6 PDW",
+    "Pistols|7.62x39 revolver",
     "Pistols|9mm SMG",
     "Pistols|9mm pistol",
     "Pistols|Makarov pistol",

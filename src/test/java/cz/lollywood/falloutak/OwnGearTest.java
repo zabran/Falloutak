@@ -44,7 +44,7 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
-    void theTierIvMoveKeepsTheNumbersAndTheTwentyFortiesHoldTierIv() {   // TODO 108 (RULED 12-12, 14th message; `05e-T4-MOVE` §2-§3)
+    void theTierIvMoveKeepsTheNumbersAndTheTwentyFortiesHoldTierIv() {   // TODO 108 (RULED 12-12, 14th message; `05c-WEAPONS` §1-§3)
         assertEquals(3, Production.design("Pistols", "9mm pistol").tier, "today's factory guns Tier III");
         assertEquals(2, Production.design("Pistols", "9mm pistol").rarity, "the factory piece R2 (R1 the workshop's)");
         assertEquals(4, Production.design("Rifles", "12.7 anti-materiel rifle").rarity, "the best R4");
@@ -61,7 +61,7 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
-    void aTwentyFortiesGunTakesItsHotLoadFirstAndTodaysAtTodaysEnergy() {   // TODO 108 (`05e-T4-MOVE` §6)
+    void aTwentyFortiesGunTakesItsHotLoadFirstAndTodaysAtTodaysEnergy() {   // TODO 108 (`05c-WEAPONS` §1-§3)
         PlayerMock p = player();
         p.getInventory().addItem(made("Rifles", "2040s rifle", 1, 100));
         p.getInventory().addItem(made("7.62x51 rounds", "7.62x51 ball", 20, 100));
@@ -78,7 +78,7 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
-    void anOlderGunRefusesTheHotLoadAndALauncherWithoutTheLinkTheGuidedRound() {   // TODO 108 (`05e-T4-MOVE` §4, §6)
+    void anOlderGunRefusesTheHotLoadAndALauncherWithoutTheLinkTheGuidedRound() {   // TODO 108 (`05c-WEAPONS` §1-§3)
         Battle.Weapon br = Battle.GEAR.get("7.62 battle rifle");
         assertFalse(Battle.fits(br, "7.62x51 rounds|7.62x51 high-pressure ball"), "its chamber would burst");
         assertTrue(Battle.fits(br, "7.62x51 rounds|7.62x51 ball"));

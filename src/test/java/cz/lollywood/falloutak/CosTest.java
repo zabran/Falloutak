@@ -20,7 +20,7 @@ class CosTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("22 options"));
+        assertTrue(Cos.load(dir).contains("23 options"));
     }
 
     @AfterEach
@@ -38,6 +38,42 @@ class CosTest extends MockGame {
         Character c = Character.sample("tester");
         c.created = true;
         return c;
+    }
+
+    @Test
+    void aCosWeaponIsItsRowUnderItsNameHandedOverAndTakenBack() {   // TODO 98 (RULED 12-12, 15th: variants of rows)
+        Character c = made();
+        String r = Cos.grant(c, "x-blade", "");
+        assertTrue(r.contains("Test blade (a Collector's sword of its own) into the pack"), r);
+        assertTrue(r.contains("the GM hands over: a test cloak") && !r.contains("hands over: Test blade"), "the plugin hands the weapon over, the GM the rest");
+        org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
+        assertEquals("handed over: Test blade", Cos.deliver(p, c));
+        org.bukkit.inventory.ItemStack it = java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> "x-blade".equals(Items.cosOf(x))).findFirst().orElseThrow();
+        assertEquals("Collector's sword", Items.made(Items.id(it)).name, "its public row: the numbers are the row's");
+        assertEquals("", Cos.deliver(p, c), "once");
+        assertTrue(Cos.coldBlade(p), "a blade that turns cold near an anomaly");
+        assertFalse(Cos.revoke(c, "x-blade").startsWith("!"));
+        Cos.takeBack(p, c);
+        assertTrue(java.util.Arrays.stream(p.getInventory().getContents()).noneMatch(x -> Items.cosOf(x) != null), "a revoke takes it back");
+    }
+
+    @Test
+    void aCosWeaponsEffectsInTheFight() {   // TODO 98
+        Cos.CosWeapon w = Cos.WEAPON_OF.get("x-blade");
+        assertEquals(2, w.critDice()); assertEquals(6, w.critSides()); assertEquals(3, w.toHit()); assertEquals(1.5, w.night(), 1e-9);
+        Battle.State s = new Battle.State();
+        Battle.Weapon cs = Battle.GEAR.get("Collector's sword");
+        assertFalse(Battle.unbreakable(s, cs), "a plain Collector's sword");
+        s.cos.put(cs.tag, "x-blade");
+        assertTrue(Battle.unbreakable(s, cs));
+        assertEquals(4, Battle.cosAc(s), "AC while he holds it");
+        Character c = made();
+        assertTrue(Cos.useToday(c, "miss:x-blade", 1, 5));
+        assertFalse(Cos.useToday(c, "miss:x-blade", 1, 5), "one a day");
+        assertTrue(Cos.useToday(c, "miss:x-blade", 1, 6), "a new day");
+        org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
+        p.getWorld().setTime(6000);
+        assertEquals(1, Battle.cosNight(p, w), 1e-9, "by day: no night bonus");
     }
 
     @Test

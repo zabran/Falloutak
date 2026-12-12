@@ -463,6 +463,13 @@ final class Items {
     // ------------------------------------------------------------------ armour (05c-ARMOUR.md)
     /** The piece's condition in its item (0-100 %). */
     static NamespacedKey COND;
+    /** TODO 98: a CoS weapon's option id (the private cos.json's), on the one item the GM's grant handed over. */
+    static NamespacedKey COS;
+
+    static String cosOf(ItemStack it) {
+        if (COS == null || it == null || !it.hasItemMeta()) return null;
+        return it.getItemMeta().getPersistentDataContainer().get(COS, PersistentDataType.STRING);
+    }
     /** The body a piece is made for (05c §9.5; none = standard). */
     static NamespacedKey FIT;
 

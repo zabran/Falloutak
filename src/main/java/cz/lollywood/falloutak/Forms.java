@@ -389,7 +389,8 @@ public final class Forms {
         java.util.Arrays.fill(draft.points, 0);
         draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints);
         String cos = Cos.applyPending(draft);   // TODO 97: the CoS shop's grants (perks, numbers, +5 skill points, genes) on the new body
-        if (!cos.isEmpty()) pp.sendMessage(Component.text("CoS shop: " + cos, NamedTextColor.GOLD));
+        String handed = Cos.deliver(pp, draft);   // TODO 98: the CoS weapons into his pack
+        if (!cos.isEmpty()) pp.sendMessage(Component.text("CoS shop: " + cos + (handed.isEmpty() ? "" : " · " + handed), NamedTextColor.GOLD));
         draft.hp = draft.hpMax();
         for (Rules.Stat st : Rules.Stat.values())
             draft.survival.put(st, switch (st) { case POISON, RADS, HYPOTHERMIA, HYPERTHERMIA, PAIN -> 0.0; default -> draft.max(st); });

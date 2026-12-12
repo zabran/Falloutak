@@ -1380,6 +1380,29 @@
    "category": "Swords",
    "group": "Melee weapons",
    "skill": "Swords",
+   "name": "Two-handed sword",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Swords",
+   "group": "Melee weapons",
+   "skill": "Swords",
    "name": "Collector's sword",
    "tier": 3,
    "rarity": 2,
@@ -2580,6 +2603,29 @@
    "group": "Ranged weapons",
    "skill": "Guns",
    "name": ".357 revolver",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 2
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Pistols",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "7.62x39 revolver",
    "tier": 3,
    "rarity": 2,
    "parts": [

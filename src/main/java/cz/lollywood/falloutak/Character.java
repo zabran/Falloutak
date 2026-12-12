@@ -172,6 +172,10 @@ public final class Character {
     /** TODO 97 (RULED 12-11): the CoS shop's options the GM granted ("id" or "id:attribute", {@link Cos}), those applied to this body,
      *  and whether the creation form was finished (null = a save from before 0.226.0, a finished one). */
     public final List<String> cos = new ArrayList<>(), cosApplied = new ArrayList<>();
+    /** TODO 98: the grants whose weapon was handed over; a CoS weapon's uses a day (its re-rolls) and the day they count. */
+    public final List<String> cosGiven = new ArrayList<>();
+    public final Map<String, Integer> cosUses = new HashMap<>();
+    public long cosDay = -1;
     /** The tags each grant added (a skill he had tagged himself is never taken back with a grant). */
     public final Map<String, List<String>> cosTags = new LinkedHashMap<>();
     public Boolean created;
