@@ -19,6 +19,10 @@ commands:
     description: The CoS shop's options (GM). /cos grant <player> <id> [attribute] | revoke <player> <id> | list <player> | options [filter]
     usage: /cos [grant|revoke|list|options]
     permission: falloutak.gm
+  chest:
+    description: The NPC places' chests (GM, TODO 110). /chest own <camp|base|home> [tier] [owner] | place <kind> [tier] [owner] | free | refill
+    usage: /chest [own|place|free|refill]
+    permission: falloutak.gm
   group:
     description: The players' groups (part 6). /group [list|add <name>|xp <name> <amount>|spend <group>|unlock|grant|join]
     usage: /group [list|add|xp|spend|unlock|grant|join]

@@ -40,6 +40,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     Base base;
     /** The store's chests (Marek 11-19: one chest per type, the Mess Chest). */
     Storage storage;
+    /** TODO 110-111: the NPC places' chests, the pockets. */
+    Chests chests;
     /** Part 7: the base's buildings, jobs and crews (`07-PRODUCTION.md`). */
     Production production;
 
@@ -136,6 +138,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
         var cosCmd = getCommand("cos");   // TODO 97: the GM grants the CoS shop's options
         if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Cos.command(this, s, a)); return true; });
+        var chestCmd = getCommand("chest");   // TODO 110: the NPC places' chests (GM)
+        if (chestCmd != null) chestCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? chests.command(p, a) : "Players only."); return true; });
         var gmCmd = getCommand("gm");
         if (gmCmd != null) gmCmd.setExecutor((s, c, l, a) -> { if (s instanceof Player p) Menus.gm(p); else s.sendMessage("Players only."); return true; });
         var sndCmd = getCommand("sounds");
@@ -170,6 +174,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(dream, this);
         storage = new Storage(this);
         getServer().getPluginManager().registerEvents(storage, this);
+        chests = new Chests(this);
+        getServer().getPluginManager().registerEvents(chests, this);
         possess = new Possess(this);
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
@@ -488,6 +494,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onPlayerClick(org.bukkit.event.player.PlayerInteractEntityEvent e) {
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || (battle.inBattle(e.getPlayer()) && !battle.inEnv(e.getPlayer()))) return;
+        if (e.getPlayer().isSneaking() && Items.npcName(e.getRightClicked()) != null) return;   // TODO 111: crouching, his pockets (Chests)
         Menus.Who w = Menus.whoOf(e.getRightClicked());
         if (w == null) return;
         e.setCancelled(true);   // no trading with a figurant

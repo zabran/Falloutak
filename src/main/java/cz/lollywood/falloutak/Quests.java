@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
 import java.nio.file.Path;
@@ -87,6 +88,9 @@ final class Quests {
         /** RULED 12-07 (3) (Marek: *"there should be the option to get some item locked again (through event or quest)"*): done, these
          *  names, designs, sets or rows ("Chemicals III") are locked for the base, and these opened again ({@link Base#lock}). */
         List<String> locks = new ArrayList<>(), opens = new ArrayList<>();
+        /** TODO 106/110 (Marek 12-12, 17th: *"put it directly into lootable chest"*): done, a chest by the quest's owner with these
+         *  things ({@link Chests#spec}: "Type|tier|count", "made:Design|count", "rounds:tier|count"), a cache's. */
+        List<String> chest = new ArrayList<>();
     }
 
     /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
@@ -538,6 +542,14 @@ final class Quests {
         String next = k.stage < d.stages.size() ? "Next: " + d.stages.get(k.stage).text : d.end.text;
         awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
         locks(d, s.locks, s.opens);                                        // 12-07 (3): what the stage locks or opens
+        if (s.chest != null && !s.chest.isEmpty()) {   // TODO 106/110: a cache's chest where he found it
+            Player o = null;
+            try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException ignored) { }
+            if (o != null && Menus.pl != null && Menus.pl.chests != null) {
+                Location at = Menus.pl.chests.place(o.getLocation(), "cache", d.level > 0 ? Math.min(4, d.level) : 2, k.ownerName, s.chest);
+                tellGm("the quest '" + d.name + "': its chest at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
+            } else tellGm("the quest '" + d.name + "': its chest waits for " + k.ownerName + " (offline): " + String.join(", ", s.chest));
+        }
         if (k.stage >= d.stages.size()) locks(d, d.end.locks, d.end.opens);
         if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)

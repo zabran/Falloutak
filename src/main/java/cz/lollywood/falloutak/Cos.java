@@ -95,6 +95,8 @@ final class Cos {
     record CosAcc(String option, String name, String slot, String fits, String look, int toHit, int missRerolls, int critDice, int critSides) {}
 
     static final Map<String, CosWeapon> WEAPON_OF = new LinkedHashMap<>();
+    /** TODO 106: the hidden quest an option starts at its handover (its key in the private quests.json), by the option's id. */
+    static final Map<String, String> QUEST_OF = new LinkedHashMap<>();
     /** The CoS accessories by their names (as {@link Accessories#fitted} keeps them on a weapon). */
     static final Map<String, CosAcc> ACC_OF = new LinkedHashMap<>();
     static org.bukkit.NamespacedKey ACC_KEY;
@@ -168,6 +170,13 @@ final class Cos {
     static String deliver(Player p, Character c) {
         List<String> got = new ArrayList<>();
         for (String e : c.cosApplied) {
+            String q = QUEST_OF.get(idOf(e));   // TODO 106: its quest, once (one taker at a time on the server)
+            Quests.Def qd = q == null ? null : Quests.defs.get(q);
+            if (qd != null && !c.cosGiven.contains(e + ":quest") && !Quests.live(q)) {
+                Quests.take(p, c, qd);
+                c.cosGiven.add(e + ":quest");
+                got.add("the quest '" + qd.name + "' (your journal)");
+            }
             CosWeapon w = WEAPON_OF.get(idOf(e));
             if (w == null || c.cosGiven.contains(e)) continue;
             ItemStack it = item(w, idOf(e));
@@ -181,7 +190,7 @@ final class Cos {
 
     /** A revoke takes the weapon back: every item of an option he no longer has, its accessory too (off, or on another weapon). */
     static void takeBack(Player p, Character c) {
-        c.cosGiven.removeIf(e -> !c.cos.contains(e));
+        c.cosGiven.removeIf(e -> !c.cos.contains(e.endsWith(":quest") ? e.substring(0, e.length() - 6) : e));
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
@@ -270,6 +279,7 @@ final class Cos {
     static Map<String, Option> read(InputStream in) {
         Map<String, Option> m = new LinkedHashMap<>();
         WEAPON_OF.clear();
+        QUEST_OF.clear();
         for (String n : ACC_OF.keySet()) Accessories.EFFECTS.remove(n);
         ACC_OF.clear();
         try {
@@ -290,6 +300,7 @@ final class Cos {
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
+                if (o.has("quest")) QUEST_OF.put(str(o, "id"), str(o, "quest"));   // TODO 106
                 if (o.has("weapon")) {   // TODO 98
                     CosWeapon w = weapon(o.getAsJsonObject("weapon"), str(o, "id"));
                     WEAPON_OF.put(str(o, "id"), w);
