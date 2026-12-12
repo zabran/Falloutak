@@ -225,6 +225,7 @@ public final class SheetView {
                 case "heal_factor" -> "healing (share)";
                 case "no_knockout" -> "never knocked out"; case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
                 case "ambush_survival" -> "Survival against an ambush"; case "dig_speed" -> "digging speed (share)";
+                case "restrain_bonus" -> "% with a trap that holds and to hit with a net, bolas or lasso";
                 case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                 default -> k.startsWith("skill:") ? k.substring(6) + " %" : k.startsWith("gear:") ? "a built-in " + k.substring(5) : k.replace('_', ' ');
             };

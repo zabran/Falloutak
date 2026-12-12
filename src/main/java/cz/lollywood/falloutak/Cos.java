@@ -369,6 +369,7 @@ final class Cos {
                         case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                         case "no_knockout" -> "never knocked out";
                         case "no_aim" -> "cannot aim";
+                        case "restrain_bonus" -> "+" + Math.round(v) + " % with a trap that holds and to hit with a net, bolas or lasso";
                         case "to_hit" -> (v > 0 ? "+" : "") + Math.round(v) + " % to hit";
                         case "pain_felt" -> v <= -100 ? "feels no Pain (nor its paralysis)" : null;
                         default -> null;

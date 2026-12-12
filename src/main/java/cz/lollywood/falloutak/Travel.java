@@ -789,7 +789,7 @@ final class Travel {
         if (Battle.removeIds(p, x -> x.equals(one), 1) < 1) return "! no " + name + " with you";
         Data.TrapDef def = Data.TRAPS.get(name);
         Character c = pl.character(p);
-        double skill = Battle.weaponSkill(c, def.kind());
+        double skill = Battle.trapSkill(c, def);
         dug.add(new Dug(def, p.getUniqueId(), skill));
         int min = digMinutes(name, c);
         String r = Hud.pass(c, min);

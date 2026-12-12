@@ -29,7 +29,7 @@ class CosGiftsTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosGiftsTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("21 options"));
+        assertTrue(Cos.load(dir).contains("22 options"));
     }
 
     @AfterEach
@@ -213,5 +213,19 @@ class CosGiftsTest extends MockGame {
         plugin.hud.gifts(p, c);
         assertFalse(Cos.raging(c), "out of a fight it ends");
         assertTrue(Cos.crashing(c));
+    }
+
+    @Test
+    void aWebMasterSetsAHoldingTrapAndThrowsANetBetter() {   // Web master (RULED 12-12): +70 % with a restrictive trap, a thrown net or bolas
+        Character c = made();
+        Data.TrapDef bear = Data.TRAPS.get("Bear trap"), pit = Data.TRAPS.get("Spike pit");
+        double base = Battle.trapSkill(c, bear);
+        assertEquals(0, Battle.restrainToHit(c, Battle.GEAR.get("Net")));
+        Cos.grant(c, "x-web", "");
+        assertEquals(base + 70, Battle.trapSkill(c, bear), 1e-9, "a trap that holds");
+        assertEquals(Battle.weaponSkill(c, pit.kind()), Battle.trapSkill(c, pit), 1e-9, "not a pit");
+        assertEquals(70, Battle.restrainToHit(c, Battle.GEAR.get("Net")));
+        assertEquals(70, Battle.restrainToHit(c, Battle.GEAR.get("Bolas")));
+        assertEquals(0, Battle.restrainToHit(c, Battle.GEAR.get("Javelin")), "not a plain throw");
     }
 }

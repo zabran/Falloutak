@@ -1571,6 +1571,19 @@ public final class Battle implements Listener {
         return l;
     }
 
+    /**
+     * His skill setting and hiding a trap: its kind's, + an effect's {@code restrain_bonus} for a trap that holds (a snare, a leg-hold
+     * trap; Web master, RULED 12-12: *"+70 % to his Traps skill with a restrictive trap (setting and hiding it)"*).
+     */
+    static double trapSkill(Character c, Data.TrapDef def) {
+        return weaponSkill(c, def.kind()) + (def.effect().equals("held") ? c.other("restrain_bonus") : 0);
+    }
+
+    /** The same bonus to hit with a weapon that entangles (a thrown net, bolas, a lasso; Web master, RULED 12-12). */
+    static int restrainToHit(Character c, Weapon w) {
+        return w.entangle.isEmpty() ? 0 : (int) Math.round(c.other("restrain_bonus"));
+    }
+
     /** /sheet trap [name]: sets the first trap of his own (or the one named) on the block he looks at, within 2 blocks, its AP. */
     String setTrap(Player p, Character c, String[] args) {
         State s = state(p);
@@ -1594,7 +1607,7 @@ public final class Battle implements Listener {
         if (trapAt(s.fight, cell.getX(), cell.getY(), cell.getZ()) != null) return "! a trap is there already";
         if (!pay(p, s, c, def.ap(), "setting the " + def.name())) return "! not enough AP (" + def.ap() + ")";
         s.used.merge(pick.key(), 1, Integer::sum);
-        double skill = weaponSkill(c, def.kind());
+        double skill = trapSkill(c, def);
         s.fight.traps.add(new Trap(def, cell.getX(), cell.getY(), cell.getZ(), p.getUniqueId(), skill, p.getLocation().getYaw()));
         p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, cell.getLocation().add(0.5, 0.2, 0.5), 6, 0.3, 0.1, 0.3, 0);
         Sfx.to(p, "mode.next");
@@ -2736,6 +2749,7 @@ public final class Battle implements Listener {
         if (w.melee() && !w.noGuard && tg != null && !tg.lying() && tg.gun != null && tg.gun.melee() && guardAc(tg.skill) > 0)   // 05d round 7: not a flail
             sh.extra.put("his guard", -guardAc(tg.skill));   // round 5: his blade turns blows aside
         if (signature(c, w)) sh.extra.put("Signature Weapon", 15);
+        if (restrainToHit(c, w) != 0) sh.extra.put("restraints (Web master)", restrainToHit(c, w));
         if (shotgunAtFlyer(tg, w) != 0) sh.extra.put("a shotgun at a flyer", shotgunAtFlyer(tg, w));   // TODO 28
         if (nemesis(c, tg)) sh.extra.put("Nemesis", 15);
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
