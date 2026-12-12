@@ -45,10 +45,8 @@
    "isolation": 0,
    "bonus_damage": 0,
    "forbidden_traits": [
-    "Brittle Bones",
     "Bruiser",
     "Circus Freak",
-    "Fast Metabolism",
     "Garrakg Returnz",
     "Gifted",
     "Heavy Handed"
@@ -157,10 +155,6 @@
    "bans": [
     "human armour"
    ],
-   "forbidden_traits": [
-    "Chem Reliant",
-    "Chem Resistant"
-   ],
    "needs": "power",
    "notes": "non-sentient, no perks; a faction worker, not a PC"
   },
@@ -187,11 +181,6 @@
    "rad_resistance": 1.0,
    "isolation": -0.5,
    "bonus_damage": 0,
-   "forbidden_traits": [
-    "Chem Reliant",
-    "Chem Resistant",
-    "Fast Metabolism"
-   ],
    "needs": "power",
    "notes": "sentient, the Union's; power instead of food, memory cleaning instead of sleep, no water (Marek 11-16); healed by Repair; EMP: isolation -50 %; a CoS premium template (Marek 11-16: android is one of the CoS bonus species, not without points), 10 CoS points, no extra attribute point (Marek 11-16)"
   },
@@ -328,12 +317,8 @@
     }
    ],
    "forbidden_traits": [
-    "Brittle Bones",
     "Bruiser",
-    "Circus Freak",
-    "Fast Metabolism",
-    "Glutton",
-    "Weird Loner"
+    "Circus Freak"
    ],
    "notes": "the playstyle: carrying, building, melee; genes Power fibres, Dense bones, Big boned (03c §6), load +0",
    "water_factor": 2.0
@@ -417,12 +402,7 @@
     }
    ],
    "forbidden_traits": [
-    "Bruiser",
-    "Fast Metabolism",
-    "Glutton",
-    "Medical Marvel",
-    "Thick-Skinned",
-    "Weird Loner"
+    "Bruiser"
    ],
    "notes": "the playstyle: long walks alone, smoke, not smelt; genes Endurance fibres, Highlander, Odourless, Thrifty (03c §6), load +14",
    "water_factor": 0.5,
@@ -500,10 +480,7 @@
    ],
    "forbidden_traits": [
     "Gifted",
-    "Hot Blooded",
-    "Kamikaze",
-    "Night Person",
-    "Twitchy"
+    "Hot Blooded"
    ],
    "notes": "the playstyle: science, medicine, the night; genes Bright, Worrier, Night owl (03c §6), load +0",
    "pain_gain": 1.2,
@@ -650,8 +627,7 @@
     }
    ],
    "forbidden_traits": [
-    "Garrakg Returnz",
-    "Medical Marvel"
+    "Garrakg Returnz"
    ],
    "notes": "the playstyle: the Survivor with Rh-null blood: tougher, but nobody can save him; genes Arctic fat-burner, Broad HLA, Healthy liver, Rh-null (03c §6), load +6",
    "other": {
@@ -718,10 +694,7 @@
     }
    ],
    "forbidden_traits": [
-    "Hot Blooded",
-    "Kamikaze",
-    "Night Person",
-    "Twitchy"
+    "Hot Blooded"
    ],
    "notes": "the playstyle: night shifts, guarding, the first to react; genes DEC2, Keen nose, Twitchy (03c §6), load +13",
    "sleep_factor": 0.75,
@@ -811,10 +784,7 @@
    ],
    "forbidden_traits": [
     "Bruiser",
-    "Hot Blooded",
-    "Kamikaze",
-    "Thick-Skinned",
-    "Twitchy"
+    "Hot Blooded"
    ],
    "notes": "the playstyle: fights, pain, blows; genes Power fibres, Mild FAAH, Warrior, Thick skin (03c §6), load +13",
    "pain_gain": 0.75,
@@ -896,7 +866,6 @@
     }
    ],
    "forbidden_traits": [
-    "Night Person",
     "Small Frame"
    ],
    "notes": "the playstyle: water, sneaking by night; genes Bajau, Compact, Night owl (03c §6), load +6",
@@ -972,7 +941,6 @@
     }
    ],
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak"
    ]
   },
@@ -1078,9 +1046,7 @@
    ],
    "forbidden_traits": [
     "Bruiser",
-    "Garrakg Returnz",
-    "Medical Marvel",
-    "Thick-Skinned"
+    "Garrakg Returnz"
    ]
   },
   {
@@ -1173,7 +1139,6 @@
     }
    ],
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak",
     "Garrakg Returnz"
    ]
@@ -1275,9 +1240,7 @@
    "rest": "L +2",
    "forbidden_traits": [
     "Garrakg Returnz",
-    "Hot Blooded",
-    "Kamikaze",
-    "Twitchy"
+    "Hot Blooded"
    ]
   },
   {
@@ -1422,11 +1385,9 @@
     }
    ],
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak",
     "Garrakg Returnz",
-    "Small Frame",
-    "Thick-Skinned"
+    "Small Frame"
    ]
   },
   {
@@ -1518,8 +1479,7 @@
    ],
    "rest": "L +2",
    "forbidden_traits": [
-    "Gifted",
-    "Thick-Skinned"
+    "Gifted"
    ]
   },
   {
@@ -1632,9 +1592,7 @@
    ],
    "rest": "L -1",
    "forbidden_traits": [
-    "Brittle Bones",
-    "Circus Freak",
-    "Medical Marvel"
+    "Circus Freak"
    ]
   },
   {
@@ -1668,15 +1626,9 @@
    "at_death": "torpor",
    "sun": "protoporphyria",
    "forbidden_traits": [
-    "Brittle Bones",
     "Bruiser",
     "Circus Freak",
-    "Fast Metabolism",
-    "Gifted",
-    "Glutton",
-    "Medical Marvel",
-    "Thick-Skinned",
-    "Weird Loner"
+    "Gifted"
    ],
    "notes": "blood only, ~1.5 l a day; fed (a feeding in 24 h): healing rate +3; at clinical death torpor while not burned",
    "genes": [
@@ -1928,11 +1880,7 @@
     }
    ],
    "forbidden_traits": [
-    "Brittle Bones",
-    "Circus Freak",
-    "Fast Metabolism",
-    "Glutton",
-    "Weird Loner"
+    "Circus Freak"
    ]
   },
   {
@@ -2066,8 +2014,7 @@
     }
    ],
    "forbidden_traits": [
-    "Garrakg Returnz",
-    "Medical Marvel"
+    "Garrakg Returnz"
    ]
   },
   {
@@ -2096,7 +2043,6 @@
    },
    "senses": "dark halved",
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak",
     "Garrakg Returnz",
     "Small Frame"
@@ -2339,13 +2285,9 @@
    ],
    "rest": "L -2",
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak",
     "Gifted",
-    "Hot Blooded",
-    "Kamikaze",
-    "Night Person",
-    "Twitchy"
+    "Hot Blooded"
    ]
   },
   {
@@ -2513,13 +2455,9 @@
    ],
    "rest": "L +2",
    "forbidden_traits": [
-    "Brittle Bones",
     "Circus Freak",
     "Gifted",
-    "Hot Blooded",
-    "Kamikaze",
-    "Night Person",
-    "Twitchy"
+    "Hot Blooded"
    ]
   }
  ]

@@ -246,7 +246,7 @@ public final class Data {
             poison += g.poison(); rad += g.rad(); iso += g.iso(); dt += g.dt(); hp += g.hp(); load += g.load();
             g.skills().forEach((k, v) -> skills.merge(k, v, Double::sum));
             g.other().forEach((k, v) -> other.merge(k, v, Double::sum));
-            for (String tr : GENE_TRAITS.getOrDefault(g.slot(), List.of())) if (!forb.contains(tr)) forb.add(tr);
+            for (String tr : GENE_TRAITS.getOrDefault(g.slot(), List.of())) if (TRAITS.containsKey(tr) && !forb.contains(tr)) forb.add(tr);   // a trait that is a gene now bars nothing (12-12)
         }
         food *= 1 + 0.01 * load;
         int[] fixed = new int[7];
