@@ -36,9 +36,9 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>A patrol brings NEWS</b>: the nearest raider base within 15 km of the party, its group, the way and the distance; A HIDDEN
  *   CAMP only for pay (goods worth {@link #NEWS_PRICE}), a good word (Rhetorics {@value #NEWS_TALK}) or after a barter with traders
  *   (round 4, Marek 11-24: *"seems fine, if barter is done/information is paid or there is successful speech check."*).</li>
- *   <li><b>Traders BARTER</b>: their wares (tier I-II, drawn for the scene), an item worth 10 x 3^(tier − 1) x rarity; they sell at
- *   x (1.5 − Economy / 200, at least 1) and buy at x (0.5 + Economy / 400, at most 1) by the clicking player's Economy (Fallout 2's
- *   barter in spirit); what you sell is credit for what you buy, and they give no change.</li>
+ *   <li><b>Traders BARTER</b> (TODO 112: on Fallout 2's barter screen, {@link Barter}): their wares (tier I-II, drawn for the scene), an
+ *   item worth 10 x 3^(tier − 1) x rarity; they sell at x (1.5 − Economy / 200, at least 1) and buy at x (0.5 + Economy / 400, at most
+ *   1) by the clicking player's Economy; your offer for theirs when it is worth as much, and they give no change.</li>
  * </ul>
  */
 final class Talks {
@@ -393,8 +393,6 @@ final class Talks {
     }
 
     static void tradeMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
-        if (tradingWith != m) { tradingWith = m; bartered = false; stock(new Random(pl.rnd.nextLong())); }
-        Character c = pl.character(p);
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Reputation.Band rb = Reputation.bandOf(m.e.kind().key());   // TODO 53: hostile, no trade; the band sets the prices
@@ -404,38 +402,6 @@ final class Talks {
             Menus.menu(p, "Trade: " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
             return;
         }
-        double rf = Reputation.priceFactor(rb);
-        lines.add(line(m.e.text() + ": barter (your Economy " + Math.round(c.skill("Economy")) + (rf != 1 ? "; they are " + rb.text + ": their prices × " + rf : "")
-                + "). Credit: " + credit + ". They give no change.", NamedTextColor.GOLD));
-        for (Map.Entry<String, Integer> w : wares.entrySet()) {
-            int[] t = tr(w.getKey());
-            if (t == null || w.getValue() <= 0) continue;
-            int price = (int) Math.ceil(buyPrice(t[0], t[1], c) * rf);
-            b.add(btn("Buy: " + name(w.getKey()) + " (" + price + ")", w.getValue() + " left; tier " + t[0] + ", rarity " + t[1], x -> {
-                if (credit < price) say(x, "! not enough credit: sell them something first");
-                else {
-                    credit -= price;
-                    bartered = true;
-                    wares.merge(w.getKey(), -1, Integer::sum);
-                    for (ItemStack rest : x.getInventory().addItem(Items.make(w.getKey(), 1)).values()) x.getWorld().dropItem(x.getLocation(), rest);
-                }
-                tradeMenu(pl, x, m);
-            }));
-        }
-        if (Bees.queenForSale) b.add(btn("Buy: a young giant bee queen (" + Bees.price(c) + ")", "the Pirates' breed (tier " + Bees.QUEEN_TIER
-                + "); she needs " + Bees.DRONES + " drones to found a colony", x -> { say(x, Bees.buy(pl, x)); tradeMenu(pl, x, m); }));
-        for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-            int price = Math.min(value(e.getValue()[0], e.getValue()[1]), (int) Math.floor(sellPrice(e.getValue()[0], e.getValue()[1], c) / rf));
-            if (price <= 0) continue;
-            b.add(btn("Sell: " + name(e.getKey()) + " (" + price + ")", "one of " + e.getValue()[2] + " you carry", x -> {
-                if (take(x, e.getKey())) { credit += price; bartered = true; }
-                tradeMenu(pl, x, m);
-            }));
-        }
-        b.add(btn("Done trading", "the traders go their way" + (credit > 0 ? " (your " + credit + " credit is lost)" : "") + (bartered ? "; they tell you their news" : ""), x -> {
-            if (bartered) say(x, "Over the deal they tell you: " + news(true));
-            Travel.scene.remove(m); tradingWith = null; credit = 0; wares.clear(); bartered = false; Travel.menu(pl, x);
-        }));
-        Menus.menu(p, "Trade: " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
+        pl.barter.open(p, m);   // TODO 112 (17th): Fallout 2's barter screen
     }
 }

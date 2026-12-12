@@ -113,25 +113,4 @@ class ReputationTest extends MockGame {
         assertEquals(13, Reputation.of("community:pirates"));
     }
 
-    @Test
-    void theBarterByTheirBandHostileNoTradeFriendlyCheaper() {
-        PlayerMock p = player();
-        Travel.Met m = new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("traders"), "trade", 3), true);
-        Travel.scene.add(m);
-        Talks.tradeMenu(plugin, p, m);
-        Ui.Btn buy = page().buttons().stream().filter(b -> b.label().startsWith("Buy: ")).findFirst().orElseThrow();
-        int neutral = price(buy.label());
-        String what = buy.label().substring(0, buy.label().lastIndexOf(" ("));
-        Reputation.change("traders", 50, "saved a caravan", "GM");
-        Talks.tradeMenu(plugin, p, m);
-        Ui.Btn again = page().buttons().stream().filter(b -> b.label().startsWith(what + " (")).findFirst().orElseThrow();
-        assertEquals((int) Math.ceil(neutral * 0.8), price(again.label()), 1, "an ally: × 0.8");
-        assertTrue(page().text().contains("prices × 0.8"), page().text());
-        Reputation.change("traders", -80, "robbed a caravan", "GM");
-        Talks.tradeMenu(plugin, p, m);
-        assertTrue(page().text().contains("will not trade with you"), page().text());
-        assertTrue(page().buttons().stream().noneMatch(b -> b.label().startsWith("Buy: ")), "hostile: no trade");
-    }
-
-    private static int price(String label) { return Integer.parseInt(label.substring(label.lastIndexOf('(') + 1, label.lastIndexOf(')'))); }
 }

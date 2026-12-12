@@ -146,38 +146,11 @@ class EncounterRoundThreeTest extends MockGame {
     }
 
     @Test
-    void tradersBarter() {
-        PlayerMock a = player();
-        Character c = plugin.character(a);
-        a.getInventory().addItem(Items.make(Items.storeId("Textile", 2, 1, "Tanned leather"), 5));
-        Travel.Met m = scene("traders", "trade", 6, true);
-        Talks.dice = new Random(1);
-        Talks.talkMenu(plugin, a, m);
-        assertTrue(page().text().contains("Credit: 0"), page().text());
-        int sell = Talks.sellPrice(2, 1, c);
-        click("Sell: Tanned leather (" + sell + ")");
-        assertEquals(sell, Talks.credit);
-        click("Sell: Tanned leather (" + sell + ")");
-        click("Sell: Tanned leather (" + sell + ")");
-        // buy the cheapest of their wares with the credit
-        String cheapest = null;
-        int best = Integer.MAX_VALUE;
-        for (var w : Talks.wares.keySet()) { int[] t = Talks.tr(w); int pr = Talks.buyPrice(t[0], t[1], c); if (pr < best) { best = pr; cheapest = w; } }
-        assertNotNull(cheapest);
-        int credit = Talks.credit;
-        if (credit >= best) {
-            click("Buy: " + Talks.name(cheapest) + " (" + best + ")");
-            assertEquals(credit - best, Talks.credit);
-            boolean got = false;
-            for (ItemStack it : a.getInventory().getContents()) if (it != null && cheapest.equals(Items.id(it))) got = true;
-            assertTrue(got, "the ware is his");
-        }
-        // the prices: they sell dearer than they buy, Economy narrows it
-        assertTrue(Talks.buyPrice(1, 1, c) >= Talks.sellPrice(1, 1, c));
+    void tradersPrices() {   // the barter itself on its screen: BarterTest (TODO 112)
+        Character c = plugin.character(player());
+        assertTrue(Talks.buyPrice(1, 1, c) >= Talks.sellPrice(1, 1, c), "they sell dearer than they buy, Economy narrows it");
         assertEquals(10, Talks.value(1, 1));
         assertEquals(60, Talks.value(2, 2));
-        clickAndClose("Done trading");
-        assertTrue(Travel.scene.isEmpty());
     }
 
     @Test

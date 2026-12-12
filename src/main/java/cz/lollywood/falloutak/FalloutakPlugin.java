@@ -42,6 +42,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     Storage storage;
     /** TODO 110-111: the NPC places' chests, the pockets. */
     Chests chests;
+    /** TODO 112: the barter screen. */
+    Barter barter;
     /** Part 7: the base's buildings, jobs and crews (`07-PRODUCTION.md`). */
     Production production;
 
@@ -178,6 +180,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(storage, this);
         chests = new Chests(this);
         getServer().getPluginManager().registerEvents(chests, this);
+        barter = new Barter(this);
+        getServer().getPluginManager().registerEvents(barter, this);
         possess = new Possess(this);
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
