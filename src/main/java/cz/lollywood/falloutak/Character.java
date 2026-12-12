@@ -929,6 +929,16 @@ public final class Character {
 
     public double other(String key) { return other(key, false); }
 
+    /** The gear his body has built in (an effect's {@code gear:<item>}, the CoS shop's 12-12: a detector and a Geiger counter): it counts as carried. */
+    public List<String> builtInGear() {
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        for (String k : tpl().other().keySet()) if (k.startsWith("gear:")) keys.add(k);
+        for (Effect e : effects) for (String k : e.other().keySet()) if (k.startsWith("gear:")) keys.add(k);
+        List<String> l = new ArrayList<>();
+        for (String k : keys) if (other(k) > 0) l.add(k);
+        return l;
+    }
+
     /**
      * The strongest of an effect value, not their sum: the stimulants' sleep stages (`04j` §7a, RULED 11-27: *"yes, all is fine"*:
      * several stimulants do not add, the strongest counts).

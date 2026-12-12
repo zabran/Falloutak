@@ -1,0 +1,151 @@
+package cz.lollywood.falloutak;
+
+import org.bukkit.Material;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffectType;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * TODO 52 (the CoS shop's 12-12 rulings the plugin can run), on MADE-UP options (`cos-test.json`; the real ones are the GM's): the
+ * gifts are numbers in the private cos.json read by generic keys: a built-in device ({@code gear:<item>}), a danger sense and its
+ * Survival against an ambush, a digger's speed and Haste with a shovel, and a state the GM switches on and off (no Pain, +20, never
+ * knocked out).
+ */
+class CosGiftsTest extends MockGame {
+
+    @BeforeEach
+    void options() throws Exception {
+        Path dir = Files.createTempDirectory("cos");
+        try (var in = CosGiftsTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
+        assertTrue(Cos.load(dir).contains("20 options"));
+    }
+
+    @AfterEach
+    void none() { Cos.OPTIONS.clear(); Cos.LISTS.clear(); Travel.scene.clear(); }
+
+    private static Character made() {
+        Character c = Character.sample("tester");
+        c.created = true;
+        return c;
+    }
+
+    @Test
+    void aBuiltInDetectorAndGeigerCountAsCarried() {   // the Stalker (RULED 12-12): a built-in anomaly detector II and a Geiger counter
+        Character c = made();
+        assertTrue(c.builtInGear().isEmpty());
+        assertTrue(Cos.grant(c, "x-gear", "").contains("a built-in Anomaly detector II"));
+        assertEquals(List.of("gear:Anomaly detector II", "gear:Geiger counter"), c.builtInGear());
+        Map<String, Integer> carry = new TreeMap<>();
+        for (String g : c.builtInGear()) carry.putIfAbsent(g, 1);
+        assertEquals(2, Anomalies.detectorTier(carry), "the detector of tier II, with no gear");
+        Cos.revoke(c, "x-gear");
+        assertTrue(c.builtInGear().isEmpty(), "taken back with the grant");
+    }
+
+    @Test
+    void theDangerSenseAddsToTheAmbushCheckAndWarnsOfAnUnseenGroup() {   // the 6th sense (RULED 12-12)
+        Character c = made();
+        assertEquals(c.skill("Survival"), Travel.scouting(List.of(c)), 1e-9);
+        Cos.grant(c, "x-sense", "");
+        assertEquals(c.skill("Survival") + 10, Travel.scouting(List.of(c)), 1e-9, "Survival +10 against an ambush (on top of his Perception +1)");
+        c.name = "Sensitive";
+        Travel.use(WorldMapTest.fixture());
+        try {
+            assertEquals("", Travel.dangerSensed(List.of(c)), "nothing in the scene");
+            Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 2), true));
+            assertEquals("", Travel.dangerSensed(List.of(c)), "a spotted group needs no sense");
+            Travel.scene.clear();
+            Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 2), false));
+            assertTrue(Travel.dangerSensed(List.of(c)).contains("Sensitive: something is wrong"));
+            assertEquals("", Travel.dangerSensed(List.of(made())), "only who has it");
+        } finally { Travel.map = null; Travel.file = null; }
+    }
+
+    @Test
+    void theDangerSenseWarnsOfAHostileCreatureNearOnceAMinute() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.created = true;
+        Cos.grant(c, "x-sense", "");
+        plugin.hud.gifts(p, c);
+        assertNull(p.nextComponentMessage(), "nothing near");
+        p.getWorld().spawnEntity(p.getLocation().add(40, 0, 0), EntityType.ZOMBIE);
+        plugin.hud.gifts(p, c);
+        var m = p.nextComponentMessage();
+        assertNotNull(m);
+        assertTrue(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(m).contains("Something is wrong"));
+        plugin.hud.gifts(p, c);
+        assertNull(p.nextComponentMessage(), "not again within the minute");
+    }
+
+    @Test
+    void aDiggerDigsTwiceAsFastAndHasHasteWithAShovel() {   // Shovel proficiency (RULED 12-12)
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.created = true;
+        assertEquals(30, Travel.digMinutes("Spike pit", c));
+        Cos.grant(c, "x-dig", "");
+        assertEquals(15, Travel.digMinutes("Spike pit", c), "a spike pit in 15 minutes");
+        assertEquals(10, Travel.digMinutes("Deadfall", c));
+        plugin.hud.gifts(p, c);
+        assertFalse(p.hasPotionEffect(PotionEffectType.HASTE), "not with an empty hand");
+        p.getInventory().setItemInMainHand(new ItemStack(Material.IRON_SHOVEL));
+        plugin.hud.gifts(p, c);
+        assertEquals(1, p.getPotionEffect(PotionEffectType.HASTE).getAmplifier(), "Haste II");
+    }
+
+    @Test
+    void theGmSwitchesAStateOnAndOff() {   // Possessed (RULED 12-12): immune to Pain and its paralysis, +20, the GM's switch
+        Character c = made();
+        c.survival.put(Rules.Stat.PAIN, 0.0);
+        double guns = c.skill("Guns");   // without the Pain stage's own penalty
+        c.survival.put(Rules.Stat.PAIN, 80.0);
+        assertTrue(Cos.toggle(c, "x-state").startsWith("!"), "not his");
+        Cos.grant(c, "x-state", "");
+        assertTrue(c.painFelt() > 0, "nothing before the switch");
+        String on = Cos.toggle(c, "x-state");
+        assertTrue(on.contains("ON") && on.contains("feels no Pain"), on);
+        assertEquals(0, c.painFelt(), 1e-9);
+        assertTrue(c.stages().stream().noneMatch(Character::isPainStage), "no Pain stage, no paralysis by it");
+        assertEquals(guns + 20, c.skill("Guns"), 1e-9);
+        assertEquals(1, c.other("no_knockout"), 1e-9);
+        assertTrue(Cos.toggle(c, "x-state").contains("OFF"));
+        assertTrue(c.painFelt() > 0, "the Pain is felt again");
+        assertTrue(c.skill("Guns") < guns, "the Pain's penalty is back too");
+        assertTrue(Cos.toggle(c, "x-tag").startsWith("!"), "an option with nothing to switch");
+    }
+
+    @Test
+    void aStateNeverKnockedOutStaysConscious() {
+        Arena.use = world;
+        Travel.use(WorldMapTest.fixture());
+        Travel.here("Roadside");
+        try {
+            PlayerMock a = player();
+            Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 1), true));
+            Travel.sceneTerrain = "field";
+            assertFalse(Travel.battleMap(plugin, a, Arena.Mode.AMBUSH).startsWith("!"));
+            Battle.State s = plugin.battle.state(a);
+            Character c = plugin.character(a);
+            c.cos.add("x-state");
+            Cos.toggle(c, "x-state");
+            Combat.CritEffects fx = new Combat.CritEffects(false, false, true, false, false, false, false, false, false);
+            StringBuilder log = new StringBuilder();
+            plugin.battle.hitPlayer(a, s, c, a.getLocation(), 1, fx, true, 3, log);
+            assertTrue(log.toString().contains("You stay conscious"), log.toString());
+            assertEquals(0, s.lostTurns, "no turn lost");
+        } finally { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
+    }
+}

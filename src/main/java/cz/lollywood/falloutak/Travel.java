@@ -111,6 +111,18 @@ final class Travel {
     static final List<Dug> dug = new ArrayList<>();
     /** The digging's minutes [the pit's ~30 RULED with the table; the deadfall's 20 mine, EXAMPLE]. */
     static int digMinutes(String trap) { return trap.equals("Spike pit") ? 30 : 20; }
+
+    /** His digging's minutes: a digger's speed (an effect's {@code dig_speed}, +1 = twice as fast: the CoS shop's 12-12) divides them. */
+    static int digMinutes(String trap, Character c) {
+        return (int) Math.round(digMinutes(trap) / (1 + Math.max(0, c == null ? 0 : c.other("dig_speed"))));
+    }
+
+    /** The spotting check's Survival: the party's best, each with his own bonus against an ambush ({@code ambush_survival}, 12-12). */
+    static double scouting(List<Character> cs) {
+        double b = 0;
+        for (Character c : cs) if (!c.dead) b = Math.max(b, c.skill("Survival") + c.other("ambush_survival"));
+        return b;
+    }
     static String sceneTerrain = "field";
     /** The spotting check's difficulty where and when the scene met the party (the go-round's XP). */
     static int sceneDifficulty;
@@ -522,7 +534,7 @@ final class Travel {
         sceneTerrain = map.terrainAt(c0[0], c0[1]);
         dayWeather(lead.day(), rnd);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
-        double scout = best(cs, "Survival"), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
+        double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
         scene.clear();
         dug.clear();
         sceneDifficulty = cond;
@@ -546,10 +558,23 @@ final class Travel {
         }
         if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
         if (!scene.isEmpty()) out.append("\n").append(sceneText());
+        out.append(dangerSensed(cs));
         List<String> gm = new ArrayList<>();
         for (Met m : scene) gm.add(m.e.kind().key() + " (" + m.e.type() + ", " + m.e.count() + (m.hostile() ? (m.seen ? ", spotted" : m.glimpsed ? ", glimpsed" : ", AMBUSH") : "") + ")");
         for (String x : passed) gm.add(x + " (passed by)");
         tellGm("travel: " + String.join(" + ", gm) + " near " + where() + "; the area's table: /travel table");
+    }
+
+    /**
+     * A danger sense ({@code danger_sense}, the CoS shop's 12-12: *"when a trap or an enemy is within 100 m"*): a hostile group in the
+     * scene that nobody spotted is felt, not seen, by whoever has it: "" when nobody does or every hostile one was spotted.
+     */
+    static String dangerSensed(List<Character> cs) {
+        boolean unseen = scene.stream().anyMatch(m -> m.hostile() && !m.seen && !m.glimpsed);
+        if (!unseen) return "";
+        List<String> who = new ArrayList<>();
+        for (Character c : cs) if (!c.dead && c.other("danger_sense") > 0) who.add(c.name);
+        return who.isEmpty() ? "" : "\n" + String.join(", ", who) + ": something is wrong here.";
     }
 
     /**
@@ -766,7 +791,7 @@ final class Travel {
         Character c = pl.character(p);
         double skill = Battle.weaponSkill(c, def.kind());
         dug.add(new Dug(def, p.getUniqueId(), skill));
-        int min = digMinutes(name);
+        int min = digMinutes(name, c);
         String r = Hud.pass(c, min);
         return "You " + (name.equals("Spike pit") ? "dig a spike pit" : "set a " + name.toLowerCase(Locale.ROOT)) + " on their way (" + min + " min; your "
                 + def.kind() + " " + Math.round(skill) + "): it waits for them on the battle map (" + dug.size() + " dug)." + (r == null ? "" : " " + r);
@@ -1052,7 +1077,7 @@ final class Travel {
         }
         for (String name : diggable(p).keySet()) {
             Data.TrapDef def = Data.TRAPS.get(name);
-            b.add(btn((name.equals("Spike pit") ? "Dig a spike pit" : "Set a " + name.toLowerCase(Locale.ROOT)) + " on their way (" + digMinutes(name) + " min)",
+            b.add(btn((name.equals("Spike pit") ? "Dig a spike pit" : "Set a " + name.toLowerCase(Locale.ROOT)) + " on their way (" + digMinutes(name, pl.character(p)) + " min)",
                     def.min() + "-" + def.max() + " damage, " + (def.effect().equals("fall") ? "in the pit: its next turn lost climbing out" : "knocked down")
                     + "; your " + def.kind() + " " + Math.round(Battle.weaponSkill(pl.character(p), def.kind())) + " against their eyes; "
                     + (anyHostile() ? "half-way to them (where they charge)" : "past the animals (where they run)"),

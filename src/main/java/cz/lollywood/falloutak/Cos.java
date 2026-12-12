@@ -43,10 +43,17 @@ final class Cos {
 
     record Option(String id, String name, String kind, Integer price, List<String> owners, boolean repeat, List<String> tags, String perk,
                   int[] mods, Map<String, Double> other, List<String> unlocks, List<String> groupUnlocks, int attrPoints, int skillPoints,
-                  String gene, String set, String template, String groupTemplate, List<String> items, String gm) {
+                  String gene, String set, String template, String groupTemplate, List<String> items, String gm, int[] stateMods,
+                  Map<String, Double> stateOther) {
         boolean hasNumbers() {
             for (int m : mods) if (m != 0) return true;
             return !other.isEmpty();
+        }
+
+        /** A state the GM switches on and off ({@code /cos switch}): its numbers act only while it is on. */
+        boolean hasState() {
+            for (int m : stateMods) if (m != 0) return true;
+            return !stateOther.isEmpty();
         }
     }
 
@@ -109,16 +116,14 @@ final class Cos {
             JsonArray rows = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows");
             for (JsonElement e : rows) {
                 JsonObject o = e.getAsJsonObject();
-                int[] mods = new int[7];
-                if (o.has("mods"))
-                    for (var x : o.getAsJsonObject("mods").entrySet()) mods[java.util.Arrays.asList(Data.ATTR_KEYS).indexOf(x.getKey())] = x.getValue().getAsInt();
-                Map<String, Double> other = new LinkedHashMap<>();
-                if (o.has("other")) for (var x : o.getAsJsonObject("other").entrySet()) other.put(x.getKey(), x.getValue().getAsDouble());
+                int[] mods = mods(o), stateMods = new int[7];
+                Map<String, Double> other = other(o), stateOther = new LinkedHashMap<>();
+                if (o.has("state")) { stateMods = mods(o.getAsJsonObject("state")); stateOther = other(o.getAsJsonObject("state")); }
                 m.put(str(o, "id"), new Option(str(o, "id"), str(o, "name"), str(o, "kind"), o.has("price") && !o.get("price").isJsonNull() ? o.get("price").getAsInt() : null,
                         strs(o, "owners"), o.has("repeat") && o.get("repeat").getAsBoolean(), strs(o, "tags"), str(o, "perk"), mods, other,
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
-                        str(o, "group_template"), strs(o, "items"), str(o, "gm")));
+                        str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther));
             }
         } catch (Exception ex) {
             throw new IllegalStateException("cos.json: " + ex.getMessage(), ex);
@@ -130,6 +135,19 @@ final class Cos {
      * A grant's entry: {@code id[#n][:bound]}; a repeat of a repeatable option is numbered ({@code x-sp#2}), else the second +5 skill
      * points or attribute point counted as the first one applied (found 12-12 by the lists' test).
      */
+    private static int[] mods(JsonObject o) {
+        int[] m = new int[7];
+        if (o.has("mods"))
+            for (var x : o.getAsJsonObject("mods").entrySet()) m[java.util.Arrays.asList(Data.ATTR_KEYS).indexOf(x.getKey())] = x.getValue().getAsInt();
+        return m;
+    }
+
+    private static Map<String, Double> other(JsonObject o) {
+        Map<String, Double> m = new LinkedHashMap<>();
+        if (o.has("other")) for (var x : o.getAsJsonObject("other").entrySet()) m.put(x.getKey(), x.getValue().getAsDouble());
+        return m;
+    }
+
     static String idOf(String entry) { String u = unbound(entry); int i = u.indexOf('#'); return i < 0 ? u : u.substring(0, i); }
 
     /** The entry without its bound attribute ({@code x-point#2}). */
@@ -318,13 +336,48 @@ final class Cos {
         return o.name() + ": " + (did.isEmpty() ? "on the sheet" : String.join(", ", did)) + (gm.isEmpty() ? "" : " · the GM: " + gm) + ".";
     }
 
-    static String numbers(Option o) {
+    static String numbers(Option o) { return numbers(o.mods(), o.other()); }
+
+    /** Numbers in words: the attributes, the skills, and the gifts' own keys (a built-in device, a danger sense, Haste...). */
+    static String numbers(int[] mods, Map<String, Double> other) {
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 7; i++) if (o.mods()[i] != 0) sb.append(sb.isEmpty() ? "" : ", ").append(o.mods()[i] > 0 ? "+" : "").append(o.mods()[i]).append(" ").append(Rules.SPECIAL[i]);
-        for (var e : o.other().entrySet())
-            sb.append(sb.isEmpty() ? "" : ", ").append(e.getValue() > 0 ? "+" : "").append(Txt.f(e.getValue())).append(" ")
-                    .append(e.getKey().replace("skill:", "").replace("poison_res", "poison resistance %").replace("dt", "DT"));
+        for (int i = 0; i < 7; i++) if (mods[i] != 0) sb.append(sb.isEmpty() ? "" : ", ").append(mods[i] > 0 ? "+" : "").append(mods[i]).append(" ").append(Rules.SPECIAL[i]);
+        int every = 0;
+        for (Rules.Skill sk : Rules.SKILLS) if (other.getOrDefault("skill:" + sk.name(), 0.0) != 0) every++;
+        boolean all = every == Rules.SKILLS.size();
+        if (all) { double v = other.get("skill:" + Rules.SKILLS.get(0).name()); sb.append(sb.isEmpty() ? "" : ", ").append(v > 0 ? "+" : "").append(Txt.f(v)).append(" to every skill"); }
+        for (var e : other.entrySet()) {
+            String k = e.getKey();
+            double v = e.getValue();
+            if (all && k.startsWith("skill:")) continue;
+            String w = k.startsWith("gear:") ? "a built-in " + k.substring(5)
+                    : switch (k) {
+                        case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
+                        case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
+                        case "no_knockout" -> "never knocked out";
+                        case "pain_felt" -> v <= -100 ? "feels no Pain (nor its paralysis)" : null;
+                        default -> null;
+                    };
+            if (w == null) w = (v > 0 ? "+" : "") + Txt.f(v) + " " + k.replace("skill:", "").replace("poison_res", "poison resistance %")
+                    .replace("ambush_survival", "Survival against an ambush").replace("dig_speed", "digging speed (share)").replace("dt", "DT");
+            sb.append(sb.isEmpty() ? "" : ", ").append(w);
+        }
         return sb.toString();
+    }
+
+    /**
+     * The GM switches an option's state on or off ({@code /cos switch <player> <id>}; the CoS shop's 12-12: *"the GM turns him
+     * 'possessed' when it suits"*): an effect with the state's numbers while on. Returns what happened, "!" when refused.
+     */
+    static String toggle(Character c, String id) {
+        Option o = OPTIONS.get(id);
+        if (o == null) return "! no CoS option " + id;
+        if (!o.hasState()) return "! " + o.name() + " has nothing the GM switches";
+        if (c.cos.stream().noneMatch(e -> idOf(e).equals(id))) return "! " + o.name() + " is not his";
+        String slot = "cos-state:" + id;
+        if (c.effects.removeIf(x -> slot.equals(x.slot()))) return o.name() + ": OFF.";
+        c.effects.add(new Character.Effect("CoS: " + o.name() + " (on)", "cos", slot, true, o.stateMods().clone(), new LinkedHashMap<>(o.stateOther()), 0, null, 100));
+        return o.name() + ": ON (" + numbers(o.stateMods(), o.stateOther()) + ").";
     }
 
     /** The GM undoes a grant: its effect, its sheet lines, its tags and unlocks (unless another grant gives them), its numbers. */
@@ -338,7 +391,7 @@ final class Cos {
         for (String e : gone) {
             boolean was = c.cosApplied.remove(e);
             c.cos.remove(e);
-            c.effects.removeIf(x -> ("cos:" + e).equals(x.slot()));
+            c.effects.removeIf(x -> ("cos:" + e).equals(x.slot()) || ("cos-state:" + idOf(e)).equals(x.slot()));
             c.perks.removeIf(f -> f.name().equals("CoS: " + o.name()) || f.gate().equals("CoS: " + o.name()));
             if (!o.perk().isEmpty() && c.perks.stream().noneMatch(f -> f.name().equals(o.perk())))
                 c.effects.removeIf(x -> ("perk:" + o.perk()).equals(x.slot()));
@@ -375,6 +428,14 @@ final class Cos {
                         sb.append(o.id()).append(" (").append(o.price() == null ? "?" : o.price()).append(") ");
                 return sb.isEmpty() ? "No option matches." : sb.toString().trim();
             }
+            case "switch" -> {
+                if (a.length < 3) return "/cos switch <player> <id>: the GM turns an option's state on or off";
+                Player who = Bukkit.getPlayerExact(a[1]);
+                if (who == null) return a[1] + " is not online.";
+                String r = toggle(pl.character(who), a[2]);
+                if (!r.startsWith("!")) { who.sendMessage(net.kyori.adventure.text.Component.text(r, net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE)); pl.save(who.getUniqueId()); }
+                return r;
+            }
             case "grant", "revoke", "list" -> {
                 if (a.length < 2) return "/cos grant <player> <id> [attribute] · revoke <player> <id> · list <player> · options [filter]";
                 if (sub.equals("list") && !listOf(a[1]).isEmpty() && Bukkit.getPlayerExact(a[1]) == null)
@@ -400,7 +461,7 @@ final class Cos {
                 return r;
             }
             default -> {
-                return "/cos grant <player> <id> [attribute] · revoke <player> <id> · list <player> · options [filter]: the CoS shop's options (GM.md §1-§8)";
+                return "/cos grant <player> <id> [attribute] · revoke <player> <id> · list <player> · switch <player> <id> · options [filter]: the CoS shop's options";
             }
         }
     }

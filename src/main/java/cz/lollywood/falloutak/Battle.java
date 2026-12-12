@@ -3556,7 +3556,8 @@ public final class Battle implements Listener {
         boolean psycho = c.other("no_knockdown") > 0;   // 04i §6a (RULED 11-27): Psycho ignores being knocked down and stunned
         if (fx.knockedDown() && psycho) log.append(" Psycho: you stay on your feet.");
         else if (fx.knockedDown() && !c.has("Stonewall")) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked down: prone."); }
-        if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
+        if (fx.knockedOut() && c.other("no_knockout") > 0) log.append(" You stay conscious.");   // the CoS shop's 12-12 (a rage)
+        else if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
         if (fx.losesTurn() && psycho) log.append(" Psycho: the stun does not take.");
         else if (fx.losesTurn()) { s.lostTurns = Math.max(s.lostTurns, 1); log.append(" You lose your next turn."); }
         if (fx.crippledArm()) { s.armCrippled = true; log.append(" Your arm is crippled."); }

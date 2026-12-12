@@ -21,6 +21,8 @@ public final class Hud {
     private final FalloutakPlugin pl;
     final Set<UUID> showAll = new HashSet<>(), demo = new HashSet<>();
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
+    /** A danger sense's last warning, by player (one a minute while the danger stays). */
+    private final Map<UUID, Integer> warned = new HashMap<>();
 
     Hud(FalloutakPlugin pl) { this.pl = pl; }
 
@@ -52,6 +54,7 @@ public final class Hud {
             pl.anomalies.belt(p, c);        // the artifacts on his belt
             pl.anomalies.glow(p);           // 12-05 (2): a map's own field that glows
             Map<String, Integer> carry = Items.carried(p);   // what he wears (05c), the big gas mask with the filters he carries
+            for (String g : c.builtInGear()) carry.putIfAbsent(g, 1);   // his body's own gear counts as carried (the CoS shop's 12-12)
             // 04b §5 (Marek 11-24: washing with soap is a setting): a new bar from his pack when the last one is used up
             if (c.washSoap && c.soapDays <= 0 && carry.containsKey(Diseases.SOAP_ID) && Items.take(p, Diseases.SOAP_ID)) {
                 c.soapDays += Diseases.SOAP_DAYS;
@@ -85,12 +88,14 @@ public final class Hud {
                         .append(Component.text(" · Rads " + Math.round(rads), NamedTextColor.YELLOW))
                         .append(Component.text(c.bleeding > 0 ? " · BLEEDING " + Txt.f(c.bleeding) + " Blood/round" : "", NamedTextColor.DARK_RED))
                         .append(Component.text(det, NamedTextColor.LIGHT_PURPLE))
+                        .append(Component.text(carry.containsKey("gear:Geiger counter") ? " · GEIGER " + Txt.f(Math.round(c.locationRads * 10) / 10.0) + " rads/h" : "", NamedTextColor.YELLOW))
                         .append(Component.text(pl.anomalies.rainNote(p, c), NamedTextColor.DARK_RED))   // the Black Rain's countdown (round 10)
                         .append(Component.text(c.loadTier() > 0 ? " · OVERLOADED " + Math.round(c.carriedKg) + "/" + Math.round(c.capacityKg()) + " kg" : "", NamedTextColor.RED))
                         .append(Component.text(demo.contains(p.getUniqueId()) ? "  [demo clock: 1 s = 1 h]" : "", NamedTextColor.DARK_GRAY)));
             }
             Battle.cosmetic(() -> sidebar(p, c));   // the look only (the test server lacks parts of the scoreboard)
             senses(p, c);
+            gifts(p, c);
         }
     }
 
@@ -130,6 +135,28 @@ public final class Hud {
         if (frost >= 70 && rnd.nextInt(8) == 0) Sfx.to(p, "cold");
         double red = redEdge(c.stages(), c.hp, c.hpMax());
         Battle.cosmetic(() -> redEdge(p, red));
+    }
+
+    /**
+     * The CoS shop's gifts that act each second (12-12; their numbers in the private cos.json): Haste with a shovel in hand
+     * ({@code haste_shovel}: its level), and a danger sense ({@code danger_sense}: its reach in blocks) that warns him, once a minute
+     * while it lasts, of a hostile creature near that he may not see.
+     */
+    void gifts(Player p, Character c) {   // package-visible: the tests call it
+        int haste = (int) Math.round(c.other("haste_shovel"));
+        if (haste > 0 && p.getInventory().getItemInMainHand().getType().name().endsWith("_SHOVEL"))
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.HASTE, 40, haste - 1, true, false, true));
+        double reach = c.other("danger_sense");
+        if (reach <= 0) return;
+        boolean danger = !p.getWorld().getNearbyEntities(p.getLocation(), reach, reach, reach,
+                x -> x instanceof org.bukkit.entity.Enemy && x instanceof org.bukkit.entity.LivingEntity l && !l.isDead()
+                        && x.getLocation().distanceSquared(p.getLocation()) <= reach * reach).isEmpty();
+        if (!danger) { warned.remove(p.getUniqueId()); return; }
+        Integer last = warned.get(p.getUniqueId());
+        if (last != null && seconds - last < 60) return;
+        warned.put(p.getUniqueId(), seconds);
+        p.sendMessage(Component.text("Something is wrong here.", NamedTextColor.DARK_RED));
+        Battle.cosmetic(() -> p.playSound(p.getLocation(), org.bukkit.Sound.AMBIENT_CAVE, 0.6f, 0.8f));
     }
 
     /** Geiger clicks this second: none under 1 rad an hour (part 4's background), one at 1-10, up to four at 100 and more [mine]. */
