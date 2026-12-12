@@ -133,11 +133,13 @@ class CosTest extends MockGame {
         wolf.alpha = true;
         assertEquals(2, Battle.cosVersus(w, wolf), 1e-9, "the pack's sapient alpha");
         Battle.Target radmie = Arena.target(Arena.FOES.get("radmie"), "Radmie", new java.util.Random(1));
-        assertTrue(radmie.radiation == 2 && radmie.radioactive, "highly mutated, gives it off");
+        assertTrue(radmie.radiation && !radmie.genes, "mutated by radiation (one category, 17th)");
         assertEquals(3, Battle.cosVersus(w, radmie), 1e-9, "the best x that applies");
-        assertEquals("highly mutated by radiation", Battle.markSaid(w, radmie));
+        assertEquals("mutated by radiation", Battle.markSaid(w, radmie));
         Battle.Target spider = Arena.target(Arena.FOES.get("spider"), "Silk spider", new java.util.Random(1));
-        assertTrue(spider.genes && spider.radiation == 0, "the Pirates' escapee");
+        assertTrue(spider.genes && !spider.radiation, "the Pirates' escapee");
+        for (String k : java.util.List.of("ticks", "bees", "bee_queen", "bee_drones"))   // Marek 12-12, 17th: "created by Pirates"
+            assertTrue(Arena.MARKS.get(k).genes() && !Arena.MARKS.get(k).radiation(), k);
         assertEquals(1, Battle.cosVersus(Cos.WEAPON_OF.get("x-blade"), radmie), 1e-9, "a weapon without marks to read");
         for (Arena.Foe f : Arena.FOES.values())
             assertTrue(f.machine() || Arena.MARKS.containsKey(f.key()), "every creature marked: " + f.key());
@@ -167,12 +169,13 @@ class CosTest extends MockGame {
     void theMuzzleBlastClearsTheCloudsInFrontOfIt() throws Exception {   // TODO 98 (RULED 12-12: "in front of it")
         Zones zs = new Zones(Files.createTempDirectory("zones"));
         String wn = world.getName();
-        Zones.Zone front = ball(wn, 3), behind = ball(wn, -3), far = ball(wn, 12);
+        Zones.Zone front = ball(wn, 3), behind = ball(wn, -3), far = ball(wn, 12), pollen = ball(wn, 2);
+        pollen.gas = "pollen"; pollen.z1 = 1.5;   // the Trhač's cloud (Marek 12-12, 17th: "it should also remove Trhač pollen")
         Zones.Zone hall = new Zones.Zone();
         hall.world = wn; hall.gas = "smoke"; hall.x1 = 1; hall.x2 = 4; hall.y1 = 3; hall.y2 = 8; hall.z1 = -1; hall.z2 = 2;
-        zs.list.addAll(java.util.List.of(front, behind, far, hall));
-        assertEquals(1, Battle.clearSmoke(zs, new org.bukkit.Location(world, 0, 5, 0.5), new org.bukkit.Location(world, 20, 5, 0.5)));
-        assertFalse(zs.list.contains(front));
+        zs.list.addAll(java.util.List.of(front, behind, far, hall, pollen));
+        assertEquals(2, Battle.clearSmoke(zs, new org.bukkit.Location(world, 0, 5, 0.5), new org.bukkit.Location(world, 20, 5, 0.5)));
+        assertFalse(zs.list.contains(front) || zs.list.contains(pollen), "the smoke and the Trhač's pollen");
         assertTrue(zs.list.containsAll(java.util.List.of(behind, far, hall)), "behind it, beyond its reach, the GM's hall");
         assertTrue(Cos.WEAPON_OF.get("x-gun").clearsSmoke() && Cos.WEAPON_OF.get("x-gun").restOnly() && Cos.WEAPON_OF.get("x-gun").bleed() == 5);
     }

@@ -70,8 +70,7 @@ final class Npcs {
         t.byParty = false;
         t.reserve = RESERVE;
         t.foe = "figurant";
-        t.radiation = c.isGhoul() ? 2 : 0;   // TODO 107: a ghoul is highly mutated by radiation, a glowing one gives it off
-        t.radioactive = c.glowing();
+        t.radiation = c.isGhoul();   // TODO 107: a ghoul is mutated by radiation
         t.group = group(side);
         t.ally = side == Side.PARTY;
         t.paid = side == Side.PARTY;          // the party's own: no kill XP for them

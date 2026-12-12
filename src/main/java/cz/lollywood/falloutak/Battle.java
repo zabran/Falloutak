@@ -361,10 +361,9 @@ public final class Battle implements Listener {
         boolean talking, surprised;
         String foe = "";
         /** TODO 107 (Marek 12-12: *"we must specify for each creature if it is mutated by radiation or gene editing or both"*): its marks
-         *  (the statblock's {@code mutated}; a ghoul figurant's from his body): radiation 0 none, 1 mutated, 2 highly; the Pirates' gene
-         *  editing; whether it gives off radiation; a wolf pack's sapient alpha (its first figure). The CoS weapons' {@code versus} read them. */
-        int radiation;
-        boolean genes, radioactive, alpha;
+         *  (the statblock's {@code mutated}; a ghoul figurant's from his body): mutated by radiation (one category, Marek 12-12, 17th); the
+         *  Pirates' gene editing; a wolf pack's sapient alpha (its first figure). The CoS weapons' {@code versus} read them. */
+        boolean radiation, genes, alpha;
         /** TODO 98: the HP a rest-only weapon took (a CoS blade's): no Stimpak and the like gives them back, only rest. */
         int restOnly;
         double gunHealth = SMG.maxHealth;
@@ -844,10 +843,8 @@ public final class Battle implements Listener {
     /** Does the figure carry this mark (TODO 107)? */
     static boolean marked(Target t, String mark) {
         return switch (mark) {
-            case "radiation_high" -> t.radiation >= 2;
-            case "radiation" -> t.radiation >= 1;
+            case "radiation" -> t.radiation;
             case "genes" -> t.genes;
-            case "radioactive" -> t.radioactive;
             case "sapient_wolf" -> t.alpha;
             default -> false;
         };
@@ -859,8 +856,7 @@ public final class Battle implements Listener {
         for (Map.Entry<String, Double> e : cw.versus().entrySet())
             if (marked(tg, e.getKey()) && e.getValue() == cosVersus(cw, tg))
                 return switch (e.getKey()) {
-                    case "radiation_high" -> "highly mutated by radiation"; case "radiation" -> "mutated by radiation"; case "genes" -> "gene-edited";
-                    case "radioactive" -> "radioactive"; case "sapient_wolf" -> "a sapient wolf"; default -> e.getKey();
+                    case "radiation" -> "mutated by radiation"; case "genes" -> "gene-edited"; case "sapient_wolf" -> "a sapient wolf"; default -> e.getKey();
                 };
         return "";
     }

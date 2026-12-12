@@ -295,8 +295,9 @@ final class Arena {
      */
     record Part(String name, String row, int tier, int rarity, String skill, int need, boolean fragile, int count) {}
 
-    /** TODO 107 (Marek 12-12): a creature's marks, its statblock's {@code mutated}: radiation 0-2, the Pirates' gene editing, radioactive. */
-    record Mutated(int radiation, boolean genes, boolean radioactive) {}
+    /** TODO 107 (Marek 12-12): a creature's marks, its statblock's {@code mutated}: mutated by radiation (one category, 17th: *"I would
+     *  put them into same category"*), the Pirates' gene editing. */
+    record Mutated(boolean radiation, boolean genes) {}
 
     /** The marks by the statblock's key (declared before {@link #FOES}: its loading fills them). */
     static final Map<String, Mutated> MARKS = new HashMap<>();
@@ -327,8 +328,8 @@ final class Arena {
         JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
         if (o.has("mutated")) {   // TODO 107
             JsonObject mu = o.getAsJsonObject("mutated");
-            MARKS.put(o.get("key").getAsString(), new Mutated(mu.has("radiation") ? mu.get("radiation").getAsInt() : 0,
-                    mu.has("genes") && mu.get("genes").getAsBoolean(), mu.has("radioactive") && mu.get("radioactive").getAsBoolean()));
+            MARKS.put(o.get("key").getAsString(), new Mutated(mu.has("radiation") && mu.get("radiation").getAsBoolean(),
+                    mu.has("genes") && mu.get("genes").getAsBoolean()));
         }
         return new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                 o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
@@ -1009,7 +1010,7 @@ final class Arena {
         t.hides = foe.hides();
         t.foe = foe.key();
         Mutated mu = MARKS.get(foe.key());   // TODO 107: its marks
-        if (mu != null) { t.radiation = mu.radiation(); t.genes = mu.genes(); t.radioactive = mu.radioactive(); }
+        if (mu != null) { t.radiation = mu.radiation(); t.genes = mu.genes(); }
         t.massKg = foe.massKg();
         t.machine = foe.machine(); t.isoDt = foe.isoDt(); t.isoDr = foe.isoDr(); t.fixed = foe.fixed(); t.attackType = foe.attackType();
         t.drone = foe.drone();   // TODO 28
