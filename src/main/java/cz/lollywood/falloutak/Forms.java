@@ -44,7 +44,8 @@ public final class Forms {
         List<String> names = new ArrayList<>();
         names.add(Data.CUSTOM);
         for (Data.Template tp : choices(p, pl, draft)) names.add(tp.name());
-        Menus.pick(p, "New character · 1 · the template", "Hover a template for its numbers. ★ premium: bought from your CoS points for you, "
+        String cos = Cos.summary(draft);
+        Menus.pick(p, "New character · 1 · the template", (cos.isEmpty() ? "" : cos + " ") + "Hover a template for its numbers. ★ premium: bought from your CoS points for you, "
                         + "or at 2 × for your whole group (the GM unlocks it).", names,
                 n -> n.equals(Data.CUSTOM) ? "✎ Own genes" : (Data.TEMPLATES.get(n).premium() ? "★ " : "") + n,
                 n -> n.equals(Data.CUSTOM) ? "your own template from the free genes: a load of at most +" + Data.CUSTOM_MAX_LOAD
@@ -112,6 +113,8 @@ public final class Forms {
                 + " · Skill points a level " + Rules.skillPointsPerLevel(draft.attrs(true), t.skillPoints())
                 + " · Carry " + Math.round(Rules.carryKg(draft.attrs(true), sk[Rules.skillIndex("Athletics")])) + " kg"
                 + " · Rad res " + Math.round(res[1]) + " % · Poison res " + Math.round(res[2]) + " %", NamedTextColor.WHITE));
+        String cos = Cos.summary(draft);   // TODO 97: his purchases and their points, all through the form
+        if (!cos.isEmpty()) lines.add(Component.text(cos, NamedTextColor.GOLD));
         if (!msg.isEmpty()) lines.add(Component.text(msg, NamedTextColor.RED));
         List<Ui.Btn> b = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
@@ -162,11 +165,7 @@ public final class Forms {
      */
     static List<Data.Template> choices(Player p, FalloutakPlugin pl, Character draft) {
         boolean gm = p.hasPermission("falloutak.gm");
-        Set<String> open = new HashSet<>(draft.unlocked);
-        if (pl != null && pl.roster != null && !draft.group.isEmpty()) {
-            Population.Group f = pl.roster.pop.group(draft.group);
-            if (f != null) open.addAll(f.unlocked);
-        }
+        Set<String> open = opened(pl, draft);
         List<Data.Template> l = new ArrayList<>();
         for (Data.Template t : Data.TEMPLATES.values())
             if (gm || t.who().equals("pc") || ((t.premium() || t.faction()) && open.contains(t.name()))) l.add(t);
@@ -275,16 +274,30 @@ public final class Forms {
     // Marek 11-17: "the trait section has no list and shows traits that have already become genes" -> every trait of 02c §1 that is
     // still a trait (data/traits.json), as a list of buttons with a filter, the details on hover; a click takes or drops one.
 
-    /** The traits offered: not parked (parts 7-8), Fast Shot only when bought with CoS points. */
-    static List<Data.Trait> offeredTraits(Character draft) {
+    /** What the form may offer him: his own unlocks and his group's (TODO 97: *"Fast shot should had to unlock for everyone option"*). */
+    static Set<String> opened(FalloutakPlugin pl, Character draft) {
+        Set<String> open = new HashSet<>(draft.unlocked);
+        if (pl != null && pl.roster != null && draft.group != null && !draft.group.isEmpty()) {
+            Population.Group f = pl.roster.pop.group(draft.group);
+            if (f != null) open.addAll(f.unlocked);
+        }
+        return open;
+    }
+
+    /** The traits offered: not parked (parts 7-8), Fast Shot only when bought with CoS points, for him or for his group. */
+    static List<Data.Trait> offeredTraits(FalloutakPlugin pl, Character draft) {
+        Set<String> open = opened(pl, draft);
         List<Data.Trait> out = new ArrayList<>();
         for (Data.Trait t : Data.TRAITS.values()) {
             if (t.status().equals("parked")) continue;
-            if (t.status().equals("cos") && !draft.unlocked.contains(t.name())) continue;
+            if (t.status().equals("cos") && !open.contains(t.name())) continue;
             out.add(t);
         }
         return out;
     }
+
+    /** The same without a group (his own unlocks only). */
+    static List<Data.Trait> offeredTraits(Character draft) { return offeredTraits(null, draft); }
 
     /** What the sheet applies for a trait, as text ("+2 Strength, -2 AP"), or "" when the GM applies it. */
     static String traitNumbers(Data.Trait t) {
@@ -316,7 +329,7 @@ public final class Forms {
         b.add(Menus.form("Filter", "show only the traits whose name, group, bonus or drawback holds the text", (v, x) -> traits(x, pl, draft, v.getText("f"))));
         b.add(Menus.btn("Create the character", "save the character with " + (draft.traits.isEmpty() ? "no trait" : String.join(" and ",
                 draft.traits.stream().map(Character.Feat::name).toList())) + " and open the sheet", x -> finish(x, pl, draft)));
-        List<Data.Trait> list = new ArrayList<>(offeredTraits(draft));
+        List<Data.Trait> list = new ArrayList<>(offeredTraits(pl, draft));
         list.sort(java.util.Comparator.comparing(t -> taken(draft, t.name()) ? 0 : 1));   // the taken ones first
         int shown = 0;
         for (Data.Trait t : list) {

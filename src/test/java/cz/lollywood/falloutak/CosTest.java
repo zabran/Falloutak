@@ -24,7 +24,15 @@ class CosTest extends MockGame {
     }
 
     @AfterEach
-    void none() { Cos.OPTIONS.clear(); }
+    void none() { Cos.OPTIONS.clear(); Cos.LISTS.clear(); }
+
+    /** The made-up options with a players' list beside them (the server's private cos-lists.json). */
+    private static String withLists(String json) throws Exception {
+        Path dir = Files.createTempDirectory("cos");
+        try (var in = CosTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
+        Files.writeString(dir.resolve("cos-lists.json"), json);
+        return Cos.load(dir);
+    }
 
     private static Character made() {
         Character c = Character.sample("tester");
@@ -190,5 +198,88 @@ class CosTest extends MockGame {
         c.group = "Testers";
         Cos.command(plugin, p, new String[]{"grant", p.getName(), "x-grp-occ"});
         assertTrue(plugin.roster.pop.group("Testers").unlocked.contains("Occultism"), "his group may start with it");
+    }
+
+    @Test
+    void theFirstCharacterTakesHisListByItselfAndTheFormShowsItsPoints() throws Exception {   // TODO 97 (1), Marek 12-12
+        assertTrue(withLists("{\"players\": {\"Tester\": [\"x-tag\", \"x-point\", \"x-sp\", \"x-sp\", \"x-tpl\"]}}").contains("1 players' lists"));
+        Character sample = Character.sample("tester");
+        int pool = sample.attributePoints();
+        Cos.grant(sample, "x-sp", "");   // the GM granted one before the form: not a third
+        Character draft = Character.sample("tester");
+        assertEquals("", Cos.toForm(sample, draft, "tester", null));
+        assertEquals(5, draft.cos.size(), "the skill points twice, the rest once");
+        assertFalse(Cos.created(draft));
+        assertTrue(draft.unlocked.contains("Orc"), "his template is on the form's list");
+        assertTrue(Cos.freeTags(draft).contains("Rhetorics"), "his free tag on top of the three");
+        assertEquals(pool + 1, draft.attributePoints(), "his point in the pool");
+        String sum = Cos.summary(draft);
+        assertTrue(sum.contains("13 points") && sum.contains("Skill points test \u00d7 2") && sum.contains("Template test"), sum);
+        draft.unspentSkillPoints = 10;
+        Cos.applyPending(draft);
+        assertEquals(20, draft.unspentSkillPoints, "both +5 at the form's end");
+    }
+
+    @Test
+    void aLaterCharacterTakesNoneOfThePcsPurchases() throws Exception {   // TODO 97 (2): "no, they should not, unless it is the open for everyone option"
+        withLists("{\"players\": {\"tester\": [\"x-tag\"]}}");
+        Character old = made();
+        old.name = "Old Tester";
+        Cos.grant(old, "x-tpl", "");
+        Cos.grant(old, "x-trait", "");
+        old.unlocked.add("M\u00fdvaloid");   // a people's own template: no purchase
+        Character draft = Character.sample("tester");
+        String r = Cos.toForm(old, draft, "tester", null);
+        assertTrue(draft.cos.isEmpty(), "neither his purchases nor his list a second time");
+        assertFalse(draft.unlocked.contains("Orc") || draft.unlocked.contains("Fast Shot"), "what they unlocked stays with the dead");
+        assertTrue(draft.unlocked.contains("M\u00fdvaloid"), "his people's template follows him");
+        assertTrue(r.contains("Old Tester"), r);
+        assertEquals("", Cos.summary(draft));
+    }
+
+    @Test
+    void aGroupOptionOnHisListOpensHisGroup() throws Exception {
+        withLists("{\"players\": {\"tester\": [\"x-grp-occ\"]}}");
+        plugin.roster.pop.groupOrNew("Diggers");
+        Population.Group g = plugin.roster.pop.group("Diggers");
+        String r = Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", g);
+        assertTrue(g.unlocked.contains("Occultism") && r.contains("Diggers"), r);
+        assertTrue(Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", null).contains("group is not set"));
+    }
+
+    @Test
+    void aRepeatedPurchaseAppliesEachTime() {   // found 12-12: the second +5 skill points counted as applied already
+        Character c = made();
+        c.unspentSkillPoints = 0;
+        Cos.grant(c, "x-sp", "");
+        Cos.grant(c, "x-sp", "");
+        Cos.grant(c, "x-point", "Strength");
+        Cos.grant(c, "x-point", "Strength");
+        assertEquals(10, c.unspentSkillPoints);
+        assertTrue(c.cos.contains("x-sp#2") && c.cos.contains("x-point#2:Strength"), c.cos.toString());
+        Character draft = Character.sample("tester");
+        c.created = false;   // as if both were granted to the sample before its form
+        Cos.carry(c, draft);
+        assertTrue(draft.cos.contains("x-point") && draft.cos.contains("x-point#2"), "two free points again: " + draft.cos);
+        Cos.revoke(c, "x-sp");
+        assertTrue(c.cos.stream().noneMatch(e -> Cos.idOf(e).equals("x-sp")), "the GM takes them all back");
+    }
+
+    @Test
+    void anUnknownOptionInAListIsRefusedWhenLoaded() throws Exception {
+        assertTrue(withLists("{\"players\": {\"tester\": [\"no-such-option\"]}}").contains("cos-lists.json unreadable"));
+        assertTrue(Cos.listOf("tester").isEmpty());
+    }
+
+    @Test
+    void fastShotForTheGroupReachesTheTraitsPage() {   // TODO 97 (3): grp-fast-shot
+        plugin.roster.pop.groupOrNew("Shooters");
+        Character draft = Character.sample("tester");
+        draft.group = "Shooters";
+        java.util.function.Predicate<java.util.List<Data.Trait>> fast = l -> l.stream().anyMatch(t -> t.name().equals("Fast Shot"));
+        assertFalse(fast.test(Forms.offeredTraits(plugin, draft)));
+        plugin.roster.pop.group("Shooters").unlocked.add("Fast Shot");
+        assertTrue(fast.test(Forms.offeredTraits(plugin, draft)), "his group's Fast Shot");
+        assertFalse(fast.test(Forms.offeredTraits(draft)), "not without the group");
     }
 }

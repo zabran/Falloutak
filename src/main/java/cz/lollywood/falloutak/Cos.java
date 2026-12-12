@@ -30,6 +30,13 @@ import java.util.Map;
  * the level's perks, attribute and skill numbers as a permanent effect "CoS: name", unlocks, the free attribute point (after creation
  * the GM names the attribute; never above 10 points), +5 skill points, a gene for good, a gene set (an adult's 15 years), and on the
  * sheet a line "CoS: name" with what the GM runs. A purchase is final for the player; only the GM undoes it ({@code /cos revoke}).
+ *
+ * <p>EACH PLAYER'S LIST (Marek 12-12, RULED: *"give it to each player automatically during the first character creation creation. I will
+ * give you each list in advance, but the player needs to see the totals during character creation and have access to all his
+ * templates/genes."*): the server's private {@code cos-lists.json} beside cos.json, {@code {"players": {"<Minecraft name>": ["<id>", ...]}}}
+ * (an id as often as it was bought), granted by itself when his FIRST character's form opens ({@link #toForm}); the form shows the
+ * purchases and their points ({@link #summary}). A LATER character (the first one dead or replaced) takes none of them (Marek 12-12: *"no,
+ * they should not, unless it is the open for everyone option. At most they can loot the body."*): only his group's unlocks reach its form.
  */
 final class Cos {
     private Cos() {}
@@ -44,19 +51,49 @@ final class Cos {
     }
 
     static final Map<String, Option> OPTIONS = new LinkedHashMap<>();
+    /** Each player's purchases by his Minecraft name in lower case (the private cos-lists.json). */
+    static final Map<String, List<String>> LISTS = new LinkedHashMap<>();
 
-    /** Reads the server's private cos.json (the plugin's data folder); returns the log line. */
+    /** Reads the server's private cos.json and cos-lists.json (the plugin's data folder); returns the log line. */
     static String load(java.nio.file.Path dataFolder) {
-        java.nio.file.Path f = dataFolder.resolve("cos.json");
+        java.nio.file.Path f = dataFolder.resolve("cos.json"), lists = dataFolder.resolve("cos-lists.json");
         OPTIONS.clear();
+        LISTS.clear();
         if (!java.nio.file.Files.exists(f)) return "no cos.json: the CoS shop's grants are off (/cos)";
         try (var in = java.nio.file.Files.newInputStream(f)) {
             OPTIONS.putAll(read(in));
-            return "CoS shop: " + OPTIONS.size() + " options (the private cos.json)";
         } catch (Exception ex) {
             return "cos.json unreadable: " + ex.getMessage();
         }
+        String l = "no players' lists (cos-lists.json)";
+        if (java.nio.file.Files.exists(lists))
+            try (var in = java.nio.file.Files.newInputStream(lists)) {
+                LISTS.putAll(readLists(in));
+                l = LISTS.size() + " players' lists";
+            } catch (Exception ex) {
+                l = "cos-lists.json unreadable: " + ex.getMessage();
+            }
+        return "CoS shop: " + OPTIONS.size() + " options (the private cos.json), " + l;
     }
+
+    /** The players' lists: {"players": {"name": ["id", ...]}}; an unknown id is refused here, not at the form. */
+    static Map<String, List<String>> readLists(InputStream in) {
+        Map<String, List<String>> m = new LinkedHashMap<>();
+        JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("players");
+        for (var e : o.entrySet()) {
+            List<String> ids = new ArrayList<>();
+            for (JsonElement x : e.getValue().getAsJsonArray()) {
+                String id = x.getAsString();
+                if (!OPTIONS.containsKey(id)) throw new IllegalStateException(e.getKey() + ": no option " + id);
+                ids.add(id);
+            }
+            m.put(e.getKey().toLowerCase(Locale.ROOT), ids);
+        }
+        return m;
+    }
+
+    /** His list (empty when he has none). */
+    static List<String> listOf(String player) { return LISTS.getOrDefault(player == null ? "" : player.toLowerCase(Locale.ROOT), List.of()); }
 
     private static List<String> strs(JsonObject o, String k) {
         List<String> l = new ArrayList<>();
@@ -89,7 +126,14 @@ final class Cos {
         return m;
     }
 
-    static String idOf(String entry) { int i = entry.indexOf(':'); return i < 0 ? entry : entry.substring(0, i); }
+    /**
+     * A grant's entry: {@code id[#n][:bound]}; a repeat of a repeatable option is numbered ({@code x-sp#2}), else the second +5 skill
+     * points or attribute point counted as the first one applied (found 12-12 by the lists' test).
+     */
+    static String idOf(String entry) { String u = unbound(entry); int i = u.indexOf('#'); return i < 0 ? u : u.substring(0, i); }
+
+    /** The entry without its bound attribute ({@code x-point#2}). */
+    static String unbound(String entry) { int i = entry.indexOf(':'); return i < 0 ? entry : entry.substring(0, i); }
 
     static String boundOf(String entry) { int i = entry.indexOf(':'); return i < 0 ? "" : entry.substring(i + 1); }
 
@@ -110,10 +154,80 @@ final class Cos {
         return n;
     }
 
-    /** A new character's form takes the player's grants (a point once placed on an attribute is a free point again). */
+    /** The form of his FIRST character takes the grants the GM made before it (a point once placed is a free point again). */
     static void carry(Character from, Character draft) {
-        for (String e : from.cos) { Option o = OPTIONS.get(idOf(e)); draft.cos.add(o != null && o.attrPoints() > 0 ? idOf(e) : e); }
+        for (String e : from.cos) { Option o = OPTIONS.get(idOf(e)); draft.cos.add(o != null && o.attrPoints() > 0 ? unbound(e) : e); }
         draft.created = false;
+    }
+
+    /**
+     * What a new character's form starts with ({@code Menus.startCreation}). His FIRST character (the unfinished sample): the GM's grants
+     * made before it and every purchase of his list not granted yet, waiting for the form's end; the group's options of the list open
+     * his group ({@code g}, null = no group yet: the GM's then). A LATER character: none of the PC's purchases; the unlocks that are no
+     * purchase (a people's own template) follow him. Returns what the player is told ("" = nothing).
+     */
+    static String toForm(Character from, Character draft, String player, Population.Group g) {
+        draft.created = false;
+        if (created(from)) {
+            java.util.Set<String> bought = new java.util.HashSet<>();
+            for (String e : from.cos) {
+                Option o = OPTIONS.get(idOf(e));
+                if (o != null) { bought.addAll(o.unlocks()); if (!o.template().isEmpty()) bought.add(o.template()); }
+            }
+            for (String u : from.unlocked) {
+                Data.Template t = Data.TEMPLATES.get(u);
+                if (bought.contains(u) || t != null && t.premium() || draft.unlocked.contains(u)) continue;   // a premium template is bought
+                draft.unlocked.add(u);
+            }
+            return from.cos.isEmpty() ? "" : "Your CoS purchases stayed with " + from.name + " (Marek 12-12: none carry to a new character but "
+                    + "your group's); what he had is on his body.";
+        }
+        for (String u : from.unlocked) if (!draft.unlocked.contains(u)) draft.unlocked.add(u);
+        carry(from, draft);
+        List<String> said = new ArrayList<>();
+        Map<String, Integer> want = new LinkedHashMap<>();
+        for (String id : listOf(player)) want.merge(id, 1, Integer::sum);
+        for (var w : want.entrySet()) {
+            long have = draft.cos.stream().filter(e -> idOf(e).equals(w.getKey())).count();
+            for (long i = have; i < w.getValue(); i++) {
+                String r = grant(draft, w.getKey(), "");
+                if (r.startsWith("!")) { said.add(r.substring(2)); break; }
+                Option o = OPTIONS.get(w.getKey());
+                if (!o.groupUnlocks().isEmpty() || !o.groupTemplate().isEmpty())
+                    said.add(g == null ? o.name() + ": your group is not set, so the GM opens it for the group" : groupUnlock(g, o, true));
+            }
+        }
+        return said.isEmpty() ? "" : String.join(" · ", said);
+    }
+
+    /** What a group option opens or closes for his group (a grant or a revoke). */
+    static String groupUnlock(Population.Group g, Option o, boolean grant) {
+        List<String> u = new ArrayList<>(o.groupUnlocks());
+        if (!o.groupTemplate().isEmpty()) u.add(o.groupTemplate());
+        for (String x : u) {
+            if (grant && !g.unlocked.contains(x)) g.unlocked.add(x);
+            if (!grant) g.unlocked.remove(x);
+        }
+        return g.name + (grant ? " may start with " : " no longer starts with ") + String.join(", ", u);
+    }
+
+    /**
+     * The form's line of his purchases and their points (Marek 12-12: *"the player needs to see the totals during character
+     * creation"*), "" when he has none.
+     */
+    static String summary(Character draft) {
+        if (draft.cos.isEmpty()) return "";
+        Map<String, Integer> n = new LinkedHashMap<>();
+        int pts = 0;
+        for (String e : draft.cos) {
+            Option o = OPTIONS.get(idOf(e));
+            n.merge(o == null ? idOf(e) : o.name(), 1, Integer::sum);
+            if (o != null && o.price() != null) pts += o.price();
+        }
+        List<String> l = new ArrayList<>();
+        for (var e : n.entrySet()) l.add(e.getKey() + (e.getValue() > 1 ? " × " + e.getValue() : ""));
+        return "Your CoS purchases, " + pts + " points: " + String.join(", ", l) + ". Their templates are on the list, their free tags and "
+                + "points in the form, the rest applies when you finish it.";
     }
 
     /** What a grant opens before the form (premium templates, Occultism, Fast Shot), so the creation form offers it. */
@@ -137,7 +251,9 @@ final class Cos {
             if (c.base[i] >= 10) return "! " + Rules.SPECIAL[i] + " has 10 points: never above the usual limit";
             b = Rules.SPECIAL[i];
         }
-        String entry = b.isEmpty() ? id : id + ":" + b;
+        long n = c.cos.stream().filter(e -> idOf(e).equals(id)).count();
+        String entry = (n == 0 ? id : id + "#" + (n + 1)) + (b.isEmpty() ? "" : ":" + b);
+        while (c.cos.contains(entry)) entry = id + "#" + (++n + 1) + (b.isEmpty() ? "" : ":" + b);   // after a revoke left a gap
         c.cos.add(entry);
         opens(c, o);
         if (!created(c)) return o.name() + " granted: the creation form offers it" + (o.tags().isEmpty() ? "" : " (a free tag: " + String.join(", ", o.tags()) + ")")
@@ -261,13 +377,16 @@ final class Cos {
             }
             case "grant", "revoke", "list" -> {
                 if (a.length < 2) return "/cos grant <player> <id> [attribute] · revoke <player> <id> · list <player> · options [filter]";
+                if (sub.equals("list") && !listOf(a[1]).isEmpty() && Bukkit.getPlayerExact(a[1]) == null)
+                    return a[1] + "'s list (offline): " + String.join(", ", listOf(a[1]));
                 Player who = Bukkit.getPlayerExact(a[1]);
                 if (who == null) return a[1] + " is not online.";
                 Character c = pl.character(who);
                 if (sub.equals("list"))
                     return who.getName() + (created(c) ? "" : " (not created yet)") + ": " + (c.cos.isEmpty() ? "no CoS options" : String.join(", ", c.cos.stream().map(e ->
                             (OPTIONS.containsKey(idOf(e)) ? OPTIONS.get(idOf(e)).name() : e) + (boundOf(e).isEmpty() ? "" : " (" + boundOf(e) + ")")
-                                    + (created(c) && !c.cosApplied.contains(e) ? " [waiting]" : "")).toList()));
+                                    + (created(c) && !c.cosApplied.contains(e) ? " [waiting]" : "")).toList()))
+                            + (listOf(who.getName()).isEmpty() ? "" : " · his list (granted at his first creation): " + String.join(", ", listOf(who.getName())));
                 if (a.length < 3) return "/cos " + sub + " <player> <id>";
                 String id = a[2];
                 String r = sub.equals("grant") ? grant(c, id, a.length > 3 ? a[3] : "") : revoke(c, id);
@@ -275,16 +394,7 @@ final class Cos {
                 if (o != null && !r.startsWith("!") && (!o.groupUnlocks().isEmpty() || !o.groupTemplate().isEmpty())) {
                     Population.Group g = pl.roster.pop.group(c.group);
                     if (g == null) r += " · his group is not set (/group join): the group's unlock waits for the GM";
-                    else {
-                        List<String> u = new ArrayList<>(o.groupUnlocks());
-                        if (!o.groupTemplate().isEmpty()) u.add(o.groupTemplate());
-                        for (String x : u) {
-                            if (sub.equals("grant") && !g.unlocked.contains(x)) g.unlocked.add(x);
-                            if (sub.equals("revoke")) g.unlocked.remove(x);
-                        }
-                        pl.roster.save();
-                        r += " · " + g.name + (sub.equals("grant") ? " may start with " : " no longer starts with ") + String.join(", ", u);
-                    }
+                    else { r += " · " + groupUnlock(g, o, sub.equals("grant")); pl.roster.save(); }
                 }
                 pl.save(who.getUniqueId());
                 return r;

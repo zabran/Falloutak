@@ -204,10 +204,13 @@ final class Menus {
     static void startCreation(Player p, Character c) {
         Character draft = Character.sample(p.getName());
         draft.name = p.getName();
-        draft.group = c.group;          // the premium templates he may pick follow him (03b §2b)
-        draft.unlocked.addAll(c.unlocked);
-        Cos.carry(c, draft);            // TODO 97: the CoS shop's grants follow the player into the form
-        Population.Group g = pl.roster.pop.group(c.group);   // TODO 100: Occultism opened for his group (grp-occultism) opens it for him
+        draft.group = c.group;          // his group's premium templates and traits (03b §2b; Forms.opened)
+        Population.Group g = pl.roster.pop.group(c.group);
+        int before = g == null ? 0 : g.unlocked.size();
+        String cos = Cos.toForm(c, draft, p.getName(), g);   // TODO 97: his first character takes his list; a later one none of the PC's
+        if (g != null && g.unlocked.size() != before) pl.roster.save();
+        if (!cos.isEmpty()) say(p, cos);
+        // TODO 100: Occultism opened for his group (grp-occultism) opens it for him
         if (g != null && g.unlocked.contains("Occultism") && !draft.unlocked.contains("Occultism")) draft.unlocked.add("Occultism");
         Forms.create(p, pl, draft);
     }
