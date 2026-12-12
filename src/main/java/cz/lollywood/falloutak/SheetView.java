@@ -227,6 +227,8 @@ public final class SheetView {
                 case "ambush_survival" -> "Survival against an ambush"; case "dig_speed" -> "digging speed (share)";
                 case "restrain_bonus" -> "% with a trap that holds and to hit with a net, bolas or lasso";
                 case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
+                case "ap_shovel" -> "AP a blow with a shovel";
+                case "harvest_lead" -> "(share) the harvest of every field and grow room his group works while he works at the base";
                 default -> k.startsWith("skill:") ? k.substring(6) + " %" : k.startsWith("gear:") ? "a built-in " + k.substring(5) : k.replace('_', ' ');
             };
             if (SWITCHES.contains(k) || k.startsWith("gear:")) sb.append(sb.isEmpty() ? "" : ", ").append(label);

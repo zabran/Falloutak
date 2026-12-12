@@ -336,7 +336,7 @@ final class Items {
         for (Production.Category c : Production.CATEGORIES) if (c.name.equals(cat)) return switch (c.group) {
             case "Drones" -> cat.equals("Drones") && body.contains("robot") ? Material.MINECART : Material.PHANTOM_MEMBRANE;
             case "Rounds" -> cat.equals("Arrows") ? Material.ARROW : cat.equals("Rockets") ? Material.FIREWORK_ROCKET : Material.IRON_NUGGET;
-            case "Melee weapons" -> Material.IRON_SWORD;
+            case "Melee weapons" -> body.toLowerCase(java.util.Locale.ROOT).contains("shovel") ? Material.IRON_SHOVEL : Material.IRON_SWORD;   // TODO 52: a shovel digs
             case "Ranged weapons" -> cat.equals("Bows") ? Material.BOW : Material.CROSSBOW;
             case "Grenades and traps" -> cat.equals("Traps") ? Material.TRIPWIRE_HOOK : Material.FIRE_CHARGE;
             case "Shields" -> Material.SHIELD;

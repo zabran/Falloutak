@@ -34,6 +34,7 @@
     {"name": "Bearded axe", "skill": "Axes", "min": 10, "max": 20, "str_dmg": 2.3, "ap": 4, "range": 2, "str": 6, "hands": 1, "health": 180, "tier": 3, "rarity": 1},
     {"name": "Two-handed sword", "skill": "Swords", "min": 10, "max": 24, "str_dmg": 2.3, "ap": 5, "range": 2, "str": 7, "hands": 2, "health": 200, "tier": 3, "rarity": 1, "models": "a workshop longsword or zweihänder forged from spring steel"},
     {"name": "Felling axe", "skill": "Axes", "min": 11, "max": 24, "str_dmg": 2.3, "ap": 5, "range": 2, "str": 7, "hands": 2, "health": 200, "tier": 3, "rarity": 1, "models": "Fiskars X25, Gränsfors, the firemen's axes"},
+    {"name": "Steel shovel", "skill": "Axes", "min": 7, "max": 17, "str_dmg": 2.3, "ap": 5, "range": 2, "str": 5, "hands": 2, "health": 200, "tier": 3, "rarity": 1, "models": "a long-handled steel spade, an entrenching tool"},
     {"name": "Titanium axe", "skill": "Axes", "min": 11, "max": 26, "str_dmg": 2.3, "pen": 0.2, "ap": 5, "range": 2, "str": 5, "hands": 2, "health": 300, "tier": 4, "rarity": 1, "models": "titanium-alloy heads of the 2040s"},
     {"name": "Diamond-edge axe", "skill": "Axes", "min": 12, "max": 28, "str_dmg": 2.3, "pen": 0.4, "ap": 5, "range": 2, "str": 6, "hands": 2, "health": 300, "tier": 4, "rarity": 2, "models": "a diamond-coated edge (2040s)"},
     {"name": "Club", "skill": "Hammers", "min": 3, "max": 9, "str_dmg": 1.53, "ap": 3, "range": 2, "str": 4, "hands": 1, "health": 80, "tier": 1, "rarity": 1},

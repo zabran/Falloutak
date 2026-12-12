@@ -475,9 +475,11 @@ final class Production {
         int slots() { Kind k = kind(); return k == null ? 1 : k.slots; }
     }
 
-    /** A worker: a PC (his own sheet) or a group's member (his group's statblock, part 6). */
-    record Worker(String id, String label, Character sheet, double share) {
-        Worker(String id, String label, Character sheet) { this(id, label, sheet, 1); }
+    /** A worker: a PC (his own sheet) or a group's member (his group's statblock, part 6); his group ("" unknown). */
+    record Worker(String id, String label, Character sheet, double share, String group) {
+        Worker(String id, String label, Character sheet) { this(id, label, sheet, 1, ""); }
+
+        Worker(String id, String label, Character sheet, double share) { this(id, label, sheet, share, ""); }
 
         /** His skill at the work: a slave at his {@code share} of it (TODO 14: 25 % + the guard's Leadership / 4 %, at most all). */
         double skill(String name) { return sheet == null ? 0 : sheet.skill(name) * share; }
@@ -1461,6 +1463,25 @@ final class Production {
      * at this factor when its producers eat {@code eats} of the full flow first: the rest, scaled so a full year gives the recipe's
      * count; below {@code eats} nothing (the giant bees: a factor under 82 % leaves no honey). No {@code eats}: the factor itself.
      */
+    /**
+     * A field's or a grow room's harvest under a gifted leader (TODO 52, the CoS shop's Green Thumb, RULED 12-12: *"harvests +25 % on
+     * every field, garden or greenhouse his group works while he leads it, stacking with Good Harvest"*; its x in the private cos.json's
+     * {@code harvest_lead}): a PC with it set to work at the base leads his group's field work, so every field or grow room he or a member
+     * of his group works takes the x [the reading mine]; 1 otherwise. The apiary's honey is no crop.
+     */
+    static double greenThumb(Building b, Workforce wf, List<Worker> crew) {
+        if (!"Field".equals(b.kind) && !"Grow room".equals(b.kind)) return 1;
+        double best = 1;
+        for (Worker lead : wf.all()) {
+            if (!lead.id().startsWith("pc:") || lead.sheet() == null) continue;
+            double x = lead.sheet().other("harvest_lead");
+            if (x <= 0) continue;
+            for (Worker w : crew)
+                if (w.id().equals(lead.id()) || !lead.group().isBlank() && lead.group().equalsIgnoreCase(w.group())) { best = Math.max(best, 1 + x); break; }
+        }
+        return best;
+    }
+
     static double surplus(Recipe r, double factor) { return r.eats <= 0 ? factor : Math.max(0, (factor - r.eats) / (1 - r.eats)); }
 
     private static int wantRarity(Building b, Ttr i) { return i.sets_rarity ? b.job.rarity : (i.rarity > 0 ? i.rarity : 0); }
@@ -1515,7 +1536,8 @@ final class Production {
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;
             if (hot) tier0 = 1;
             // indoors under lamps (a grow room, round 7) out of the nuclear autumn's harvest factor; Good Harvest still the gardener's [mine]
-            if (r.harvest) n0 *= surplus(r, "Grow room".equals(b.kind) ? 1 : harvest / 100) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1);
+            if (r.harvest) n0 *= surplus(r, "Grow room".equals(b.kind) ? 1 : harvest / 100) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1)
+                    * greenThumb(b, wf, crew);   // TODO 52: a gifted PC leading his group's field work (stacks with Good Harvest)
             if ("Chems".equals(m.type) && crew.stream().anyMatch(w -> w.perk("Cook"))) n0 *= 2;
             if (salvage(r) && crew.stream().anyMatch(w -> w.perk("Salvager"))) n0 *= 1.5;
             // 09e round 5: on clean ground part of a field's Tier II food comes in clean (Tier III), the rest caught the black rain

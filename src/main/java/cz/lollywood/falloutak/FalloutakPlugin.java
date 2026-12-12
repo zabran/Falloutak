@@ -56,7 +56,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     String a = p.activity == null ? "" : p.activity.trim().toLowerCase(java.util.Locale.ROOT);
                     if (!(a.isEmpty() || a.equals("idling") || a.equals("idle") || a.equals("production") || a.equals("gathering")) || p.group.isBlank()) continue;
                     Character sb = sheets.computeIfAbsent(p.group.toLowerCase(java.util.Locale.ROOT), g -> roster.statblock(p.group));
-                    l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb));
+                    l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb, 1, p.group));
                 }
                 // TODO 14: a slave works as the base's people do, still guarded, at 25 % + the best guard's Leadership / 4 % of his skill
                 double share = Captives.slaveShare(Captives.watch(roster.pop.people, roster::statblock).leadership());
@@ -68,7 +68,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 }
                 for (Player pl : getServer().getOnlinePlayers()) {
                     Character c = character(pl);
-                    if (c.working && !c.dead) l.add(new Production.Worker("pc:" + pl.getUniqueId(), c.name.isBlank() ? pl.getName() : c.name, c));
+                    if (c.working && !c.dead) l.add(new Production.Worker("pc:" + pl.getUniqueId(), c.name.isBlank() ? pl.getName() : c.name, c, 1, c.group));
                 }
                 return l;
             }

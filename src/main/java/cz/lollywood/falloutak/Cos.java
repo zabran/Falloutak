@@ -532,6 +532,8 @@ final class Cos {
                     : switch (k) {
                         case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
                         case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
+                        case "ap_shovel" -> Math.round(v) + " AP a blow with a shovel";
+                        case "harvest_lead" -> "+" + Math.round(v * 100) + " % the harvest of every field and grow room his group works while he works at the base";
                         case "no_knockout" -> "never knocked out";
                         case "no_aim" -> "cannot aim";
                         case "restrain_bonus" -> "+" + Math.round(v) + " % with a trap that holds and to hit with a net, bolas or lasso";

@@ -217,8 +217,15 @@ public final class Battle implements Listener {
     static boolean master(Character c, Weapon w) { return c.hasPerk("Weapon Master: " + w.skill); }
     /** Nemesis against this target's kind (02c): +15 to hit and +25 % damage. */
     static boolean nemesis(Character c, Target t) { return t != null && c.hasPerk("Nemesis: " + t.kind); }
-    /** A mode's AP for this character (Weapon Master). */
-    static int apOf(Character c, Weapon w, Mode m) { return master(c, w) ? Math.max(1, m.ap() - 1) : m.ap(); }
+    /** A mode's AP for this character (Weapon Master; the CoS shop's shovel gift, {@code ap_shovel}, on a shovel's blow). */
+    static int apOf(Character c, Weapon w, Mode m) {
+        int ap = master(c, w) ? Math.max(1, m.ap() - 1) : m.ap();
+        double sh = shovel(w) ? c.other("ap_shovel") : 0;   // TODO 52 (Marek 12-12: "fighting with specifically shovels should also use -1 AP")
+        return sh == 0 ? ap : Math.max(1, ap + (int) Math.round(sh));
+    }
+
+    /** A shovel swung as a weapon (TODO 52). */
+    static boolean shovel(Weapon w) { return w.melee() && w.name.toLowerCase(java.util.Locale.ROOT).contains("shovel"); }
     /** The perks' damage factor: each ×1.25, multiplied (Marek 11-20: *"they probably should multiply, if read as written"*). */
     static double perkDamage(Character c, Weapon w, Target t) { return (master(c, w) ? 1.25 : 1) * (nemesis(c, t) ? 1.25 : 1); }
     /** A crit's degree with Signature Weapon: one better, at most 6. */
@@ -997,7 +1004,7 @@ public final class Battle implements Listener {
             if (w.thrown) s.ammo.put(w.tag, thrown.getOrDefault(w.throwsName.isEmpty() ? w.name : w.throwsName, 0));   // the spear-thrower: the javelins
             else if (!w.melee() || w.cell > 0) reload(s, w);   // 05d round 7: the saber's cell
             for (String at : Accessories.attacks(s.acc.get(w.tag))) { Weapon x = GEAR.get(at); if (x != null && !x.melee()) reload(s, x); }   // the launcher
-            Material m = w == fists ? Material.LEATHER : w.melee() || w.thrown ? Material.IRON_SWORD : Material.IRON_HORSE_ARMOR;
+            Material m = w == fists ? Material.LEATHER : shovel(w) ? Material.IRON_SHOVEL : w.melee() || w.thrown ? Material.IRON_SWORD : Material.IRON_HORSE_ARMOR;
             String what = w.minDmg + "-" + w.maxDmg + " " + w.damageType + (w.melee() ? ", reach " + (w.range - 1) + (w.cell > 0 ? ", " + ammoOf(s, w) + " blows on its cell" : "") : w.thrown ? ", thrown, " + ammoOf(s, w) + " carried"
                     : ", range " + w.range + ", " + cap(s, w) + " a load of " + w.ammoKind + " (" + ammoOf(s, w) + " in" + loadName(s, w) + ", " + spareOf(s, w) + " more)")
                     + (w.blastMax > 0 ? ", bursts " + w.blastMin + "-" + w.blastMax : "");

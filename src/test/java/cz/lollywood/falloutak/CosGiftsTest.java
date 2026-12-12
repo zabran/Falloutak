@@ -42,6 +42,40 @@ class CosGiftsTest extends MockGame {
     }
 
     @Test
+    void aShovelBlowCostsOneApLessWithTheGift() {   // TODO 52 (Marek 12-12: "fighting with specifically shovels should also use -1 AP")
+        Character c = made();
+        Battle.Weapon sh = Battle.GEAR.get("Steel shovel");
+        assertEquals(5, Battle.apOf(c, sh, sh.modes.get(0)), "a shovel is a poor weapon: slow");
+        Cos.grant(c, "x-dig", "");
+        assertEquals(4, Battle.apOf(c, sh, sh.modes.get(0)));
+        Battle.Weapon axe = Battle.GEAR.get("Felling axe");
+        assertEquals(axe.modes.get(0).ap(), Battle.apOf(c, axe, axe.modes.get(0)), "only a shovel's blow");
+        Production.Design d = Production.DESIGNS.values().stream().filter(x -> x.name.equals("Steel shovel")).findFirst().orElseThrow();
+        assertEquals(Material.IRON_SHOVEL, Items.made(d, 1, 100).getType(), "its item digs, and takes the gift's Haste");
+    }
+
+    @Test
+    void greenThumbRaisesTheHarvestOfEveryFieldHisGroupWorks() {   // TODO 52 (RULED 12-12: "+25 % ... while he leads it")
+        Character lead = made();
+        lead.group = "Farmers";
+        Cos.grant(lead, "x-dig", "");
+        Production.Worker pc = new Production.Worker("pc:x", "lead", lead, 1, "Farmers");
+        Production.Worker member = new Production.Worker("person:a", "a (Farmers)", Character.sample("a"), 1, "Farmers");
+        Production.Worker other = new Production.Worker("person:b", "b (Others)", Character.sample("b"), 1, "Others");
+        Production.Workforce atWork = () -> List.of(pc, member, other);
+        Production.Building field = new Production.Building();
+        field.kind = "Field";
+        assertEquals(1.25, Production.greenThumb(field, atWork, List.of(member)), 1e-9, "a field his group works, he at work in the base");
+        assertEquals(1.25, Production.greenThumb(field, atWork, List.of(pc)), 1e-9, "a field he works himself");
+        assertEquals(1, Production.greenThumb(field, atWork, List.of(other)), 1e-9, "another group's");
+        assertEquals(1, Production.greenThumb(field, () -> List.of(member, other), List.of(member)), 1e-9, "he is not at work");
+        field.kind = "Grow room";
+        assertEquals(1.25, Production.greenThumb(field, atWork, List.of(member)), 1e-9, "a greenhouse under lamps too");
+        field.kind = "Apiary";
+        assertEquals(1, Production.greenThumb(field, atWork, List.of(member)), 1e-9, "honey is no crop");
+    }
+
+    @Test
     void aBuiltInDetectorAndGeigerCountAsCarried() {   // the Stalker (RULED 12-12): a built-in anomaly detector II and a Geiger counter
         Character c = made();
         assertTrue(c.builtInGear().isEmpty());

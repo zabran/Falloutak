@@ -1610,6 +1610,29 @@
    "category": "Axes",
    "group": "Melee weapons",
    "skill": "Axes",
+   "name": "Steel shovel",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": ""
+  },
+  {
+   "category": "Axes",
+   "group": "Melee weapons",
+   "skill": "Axes",
    "name": "Titanium axe",
    "tier": 4,
    "rarity": 1,
