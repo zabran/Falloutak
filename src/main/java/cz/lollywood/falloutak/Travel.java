@@ -701,9 +701,11 @@ final class Travel {
         List<Arena.Group> g = groups(mode != Arena.Mode.AMBUSHED);
         if (g.isEmpty()) return "! nobody to fight";
         WorldMap.OnUnique on = map.unique(pi, pj);
-        String r = Arena.fight(pl, party(p), sceneTerrain, g, mode, pl.rnd.nextLong(), Travel::afterFight, talk, talkKey, on, years());
-        if (!r.startsWith("!")) tellGm("travel: " + mode.name().toLowerCase(Locale.ROOT) + (on != null ? " on the unique map " + on.u().name() + " (" + on.x() + ", " + on.z() + ")"
-                : " on the " + sceneTerrain + " battle map") + ": " + sceneShort());
+        if (on == null && pl.chests != null) on = Camps.site(pl.chests.store.sites, pi, pj, 0.5);   // TODO 110 (18th): a base's prepared location
+        Arena.Camp camp = on == null ? campHere() : null;   // TODO 110 (18th): a group's camp on the map
+        String r = Arena.fight(pl, party(p), sceneTerrain, g, mode, pl.rnd.nextLong(), Travel::afterFight, talk, talkKey, on, years(), camp);
+        if (!r.startsWith("!")) tellGm("travel: " + mode.name().toLowerCase(Locale.ROOT) + (on != null ? " on the map " + on.u().name() + " (" + on.x() + ", " + on.z() + ")"
+                : " on the " + sceneTerrain + " battle map" + (camp != null ? " at their camp (" + camp.layout() + ", its chest owned)" : "")) + ": " + sceneShort());
         if (!r.startsWith("!")) {
             talkKind = mode == Arena.Mode.TALK ? talkKey : "";
             clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
@@ -712,6 +714,24 @@ final class Travel {
             save();
         }
         return r;
+    }
+
+    /** A camp's things' tier on the battle map [mine, EXAMPLE]. */
+    static final int CAMP_TIER = 2;
+
+    /**
+     * TODO 110 (18th): the fight is at a group's camp when the party's sector holds a camp, a band or a seat (with no prepared site) of a
+     * hostile group met there: its layout by the map's terrain ({@link Camps#layoutFor}).
+     */
+    static Arena.Camp campHere() {
+        if (map == null || Double.isNaN(pi) || Double.isNaN(pj)) return null;
+        int i = (int) Math.floor(pi), j = (int) Math.floor(pj);
+        java.util.Set<String> met = new java.util.HashSet<>();
+        for (Met m : scene) if (m.hostile()) met.add(m.e.kind().key());
+        for (WorldMap.Src b : map.bases)
+            if (!b.cleared && !b.gone && b.i == i && b.j == j && met.contains(b.key) && !b.kind.equals("patrol"))
+                return new Arena.Camp(Camps.layoutFor(sceneTerrain), CAMP_TIER, b.group);
+        return null;
     }
 
     /** The years since day D now (the tick's clock, else the start point's): the raiders' kit follows it. */

@@ -753,6 +753,15 @@ final class Arena {
      */
     static String fight(FalloutakPlugin pl, List<Player> party, String terrain, List<Group> groups, Mode mode, long seed, Runnable done, Battle.Talk talk, String talkKey,
                         WorldMap.OnUnique on, double years) {
+        return fight(pl, party, terrain, groups, mode, seed, done, talk, talkKey, on, years, null);
+    }
+
+    /** A group's camp on the battle map (TODO 110, 18th): its layout pasted on the enemies' side ({@link Camps#onMap}), its tier and owner. */
+    record Camp(String layout, int tier, String owner) {}
+
+    /** The same with a camp pitched on a built map ({@code camp}; never on a unique map or a prepared site). */
+    static String fight(FalloutakPlugin pl, List<Player> party, String terrain, List<Group> groups, Mode mode, long seed, Runnable done, Battle.Talk talk, String talkKey,
+                        WorldMap.OnUnique on, double years, Camp camp) {
         if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
         for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
         int reach = reach(party, groups);
@@ -760,7 +769,8 @@ final class Arena {
         if (w == null) { on = null; w = world(); }
         Layout lay = on != null ? survey(w, terrain, on.x(), on.z(), on.u().size(), sizeFor(groups.size(), reach), startDistance(reach), mode == Mode.AMBUSHED)
                 : build(w, terrain, seed, sizeFor(groups.size(), reach), startDistance(reach));
-        String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map";
+        if (on == null && camp != null) lay = Camps.onMap(pl, w, lay, camp.layout(), camp.tier(), camp.owner());
+        String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map" + (camp != null ? " (their camp)" : "");
         return run(pl, party, groups, mode, seed, done, talk, talkKey, years, w, lay, where, false);
     }
 
@@ -1175,8 +1185,8 @@ final class Arena {
         size = sz;
         dist = d;
         coverZ = ESCAPE;
-        int x0 = Math.max(0, Math.min(mapSize - sz, px - sz / 2));
-        int z0 = Math.max(0, Math.min(mapSize - sz, centred ? pz - sz / 2 : pz - ESCAPE));
+        int x0 = mapSize <= 0 ? px - sz / 2 : Math.max(0, Math.min(mapSize - sz, px - sz / 2));   // TODO 110: a prepared site has no map bounds
+        int z0 = mapSize <= 0 ? (centred ? pz - sz / 2 : pz - ESCAPE) : Math.max(0, Math.min(mapSize - sz, centred ? pz - sz / 2 : pz - ESCAPE));
         int[][] top = new int[sz][sz];
         List<Integer> sample = new ArrayList<>();
         for (int x = 0; x < sz; x++)

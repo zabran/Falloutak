@@ -16,40 +16,125 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * TODO 110-111 (Marek 12-12, 17th: *"There should be chests that players can loot in NPC bases, homes and camps. Also, pickpocketing
- * and trading should work on opening some inventory as well."*): the NPC places' chests, their loot, the theft's check, the pockets.
+ * and trading should work on opening some inventory as well."*): the NPC places' chests, their loot, the theft's check, the pockets;
+ * the 18th: the things of the area, the theft a check (no roll where the skill clears it), the held and worn harder.
  */
 class ChestsTest extends MockGame {
 
     @Test
-    void aPlacesThingsComeFromItsKindsTableAtItsTier() {
-        for (String kind : List.of("camp", "base", "home")) {
-            for (int seed = 0; seed < 20; seed++) {
-                List<ItemStack> l = Chests.roll(kind, 2, new Random(seed));
-                int[] n = Chests.STACKS.get(kind);
-                assertTrue(l.size() >= n[0] - 1 && l.size() <= n[1], kind + " " + l.size());   // a row with nothing at the tier may fall out
-                for (ItemStack it : l) assertNotNull(Items.id(it), kind + ": a known item");
+    void everyThingOfAPlaceIsAThingOfTheRows() {   // a guard: a renamed row breaks this, not the game
+        for (var e : Chests.THINGS.entrySet())
+            for (Chests.Thing x : e.getValue()) {
+                if (x.name().equals("rounds") || x.name().equals("weapon")) continue;
+                assertNotNull(Chests.row(x.name()), e.getKey() + ": " + x.name() + " is no row's thing");
+                assertNotNull(Items.id(Chests.draw(x.name(), 3, 1, new Random(1))), x.name());
+                assertTrue(x.ground().isEmpty() || List.of("urban", "village", "water", "field", "forest", "wild", "wrecks").contains(x.ground()), x.ground());
             }
-        }
-        assertTrue(Chests.roll("nowhere", 2, new Random(1)).isEmpty());
     }
 
     @Test
-    void aCachesOwnList() {   // a quest cache's (106): a row's thing, a design, rounds
-        List<ItemStack> l = Chests.spec(List.of("Chems|3|2", "made:2040s pistol|1", "rounds:3|30"), new Random(4));
-        assertEquals(3, l.size());
+    void aPlacesThingsComeFromItsKindAtItsTier() {
+        for (String kind : List.of("camp", "base", "home")) {
+            for (int seed = 0; seed < 20; seed++) {
+                List<ItemStack> l = Chests.roll(kind, 2, null, new Random(seed));
+                int[] n = Chests.STACKS.get(kind);
+                assertTrue(l.size() >= n[0] - 1 && l.size() <= n[1], kind + " " + l.size());
+                for (ItemStack it : l) assertNotNull(Items.id(it), kind + ": a known item");
+                assertEquals(l.size(), l.stream().map(Items::id).distinct().count(), "none twice");
+            }
+        }
+        assertTrue(Chests.roll("nowhere", 2, null, new Random(1)).isEmpty());
+    }
+
+    @Test
+    void theLandRoundDecidesWhatAPlaceHas() {   // 18th: "realistic by what they could have in the area"
+        Chests.Thing potatoes = Chests.THINGS.get("home").stream().filter(x -> x.name().equals("Field potatoes")).findFirst().orElseThrow();
+        Chests.Thing firewood = Chests.THINGS.get("home").stream().filter(x -> x.name().equals("Firewood")).findFirst().orElseThrow();
+        java.util.Map<String, Double> farm = java.util.Map.of("field", 1.0, "village", 1.0), wood = java.util.Map.of("forest", 1.0, "wild", 1.0);
+        assertTrue(Chests.weight(potatoes, 2, farm) > 5 * Chests.weight(potatoes, 2, wood), "a farmstead's potatoes");
+        assertTrue(Chests.weight(firewood, 2, wood) > 5 * Chests.weight(firewood, 2, farm), "a forest home's firewood");
+        int farmPotatoes = 0, woodPotatoes = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            for (ItemStack it : Chests.roll("home", 2, farm, new Random(seed))) if (Items.id(it).contains("Field potatoes")) farmPotatoes++;
+            for (ItemStack it : Chests.roll("home", 2, wood, new Random(seed))) if (Items.id(it).contains("Field potatoes")) woodPotatoes++;
+        }
+        assertTrue(farmPotatoes > 4 * woodPotatoes, farmPotatoes + " against " + woodPotatoes);
+    }
+
+    @Test
+    void aPlacesTierBoundsItsThings() {
+        Chests.Thing penicillin = Chests.THINGS.get("base").stream().filter(x -> x.name().equals("Penicillin")).findFirst().orElseThrow();
+        assertEquals(3, Chests.tierOf(penicillin));
+        assertEquals(0, Chests.weight(penicillin, 1, null), "two tiers above: none");
+        assertEquals(Chests.weight(penicillin, 3, null) * Chests.TIER_ABOVE, Chests.weight(penicillin, 2, null), 1e-9, "one above: a quarter");
+    }
+
+    @Test
+    void aCachesOwnList() {   // a quest cache's (106): a row's thing, a named thing, a design, rounds
+        List<ItemStack> l = Chests.spec(List.of("Chems|3|2", "made:2040s pistol|1", "rounds:3|30", "item:Pervitin|2"), null, new Random(4));
+        assertEquals(4, l.size());
         assertEquals(2, l.get(0).getAmount());
         assertTrue(Items.id(l.get(0)).startsWith("chem:") || Items.id(l.get(0)).contains("Chems"), Items.id(l.get(0)));
         assertEquals("2040s pistol", Items.made(Items.id(l.get(1))).name);
         assertEquals(30, l.get(2).getAmount());
         assertEquals("Rounds", Items.made(Items.id(l.get(2))).group);
+        assertTrue(Items.id(l.get(3)).contains("Pervitin"), Items.id(l.get(3)));
+        assertEquals(2, l.get(3).getAmount());
     }
 
     @Test
-    void theThiefsChance() {   // [mine, after Fallout 2's steal]
-        assertEquals(31, Chests.chance(60, 5, false, 2), "Sneak 60 - 5 x Perception 5 - 2 x 2 kg");
-        assertEquals(51, Chests.chance(60, 5, true, 2), "+20 from behind");
-        assertEquals(5, Chests.chance(0, 10, false, 0), "never below 5");
-        assertEquals(95, Chests.chance(200, 1, true, 0), "never above 95");
+    void aCachesGeneIsOneTheBankLacks() {   // 18th: "random gene that is not yet in the bank"
+        List<String> t3 = Data.GENES.values().stream().filter(g -> g.tierNo() == 3 && !g.slot().equals("ORGAN") && g.adult()).map(Data.Gene::name).toList();
+        assertTrue(t3.size() > 2);
+        List<String> bank = new java.util.ArrayList<>(t3.subList(1, t3.size()));   // all but the first
+        for (int seed = 0; seed < 10; seed++) assertEquals(t3.get(0), Chests.gene(3, bank, new Random(seed)), "the one it lacks");
+        assertTrue(t3.contains(Chests.gene(3, t3, new Random(1))), "all banked: any of the tier");
+        List<ItemStack> two = Chests.spec(List.of("gene:3|2"), bank.subList(2, bank.size()), new Random(3));
+        assertEquals(2, two.size());
+        assertNotEquals(Items.id(two.get(0)), Items.id(two.get(1)), "two of a tier: two genes");
+        for (ItemStack it : two) assertTrue(Items.id(it).startsWith("therapy:"), Items.id(it));
+    }
+
+    @Test
+    void theTheftsNeed() {   // 18th: harder by nearness and kg, no bounds, a check where the skill clears it [the numbers mine]
+        assertEquals(141, Chests.need(5, 6, 1, false, Chests.Hold.LOOSE), 1e-9, "50 + 10 x P 5 + 6 x 6 blocks nearer + 5 x 1 kg");
+        assertEquals(101, Chests.need(5, 6, 1, true, Chests.Hold.LOOSE), 1e-9, "-40 from behind");
+        assertEquals(165, Chests.need(5, 2, 1, false, Chests.Hold.LOOSE), 1e-9, "nearer: harder");
+        assertEquals(186, Chests.need(5, 6, 10, false, Chests.Hold.LOOSE), 1e-9, "heavier: harder");
+        assertEquals(282, Chests.need(5, 6, 1, false, Chests.Hold.HAND), 1e-9, "held x2");
+        assertEquals(2820, Chests.need(5, 6, 1, false, Chests.Hold.WORN), 1e-9, "worn x20");
+        assertTrue(Chests.need(10, 0, 10, false, Chests.Hold.LOOSE) > 250, "out of the old 5-95 bounds");
+        assertEquals(100, Chests.chance(141, 141), 1e-9, "at the need: sure, no roll");
+        assertTrue(Rules.sure(Chests.chance(200, 141)));
+        assertEquals(50, Chests.chance(70.5, 141), 1e-9, "below: a roll at Sneak / need");
+        double pants = Chests.chance(100, Chests.need(5, 1.5, 1, false, Chests.Hold.WORN));
+        assertTrue(pants > 0 && pants < 5, "his trousers: almost impossible, only almost (" + pants + ")");
+    }
+
+    @Test
+    void hisHandAndHisPiecesAreTheRowBelowAndCanBeTaken() {   // 18th: the held thing and the worn pieces
+        Character bob = Character.sample("Bob");
+        bob.armour.clear();
+        bob.armour.put("Chest", new Character.Worn("Robes", "Chest", 80));
+        bob.armour.put("Legs", new Character.Worn("Robes", "Legs", 80));
+        plugin.npcs.put("Bob", bob);
+        try {
+            org.bukkit.entity.Zombie z = world.spawn(new Location(world, 5, 5, 5), org.bukkit.entity.Zombie.class);
+            z.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));
+            Chests.Pockets h = new Chests.Pockets(z, "Bob");
+            h.inv = Bukkit.createInventory(h, 18);
+            Chests.body(h, z, bob);
+            assertEquals(java.util.Map.of(9, "hand", 10, "Chest", 11, "Legs"), h.body);
+            assertEquals(Material.IRON_SWORD, h.inv.getItem(9).getType());
+            assertNotNull(Items.id(h.inv.getItem(11)), "his trousers as the piece a search would give");
+            plugin.chests.stripped(h, 11, "Legs");
+            assertFalse(bob.armour.containsKey("Legs"), "off his statblock");
+            assertFalse(h.body.containsKey(11));
+            plugin.chests.stripped(h, 9, "hand");
+            assertTrue(z.getEquipment().getItemInMainHand().getType().isAir(), "out of his hand");
+        } finally {
+            plugin.npcs.remove("Bob");
+        }
     }
 
     @Test
