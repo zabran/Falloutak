@@ -176,7 +176,7 @@ final class Menus {
         org.bukkit.inventory.ItemStack hand = p.getInventory().getItemInMainHand();
         Character.Worn piece = Items.worn(hand);
         Production.Design gun = piece == null ? Accessories.held(p) : null;
-        if (piece == null && gun == null) { say(p, "! hold a gun, a bow or an armour piece in your main hand"); actions(p); return; }
+        if (piece == null && gun == null) { say(p, "! hold a gun, a bow, a blade with a grip to fit or an armour piece in your main hand"); actions(p); return; }
         String what = piece != null ? piece.set() + " (" + piece.slot().toLowerCase(Locale.ROOT) + ")" : gun.name;
         Map<String, String> on = piece != null ? Upgrades.decode(piece.upgrades()) : Accessories.fitted(hand);
         List<Ui.Btn> b = new ArrayList<>();
@@ -190,11 +190,12 @@ final class Menus {
         for (int i = 0; i < p.getInventory().getSize(); i++) {
             org.bukkit.inventory.ItemStack it = p.getInventory().getItem(i);
             if (it == null) continue;
-            Production.Design a = piece != null ? Upgrades.design(Items.id(it)) : Accessories.design(Items.id(it));
-            if (a == null || piece == null && !Accessories.fits(a.name, w, gun)) continue;
+            Production.Design u = piece != null ? Upgrades.design(Items.id(it)) : null;
+            String[] a = piece != null ? (u == null ? null : new String[] {u.name, u.category}) : Accessories.of(it);   // TODO 98: a CoS accessory too
+            if (a == null || piece == null && !Accessories.fits(a[0], w, gun)) continue;
             String slot = String.valueOf(i);
-            b.add(btn("Fit the " + a.name + (on.containsKey(a.category) ? " (for the " + on.get(a.category) + ")" : ""),
-                    a.category + " · Crafting " + Accessories.FIT_CRAFTING, x -> { say(x, Accessories.command(x, c, new String[]{"fit", slot})); fitPage(x, c); }));
+            b.add(btn("Fit the " + a[0] + (on.containsKey(a[1]) ? " (for the " + on.get(a[1]) + ")" : ""),
+                    a[1] + " · Crafting " + Accessories.FIT_CRAFTING, x -> { say(x, Accessories.command(x, c, new String[]{"fit", slot})); fitPage(x, c); }));
         }
         if (b.isEmpty()) lines.add(line("Nothing of yours fits it, and nothing is on it.", NamedTextColor.DARK_GRAY));
         menu(p, "Fit: " + what, lines, b, Menus::actions);

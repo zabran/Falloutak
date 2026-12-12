@@ -70,6 +70,8 @@ final class Npcs {
         t.byParty = false;
         t.reserve = RESERVE;
         t.foe = "figurant";
+        t.radiation = c.isGhoul() ? 2 : 0;   // TODO 107: a ghoul is highly mutated by radiation, a glowing one gives it off
+        t.radioactive = c.glowing();
         t.group = group(side);
         t.ally = side == Side.PARTY;
         t.paid = side == Side.PARTY;          // the party's own: no kill XP for them
@@ -80,6 +82,8 @@ final class Npcs {
     /** The fight's figures written back to their statblocks: HP, and dead if killed. */
     static void writeBack(Battle.Target t, Character c) {
         c.hp = Math.max(0, t.hp);
+        c.restOnly = Math.min(c.hpMax(), c.restOnly + t.restOnly);   // TODO 98: a CoS blade's wounds stay rest-only
+        t.restOnly = 0;
         if (t.dead) c.dead = true;
     }
 

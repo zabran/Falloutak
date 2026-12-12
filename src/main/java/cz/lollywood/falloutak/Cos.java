@@ -76,21 +76,75 @@ final class Cos {
      * TODO 98 (RULED 12-12, 15th: *"The CoS weapons as variants - yes, this is much more based in reality"*): the weapon an option hands
      * over is an existing public row ({@code base}, its numbers) under its own name, its effects on top, read from the private cos.json's
      * generic keys: to hit, a damage factor under the open night sky, unbreakable, never jams, AC while held, re-rolls a day of a critical
-     * failure or of a miss, extra dice on a critical hit, a blade that turns cold near an anomaly. Its effects against kinds of creature
-     * wait for their marks (TODO 107): the GM's line on the sheet.
+     * failure or of a miss, extra dice on a critical hit, a blade that turns cold near an anomaly; and (Marek 12-12, 16th: *"Left - I would
+     * like these added to the plugin."*) damage x against the creatures' marks (TODO 107: {@code versus}), wounds that heal only by rest
+     * ({@code rest_only}: *"about stimpacks and similar having no effect"*), a hit's bleeding ({@code bleed}, Blood a round), a muzzle blast
+     * that clears smoke and gas in front of it ({@code clears_smoke}); its own accessory ({@link CosAcc}) fitted on it.
      */
     record CosWeapon(String base, String name, int toHit, double night, boolean unbreakable, boolean noJam, int ac, int fumbleRerolls,
-                     int missRerolls, int critDice, int critSides, boolean cold) {}
+                     int missRerolls, int critDice, int critSides, boolean cold, Map<String, Double> versus, boolean restOnly, int bleed,
+                     boolean clearsSmoke, CosAcc accessory) {}
+
+    /**
+     * A CoS weapon's own accessory (TODO 98, RULED 12-12, 15th: *"some from an accessory of its own (detachable: the effect moves with
+     * it)"*; 16th: *"The accessories do not need separate items if it is possible to add them to weapons in some other way in game."*):
+     * fitted on the weapon when it is handed over, an accessory of {@link Accessories} under its own name (its slot, what it fits: a grip
+     * fits a melee weapon), taken off and fitted to another weapon by {@code /sheet fit} as any; its to hit, its re-rolls of a miss a day
+     * and its crit dice go with it. Its item when off: the look's material, never the look's design (it never pools as a plain one).
+     */
+    record CosAcc(String option, String name, String slot, String fits, String look, int toHit, int missRerolls, int critDice, int critSides) {}
 
     static final Map<String, CosWeapon> WEAPON_OF = new LinkedHashMap<>();
+    /** The CoS accessories by their names (as {@link Accessories#fitted} keeps them on a weapon). */
+    static final Map<String, CosAcc> ACC_OF = new LinkedHashMap<>();
+    static org.bukkit.NamespacedKey ACC_KEY;
 
-    static CosWeapon weapon(JsonObject w) {
-        String[] dice = (w.has("crit_dice") ? w.get("crit_dice").getAsString() : "0d0").split("d");
+    static CosWeapon weapon(JsonObject w) { return weapon(w, ""); }
+
+    static CosWeapon weapon(JsonObject w, String option) {
+        int[] dice = dice(w);
+        Map<String, Double> versus = new LinkedHashMap<>();
+        if (w.has("versus")) for (var e : w.getAsJsonObject("versus").entrySet()) versus.put(e.getKey(), e.getValue().getAsDouble());
+        CosAcc acc = null;
+        if (w.has("accessory")) {
+            JsonObject a = w.getAsJsonObject("accessory");
+            int[] ad = dice(a);
+            acc = new CosAcc(option, str(a, "name"), str(a, "slot"), str(a, "fits"), str(a, "look"), a.has("to_hit") ? a.get("to_hit").getAsInt() : 0,
+                    a.has("miss_rerolls") ? a.get("miss_rerolls").getAsInt() : 0, ad[0], ad[1]);
+        }
         return new CosWeapon(str(w, "base"), str(w, "name"), w.has("to_hit") ? w.get("to_hit").getAsInt() : 0,
                 w.has("night") ? w.get("night").getAsDouble() : 1, w.has("unbreakable") && w.get("unbreakable").getAsBoolean(),
                 w.has("no_jam") && w.get("no_jam").getAsBoolean(), w.has("ac") ? w.get("ac").getAsInt() : 0,
                 w.has("fumble_rerolls") ? w.get("fumble_rerolls").getAsInt() : 0, w.has("miss_rerolls") ? w.get("miss_rerolls").getAsInt() : 0,
-                Integer.parseInt(dice[0]), Integer.parseInt(dice[1]), w.has("cold") && w.get("cold").getAsBoolean());
+                dice[0], dice[1], w.has("cold") && w.get("cold").getAsBoolean(), versus, w.has("rest_only") && w.get("rest_only").getAsBoolean(),
+                w.has("bleed") ? w.get("bleed").getAsInt() : 0, w.has("clears_smoke") && w.get("clears_smoke").getAsBoolean(), acc);
+    }
+
+    private static int[] dice(JsonObject o) {
+        String[] d = (o.has("crit_dice") ? o.get("crit_dice").getAsString() : "0d0").split("d");
+        return new int[] {Integer.parseInt(d[0]), Integer.parseInt(d[1])};
+    }
+
+    /** A CoS accessory taken off: an item of the look's material under its name, the accessory's name on it. */
+    static ItemStack accessoryItem(CosAcc a) {
+        org.bukkit.Material m = org.bukkit.Material.LEATHER;
+        for (Production.Design x : Production.DESIGNS.values())
+            if (x.group.equals("Accessories") && x.name.equals(a.look())) { m = Items.made(x, 1, 100).getType(); break; }
+        ItemStack it = new ItemStack(m);
+        ItemMeta im = it.getItemMeta();
+        im.displayName(Component.text(a.name(), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+        im.lore(List.of(Component.text("an accessory of its own (the CoS shop): " + a.slot().toLowerCase(Locale.ROOT), NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false),
+                Component.text("/sheet fit with the weapon in hand", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+        if (ACC_KEY != null) im.getPersistentDataContainer().set(ACC_KEY, PersistentDataType.STRING, a.name());
+        it.setItemMeta(im);
+        return it;
+    }
+
+    /** The CoS accessory an item is (taken off a weapon), or null. */
+    static CosAcc accOf(ItemStack it) {
+        if (ACC_KEY == null || it == null || !it.hasItemMeta()) return null;
+        String n = it.getItemMeta().getPersistentDataContainer().get(ACC_KEY, PersistentDataType.STRING);
+        return n == null ? null : ACC_OF.get(n);
     }
 
     /** A CoS weapon's item: its base row's design under its name, the option on it (never stacks with the plain row). */
@@ -106,6 +160,7 @@ final class Cos {
         im.lore(lore);
         if (Items.COS != null) im.getPersistentDataContainer().set(Items.COS, PersistentDataType.STRING, id);
         it.setItemMeta(im);
+        if (w.accessory() != null && Accessories.KEY != null) Accessories.set(it, new LinkedHashMap<>(Map.of(w.accessory().slot(), w.accessory().name())));   // its own, fitted
         return it;
     }
 
@@ -124,13 +179,21 @@ final class Cos {
         return got.isEmpty() ? "" : "handed over: " + String.join(", ", got);
     }
 
-    /** A revoke takes the weapon back: every item of an option he no longer has. */
+    /** A revoke takes the weapon back: every item of an option he no longer has, its accessory too (off, or on another weapon). */
     static void takeBack(Player p, Character c) {
         c.cosGiven.removeIf(e -> !c.cos.contains(e));
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
-            String id = Items.cosOf(inv.getItem(i));
-            if (id != null && c.cos.stream().noneMatch(e -> idOf(e).equals(id))) inv.setItem(i, null);
+            ItemStack it = inv.getItem(i);
+            String id = Items.cosOf(it);
+            CosAcc off = accOf(it);
+            if (off != null && c.cos.stream().noneMatch(e -> idOf(e).equals(off.option()))) { inv.setItem(i, null); continue; }
+            if (id != null && c.cos.stream().noneMatch(e -> idOf(e).equals(id))) { inv.setItem(i, null); continue; }
+            Map<String, String> fit = Accessories.fitted(it);
+            if (fit.values().removeIf(n -> ACC_OF.containsKey(n) && c.cos.stream().noneMatch(e -> idOf(e).equals(ACC_OF.get(n).option())))) {
+                Accessories.set(it, fit);
+                inv.setItem(i, it);
+            }
         }
     }
 
@@ -207,6 +270,8 @@ final class Cos {
     static Map<String, Option> read(InputStream in) {
         Map<String, Option> m = new LinkedHashMap<>();
         WEAPON_OF.clear();
+        for (String n : ACC_OF.keySet()) Accessories.EFFECTS.remove(n);
+        ACC_OF.clear();
         try {
             JsonArray rows = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows");
             for (JsonElement e : rows) {
@@ -225,7 +290,14 @@ final class Cos {
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
-                if (o.has("weapon")) WEAPON_OF.put(str(o, "id"), weapon(o.getAsJsonObject("weapon")));   // TODO 98
+                if (o.has("weapon")) {   // TODO 98
+                    CosWeapon w = weapon(o.getAsJsonObject("weapon"), str(o, "id"));
+                    WEAPON_OF.put(str(o, "id"), w);
+                    if (w.accessory() != null) {   // an accessory of the fight's: its to hit by its slot, what it fits
+                        ACC_OF.put(w.accessory().name(), w.accessory());
+                        Accessories.EFFECTS.put(w.accessory().name(), new Accessories.Effect("", w.accessory().toHit(), false, false, false, 1, false, "", w.accessory().fits()));
+                    }
+                }
             }
         } catch (Exception ex) {
             throw new IllegalStateException("cos.json: " + ex.getMessage(), ex);

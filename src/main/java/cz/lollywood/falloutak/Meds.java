@@ -251,8 +251,7 @@ final class Meds {
                         + "; the healing rate +1 for 3 days, Pain −10 for an hour, food and water +25 % for a day";
             }
             case "Super Stimpak" -> {
-                int real = Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing(SUPER_REAL, rnd)) - t.hp);   // Double Healing (04d §4)
-                t.healReal(real);
+                int real = t.healReal(Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing(SUPER_REAL, rnd)) - t.hp));   // Double Healing (04d §4); TODO 98 its rest-only wounds
                 t.hold(SUPER_HELD);
                 t.bleeding = 0;
                 double max = t.max(Rules.Stat.BLOOD), b = t.survival.getOrDefault(Rules.Stat.BLOOD, max);

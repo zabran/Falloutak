@@ -312,7 +312,9 @@ public final class Hud {
             c.mendHours += 1;
             if (c.mendHours >= 24) {   // Double Healing too (04d §4)
                 c.mendHours = 0;
-                c.hp += c.doubleHealing(1, rnd());
+                int mend = c.doubleHealing(1, rnd());
+                c.hp += mend;
+                c.restOnly = Math.max(0, c.restOnly - mend);   // TODO 98: the body's own mending is rest's
                 if (c.doubled) c.news.add("Double Healing: the body mends 2 HP today");
             }
             if (c.hp >= Rules.deathFloor(c.attrs(false))) {
@@ -341,7 +343,7 @@ public final class Hud {
         double f = c.tpl().healFactor() * Math.max(0, 1 + c.other("heal_factor", true));
         if (rate == 0 || c.other("no_healing") > 0) return;   // radiation's healing rate can take it all (04 §3.8); scurvy (04b §3c)
         int up = c.doubleHealing(Math.max(1, (int) Math.round(rate * f)), rnd());   // 04d §4
-        c.hp = Math.min(c.hpMax(), c.hp + up);
+        c.healRest(up);   // TODO 98: rest heals the rest-only wounds too
         if (c.doubled) c.news.add("Double Healing: the rest heals " + up + " HP");
     }
 
@@ -364,7 +366,7 @@ public final class Hud {
         if (rate < 0) c.news.add("the glowing one is running down (too few rads shed): HP " + rate + c.drain(-rate));
         else if (rate > 0 && rested) {
             int up = c.doubleHealing(rate, rnd());   // 04d §4
-            c.hp = Math.min(c.hpMax(), c.hp + up);
+            c.healRest(up);
             if (c.doubled) c.news.add("Double Healing: the rest heals " + up + " HP");
         }
     }

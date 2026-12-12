@@ -295,6 +295,12 @@ final class Arena {
      */
     record Part(String name, String row, int tier, int rarity, String skill, int need, boolean fragile, int count) {}
 
+    /** TODO 107 (Marek 12-12): a creature's marks, its statblock's {@code mutated}: radiation 0-2, the Pirates' gene editing, radioactive. */
+    record Mutated(int radiation, boolean genes, boolean radioactive) {}
+
+    /** The marks by the statblock's key (declared before {@link #FOES}: its loading fills them). */
+    static final Map<String, Mutated> MARKS = new HashMap<>();
+
     static final Map<String, Foe> FOES = loadFoes();
 
     private static Map<String, Foe> loadFoes() {
@@ -319,6 +325,11 @@ final class Arena {
         int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
         double body = o.has("body_kg") ? o.get("body_kg").getAsDouble() : Rules.BODY_KG;   // OPEN 69 (RULED 12-04 (9)): its template's own body
         JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
+        if (o.has("mutated")) {   // TODO 107
+            JsonObject mu = o.getAsJsonObject("mutated");
+            MARKS.put(o.get("key").getAsString(), new Mutated(mu.has("radiation") ? mu.get("radiation").getAsInt() : 0,
+                    mu.has("genes") && mu.get("genes").getAsBoolean(), mu.has("radioactive") && mu.get("radioactive").getAsBoolean()));
+        }
         return new Foe(o.get("key").getAsString(), o.get("name").getAsString(),
                 o.has("mob") ? o.get("mob").getAsString() : "PILLAGER", o.has("creature") ? o.get("creature").getAsString() : "",
                 o.has("scale") ? o.get("scale").getAsDouble() : 1,
@@ -836,6 +847,7 @@ final class Arena {
                 t.peaceable = peaceable(g.kind(), foe.key());
                 t.byParty = false;
                 t.talking = talk != null && g.kind().key().equals(talkKey);
+                if (n == 0 && foe.key().equals("wolves") && Talks.alphaKind(g.kind())) { t.alpha = true; t.genes = true; }   // TODO 107: the pack's sapient alpha (the Pirates')
                 f.dummies.add(e.getUniqueId());
                 f.targets.put(e.getUniqueId(), t);
                 pl.battle.label(e, t);
@@ -996,6 +1008,8 @@ final class Arena {
         t.meatKg = foe.meatKg();
         t.hides = foe.hides();
         t.foe = foe.key();
+        Mutated mu = MARKS.get(foe.key());   // TODO 107: its marks
+        if (mu != null) { t.radiation = mu.radiation(); t.genes = mu.genes(); t.radioactive = mu.radioactive(); }
         t.massKg = foe.massKg();
         t.machine = foe.machine(); t.isoDt = foe.isoDt(); t.isoDr = foe.isoDr(); t.fixed = foe.fixed(); t.attackType = foe.attackType();
         t.drone = foe.drone();   // TODO 28

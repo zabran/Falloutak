@@ -114,6 +114,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Npcs.FOLLOW = new org.bukkit.NamespacedKey(this, "fo_follow");
         Items.COND = new org.bukkit.NamespacedKey(this, "fo_cond");
         Items.COS = new org.bukkit.NamespacedKey(this, "fo_cos");   // TODO 98: a CoS weapon's option
+        Cos.ACC_KEY = new org.bukkit.NamespacedKey(this, "fo_cosacc");   // TODO 98: a CoS accessory taken off its weapon
         Items.QUALITY = new org.bukkit.NamespacedKey(this, "fo_quality");   // RULED 12-04 (4): assembled from better parts
         Items.CHARGE = new org.bukkit.NamespacedKey(this, "fo_charge");   // TODO 28: a drone's battery
         Items.UP = new org.bukkit.NamespacedKey(this, "fo_droneup");      // TODO 28: the figure its controller flies, in a fight

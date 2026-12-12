@@ -353,6 +353,13 @@ public final class Battle implements Listener {
          *  hit it for the rest of the party's turn); its statblock's key (raider, patrol, trader, or the creature's), for the loot. */
         boolean talking, surprised;
         String foe = "";
+        /** TODO 107 (Marek 12-12: *"we must specify for each creature if it is mutated by radiation or gene editing or both"*): its marks
+         *  (the statblock's {@code mutated}; a ghoul figurant's from his body): radiation 0 none, 1 mutated, 2 highly; the Pirates' gene
+         *  editing; whether it gives off radiation; a wolf pack's sapient alpha (its first figure). The CoS weapons' {@code versus} read them. */
+        int radiation;
+        boolean genes, radioactive, alpha;
+        /** TODO 98: the HP a rest-only weapon took (a CoS blade's): no Stimpak and the like gives them back, only rest. */
+        int restOnly;
         double gunHealth = SMG.maxHealth;
         boolean dropped, broken, moved, steadied, lostTurn;
         /** Lying on the ground (knocked down or out, dying): the prone +4 AC and +20 to be hit within reach. */
@@ -810,6 +817,70 @@ public final class Battle implements Listener {
     static Cos.CosWeapon cosW(State s, Weapon w) { String id = s == null ? null : s.cos.get(w.tag); return id == null ? null : Cos.WEAPON_OF.get(id); }
 
     static boolean unbreakable(State s, Weapon w) { Cos.CosWeapon cw = cosW(s, w); return cw != null && cw.unbreakable(); }
+
+    /** The CoS accessory fitted on this weapon of his (its own or moved from a CoS weapon: Marek 12-12, 15th, *"the effect moves with
+     *  it"*), or null. */
+    static Cos.CosAcc cosAcc(State s, Weapon w) {
+        Map<String, String> fit = s == null ? null : s.acc.get(w.tag);
+        if (fit != null) for (String n : fit.values()) { Cos.CosAcc a = Cos.ACC_OF.get(n); if (a != null) return a; }
+        return null;
+    }
+
+    /** His CoS weapon's damage x against the target's marks (TODO 107): the best that applies, 1 if none. */
+    static double cosVersus(Cos.CosWeapon cw, Target tg) {
+        if (cw == null || tg == null || cw.versus() == null) return 1;
+        double f = 1;
+        for (Map.Entry<String, Double> e : cw.versus().entrySet()) if (marked(tg, e.getKey())) f = Math.max(f, e.getValue());
+        return f;
+    }
+
+    /** Does the figure carry this mark (TODO 107)? */
+    static boolean marked(Target t, String mark) {
+        return switch (mark) {
+            case "radiation_high" -> t.radiation >= 2;
+            case "radiation" -> t.radiation >= 1;
+            case "genes" -> t.genes;
+            case "radioactive" -> t.radioactive;
+            case "sapient_wolf" -> t.alpha;
+            default -> false;
+        };
+    }
+
+    /** The mark a x applies for, for the log. */
+    static String markSaid(Cos.CosWeapon cw, Target tg) {
+        if (cw == null || tg == null || cw.versus() == null) return "";
+        for (Map.Entry<String, Double> e : cw.versus().entrySet())
+            if (marked(tg, e.getKey()) && e.getValue() == cosVersus(cw, tg))
+                return switch (e.getKey()) {
+                    case "radiation_high" -> "highly mutated by radiation"; case "radiation" -> "mutated by radiation"; case "genes" -> "gene-edited";
+                    case "radioactive" -> "radioactive"; case "sapient_wolf" -> "a sapient wolf"; default -> e.getKey();
+                };
+        return "";
+    }
+
+    /** The muzzle's reach that blows smoke and gas away (a CoS rifle's, a 12.7's blast) [mine, EXAMPLE]. */
+    static final double SMOKE_CLEAR = 4;
+
+    /**
+     * A muzzle blast that clears smoke and gas in front of it (a CoS rifle's, RULED 12-12: *"its muzzle blast clears smoke and gas in
+     * front of it"*): every thrown cloud (a ball: a grenade's, a smoke pot's, a swarm's own is none) the line of fire's first
+     * {@value #SMOKE_CLEAR} blocks pass through is gone; the GM's boxes (a hall, a cellar) and the anomalies stay [mine]. The clouds gone.
+     */
+    static int clearSmoke(Zones zones, Location eye, Location to) {
+        if (zones == null || eye.getWorld() == null) return 0;
+        org.bukkit.util.Vector dir = to.toVector().subtract(eye.toVector());
+        if (dir.lengthSquared() < 1e-9) return 0;
+        dir.normalize();
+        String w = eye.getWorld().getName();
+        List<Zones.Zone> gone = new ArrayList<>();
+        for (Zones.Zone z : zones.list) {
+            if (!z.ball || (z.anomaly != null && !z.anomaly.isEmpty())) continue;
+            for (double d = 0; d <= SMOKE_CLEAR + 1e-9; d += 0.5)
+                if (z.contains(w, eye.getX() + dir.getX() * d, eye.getY() + dir.getY() * d, eye.getZ() + dir.getZ() * d)) { gone.add(z); break; }
+        }
+        for (Zones.Zone z : gone) zones.remove(z);
+        return gone.size();
+    }
 
     /** The AC his CoS weapon gives while he holds it (the best of his two hands). */
     static int cosAc(State s) {
@@ -2599,10 +2670,16 @@ public final class Battle implements Listener {
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
         Combat.Roll r0 = Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100);
         Cos.CosWeapon cw = cosW(s, w);   // TODO 98: its re-rolls a day, of a critical failure or of a miss
-        boolean again = cw != null && (r0.critFail() ? Cos.useToday(c, "fumble:" + s.cos.get(w.tag), cw.fumbleRerolls(), gameDay(p))
-                : !r0.hit() && Cos.useToday(c, "miss:" + s.cos.get(w.tag), cw.missRerolls(), gameDay(p)));
+        Cos.CosAcc ca = cosAcc(s, w);   // its accessory's re-rolls of a miss, wherever it is fitted
+        String by = null;
+        if (r0.critFail()) { if (cw != null && Cos.useToday(c, "fumble:" + s.cos.get(w.tag), cw.fumbleRerolls(), gameDay(p))) by = cw.name(); }
+        else if (!r0.hit()) {
+            if (cw != null && Cos.useToday(c, "miss:" + s.cos.get(w.tag), cw.missRerolls(), gameDay(p))) by = cw.name();
+            else if (ca != null && Cos.useToday(c, "miss:" + ca.option() + ":acc", ca.missRerolls(), gameDay(p))) by = ca.name();
+        }
+        boolean again = by != null;
         Combat.Roll r = again ? Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100) : r0;
-        if (again) p.sendMessage(Component.text("The " + cw.name() + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
+        if (again) p.sendMessage(Component.text("The " + by + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
         Target tg = s.targets.get(a.target().getUniqueId());
         boolean burst = !w.melee() && m.ammo() > 1;
         // the jam (05 §9, round 11): which round sticks; those before it leave the barrel, the stuck one is lost (JA2)
@@ -2684,8 +2761,10 @@ public final class Battle implements Listener {
                     double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
                             * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
                             * powerDamage(w, m.power())   // TODO 108: the power setting
-                            * cosNight(p, cw);   // TODO 98: under the open night sky
+                            * cosNight(p, cw)   // TODO 98: under the open night sky
+                            * cosVersus(cw, tg);   // TODO 107: x against the target's marks
                     if (r.crit() && cw != null) for (int k = 0; k < cw.critDice(); k++) base += 1 + rnd.nextInt(Math.max(1, cw.critSides()));   // its crit dice
+                    if (r.crit() && ca != null) for (int k = 0; k < ca.critDice(); k++) base += 1 + rnd.nextInt(Math.max(1, ca.critSides()));   // its accessory's
                     double[] am = ammoMods(s, w);
                     boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
@@ -2714,6 +2793,7 @@ public final class Battle implements Listener {
                         .append(Combat.conditionDamage(cond(s, w)) < 1 ? "; x" + Txt.f(Math.round(Combat.conditionDamage(cond(s, w)) * 100) / 100.0) + " for its condition" : "")
                         .append(quality(s, w) > 1 ? "; x" + Txt.f(Math.round(quality(s, w) * 100) / 100.0) + " for its better parts" : "")
                         .append(perkDamage(c, w, tg) > 1 ? "; x" + Txt.f(perkDamage(c, w, tg)) + (master(c, w) ? " Weapon Master" : "") + (nemesis(c, tg) ? " Nemesis" : "") : "")
+                        .append(cosVersus(cw, tg) > 1 ? "; x" + Txt.f(cosVersus(cw, tg)) + " the " + cw.name() + " against the " + markSaid(cw, tg) : "")
                         .append(armourSaid(tg, landed)).append(fx.bypass() ? ", through the armour" : "").append(").");
                 if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
                 log.append(shocks);
@@ -2723,7 +2803,16 @@ public final class Battle implements Listener {
                     Narrator.crit(a.target().getLocation(), part, fx, false);   // the raiders are men (the workbook's Nájezdník)
                 }
                 if (tg != null) {
+                    int hp0 = tg.hp;
                     hurt(a.target(), tg, tg.cloud ? cloudHits(each) : total, fx, r.crit(), deg, log);   // TODO 77: a bat cloud, a hit a bat
+                    if (cw != null && cw.restOnly() && !tg.machine && !tg.cloud && hp0 > tg.hp) {   // TODO 98: only rest gives these back
+                        tg.restOnly = Math.min(tg.hpMax, tg.restOnly + hp0 - tg.hp);
+                        log.append(" The ").append(cw.name()).append("'s wounds heal only by rest.");
+                    }
+                    if (cw != null && cw.bleed() > 0 && total > 0 && !tg.machine && !tg.cloud && !tg.dead && tg.bleeding < cw.bleed()) {   // its hit bleeds
+                        tg.bleeding = cw.bleed();
+                        log.append(" He bleeds ").append(cw.bleed()).append(" Blood a round (the ").append(cw.name()).append(").");
+                    }
                     if (Combat.fireWeapon(w.damageType) && total > 0) ignite(p, s, a.target(), tg, log);   // TODO 77: set aflame
                     if (!tg.dead && !w.entangle.isEmpty()) {   // 05d round 7: the bolas the legs, the net the whole body
                         tg.entangled = Math.max(tg.entangled, w.entangle.equals("body") ? 2 : 1);
@@ -2812,6 +2901,10 @@ public final class Battle implements Listener {
                         : " Empty: click it to reload (" + rap + " AP" + (rap > c.apMax() ? ", over several turns" : "") + ").");
             }
             if (!Accessories.quiet(s.acc.get(w.tag))) s.gunfire = true;   // 05d §5: a suppressor
+            if (cw != null && cw.clearsSmoke() && !w.melee()) {   // TODO 98: a CoS rifle's muzzle blast
+                int gone = clearSmoke(pl.zones, p.getEyeLocation(), a.target().getEyeLocation());
+                if (gone > 0) log.append(" The muzzle blast blows ").append(gone == 1 ? "the cloud" : gone + " clouds").append(" in front of it away.");
+            }
             Rules.Gas here = c.gasHere();
             if (here != null && here.ignites()) {   // 03b §3c: a spark or a flame sets it off, a blast as a grenade's over the pocket
                 log.append(" The muzzle flash sets off the ").append(here.name()).append("!");
@@ -2862,7 +2955,7 @@ public final class Battle implements Listener {
         }
         Map<String, String> fit = s.acc.get(w.tag);   // 05d §5: the sights, the bipod
         if (Accessories.night(fit)) sh.senses = Math.max(sh.senses, 2);
-        if (Accessories.toHit(fit) != 0) sh.extra.put("sight", Accessories.toHit(fit));
+        if (Accessories.toHit(fit) != 0) sh.extra.put(w.melee() ? "grip" : "sight", Accessories.toHit(fit));
         if (Accessories.bipod(fit) && m.ammo() > 1 && !moved(s, p.getLocation().toBlockLocation())) sh.extra.put("bipod", 10);
         if (m.ammo() > 1 && recoilBonus(me[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", recoilBonus(me[Rules.S], w));   // round 5
         if (w.melee() && !w.noGuard && tg != null && !tg.lying() && tg.gun != null && tg.gun.melee() && guardAc(tg.skill) > 0)   // 05d round 7: not a flail

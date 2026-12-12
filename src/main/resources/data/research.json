@@ -4223,6 +4223,7 @@
    "recipes": [],
    "designs": [
     "Bows|Carbon bow",
+    "Bows|Carbon crossbow",
     "Pistols|2040s pistol",
     "Rifles|2040s rifle",
     "Rifles|Smart dart rifle",
@@ -4241,6 +4242,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "precision-parts",
     "designs-ranged-weapons-iii"
    ],
    "notes": [],

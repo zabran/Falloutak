@@ -176,6 +176,10 @@ public final class Character {
     public final List<String> cosGiven = new ArrayList<>();
     public final Map<String, Integer> cosUses = new HashMap<>();
     public long cosDay = -1;
+    /** TODO 98 (Marek 12-12, 16th: a CoS blade's *"rest-only wounds is about stimpacks and similar having no effect"*): the
+     *  HP such a weapon took; a Stimpak, a Super Stimpak's real HP and a Trauma pack heal none of them (their held HP still hold), rest
+     *  heals them first. */
+    public int restOnly = 0;
     /** The tags each grant added (a skill he had tagged himself is never taken back with a grant). */
     public final Map<String, List<String>> cosTags = new LinkedHashMap<>();
     public Boolean created;
@@ -1953,10 +1957,21 @@ public final class Character {
         return g;
     }
 
-    /** Real HP while a hold runs (a Stimpak's): the floor rises too. */
-    public void healReal(int n) {
-        hp += n;
-        if (holding) heldReal += n;
+    /** Real HP while a hold runs (a Stimpak's): the floor rises too; never into the rest-only wounds ({@link #restOnly}). What it healed. */
+    public int healReal(int n) {
+        int real = holding ? heldReal : hp;
+        int k = Math.max(0, Math.min(n, hpMax() - restOnly - real));
+        hp += k;
+        if (holding) heldReal += k;
+        return k;
+    }
+
+    /** Rest heals (part 4's 8 hours, a revenant's mending): HP up to the maximum, the rest-only wounds first. What it healed. */
+    public int healRest(int n) {
+        int before = hp;
+        hp = Math.min(hpMax(), hp + n);
+        restOnly = Math.max(0, restOnly - Math.max(0, hp - before));
+        return hp - before;
     }
 
     /** The hold's hour ends: HP back to what was real (a hit while held came off the held first). The news, or null. */

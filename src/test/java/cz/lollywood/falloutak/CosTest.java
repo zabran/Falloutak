@@ -20,7 +20,7 @@ class CosTest extends MockGame {
     void options() throws Exception {
         Path dir = Files.createTempDirectory("cos");
         try (var in = CosTest.class.getResourceAsStream("/cos-test.json")) { Files.copy(in, dir.resolve("cos.json")); }
-        assertTrue(Cos.load(dir).contains("23 options"));
+        assertTrue(Cos.load(dir).contains("24 options"));
     }
 
     @AfterEach
@@ -74,6 +74,113 @@ class CosTest extends MockGame {
         org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
         p.getWorld().setTime(6000);
         assertEquals(1, Battle.cosNight(p, w), 1e-9, "by day: no night bonus");
+    }
+
+    private static org.bukkit.inventory.ItemStack first(org.mockbukkit.mockbukkit.entity.PlayerMock p, java.util.function.Predicate<org.bukkit.inventory.ItemStack> f) {
+        return java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && f.test(x)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aCosAccessoryIsFittedOnItsWeaponAndItsEffectMovesWithIt() {   // TODO 98 (12-12, 15th: "detachable: the effect moves with it"; 16th)
+        Character c = made();
+        Cos.grant(c, "x-gun", "");
+        org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
+        Cos.deliver(p, c);
+        org.bukkit.inventory.ItemStack gun = first(p, x -> "x-gun".equals(Items.cosOf(x)));
+        assertEquals(java.util.Map.of("Sights", "Test sight"), Accessories.fitted(gun), "handed over with its own sight on");
+        assertEquals(5, Accessories.toHit(Accessories.fitted(gun)), "its to hit by its slot, as any sight's");
+        p.getInventory().remove(gun);
+        p.getInventory().setItemInMainHand(gun);
+        String r = Accessories.command(p, c, new String[] {"fit", "off", "Sights"});
+        assertTrue(r.startsWith("Took the Test sight off"), r);
+        org.bukkit.inventory.ItemStack off = first(p, x -> Cos.accOf(x) != null);
+        assertEquals("Test sight", Cos.accOf(off).name());
+        assertNull(Items.made(Items.id(off)), "never a plain Red-dot sight (it never pools as one)");
+        Production.Design nine = Production.DESIGNS.values().stream().filter(d -> d.name.equals("9mm pistol")).findFirst().orElseThrow();
+        p.getInventory().setItemInMainHand(Items.made(nine, 1, 100));
+        int slot = java.util.Arrays.asList(p.getInventory().getContents()).indexOf(off);
+        c.points[Rules.skillIndex("Crafting")] += Accessories.FIT_CRAFTING;   // the fitting's Crafting
+        r = Accessories.command(p, c, new String[] {"fit", String.valueOf(slot)});
+        assertTrue(r.startsWith("Fitted the Test sight to the 9mm pistol"), r);
+        Battle.State s = new Battle.State();
+        Battle.Weapon w9 = Battle.GEAR.get("9mm pistol");
+        s.acc.put(w9.tag, Accessories.fitted(p.getInventory().getItemInMainHand()));
+        assertEquals("Test sight", Battle.cosAcc(s, w9).name(), "its re-roll and crit dice moved with it");
+        assertEquals(5, Accessories.toHit(s.acc.get(w9.tag)));
+        assertNull(Battle.cosW(s, w9), "the gun stays a plain one");
+        Cos.revoke(c, "x-gun");
+        Cos.takeBack(p, c);
+        assertTrue(Accessories.fitted(p.getInventory().getItemInMainHand()).isEmpty(), "a revoke takes it off the other gun too");
+    }
+
+    @Test
+    void aGripFitsABladeAndAScopeDoesNot() {   // TODO 98: a CoS grip on a melee weapon [mine]
+        Accessories.EFFECTS.put("x grip", new Accessories.Effect("", 2, false, false, false, 1, false, "", "grip"));
+        try {
+            Production.Design axe = Production.DESIGNS.values().stream().filter(d -> d.name.equals("Felling axe")).findFirst().orElseThrow();
+            assertTrue(Accessories.fits("x grip", Battle.GEAR.get("Felling axe"), axe));
+            assertFalse(Accessories.fits("Telescopic sight", Battle.GEAR.get("Felling axe"), axe));
+            Production.Design nine = Production.DESIGNS.values().stream().filter(d -> d.name.equals("9mm pistol")).findFirst().orElseThrow();
+            assertFalse(Accessories.fits("x grip", Battle.GEAR.get("9mm pistol"), nine));
+        } finally { Accessories.EFFECTS.remove("x grip"); }
+    }
+
+    @Test
+    void theCreaturesMarksMultiplyItsDamage() {   // TODO 107 (Marek 12-12: "we must specify for each creature ...")
+        Cos.CosWeapon w = Cos.WEAPON_OF.get("x-gun");
+        Battle.Target wolf = Arena.target(Arena.FOES.get("wolves"), "Wolf", new java.util.Random(1));
+        assertEquals(1, Battle.cosVersus(w, wolf), 1e-9, "a wolf of the pack");
+        wolf.alpha = true;
+        assertEquals(2, Battle.cosVersus(w, wolf), 1e-9, "the pack's sapient alpha");
+        Battle.Target radmie = Arena.target(Arena.FOES.get("radmie"), "Radmie", new java.util.Random(1));
+        assertTrue(radmie.radiation == 2 && radmie.radioactive, "highly mutated, gives it off");
+        assertEquals(3, Battle.cosVersus(w, radmie), 1e-9, "the best x that applies");
+        assertEquals("highly mutated by radiation", Battle.markSaid(w, radmie));
+        Battle.Target spider = Arena.target(Arena.FOES.get("spider"), "Silk spider", new java.util.Random(1));
+        assertTrue(spider.genes && spider.radiation == 0, "the Pirates' escapee");
+        assertEquals(1, Battle.cosVersus(Cos.WEAPON_OF.get("x-blade"), radmie), 1e-9, "a weapon without marks to read");
+        for (Arena.Foe f : Arena.FOES.values())
+            assertTrue(f.machine() || Arena.MARKS.containsKey(f.key()), "every creature marked: " + f.key());
+    }
+
+    @Test
+    void theRestOnlyWoundsIgnoreStimpaksAndHealByRest() {   // TODO 98 (Marek 12-12, 16th: "about stimpacks and similar having no effect")
+        Character c = made();
+        int max = c.hpMax();
+        c.hp = max - 10;
+        c.restOnly = 10;
+        String r = Meds.inject(c, "Stimpak", new java.util.Random(1));
+        assertEquals(max - 10, c.hp, r);
+        c.hp = max - 15;   // a common wound on top
+        Meds.inject(c, "Stimpak", new java.util.Random(1));
+        assertEquals(max - 10, c.hp, "the common wound heals, the rest-only ones stay");
+        assertEquals(4, c.healRest(4));
+        assertEquals(6, c.restOnly, "rest heals them");
+        Battle.Target t = Npcs.target("a figurant", c, Npcs.Side.HOSTILE);
+        t.hp -= 3;
+        t.restOnly = 3;
+        Npcs.writeBack(t, c);
+        assertEquals(9, c.restOnly, "a figurant's fight hands them on");
+    }
+
+    @Test
+    void theMuzzleBlastClearsTheCloudsInFrontOfIt() throws Exception {   // TODO 98 (RULED 12-12: "in front of it")
+        Zones zs = new Zones(Files.createTempDirectory("zones"));
+        String wn = world.getName();
+        Zones.Zone front = ball(wn, 3), behind = ball(wn, -3), far = ball(wn, 12);
+        Zones.Zone hall = new Zones.Zone();
+        hall.world = wn; hall.gas = "smoke"; hall.x1 = 1; hall.x2 = 4; hall.y1 = 3; hall.y2 = 8; hall.z1 = -1; hall.z2 = 2;
+        zs.list.addAll(java.util.List.of(front, behind, far, hall));
+        assertEquals(1, Battle.clearSmoke(zs, new org.bukkit.Location(world, 0, 5, 0.5), new org.bukkit.Location(world, 20, 5, 0.5)));
+        assertFalse(zs.list.contains(front));
+        assertTrue(zs.list.containsAll(java.util.List.of(behind, far, hall)), "behind it, beyond its reach, the GM's hall");
+        assertTrue(Cos.WEAPON_OF.get("x-gun").clearsSmoke() && Cos.WEAPON_OF.get("x-gun").restOnly() && Cos.WEAPON_OF.get("x-gun").bleed() == 5);
+    }
+
+    private static Zones.Zone ball(String w, double x) {
+        Zones.Zone z = new Zones.Zone();
+        z.world = w; z.gas = "smoke"; z.ball = true; z.x1 = x; z.y1 = 5; z.z1 = 0.5; z.r = 1.5; z.rounds = 5;
+        return z;
     }
 
     @Test

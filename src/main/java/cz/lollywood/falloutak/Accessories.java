@@ -18,13 +18,14 @@ import java.util.*;
  * 7's designs of the group "Accessories", a category a slot (sight, muzzle, magazine, under-barrel), every slot Tier I-IV. One a slot on
  * a weapon, kept on the weapon's item; fitted with {@code /sheet fit} (Crafting {@value #FIT_CRAFTING} [mine]), taken off freely. The
  * effects are Fallout 2's weapon perks where it has one (Scope Range, Long Range, Accurate +20, Night Sight, the expanded magazine, Fast
- * Reload) and mine for the rest (the suppressor's quiet, the bipod's +10, the bayonet and the launcher as their own attack).
+ * Reload) and mine for the rest (the suppressor's quiet, the bipod's +10, the bayonet and the launcher as their own attack). A CoS
+ * weapon's own accessory ({@link Cos.CosAcc}, TODO 98) is one of them under its name; its "Grip" slot fits a melee weapon.
  */
 final class Accessories {
     private Accessories() {}
 
     static NamespacedKey KEY;
-    static final List<String> SLOTS = List.of("Sights", "Muzzle devices", "Magazines", "Under-barrel");
+    static final List<String> SLOTS = List.of("Sights", "Muzzle devices", "Magazines", "Under-barrel", "Grip");
     static final int FIT_CRAFTING = 20;
 
     /** What it does: the range perk, to hit, night vision, quiet, a 1-AP reload, the magazine x, a bipod, its own attack, and where it fits. */
@@ -68,7 +69,9 @@ final class Accessories {
     /** Whether this accessory fits this weapon (05d §5's "fits") [the reading mine]. */
     static boolean fits(String acc, Battle.Weapon w, Production.Design gun) {
         Effect e = EFFECTS.get(acc);
-        if (e == null || w == null || gun == null || w.melee() || w.thrown) return false;
+        if (e == null || w == null || gun == null || w.thrown) return false;
+        if (e.fits().equals("grip")) return w.melee() && !w.name.equals("Fists");   // TODO 98: a CoS grip on a blade or an axe [mine]
+        if (w.melee()) return false;
         String cat = gun.category, n = w.name.toLowerCase(Locale.ROOT);
         boolean gunCat = Set.of("Pistols", "Rifles", "Shotguns", "Heavy guns", "Energy weapons").contains(cat), bow = cat.equals("Bows");
         boolean revolver = n.contains("revolver");
@@ -153,10 +156,25 @@ final class Accessories {
     }
 
     // ------------------------------------------------------------------ /sheet fit
-    /** The weapon in his main hand as a design (a gun or a bow), or null. */
+    /** The weapon in his main hand as a design (a gun or a bow; a melee weapon with a grip on it or one of his to fit), or null. */
     static Production.Design held(Player p) {
-        Production.Design d = Items.made(Items.id(p.getInventory().getItemInMainHand()));
-        return d != null && Battle.GEAR.containsKey(d.name) && (d.group.equals("Ranged weapons")) ? d : null;
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        Production.Design d = Items.made(Items.id(hand));
+        if (d == null || !Battle.GEAR.containsKey(d.name)) return null;
+        if (d.group.equals("Ranged weapons")) return d;
+        if (!d.group.equals("Melee weapons")) return null;
+        if (!fitted(hand).isEmpty()) return d;
+        Battle.Weapon w = Battle.GEAR.get(d.name);
+        for (ItemStack it : p.getInventory().getContents()) { String[] a = of(it); if (a != null && fits(a[0], w, d)) return d; }
+        return null;
+    }
+
+    /** What accessory an item of his is: its name and its slot (a design's category; a CoS accessory's own), or null. */
+    static String[] of(ItemStack it) {
+        Cos.CosAcc ca = Cos.accOf(it);
+        if (ca != null) return new String[] {ca.name(), ca.slot()};
+        Production.Design a = it == null ? null : design(Items.id(it));
+        return a == null ? null : new String[] {a.name, a.category};
     }
 
     /** {@code /sheet fit}: what is on the gun in hand and what of his fits it, as clickable lines; {@code /sheet fit <slot>} fits the
@@ -165,7 +183,7 @@ final class Accessories {
         Character.Worn piece = Items.worn(p.getInventory().getItemInMainHand());
         if (piece != null) return armour(p, c, args, piece);   // 05b §3 (TODO 30): an armour piece in hand takes its upgrades
         Production.Design gun = held(p);
-        if (gun == null) return "! hold the gun or bow (or an armour piece) in your main hand";
+        if (gun == null) return "! hold the gun or bow (a blade or an axe with a grip to fit, or an armour piece) in your main hand";
         Battle.Weapon w = Battle.GEAR.get(gun.name);
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (args.length >= 3 && args[1].equals("off")) {
@@ -181,16 +199,16 @@ final class Accessories {
             int slot;
             try { slot = Integer.parseInt(args[1]); } catch (NumberFormatException ex) { return "! /sheet fit [inventory slot | off <slot>]"; }
             ItemStack it = p.getInventory().getItem(slot);
-            Production.Design a = it == null ? null : design(Items.id(it));
+            String[] a = of(it);
             if (a == null) return "! no accessory in that slot";
-            if (!fits(a.name, w, gun)) return "! the " + a.name + " does not fit the " + gun.name;
+            if (!fits(a[0], w, gun)) return "! the " + a[0] + " does not fit the " + gun.name;
             if (c.skill("Crafting") < FIT_CRAFTING) return "! fitting needs Crafting " + FIT_CRAFTING + " (you have " + Math.round(c.skill("Crafting")) + ")";
             Map<String, String> acc = fitted(p.getInventory().getItemInMainHand());
-            String old = acc.put(a.category, a.name);
+            String old = acc.put(a[1], a[0]);
             it.setAmount(it.getAmount() - 1);
             apply(p, acc);
             if (old != null) give(p, back(old));
-            return "Fitted the " + a.name + " to the " + gun.name + (old != null ? " (the " + old + " came off)" : "") + ".";
+            return "Fitted the " + a[0] + " to the " + gun.name + (old != null ? " (the " + old + " came off)" : "") + ".";
         }
         Map<String, String> acc = fitted(hand);
         p.sendMessage(Component.text("The " + gun.name + ": " + (acc.isEmpty() ? "nothing fitted" : String.join(", ", acc.values())), NamedTextColor.GOLD));
@@ -200,10 +218,10 @@ final class Accessories {
         int n = 0;
         for (int i = 0; i < p.getInventory().getSize(); i++) {
             ItemStack it = p.getInventory().getItem(i);
-            Production.Design a = it == null ? null : design(Items.id(it));
-            if (a == null || !fits(a.name, w, gun)) continue;
+            String[] a = of(it);
+            if (a == null || !fits(a[0], w, gun)) continue;
             n++;
-            p.sendMessage(Component.text("  [fit] " + a.name + " (" + a.category + ")" + (acc.containsKey(a.category) ? ", replacing the " + acc.get(a.category) : ""), NamedTextColor.GREEN)
+            p.sendMessage(Component.text("  [fit] " + a[0] + " (" + a[1] + ")" + (acc.containsKey(a[1]) ? ", replacing the " + acc.get(a[1]) : ""), NamedTextColor.GREEN)
                     .clickEvent(ClickEvent.runCommand("/sheet fit " + i)));
         }
         return n == 0 ? "none of your accessories fits it" : "click one to fit it (Crafting " + FIT_CRAFTING + ")";
@@ -276,6 +294,7 @@ final class Accessories {
     }
 
     private static ItemStack back(String name) {
+        if (Cos.ACC_OF.containsKey(name)) return Cos.accessoryItem(Cos.ACC_OF.get(name));   // TODO 98: a CoS accessory keeps its name
         for (Production.Design d : Production.DESIGNS.values()) if (d.group.equals("Accessories") && d.name.equals(name)) return Items.made(d, 1, 100);
         return null;
     }

@@ -3997,15 +3997,10 @@
    "category": "Bows",
    "group": "Ranged weapons",
    "skill": "Bows",
-   "name": "Smart crossbow",
+   "name": "Carbon crossbow",
    "tier": 4,
-   "rarity": 2,
+   "rarity": 1,
    "parts": [
-    {
-     "type": "Light weapon parts",
-     "tier": 4,
-     "count": 1
-    },
     {
      "type": "Hard weapon parts",
      "tier": 4,
@@ -4013,11 +4008,11 @@
     },
     {
      "type": "Machinery",
-     "tier": 4,
+     "tier": 3,
      "count": 1
     },
     {
-     "type": "Electronics",
+     "type": "Textile",
      "tier": 4,
      "count": 1
     }
