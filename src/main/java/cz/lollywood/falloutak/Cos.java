@@ -197,7 +197,7 @@ final class Cos {
      * his group ({@code g}, null = no group yet: the GM's then). A LATER character: none of the PC's purchases; the unlocks that are no
      * purchase (a people's own template) follow him. Returns what the player is told ("" = nothing).
      */
-    static String toForm(Character from, Character draft, String player, Population.Group g) {
+    static String toForm(Character from, Character draft, String player, Population faction) {
         draft.created = false;
         if (created(from)) {
             java.util.Set<String> bought = new java.util.HashSet<>();
@@ -211,7 +211,7 @@ final class Cos {
                 draft.unlocked.add(u);
             }
             return from.cos.isEmpty() ? "" : "Your CoS purchases stayed with " + from.name + " (Marek 12-12: none carry to a new character but "
-                    + "your group's); what he had is on his body.";
+                    + "your faction's); what he had is on his body.";
         }
         for (String u : from.unlocked) if (!draft.unlocked.contains(u)) draft.unlocked.add(u);
         carry(from, draft);
@@ -225,21 +225,22 @@ final class Cos {
                 if (r.startsWith("!")) { said.add(r.substring(2)); break; }
                 Option o = OPTIONS.get(w.getKey());
                 if (!o.groupUnlocks().isEmpty() || !o.groupTemplate().isEmpty())
-                    said.add(g == null ? o.name() + ": your group is not set, so the GM opens it for the group" : groupUnlock(g, o, true));
+                    said.add(faction == null ? o.name() + ": no faction loaded, so the GM opens it for the faction" : factionUnlock(faction, o, true));
             }
         }
         return said.isEmpty() ? "" : String.join(" · ", said);
     }
 
     /** What a group option opens or closes for his group (a grant or a revoke). */
-    static String groupUnlock(Population.Group g, Option o, boolean grant) {
+    /** A "for the whole faction" option: opened for everyone of the players' faction (Marek 12-12), whatever his group. */
+    static String factionUnlock(Population faction, Option o, boolean grant) {
         List<String> u = new ArrayList<>(o.groupUnlocks());
         if (!o.groupTemplate().isEmpty()) u.add(o.groupTemplate());
         for (String x : u) {
-            if (grant && !g.unlocked.contains(x)) g.unlocked.add(x);
-            if (!grant) g.unlocked.remove(x);
+            if (grant && !faction.unlocked.contains(x)) faction.unlocked.add(x);
+            if (!grant) { faction.unlocked.remove(x); for (Population.Group g : faction.groups) g.unlocked.remove(x); }
         }
-        return g.name + (grant ? " may start with " : " no longer starts with ") + String.join(", ", u);
+        return "the whole faction" + (grant ? " may start with " : " no longer starts with ") + String.join(", ", u);
     }
 
     /**
@@ -520,9 +521,8 @@ final class Cos {
                 String r = sub.equals("grant") ? grant(c, id, a.length > 3 ? a[3] : "") : revoke(c, id);
                 Option o = OPTIONS.get(id);
                 if (o != null && !r.startsWith("!") && (!o.groupUnlocks().isEmpty() || !o.groupTemplate().isEmpty())) {
-                    Population.Group g = pl.roster.pop.group(c.group);
-                    if (g == null) r += " · his group is not set (/group join): the group's unlock waits for the GM";
-                    else { r += " · " + groupUnlock(g, o, sub.equals("grant")); pl.roster.save(); }
+                    r += " · " + factionUnlock(pl.roster.pop, o, sub.equals("grant"));
+                    pl.roster.save();
                 }
                 pl.save(who.getUniqueId());
                 return r;

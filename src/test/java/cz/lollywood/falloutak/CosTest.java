@@ -197,7 +197,7 @@ class CosTest extends MockGame {
         plugin.roster.pop.groupOrNew("Testers");
         c.group = "Testers";
         Cos.command(plugin, p, new String[]{"grant", p.getName(), "x-grp-occ"});
-        assertTrue(plugin.roster.pop.group("Testers").unlocked.contains("Occultism"), "his group may start with it");
+        assertTrue(plugin.roster.pop.unlocked.contains("Occultism"), "the whole faction may start with it (12-12), not only his group");
     }
 
     @Test
@@ -238,13 +238,11 @@ class CosTest extends MockGame {
     }
 
     @Test
-    void aGroupOptionOnHisListOpensHisGroup() throws Exception {
+    void aFactionOptionOnHisListOpensTheWholeFaction() throws Exception {   // Marek 12-12: "for the whole faction", not his group
         withLists("{\"players\": {\"tester\": [\"x-grp-occ\"]}}");
-        plugin.roster.pop.groupOrNew("Diggers");
-        Population.Group g = plugin.roster.pop.group("Diggers");
-        String r = Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", g);
-        assertTrue(g.unlocked.contains("Occultism") && r.contains("Diggers"), r);
-        assertTrue(Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", null).contains("group is not set"));
+        String r = Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", plugin.roster.pop);
+        assertTrue(plugin.roster.pop.unlocked.contains("Occultism") && r.contains("whole faction"), r);
+        assertTrue(Cos.toForm(Character.sample("tester"), Character.sample("tester"), "tester", null).contains("no faction loaded"));
     }
 
     @Test
@@ -278,8 +276,14 @@ class CosTest extends MockGame {
         draft.group = "Shooters";
         java.util.function.Predicate<java.util.List<Data.Trait>> fast = l -> l.stream().anyMatch(t -> t.name().equals("Fast Shot"));
         assertFalse(fast.test(Forms.offeredTraits(plugin, draft)));
-        plugin.roster.pop.group("Shooters").unlocked.add("Fast Shot");
-        assertTrue(fast.test(Forms.offeredTraits(plugin, draft)), "his group's Fast Shot");
-        assertFalse(fast.test(Forms.offeredTraits(draft)), "not without the group");
+        plugin.roster.pop.unlocked.add("Fast Shot");
+        assertTrue(fast.test(Forms.offeredTraits(plugin, draft)), "the faction's Fast Shot");
+        Character other = Character.sample("tester2");
+        other.group = "Diggers";
+        assertTrue(fast.test(Forms.offeredTraits(plugin, other)), "the whole faction, whatever his group (12-12)");
+        assertFalse(fast.test(Forms.offeredTraits(draft)), "not without the faction");
+        plugin.roster.pop.unlocked.clear();
+        plugin.roster.pop.group("Shooters").unlocked.add("Fast Shot");      // a group's older unlock counts for the whole faction
+        assertTrue(fast.test(Forms.offeredTraits(plugin, other)));
     }
 }

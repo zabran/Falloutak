@@ -65,6 +65,19 @@ final class Population {
 
     final List<Person> people = new ArrayList<>();
     @com.google.gson.annotations.SerializedName(value = "groups", alternate = {"factions"}) final List<Group> groups = new ArrayList<>();
+    /**
+     * The players' faction's unlocks (this population IS the players' faction, every group of it): what a "for the whole faction" CoS
+     * option or {@code /group unlock} opens for everyone (Marek 12-12: *"these are not supposed to open for the group, but for the
+     * whole faction"*). A group's own {@code unlocked} (before 12-12) counts for the whole faction too ({@link #factionUnlocked()}).
+     */
+    final List<String> unlocked = new ArrayList<>();
+
+    /** Everything opened for the whole faction: its own list and every group's older one. */
+    java.util.Set<String> factionUnlocked() {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>(unlocked);
+        for (Group g : groups) out.addAll(g.unlocked);
+        return out;
+    }
 
     /**
      * A group's level = the pool / the headcount on the PCs' own table (06 §2.1, RULED 11-20: *"it is usable and simple"* and *"yes,

@@ -204,14 +204,13 @@ final class Menus {
     static void startCreation(Player p, Character c) {
         Character draft = Character.sample(p.getName());
         draft.name = p.getName();
-        draft.group = c.group;          // his group's premium templates and traits (03b §2b; Forms.opened)
-        Population.Group g = pl.roster.pop.group(c.group);
-        int before = g == null ? 0 : g.unlocked.size();
-        String cos = Cos.toForm(c, draft, p.getName(), g);   // TODO 97: his first character takes his list; a later one none of the PC's
-        if (g != null && g.unlocked.size() != before) pl.roster.save();
+        draft.group = c.group;
+        int before = pl.roster.pop.unlocked.size();          // the faction's premium templates and traits (03b §2b; Forms.opened)
+        String cos = Cos.toForm(c, draft, p.getName(), pl.roster.pop);   // TODO 97: his first character takes his list; a later one none of the PC's
+        if (pl.roster.pop.unlocked.size() != before) pl.roster.save();
         if (!cos.isEmpty()) say(p, cos);
-        // TODO 100: Occultism opened for his group (grp-occultism) opens it for him
-        if (g != null && g.unlocked.contains("Occultism") && !draft.unlocked.contains("Occultism")) draft.unlocked.add("Occultism");
+        // TODO 100: Occultism opened for the whole faction (grp-occultism; 12-12: the faction, not his group) opens it for him
+        if (pl.roster.pop.factionUnlocked().contains("Occultism") && !draft.unlocked.contains("Occultism")) draft.unlocked.add("Occultism");
         Forms.create(p, pl, draft);
     }
 

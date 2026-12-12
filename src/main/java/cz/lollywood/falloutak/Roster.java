@@ -456,6 +456,7 @@ final class Roster implements CommandExecutor {
         switch (sub) {
             case "list" -> {
                 say(s, "Groups (the level = the PCs' table on the XP per member; areas found " + pop.areasFound + "; Actions → Groups):", NamedTextColor.AQUA);
+                if (!pop.factionUnlocked().isEmpty()) say(s, " the whole faction may start with: " + String.join(", ", pop.factionUnlocked()), NamedTextColor.WHITE);
                 for (Population.Group f : pop.groups) {
                     int n = pop.members(f.name);
                     double lv = Population.level(f.xp, n);
@@ -464,7 +465,7 @@ final class Roster implements CommandExecutor {
                             + (n > 0 ? " (" + Math.round(f.xp / n) + " a member)" : "") + " · level " + whole + " (" + Txt.f(Math.round(lv * 100) / 100.0)
                             + "; level " + (whole + 1) + " at " + Math.round(Population.xpForLevel(whole + 1)) + " a member)"
                             + " · statblock " + (pl.store.loadNpc(f.name) != null ? "level " + f.statLevel : "none (/npc edit " + f.name + ")")
-                            + (f.unlocked.isEmpty() ? "" : " · unlocked " + String.join(", ", f.unlocked)), NamedTextColor.WHITE);
+                            , NamedTextColor.WHITE);
                 }
             }
             case "add" -> {
@@ -495,17 +496,16 @@ final class Roster implements CommandExecutor {
                 if (sb.unspentSkillPoints <= 0) { say(s, f.name + " has no skill points to spend (level " + f.statLevel + ").", NamedTextColor.GRAY); return; }
                 Forms.spend(p, pl, sb, x -> { putStatblock(f.name, sb); Menus.group(x, f.name); });
             }
-            case "unlock" -> {   // 03b §2b (RULED 11-16: "yes, pay twice and whole group can use it")
+            case "unlock" -> {   // 03b §2b (RULED 11-16: "yes, pay twice and whole group can use it"; 12-12: the whole FACTION)
                 if (!gm(s)) return;
-                if (a.length < 3) { say(s, "/group unlock <group> <template>: a premium template for every member, at 2 x its CoS points", NamedTextColor.GRAY); return; }
-                Population.Group f = pop.group(a[1]);
-                Data.Template t = Data.find(Data.TEMPLATES, rest(a, 2));
-                if (f == null) { say(s, "No group " + a[1] + ".", NamedTextColor.RED); return; }
-                if (t == null || !t.premium()) { say(s, "Not a premium template: " + rest(a, 2), NamedTextColor.RED); return; }
-                if (!t.groupUnlock()) { say(s, t.name() + " cannot be unlocked for a group (Marek 11-16: \"due to the high points value, the template cannot be unlocked\").", NamedTextColor.RED); return; }
-                if (!f.unlocked.contains(t.name())) f.unlocked.add(t.name());
+                if (a.length < 2) { say(s, "/group unlock <template>: a premium template for everyone of the faction, at 2 x its CoS points", NamedTextColor.GRAY); return; }
+                // the older form named a group first: still taken, the unlock is the faction's either way
+                Data.Template t = Data.find(Data.TEMPLATES, a.length > 2 && pop.group(a[1]) != null ? rest(a, 2) : rest(a, 1));
+                if (t == null || !t.premium()) { say(s, "Not a premium template: " + rest(a, 1), NamedTextColor.RED); return; }
+                if (!t.groupUnlock()) { say(s, t.name() + " cannot be unlocked for the faction (Marek 11-16: \"due to the high points value, the template cannot be unlocked\").", NamedTextColor.RED); return; }
+                if (!pop.unlocked.contains(t.name())) pop.unlocked.add(t.name());
                 save();
-                say(s, t.name() + " is now a starting option for everyone in " + f.name + " (2 x " + t.cosPoints() + " CoS points).", NamedTextColor.GREEN);
+                say(s, t.name() + " is now a starting option for everyone of the faction (2 x " + t.cosPoints() + " CoS points).", NamedTextColor.GREEN);
             }
             case "grant", "join" -> {
                 if (!gm(s)) return;
@@ -525,7 +525,7 @@ final class Roster implements CommandExecutor {
                 say(s, t.name() + " unlocked for " + who.getName() + (t.faction() ? " (he joined their faction)" : " (" + t.cosPoints() + " CoS points)")
                         + ": /sheet create offers it.", NamedTextColor.GREEN);
             }
-            default -> say(s, "/group [list] · add <name> · xp <name> <amount> · spend <group> · unlock <group> <template> · grant <player> <template> · join <player> <group>", NamedTextColor.GRAY);
+            default -> say(s, "/group [list] · add <name> · xp <name> <amount> · spend <group> · unlock <template> (the whole faction) · grant <player> <template> · join <player> <group>", NamedTextColor.GRAY);
         }
     }
 }

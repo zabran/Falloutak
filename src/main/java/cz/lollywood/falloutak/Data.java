@@ -210,8 +210,6 @@ public final class Data {
      * +20), no count of genes (every gene without a real drawback costs load) and no trait limit (a gene is a gene).
      */
     public static final int CUSTOM_MAX_LOAD = 20;
-    /** 03c §8: the traits that are genes, by slot; a filled slot bars them. */
-    public static final Map<String, List<String>> GENE_TRAITS = new LinkedHashMap<>();
 
     /** Null if these genes make a legal own template, else why not. */
     public static String checkCustom(List<String> names) {
@@ -236,7 +234,7 @@ public final class Data {
         int dt = 0, hp = 0, load = 0;
         Map<String, Double> skills = new LinkedHashMap<>(), other = new LinkedHashMap<>();
         List<Gene> gs = new ArrayList<>();
-        List<String> forb = new ArrayList<>();
+        List<String> forb = List.of();   // Marek 12-12: a template bars no trait ("There should not be.")
         for (String n : names) {
             Gene g = GENES.get(n);
             if (g == null) continue;
@@ -246,7 +244,6 @@ public final class Data {
             poison += g.poison(); rad += g.rad(); iso += g.iso(); dt += g.dt(); hp += g.hp(); load += g.load();
             g.skills().forEach((k, v) -> skills.merge(k, v, Double::sum));
             g.other().forEach((k, v) -> other.merge(k, v, Double::sum));
-            for (String tr : GENE_TRAITS.getOrDefault(g.slot(), List.of())) if (TRAITS.containsKey(tr) && !forb.contains(tr)) forb.add(tr);   // a trait that is a gene now bars nothing (12-12)
         }
         food *= 1 + 0.01 * load;
         int[] fixed = new int[7];
@@ -771,10 +768,6 @@ public final class Data {
             JsonObject o = e.getAsJsonObject();
             SETS.put(o.get("name").getAsString(), new GeneSet(o.get("name").getAsString(), strs(o, "genes"), strs(o, "puberty_only"), s(o, "shop", "")));
         }
-        String[][] gt = {{"Immunity", "Garrakg Returnz"}, {"Blood", "Medical Marvel"}, {"Sleep", "Night Person"}, {"Growth", "Small Frame"},
-                {"Muscle", "Bruiser"}, {"Metabolism", "Glutton", "Fast Metabolism", "Weird Loner"}, {"Chem response", "Chem Reliant", "Chem Resistant"},
-                {"Skin", "Thick-Skinned"}, {"Frame", "Brittle Bones", "Circus Freak"}, {"Temperament", "Kamikaze", "Twitchy", "Hot Blooded"}, {"Mind", "Gifted"}};
-        for (String[] r : gt) GENE_TRAITS.put(r[0], List.of(Arrays.copyOfRange(r, 1, r.length)));
         for (JsonElement e : rows("implants")) {
             JsonObject o = e.getAsJsonObject();
             if (o.has("slots")) { for (String k : o.getAsJsonObject("slots").keySet()) SLOTS.put(k, o.getAsJsonObject("slots").get(k).getAsInt()); continue; }

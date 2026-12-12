@@ -26,15 +26,13 @@ class Part3Test {
         return c;
     }
 
-    /** Marek 12-12: "Certain templates also remove traits which I think were already removed from traits and placed into genes."
-     *  A template forbids only traits that still exist (a trait that is a gene now is barred by its filled slot), an own one too. */
+    /** Marek 12-12: "Certain templates also remove traits ..." then "please, check if there are any. There should not be.":
+     *  no template bars a trait, an own one neither (a gene's slot bars another gene, never a trait). */
     @Test
-    void forbiddenTraitsAreTraits() {
-        for (Data.Template t : Data.TEMPLATES.values())
-            for (String tr : t.forbiddenTraits()) assertTrue(Data.TRAITS.containsKey(tr), t.name() + " forbids " + tr + ", no trait");
-        assertFalse(Data.TEMPLATES.get("Android").forbiddenTraits().contains("Fast Metabolism"));
-        List<String> free = Data.GENES.values().stream().filter(Data.Gene::free).map(Data.Gene::name).limit(1).toList();
-        for (String tr : Data.custom(free).forbiddenTraits()) assertTrue(Data.TRAITS.containsKey(tr), tr);
+    void noTemplateBarsATrait() {
+        for (Data.Template t : Data.TEMPLATES.values()) assertTrue(t.forbiddenTraits().isEmpty(), t.name() + " bars " + t.forbiddenTraits());
+        List<String> free = Data.GENES.values().stream().filter(Data.Gene::free).map(Data.Gene::name).limit(3).toList();
+        assertTrue(Data.custom(free).forbiddenTraits().isEmpty());
     }
 
     @Test
@@ -283,8 +281,7 @@ class Part3Test {
         assertEquals(human.initiative() + 10, c.initiative());
         assertTrue(c.has("Twitchy"));
         assertEquals(1.06 * human.hourly(Rules.Stat.FOOD), c.hourly(Rules.Stat.FOOD), 1e-9);             // load +6 (Highlander)
-        assertTrue(c.tpl().forbiddenTraits().contains("Hot Blooded"));         // its Temperament slot: the trait still there
-        assertFalse(c.tpl().forbiddenTraits().contains("Kamikaze"));           // 12-12: a trait that is a gene now bars nothing
+        assertTrue(c.tpl().forbiddenTraits().isEmpty());                       // 12-12: a template bars no trait
         // the time of day (Marek 11-16): 08:00 on day 1 at clock 0; Night Person by it
         Character s = of("Scholar", 5, 5, 5, 5, 5, 6, 9);
         assertEquals("Day 1 · 08:00", s.timeText());
@@ -325,12 +322,6 @@ class Part3Test {
         assertEquals(human.hpMax() + 5, of("Golden Blood", 5, 5, 5, 5, 5, 6, 9).hpMax());      // Medical Marvel (its gene counts as the trait): HP +5
         assertEquals(human.hpMax(), of("Survivor", 5, 5, 5, 5, 5, 6, 9).hpMax());               // round 8: the Survivor without it
         assertTrue(of("Golden Blood", 5, 5, 5, 5, 5, 6, 9).has("Medical Marvel"));
-        assertTrue(Data.TEMPLATES.get("Laborer").forbiddenTraits().contains("Circus Freak")); // its Frame holds Dense bones
-        assertFalse(Data.TEMPLATES.get("Laborer").forbiddenTraits().contains("Brittle Bones")); // a gene now (12-12)
-        assertFalse(Data.TEMPLATES.get("Golden Blood").forbiddenTraits().contains("Medical Marvel")); // a gene now (12-12)
-        assertTrue(Data.TEMPLATES.get("Survivor").forbiddenTraits().contains("Garrakg Returnz"));          // its Immunity slot
-        assertTrue(Data.TEMPLATES.get("Orc").forbiddenTraits().contains("Bruiser"));           // Double muscle fills the Muscle slot
-        assertFalse(Data.TEMPLATES.get("Human").forbiddenTraits().contains("Brittle Bones"));
     }
 
     @Test
@@ -521,7 +512,6 @@ class Part3Test {
         // 03c §5 (DRAFT 2 11-18): every CoS template is its genes; the generator checks the sums, here the counts and the coldvein's sleep
         assertEquals(13, Data.TEMPLATES.get("Vampire").genes().size());
         assertEquals(0.75, Data.TEMPLATES.get("Coldvein").sleepFactor(), 1e-9);
-        assertFalse(Data.TEMPLATES.get("Orc").forbiddenTraits().contains("Medical Marvel"));         // its Blood slot holds the Bull heart; a gene now (12-12)
         // 03d (RULED 11-17): a T4 bone gene into an empty slot: the course first (two months), then HP +5 for 4 years × 2.5
         Character c = of("Human", 5, 5, 5, 5, 5, 6, 9);
         int hp = c.hpMax();

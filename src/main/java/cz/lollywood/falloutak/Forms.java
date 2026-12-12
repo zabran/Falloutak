@@ -274,13 +274,11 @@ public final class Forms {
     // Marek 11-17: "the trait section has no list and shows traits that have already become genes" -> every trait of 02c §1 that is
     // still a trait (data/traits.json), as a list of buttons with a filter, the details on hover; a click takes or drops one.
 
-    /** What the form may offer him: his own unlocks and his group's (TODO 97: *"Fast shot should had to unlock for everyone option"*). */
+    /** What the form may offer him: his own unlocks and his whole faction's (TODO 97: *"Fast shot should had to unlock for everyone
+     *  option"*; Marek 12-12: *"not supposed to open for the group, but for the whole faction"*), whatever group he is in. */
     static Set<String> opened(FalloutakPlugin pl, Character draft) {
         Set<String> open = new HashSet<>(draft.unlocked);
-        if (pl != null && pl.roster != null && draft.group != null && !draft.group.isEmpty()) {
-            Population.Group f = pl.roster.pop.group(draft.group);
-            if (f != null) open.addAll(f.unlocked);
-        }
+        if (pl != null && pl.roster != null) open.addAll(pl.roster.pop.factionUnlocked());
         return open;
     }
 

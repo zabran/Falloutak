@@ -44,13 +44,6 @@
    "rad_resistance": 0.4,
    "isolation": 0,
    "bonus_damage": 0,
-   "forbidden_traits": [
-    "Bruiser",
-    "Circus Freak",
-    "Garrakg Returnz",
-    "Gifted",
-    "Heavy Handed"
-   ],
    "notes": "becomes so by radiation, not chosen at creation (03b §2a)",
    "genes": [
     {
@@ -316,10 +309,6 @@
      "water": 2.0
     }
    ],
-   "forbidden_traits": [
-    "Bruiser",
-    "Circus Freak"
-   ],
    "notes": "the playstyle: carrying, building, melee; genes Power fibres, Dense bones, Big boned (03c §6), load +0",
    "water_factor": 2.0
   },
@@ -401,9 +390,6 @@
      }
     }
    ],
-   "forbidden_traits": [
-    "Bruiser"
-   ],
    "notes": "the playstyle: long walks alone, smoke, not smelt; genes Endurance fibres, Highlander, Odourless, Thrifty (03c §6), load +14",
    "water_factor": 0.5,
    "skills": {
@@ -478,10 +464,6 @@
      "rule": "Night Person"
     }
    ],
-   "forbidden_traits": [
-    "Gifted",
-    "Hot Blooded"
-   ],
    "notes": "the playstyle: science, medicine, the night; genes Bright, Worrier, Night owl (03c §6), load +0",
    "pain_gain": 1.2,
    "skills": {
@@ -549,9 +531,6 @@
      "free": true,
      "real": "HSD17B13"
     }
-   ],
-   "forbidden_traits": [
-    "Garrakg Returnz"
    ],
    "notes": "the playstyle: cold, disease, bad food; genes Arctic fat-burner, Broad HLA, Healthy liver (03c §6), load +6",
    "other": {
@@ -626,9 +605,6 @@
      "rule": "Medical Marvel"
     }
    ],
-   "forbidden_traits": [
-    "Garrakg Returnz"
-   ],
    "notes": "the playstyle: the Survivor with Rh-null blood: tougher, but nobody can save him; genes Arctic fat-burner, Broad HLA, Healthy liver, Rh-null (03c §6), load +6",
    "other": {
     "allergy": 1.0
@@ -692,9 +668,6 @@
       "to_hit": -10
      }
     }
-   ],
-   "forbidden_traits": [
-    "Hot Blooded"
    ],
    "notes": "the playstyle: night shifts, guarding, the first to react; genes DEC2, Keen nose, Twitchy (03c §6), load +13",
    "sleep_factor": 0.75,
@@ -782,10 +755,6 @@
      }
     }
    ],
-   "forbidden_traits": [
-    "Bruiser",
-    "Hot Blooded"
-   ],
    "notes": "the playstyle: fights, pain, blows; genes Power fibres, Mild FAAH, Warrior, Thick skin (03c §6), load +13",
    "pain_gain": 0.75,
    "skills": {
@@ -865,9 +834,6 @@
      "rule": "Night Person"
     }
    ],
-   "forbidden_traits": [
-    "Small Frame"
-   ],
    "notes": "the playstyle: water, sneaking by night; genes Bajau, Compact, Night owl (03c §6), load +6",
    "skills": {
     "Sneak": 10
@@ -939,9 +905,6 @@
       "perception": 1
      }
     }
-   ],
-   "forbidden_traits": [
-    "Circus Freak"
    ]
   },
   {
@@ -1043,10 +1006,6 @@
      },
      "aptitude": "Survival"
     }
-   ],
-   "forbidden_traits": [
-    "Bruiser",
-    "Garrakg Returnz"
    ]
   },
   {
@@ -1137,10 +1096,6 @@
      "real": "a vulture's acid stomach and gut flora (Roggenbuck et al. 2014)",
      "poison": 0.1
     }
-   ],
-   "forbidden_traits": [
-    "Circus Freak",
-    "Garrakg Returnz"
    ]
   },
   {
@@ -1237,11 +1192,7 @@
      "poison": 0.1
     }
    ],
-   "rest": "L +2",
-   "forbidden_traits": [
-    "Garrakg Returnz",
-    "Hot Blooded"
-   ]
+   "rest": "L +2"
   },
   {
    "name": "Ent",
@@ -1383,11 +1334,6 @@
      },
      "aptitude": "Biology"
     }
-   ],
-   "forbidden_traits": [
-    "Circus Freak",
-    "Garrakg Returnz",
-    "Small Frame"
    ]
   },
   {
@@ -1477,10 +1423,7 @@
      "adult": false
     }
    ],
-   "rest": "L +2",
-   "forbidden_traits": [
-    "Gifted"
-   ]
+   "rest": "L +2"
   },
   {
    "name": "Dhampir",
@@ -1590,10 +1533,7 @@
      "sun": "pain"
     }
    ],
-   "rest": "L -1",
-   "forbidden_traits": [
-    "Circus Freak"
-   ]
+   "rest": "L -1"
   },
   {
    "name": "Vampire",
@@ -1625,11 +1565,6 @@
    "senses": "night vision",
    "at_death": "torpor",
    "sun": "protoporphyria",
-   "forbidden_traits": [
-    "Bruiser",
-    "Circus Freak",
-    "Gifted"
-   ],
    "notes": "blood only, ~1.5 l a day; fed (a feeding in 24 h): healing rate +3; at clinical death torpor while not burned",
    "genes": [
     {
@@ -1878,9 +1813,6 @@
      "free": false,
      "poison": 0.25
     }
-   ],
-   "forbidden_traits": [
-    "Circus Freak"
    ]
   },
   {
@@ -2012,9 +1944,6 @@
      "real": "FECH, one weak copy: the mild form of erythropoietic protoporphyria",
      "sun": "pain"
     }
-   ],
-   "forbidden_traits": [
-    "Garrakg Returnz"
    ]
   },
   {
@@ -2042,11 +1971,6 @@
     "Sneak": 20
    },
    "senses": "dark halved",
-   "forbidden_traits": [
-    "Circus Freak",
-    "Garrakg Returnz",
-    "Small Frame"
-   ],
    "notes": "the Pirates' uplift of raccoons (09b §4): a child's size (carry x1/2, no two-handed heavy weapons, every armour refitted); clever paws: Sneak +20 (a lock or a pocket is the Sneak's, Marek 12-04); eats anything; a little speech; LOCKED until the player joins their faction",
    "genes": [
     {
@@ -2283,12 +2207,7 @@
      "aptitude": "tag"
     }
    ],
-   "rest": "L -2",
-   "forbidden_traits": [
-    "Circus Freak",
-    "Gifted",
-    "Hot Blooded"
-   ]
+   "rest": "L -2"
   },
   {
    "name": "Fallen Angel (graced)",
@@ -2453,12 +2372,7 @@
      "aptitude": "tag"
     }
    ],
-   "rest": "L +2",
-   "forbidden_traits": [
-    "Circus Freak",
-    "Gifted",
-    "Hot Blooded"
-   ]
+   "rest": "L +2"
   }
  ]
 }
