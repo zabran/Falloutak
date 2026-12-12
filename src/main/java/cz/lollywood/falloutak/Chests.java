@@ -46,14 +46,17 @@ import java.util.Set;
  *   ({@link Forage#grounds}: fields, a village, forest, water, a town's ruins, wrecks) and by its tier; or from its own list (a
  *   cache's, {@link #spec}); later it holds what is left;</li>
  *   <li><b>stealing</b>: taking from it while a figurant not of the party is near and sees the thief is a Sneak CHECK (18th: *"It
- *   should also be just check and not a roll when skill level allows it."*): the need ({@link #need}) by the watcher's Perception,
- *   how near he is and the kilograms taken, lower from behind; at or above it the theft is sure, below it a roll at Sneak / need
- *   ({@link #chance}, the critical checks' form); no 5-95 bounds; caught, the theft fails, he turns hostile and the GM is told; no
- *   watcher, no check; a passed theft pays its need in XP once a chest or a victim ({@link Rules#checkXp}, at most {@link #XP_CAP});</li>
+ *   should also be just check and not a roll when skill level allows it."*): the need ({@link #need}, 19th) by the watcher's Survival,
+ *   the kilograms taken, lower from behind, when he is busy and (a bystander) the farther he is; at or above it the theft is sure, below
+ *   it a roll at Sneak / need ({@link #chance}, the critical checks' form); the first click on a thing SHOWS that it is stealing and the
+ *   chance, the second tries it (19th); no watcher, no check; a passed theft pays its need in XP once a chest or a victim
+ *   ({@link Rules#checkXp}, at most {@link #XP_CAP}); CAUGHT (19th: *"reputation removal + generic dialog where players are asked to
+ *   return stolen items and pay fine, or go in prison (if there is any), or fight"*): the owner's faction's reputation falls and the thief
+ *   is asked to give back what he took there and pay a fine in goods, or go to their prison (the GM's), or fight ({@link #caughtMenu});</li>
  *   <li><b>pickpocketing</b>: crouching, a click on a figurant opens his pockets (a few things by the "pockets" table, kept
  *   between tries) and, in the row below, what he holds and wears (18th: *"it should be possible but even harder to steal what they
  *   hold in hand and stealing clothes/armor they wear should be almost impossible (but only almost ...)"*): the held thing's need
- *   x{@value #HELD}, a worn piece's x{@value #WORN}; he is the watcher who feels it, seen or not.</li>
+ *   +{@value #HELD}, a worn piece's +{@value #WORN} (19th); he is the watcher who feels it, seen or not.</li>
  * </ul>
  * The tables, the counts and the check's numbers are mine [EXAMPLE], after Fallout 2's steal (the victim's Perception, the
  * item's size, facing him). The state: {@code chests.json} in the plugin's folder.
@@ -68,6 +71,8 @@ final class Chests implements Listener {
     static final class Owned {
         String world = "", kind = "", owner = "";
         int x, y, z, tier = 1, i = -1, j = -1;
+        /** The faction whose reputation a caught theft costs (a key of {@link Reputation}; "" none). */
+        String faction = "";
         boolean filled;
         List<String> loot = new ArrayList<>();
     }
@@ -78,6 +83,8 @@ final class Chests implements Listener {
         Map<String, List<String>> pockets = new LinkedHashMap<>();
         /** The thefts that paid their XP: "thief's uuid|chest key" or "thief's uuid|pockets:name" (once a problem, 02 §3). */
         List<String> paid = new ArrayList<>();
+        /** What each thief took from each place ("thief's uuid|place" -> "id*count"): what he is asked to give back when caught. */
+        Map<String, List<String>> stolen = new LinkedHashMap<>();
         /** The prepared locations (the bases' battle maps, {@link Camps}) by their names in lower case. */
         Map<String, Camps.Site> sites = new LinkedHashMap<>();
     }
@@ -94,6 +101,7 @@ final class Chests implements Listener {
         if (store == null) store = new Store();
         if (store.paid == null) store.paid = new ArrayList<>();
         if (store.sites == null) store.sites = new LinkedHashMap<>();
+        if (store.stolen == null) store.stolen = new LinkedHashMap<>();
     }
 
     void save() {
@@ -275,26 +283,48 @@ final class Chests implements Listener {
     /** What is taken (18th): a loose thing (a chest's, a pocket's), what he holds in his hand, a piece he wears. */
     enum Hold { LOOSE, HAND, WORN }
 
-    /** The need's parts [mine, EXAMPLE, after F2's steal]: a base, a point of the watcher's Perception, a block nearer than {@link #SEE}, a kg taken, from behind. */
-    static final double NEED_BASE = 50, NEED_P = 10, NEED_NEAR = 6, NEED_KG = 5, NEED_BEHIND = 40;
-    /** The held thing's need x, a worn piece's x (18th: "even harder", "almost impossible (but only almost ...)") [mine, EXAMPLE]. */
-    static final double HELD = 2, WORN = 20;
-    /** A theft's XP at most (its need may run far past any skill) [mine, EXAMPLE]. */
-    static final double XP_CAP = 200;
+    /**
+     * The need's parts (Marek 12-13, 19th: *"a difference between Sneak of thief and Survival of the target +50 +5*kg. With bonus from
+     * behind and when the target is doing something (like speaking with other player). And another +50 thing in hand and +150 worn
+     * armor/clothes."*): his Survival + {@value #NEED_BASE} + {@value #NEED_KG} a kg; from behind −{@value #NEED_BEHIND}, he busy
+     * −{@value #NEED_BUSY} [the two mine, EXAMPLE]; a bystander (not the victim) −{@value #NEED_FAR} a block beyond {@value #NEAR} [mine:
+     * the 18th's nearness, EXAMPLE].
+     */
+    static final double NEED_BASE = 50, NEED_KG = 5, NEED_BEHIND = 25, NEED_BUSY = 25, NEED_FAR = 4, NEAR = 2;
+    /** What he holds in his hand +, a piece he wears + (19th). */
+    static final double HELD = 50, WORN = 150;
+    /** A theft's XP at most (19th: *"Max should be 300, as is max skill level."*). */
+    static final double XP_CAP = 300;
+    /** Another player within this of him keeps him busy (19th: *"speaking with other player"*) [mine]. */
+    static final double BUSY_R = 4;
 
     /**
-     * The theft's need against one watcher (18th: *"a bit harder sneak check (proximity and the kg difference), so it should possibly out of
-     * bounts"*): 50 + 10 a point of his Perception + 6 a block nearer than 12 + 5 a kg taken, -40 from behind; x2 held, x20 worn; no
-     * upper bound (Perception 5, 6 blocks off, 1 kg, facing: 141; a pocket at arm's length ~165, from behind ~125; his weapon in hand
-     * ~330; his trousers ~3 300: Sneak 100 takes them 3 % of the time).
+     * The theft's need against one watcher (19th): his Survival + 50 + 5 a kg, +50 held, +150 worn, −25 from behind, −25 busy, a
+     * bystander −4 a block beyond 2; at least 0 (Survival 40, a 0.2 kg thing from his pocket, facing him: 91; his knife in hand 141;
+     * his trousers 241).
      */
-    static double need(int perception, double dist, double kg, boolean behind, Hold h) {
-        double n = Math.max(0, NEED_BASE + NEED_P * perception + NEED_NEAR * Math.max(0, SEE - dist) + NEED_KG * kg - (behind ? NEED_BEHIND : 0));
-        return n * (h == Hold.HAND ? HELD : h == Hold.WORN ? WORN : 1);
+    static double need(double survival, double dist, double kg, boolean behind, boolean busy, Hold h) {
+        double n = survival + NEED_BASE + NEED_KG * kg + (h == Hold.HAND ? HELD : h == Hold.WORN ? WORN : 0)
+                - (behind ? NEED_BEHIND : 0) - (busy ? NEED_BUSY : 0) - NEED_FAR * Math.max(0, dist - NEAR);
+        return Math.max(0, n);
     }
 
     /** The thief's chance (%): at or above the need 100, a check with no roll; below it a roll at Sneak / need (the critical checks' form, 04c §8). */
     static double chance(double sneak, double need) { return Rules.criticalChance(sneak, need); }
+
+    /** A caught theft costs the owner's faction this much reputation [mine, EXAMPLE]. */
+    static final int REP_CAUGHT = 10;
+    /** The fine: this + twice the worth of what he took there and tried to take, paid in goods at what they would pay [mine, EXAMPLE]. */
+    static final int FINE_BASE = 10;
+
+    /** A faction by its key or its name (case and a leading "the" ignored), else "". */
+    static String factionOf(String owner) {
+        if (owner == null || owner.isBlank()) return "";
+        String o = owner.trim().toLowerCase(java.util.Locale.ROOT).replaceFirst("^the ", "");
+        for (Reputation.Faction f : Reputation.factions())
+            if (f.key().equalsIgnoreCase(owner.trim()) || f.name().toLowerCase(java.util.Locale.ROOT).replaceFirst("^the ", "").equals(o)) return f.key();
+        return "";
+    }
 
     // ------------------------------------------------------------------ the chests
     static String key(String world, int x, int y, int z) { return world + ":" + x + ":" + y + ":" + z; }
@@ -307,12 +337,13 @@ final class Chests implements Listener {
         if (!THINGS.containsKey(kind) || kind.equals("pockets")) return "! a kind: camp, base or home";
         Owned o = new Owned();
         o.world = b.getWorld().getName(); o.x = b.getX(); o.y = b.getY(); o.z = b.getZ();
-        o.kind = kind; o.tier = Math.max(1, Math.min(4, tier)); o.owner = owner;
+        o.kind = kind; o.tier = Math.max(1, Math.min(4, tier)); o.owner = owner; o.faction = factionOf(owner);
         sector(o);
         store.chests.put(key(b.getLocation()), o);
         save();
         return "the chest is " + (owner.isEmpty() ? "a " + kind + "'s" : owner + "'s (a " + kind + ")") + ", Tier " + Rules.roman(o.tier)
-                + ": it fills at its first opening; taking from it while one of them sees is stealing";
+                + ": it fills at its first opening; taking from it while one of them sees is stealing"
+                + (o.faction.isEmpty() ? " (no faction named: a caught theft costs no reputation)" : " (caught: " + Reputation.name(o.faction) + "'s reputation)");
     }
 
     /** The world map's sector the party stands in (the land round the place), if there is a map. */
@@ -340,7 +371,7 @@ final class Chests implements Listener {
         w.getBlockAt(c).setType(Material.CHEST);
         Owned o = new Owned();
         o.world = w.getName(); o.x = c.getBlockX(); o.y = c.getBlockY(); o.z = c.getBlockZ();
-        o.kind = kind; o.tier = Math.max(1, Math.min(4, tier)); o.owner = owner;
+        o.kind = kind; o.tier = Math.max(1, Math.min(4, tier)); o.owner = owner; o.faction = factionOf(owner);
         sector(o);
         if (loot != null) o.loot.addAll(loot);
         store.chests.put(key(c), o);
@@ -387,7 +418,7 @@ final class Chests implements Listener {
         if (!o.filled) fill(e.getInventory(), o);
         List<Watcher> ws = watchers(p, new Location(p.getWorld(), o.x + 0.5, o.y, o.z + 0.5), null);
         if (!ws.isEmpty()) p.sendMessage(Component.text("Theirs" + (o.owner.isEmpty() ? "" : " (" + o.owner + ")") + ": " + ws.get(0).name()
-                + (ws.size() > 1 ? " and " + (ws.size() - 1) + " more" : "") + " can see you. Each thing you take is a Sneak check (nearer and heavier: harder).", NamedTextColor.GOLD));
+                + (ws.size() > 1 ? " and " + (ws.size() - 1) + " more" : "") + " can see you: TAKING IS STEALING. A click on a thing shows your chance, a second click tries it.", NamedTextColor.GOLD));
     }
 
     // ------------------------------------------------------------------ the theft
@@ -417,6 +448,41 @@ final class Chests implements Listener {
     private static final Set<String> TAKES = Set.of("PICKUP_ALL", "PICKUP_HALF", "PICKUP_ONE", "PICKUP_SOME", "MOVE_TO_OTHER_INVENTORY",
             "HOTBAR_SWAP", "HOTBAR_MOVE_AND_READD", "DROP_ALL_SLOT", "DROP_ONE_SLOT", "SWAP_WITH_CURSOR", "COLLECT_TO_CURSOR");
 
+    /** Is he busy (19th: *"when the target is doing something (like speaking with other player)"*): the GM speaks through him, or another player is by him. */
+    static boolean busy(LivingEntity watcher, Player thief) {
+        if (Possess.held(watcher.getUniqueId())) return true;
+        if (watcher.getWorld() == null) return false;
+        for (Player q : watcher.getWorld().getPlayers())
+            if (q != thief && q.getLocation().distanceSquared(watcher.getLocation()) <= BUSY_R * BUSY_R) return true;
+        return false;
+    }
+
+    /** A theft's numbers: the watcher it is against (the hardest), its need, the chance, the text. */
+    record Try(Watcher w, double need, double chance, String what) {}
+
+    Try attempt(Player p, List<Watcher> ws, Entity victim, double kg, Hold h) {
+        Watcher best = null;
+        double need = -1;
+        for (Watcher w : ws) {
+            double dist = w.e() == victim ? 0 : w.e().getLocation().distance(p.getLocation());
+            double n = need(w.c().skill("Survival"), dist, kg, behind(w.e(), p), busy(w.e(), p), h);
+            if (n > need) { need = n; best = w; }
+        }
+        double sneak = pl.character(p).skill("Sneak");
+        return new Try(best, need, chance(sneak, need), "Sneak " + Math.round(sneak) + " against " + Math.round(need) + ", " + best.name() + "'s");
+    }
+
+    /** A theft waiting for its second click on the same slot (19th: *"every stealing ... should show that it is stealing and chance to succeed"*). */
+    record Pending(int slot, long at) {}
+    final Map<java.util.UUID, Pending> pending = new java.util.HashMap<>();
+    /** How long the shown chance waits for the second click [mine]. */
+    static final long CONFIRM_MS = 10_000;
+
+    static String label(ItemStack it) {
+        String id = Items.id(it);
+        return (id != null ? Talks.name(id) : it.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+    }
+
     @EventHandler
     public void onTake(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) return;
@@ -436,33 +502,142 @@ final class Chests implements Listener {
         double kg = (id == null ? 1 : Items.kg(id)) * amount;
         String body = pk == null ? null : pk.body.get(e.getRawSlot());
         Hold h = body == null ? Hold.LOOSE : body.equals("hand") ? Hold.HAND : Hold.WORN;
-        Watcher best = null;
-        double need = -1;
-        for (Watcher w : ws) {
-            double n = need(w.c().attrs(false)[Rules.P], w.e().getLocation().distance(p.getLocation()), kg, behind(w.e(), p), h);
-            if (n > need) { need = n; best = w; }
+        Try t = attempt(p, ws, pk == null ? null : pk.victim, kg, h);
+        boolean sure = Rules.sure(t.chance());
+        long now = System.currentTimeMillis();
+        Pending q = pending.get(p.getUniqueId());
+        if (q == null || q.slot() != e.getRawSlot() || now - q.at() > CONFIRM_MS) {   // the first click: what it is and the chance
+            e.setCancelled(true);
+            pending.put(p.getUniqueId(), new Pending(e.getRawSlot(), now));
+            p.sendMessage(Component.text("STEALING " + amount + " x " + label(it) + (h == Hold.HAND ? " (from his hand)" : h == Hold.WORN ? " (off his body)" : "") + ": "
+                    + (sure ? "sure" : Math.round(t.chance()) + " %") + " (" + t.what() + "). Click it again to try.", NamedTextColor.GOLD));
+            return;
         }
-        double sneak = pl.character(p).skill("Sneak");
-        double ch = chance(sneak, need);
-        String what = "Sneak " + Math.round(sneak) + " against " + Math.round(need);
-        boolean sure = Rules.sure(ch);
+        pending.remove(p.getUniqueId());
+        String place = pk != null ? "pockets:" + pk.name : key(o.world, o.x, o.y, o.z);
         int d = sure ? 0 : 1 + rnd.nextInt(100);
-        if (sure || d <= ch) {
-            p.sendActionBar(Component.text("unseen: " + what + (sure ? "" : " (" + Math.round(ch) + " %, d100 " + d + ")"), NamedTextColor.GREEN));
-            String paid = p.getUniqueId() + "|" + (pk != null ? "pockets:" + pk.name : key(o.world, o.x, o.y, o.z));
+        if (sure || d <= t.chance()) {
+            p.sendActionBar(Component.text("stolen unseen: " + t.what() + (sure ? "" : " (" + Math.round(t.chance()) + " %, d100 " + d + ")"), NamedTextColor.GREEN));
+            if (id != null) store.stolen.computeIfAbsent(p.getUniqueId() + "|" + place, k -> new ArrayList<>()).add(id + "*" + amount);
+            String paid = p.getUniqueId() + "|" + place;
             if (!store.paid.contains(paid) && pl.roster != null) {
                 store.paid.add(paid);
-                save();
-                pl.roster.award(p, Rules.checkXp(Math.min(need, XP_CAP), false), "a theft (" + what + ")");
+                pl.roster.award(p, Rules.checkXp(Math.min(t.need(), XP_CAP), false), "a theft (" + t.what() + ")");
             }
+            save();
             if (body != null) { int slot = e.getRawSlot(); Bukkit.getScheduler().runTask(pl, () -> stripped(pk, slot, body)); }
             return;
         }
         e.setCancelled(true);
-        Npcs.setSide(best.e(), best.name(), Npcs.Side.HOSTILE);
-        p.sendMessage(Component.text(best.name() + " catches you stealing (" + what + ": " + Math.round(ch) + " %, d100 " + d + ")! He turns hostile.", NamedTextColor.RED));
-        Menus.tellGm(p.getName() + " was caught stealing by " + best.name() + " (now hostile)");
-        Bukkit.getScheduler().runTask(pl, () -> p.closeInventory());
+        String faction = pk != null ? factionOf(t.w().c().group) : o.faction;
+        if (pk != null && faction.isEmpty()) { Character v = pl.npc(pk.name); if (v != null) faction = factionOf(v.group); }
+        int tried = id == null ? 0 : worth(id) * amount;
+        caught(p, t.w(), place, faction, pk == null ? null : pk.name, pk == null ? new Location(p.getWorld(), o.x, o.y, o.z) : null, tried,
+                t.what() + ": " + Math.round(t.chance()) + " %, d100 " + d);
+        Bukkit.getScheduler().runTask(pl, () -> { p.closeInventory(); caughtMenu(p); });
+    }
+
+    /** A thing's worth (Talks' value of its tier and rarity), 0 for one with none. */
+    static int worth(String id) {
+        int[] t = Talks.tr(id);
+        return t == null ? 0 : Talks.value(t[0], t[1]);
+    }
+
+    // ------------------------------------------------------------------ caught (19th)
+    /** One caught theft: where (a chest's block or a figurant's pockets), whose, who caught him, the fine and what is paid, given back or not. */
+    static final class Caught {
+        String place = "", faction = "", watcher = "", pockets;
+        java.util.UUID watcherId;
+        Location chest;
+        int fine, paid;
+        boolean returned;
+    }
+
+    final Map<java.util.UUID, Caught> caught = new java.util.HashMap<>();
+
+    /** Caught: the faction's reputation falls, the GM is told, and the thief owes back what he took there and a fine. */
+    Caught caught(Player p, Watcher w, String place, String faction, String pockets, Location chest, int tried, String how) {
+        Caught c = new Caught();
+        c.place = place; c.faction = faction == null ? "" : faction; c.watcher = w.name(); c.watcherId = w.e().getUniqueId();
+        c.pockets = pockets; c.chest = chest;
+        int took = 0;
+        for (String s : store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of())) took += worth(s.substring(0, s.lastIndexOf('*'))) * Integer.parseInt(s.substring(s.lastIndexOf('*') + 1));
+        c.fine = FINE_BASE + 2 * (took + tried);
+        c.returned = store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of()).isEmpty();
+        caught.put(p.getUniqueId(), c);
+        String rep = c.faction.isEmpty() ? "" : " " + Reputation.change(c.faction, -REP_CAUGHT, p.getName() + " caught stealing by " + w.name(), "the game");
+        p.sendMessage(Component.text(w.name() + " catches you stealing (" + how + ")!" + rep, NamedTextColor.RED));
+        Menus.tellGm(p.getName() + " was caught stealing by " + w.name() + " (" + how + "); asked to give it back and pay " + c.fine
+                + ", or their prison, or a fight" + (c.faction.isEmpty() ? " (no faction named: no reputation lost)" : ""));
+        return c;
+    }
+
+    /** The caught thief's choice: give back and pay the fine in goods, their prison (if any: the GM's), or a fight. */
+    void caughtMenu(Player p) {
+        Caught c = caught.get(p.getUniqueId());
+        if (c == null) return;
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        lines.add(Menus.line(c.watcher + " caught you stealing. They want " + (c.returned ? "" : "what you took back and ") + "a fine of goods worth " + c.fine
+                + " (paid " + c.paid + "); or their prison, if they have one; or you fight.", NamedTextColor.GOLD));
+        if (!c.returned) b.add(Menus.btn("Give back what you took", "what you took from them goes back; what you no longer have adds its worth to the fine",
+                x -> { Menus.say(x, giveBack(x, c)); settleOrAsk(x); }));
+        for (Map.Entry<String, int[]> e : Talks.sellable(p).entrySet()) {
+            int v = Talks.sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+            if (v <= 0) continue;
+            b.add(Menus.btn("Pay: " + Talks.name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the fine", x -> {
+                if (Talks.take(x, e.getKey())) c.paid += v;
+                settleOrAsk(x);
+            }));
+        }
+        b.add(Menus.btn("Go to their prison", "if they have one: the GM's call (where, how long)", x -> {
+            caught.remove(x.getUniqueId());
+            Menus.say(x, "You go with them. Whether they have a prison, and for how long, is the GM's.");
+            Menus.tellGm(x.getName() + " chose " + c.watcher + "'s prison (if they have one: yours to say)");
+        }));
+        b.add(Menus.btn("Fight", c.watcher + " and his people turn hostile; the fight where you stand, they first", x -> {
+            caught.remove(x.getUniqueId());
+            org.bukkit.entity.Entity we = Bukkit.getEntity(c.watcherId);
+            if (we != null) Npcs.setSide(we, c.watcher, Npcs.Side.HOSTILE);
+            Menus.tellGm(x.getName() + " fights " + c.watcher + " over the theft");
+            Menus.say(x, Npcs.fightHere(pl, x, true));
+        }));
+        Menus.menu(p, "Caught stealing", lines, b, x -> Menus.tellGm(x.getName() + " left the caught-stealing choice open (" + c.watcher + "): yours"));
+    }
+
+    /** Given back and paid: they let it go; else the choice again. */
+    private void settleOrAsk(Player p) {
+        Caught c = caught.get(p.getUniqueId());
+        if (c == null) return;
+        if (c.returned && c.paid >= c.fine) {
+            caught.remove(p.getUniqueId());
+            Menus.say(p, "They take it back and the fine (" + c.paid + "), and let it go.");
+            Menus.tellGm(p.getName() + " gave back what he stole from " + c.watcher + "'s and paid " + c.paid);
+            return;
+        }
+        caughtMenu(p);
+    }
+
+    /** What he took from the place goes back (into the chest or the pockets); what he no longer has adds twice its worth to the fine. */
+    String giveBack(Player p, Caught c) {
+        List<String> took = store.stolen.remove(p.getUniqueId() + "|" + c.place);
+        c.returned = true;
+        if (took == null || took.isEmpty()) return "You took nothing yet.";
+        int back = 0, missing = 0;
+        Inventory chest = c.chest != null && c.chest.getBlock().getState() instanceof Chest ch ? ch.getInventory() : null;
+        for (String s : took) {
+            String id = s.substring(0, s.lastIndexOf('*'));
+            int n = Integer.parseInt(s.substring(s.lastIndexOf('*') + 1)), k = 0;
+            while (k < n && Talks.take(p, id)) k++;
+            if (k > 0) {
+                back += k;
+                if (chest != null) for (ItemStack rest : chest.addItem(Items.make(id, k)).values()) p.getWorld().dropItem(c.chest, rest);
+                else if (c.pockets != null) store.pockets.computeIfAbsent(c.pockets, q -> new ArrayList<>()).add(id + "*" + k);
+            }
+            if (k < n) { missing += n - k; c.fine += 2 * worth(id) * (n - k); }
+        }
+        save();
+        return back + " things given back" + (missing > 0 ? "; " + missing + " you no longer have: the fine is now " + c.fine : "") + ".";
     }
 
     /** A held thing or a worn piece taken off him: gone from his hand, or from his statblock and his body. */

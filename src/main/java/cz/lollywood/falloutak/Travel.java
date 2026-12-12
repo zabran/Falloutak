@@ -730,7 +730,7 @@ final class Travel {
         for (Met m : scene) if (m.hostile()) met.add(m.e.kind().key());
         for (WorldMap.Src b : map.bases)
             if (!b.cleared && !b.gone && b.i == i && b.j == j && met.contains(b.key) && !b.kind.equals("patrol"))
-                return new Arena.Camp(Camps.layoutFor(sceneTerrain), CAMP_TIER, b.group);
+                return new Arena.Camp(Camps.layoutFor(sceneTerrain), CAMP_TIER, map.kinds.containsKey(b.key) ? map.kinds.get(b.key).name() : b.group);   // its faction by name
         return null;
     }
 

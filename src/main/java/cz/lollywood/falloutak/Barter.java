@@ -216,7 +216,10 @@ final class Barter implements Listener {
                 "click a thing in your inventory: one onto it (shift: the stack)"));
         s.inv.setItem(SUM_THEIRS, button(Material.GOLD_INGOT, "Their offer: " + theirs, NamedTextColor.GOLD, "what they ask" + (rf != 1 ? " (their prices x " + rf + ")" : ""),
                 "click a ware on the left: one onto it"));
-        s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it", "they give no change"));
+        double e = c.skill("Economy");
+        s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it; they give no change",
+                "your Economy " + Math.round(e) + ": they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.askFactor(e)) + " of a thing's worth, pay x"
+                        + String.format(java.util.Locale.ROOT, "%.2f", Talks.payFactor(e)) + " (x1 both at " + Math.round(Talks.ECONOMY_TOP) + ")"));
         boolean ok = theirs > 0 && mine >= theirs;
         s.inv.setItem(DEAL, ok ? button(Material.EMERALD, "Barter", NamedTextColor.GREEN, "your offer (" + mine + ") for theirs (" + theirs + ")" + (mine > theirs ? ": no change" : ""))
                 : button(Material.GRAY_DYE, theirs <= 0 ? "Take something of theirs" : "Offer more (" + (theirs - mine) + " short)", NamedTextColor.GRAY));

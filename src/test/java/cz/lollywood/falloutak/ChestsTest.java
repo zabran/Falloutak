@@ -96,19 +96,63 @@ class ChestsTest extends MockGame {
     }
 
     @Test
-    void theTheftsNeed() {   // 18th: harder by nearness and kg, no bounds, a check where the skill clears it [the numbers mine]
-        assertEquals(141, Chests.need(5, 6, 1, false, Chests.Hold.LOOSE), 1e-9, "50 + 10 x P 5 + 6 x 6 blocks nearer + 5 x 1 kg");
-        assertEquals(101, Chests.need(5, 6, 1, true, Chests.Hold.LOOSE), 1e-9, "-40 from behind");
-        assertEquals(165, Chests.need(5, 2, 1, false, Chests.Hold.LOOSE), 1e-9, "nearer: harder");
-        assertEquals(186, Chests.need(5, 6, 10, false, Chests.Hold.LOOSE), 1e-9, "heavier: harder");
-        assertEquals(282, Chests.need(5, 6, 1, false, Chests.Hold.HAND), 1e-9, "held x2");
-        assertEquals(2820, Chests.need(5, 6, 1, false, Chests.Hold.WORN), 1e-9, "worn x20");
-        assertTrue(Chests.need(10, 0, 10, false, Chests.Hold.LOOSE) > 250, "out of the old 5-95 bounds");
-        assertEquals(100, Chests.chance(141, 141), 1e-9, "at the need: sure, no roll");
-        assertTrue(Rules.sure(Chests.chance(200, 141)));
-        assertEquals(50, Chests.chance(70.5, 141), 1e-9, "below: a roll at Sneak / need");
-        double pants = Chests.chance(100, Chests.need(5, 1.5, 1, false, Chests.Hold.WORN));
-        assertTrue(pants > 0 && pants < 5, "his trousers: almost impossible, only almost (" + pants + ")");
+    void theTheftsNeed() {   // 19th: "Survival of the target +50 +5*kg", behind and busy easier, +50 held, +150 worn [behind, busy, far mine]
+        assertEquals(91, Chests.need(40, 0, 0.2, false, false, Chests.Hold.LOOSE), 1e-9, "Survival 40 + 50 + 5 x 0.2 kg");
+        assertEquals(66, Chests.need(40, 0, 0.2, true, false, Chests.Hold.LOOSE), 1e-9, "-25 from behind");
+        assertEquals(41, Chests.need(40, 0, 0.2, true, true, Chests.Hold.LOOSE), 1e-9, "-25 busy (talking to another player)");
+        assertEquals(141, Chests.need(40, 0, 0.2, false, false, Chests.Hold.HAND), 1e-9, "+50 in his hand");
+        assertEquals(241, Chests.need(40, 0, 0.2, false, false, Chests.Hold.WORN), 1e-9, "+150 worn");
+        assertEquals(135, Chests.need(40, 0, 9, false, false, Chests.Hold.LOOSE), 1e-9, "heavier: harder");
+        assertEquals(91 - 40, Chests.need(40, 12, 0.2, false, false, Chests.Hold.LOOSE), 1e-9, "a bystander 12 blocks off: -4 a block beyond 2");
+        assertEquals(0, Chests.need(0, 40, 0, true, true, Chests.Hold.LOOSE), 1e-9, "never below 0");
+        assertEquals(100, Chests.chance(91, 91), 1e-9, "at the need: sure, no roll");
+        assertTrue(Rules.sure(Chests.chance(200, 91)));
+        assertEquals(50, Chests.chance(45.5, 91), 1e-9, "below: a roll at Sneak / need");
+        assertEquals(300, Chests.XP_CAP, "a theft's XP at most the skill's top");
+    }
+
+    @Test
+    void aCaughtThiefGivesBackAndPaysOrChoosesPrisonOrAFight() {   // 19th
+        PlayerMock p = player();
+        Block b = world.getBlockAt(20, 4, 20);
+        b.setType(Material.CHEST);
+        assertEquals("community:pickers", Chests.factionOf("the mushroom pickers"), "a faction by its name");
+        assertEquals("community:pickers", Chests.factionOf("community:pickers"), "or its key");
+        assertEquals("", Chests.factionOf("nobody we know"));
+        plugin.chests.own(b, "home", 2, "the mushroom pickers");
+        Chests.Owned o = plugin.chests.store.chests.get(Chests.key(b.getLocation()));
+        assertEquals("community:pickers", o.faction);
+        String place = Chests.key(o.world, o.x, o.y, o.z);
+        String leather = Items.storeId("Textile", 2, 1, "Tanned leather");
+        p.getInventory().addItem(Items.make(leather, 2));
+        plugin.chests.store.stolen.put(p.getUniqueId() + "|" + place, new java.util.ArrayList<>(List.of(leather + "*3")));   // he took 3, has 2
+        org.bukkit.entity.Zombie z = world.spawn(new Location(world, 21, 4, 21), org.bukkit.entity.Zombie.class);
+        int rep = Reputation.of("community:pickers");
+        Chests.Caught c = plugin.chests.caught(p, new Chests.Watcher(z, "Old Bára", Character.sample("Old Bára")), place, o.faction, null,
+                b.getLocation(), 0, "a test");
+        assertEquals(rep - Chests.REP_CAUGHT, Reputation.of("community:pickers"), "their reputation falls");
+        assertEquals(Chests.FINE_BASE + 2 * 3 * Chests.worth(leather), c.fine, "10 + twice the worth of what he took");
+        plugin.chests.caughtMenu(p);
+        assertTrue(page().text().contains("Old Bára caught you stealing"), page().text());
+        click("Give back what you took");
+        assertEquals(0, java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && leather.equals(Items.id(x))).count(), "his two back");
+        assertEquals(Chests.FINE_BASE + 2 * 3 * Chests.worth(leather) + 2 * Chests.worth(leather), c.fine, "the one he no longer has: twice its worth more");
+        assertTrue(java.util.Arrays.stream(((org.bukkit.block.Chest) b.getState()).getInventory().getContents()).anyMatch(x -> x != null && leather.equals(Items.id(x))), "into the chest");
+        // he pays in goods until the fine is covered
+        p.getInventory().addItem(Items.make(Items.storeId("Textile", 2, 1, "Tanned leather"), 64));
+        plugin.chests.caughtMenu(p);   // the choice again, his goods on it
+        for (int k = 0; k < 64 && plugin.chests.caught.containsKey(p.getUniqueId()); k++) clickAndClose(page().buttons().stream().filter(x -> x.label().startsWith("Pay: ")).findFirst().orElseThrow().label());
+        assertFalse(plugin.chests.caught.containsKey(p.getUniqueId()), "given back and paid: they let it go");
+        // caught again: the fight
+        plugin.chests.caught(p, new Chests.Watcher(z, "Old Bára", Character.sample("Old Bára")), place, "", null, b.getLocation(), 10, "a test");
+        plugin.chests.caughtMenu(p);
+        clickAndClose("Fight");
+        assertEquals(Npcs.Side.HOSTILE, Npcs.side(z), "she turns hostile");
+        // and the prison
+        plugin.chests.caught(p, new Chests.Watcher(z, "Old Bára", Character.sample("Old Bára")), place, "", null, b.getLocation(), 10, "a test");
+        plugin.chests.caughtMenu(p);
+        clickAndClose("Go to their prison");
+        assertFalse(plugin.chests.caught.containsKey(p.getUniqueId()));
     }
 
     @Test

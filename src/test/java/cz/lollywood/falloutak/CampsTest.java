@@ -79,13 +79,13 @@ class CampsTest extends MockGame {
             Arena.Camp c = Travel.campHere();
             assertNotNull(c);
             assertEquals("lean-to", c.layout(), "a forest's");
-            assertEquals("pond", c.owner());
+            assertEquals(Travel.map.kinds.get("raiders:pond").name(), c.owner(), "its kind's name: its faction for a caught theft");
             camp.kind = "patrol";
             assertNull(Travel.campHere(), "a patrol has no camp");
             camp.kind = "camp";
             String r = Travel.battleMap(plugin, a, Arena.Mode.AMBUSH);
             assertTrue(r.startsWith("AMBUSH") && r.contains("their camp"), r);
-            assertTrue(plugin.chests.store.chests.values().stream().anyMatch(o -> o.kind.equals("camp") && o.owner.equals("pond")), "the camp's chest owned");
+            assertTrue(plugin.chests.store.chests.values().stream().anyMatch(o -> o.kind.equals("camp") && o.faction.equals("raiders:pond")), "the camp's chest owned");
         } finally {
             Travel.map.bases.remove(camp);
             for (PlayerMock q : List.of(a)) if (plugin.battle.inBattle(q)) plugin.battle.stop(q);

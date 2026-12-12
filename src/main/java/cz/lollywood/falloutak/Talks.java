@@ -37,8 +37,9 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   CAMP only for pay (goods worth {@link #NEWS_PRICE}), a good word (Rhetorics {@value #NEWS_TALK}) or after a barter with traders
  *   (round 4, Marek 11-24: *"seems fine, if barter is done/information is paid or there is successful speech check."*).</li>
  *   <li><b>Traders BARTER</b> (TODO 112: on Fallout 2's barter screen, {@link Barter}): their wares (tier I-II, drawn for the scene), an
- *   item worth 10 x 3^(tier − 1) x rarity; they sell at x (1.5 − Economy / 200, at least 1) and buy at x (0.5 + Economy / 400, at most
- *   1) by the clicking player's Economy; your offer for theirs when it is worth as much, and they give no change.</li>
+ *   item worth 10 x 3^(tier − 1) x rarity; by the clicking player's Economy over its whole range (19th: *"please take into consideration
+ *   how Economy level changes prices"*) they sell at x (1.5 − Economy / 600) and buy at x (0.5 + Economy / 600), both at x 1 at 300, the
+ *   skill's top [mine, EXAMPLE]; your offer for theirs when it is worth as much, and they give no change.</li>
  * </ul>
  */
 final class Talks {
@@ -216,12 +217,21 @@ final class Talks {
     /** An item's worth [EXAMPLE]: 10 x 3^(tier − 1) x rarity. */
     static int value(int tier, int rarity) { return (int) Math.round(10 * Math.pow(3, Math.max(0, tier - 1)) * Math.max(1, rarity)); }
 
+    /** What they ask of an item's worth by his Economy: x 1.5 at 0, x 1 at {@value #ECONOMY_TOP} (19th) [mine, EXAMPLE]. */
+    static double askFactor(double economy) { return Math.max(1.0, 1.5 - economy / (2.0 * ECONOMY_TOP)); }
+
+    /** What they pay of an item's worth by his Economy: x 0.5 at 0, x 1 at {@value #ECONOMY_TOP} (19th) [mine, EXAMPLE]. */
+    static double payFactor(double economy) { return Math.min(1.0, 0.5 + economy / (2.0 * ECONOMY_TOP)); }
+
+    /** The skill's top (19th: *"Max should be 300, as is max skill level."*). */
+    static final double ECONOMY_TOP = 300;
+
     static int buyPrice(int tier, int rarity, Character c) {
-        return (int) Math.ceil(value(tier, rarity) * Math.max(1.0, 1.5 - c.skill("Economy") / 200.0));
+        return (int) Math.ceil(value(tier, rarity) * askFactor(c.skill("Economy")));
     }
 
     static int sellPrice(int tier, int rarity, Character c) {
-        return (int) Math.floor(value(tier, rarity) * Math.min(1.0, 0.5 + c.skill("Economy") / 400.0));
+        return (int) Math.floor(value(tier, rarity) * payFactor(c.skill("Economy")));
     }
 
     /** An item id's tier and rarity, or null (what has none cannot be traded). */
