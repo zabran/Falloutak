@@ -56,7 +56,14 @@ class GeneBankTest extends MockGame {
         assertEquals(0, plugin.base.count("Gene therapy", 2, 1));
         assertTrue(Works.load(p, "Glamour").startsWith("!"), "not banked");
         plugin.base.addToBank(List.of("Glamour"));
-        assertTrue(Works.load(p, "Glamour").contains("waits in the bank"), "a T4 gene: no course of its tier");
+        assertTrue(Works.load(p, "Glamour").contains("no Gene therapy course of Tier IV"), "a T4 gene: no course of its tier yet");
+        plugin.base.addUnits("Gene therapy", 4, 1, 1);   // 12-13, 24th: *"T3+T4 courses - they should get the researches."*
+        assertTrue(Works.load(p, "Glamour").contains("a Tier IV course from the store"), "a T4 gene: a T4 course");
+        assertTrue(Items.has(p, "therapy:Glamour"));
+        p.getInventory().addItem(Items.make(course(4), 1));
+        assertTrue(Works.load(p, "Fashion: charming look").startsWith("!"), "the T3 look: not banked");
+        plugin.base.addToBank(List.of("Fashion: charming look"));
+        assertTrue(Works.load(p, "Fashion: charming look").contains("a Tier IV course from your pack"), "a T3 gene: a better course serves");
         String organ = Data.GENES.values().stream().filter(g -> g.slot().equals("ORGAN")).findFirst().orElseThrow().name();
         plugin.base.addToBank(List.of(organ));
         assertTrue(Works.load(p, organ).contains("an organ"), "an organ is a graft");

@@ -428,7 +428,7 @@ final class Works {
     // ------------------------------------------------------------------ TODO 99: the gene bank
     /**
      * The gene bank (Marek 12-11): the genes the base can load a gene therapy course with; a course is made in the Infirmary (Gene
-     * therapy, T1 / T2 gene) and loaded here with one of them, from the pack or the store; a set from the pack can be banked.
+     * therapy, T1 / T2 gene; T3 and T4 by their research, 12-13: *"T3+T4 courses - they should get the researches."*) and loaded here with one of them, from the pack or the store; a set from the pack can be banked.
      */
     static void bank(Player p) {
         List<Data.Gene> all = pl.base.banked();
@@ -437,8 +437,8 @@ final class Works {
         List<Component> lines = new ArrayList<>();
         lines.add(line(all.size() + " genes. At the start the free genes and the fashion looks; a gene set given here adds its genes, a sample a body's changed "
                 + "genes" + (Menus.extraction() ? ", and since Gene extraction every gene it carries" : " (every gene after the research Gene extraction)") + ".", NamedTextColor.WHITE));
-        lines.add(line("Load a course: one Gene therapy course of the gene's tier or better (the Infirmary makes T1 and T2) from your pack or the store "
-                + "becomes that gene's therapy in your pack. T3-T4 genes wait for a course of their tier; an organ is a graft, never a course.", NamedTextColor.GRAY));
+        lines.add(line("Load a course: one Gene therapy course of the gene's tier or better (the Infirmary makes them; T3 and T4 after their research) "
+                + "from your pack or the store becomes that gene's therapy in your pack; an organ is a graft, never a course.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         for (Map.Entry<String, Integer> e : bySlot.entrySet())
             b.add(btn(e.getKey() + " (" + e.getValue() + ")", "its genes in the bank", y -> bankSlot(y, e.getKey())));
@@ -468,8 +468,7 @@ final class Works {
         Data.Gene g = Data.gene(gene);
         if (g == null || !pl.base.banks(gene)) return "! " + gene + " is not in the bank";
         if (g.slot().equals("ORGAN")) return "! " + gene + " is an organ: a graft, never a course";
-        if (g.tierNo() > 2) return "! no course of Tier " + Rules.roman(g.tierNo()) + " is made in the base: " + gene + " waits in the bank";
-        for (int t = g.tierNo(); t <= 2; t++) {
+        for (int t = g.tierNo(); t <= 4; t++) {
             String from = null;
             if (Talks.take(p, Items.storeId("Gene therapy", t, 1, "Gene therapy (a T" + t + " gene)"))) from = "a Tier " + Rules.roman(t) + " course from your pack";
             else if (pl.base.takeUnits("Gene therapy", t, 0, 1) > 0) from = "a Tier " + Rules.roman(t) + " course from the store";

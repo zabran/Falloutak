@@ -30,7 +30,7 @@ class LabsTest extends MockGame {
         click("Production");
         Ui.Page pg = click("Research");
         assertTrue(pg.text().contains("Laboratories: Lab (Tier II, free)"), pg.text());
-        assertFalse(pg.labels().stream().anyMatch(l -> l.startsWith("Gene therapy")), pg.labels().toString());   // PARKED
+        assertTrue(pg.labels().stream().anyMatch(l -> l.startsWith("Gene therapy, simplified")), pg.labels().toString());   // 12-13, 24th: open
         // round 4: the still built meets Reflux still's pre-prepared eureka (Build a still) when the page opens
         assertTrue(said(gm).contains("Research: Reflux still: its eureka met (Build a still) +20 %"), said(gm));
         pg = click("Reflux still · open · 20 %");

@@ -1563,6 +1563,18 @@
      "tier": 2,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "Gene therapy (a T3 gene)",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Gene therapy (a T4 gene)",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
     }
    ]
   },

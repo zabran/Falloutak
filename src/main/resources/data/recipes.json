@@ -7492,6 +7492,98 @@
    ]
   },
   {
+   "id": "gene-therapy-t3-gene",
+   "name": "Gene therapy, T3 gene",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 100,
+   "hours": 96,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gene therapy",
+     "tier": 3,
+     "count": 1,
+     "items": [
+      "Gene therapy (a T3 gene)"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    }
+   ],
+   "research": "Tuned gene vectors",
+   "better": "the T3 genes' courses"
+  },
+  {
+   "id": "gene-therapy-t4-gene",
+   "name": "Gene therapy, T4 gene",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 150,
+   "hours": 192,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gene therapy",
+     "tier": 4,
+     "count": 1,
+     "items": [
+      "Gene therapy (a T4 gene)"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    }
+   ],
+   "research": "Designer gene vectors",
+   "better": "the T4 genes' courses"
+  },
+  {
    "id": "gene-therapy-from-a-sample",
    "name": "Gene therapy from a sample",
    "building": "Infirmary",
@@ -13538,6 +13630,71 @@
    "better": "a workshop of Tier IV: pre-war parts rebuilt",
    "builds": {
     "kind": "Workshop",
+    "tier": 4
+   }
+  },
+  {
+   "id": "raise-an-infirmary-to-iv",
+   "name": "Raise an infirmary to IV",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 120,
+   "hours": 120,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Brick",
+      "Lime mortar",
+      "Rough glass"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Nickel-iron cell",
+      "Car battery"
+     ]
+    }
+   ],
+   "research": "Infirmary IV",
+   "better": "an infirmary of Tier IV: the grown grafts",
+   "builds": {
+    "kind": "Infirmary",
     "tier": 4
    }
   },

@@ -57,9 +57,9 @@ class ResearchTest {
 
     @Test
     void theCardsAreTheCataloguesResearchedWays() {
-        assertEquals(120, Research.CARDS.size());   // TODO 99: + Gene extraction; TODO 108: today's goods researched at III (R2-R4 cards), the 2040s at IV;                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics), + 1 (the antisera), + 2 (the vaccines), + 3 (the pharmacy); 12-08 (7) + 12 (the chems III and IV), 12-08 (8) + Biodiesel
-        assertEquals(78, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());   // TODO 99: + Gene extraction;                                          // TODO 6: 12-08 (7) + the 12 chems' cards; + the 3 antibiotics' cards, the antisera's, the 2 vaccines', the 3 pharmacy's; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
-        assertEquals(2, Research.CARDS.values().stream().filter(c -> c.parked).count());     // gene research PARKED (Marek 11-13)
+        assertEquals(123, Research.CARDS.size());   // 24th: + the T3 and T4 courses' cards, Infirmary IV; TODO 99: + Gene extraction; TODO 108: today's goods researched at III (R2-R4 cards), the 2040s at IV;                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics), + 1 (the antisera), + 2 (the vaccines), + 3 (the pharmacy); 12-08 (7) + 12 (the chems III and IV), 12-08 (8) + Biodiesel
+        assertEquals(81, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());   // 24th: + 3; TODO 99: + Gene extraction;                                          // TODO 6: 12-08 (7) + the 12 chems' cards; + the 3 antibiotics' cards, the antisera's, the 2 vaccines', the 3 pharmacy's; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
+        assertEquals(0, Research.CARDS.values().stream().filter(c -> c.parked).count());     // 12-13, 24th: the gene research open
         int[] gate = {0, 25, 50, 100, 150};
         for (Research.Card c : Research.CARDS.values()) {
             assertEquals(100 * c.tier * c.tier * c.rarity, c.points, c.name);              // RULED round 1: P = 100 x T^2 x R
@@ -270,7 +270,7 @@ class ResearchTest {
             if (!c.eureka.counted()) gm++;
             if (c.eureka.model.contains("a way used N times")) sameWay++;
         }
-        assertEquals(15, gm);                                                                  // 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
+        assertEquals(16, gm);                                                                  // 0.250.0: + Pre-war vectors (a find); 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
         assertEquals(4, sameWay);                                                           // the rare kind (0.81.0: Prussian blue by boiling potash)
         Production pr = new Production();
         pr.shelter();

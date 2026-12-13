@@ -1803,6 +1803,86 @@
    "basic": false
   },
   {
+   "id": "tuned-gene-vectors",
+   "name": "Tuned gene vectors",
+   "recipes": [
+    "gene-therapy-t3-gene"
+   ],
+   "science": "Medicine",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "genes"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Gene therapy",
+    "tier": 2,
+    "count": 5,
+    "text": "5 Gene therapy II courses made in the base",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, 24th]",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 1
+   },
+   "better": "the T3 genes' courses",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "designer-gene-vectors",
+   "name": "Designer gene vectors",
+   "recipes": [
+    "gene-therapy-t4-gene"
+   ],
+   "science": "Medicine",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "genes"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "tuned-gene-vectors",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Gene therapy",
+    "tier": 3,
+    "count": 3,
+    "text": "3 Gene therapy III courses made in the base",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, 24th]",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 2
+   },
+   "better": "the T4 genes' courses",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "gene-extraction",
    "name": "Gene extraction",
    "recipes": [
@@ -2901,6 +2981,50 @@
    "basic": true
   },
   {
+   "id": "infirmary-iv",
+   "name": "Infirmary IV",
+   "recipes": [
+    "raise-an-infirmary-to-iv"
+   ],
+   "science": "Medicine",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "medicine",
+    "surgery"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "circuit-boards",
+    "precision-parts",
+    "edison-cell"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Medicine",
+    "tier": 4,
+    "count": 5,
+    "text": "5 Medicine IV made in the base (the stimpaks)",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine]",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "an infirmary of Tier IV: the grown grafts",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "implant-salvage",
    "name": "Implant salvage",
    "recipes": [
@@ -2948,7 +3072,12 @@
     "genes"
    ],
    "needs": [],
-   "eureka": null,
+   "eureka": {
+    "kind": "gm",
+    "text": "Find a pre-war gene clinic's vector vials (a dead clinic's cold store) and bring one home",
+    "model": "— (a find) [mine, 24th: the card open]",
+    "auto": false
+   },
    "notes": [
     "1 Medicine IV: found (a vector, never made)"
    ],
@@ -2957,7 +3086,7 @@
     "machinery": 1
    },
    "better": "a quarter of the hours from a pre-war kit",
-   "parked": true,
+   "parked": false,
    "basic": false
   },
   {
@@ -2976,14 +3105,22 @@
     "genes"
    ],
    "needs": [],
-   "eureka": null,
+   "eureka": {
+    "kind": "made",
+    "type": "Gene therapy",
+    "tier": 1,
+    "count": 3,
+    "text": "3 Gene therapy I courses made in the base",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, 24th: the card open]",
+    "auto": true
+   },
    "notes": [],
    "experiment": {
     "electronics": 2,
     "machinery": 1
    },
    "better": "half the reagents and hours",
-   "parked": true,
+   "parked": false,
    "basic": false
   },
   {
