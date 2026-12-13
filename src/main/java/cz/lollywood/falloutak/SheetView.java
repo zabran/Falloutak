@@ -283,9 +283,11 @@ public final class SheetView {
                 t.row(c((tag ? "◆ " : "") + s.name(), tag ? NamedTextColor.GREEN : WHITE), r(Rules.hiddenWord(now[i]), tag ? NamedTextColor.GREEN : WHITE), c("", HOW));
                 continue;
             }
-            t.row(Icons.tip(Icons.skill(s.name()), "skill_" + Icons.key(s.name()), s.formula() + " = " + f(s.base().applyAsDouble(a)) + (c.points[i] != 0 ? " + " + f(c.points[i]) + " points" : "")
+            t.row(Icons.tip(Icons.skill(s.name()), "skill_" + Icons.key(s.name()), s.formula() + " = " + f(s.base().applyAsDouble(a) + (Rules.DERIVED.containsKey(s.name()) ? now[Rules.skillIndex(Rules.DERIVED.get(s.name()))] / 2 : 0))
+                            + (c.points[i] != 0 && !Rules.DERIVED.containsKey(s.name()) ? " + " + f(c.points[i]) + " points" : "")
                             + (bonus != 0 ? (bonus > 0 ? " + " : " − ") + f(Math.abs(bonus)) + " template and implants" : "")
-                            + (perm[i] != now[i] ? "\npermanent " + f(perm[i]) + " (level-up reads it)" : "") + "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)",
+                            + (perm[i] != now[i] ? "\npermanent " + f(perm[i]) + " (level-up reads it)" : "") + (Rules.DERIVED.containsKey(s.name()) ? "\nno points of its own: it grows with " + Rules.DERIVED.get(s.name()) + " and Luck"
+                                    : "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)"),
                             Data.note("Character", s.name())),
                     c((tag ? "◆ " : "") + s.name(), tag ? NamedTextColor.GREEN : WHITE), r(f(now[i]), tag ? NamedTextColor.GREEN : WHITE), c("%", HOW));
         }

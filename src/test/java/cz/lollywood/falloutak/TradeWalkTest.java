@@ -1,0 +1,147 @@
+package cz.lollywood.falloutak;
+
+import org.bukkit.inventory.ItemStack;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * 0.257.0, Marek 12-13 (28th): *"we also must asure that you just cannot sell it back immediately for profit, just due to that effect.
+ * Buying it should get more expensive as the trade would change how dear it is, same with selling."*; *"Currency - yes, lets make 9 mm
+ * default."*; Gambling *"derived skill from Economy+Luck"*.
+ */
+class TradeWalkTest extends MockGame {
+
+    static final String BALL = Barter.NINE.get(2), REMAN = Barter.NINE.get(0);
+
+    /** A tier III made thing that is not money. */
+    static String good() {
+        for (Production.Design d : Production.DESIGNS.values()) if (d.tier == 3 && !Barter.currency(Items.madeId(d))) return Items.madeId(d);
+        throw new AssertionError("no tier III design");
+    }
+
+    @BeforeEach
+    void map() { Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); }
+
+    @AfterEach
+    void noMap() { Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.tradingWith = null; Talks.wares.clear(); Talks.credit = 0; Talks.bartered = false; Talks.broke = false; Talks.lost = 0; Talks.gambler = null; Talks.gambleLost = 0; Talks.road.clear(); Talks.boughtAt.clear(); }
+
+    private Barter.Screen open(PlayerMock p) {
+        Travel.Met m = new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("traders"), "trade", 3), true);
+        Travel.scene.add(m);
+        Talks.tradeMenu(plugin, p, m);
+        plugin.barter.store.markets.clear();
+        return (Barter.Screen) p.getOpenInventory().getTopInventory().getHolder();
+    }
+
+    private static int count(PlayerMock p, String id) {
+        int n = 0;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && id.equals(Items.id(it))) n += it.getAmount();
+        return n;
+    }
+
+    @Test
+    void eachUnitTakenCostsMoreAndEachSoldFetchesLess() {
+        PlayerMock p = player();
+        Barter.Screen s = open(p);
+        String g = good();
+        Talks.wares.put(g, 20);
+        int first = plugin.barter.price(s, g);
+        for (int k = 0; k < 10; k++) assertTrue(plugin.barter.want(s, g));
+        int ten = plugin.barter.theirsSum(s);
+        assertTrue(ten > 10 * first, "the stock drains as he takes: " + ten + " > 10 x " + first);
+        s.theirs.clear();
+        s.mine.put(g, 10);
+        int sold = plugin.barter.mineSum(s);
+        assertTrue(sold < 10 * plugin.barter.worth(s, g), "the market floods as he sells: " + sold);
+        s.mine.clear();
+    }
+
+    /** Buys ten factory rounds, then asks what they would give for the same ten. */
+    private int[] roundTrip(PlayerMock p, boolean road) {
+        Barter.Screen s = open(p);
+        if (road) s.town = null;
+        String g = good();
+        Talks.wares.put(g, 20);
+        for (int k = 0; k < 6; k++) p.getInventory().addItem(Items.make(REMAN, 64));
+        for (int k = 0; k < 10; k++) plugin.barter.want(s, g);
+        int paid = plugin.barter.theirsSum(s);
+        assertTrue(plugin.barter.pay(s).contains("9 mm"), "the currency pays the difference");
+        assertTrue(plugin.barter.mineSum(s) >= paid);
+        assertFalse(plugin.barter.deal(s).startsWith("!"));
+        assertEquals(10, count(p, g));
+        s.mine.put(g, 10);
+        int back = plugin.barter.mineSum(s);
+        s.mine.clear();
+        return new int[]{paid, back};
+    }
+
+    @Test
+    void nothingBoughtSellsStraightBackForMore() {
+        for (boolean road : new boolean[]{false, true}) {
+            PlayerMock p = player();
+            int[] r = roundTrip(p, road);
+            assertTrue(r[1] <= r[0], (road ? "the road" : "the town") + ": paid " + r[0] + ", back " + r[1]);
+            noMap(); map();
+        }
+        PlayerMock rich = player();   // Economy far above theirs: they ask under a thing's worth and pay over it (20th) ...
+        plugin.character(rich).points[Rules.skillIndex("Economy")] = 250;
+        int[] r = roundTrip(rich, false);
+        assertTrue(r[1] <= r[0], "... yet what he bought of them they take back at most at what he paid: " + r[0] + " / " + r[1]);
+    }
+
+    @Test
+    void theWalkAloneNeverPaysARoundTripInOneDeal() {
+        PlayerMock p = player();
+        Barter.Screen s = open(p);
+        s.mine.put(good(), 10);
+        s.theirs.put(good(), 10);
+        int[] sm = plugin.barter.sums(s, null);
+        assertTrue(sm[1] >= sm[0], "selling ten and buying ten back costs him: " + sm[0] + " / " + sm[1]);
+        s.mine.clear();
+        s.theirs.clear();
+    }
+
+    @Test
+    void theCurrencyIsTheNineMillimetreRound() {
+        assertEquals(10, Barter.value(REMAN));
+        assertEquals(30, Barter.value(Barter.NINE.get(1)));
+        assertEquals(90, Barter.value(BALL));
+        assertEquals("270 (27x 9mm)", Barter.money(270));
+        assertEquals("45 (4.5x 9mm)", Barter.money(45));
+        PlayerMock p = player();
+        open(p);
+        assertTrue(Talks.wares.getOrDefault(REMAN, 0) >= 20, "every trader carries rounds to pay with");
+        Barter.Screen s = (Barter.Screen) p.getOpenInventory().getTopInventory().getHolder();
+        assertEquals(90, plugin.barter.price(s, BALL), "money counts at its worth: no difference on it");
+        assertEquals(10, plugin.barter.worth(s, REMAN));
+        s.mine.put(REMAN, 30);
+        assertEquals(300, plugin.barter.mineSum(s), "and it does not flood the market");
+        s.mine.clear();
+    }
+
+    @Test
+    void gamblingIsHalfEconomyAndThreeLuck() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        int l = c.attr(Rules.L, false);
+        assertEquals(c.skill("Economy") / 2 + 3 * l + c.skillBonus("Gambling", false), c.skill("Gambling"), 1e-9);
+        double g = c.skill("Gambling");
+        c.points[Rules.skillIndex("Economy")] += 40;
+        assertEquals(g + 20, c.skill("Gambling"), 1e-9, "it grows with Economy");
+        c.points[Rules.skillIndex("Gambling")] = 12;
+        assertEquals(g + 20, c.skill("Gambling"), 1e-9, "points of its own count for nothing");
+        int before = c.unspentSkillPoints;
+        c.tags.add("Gambling");
+        c.migrate();
+        assertEquals(before + 12, c.unspentSkillPoints, "an old save's Gambling points come back to spend");
+        assertEquals(0, c.points[Rules.skillIndex("Gambling")]);
+        assertFalse(c.tags.contains("Gambling"));
+        assertFalse(Forms.taggable(c).contains("Gambling"), "no tag");
+    }
+}

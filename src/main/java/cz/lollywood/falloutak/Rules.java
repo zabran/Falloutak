@@ -33,7 +33,7 @@ public final class Rules {
             new Skill("Pilot", "2 P + 2 A", a -> 2 * a[P] + 2 * a[A]),
             new Skill("Economy", "4 C", a -> 4 * a[C]),
             new Skill("Rhetorics", "5 C", a -> 5 * a[C]),
-            new Skill("Gambling", "5 L", a -> 5 * a[L]),
+            new Skill("Gambling", "½ Economy + 3 L", a -> 3 * a[L]),   // derived since 0.257.0 ({@link #DERIVED})
             new Skill("Guns", "2 A + P", a -> 2 * a[A] + a[P]),
             new Skill("Leadership", "4 C + P", a -> 4 * a[C] + a[P]),
             // 03f §3 (ACCEPTED 11-18, Marek: *"occultism is supposed to be hidden skill used for anything concerning supernatural,
@@ -43,6 +43,11 @@ public final class Rules {
 
     /** The skills the player sees only in words (03f §3): the GM keeps the number. */
     public static final java.util.Set<String> HIDDEN = java.util.Set.of("Occultism");
+
+    /** The skills made of another skill (Marek 12-13, 28th: *"Seriously, is that worth it as a skill? I think we could just turn in into
+     *  derived skill from Economy+Luck, or something."*): no points, no tag, no Hands-On; Gambling = ½ Economy + 3 L + its bonuses [the
+     *  shares mine: at Charisma and Luck 5 the old 5 L, 25]. The skill -> the skill it takes half of. */
+    public static final java.util.Map<String, String> DERIVED = java.util.Map.of("Gambling", "Economy");
 
     /** A hidden skill in words (03f §3: none, a little, much, deep) [the thresholds mine]. */
     public static String hiddenWord(double v) { return v < 20 ? "none" : v < 60 ? "a little" : v < 150 ? "much" : "deep"; }

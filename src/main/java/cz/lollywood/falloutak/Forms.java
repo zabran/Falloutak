@@ -301,7 +301,7 @@ public final class Forms {
     /** The skills the creation's tags offer: the CoS shop's free tags are given on top, a hidden skill only when opened (TODO 97, 100). */
     static List<String> taggable(Character draft) {
         List<String> free = Cos.freeTags(draft), l = new ArrayList<>();
-        for (Rules.Skill s : Rules.SKILLS) if (!free.contains(s.name()) && !draft.hidden(s.name())) l.add(s.name());
+        for (Rules.Skill s : Rules.SKILLS) if (!free.contains(s.name()) && !draft.hidden(s.name()) && !Rules.DERIVED.containsKey(s.name())) l.add(s.name());
         return l;
     }
 
@@ -473,6 +473,7 @@ public final class Forms {
         int max = Math.max(1, c.unspentSkillPoints);
         for (int i = 0; i < Rules.SKILLS.size(); i++) {
             String n = Rules.SKILLS.get(i).name();
+            if (Rules.DERIVED.containsKey(n)) continue;   // no points of its own (28th)
             in.add(Ui.In.numberRange("s" + i, Component.text(n + " " + (c.hidden(n) ? Rules.hiddenWord(perm[i]) : Txt.f(perm[i]) + " %") + (c.tags.contains(n) ? " (tag)" : "")), 0, max)
                     .step(1f).initial(0f).width(300).labelFormat("%s: +%s points").build());
         }
@@ -482,7 +483,11 @@ public final class Forms {
                 button("Spend", "price and apply", (v, pp) -> {
                     int total = 0;
                     int[] want = new int[Rules.SKILLS.size()];
-                    for (int i = 0; i < want.length; i++) { want[i] = Math.round(v.getFloat("s" + i)); total += want[i]; }
+                    for (int i = 0; i < want.length; i++) {
+                        if (Rules.DERIVED.containsKey(Rules.SKILLS.get(i).name())) continue;
+                        want[i] = Math.round(v.getFloat("s" + i));
+                        total += want[i];
+                    }
                     if (total > c.unspentSkillPoints) {
                         notice(pp, "Too many points", total + " points chosen, " + c.unspentSkillPoints + " to spend.",
                                 button("Back", "choose again", (v2, p2) -> spend(p2, pl, c, onSpent)));

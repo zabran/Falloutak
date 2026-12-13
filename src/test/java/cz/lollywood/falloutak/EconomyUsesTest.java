@@ -57,7 +57,7 @@ class EconomyUsesTest extends MockGame {
         assertEquals("Roadside", s.town, "a meeting by a town trades on its market");
         plugin.barter.store.markets.clear();
         int before = plugin.barter.worth(s, BarterTest.LEATHER);
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.currency(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         plugin.barter.want(s, ware);
         while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));
         assertFalse(plugin.barter.deal(s).startsWith("!"));
@@ -118,7 +118,7 @@ class EconomyUsesTest extends MockGame {
         PlayerMock p = player();
         p.getInventory().addItem(Items.make(BarterTest.LEATHER, 20));
         Barter.Screen s = open(p);
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.currency(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         Talks.gambler = null;
         assertTrue(plugin.barter.gamble(s, new Random(1)).contains("none of them gambles"));
         Talks.gambler = new Barter.Gambler(Barter.GAMES.get(1), 50, 1, 1000, 5000);   // cards

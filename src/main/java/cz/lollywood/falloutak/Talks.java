@@ -325,6 +325,10 @@ final class Talks {
     /** TODO 113 (27th): the meeting's gambler, if one of them gambles, and what he has lost to the players in games. */
     static Barter.Gambler gambler;
     static int gambleLost;
+    /** 0.257.0 (28th): the open road's market, the traders' own stock (kind -> its deviation, this meeting only); and what he bought of
+     *  them this meeting (id -> {how many, what he paid}): they take it back at most at that. */
+    static final Map<String, Double> road = new java.util.HashMap<>();
+    static final Map<String, int[]> boughtAt = new java.util.HashMap<>();
 
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {
@@ -342,6 +346,12 @@ final class Talks {
         stockWorth = 0; lost = 0; broke = false;
         gambler = Barter.drawGambler(rnd);
         gambleLost = 0;
+        road.clear();
+        boughtAt.clear();
+        // the currency (Marek 12-13, 28th: "Currency - yes, lets make 9 mm default."): every trader carries 9x19 rounds to pay with
+        // [the amounts mine, EXAMPLE]
+        wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);
+        wares.merge(Barter.NINE.get(1), 2 + rnd.nextInt(9), Integer::sum);
         for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
     }
 

@@ -1156,7 +1156,9 @@ public final class Character {
         int[] a = attrs(permanentOnly);
         double[] v = new double[Rules.SKILLS.size()];
         for (int i = 0; i < v.length; i++)
-            v[i] = Rules.SKILLS.get(i).base().applyAsDouble(a) + points[i] + skillBonus(Rules.SKILLS.get(i).name(), permanentOnly);
+            v[i] = Rules.SKILLS.get(i).base().applyAsDouble(a) + (Rules.DERIVED.containsKey(Rules.SKILLS.get(i).name()) ? 0 : points[i])
+                    + skillBonus(Rules.SKILLS.get(i).name(), permanentOnly);
+        for (java.util.Map.Entry<String, String> d : Rules.DERIVED.entrySet()) v[Rules.skillIndex(d.getKey())] += v[Rules.skillIndex(d.getValue())] / 2;   // 28th
         return v;
     }
 
@@ -2319,6 +2321,7 @@ public final class Character {
      */
     public String handsOn(String skill, String session) {
         if (traits.stream().noneMatch(f -> f.name().equals("Hands-On Learner"))) return "";
+        if (Rules.DERIVED.containsKey(skill)) return "";   // a derived skill grows with its sources (28th)
         int i = Rules.skillIndex(skill);
         if (i < 0) return "";
         if (!session.equals(handsOnSession)) { handsOnSession = session; handsOnSkills.clear(); }
@@ -2363,6 +2366,12 @@ public final class Character {
      */
     public void migrate() {
         if (points.length < Rules.SKILLS.size()) points = java.util.Arrays.copyOf(points, Rules.SKILLS.size());   // 0.98.0: Occultism
+        for (String d : Rules.DERIVED.keySet()) {   // 0.257.0: Gambling is derived (28th): its points come back to spend, its tag goes
+            int gi = Rules.skillIndex(d);
+            if (points[gi] > 0) unspentSkillPoints += (int) Math.ceil(points[gi]);
+            points[gi] = 0;
+            tags.remove(d);
+        }
         if (arrestCause == null) arrestCause = "";
         if (gas == null) gas = "";
         if (!survival.containsKey(Rules.Stat.OXYGEN)) survival.put(Rules.Stat.OXYGEN, max(Rules.Stat.OXYGEN));   // saves before 0.19.0

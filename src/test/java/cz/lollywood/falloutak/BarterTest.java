@@ -73,7 +73,7 @@ class BarterTest extends MockGame {
         plugin.barter.click(s, p.getInventory(), 0, stack, true);
         assertEquals(5, s.mine.get(LEATHER), "shift: the whole stack");
         assertEquals(0, count(p, LEATHER));
-        assertEquals(5 * each, plugin.barter.mineSum(s));
+        assertTrue(plugin.barter.mineSum(s) < 5 * each && 3 * plugin.barter.mineSum(s) >= 2 * 5 * each, "each one sold floods the market a little (28th): " + plugin.barter.mineSum(s));
         int back = slotOf(s, LEATHER, Barter::mineSlot);
         assertTrue(back >= 0);
         plugin.barter.click(s, s.inv, back, null, false);
