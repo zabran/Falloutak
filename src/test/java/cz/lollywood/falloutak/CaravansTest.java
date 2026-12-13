@@ -94,12 +94,17 @@ class CaravansTest extends MockGame {
         assertTrue(s.contains("customs") && t.purse == 980, s);
         s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-front", "The Union's front"), "talk", 5));
         assertEquals(960, t.purse, "a front's army charges the carriers: " + s);
-        s = Caravans.peaceful(t, new WorldMap.Encounter(kind("raiders:pond", "Pond raiders"), "talk", 5));
-        assertEquals(75, t.cargo.get("Food|1|1"), "strangers: a quarter of the goods: " + s);
+        WorldMap.Kind pond = kind("raiders:pond", "Pond raiders");
+        s = Caravans.raiders(t, pond, 9, 1);
+        assertEquals(75, t.cargo.get("Food|1|1"), "strangers more than twice as strong: a quarter of the goods: " + s);
+        s = Caravans.raiders(t, pond, 1.5, 1);
+        assertTrue(s.contains("no fight worth it") && t.purse == 940 && t.cargo.get("Food|1|1") == 75, "31st: up to twice as strong, a flat toll: " + s);
+        s = Caravans.raiders(t, pond, 1, 2);
+        assertTrue(s.contains("let it pass") && t.purse == 940, "31st: a caravan stronger than they are passes: " + s);
         Reputation.values.put("raiders:pond", Reputation.FRIENDLY);
         try {
-            s = Caravans.peaceful(t, new WorldMap.Encounter(kind("raiders:pond", "Pond raiders"), "talk", 5));
-            assertTrue(s.contains("(friends)") && t.purse == 940 && t.cargo.get("Food|1|1") == 75, "29th: a flat toll from friends: " + s);
+            s = Caravans.raiders(t, pond, 9, 1);
+            assertTrue(s.contains("(friends)") && t.purse == 920 && t.cargo.get("Food|1|1") == 75, "29th: friends never more than a flat toll: " + s);
         } finally { Reputation.values.remove("raiders:pond"); }
         assertNull(Caravans.peaceful(t, new WorldMap.Encounter(kind("traders", "Traders"), "trade", 3)));
     }
@@ -236,6 +241,78 @@ class CaravansTest extends MockGame {
         String led = rt.ledger.get(0);
         assertTrue(led.contains("sold 10 x") && led.contains("bought 5 x"), led);
         assertNotEquals(500, rt.purse, "the purse changed by the trade");
+    }
+
+    /** One trip to Roadside selling 10 Food I at any price; returns what it got. */
+    int sellTen(String name) {
+        Travel.map.kinds.clear();
+        int[] f = tr("Food");
+        plugin.base.addUnits("Food", f[0], f[1], 20);
+        Caravans.create(plugin, name, "Traders", List.of("Roadside"), 2, 0, 1);
+        Caravans.Route rt = Caravans.route(name);
+        Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 10, 1);
+        return rt == null ? 0 : run(rt);
+    }
+
+    int run(Caravans.Route rt) {
+        plugin.barter.store.markets.clear();
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        int[] income = {0};
+        for (int h = 0; h < 24 * 20 && Caravans.tripOf(rt) != null; h++) { income[0] = Caravans.tripOf(rt).income; Caravans.advance(plugin, 1, new Random(h)); }
+        return income[0];
+    }
+
+    @Test
+    void theDealsPreparedPricesAndAStall() {
+        int plain = sellTen("Plain");
+        Caravans.routes.clear();
+        Caravans.Deal d = new Caravans.Deal();
+        d.economy = 160;
+        Caravans.deals.put("Roadside", d);
+        int agreed = sellTen("Agreed");
+        assertTrue(agreed > plain, "31st: the deal's prices, the negotiator's Economy and no starter's 50: " + agreed + " against " + plain);
+        Caravans.deals.clear();
+        Caravans.routes.clear();
+        Travel.map.kinds.clear();
+        int[] f = tr("Food");
+        plugin.base.addUnits("Food", f[0], f[1], 20);
+        Caravans.create(plugin, "Stall", "Traders", List.of("Roadside"), 2, 0, 1);
+        Caravans.Route rt = Caravans.route("Stall");
+        Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 10, 1);
+        int road = Caravans.days(rt);
+        assertTrue(Caravans.stall(rt, "Roadside", 2).startsWith("A stall at Roadside for 2 days"));
+        assertEquals(road + 2, Caravans.days(rt), "the stall's days are paid as the road's");
+        int stall = run(rt);
+        assertTrue(stall > plain, "31st: at a stall the customers pay for starting it: " + stall + " against " + plain);
+        assertTrue(rt.ledger.get(0).contains("Roadside's stall"), rt.ledger.get(0));
+        assertTrue(Caravans.stall(rt, "Deep Wood", 2).startsWith("!"));
+    }
+
+    @Test
+    void aStallTurnsOverATenthOfTheTownsMarketADay() {
+        Travel.map.kinds.clear();
+        int[] f = tr("Food");
+        plugin.base.addUnits("Food", f[0], f[1], 400);
+        Caravans.create(plugin, "Small", "Traders", List.of("Roadside"), 4, 0, 1);
+        Caravans.Route rt = Caravans.route("Small");
+        Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 200, 1);
+        Caravans.stall(rt, "Roadside", 2);
+        double before = Barter.MARKET_SCALE;
+        Barter.MARKET_SCALE = 0.08;   // a small town: 500 people x 25 a head x 0.08 = a Food market of 1000, a stall's day 100
+        try {
+            assertEquals(1000, Barter.size("Roadside", "Food"), 1e-6);
+            run(rt);
+            int each = (int) Math.floor(Caravans.STALL_DAY * Barter.size("Roadside", "Food") / Talks.value(f[0], f[1]));
+            assertEquals(2 * each, soldOf(rt.ledger.get(0)), "two days, a tenth of the town's market each: " + rt.ledger.get(0));
+        } finally { Barter.MARKET_SCALE = before; }
+    }
+
+    static int soldOf(String ledger) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("sold (\\d+) x").matcher(ledger);
+        int n = 0;
+        while (m.find()) n += Integer.parseInt(m.group(1));
+        return n;
     }
 
     @Test

@@ -349,13 +349,30 @@ final class Barter implements Listener {
     /**
      * THE TOWNS' MARKETS (27th, toward the trade routes: *"the profitability can stop after each trade for some time, so the measure, timing
      * and rate are also important"*) [mine, EXAMPLE]: a meeting within {@value #MARKET_KM} km of a town trades on its market; what he sells
-     * there floods it (its kind cheaper), what he buys drains it (dearer), by the worth over {@value #MARKET_SIZE}; it recovers by half each
+     * there floods it (its kind cheaper), what he buys drains it (dearer), by the worth over its market's size ({@link #size}); it recovers by half each
      * {@value #HALF_WEEKS} game week (the region's tick). Market research reads it: from Economy {@value #RESEARCH_WHERE} also where a kind
      * this land lacks abounds (towns within {@value #PRODUCED_KM} km), from {@value #RESEARCH_TREND} how soon the market comes back.
      */
     static final double MARKET_KM = 15, HALF_WEEKS = 1, PRODUCED_KM = 40, MARKED = 0.2;
-    /** A town's market in worth (the caravan simulation varies it). */
-    static double MARKET_SIZE = 400;
+    /**
+     * A TOWN'S MARKET BY ITS PEOPLE (Marek 12-13, 31st: *"on market size, please research what would be realistic relative to the local
+     * population. Market size should be based on that."*): a kind's market is the worth that floods it to plenty (its price × 0.5) or drains
+     * it to want (× 1.5) = the people its market serves × the kind's share a head. A head eats 2 units of Food I a day, 140 worth a week;
+     * about a third of it bought on a market (medieval England: up to a third of the grain was for sale [real]); food is 48.5 % of a poor
+     * household's spending (77 low-income countries, the ICP 2005 [real: USDA ERS]), so ~97 worth a head a week in all, health 4.5 % [real],
+     * the rest's shares [inf]; a staple's price elasticity −0.61 in poor countries (cereals, Green et al. 2013, BMJ [real]) means a halved
+     * price sells 0.5^−0.61 − 1 = 53 % more, so a market of a kind is 0.53 of a week's bought volume (the market comes back by half a
+     * week). The people: each place's living at the start, its villages' with it, from the region's run (the GM's map, `people`).
+     */
+    static final Map<String, Double> PER_HEAD = Map.ofEntries(Map.entry("Food", 25.0), Map.entry("Medicine", 2.3), Map.entry("Fuel", 3.6),
+            Map.entry("Textile", 2.6), Map.entry("Wood", 1.5), Map.entry("Stone and glass", 1.0), Map.entry("Metal", 1.0), Map.entry("Salvage", 1.5),
+            Map.entry("Gear and tools", 1.5), Map.entry("Gear", 1.0), Map.entry("Electronics", 0.8), Map.entry("Machinery", 0.8), Map.entry("Chemicals", 1.0),
+            Map.entry("Seeds", 0.8), Map.entry("Livestock", 1.5), Map.entry("Water", 0.5), Map.entry("Power", 0.5), Map.entry("Chems", 0.5),
+            Map.entry("Explosives", 0.3));
+    /** A kind not in the table (the parts, gene therapy, implants), a town without a count of its people [mine], the least market. */
+    static final double OTHER_HEAD = 0.3, DEFAULT_PEOPLE = 500, MIN_MARKET = 50;
+    /** The caravan simulation's knob: every town's market × this. */
+    static double MARKET_SCALE = 1;
     /** A meeting on the open road trades on the traders' own stock: a smaller market, for this meeting only [mine, EXAMPLE]. */
     static final double ROAD_SIZE = 200;
 
@@ -402,7 +419,17 @@ final class Barter implements Listener {
     /** A worth with its price in 9 mm rounds. */
     static String money(int w) { return w + " (" + Txt.f(Math.round(w * 10.0 / ROUND) / 10.0) + "x 9mm)"; }
 
-    static double size(String town) { return town == null ? ROAD_SIZE : MARKET_SIZE; }
+    /** The people a town's market serves (the map's count, else {@value #DEFAULT_PEOPLE}). */
+    static double people(String town) {
+        WorldMap.Place q = town == null || Travel.map == null ? null : Travel.map.place(town);
+        return q != null && q.people() > 0 ? q.people() : DEFAULT_PEOPLE;
+    }
+
+    /** A kind's market at a town in worth (the open road: the traders' own stock). */
+    static double size(String town, String kind) {
+        if (town == null) return ROAD_SIZE;
+        return Math.max(MIN_MARKET, people(town) * (kind == null ? OTHER_HEAD : PER_HEAD.getOrDefault(kind, OTHER_HEAD)) * MARKET_SCALE);
+    }
 
     /** The meeting's town: the nearest within {@value #MARKET_KM} km, else null (the open road has no market). */
     static WorldMap.Place town() {
@@ -428,10 +455,10 @@ final class Barter implements Listener {
         return v[0] * Math.pow(0.5, Math.max(0, week() - v[1]) / HALF_WEEKS);
     }
 
-    /** Trade moves a town's market: + what it got (flooded), − what it gave (drained), by the worth over {@value #MARKET_SIZE}. */
+    /** Trade moves a town's market: + what it got (flooded), − what it gave (drained), by the worth over the kind's market there. */
     void move(String town, String kind, double worth) {
         if (kind == null || worth == 0) return;
-        double now = Math.max(-1, Math.min(1, dev(town, kind) + worth / size(town)));
+        double now = Math.max(-1, Math.min(1, dev(town, kind) + worth / size(town, kind)));
         if (town == null) { Talks.road.put(kind, now); return; }
         store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{now, week()});
     }
@@ -660,7 +687,7 @@ final class Barter implements Listener {
         int mine = 0, theirs = 0;
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) {
             String id = e.getKey(), k = typeOf(id);
-            double step = value(id) / size(s.town);
+            double step = value(id) / size(s.town, k);
             int[] back = Talks.boughtAt.get(id);
             int left = back == null ? 0 : back[0], tot = 0;
             for (int u = 0; u < e.getValue(); u++) {
@@ -673,7 +700,7 @@ final class Barter implements Listener {
         }
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) {
             String id = e.getKey(), k = typeOf(id);
-            double step = value(id) / size(s.town);
+            double step = value(id) / size(s.town, k);
             int tot = 0;
             for (int u = 0; u < e.getValue(); u++) tot += priceAt(s, id, k == null || absolute(id) ? 0 : moved.merge(k, -step, Double::sum));
             theirs += tot;

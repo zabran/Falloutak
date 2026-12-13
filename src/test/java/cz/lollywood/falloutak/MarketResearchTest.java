@@ -117,6 +117,23 @@ class MarketResearchTest extends MockGame {
     }
 
     @Test
+    void aTownsMarketIsItsPeopleTimesTheKindsShare() throws Exception {
+        assertEquals(Barter.DEFAULT_PEOPLE * 25, Barter.size("Roadside", "Food"), 1e-6, "a town without its count: " + Barter.DEFAULT_PEOPLE + " people");
+        String json;
+        try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) { json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+        json = json.replace("{\"name\":\"Roadside\",\"i\":13,\"j\":20}", "{\"name\":\"Roadside\",\"i\":13,\"j\":20,\"people\":1200}");
+        Travel.use(WorldMap.read(new java.io.StringReader(json)));
+        assertEquals(1200, Travel.map.place("Roadside").people(), "the map's count of the living its market serves");
+        assertEquals(1200 * 25, Barter.size("Roadside", "Food"), 1e-6, "31st: Food, 25 a head");
+        assertEquals(1200 * 0.8, Barter.size("Roadside", "Electronics"), 1e-6, "Electronics 0.8 a head");
+        assertEquals(Barter.ROAD_SIZE, Barter.size(null, "Food"), 1e-6, "the open road: the traders' own stock");
+        plugin.barter.store.markets.clear();
+        plugin.barter.move("Roadside", "Food", 3000);
+        assertEquals(0.1, plugin.barter.dev("Roadside", "Food"), 1e-6, "3000 worth into a market of 30 000");
+        plugin.barter.store.markets.clear();
+    }
+
+    @Test
     void newsOfDemandBiggerIsHeardSooner() {
         Travel.here("Westtown");
         Travel.season = 1;   // spring: food runs low
@@ -124,7 +141,7 @@ class MarketResearchTest extends MockGame {
         plugin.barter.store.events.clear();
         plugin.barter.store.eventsWeek = (long) Math.floor(Barter.week());
         plugin.barter.hit((long) Math.floor(Barter.week()), List.<Object[]>of(new Object[]{"Roadside", 0, 1.0}));   // a raid: food, rounds, medicine
-        plugin.barter.move("Roadside", "Wood", -0.4 * Barter.MARKET_SIZE);   // a little short
+        plugin.barter.move("Roadside", "Wood", -0.4 * Barter.size("Roadside", "Wood"));   // a little short
         List<String> at150 = plugin.barter.news(150, "Westtown");
         assertTrue(at150.stream().anyMatch(x -> x.equals("news: Roadside (9 km), after a raid, is badly short of Food")), at150.toString());
         assertTrue(at150.stream().anyMatch(x -> x.equals("news: Roadside (9 km) is a little short of Wood")), "not the raid's: " + at150);

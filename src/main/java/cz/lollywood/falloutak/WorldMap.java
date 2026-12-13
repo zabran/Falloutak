@@ -147,9 +147,11 @@ final class WorldMap {
     TickData tick;
 
     /** A place to travel to: a town ({@code kind} "town"), or a road maintenance depot with its winter salt ("depot", 09d round 5: *"mark the
-     *  depots"*), {@code note} the GM's line (its salt, who holds it). */
-    record Place(String name, int i, int j, String kind, String note) {
-        Place(String name, int i, int j) { this(name, i, j, "town", ""); }
+     *  depots"*), {@code note} the GM's line (its salt, who holds it); {@code people} the living its market serves (31st: the market's
+     *  size by them; 0 unknown). */
+    record Place(String name, int i, int j, String kind, String note, int people) {
+        Place(String name, int i, int j) { this(name, i, j, "town", "", 0); }
+        Place(String name, int i, int j, String kind, String note) { this(name, i, j, kind, note, 0); }
         boolean depot() { return kind.equals("depot"); }
     }
 
@@ -267,7 +269,8 @@ final class WorldMap {
         for (JsonElement e : o.getAsJsonArray("places")) {
             JsonObject p = e.getAsJsonObject();
             places.add(new Place(p.get("name").getAsString(), p.get("i").getAsInt(), p.get("j").getAsInt(),
-                    p.has("kind") ? p.get("kind").getAsString() : "town", p.has("note") ? p.get("note").getAsString() : ""));
+                    p.has("kind") ? p.get("kind").getAsString() : "town", p.has("note") ? p.get("note").getAsString() : "",
+                    p.has("people") ? p.get("people").getAsInt() : 0));
         }
         if (o.has("uniques")) for (JsonElement e : o.getAsJsonArray("uniques")) {
             JsonObject u = e.getAsJsonObject();
