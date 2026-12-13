@@ -648,10 +648,32 @@ public final class Character {
         return false;
     }
 
-    /** The course's chance (03d §6): min(98 %, Biology × the place × the tier's (T1 1.2 · T2 1 · T3 0.8 · T4 0.6) × 1.1 a point of ease). */
-    public static double therapyChance(double biology, double place, int tier, int ease) {
+    /**
+     * The course's chance (TODO 54, RULED 11-29: *"roll only done under the skill check level"*, as surgery): a critical check of the
+     * therapist's Medicine × the place × the tier's (T1 1.2 · T2 1 · T3 0.8 · T4 0.6) × 1.1 a point of ease against 100: sure at 100.
+     */
+    public static double therapyChance(double medicine, double place, int tier, int ease) {
         double tf = switch (tier) { case 1 -> 1.2; case 2 -> 1.0; case 3 -> 0.8; default -> 0.6; };
-        return Math.max(0, Math.min(98, biology * place * tf * Math.pow(1.1, ease)));
+        return Rules.criticalChance(Math.max(0, medicine * place * tf * Math.pow(1.1, ease)), 100);
+    }
+
+    /** TODO 55 (RULED 11-29): the therapist's high Medicine eases the conflict roll: +1 at 100, +2 at 150, no more. */
+    public static int medicineEase(double medicine) { return medicine >= 150 ? 2 : medicine >= 100 ? 1 : 0; }
+
+    /**
+     * The course rolled (TODO 54): sure at 100 %, else a d100 at the chance; a failure's d100 [mine, EXAMPLE]: 1-70 wasted, 71-95 the
+     * body fights the course (its sickness twice as long), 96-100 it lands astray (a mutation). Null when it takes, else the log's tail.
+     */
+    private String course(double ch, int tier, String what, boolean sick, Random rnd, StringBuilder sb) {
+        if (Rules.sure(ch)) { sb.append(": the course sure (Medicine × the place × the tier ≥ 100)"); if (sick) courseSickness(tier, what, 1); return null; }
+        int d = 1 + rnd.nextInt(100);
+        sb.append(": the course ").append(Math.round(ch)).append(" %, rolled ").append(d);
+        if (d <= ch) { if (sick) courseSickness(tier, what, 1); return null; }
+        int f = 1 + rnd.nextInt(100);
+        if (f <= 70) { if (sick) courseSickness(tier, what, 1); return ": FAILED (" + f + "), the course wasted (its fever all the same)"; }
+        if (f <= 95) { courseSickness(tier, what, 2); return ": FAILED (" + f + "), the body fights the course: wasted, its sickness twice as long"; }
+        if (sick) courseSickness(tier, what, 1);
+        return ": FAILED (" + f + "), it lands astray: a mutation (" + rollMutation(rnd) + ")";
     }
 
     /** Why this gene cannot go into this body as a therapy, or null (03d §1: no organ ever, no shape gene in a grown body). */
@@ -663,19 +685,22 @@ public final class Character {
     }
 
     /** The course's sickness (03d §2): T1 two days of mild fever, T2 four days of fever, T3-T4 a week of fever with S −1, E −1. */
-    void courseSickness(int tier, String what) {
+    void courseSickness(int tier, String what) { courseSickness(tier, what, 1); }
+
+    /** The same, {@code times} as long (TODO 54's fumble: the body fights the course). */
+    void courseSickness(int tier, String what, int times) {
         int[] m = new int[7];
         if (tier >= 3) { m[Rules.S] = -1; m[Rules.E] = -1; }
-        add(new Effect("Fever: the " + what + " course", "therapy", "", false, m, new LinkedHashMap<>(), tier <= 1 ? 48 : tier == 2 ? 96 : 168, null, 100));
+        add(new Effect("Fever: the " + what + " course", "therapy", "", false, m, new LinkedHashMap<>(), (tier <= 1 ? 48 : tier == 2 ? 96 : 168) * times, null, 100));
     }
 
     /**
-     * Gives one gene as a therapy (03d §1-§6, RULED 11-17): the course's chance by the therapist's Biology, the place and the tier
-     * (×1.1 a point of ease, §6), and its sickness; over a therapy in the same place the conflict roll (§4: d6 + Biology / 30 + the
-     * ease, the necroat +1); over the template's own gene it is simply laid on. The same gene again = a booster (§2: the clock reset).
+     * Gives one gene as a therapy (03d §1-§6, RULED 11-17; by Medicine, TODO 54): the course a critical check of the therapist's Medicine,
+     * the place and the tier (×1.1 a point of ease, §6), and its sickness; over a therapy in the same place the conflict roll (§4: d6 +
+     * the ease + his high Medicine's, TODO 55, the necroat +1); over the template's own gene it is simply laid on. The same gene again = a booster (§2: the clock reset).
      * {@code roll} false = no rolls (the GM's own); {@code puberty} = for good, the shape genes allowed (§8). Returns the log.
      */
-    public String giveTherapy(Data.Gene g, double biology, double place, boolean puberty, boolean roll, Random rnd) {
+    public String giveTherapy(Data.Gene g, double medicine, double place, boolean puberty, boolean roll, Random rnd) {
         String bar = therapyBar(g, puberty);
         if (bar != null) return "! " + bar;
         Therapy old = therapyIn(g.key());
@@ -686,14 +711,11 @@ public final class Character {
         StringBuilder sb = new StringBuilder(g.name() + " (" + g.tier() + ", the " + g.slot() + " slot)");
         int ease = ease(g, old != null ? old.g() : templateGene(g.key()));
         if (roll) {
-            double ch = therapyChance(biology, place, g.tierNo(), ease);
-            int d = 1 + rnd.nextInt(100);
-            sb.append(": the course ").append(Math.round(ch)).append(" % (Biology ").append(Math.round(biology)).append(" × the place ")
-                    .append(Txt.f(place)).append(" × the tier, ease ").append(ease).append("), rolled ").append(d);
-            if (!fashion(g)) courseSickness(g.tierNo(), g.name());
-            if (d > ch) return sb.append(": FAILED, the course wasted (its fever all the same)").toString();
+            sb.append(" (Medicine ").append(Math.round(medicine)).append(" × the place ").append(Txt.f(place)).append(" × the tier, ease ").append(ease).append(")");
+            String failed = course(therapyChance(medicine, place, g.tierNo(), ease), g.tierNo(), g.name(), !fashion(g), rnd, sb);
+            if (failed != null) return sb.append(failed).toString();
         } else if (!fashion(g)) courseSickness(g.tierNo(), g.name());
-        sb.append(place(g, puberty ? 0 : therapyHours(g), fashion(g) ? 24 : COURSE_HOURS[g.tierNo()], "", biology, ease, roll, rnd));
+        sb.append(place(g, puberty ? 0 : therapyHours(g), fashion(g) ? 24 : COURSE_HOURS[g.tierNo()], "", medicine, ease, roll, rnd));
         return sb.toString();
     }
 
@@ -701,7 +723,7 @@ public final class Character {
      * Gives a shop set (03d §9, DRAFT 2 11-18): one course and one roll at its highest tier, no conflicts inside it; an adult gets it
      * for 15 years without its shape and organ genes, in puberty it is for good (a partial template) without the organs.
      */
-    public String giveSet(Data.GeneSet s, double biology, double place, boolean puberty, boolean roll, Random rnd) {
+    public String giveSet(Data.GeneSet s, double medicine, double place, boolean puberty, boolean roll, Random rnd) {
         if (synthetic()) return "! a machine takes no gene therapy";
         List<Data.Gene> gs = new ArrayList<>();
         List<String> left = new ArrayList<>();
@@ -716,16 +738,13 @@ public final class Character {
         for (Data.Gene g : gs) top = Math.max(top, g.tierNo());
         StringBuilder sb = new StringBuilder("the " + s.name() + " set");
         if (roll) {
-            double ch = therapyChance(biology, place, top, 0);
-            int d = 1 + rnd.nextInt(100);
-            sb.append(": the course ").append(Math.round(ch)).append(" % (Biology ").append(Math.round(biology)).append(" × the place ")
-                    .append(Txt.f(place)).append(" × tier ").append(Rules.roman(top)).append("), rolled ").append(d);
-            courseSickness(top, s.name());
-            if (d > ch) return sb.append(": FAILED, the course wasted (its fever all the same)").toString();
+            sb.append(" (Medicine ").append(Math.round(medicine)).append(" × the place ").append(Txt.f(place)).append(" × tier ").append(Rules.roman(top)).append(")");
+            String failed = course(therapyChance(medicine, place, top, 0), top, s.name(), true, rnd, sb);
+            if (failed != null) return sb.append(failed).toString();
         } else courseSickness(top, s.name());
         for (Data.Gene g : gs) {
             Therapy old = therapyIn(g.key());
-            sb.append("; ").append(g.name()).append(place(g, puberty ? 0 : 15 * 8760, COURSE_HOURS[top], s.name(), biology,
+            sb.append("; ").append(g.name()).append(place(g, puberty ? 0 : 15 * 8760, COURSE_HOURS[top], s.name(), medicine,
                     ease(g, old != null ? old.g() : templateGene(g.key())), roll, rnd));
         }
         if (!left.isEmpty()) sb.append("; not given: ").append(String.join(", ", left));
@@ -733,7 +752,7 @@ public final class Character {
     }
 
     /** Puts a gene into its place: the conflict roll over a therapy already there (03d §4), else laid on. Returns its part of the log. */
-    private String place(Data.Gene g, double hours, double course, String set, double biology, int ease, boolean roll, Random rnd) {
+    private String place(Data.Gene g, double hours, double course, String set, double medicine, int ease, boolean roll, Random rnd) {
         Therapy old = therapyIn(g.key());
         String when = course > 0 ? " (it takes in " + SheetView.hours(course) + ", then " + (hours <= 0 ? "for good" : "for " + SheetView.hours(hours)) + ")" : "";
         if (old == null) {
@@ -747,9 +766,9 @@ public final class Character {
             return ": replaces " + old.gene + when;
         }
         int d6 = 1 + rnd.nextInt(6);
-        double total = d6 + biology / 30 + ease + (madeForChange() ? 1 : 0);
-        int r = (int) Math.floor(total + 1e-9);
-        String head = ": over " + old.gene + ", d6 " + d6 + " + Biology / 30 " + Txt.f(Math.round(biology / 30 * 10) / 10.0) + " + ease " + ease
+        int high = medicineEase(medicine);
+        int r = d6 + high + ease + (madeForChange() ? 1 : 0);
+        String head = ": over " + old.gene + ", d6 " + d6 + " + Medicine " + high + " + ease " + ease
                 + (madeForChange() ? " + 1 (made for change)" : "") + " = " + r;
         if (r <= 1) { therapies.remove(old); return head + ": a TWIST, both gone and a mutation instead (" + rollMutation(rnd) + ")"; }
         if (r == 2) { therapies.remove(old); return head + ": BOTH OFF, the slot empty until a new course (the old fades in days, the new never comes)"; }

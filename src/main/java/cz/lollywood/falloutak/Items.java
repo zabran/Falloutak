@@ -410,12 +410,12 @@ final class Items {
             case "therapy" -> {
                 Data.Gene g = Data.gene(k[1]);
                 yield g == null ? "" : "the " + g.slot() + " slot: " + g.text() + "\nlasts " + SheetView.hours(Character.therapyHours(g))
-                        + "\ngiven by a medic's Actions, on you (his Biology; used up)";
+                        + "\ngiven by a medic's Actions, on you (his Medicine; used up)";
             }
             case "armour" -> pieceText(k[1].replaceAll("\\|.*", ""), k[1].replaceAll(".*\\|", ""), 100);
             case "geneset" -> {
                 Data.GeneSet s = Data.SETS.get(k[1]);
-                yield s == null ? "" : s.shop() + "\none 15-year course; given by a medic's Actions, on you (his Biology; used up)";
+                yield s == null ? "" : s.shop() + "\none 15-year course; given by a medic's Actions, on you (his Medicine; used up)";
             }
             case "gear" -> switch (k[1]) {
                 case "Stimpak" -> "a sealant and a growth factor (04i): every bleeding stopped, +10 to +20 HP, the healing rate +1 for 3 days,\n"

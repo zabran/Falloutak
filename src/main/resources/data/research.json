@@ -1808,7 +1808,7 @@
    "recipes": [
     "gene-therapy-from-a-sample"
    ],
-   "science": "Biology",
+   "science": "Medicine",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2938,7 +2938,7 @@
    "recipes": [
     "gene-therapy-from-a-found-vector"
    ],
-   "science": "Biology",
+   "science": "Medicine",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2966,7 +2966,7 @@
    "recipes": [
     "weak-gene-therapy"
    ],
-   "science": "Biology",
+   "science": "Medicine",
    "tier": 1,
    "rarity": 1,
    "points": 100,

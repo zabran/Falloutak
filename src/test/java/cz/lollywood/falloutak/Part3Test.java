@@ -546,7 +546,7 @@ class Part3Test {
         v.therapies.get(0).courseLeft = 0;
         assertEquals("", v.tpl().sun());
         assertEquals(en + 1, v.attr(Rules.E, true));
-        // the conflict roll over a therapy (03d §4): FAAH-OUT over Mild FAAH, ease +2 (one gene) −1 (nerves) = 1; d6 6 + 90 / 30 + 1 = 10: a blend
+        // the conflict roll over a therapy (03d §4): FAAH-OUT over Mild FAAH, ease +2 (one gene) −1 (nerves) = 1; d6 6 + Medicine 90 (+0, TODO 55) + 1 = 7: a blend
         Character f = of("Human", 5, 5, 5, 5, 5, 6, 9);
         int iq = f.attr(Rules.I, false);
         f.giveTherapy(Data.GENES.get("Mild FAAH"), 90, 1, false, false, fixed(0.5, 1));

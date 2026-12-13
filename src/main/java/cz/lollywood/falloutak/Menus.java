@@ -855,7 +855,7 @@ final class Menus {
             for (String k : carry.keySet())
                 if (k.startsWith("therapy:") || k.startsWith("geneset:")) {
                     String what = k.substring(k.indexOf(':') + 1);
-                    b.add(btn("Gene therapy: " + what, "give it to " + o.name() + " (your Biology " + Math.round(me.skill("Biology")) + ", 03d §6)"
+                    b.add(btn("Gene therapy: " + what, "give it to " + o.name() + " (your Medicine " + Math.round(me.skill("Medicine")) + ", 03d §6)"
                             + (o.npc() ? "" : "; he must agree"), x -> therapyGive(x, whoOf(o.entity()), k)));
                 }
         }
@@ -2463,10 +2463,10 @@ final class Menus {
         Character c = o.c();
         String what = gene != null ? gene.name() + " (" + gene.tier() + ")" : "the " + set.name() + " set";
         Character.Therapy old = gene == null ? null : c.therapyIn(gene.key());
-        String text = "The course's chance = the therapist's Biology × the place × the tier (T1 1.2, T2 1, T3 0.8, T4 0.6) × 1.1 a point of ease, "
-                + "at most 98 %." + (old != null ? " Over his " + old.gene + " therapy: the conflict roll d6 + Biology / 30 + ease (03d §4)." : "");
+        String text = "The course: the therapist's Medicine × the place × the tier (T1 1.2, T2 1, T3 0.8, T4 0.6) × 1.1 a point of ease; 100 or more is "
+                + "sure, below it a roll at that %." + (old != null ? " Over his " + old.gene + " therapy: the conflict roll d6 + ease + 1 at Medicine 100, 2 at 150 (03d §4)." : "");
         ask(g, "Give " + what + " to " + o.name(), text, List.of(
-                        Ui.In.numberRange("bio", Component.text("The therapist's Biology"), 0, 200).step(1f).initial(80f).width(300).build(),
+                        Ui.In.numberRange("bio", Component.text("The therapist's Medicine"), 0, 300).step(1f).initial(80f).width(300).build(),
                         choice("place", "The place", List.of("a clinic (x1)", "a pre-war lab (x1.5)", "a field kit (x0.5)")),
                         Ui.In.bool("puberty", Component.text("In puberty: for good, the shape genes too (03d §8)")).initial(false).build(),
                         Ui.In.bool("noroll", Component.text("No rolls (the GM's own)")).initial(false).build()),
@@ -2493,8 +2493,8 @@ final class Menus {
         Data.GeneSet gs = set ? Data.SETS.get(what) : null;
         if (gene == null && gs == null) return;
         if (gene != null) { String bar = c.therapyBar(gene, false); if (bar != null) { say(p, "! " + bar); return; } }
-        double bio = me.skill("Biology");
-        pick(p, "Gene therapy: the place", "Be honest: the GM sees it. The chance = your Biology " + Math.round(bio) + " × the place × the tier.",
+        double bio = me.skill("Medicine");   // TODO 54: genetics on people by Medicine
+        pick(p, "Gene therapy: the place", "Be honest: the GM sees it. The course: your Medicine " + Math.round(bio) + " × the place × the tier; 100 or more is sure.",
                 List.of("a clinic (x1)", "a pre-war lab (x1.5)", "a field kit (x0.5)"), s -> s,
                 s -> "× " + (s.startsWith("a pre") ? "1.5" : s.startsWith("a field") ? "0.5" : "1"),
                 (x, s) -> {
