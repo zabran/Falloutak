@@ -227,13 +227,14 @@ final class Talks {
      * will have it 100 in bases, 150 in hubs and 200 in big hubs) +50 for the one initiating the trade (always player) +reputation
      * difference (like always: faction+group) +big bonus/malus based on how much of that good there is in the area. ... I would say 0 mean
      * all 1x, -50 would give you 1.5x buy and 0.5x sell, -100 2x buy and 0.25x sell, -200 4x buy and 0.1x sell etc. or something like
-     * that. With it working in other direction as well"*): the deal's difference d = his Economy − theirs + {@value #INITIATOR} (who
-     * starts it) + their faction's reputation + the area's plenty of the thing ({@link Barter}); his buying and selling factors on an
+     * that. With it working in other direction as well"*): the deal's difference d = his Economy − theirs − {@value #INITIATOR} (the
+     * one who starts it PAYS it: Marek 12-13, 21st: *"start it means +50 penality, positive reputation is a bonus, negative is a malus. So
+     * Economy 40 vs base trader is -110."*) + their faction's reputation + the area's plenty of the thing ({@link Barter}); his buying and selling factors on an
      * item's worth by d, through his points and mirrored above 0 (log-linear between them, the last step's slope beyond).
      */
     static final double[][] DEARER = {{0, 1}, {50, 1.5}, {100, 2}, {200, 4}}, CHEAPER = {{0, 1}, {50, 0.5}, {100, 0.25}, {200, 0.1}};
-    /** The one who starts the trade (the player, 20th); a base's traders' Economy, a hub's and a big hub's (20th); random people's [mine]. */
-    static final int INITIATOR = 50, TRADERS = 100, HUB = 150, BIG_HUB = 200, PEOPLE = 30;
+    /** What starting the trade costs its starter (the player, 20th-21st); a base's traders' Economy, a hub's and a big hub's (20th). */
+    static final int INITIATOR = 50, TRADERS = 100, HUB = 150, BIG_HUB = 200;
 
     /** The curve through the points (x ≥ 0), log-linear between them, the last step's slope beyond. */
     static double curve(double[][] pts, double x) {
@@ -250,8 +251,8 @@ final class Talks {
     /** What he gets for a thing's worth at d (above 0 more, below less). */
     static double sellFactor(double d) { return d >= 0 ? curve(DEARER, d) : curve(CHEAPER, -d); }
 
-    /** The difference of a deal: his Economy against theirs, +50 to whoever starts it, their reputation. */
-    static double diff(double his, double theirs, boolean heStarts, int reputation) { return his - theirs + (heStarts ? INITIATOR : -INITIATOR) + reputation; }
+    /** The difference of a deal: his Economy against theirs, 50 against whoever starts it (21st), their reputation (a bonus or a malus). */
+    static double diff(double his, double theirs, boolean heStarts, int reputation) { return his - theirs + (heStarts ? -INITIATOR : INITIATOR) + reputation; }
 
     /** What a base's traders ask (he starts it, neutral, the area not counted): the bee queen's price. */
     static int buyPrice(int tier, int rarity, Character c) {
@@ -263,10 +264,12 @@ final class Talks {
         return (int) Math.floor(value(tier, rarity) * sellFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
     }
 
-    /** What random people take a thing for when THEY ask it of him (a toll, a fine, a price): their Economy low, their start, never above worth. */
-    static int takenAt(int tier, int rarity, Character c) {
-        return (int) Math.min(value(tier, rarity), Math.floor(value(tier, rarity) * sellFactor(diff(c.skill("Economy"), PEOPLE, false, 0))));
-    }
+    /**
+     * What his goods count for when THEY ask goods of him (a toll, a fine, a price for news): no trade, nothing of theirs changes hands
+     * (Marek 12-13, 21st: *"they do not trade, they only want goods of some value, so players cannot get their goods when paying
+     * fine/toll."*), so each thing counts at its worth.
+     */
+    static int takenAt(int tier, int rarity, Character c) { return value(tier, rarity); }
 
     /** An item id's tier and rarity, or null (what has none cannot be traded). */
     static int[] tr(String id) {

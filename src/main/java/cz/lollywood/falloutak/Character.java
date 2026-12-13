@@ -137,6 +137,12 @@ public final class Character {
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */
     public transient String fromGroup, fromMember;
+    /** TODO 104 (Marek 12-12): the creation's fashion look (a T1-T2 Look gene, null none), what it looks like, and whether he was born with
+     *  it (for good) or got it as an adult's one-gene set (15 years); laid on at the end of the creation, never saved as such. */
+    public transient String look, lookNote = "";
+    public transient boolean lookBorn;
+    /** The session count when his Death Spell was last switched on (Marek 12-13, 21st: the sessions by the days we play). */
+    public int deathSpellAt;
     /** Bleeding = Blood lost a round (absolute, Marek 11-14); broken legs 0-2 (the stance table's 400 % / 800 %). */
     public double locationRads = 0, bleeding = 0;
     /**
@@ -2923,9 +2929,17 @@ public final class Character {
     }
 
     public String fit() {
-        for (Data.Gene g : tpl().genes()) if (g.name().equals("Laron")) return "small";
-        return TEMPLATE_FIT.getOrDefault(template, STANDARD);
+        boolean tail = false;
+        for (Data.Gene g : tpl().genes()) {
+            if (g.name().equals("Laron")) return "small";
+            if (g.name().equals(TAIL_LOOK)) tail = true;
+        }
+        String f = TEMPLATE_FIT.getOrDefault(template, STANDARD);
+        return tail && f.equals(STANDARD) ? "tailed" : f;   // TODO 104: a fashion tail takes the tailed fit (12-12)
     }
+
+    /** The fashion look with a hanging tail (TODO 104): its armour takes the tailed fit, as the Catfolk's. */
+    public static final String TAIL_LOOK = "Fashion: animal ears and a tail";
 
     /** A piece made for one body fits another when they are the same, or the slot is the human shape's in both. */
     public static boolean fits(String pieceFit, String bodyFit, String slot) {

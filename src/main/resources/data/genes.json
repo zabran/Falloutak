@@ -1926,6 +1926,65 @@
    "free": false
   },
   {
+   "name": "Fashion: animal ears",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "cat, fox or wolf ears (your pick), slit pupils with them if you like: they only look, no better hearing; C +1 or -1 by taste",
+   "free": false
+  },
+  {
+   "name": "Fashion: animal ears and a tail",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "cat, fox or wolf ears and a hanging tail: they only look (no hearing, no balance); C +1 or -1 by taste; armour takes the tailed fit",
+   "free": false
+  },
+  {
+   "name": "Fashion: elf ears",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "long pointed ears that only look: C +1 or -1 by taste",
+   "free": false
+  },
+  {
+   "name": "Fashion: slit pupils",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "slit pupils in any eye colour, no night sight: C +1 or -1 by taste",
+   "free": false
+  },
+  {
+   "name": "Fashion: horn buds",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "small horns that only look: C +1 or -1 by taste",
+   "free": false
+  },
+  {
+   "name": "Fashion: fangs",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 0,
+   "text": "long canines that only look: C +1 or -1 by taste",
+   "free": false
+  },
+  {
+   "name": "Fashion: charming look",
+   "slot": "Look",
+   "tier": "T3",
+   "load": 5,
+   "text": "a T2 look made so well that it charms: C +1 with everyone, Rhetorics +10 % to persuade (the GM's)",
+   "free": false,
+   "mods": {
+    "charisma": 1
+   }
+  },
+  {
    "name": "Raccoon frame",
    "slot": "Frame",
    "tier": "T3",

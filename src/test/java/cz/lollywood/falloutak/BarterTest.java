@@ -63,7 +63,7 @@ class BarterTest extends MockGame {
         Character c = plugin.character(p);
         int each = plugin.barter.worth(s, LEATHER);
         double d = Talks.diff(c.skill("Economy"), Talks.TRADERS, true, 0) - Barter.PLENTY * Barter.plenty("Textile", s.land);
-        assertEquals((int) Math.floor(Talks.value(2, 1) * Talks.sellFactor(d)), each, "his Economy against a base's 100, +50 he starts it, the land's leather (20th)");
+        assertEquals((int) Math.floor(Talks.value(2, 1) * Talks.sellFactor(d)), each, "his Economy against a base's 100, -50 he starts it (21st), the land's leather (20th)");
         // one leather onto the offer from his inventory, then the stack
         ItemStack stack = java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && LEATHER.equals(Items.id(x))).findFirst().orElseThrow();
         plugin.barter.click(s, p.getInventory(), 0, stack, false);

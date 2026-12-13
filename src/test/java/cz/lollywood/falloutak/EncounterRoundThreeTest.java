@@ -113,7 +113,7 @@ class EncounterRoundThreeTest extends MockGame {
         Talks.talkMenu(plugin, a, m);
         assertTrue(page().text().contains("toll"), page().text());
         int toll = Talks.toll(a);
-        int each = Talks.takenAt(1, 1, plugin.character(a));   // they ask it: random people's price (20th)
+        int each = Talks.takenAt(1, 1, plugin.character(a));   // they ask goods of some value: at worth (21st)
         assertTrue(each > 0);
         for (int k = 0; k < 30 && !Travel.scene.isEmpty(); k++) click(page().buttons().stream().filter(b -> b.label().startsWith("Give: Raw meat")).findFirst().orElseThrow().label());
         assertTrue(Travel.scene.isEmpty(), "paid: they step aside");
@@ -158,10 +158,14 @@ class EncounterRoundThreeTest extends MockGame {
         assertEquals(0.5, Talks.buyFactor(50), 1e-9, "the other direction: cheaper than worth");
         assertEquals(1.5, Talks.sellFactor(50), 1e-9);
         assertTrue(Talks.buyFactor(-300) > 4 && Talks.sellFactor(-300) < 0.1, "beyond -200 the last step's slope");
-        assertEquals(50 - 100 + 50 + 20, Talks.diff(50, 100, true, 20), 1e-9, "his Economy - theirs + 50 he starts it + reputation");
-        assertEquals(50 - 30 - 50, Talks.diff(50, 30, false, 0), 1e-9, "they start it (a toll): +50 theirs");
+        assertEquals(-110, Talks.diff(40, 100, true, 0), 1e-9, "21st: \"So Economy 40 vs base trader is -110.\"");
+        assertEquals(50 - 100 - 50 + 20, Talks.diff(50, 100, true, 20), 1e-9, "his Economy - theirs - 50 he starts it + reputation (a bonus)");
+        assertEquals(50 - 100 - 50 - 30, Talks.diff(50, 100, true, -30), 1e-9, "a negative reputation is a malus");
+        assertEquals(50 - 30 + 50, Talks.diff(50, 30, false, 0), 1e-9, "they start it: the 50 is theirs to pay");
+        assertEquals(1.5, Talks.buyFactor(Talks.diff(100, 100, true, 0)), 1e-9, "Economy 100 at a base: dearer by the start");
+        assertEquals(1, Talks.buyFactor(Talks.diff(150, 100, true, 0)), 1e-9, "Economy 150 at a base: worth");
         Character c = plugin.character(player());
-        assertTrue(Talks.takenAt(1, 1, c) <= Talks.value(1, 1), "what random people take a thing for, never above its worth");
+        assertEquals(Talks.value(1, 1), Talks.takenAt(1, 1, c), "a toll or a fine is no trade: his goods count at their worth (21st)");
         assertEquals(10, Talks.value(1, 1));
         assertEquals(60, Talks.value(2, 2));
     }

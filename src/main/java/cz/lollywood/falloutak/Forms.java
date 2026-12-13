@@ -142,6 +142,8 @@ public final class Forms {
             }));
         }
         boolean fromGroup = draft.fromGroup != null;
+        b.add(Menus.form("Your look: " + (draft.look == null ? "none" : draft.look.replace("Fashion: ", "") + (draft.lookBorn ? ", born with it" : ", a 15-year set")),
+                "a fashion look in the Look slot (TODO 104): a colour or a shape that only looks", (v, x) -> { keepName(v, draft); lookMenu(x, pl, draft); }));
         b.add(Menus.form(fromGroup ? "Next: the traits" : "Next: the tags", "share every point first", (v, x) -> {
             keepName(v, draft);
             String bad = draft.checkPoints();
@@ -233,6 +235,66 @@ public final class Forms {
         if (gene != null) l.add(gene);
         draft.setGenes(l);
         draft.applyTemplate(Data.CUSTOM);
+    }
+
+    // ------------------------------------------------------------------ step 2b: the look (TODO 104, Marek 12-12, RULED)
+    /** The fashion looks a new character may start with: the Look slot's T1 (a colour) and T2 (a shape that only looks). */
+    static List<Data.Gene> startLooks() {
+        List<Data.Gene> l = new ArrayList<>();
+        for (Data.Gene g : Data.GENES.values()) if (g.slot().equals("Look") && g.name().startsWith("Fashion:") && g.tierNo() <= 2) l.add(g);
+        return l;
+    }
+
+    /** His template's own look gene, or null (a fashion look lies over it while it lasts). */
+    static Data.Gene templateLook(Character draft) {
+        for (Data.Gene g : draft.tpl().genes()) if (g.slot().equals("Look")) return g;
+        return null;
+    }
+
+    /**
+     * The look (Marek 12-12: *"players will ask for this and it is something they should be able to start with"*): none, or one
+     * fashion gene of T1-T2; the one Look slot is the price (*"the one Look slot is the price - it seems simple in that way"*).
+     */
+    static void lookMenu(Player p, FalloutakPlugin pl, Character draft) {
+        Data.Gene own = templateLook(draft);
+        List<String> opts = new ArrayList<>(List.of("-"));
+        for (Data.Gene g : startLooks()) opts.add(g.name());
+        Menus.pick(p, "New character · your look", "One look gene a body (the Look slot). T1 a colour, T2 a shape that only looks; the C +1 or -1 by taste "
+                        + "is the GM's call." + (own == null ? "" : " Your template's own look, " + own.name() + " (" + own.text() + "), gives way to it while it lasts."),
+                opts, n -> n.equals("-") ? "none" : n.replace("Fashion: ", "") + " (" + Data.GENES.get(n).tier() + ")",
+                n -> n.equals("-") ? "no fashion look" : geneTip(Data.GENES.get(n)),
+                (x, n) -> {
+                    if (n.equals("-")) { draft.look = null; draft.lookNote = ""; attributes(x, pl, draft, ""); return; }
+                    lookForm(x, pl, draft, n);
+                }, x -> attributes(x, pl, draft, ""));
+    }
+
+    /** What it looks like, and how he got it: born with it (for good) or an adult's one-gene set (15 years) (RULED 12-12). */
+    static void lookForm(Player p, FalloutakPlugin pl, Character draft, String gene) {
+        Data.Gene g = Data.GENES.get(gene);
+        List<Component> lines = List.of(Component.text(g.name() + " (" + g.tier() + "): " + g.text(), NamedTextColor.WHITE),
+                Component.text("Born with it: a character born after ~2027 (19 or younger at D); it never fades and radiation never switches it off. "
+                        + "An adult's non-standard genes come from a gene set, given the day before D: 15 years.", NamedTextColor.GRAY));
+        List<Ui.In> in = List.of(Ui.In.text("what", Component.text("What it looks like (the colour, the animal)")).initial(gene.equals(draft.look) ? draft.lookNote : "").maxLength(60).build());
+        List<Ui.Btn> b = List.of(
+                Menus.form("Born with it (for good)", "you are 19 or younger at D", (v, x) -> { setLook(draft, gene, v.getText("what"), true); attributes(x, pl, draft, ""); }),
+                Menus.form("A gene set (15 years)", "an adult: a one-gene set the day before D", (v, x) -> { setLook(draft, gene, v.getText("what"), false); attributes(x, pl, draft, ""); }));
+        Menus.menu(p, "Your look: " + gene.replace("Fashion: ", ""), lines, in, b, x -> lookMenu(x, pl, draft), 2);
+    }
+
+    static void setLook(Character draft, String gene, String note, boolean born) {
+        draft.look = gene;
+        draft.lookNote = note == null ? "" : note.trim();
+        draft.lookBorn = born;
+    }
+
+    /** Create: the look laid into the Look slot, already taken (applied the day before D): for good, or for 15 years. */
+    static void applyLook(Character draft) {
+        Data.Gene g = draft.look == null ? null : Data.GENES.get(draft.look);
+        if (g == null) return;
+        draft.therapies.removeIf(t -> t.g() != null && t.g().slot().equals("Look"));
+        draft.therapies.add(new Character.Therapy(g.name(), draft.lookBorn ? 0 : 15 * 8760, 0, "on",
+                (draft.lookBorn ? "born with it" : "a gene set before D") + (draft.lookNote.isEmpty() ? "" : ": " + draft.lookNote)));
     }
 
     // ------------------------------------------------------------------ step 2: three tags
@@ -385,6 +447,7 @@ public final class Forms {
             }
         draft.effects.clear();
         applyTraits(draft);
+        applyLook(draft);   // TODO 104: the look, before the CoS shop's genes (a bought Look gene wins)
         if (draft.fromGroup != null) { Cos.applyPending(draft); pl.roster.finishFromGroup(pp, draft); return; }   // Marek 11-20: from the group
         java.util.Arrays.fill(draft.points, 0);
         draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints);

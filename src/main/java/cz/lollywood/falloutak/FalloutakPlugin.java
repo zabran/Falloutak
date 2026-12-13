@@ -147,7 +147,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         var campCmd = getCommand("camp");   // TODO 110 (18th): the camps and the bases' prepared sites (GM)
         if (campCmd != null) campCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Camps.command(this, p, a) : "Players only."); return true; });
         var gmCmd = getCommand("gm");
-        if (gmCmd != null) gmCmd.setExecutor((s, c, l, a) -> { if (s instanceof Player p) Menus.gm(p); else s.sendMessage("Players only."); return true; });
+        if (gmCmd != null) gmCmd.setExecutor((s, c, l, a) -> {
+            if (!(s instanceof Player p)) { s.sendMessage("Players only."); return true; }
+            String ses = Achievements.session(this, p, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Prague")));   // 21st: the day we play
+            if (!ses.isEmpty()) p.sendMessage(net.kyori.adventure.text.Component.text(ses, net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE));
+            Menus.gm(p);
+            return true;
+        });
         var sndCmd = getCommand("sounds");
         if (sndCmd != null) sndCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? soundsCommand(p, a) : "Players only."); return true; });
         var creCmd = getCommand("creature");
@@ -183,6 +189,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         chests = new Chests(this);
         getServer().getPluginManager().registerEvents(chests, this);
         barter = new Barter(this);
+        Achievements.loadSessions(this);   // the sessions played (the Death Spell's count, 21st)
         getServer().getPluginManager().registerEvents(barter, this);
         possess = new Possess(this);
         getServer().getPluginManager().registerEvents(possess, this);

@@ -31,7 +31,9 @@ import java.util.UUID;
  *   (a skill bonus or malus, the whole list, or one skill the GM picks halved), for its hours or until switched off;</li>
  *   <li><b>a use</b>: an effect the player invokes that is no number (the GM's to play out): the button tells the GM;</li>
  *   <li><b>the plugin's</b> ([A]): applied by itself (TODO 114: the hooks below, each where its rule acts; what the plugin cannot see,
- *   the GM's: a workbench for new lenses, the skill books Photographic Memory's +7 waits for);</li>
+ *   the GM's: the skill books Photographic Memory's +7 waits for);</li>
+ *   <li><b>the sessions</b> (Marek 12-13, 21st: *"could we base it on us getting into the fallouťák mode that day?"*): a real day counts
+ *   once the GM opens /gm with a player's character on line; The Death Spell is ready every {@value #DEATH_SPELL_EVERY} (the GM told);</li>
  *   <li><b>a reminder</b>: where an effect could apply (a fight's start, a trade, a talk; a party member down; a fight among bystanders),
  *   its holder AND the GM are told (Marek 12-13, 20th: *"could you add some notification for me and Spoke when it could be situation that
  *   I/he could use them?"*), once a minute at most a situation.</li>
@@ -130,6 +132,7 @@ final class Achievements {
     static String switchOn(Character c, Fx f, String skill) {
         if (!f.isSwitch()) return "! " + f.name() + " is no switch";
         if (f.sw().halve() && (skill == null || !NON_COMBAT.contains(skill))) return "! which non-combat skill?";
+        if (f.name().equals(DEATH_SPELL)) c.deathSpellAt = sessions.count;   // its ten sessions count from here
         Map<String, Double> other = new LinkedHashMap<>();
         for (Map.Entry<String, Double> e : f.sw().skills().entrySet()) other.merge("skill:" + e.getKey(), e.getValue(), Double::sum);
         if (f.sw().all() != 0) for (Rules.Skill s : Rules.SKILLS) other.merge("skill:" + s.name(), f.sw().all(), Double::sum);
@@ -258,14 +261,31 @@ final class Achievements {
         return " Your glasses break: Guns and Survival (spotting) −15 until you get new lenses.";
     }
 
-    /** New lenses: one Rough glass ground at a workbench (the workbench the GM's). */
+    /**
+     * New lenses: one Rough glass ground at the base's Workbench (Marek 12-13, 21st: *"I would like the workbench to be automated in some
+     * way - it should be part of production, probably."*): a standing Workbench or Workshop of the production, the glass from his pack
+     * or else from the base's store (any Stone and glass II, the TTR).
+     */
     static String newLenses(Player p, Character c) {
         if (c.effects.stream().noneMatch(e -> e.slot().equals(GLASSES))) return "! your glasses are whole";
+        Production.Building w = workbench(Menus.pl == null ? null : Menus.pl.production);
+        if (w == null) return "! the lenses are ground at the base's Workbench (or Workshop), and the base has none standing";
         String glass = Items.storeId("Stone and glass", 2, 1, "Rough glass");
-        if (!Talks.take(p, glass)) return "! you need a Rough glass for the lenses";
+        String from;
+        if (Talks.take(p, glass)) from = "a Rough glass from your pack";
+        else if (Menus.pl.base != null && Menus.pl.base.takeUnits("Stone and glass", 2, 0, 1) > 0) from = "a Stone and glass II from the store";
+        else return "! you need a Rough glass for the lenses (in your pack or in the base's store)";
         c.effects.removeIf(e -> e.slot().equals(GLASSES));
-        Menus.tellGm(p.getName() + " grinds new lenses for " + c.name + "'s glasses (a Rough glass; a workbench: yours to check)");
-        return "New lenses: your glasses are whole again.";
+        Menus.tellGm(p.getName() + " grinds new lenses for " + c.name + "'s glasses at " + w.name + " (" + from + ")");
+        return "New lenses, ground at " + w.name + " (" + from + "): your glasses are whole again.";
+    }
+
+    /** The base's standing Workbench or Workshop (not a one-job site, not wrecked), or null. */
+    static Production.Building workbench(Production pr) {
+        if (pr == null) return null;
+        for (Production.Building b : pr.buildings)
+            if (!b.site && b.condition > 0 && (b.kind.equals("Workbench") || Production.SERVES.getOrDefault(b.kind, List.of()).contains("Workbench"))) return b;
+        return null;
     }
 
     /** Stun Gun up the Sleeve: a small weapon (a made one of 1.5 kg or less) drawn from the pack, 0 AP once a fight. */
@@ -312,7 +332,8 @@ final class Achievements {
         if (holder(c).isEmpty()) return t.note("No achievements linked to this character (the GM: /achievement link <player> <holder>).");
         for (Fx f : of(c)) {
             boolean on = f.isSwitch() && isOn(c, f);
-            String state = f.isSwitch() ? (on ? "ON" : "off") : f.use().equals("A") ? (f.built() ? "auto" : "GM") : "use";
+            String state = f.isSwitch() ? (on ? "ON" : f.name().equals(DEATH_SPELL) ? (deathSpellReady(c) ? "ready" : "in " + (DEATH_SPELL_EVERY - since(c))) : "off")
+                    : f.use().equals("A") ? (f.built() ? "auto" : "GM") : "use";
             t.row(Txt.tip(f.from() + "\n" + f.text() + (f.isSwitch() ? "\n" + numbers(f) : ""), f.whose()),
                     Txt.c((f.sign().isEmpty() ? "  " : f.sign() + " ") + f.name(), f.sign().equals("-") ? NamedTextColor.RED : f.sign().equals("+") ? NamedTextColor.GREEN : NamedTextColor.WHITE),
                     Txt.c(f.whose(), NamedTextColor.GRAY), Txt.r(state, on ? NamedTextColor.GOLD : NamedTextColor.WHITE));
@@ -350,7 +371,66 @@ final class Achievements {
                 Menus.tellGm(x.getName() + ": " + c.name + "'s " + f.name() + " on (" + s + ")");
                 reopen.run();
             }));
-        Menus.menu(gm, f.name() + ": which skill?", List.of(Menus.line(f.text(), NamedTextColor.GOLD)), b, x -> reopen.run());
+        List<net.kyori.adventure.text.Component> lines = new ArrayList<>(List.of(Menus.line(f.text(), NamedTextColor.GOLD)));
+        if (f.name().equals(DEATH_SPELL)) lines.add(Menus.line("Sessions since its last use: " + since(c) + " of " + DEATH_SPELL_EVERY
+                + (deathSpellReady(c) ? " (ready)" : " (not yet)"), deathSpellReady(c) ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        Menus.menu(gm, f.name() + ": which skill?", lines, b, x -> reopen.run());
+    }
+
+    // ------------------------------------------------------------------ the sessions (the Death Spell's count)
+    /** The sessions played so far and the day the last one was counted (the server's {@code sessions.json}). */
+    static final class Sessions { int count; String day = ""; }
+    static Sessions sessions = new Sessions();
+    static final int DEATH_SPELL_EVERY = 10;
+    static final String DEATH_SPELL = "The Death Spell";
+    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
+    /** The Death Spell's readiness told once a session a holder. */
+    static final java.util.Set<String> deathTold = new java.util.HashSet<>();
+
+    static java.nio.file.Path sessionsFile(FalloutakPlugin pl) { return pl.getDataFolder().toPath().resolve("sessions.json"); }
+
+    static void loadSessions(FalloutakPlugin pl) {
+        sessions = new Sessions();
+        try { java.nio.file.Path f = sessionsFile(pl); if (java.nio.file.Files.exists(f)) sessions = GSON.fromJson(java.nio.file.Files.readString(f), Sessions.class); }
+        catch (Exception e) { pl.getLogger().warning("sessions.json: " + e); }
+        if (sessions == null) sessions = new Sessions();
+    }
+
+    static void saveSessions(FalloutakPlugin pl) {
+        try { java.nio.file.Path f = sessionsFile(pl); java.nio.file.Files.createDirectories(f.getParent()); java.nio.file.Files.writeString(f, GSON.toJson(sessions)); }
+        catch (Exception e) { pl.getLogger().warning("sessions.json: " + e); }
+    }
+
+    /** Sessions since his Death Spell was last used (from the first session when never). */
+    static int since(Character c) { return sessions.count - c.deathSpellAt; }
+
+    static boolean deathSpellReady(Character c) { return since(c) >= DEATH_SPELL_EVERY; }
+
+    /**
+     * The GM opens /gm (Marek 12-13, 21st: the day we get into Fallouťák): today counts as a session, once a day, when a player's
+     * character is on line; then each holder on line whose Death Spell is ready is named to the GM, once a session. Returns the GM's line.
+     */
+    static String session(FalloutakPlugin pl, Player gm, java.time.LocalDate today) {
+        if (!gm.hasPermission("falloutak.gm")) return "";
+        List<Player> players = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) if (!p.equals(gm) && pl.characters.containsKey(p.getUniqueId())) players.add(p);
+        if (players.isEmpty()) return "";
+        String d = today.toString(), out = "";
+        if (!d.equals(sessions.day)) {
+            sessions.day = d;
+            sessions.count++;
+            saveSessions(pl);
+            out = "Fallouťák session " + sessions.count + " counted today.";
+        }
+        for (Player p : players) {
+            Character c = pl.character(p);
+            Fx f = null;
+            for (Fx x : of(c)) if (x.name().equals(DEATH_SPELL)) f = x;
+            if (f == null || isOn(c, f) || !deathSpellReady(c) || !deathTold.add(d + "|" + p.getUniqueId())) continue;
+            out += (out.isEmpty() ? "" : " ") + "The Death Spell (" + c.name + "): ready, " + since(c) + " sessions since its last use"
+                    + " (his sheet, Achievements: halve one non-combat skill for a week).";
+        }
+        return out;
     }
 
     // ------------------------------------------------------------------ /achievement (the GM)
