@@ -90,6 +90,7 @@ abstract class MockGame {
         server.addWorld(world);
         plugin = MockBukkit.load(FalloutakPlugin.class);
         Ui.recorder = pages::add;
+        Appraisal.base = 0;             // 0.261.0: honest traders, unless a test sets it (AppraisalTest)
         plugin.base.pools.clear();      // the data folder may outlive a test
         plugin.base.unlocked.clear();
         plugin.base.locked.clear();     // RULED 12-07 (3)

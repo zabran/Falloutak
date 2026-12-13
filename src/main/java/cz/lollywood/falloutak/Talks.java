@@ -335,6 +335,9 @@ final class Talks {
     static int patience = 3, haggles, angry;
     /** 0.258.0 (28th): the kind of the producer he trades with, null a trader. */
     static String producer;
+    /** 0.261.0, appraisal (28th): their wares passed off (shown id -> the real one), and who has looked each over (uuid|shown). */
+    static final Map<String, String> passedOff = new java.util.HashMap<>();
+    static final java.util.Set<String> appraisedBy = new java.util.HashSet<>();
     static final Map<String, int[]> boughtAt = new java.util.HashMap<>();
 
     /** A producer's stock (28th: *"in bulk ans with discount"*) [mine, EXAMPLE]: up to four of his kind's tier I-II things, 15-40 of
@@ -374,6 +377,8 @@ final class Talks {
         road.clear();
         boughtAt.clear();
         producer = null;
+        passedOff.clear();
+        appraisedBy.clear();
         // the currency (Marek 12-13, 28th: "Currency - yes, lets make 9 mm default."): every trader carries 9x19 rounds to pay with
         // [the amounts mine, EXAMPLE]
         wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);

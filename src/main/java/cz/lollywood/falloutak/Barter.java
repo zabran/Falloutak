@@ -65,6 +65,7 @@ final class Barter implements Listener {
         HUBS.clear();
         var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
         if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
+        Appraisal.base = pl.getConfig().getDouble("trade.cheat", Appraisal.CHEAT);
         Casino.PLACES.clear();
         Casino.PLACES.addAll(pl.getConfig().getStringList("trade.casinos"));
     }
@@ -775,10 +776,10 @@ final class Barter implements Listener {
         if (theirs <= 0) return "! take something of theirs first";
         if (mine < required(theirs)) return "! your offer (" + money(mine) + ") is short of their price (" + money(required(theirs)) + ")";
         int lost = 0;   // their loss at the things' plain worth (20th)
-        for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(e.getKey()) * e.getValue();
+        for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(Appraisal.real(e.getKey())) * e.getValue();   // what they really gave
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) lost -= value(e.getKey()) * e.getValue();
         boolean first = !s.mine.isEmpty() && firstHour(s);
-        moveAll(s, s.mine, s.theirs);   // the town's market: what it got floods it, what it gave drains it
+        moveAll(s, s.mine, Appraisal.real(s.theirs));   // the town's market: what it got floods it, what it gave drains it
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) {   // sold back: the record of what he paid is used up
             int[] b = Talks.boughtAt.get(e.getKey());
             if (b == null) continue;
@@ -797,7 +798,7 @@ final class Barter implements Listener {
                 got.add(r.startsWith("!") ? "no queen (" + r.substring(2) + ")" : "a young bee queen");
                 continue;
             }
-            give(s.p, e.getKey(), e.getValue());
+            Appraisal.give(s.p, e.getKey(), e.getValue());   // a passed-off ware: the real thing in its look
             got.add(e.getValue() + " x " + Talks.name(e.getKey()));
         }
         List<String> gave = new ArrayList<>();
@@ -856,14 +857,14 @@ final class Barter implements Listener {
         double ch = chance(g, c);
         int d = 1 + rnd.nextInt(100);
         boolean won = d <= ch;
-        if (won) moveAll(s, Map.of(), s.theirs); else moveAll(s, s.mine, Map.of());
+        if (won) moveAll(s, Map.of(), Appraisal.real(s.theirs)); else moveAll(s, s.mine, Map.of());
         int lost = 0;
         List<String> pot = new ArrayList<>();
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) { pot.add(e.getValue() + " x " + Talks.name(e.getKey())); if (!won) lost -= value(e.getKey()) * e.getValue(); }
-        for (Map.Entry<String, Integer> e : s.theirs.entrySet()) { pot.add(e.getValue() + " x " + Talks.name(e.getKey())); if (won) lost += value(e.getKey()) * e.getValue(); }
+        for (Map.Entry<String, Integer> e : s.theirs.entrySet()) { pot.add(e.getValue() + " x " + Talks.name(e.getKey())); if (won) lost += value(Appraisal.real(e.getKey())) * e.getValue(); }
         if (won) {
             for (Map.Entry<String, Integer> e : s.mine.entrySet()) give(s.p, e.getKey(), e.getValue());
-            for (Map.Entry<String, Integer> e : s.theirs.entrySet()) give(s.p, e.getKey(), e.getValue());
+            for (Map.Entry<String, Integer> e : s.theirs.entrySet()) Appraisal.give(s.p, e.getKey(), e.getValue());
         } else for (Map.Entry<String, Integer> e : s.theirs.entrySet()) Talks.wares.merge(e.getKey(), e.getValue(), Integer::sum);
         s.mine.clear();
         s.theirs.clear();
@@ -891,12 +892,15 @@ final class Barter implements Listener {
     // ------------------------------------------------------------------ the view
     /** Opens the barter with the scene's traders (their wares drawn once for the scene). */
     Screen open(Player p, Travel.Met m) {
+        boolean fresh = Talks.tradingWith != m;
         if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
         Screen s = new Screen(p, m);
         if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
             try { s.land = Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
         WorldMap.Place tw = town();
         s.town = tw == null ? null : tw.name();
+        if (fresh) Appraisal.passOff(this, s, pl.rnd);   // 0.261.0 (28th): some pass a ware off as a better one
+        for (String x : Appraisal.appraise(s, pl.character(p), pl.rnd)) p.sendMessage(Appraisal.told(x));
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? PRODUCERS.get(Talks.producer) : m.e.kind().name())));
         render(s);
         p.openInventory(s.inv);
@@ -1016,8 +1020,9 @@ final class Barter implements Listener {
     String click(Screen s, Inventory clicked, int slot, ItemStack current, boolean shift) {
         String r = "";
         if (clicked != null && clicked != s.inv) {
-            String id = Items.id(current);
+            String id = Items.id(current), was = Appraisal.claimed(current);
             if (id == null || !offer(s, id, shift && current != null ? current.getAmount() : 1)) r = "! they want nothing of that";
+            else if (was != null) r = "They look it over: your " + Talks.name(was) + " is only a " + Talks.name(id) + ".";
         } else if (slot == DEAL) r = haggle(s, pl.rnd);
         else if (slot == GAMBLE) r = gamble(s, pl.rnd);
         else if (slot == SUM_MINE) r = pay(s);

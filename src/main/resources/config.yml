@@ -19,3 +19,6 @@ trade:
   hubs: {}
   # The casinos (0.259.0, Marek 12-13: "There could also be casino"): every hub has one, and these places too (world-map names).
   casinos: []
+  # The share of trader meetings that pass a ware off as a better one (0.261.0, Marek 12-13: "some could present them as better than
+  # they are"); reputation, business and how frequented the place is move it. 0: every trader honest.
+  cheat: 0.15
