@@ -352,4 +352,45 @@ class CaravansTest extends MockGame {
         assertEquals(200, t.purse, "half the purse");
         assertEquals(List.of(Crews.home().name()), t.path.subList(t.leg, t.path.size()), "it turns home");
     }
+    /** 0.269.0, Marek 12-14 (33rd): a power's patrols toll at every meeting; its local leader may give an important route a pass for a share. */
+    @Test
+    void aPowersPassForAnImportantRoute() {
+        assertEquals("count", Caravans.powerOf("patrol:count"));
+        assertEquals("union", Caravans.powerOf("patrol:union"));
+        assertEquals("union", Caravans.powerOf("army:union-base"));
+        Caravans.create(plugin, "Salt road", "Traders", List.of("Roadside"), 2, 0, 1);
+        Caravans.Route r = Caravans.route("Salt road");
+        String power = "count";
+        Travel.here("Roadside");
+        assertNull(Caravans.postHere(), "no post near");
+        assertFalse(Caravans.powersOn(r).contains(power));
+        Travel.map.bases.add(new WorldMap.Src("patrol:count", "patrol", power, "patrol", 13, 21, 8, 0, 8, 10, false, false));
+        assertEquals(power, Caravans.postHere(), "met in person at its post");
+        assertTrue(Caravans.powersOn(r).contains(power), "its patrols walk the route's way");
+        Character c = Character.sample("Speaker");
+        assertTrue(Caravans.pass(plugin, List.of(c), r, power).contains("sees nothing"), "a route that brings nothing lacking");
+        Caravans.order(r, "Roadside", "Chemicals", 1, 2, true, 10, 1);   // salt where the land has none
+        assertNotNull(Caravans.important(r));
+        assertTrue(Caravans.pass(plugin, List.of(c), r, power).contains("will not change"), "Rhetorics and Economy 75");
+        c.points[Rules.skillIndex("Rhetorics")] += 100;
+        c.points[Rules.skillIndex("Economy")] += 100;
+        assertTrue(Caravans.pass(plugin, List.of(c), r, power).contains("gives Salt road a pass"));
+        assertEquals(Caravans.PASS_SHARE, r.passes.get(power), 1e-9);
+        assertTrue(Caravans.pass(plugin, List.of(c), r, power).startsWith("! Salt road has a pass"), "once");
+        Caravans.Trip t = new Caravans.Trip();
+        t.route = r.id; t.group = "Traders";
+        t.members.addAll(List.of("a", "b"));
+        t.purse = 500;
+        String s = Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:" + power, "Its patrol"), "talk", 5));
+        assertTrue(s.contains("on its pass") && t.purse == 500, "its patrols let the route by: " + s);
+        String other = power.equals("count") ? "trebon" : "count";
+        Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:" + other, "Another's patrol"), "talk", 5));
+        assertTrue(t.purse < 500, "another power's patrol still takes its toll");
+        int tolls = t.tolls;
+        t.cargo.put("Chemicals|1|2", 10);
+        Caravans.trade(plugin, t, "Roadside", new java.util.Random(1));
+        int share = t.tolls - tolls;
+        assertTrue(t.income > 0 && share > 0, "sold, and the power's share taken: " + t.income + " / " + share);
+        assertEquals(t.income * Caravans.PASS_SHARE / (1 - Caravans.OUTSIDER_TAX - Caravans.PASS_SHARE), share, 1.5, "3 % of the sales");
+    }
 }

@@ -1194,6 +1194,11 @@ final class Travel {
                             say(x, Caravans.deal(pl, cs, tw.name()));
                             menu(pl, x);
                         }));
+            String post = Caravans.postHere();   // 0.269.0 (33rd): a power's local leader at its post may give a route a pass
+            if (post != null && !Caravans.routes.isEmpty())
+                b.add(btn("The post of " + Caravans.powerName(post), "a pass for one of your routes: his patrols let your caravans by for "
+                        + Math.round(100 * Caravans.PASS_SHARE) + " % of the route's sales, not a toll at every meeting (for a route that brings a lacking good)",
+                        x -> Caravans.passMenu(pl, x, post)));
             if (tw != null && c.skill("Economy") >= Barter.RESEARCH_PRODUCER && !Barter.produced(Barter.landHere()).isEmpty())
                 b.add(btn("The producers near " + tw.name(), "market research (Economy " + Barter.RESEARCH_PRODUCER + "): who makes "
                         + String.join(", ", Barter.produced(Barter.landHere())) + " here; they sell in bulk, at the producer's price", x -> pl.barter.producersMenu(x)));

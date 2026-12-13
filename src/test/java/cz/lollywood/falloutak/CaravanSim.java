@@ -46,6 +46,9 @@ class CaravanSim extends MockGame {
 
     Population pop;
     String escort;
+    /** The designed run's routes hold a pass from every power on their way but the escort's own (33rd); the powers they hold. */
+    boolean passes;
+    java.util.Set<String> passed = new java.util.TreeSet<>();
 
     @AfterEach
     void noSim() {
@@ -322,6 +325,9 @@ class CaravanSim extends MockGame {
             if (s.sell() != null) Caravans.order(r, s.town(), s.sell().type(), s.sell().tier(), s.sell().rarity(), true, 4000, s.sell().worth());
             if (s.buy() != null) Caravans.order(r, s.town(), s.buy().type(), s.buy().tier(), s.buy().rarity(), false, 4000, s.buy().worth());
         }
+        if (passes)
+            for (String pw : Caravans.powersOn(r))
+                if (st.soldiers() == 0 || !Caravans.samePower("patrol:" + pw, escort)) { r.passes.put(pw, Caravans.PASS_SHARE); passed.add(pw); }
         Random rnd = new Random(seed);
         Caravans.advance(plugin, 1, rnd);
         Caravans.Trip t = Caravans.tripOf(r);
@@ -409,6 +415,16 @@ class CaravanSim extends MockGame {
             for (Staff st : crews) {
                 double[] x = new double[2];
                 out.append(line(src[0] + " (" + src[1] + "), " + st.name(), mean(new Plan(stops, List.of(), st, 100, 3, 20000), x), x));
+            }
+            if (src[1].equals("direct")) {   // 33rd: the powers on the way give the salt road a pass for a share of its sales
+                passes = true; passed.clear();
+                for (Staff st : crews) {
+                    double[] x = new double[2];
+                    out.append(line(src[0] + " (" + src[1] + "), " + st.name() + ", WITH THE POWERS' PASSES", mean(new Plan(stops, List.of(), st, 100, 3, 20000), x), x));
+                }
+                passes = false;
+                out.append("| (the passes: ").append(String.join(", ", passed.stream().map(Caravans::powerName).toList())).append(", ")
+                        .append(Math.round(100 * Caravans.PASS_SHARE)).append(" % of the sales each) |\n");
             }
         }
         // F. Food out to food-poor land

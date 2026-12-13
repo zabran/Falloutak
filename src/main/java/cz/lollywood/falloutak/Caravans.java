@@ -141,6 +141,105 @@ final class Caravans {
         return b;
     }
 
+    /**
+     * A POWER'S PASS FOR A ROUTE (Marek 12-14, 33rd: *"Power uses the toll to finance the patrol which protects the land, so they will want
+     * the toll each time, but just like with local leaders, local power leaders may be willing to change this for a specific trade route
+     * that they find important (so players may be able to negotiate to instead pay percentage from the salt trade and extend the salt
+     * trade further to Jihlava and rest of Czechia, stabilizing the region)."*) [mine, EXAMPLE]: a power's patrols take their toll at every
+     * meeting; its local leader, met in person at one of its posts (within {@value Barter#MARKET_KM} km), may give one route a pass
+     * instead: its patrols and customs let that route's caravans by and the route pays the power {@value #PASS_SHARE} of every sale it
+     * makes. He gives it only to a route he finds important, one that sells a kind where the land lacks it (salt into the district), and
+     * only for Rhetorics and Economy {@value #DEAL_SKILL} as a town's leader (one person or two).
+     */
+    static final double PASS_SHARE = 0.03;
+
+    /** A patrol's or an army's power: a big faction (`Arena.faction`), else the patrol's own group. */
+    static String powerOf(String kindKey) {
+        String f = Arena.faction(kindKey);
+        if (f != null) return f;
+        return kindKey.startsWith("patrol:") ? kindKey.substring(7) : kindKey;
+    }
+
+    /** A power's name for the players: its patrol's. */
+    static String powerName(String power) {
+        WorldMap.Kind k = Travel.map == null ? null : Travel.map.kinds.get("patrol:" + power);
+        return k == null ? power : k.name();
+    }
+
+    /** The power whose post (a patrol's base) stands nearest the party within {@value Barter#MARKET_KM} km: its local leader. */
+    static String postHere() {
+        if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return null;
+        String best = null;
+        double bd = Barter.MARKET_KM;
+        for (WorldMap.Src s : Travel.map.bases) {
+            if (!"patrol".equals(s.kind) || s.group == null || s.cleared) continue;
+            double d = Travel.map.km(Travel.pi, Travel.pj, s.i + 0.5, s.j + 0.5);
+            if (d <= bd) { bd = d; best = s.group; }
+        }
+        return best;
+    }
+
+    /** The powers whose patrols or posts a route's way meets in peace (as the scout reads its legs). */
+    static java.util.Set<String> powersOn(Route r) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        List<WorldMap.Place> ps = new ArrayList<>();
+        ps.add(Crews.home());
+        for (String s : r.stops) ps.add(Travel.map.place(s));
+        ps.add(Crews.home());
+        for (int k = 1; k < ps.size(); k++) {
+            double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
+            int n = Math.max(1, (int) Math.ceil(Travel.map.km(fi, fj, ti, tj)));
+            for (int s = 0; s < n; s++) {
+                int i = (int) Math.floor(fi + (ti - fi) * (s + 0.5) / n), j = (int) Math.floor(fj + (tj - fj) * (s + 0.5) / n);
+                if (!Travel.map.inside(i, j)) continue;
+                for (WorldMap.Row row : Travel.map.table(i, j, Travel.season, true))
+                    if ((patrolKind(row.kind()) || customsKind(row.kind())) && row.peace() > 0) out.add(powerOf(row.kind().key()));
+            }
+        }
+        return out;
+    }
+
+    /** Why a power finds a route important: the first kind it sells where the land lacks it ("Salt at Třešť"), else null. */
+    static String important(Route r) {
+        for (Order o : r.orders) {
+            if (!o.sell) continue;
+            WorldMap.Place q = Travel.map.place(o.stop);
+            if (q == null) continue;
+            Map<String, Double> land;
+            try { land = Barter.landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { continue; }
+            if (Barter.plenty(o.kind(), land) <= -Barter.MADE) return o.kind() + " at " + o.stop + ", where the land lacks it";
+        }
+        return null;
+    }
+
+    /** A power's pass for a route, in person at one of its posts: the route important to it, Rhetorics and Economy {@value #DEAL_SKILL}. */
+    static String pass(FalloutakPlugin pl, List<Character> party, Route r, String power) {
+        if (power == null) return "! no post of a power within " + Txt.f(Barter.MARKET_KM) + " km: its local leader is met in person";
+        String nm = powerName(power);
+        if (r.passes == null) r.passes = new LinkedHashMap<>();
+        if (r.passes.containsKey(power)) return "! " + r.name + " has a pass from " + nm + " already";
+        if (!powersOn(r).contains(power)) return "! " + nm + " has no patrols on the way of " + r.name + ": no toll to change";
+        String why = important(r);
+        if (why == null) return "! " + nm + "'s leader sees nothing in " + r.name + " for his land: a pass only for a route that sells a good where it is lacking";
+        Character talker = best(party, "Rhetorics"), reckoner = best(party, "Economy");
+        double rh = talker == null ? 0 : talker.skill("Rhetorics"), ec = reckoner == null ? 0 : reckoner.skill("Economy");
+        if (rh < DEAL_SKILL || ec < DEAL_SKILL)
+            return "! " + nm + "'s leader will not change his tolls for you: Rhetorics " + DEAL_SKILL + " to win him (the party's best " + Math.round(rh)
+                    + ") and Economy " + DEAL_SKILL + " to set the terms (the party's best " + Math.round(ec) + "), one person or two";
+        r.passes.put(power, PASS_SHARE);
+        save();
+        tellGm("caravans: " + nm + " gave the route " + r.name + " a pass for " + Math.round(100 * PASS_SHARE) + " % of its sales (" + why + ")");
+        return nm + "'s leader gives " + r.name + " a pass for " + why + ": his patrols and posts let your caravans by, and the route pays him "
+                + Math.round(100 * PASS_SHARE) + " % of every sale instead of the tolls.";
+    }
+
+    /** The share of every sale a route pays the powers that gave it a pass. */
+    static double passShare(Route r) {
+        double s = 0;
+        if (r != null && r.passes != null) for (double v : r.passes.values()) s += v;
+        return s;
+    }
+
     /** Trading directly with a town's producer (no deal with its leader). */
     static String direct(String town) {
         Deal d = new Deal();
@@ -180,6 +279,8 @@ final class Caravans {
         String escort = "", leader = "";
         /** A stall's days at a town (31st). */
         Map<String, Integer> stalls = new LinkedHashMap<>();
+        /** The powers' passes for this route (33rd): the power -> its share of every sale. */
+        Map<String, Double> passes = new LinkedHashMap<>();
     }
 
     static final class Trip {
@@ -538,6 +639,9 @@ final class Caravans {
     static String peaceful(Trip t, WorldMap.Encounter e) {
         WorldMap.Kind k = e.kind();
         if (t.soldiers > 0 && (patrolKind(k) || customsKind(k)) && samePower(k.key(), t.escort)) return k.name() + " let its own power's escort pass";
+        Route rt = route(t.route);
+        if ((patrolKind(k) || customsKind(k)) && rt != null && rt.passes != null && rt.passes.containsKey(powerOf(k.key())))
+            return k.name() + " let the caravan by on its pass";
         if (customsKind(k)) return toll(t, k.name() + "'s customs", customs(t.cargo));
         if (patrolKind(k)) return toll(t, k.name(), tollOf(carriers(t), t.animals));
         return null;
@@ -643,6 +747,7 @@ final class Caravans {
         if (agreed && t.leader.isEmpty()) econ = Math.max(econ, deal.economy);   // the negotiator's prices
         double start = stall ? Talks.INITIATOR : agreed ? 0 : -Talks.INITIATOR;
         Map<String, Double> used = new LinkedHashMap<>();   // a stall's day: the worth turned over of each kind, each way
+        double share = passShare(r);   // the powers' passes (33rd): their share of every sale
         List<String> made = new ArrayList<>();
         if (direct) {
             WorldMap.Place q = Travel.map.place(town);
@@ -654,19 +759,20 @@ final class Caravans {
         for (Order o : r.orders) {
             if (!o.sell || !o.stop.equals(town)) continue;
             int n = 0, v = Talks.value(o.tier, o.rarity);
-            double cap = stall ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE, gotX = 0, taxX = 0;
+            double cap = stall ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE, gotX = 0, taxX = 0, shareX = 0;
             while (n < o.n && t.cargo.getOrDefault(o.row(), 0) > 0) {
                 if (used.getOrDefault("sell:" + o.kind(), 0.0) + v > cap) break;
                 double u = exact(b, town, o.type, o.tier, o.rarity, false, econ, v / Barter.size(town, o.kind()), economyAt(town), start);
-                if (u * (1 - rate) < o.limit - 1e-9) break;
+                if (u * (1 - rate - share) < o.limit - 1e-9) break;
                 used.merge("sell:" + o.kind(), (double) v, Double::sum);
                 b.move(town, o.kind(), v);
                 t.cargo.merge(o.row(), -1, Integer::sum);
-                gotX += u * (1 - rate); taxX += u * rate; n++;
+                gotX += u * (1 - rate - share); taxX += u * rate; shareX += u * share; n++;
             }
             int got = (int) Math.floor(gotX + 1e-9);   // the sale's sum rounded once, the town's tax with it
             t.purse += got;
             taxed += (int) Math.round(taxX);
+            t.tolls += (int) Math.round(shareX);   // the passes' share: in place of the tolls
             if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); }
         }
         double room = capacity(carriers(t), t.animals);
@@ -836,6 +942,25 @@ final class Caravans {
     }
 
     // ------------------------------------------------------------------ the page
+    /** A power's post (33rd): each route, its pass or a button to ask for one. */
+    static void passMenu(FalloutakPlugin pl, Player p, String power) {
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        String nm = powerName(power);
+        lines.add(line(nm + "'s local leader: his patrols take their toll at every meeting, it pays for them; for a route that brings his land a lacking good "
+                + "he may take " + Math.round(100 * PASS_SHARE) + " % of its sales instead (Rhetorics and Economy " + DEAL_SKILL + ", one of you or two).", NamedTextColor.GRAY));
+        for (Route r : routes) {
+            if (r.passes != null && r.passes.containsKey(power)) { lines.add(line(r.name + ": his pass, " + Math.round(100 * r.passes.get(power)) + " % of its sales", NamedTextColor.GREEN)); continue; }
+            b.add(btn("A pass for " + r.name, String.join(" - ", r.stops), x -> {
+                List<Character> cs = new ArrayList<>();
+                for (Player q : Travel.party(x)) cs.add(pl.character(q));
+                say(x, pass(pl, cs, r, power));
+                passMenu(pl, x, power);
+            }));
+        }
+        Menus.menu(p, "The post of " + nm, lines, b, x -> Travel.menu(pl, x));
+    }
+
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
