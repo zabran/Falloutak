@@ -2267,7 +2267,7 @@
    "slot": "Metabolism",
    "tier": "T2",
    "load": 10,
-   "text": "healing +3, chems at once, their after-effects and withdrawal x0.75, no resistance lost (the shop's Drug stash)",
+   "text": "healing +3, chems at once, their after-effects and withdrawal x0.75, no resistance lost",
    "free": false,
    "other": {
     "healing_rate": 3

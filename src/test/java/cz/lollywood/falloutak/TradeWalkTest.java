@@ -21,8 +21,31 @@ class TradeWalkTest extends MockGame {
 
     /** A tier III made thing that is not money. */
     static String good() {
-        for (Production.Design d : Production.DESIGNS.values()) if (d.tier == 3 && !Barter.currency(Items.madeId(d))) return Items.madeId(d);
+        for (Production.Design d : Production.DESIGNS.values()) if (d.tier == 3 && !Barter.absolute(Items.madeId(d))) return Items.madeId(d);
         throw new AssertionError("no tier III design");
+    }
+
+    static String madeIn(String category, int tier) {
+        for (Production.Design d : Production.DESIGNS.values()) if (d.category.equals(category) && d.tier == tier && d.rarity == 1) return Items.madeId(d);
+        throw new AssertionError("no " + category);
+    }
+
+    @Test
+    void otherAmmoCountsLikeThe9mmAtItsPowdersRatio() {
+        PlayerMock p = player();
+        Barter.Screen s = open(p);
+        String r556 = madeIn("5.56x45 rounds", 1), lr = madeIn(".22 LR rounds", 1), big = madeIn("12.7 mm rounds", 1), arrow = madeIn("Arrows", 1);
+        assertEquals(10, Barter.value(REMAN));
+        assertEquals(20, Barter.value(r556), "29th: a clear ratio, the Ammo it is made of: two 9 mm");
+        assertEquals(5, Barter.value(lr), "two .22 LR from one Ammo: half");
+        assertEquals(50, Barter.value(big), "five");
+        assertTrue(Barter.ammo(r556) && !Barter.currency(r556) && Barter.absolute(r556) && !Barter.ammo(arrow), "an arrow is goods");
+        assertEquals(20, plugin.barter.price(s, r556));
+        assertEquals(20, plugin.barter.worth(s, r556), "at its worth both ways");
+        s.mine.put(r556, 30);
+        assertEquals(600, plugin.barter.mineSum(s), "never moving the market");
+        plugin.barter.moveAll(s, Map.of(r556, 30), Map.of());
+        assertEquals(0, plugin.barter.dev(s.town, Barter.typeOf(r556)), 1e-9);
     }
 
     @BeforeEach

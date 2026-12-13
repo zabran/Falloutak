@@ -55,9 +55,12 @@ class CaravansTest extends MockGame {
         assertEquals(0, Caravans.tax("Westtown"), 1e-9, "the base's own town");
         assertEquals(Caravans.OUTSIDER_TAX, Caravans.tax("Roadside"), 1e-9, "an outsider");
         Character c = Character.sample("Speaker");
-        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("! the leader of Roadside will not bind himself"), "Rhetorics or Economy 75");
+        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("! the leader of Roadside will not bind himself"), "Rhetorics and Economy 75");
         c.points[Rules.skillIndex("Rhetorics")] += 100;
-        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("The leader of Roadside agrees"));
+        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("! the leader of Roadside will not bind himself"), "29th: it needs both");
+        Character r = Character.sample("Reckoner");
+        r.points[Rules.skillIndex("Economy")] += 100;
+        assertTrue(Caravans.deal(plugin, List.of(c, r), "Roadside").startsWith("The leader of Roadside agrees"), "29th: each can be with a different person");
         assertEquals(Caravans.AGREED_TAX, Caravans.tax("Roadside"), 1e-9);
         assertTrue(Caravans.deal(plugin, c, null).startsWith("! no town"), "in person");
     }
@@ -76,6 +79,29 @@ class CaravansTest extends MockGame {
         assertEquals(0, t.purse);
         assertEquals(2, t.cargo.get("Food|1|1"), "the rest in goods at their worth (8 x 10)");
         assertEquals(180, t.tolls);
+    }
+
+    static WorldMap.Kind kind(String key, String name) { return new WorldMap.Kind(key, name, 1, 1, 0, new double[]{1, 1, 1, 1}, "talk", 5, 1, 10, 0); }
+
+    @Test
+    void customsTakeAShareAndRaidersAFlatTollFromFriends() {
+        Caravans.Trip t = new Caravans.Trip();
+        t.members.addAll(List.of("a", "b"));
+        t.cargo.put("Food|1|1", 100);   // worth 1000
+        t.purse = 1000;
+        assertEquals(20, Caravans.customs(t.cargo), "2 % of the goods' worth");
+        String s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5));
+        assertTrue(s.contains("customs") && t.purse == 980, s);
+        s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-front", "The Union's front"), "talk", 5));
+        assertEquals(960, t.purse, "a front's army charges the carriers: " + s);
+        s = Caravans.peaceful(t, new WorldMap.Encounter(kind("raiders:pond", "Pond raiders"), "talk", 5));
+        assertEquals(75, t.cargo.get("Food|1|1"), "strangers: a quarter of the goods: " + s);
+        Reputation.values.put("raiders:pond", Reputation.FRIENDLY);
+        try {
+            s = Caravans.peaceful(t, new WorldMap.Encounter(kind("raiders:pond", "Pond raiders"), "talk", 5));
+            assertTrue(s.contains("(friends)") && t.purse == 940 && t.cargo.get("Food|1|1") == 75, "29th: a flat toll from friends: " + s);
+        } finally { Reputation.values.remove("raiders:pond"); }
+        assertNull(Caravans.peaceful(t, new WorldMap.Encounter(kind("traders", "Traders"), "trade", 3)));
     }
 
     @Test
@@ -107,7 +133,8 @@ class CaravansTest extends MockGame {
         d.closed = false; d.demand = 0;
         Character c = Character.sample("Speaker");
         c.points[Rules.skillIndex("Economy")] += 100;
-        Caravans.deal(plugin, c, "Roadside");
+        c.points[Rules.skillIndex("Rhetorics")] += 100;
+        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("The leader of Roadside agrees"));
         assertEquals(Caravans.OUTSIDER_TAX, Caravans.tax("Roadside"), 1e-9, "a deal after cheating him: no better than an outsider");
     }
 

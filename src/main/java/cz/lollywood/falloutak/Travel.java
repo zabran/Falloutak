@@ -1188,7 +1188,12 @@ final class Travel {
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
             if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))
                 b.add(btn("The leader of " + tw.name(), "a deal for your trade routes: " + Math.round(100 * Caravans.AGREED_TAX) + " % on its market, not an outsider's "
-                        + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics or Economy " + Caravans.DEAL_SKILL + ")", x -> { say(x, Caravans.deal(pl, c, tw.name())); menu(pl, x); }));
+                        + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics and Economy " + Caravans.DEAL_SKILL + ", one of you or two)", x -> {
+                            List<Character> cs = new ArrayList<>();   // 29th: both skills, each may be another's
+                            for (Player q : party(x)) cs.add(pl.character(q));
+                            say(x, Caravans.deal(pl, cs, tw.name()));
+                            menu(pl, x);
+                        }));
             if (tw != null && c.skill("Economy") >= Barter.RESEARCH_PRODUCER && !Barter.produced(Barter.landHere()).isEmpty())
                 b.add(btn("The producers near " + tw.name(), "market research (Economy " + Barter.RESEARCH_PRODUCER + "): who makes "
                         + String.join(", ", Barter.produced(Barter.landHere())) + " here; they sell in bulk, at the producer's price", x -> pl.barter.producersMenu(x)));

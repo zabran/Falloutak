@@ -99,7 +99,7 @@ class MarketResearchTest extends MockGame {
         for (String id : Talks.wares.keySet()) assertTrue(Barter.currency(id) || "Wood".equals(Barter.typeOf(id)), "his kind only: " + id);
         assertTrue(Talks.wares.values().stream().mapToInt(Integer::intValue).max().orElse(0) >= 15, "in bulk");
         assertTrue(plugin.barter.price(s, wood) < atTrader, "no trader's margin: " + plugin.barter.price(s, wood) + " < " + atTrader);
-        String ware = Talks.wares.keySet().stream().filter(id -> !Barter.currency(id)).findFirst().orElseThrow();
+        String ware = Talks.wares.keySet().stream().filter(id -> !Barter.absolute(id)).findFirst().orElseThrow();
         int had = Talks.wares.get(ware);
         p.getInventory().addItem(Items.make(TradeWalkTest.REMAN, 64), Items.make(TradeWalkTest.REMAN, 64));
         for (int k = 0; k < 3; k++) assertTrue(plugin.barter.want(s, ware));

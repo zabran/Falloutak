@@ -373,6 +373,30 @@ final class Barter implements Listener {
         return d != null && d.category.equals("9x19 rounds") && d.rarity == 1;
     }
 
+    /**
+     * OTHER AMMO (Marek 12-13, 29th: *"Other ammo probably should also stay in clear ratio to this."*): a cartridge, a round made of Ammo
+     * alone, counts like the 9 mm: at its worth both ways, never moving the market; its worth is the Ammo it is made of a round, so the
+     * ratio to the 9 mm is that of its powder and brass (a 5.56 two 9 mm rounds, a .22 LR half, a 12.7 mm five) [mine, EXAMPLE].
+     */
+    static boolean ammo(String id) {
+        Production.Design d = Items.made(id);
+        if (d == null || !d.group.equals("Rounds") || d.parts.isEmpty()) return false;
+        for (Production.Part p : d.parts) if (!p.type.equals("Ammo")) return false;
+        return true;
+    }
+
+    /** A cartridge's Ammo a round (its ratio to a 9 mm round of its tier and rarity). */
+    static double ammoUnits(String id) {
+        Production.Design d = Items.made(id);
+        if (d == null) return 1;
+        double n = 0;
+        for (Production.Part p : d.parts) n += p.count;
+        return n / Math.max(1, d.makes);
+    }
+
+    /** Priced at its worth both ways, never moving the market: the 9 mm and every other cartridge. */
+    static boolean absolute(String id) { return currency(id) || ammo(id); }
+
     /** A worth with its price in 9 mm rounds. */
     static String money(int w) { return w + " (" + Txt.f(Math.round(w * 10.0 / ROUND) / 10.0) + "x 9mm)"; }
 
@@ -426,8 +450,8 @@ final class Barter implements Listener {
     /** The market moved by a deal or a game: what it got (+) and gave (−) at the things' plain worth (the walk's own steps). */
     void moveAll(Screen s, Map<String, Integer> got, Map<String, Integer> gave) {
         Map<String, Double> by = new LinkedHashMap<>();
-        for (Map.Entry<String, Integer> e : got.entrySet()) if (typeOf(e.getKey()) != null && !currency(e.getKey())) by.merge(typeOf(e.getKey()), (double) value(e.getKey()) * e.getValue(), Double::sum);
-        for (Map.Entry<String, Integer> e : gave.entrySet()) if (typeOf(e.getKey()) != null && !currency(e.getKey())) by.merge(typeOf(e.getKey()), -(double) value(e.getKey()) * e.getValue(), Double::sum);
+        for (Map.Entry<String, Integer> e : got.entrySet()) if (typeOf(e.getKey()) != null && !absolute(e.getKey())) by.merge(typeOf(e.getKey()), (double) value(e.getKey()) * e.getValue(), Double::sum);
+        for (Map.Entry<String, Integer> e : gave.entrySet()) if (typeOf(e.getKey()) != null && !absolute(e.getKey())) by.merge(typeOf(e.getKey()), -(double) value(e.getKey()) * e.getValue(), Double::sum);
         for (Map.Entry<String, Double> e : by.entrySet()) move(s.town, e.getKey(), e.getValue());
         if (s.town != null) save();
     }
@@ -599,7 +623,8 @@ final class Barter implements Listener {
     static int value(String id) {
         if (id.equals(QUEEN)) return Talks.value(Bees.QUEEN_TIER, Bees.QUEEN_RARITY);
         int[] t = Talks.tr(id);
-        return t == null ? 0 : Talks.value(t[0], t[1]);
+        if (t == null) return 0;
+        return ammo(id) ? (int) Math.round(Talks.value(t[0], t[1]) * ammoUnits(id)) : Talks.value(t[0], t[1]);
     }
 
     /** One of their wares: what they ask (cheaper where the land has plenty of it). */
@@ -607,7 +632,7 @@ final class Barter implements Listener {
 
     int priceAt(Screen s, String id, double moved) {
         int v = value(id);
-        if (currency(id)) return v;
+        if (absolute(id)) return v;
         return v <= 0 ? 0 : (int) Math.ceil(v * Talks.buyFactor(base(s, false) + PLENTY * plentyAt(s, id, moved)));
     }
 
@@ -616,7 +641,7 @@ final class Barter implements Listener {
 
     int worthAt(Screen s, String id, double moved) {
         int v = value(id);
-        if (currency(id)) return v;
+        if (absolute(id)) return v;
         return v <= 0 ? 0 : (int) Math.floor(v * Talks.sellFactor(base(s, true) - PLENTY * plentyAt(s, id, moved)));
     }
 
@@ -637,7 +662,7 @@ final class Barter implements Listener {
             int[] back = Talks.boughtAt.get(id);
             int left = back == null ? 0 : back[0], tot = 0;
             for (int u = 0; u < e.getValue(); u++) {
-                int w = worthAt(s, id, k == null || currency(id) ? 0 : moved.merge(k, step, Double::sum));
+                int w = worthAt(s, id, k == null || absolute(id) ? 0 : moved.merge(k, step, Double::sum));
                 if (left > 0) { w = Math.min(w, back[1] / back[0]); left--; }
                 tot += w;
             }
@@ -648,7 +673,7 @@ final class Barter implements Listener {
             String id = e.getKey(), k = typeOf(id);
             double step = value(id) / size(s.town);
             int tot = 0;
-            for (int u = 0; u < e.getValue(); u++) tot += priceAt(s, id, k == null || currency(id) ? 0 : moved.merge(k, -step, Double::sum));
+            for (int u = 0; u < e.getValue(); u++) tot += priceAt(s, id, k == null || absolute(id) ? 0 : moved.merge(k, -step, Double::sum));
             theirs += tot;
             if (each != null) each.put("theirs:" + id, tot);
         }

@@ -81,13 +81,13 @@ final class Appraisal {
     /** A better thing of the same type to pass {@code real} off as (worth more, at most nine times as much), or null. */
     static String better(String real, Random rnd) {
         int v = Barter.value(real);
-        if (v <= 0 || Barter.currency(real)) return null;
+        if (v <= 0 || Barter.absolute(real)) return null;
         List<String> l = new ArrayList<>();
         Production.Design d = Items.made(real);
         if (d != null) {
             for (Production.Design o : Production.DESIGNS.values()) {
                 String id = Items.madeId(o);
-                if (o.group.equals(d.group) && !Barter.currency(id) && Barter.value(id) > v && Barter.value(id) <= 9 * v) l.add(id);
+                if (o.group.equals(d.group) && !Barter.absolute(id) && Barter.value(id) > v && Barter.value(id) <= 9 * v) l.add(id);
             }
         } else {
             String[] t = Items.ttrOf(real);
@@ -104,7 +104,7 @@ final class Appraisal {
     static void passOff(Barter b, Barter.Screen s, Random rnd) {
         if (rnd.nextDouble() >= cheatChance(b, s)) return;
         List<String> ids = new ArrayList<>();
-        for (String id : Talks.wares.keySet()) if (!Barter.currency(id) && Talks.tr(id) != null) ids.add(id);
+        for (String id : Talks.wares.keySet()) if (!Barter.absolute(id) && Talks.tr(id) != null) ids.add(id);
         java.util.Collections.shuffle(ids, rnd);
         int n = 1 + rnd.nextInt(2);
         for (String a : ids) {
