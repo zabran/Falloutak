@@ -1016,7 +1016,7 @@ final class Raiders {
                 through++;
                 total += d;
                 if (t.venom && !qc.dead) {
-                    String v = Poison.bite(qc, Poison.part(part), d * (qc.allergic() ? ALLERGY : 1), b.rnd);
+                    String v = Poison.bite(qc, Poison.part(part), d * (qc.allergic() ? ALLERGY : 1), b.rnd, t.name);
                     if (!v.isEmpty()) venom.add(v.trim());
                 }
             }
@@ -1943,7 +1943,7 @@ final class Raiders {
             // its bite carries what a tick carries (04b §5)
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);
             if (dmg > 0 && t.venom && !c.dead) {   // 04d §1 (RULED): the attack's roll is the only one that adds poison
-                String v = Poison.bite(c, Poison.part(at), dmg, b.rnd);   // the venom where it struck (a limb's depot)
+                String v = Poison.bite(c, Poison.part(at), dmg, b.rnd, t.name);   // the venom where it struck (a limb's depot)
                 if (!v.isEmpty()) p.sendMessage(Component.text(v.trim(), NamedTextColor.DARK_GREEN));
             }
             if (r.crit()) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);

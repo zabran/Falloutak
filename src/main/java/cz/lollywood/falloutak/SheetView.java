@@ -196,7 +196,7 @@ public final class SheetView {
 
     /** The keys shown by their name only (switches, not amounts). */
     static final java.util.Set<String> SWITCHES = java.util.Set.of("senses", "sleep_stages", "opioid", "depressant", "tolerant", "no_knockdown", "no_knockout",
-            "danger_sense", "haste_shovel", "evolution",
+            "danger_sense", "haste_shovel", "evolution", "hunger_sooner",
             "withdrawal_off", "mend_limb", "rest_double", "sleep_aid", "rebound", "now_naloxone", "light_sensitive", "cold_hands");
 
     /** An effect's numbers as they work now (an implant's scaled by its condition). */
@@ -223,6 +223,12 @@ public final class SheetView {
                 case "senses" -> v >= 2 ? "night vision" : "the dark halved"; case "pain_floor" -> "Pain never below";
                 case "heal_factor" -> "healing (share)";
                 case "evolution" -> "evolves organs as an adult (his Actions)"; case "xp" -> "XP (share)";
+                case "food_heal" -> "HP from a full day's food"; case "hunger_sooner" -> "hunger a stage sooner";
+                case "antibody" -> "(share) venom resistance against his antibody's kind"; case "regrow" -> "x a missing limb's regrowth (a year)";
+                case "crippled_heal" -> "x a splinted leg's knitting"; case "pouch" -> "small items in a pouch (his Actions)";
+                case "sting" -> "poison a wrist sting (3 a day, an unarmed mode)"; case "plates" -> "plated areas: DT +2 (torso, arms, legs, head)";
+                case "unarmed_dmg" -> "unarmed damage"; case "climb" -> "% Athletics to climb (the GM's check)";
+                case "sense" -> "readings of a foe a fight (his Actions)";
                 case "no_knockout" -> "never knocked out"; case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
                 case "ambush_survival" -> "Survival against an ambush"; case "dig_speed" -> "digging speed (share)";
                 case "restrain_bonus" -> "% with a trap that holds and to hit with a net, bolas or lasso";

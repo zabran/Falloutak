@@ -493,6 +493,12 @@ public final class Character {
     public boolean evoDying;
     public int evoRadStage;
     public final transient List<String> evoGrown = new ArrayList<>();
+    /** The organs at work (26th): the wrist sting's day and uses, no hunger stage this day (Vampire mitochondria), the Issti antibody's
+     *  venomous kind, the pouch's items (ids: only a strip search finds them). */
+    public int evoStingDay = -1, evoStings;
+    public boolean evoFed = true;
+    public String evoVenom = "";
+    public final List<String> pouch = new ArrayList<>();
 
     /** The gene therapies in force or in their course (03d). */
     public final List<Therapy> therapies = new ArrayList<>();
@@ -914,6 +920,7 @@ public final class Character {
         if (!permanentOnly) v += armourMod(i);   // a whole power armour's Strength (05c): worn, never read by level-up
         // Night Person (02c; a trait or its gene): I and P +1 at night, -1 by day; a temporary value, so level-up never reads it
         if (!permanentOnly && (i == Rules.I || i == Rules.P) && has("Night Person")) v += night() ? 1 : -1;
+        if (!permanentOnly && i == Rules.C && Evolution.bared(this)) v -= 1;   // keratin plates bared (GMd-BODIES §8)
         if (!permanentOnly) {
             List<String> sts = stages();
             // the limit gates (part 4 §3.5, RULED 11-15): Minor and Advanced stages never take an attribute below 1; the worse ones can
@@ -1127,6 +1134,7 @@ public final class Character {
     /** A stat's stage for THIS body: a glowing ghoul's rads give its bonus, never radiation sickness (03b §7b, round 9). */
     public String stageOf(Rules.Stat st, double v, double max) {
         if (st == Rules.Stat.RADS && glowing()) return Rules.glowStage(v);
+        if (st == Rules.Stat.FOOD && other("hunger_sooner") > 0) v = Math.max(0, v - 0.2 * max);   // Vampire mitochondria: hunger a stage sooner
         return Rules.stage(st, v, max);
     }
 
@@ -1373,7 +1381,7 @@ public final class Character {
     public String splintHour() {
         trimSplints();
         for (Iterator<Double> it = splints.iterator(); it.hasNext(); ) {
-            if (now() - it.next() < SPLINT_HOURS - 1e-9) continue;
+            if (now() - it.next() < SPLINT_HOURS / Evolution.crippledHeal(this) - 1e-9) continue;   // Regeneration: crippled limbs faster
             it.remove();
             brokenLegs = Math.max(0, brokenLegs - 1);
             return "a splinted leg has knit (" + brokenLegs + " broken)";
@@ -3093,7 +3101,8 @@ public final class Character {
     public int dtAt(Rules.Part part, String type) {
         Worn w = armourAt(part);
         Data.Armour a = setOf(w);
-        return (type.equals("Normal") ? dt() : 0) + (a == null ? 0 : (int) Math.round(pieceDt(a, w, type) * conditionShare(w.condition()) * w.quality()));
+        return (type.equals("Normal") ? dt() + Evolution.plateDt(this, part) : 0)   // keratin plates (GMd-BODIES §8)
+                + (a == null ? 0 : (int) Math.round(pieceDt(a, w, type) * conditionShare(w.condition()) * w.quality()));
     }
 
     /** DR (a fraction) against a hit on this part of this type: the body's resistance + the piece's by its condition, at most 90 %. */

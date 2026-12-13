@@ -686,7 +686,7 @@ final class Items {
     /** What the player carries in kg: his inventory and his off hand, the armour he wears by its own weight (05c's, {@link Character#wornKg}). */
     static double weight(Player p, Character c) {
         ItemStack[] inv = p.getInventory().getStorageContents();
-        return weight(inv) + weight(new ItemStack[]{p.getInventory().getItemInOffHand()}) + c.wornKg();
+        return weight(inv) + weight(new ItemStack[]{p.getInventory().getItemInOffHand()}) + c.wornKg() + Evolution.pouchKg(c);
     }
 
     /** What the player carries: id → count. */

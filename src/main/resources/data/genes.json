@@ -1640,6 +1640,10 @@
    "load": 0,
    "text": "a full day's food heals 3 HP; hunger one stage sooner (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "food_heal": 3,
+    "hunger_sooner": 1
+   },
    "family": "Vampire mitochondria",
    "adult": false
   },
@@ -1650,6 +1654,10 @@
    "load": 5,
    "text": "a full day's food heals 6 HP; hunger one stage sooner (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "food_heal": 6,
+    "hunger_sooner": 1
+   },
    "family": "Vampire mitochondria",
    "adult": false
   },
@@ -1660,6 +1668,10 @@
    "load": 10,
    "text": "a full day's food heals 9 HP; hunger one stage sooner (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "food_heal": 9,
+    "hunger_sooner": 1
+   },
    "family": "Vampire mitochondria",
    "adult": false
   },
@@ -1670,6 +1682,10 @@
    "load": 15,
    "text": "a full day's food heals 12 HP; hunger one stage sooner (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "food_heal": 12,
+    "hunger_sooner": 1
+   },
    "family": "Vampire mitochondria",
    "adult": false
   },
@@ -1678,8 +1694,11 @@
    "slot": "ORGAN",
    "tier": "T1",
    "load": 0,
-   "text": "venom resistance +50 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "text": "venom resistance +50 % against one venomous kind (chosen once, his Actions) (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "antibody": 0.5
+   },
    "family": "Issti antibody",
    "adult": false
   },
@@ -1688,8 +1707,11 @@
    "slot": "ORGAN",
    "tier": "T2",
    "load": 5,
-   "text": "venom resistance +65 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "text": "venom resistance +65 % against one venomous kind (chosen once, his Actions) (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "antibody": 0.65
+   },
    "family": "Issti antibody",
    "adult": false
   },
@@ -1698,8 +1720,11 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "venom resistance +80 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "text": "venom resistance +80 % against one venomous kind (chosen once, his Actions) (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "antibody": 0.8
+   },
    "family": "Issti antibody",
    "adult": false
   },
@@ -1708,8 +1733,11 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 15,
-   "text": "venom resistance +95 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "text": "venom resistance +95 % against one venomous kind (chosen once, his Actions) (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "antibody": 0.95
+   },
    "family": "Issti antibody",
    "adult": false
   },
@@ -1720,6 +1748,10 @@
    "load": 0,
    "text": "a finger in a month, a hand in four, a limb in a year; paused under Blood 75 %; crippled limbs heal x1.5 (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "regrow": 1,
+    "crippled_heal": 1.5
+   },
    "family": "Regeneration",
    "adult": false
   },
@@ -1730,6 +1762,10 @@
    "load": 5,
    "text": "regrows 2 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x2 (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "regrow": 2,
+    "crippled_heal": 2.0
+   },
    "family": "Regeneration",
    "adult": false
   },
@@ -1740,6 +1776,10 @@
    "load": 10,
    "text": "regrows 3 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x2.5 (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "regrow": 3,
+    "crippled_heal": 2.5
+   },
    "family": "Regeneration",
    "adult": false
   },
@@ -1750,6 +1790,10 @@
    "load": 15,
    "text": "regrows 4 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x3 (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "regrow": 4,
+    "crippled_heal": 3.0
+   },
    "family": "Regeneration",
    "adult": false
   },
@@ -1760,6 +1804,9 @@
    "load": 0,
    "text": "1 small item found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "pouch": 1
+   },
    "family": "Pouch",
    "adult": false
   },
@@ -1770,6 +1817,9 @@
    "load": 5,
    "text": "2 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "pouch": 2
+   },
    "family": "Pouch",
    "adult": false
   },
@@ -1780,6 +1830,9 @@
    "load": 10,
    "text": "3 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "pouch": 3
+   },
    "family": "Pouch",
    "adult": false
   },
@@ -1790,6 +1843,9 @@
    "load": 15,
    "text": "4 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "pouch": 4
+   },
    "family": "Pouch",
    "adult": false
   },
@@ -1800,6 +1856,9 @@
    "load": 0,
    "text": "an unarmed attack, 10 poison, three a day (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sting": 10
+   },
    "family": "Wrist sting",
    "adult": false
   },
@@ -1810,6 +1869,9 @@
    "load": 5,
    "text": "an unarmed attack, 20 poison, three a day (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sting": 20
+   },
    "family": "Wrist sting",
    "adult": false
   },
@@ -1820,6 +1882,9 @@
    "load": 10,
    "text": "an unarmed attack, 30 poison, three a day (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sting": 30
+   },
    "family": "Wrist sting",
    "adult": false
   },
@@ -1830,6 +1895,9 @@
    "load": 15,
    "text": "an unarmed attack, 40 poison, three a day (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sting": 40
+   },
    "family": "Wrist sting",
    "adult": false
   },
@@ -1838,8 +1906,11 @@
    "slot": "ORGAN",
    "tier": "T1",
    "load": 0,
-   "text": "DT +2 on 1 body part (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "text": "DT +2 on the torso; C -1 with the torso bared (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "plates": 1
+   },
    "family": "Keratin plates",
    "adult": false
   },
@@ -1848,8 +1919,11 @@
    "slot": "ORGAN",
    "tier": "T2",
    "load": 5,
-   "text": "DT +2 on 2 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "text": "DT +2 on the torso and arms; C -1 with the torso bared (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "plates": 2
+   },
    "family": "Keratin plates",
    "adult": false
   },
@@ -1858,8 +1932,11 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "DT +2 on 3 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "text": "DT +2 on the torso, arms and legs; C -1 with the torso bared (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "plates": 3
+   },
    "family": "Keratin plates",
    "adult": false
   },
@@ -1868,8 +1945,11 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 15,
-   "text": "DT +2 on 4 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "text": "DT +2 on the torso, arms, legs and head; C -1 with the torso bared (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "plates": 4
+   },
    "family": "Keratin plates",
    "adult": false
   },
@@ -1880,6 +1960,10 @@
    "load": 0,
    "text": "unarmed +2, climbing +10 % (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "unarmed_dmg": 2,
+    "climb": 10
+   },
    "family": "Forearm spines",
    "adult": false
   },
@@ -1890,6 +1974,10 @@
    "load": 5,
    "text": "unarmed +4, climbing +20 % (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "unarmed_dmg": 4,
+    "climb": 20
+   },
    "family": "Forearm spines",
    "adult": false
   },
@@ -1900,6 +1988,10 @@
    "load": 10,
    "text": "unarmed +6, climbing +30 % (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "unarmed_dmg": 6,
+    "climb": 30
+   },
    "family": "Forearm spines",
    "adult": false
   },
@@ -1910,6 +2002,10 @@
    "load": 15,
    "text": "unarmed +8, climbing +40 % (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "unarmed_dmg": 8,
+    "climb": 40
+   },
    "family": "Forearm spines",
    "adult": false
   },
@@ -1920,6 +2016,9 @@
    "load": 0,
    "text": "reads a foe's HP, Pain and Blood 2 times a fight, 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sense": 2
+   },
    "family": "Sensing sense",
    "adult": false
   },
@@ -1930,6 +2029,9 @@
    "load": 5,
    "text": "reads a foe's HP, Pain and Blood 3 times a fight, 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sense": 3
+   },
    "family": "Sensing sense",
    "adult": false
   },
@@ -1940,6 +2042,9 @@
    "load": 10,
    "text": "reads a foe's HP, Pain and Blood 4 times a fight, 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sense": 4
+   },
    "family": "Sensing sense",
    "adult": false
   },
@@ -1950,6 +2055,9 @@
    "load": 15,
    "text": "reads a foe's HP, Pain and Blood 5 times a fight, 0 AP (the Markočák's, evolved)",
    "free": false,
+   "other": {
+    "sense": 5
+   },
    "family": "Sensing sense",
    "adult": false
   },

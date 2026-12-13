@@ -125,10 +125,13 @@ final class Poison {
      * Lucky Escape (a dry bite: in life about a fifth of pit viper bites), the antivenom's guard; then {@value #PER_DAMAGE} poison a point of
      * damage into the limb's depot or the bar. Returns the log (with a leading space), "" when nothing.
      */
-    static String bite(Character c, String part, int dmg, Random rnd) {
+    static String bite(Character c, String part, int dmg, Random rnd) { return bite(c, part, dmg, rnd, null); }
+
+    /** As above, the venom of this creature ({@code from}: its name): the Issti antibody adds against its chosen kind (GMd-BODIES §8). */
+    static String bite(Character c, String part, int dmg, Random rnd, String from) {
         if (dmg <= 0 || c.dead) return "";
         String head = " The venom (" + where(part) + "): ";
-        double res = resistance(c);
+        double res = Math.min(0.99, resistance(c) + Evolution.antibody(c, from));
         int d = 1 + rnd.nextInt(100);
         if (d <= Math.round(100 * res)) return head + "resisted (d100 " + d + " ≤ the poison resistance " + Math.round(100 * res) + " %).";
         Character.Luck lk = c.luck(rnd);

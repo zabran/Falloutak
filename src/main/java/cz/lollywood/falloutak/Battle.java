@@ -530,6 +530,8 @@ public final class Battle implements Listener {
         int round = 1, lostTurns;
         /** The Chi Master's Occultism for the punches' names (05d round 6), -1 without the perk; set before the modes are read. */
         double chi = -1;
+        /** GMd-BODIES §8: the wrist sting's poison while a sting is left today (0 none); the sensing sense's readings this fight. */
+        int sting, sensed;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
         int apLoss;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
@@ -1285,7 +1287,8 @@ public final class Battle implements Listener {
         int str = (int) Math.round((attrs[Rules.S] - 5) * w.strDmg);
         int per = w.skill.equals("Unarmed") ? 25 : 50;   // round 5: the fist's damage is its technique (300 = +10)
         int sk = c != null && !w.skill.isEmpty() ? (int) Math.max(0, Math.floor((weaponSkill(c, w.skill) - 50) / per)) : 0;
-        return str + sk + chiDamage(c, w);
+        int spines = c != null && w.skill.equals("Unarmed") ? (int) Math.round(c.other("unarmed_dmg")) : 0;   // forearm spines (GMd-BODIES §8)
+        return str + sk + chiDamage(c, w) + spines;
     }
 
     /**
@@ -1644,7 +1647,10 @@ public final class Battle implements Listener {
      * the stages' hourly HP do not come in a fight's minutes), and a full bar stops his heart. Only a dart that got through his armour
      * (Marek: Tier IV *"should not ignore armor"*): the caller's damage > 0.
      */
-    static void poisonDart(Target t, int dose, StringBuilder log) {
+    static void poisonDart(Target t, int dose, StringBuilder log) { poisonDart(t, dose, log, "dart"); }
+
+    /** As above; {@code what} the dose's carrier in the log (a dart, the wrist sting). */
+    static void poisonDart(Target t, int dose, StringBuilder log, String what) {
         if (t.dead || dose <= 0 || t.machine) return;
         if (t.unpoisoned == null) t.unpoisoned = t.a.clone();
         t.poison += dose;
@@ -1652,14 +1658,14 @@ public final class Battle implements Listener {
         String him = t.melee ? "it" : "him";
         if (t.poison >= max) {
             t.dead = true;
-            log.append(" The dart's poison fills ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
+            log.append(" The ").append(what).append("'s poison fills ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
                     .append(", the heart stops. Dead.");
             return;
         }
         String st = Rules.stage(Rules.Stat.POISON, t.poison, max);
         Data.EffectRow r = st == null ? null : Data.EFFECTS.get(st);
         for (int i = 0; i < t.a.length; i++) t.a[i] = Math.max(1, t.unpoisoned[i] + (r == null || i >= r.mods().length ? 0 : r.mods()[i]));
-        log.append(" The dart's poison in ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
+        log.append(" The ").append(what).append("'s poison in ").append(him).append(": Poison ").append(Txt.f(Math.round(t.poison))).append(" of ").append(Txt.f(Math.round(max)))
                 .append(st == null ? "" : " (" + st + ")").append(".");
     }
 
@@ -2373,6 +2379,8 @@ public final class Battle implements Listener {
             else l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
                     ? new Mode(x.name().equals("Thrust") ? chiName(s.chi) + ", focused" : chiName(s.chi), x.ap(), x.toHit(), x.ammo(), x.aimed()) : x);
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
+        if (w.skill.equals("Unarmed") && s.sting > 0)   // GMd-BODIES §8: the wrist sting, an unarmed blow with its poison
+            l.add(new Mode(Evolution.STING, w.modes.isEmpty() ? 3 : w.modes.get(0).ap(), 0, 0, false));
         if (fouled(s, w)) l.add(new Mode(CLEAN + " (" + CLEAN_AP + " AP)", CLEAN_AP, 0, 0, false));   // 05d round 7: black powder
         for (String x : Accessories.attacks(s.acc.get(w.tag)))   // 05d §5: the bayonet, the launcher as modes of the gun
             l.add(x.equals("Under-barrel launcher") ? new Mode("Launcher (40 mm)", 6, 0, 1, false) : new Mode(x, 4, 0, 0, false));
@@ -2414,7 +2422,7 @@ public final class Battle implements Listener {
         Weapon w = weapon(id);
         Component bar;
         if (w != null) {
-            s.chi = chiLevel(c, w);
+            s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
             Mode m = mode(s, w, at);
             int pen = movePenalty(s, w, at);
             Aim a = aim(p, reach(s, c, w));
@@ -2592,7 +2600,7 @@ public final class Battle implements Listener {
 
     private void act(Player p, State s, Character c, Weapon w) {
         Location at = p.getLocation().toBlockLocation();
-        s.chi = chiLevel(c, w);
+        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
         Mode m = mode(s, w, at);
         if (m.name().startsWith("Steady")) {
             if (pay(p, s, c, 1, "steadying")) { Sfx.to(p, "steady"); s.steadied = true; s.mode.put(w.name, 0); show(p, s, c, "steadied: no moving penalty"); }
@@ -2704,6 +2712,7 @@ public final class Battle implements Listener {
         SprayLines sprayAt = null;   // TODO 42: a burst's lines and what each body on them took
         int[] sprayHits = null;
         boolean stray = false;   // TODO 87: a missed single shot flies on
+        if (m.name().equals(Evolution.STING)) Evolution.stingUsed(c);   // three a day, hit or miss
         if (!w.melee() && shots == 0) {
             log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again clears it if 30 + Crafting / 2 reaches ")
                     .append(Combat.jamNeed(cond(s, w))).append(").");
@@ -2841,6 +2850,7 @@ public final class Battle implements Listener {
                             Dream.dart(tg, ld, log);
                         }
                     }
+                    if (m.name().equals(Evolution.STING) && total > 0 && !tg.dead && !tg.machine) poisonDart(tg, (int) Math.round(c.other("sting")), log, "sting");   // its poison through the hit
                     int kb = Combat.knockback(total);
                     if (kb > 0 && !tg.dead) knockback(p.getLocation(), a.target(), kb, log);
                     result += " · " + tg.label().substring(tg.name.length() + 3);
@@ -4700,7 +4710,7 @@ public final class Battle implements Listener {
     }
 
     private void nextMode(Player p, State s, Character c, Weapon w) {
-        s.chi = chiLevel(c, w);
+        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
         List<Mode> ms = modes(s, w, p.getLocation().toBlockLocation());
         int i = Math.min(s.mode.getOrDefault(w.name, 0), ms.size() - 1);
         s.mode.put(w.name, (i + 1) % ms.size());

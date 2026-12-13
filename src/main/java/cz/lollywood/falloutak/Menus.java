@@ -366,6 +366,12 @@ final class Menus {
         else b.add(btn("Rounds OFF", "only when no enemy that can fight is within " + (int) Battle.ENEMY_NEAR + " blocks and nothing hurts you", x -> { say(x, pl.battle.roundsOff(x, c)); actions(x); }));
         if (able) { gear(p, c, carry, b, cannot); armourRepair(p, c, carry, b, cannot); }
         if (Evolution.evolves(c)) b.add(btn("Evolution (" + Txt.f(c.evoPoints) + " points)", Evolution.status(c), Evolution::menu));   // GMd-BODIES §8
+        if (able && Evolution.pouchSize(c) > 0)   // the organs at work (26th)
+            b.add(btn("Pouch (" + c.pouch.size() + "/" + Evolution.pouchSize(c) + ")", "small items only a strip search finds; drawn for 0 AP", Evolution::pouch));
+        if (c.other("antibody") > 0 && c.evoVenom.isEmpty() && !Evolution.evolves(c))
+            b.add(btn("Issti antibody: choose its venom", "one venomous kind, for good", Evolution::antibodyPick));
+        if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)
+            b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "
@@ -874,6 +880,11 @@ final class Menus {
                 tellGm(p.getName() + " → " + o.name() + ": " + r);
                 on(x, whoOf(o.entity()));
             }));
+        boolean helpless = t.dead || t.inArrest() || t.unconscious();   // GMd-BODIES §8: only a strip search finds a pouch's items
+        b.add(btn("Strip search", "what he hides on and in his body" + (helpless || o.npc() ? "" : "; he must agree"), x -> {
+            Runnable go = () -> { String r = Evolution.stripSearch(x, t); say(x, r); o.tell(x.getName() + " strip-searched you: " + r, NamedTextColor.YELLOW); tellGm(r); };
+            if (helpless || o.npc()) go.run(); else consent(o, x.getName() + " wants to strip-search you", "Everything you hide on your body.", go);
+        }));
         b.add(btn("Their sheet", "sheets are open to all", x -> SheetView.open(x, t, SheetView.Page.OVERVIEW)));
         if (p.hasPermission("falloutak.gm")) b.add(btn("GM: " + o.name(), "the GM's tools on him", x -> gmOn(x, whoOf(o.entity()))));
         if (!cannot.isEmpty()) {

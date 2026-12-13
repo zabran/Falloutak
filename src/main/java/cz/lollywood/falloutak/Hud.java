@@ -257,6 +257,7 @@ public final class Hud {
         c.radiationRolls(rads0, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), java.util.concurrent.ThreadLocalRandom.current());   // 03d §5
         c.therapyHour();   // 03d §2, §10
         Evolution.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // GMd-BODIES §8: the evolving organs' points and growth
+        Evolution.organsHour(c);   // the organs at work: a full day's food heals, a missing limb regrows
         if (!c.evoGrown.isEmpty() && Menus.pl != null && Menus.pl.base != null) { Menus.pl.base.addToBank(c.evoGrown); c.evoGrown.clear(); }
         String graft = c.graftHour(java.util.concurrent.ThreadLocalRandom.current());   // 03e §4, 09e §6: the grafts' drugs and rejection
         if (graft != null) c.news.add(graft);

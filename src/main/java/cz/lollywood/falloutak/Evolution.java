@@ -5,11 +5,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.StringJoiner;
+import java.util.TreeSet;
 
 import static cz.lollywood.falloutak.Menus.*;
 
@@ -129,6 +132,166 @@ final class Evolution {
         c.news.add("evolution (d6 " + d + "): " + g.name() + " has grown: " + g.text());
     }
 
+    // ------------------------------------------------------------------ the organs at work (26th: *"why are the others not covered by
+    // plugin? Please add them."*); by their genes' generic keys, so a grafted organ works in any body
+    /** The wrist sting's attack mode and its uses a day. */
+    static final String STING = "Wrist sting";
+    static final int STINGS_A_DAY = 3;
+    /** A pouch holds small items only, each at most this [mine]. */
+    static final double POUCH_KG = 0.5;
+    /** Putting an item into the pouch in rounds; drawing it is free (§8: 0 AP) [mine]. */
+    static final int POUCH_IN_AP = 2;
+
+    static int day(Character c) { return (int) Math.floor(c.now() / 24); }
+
+    static int stingsLeft(Character c) {
+        if (c.other("sting") <= 0) return 0;
+        return c.evoStingDay != day(c) ? STINGS_A_DAY : Math.max(0, STINGS_A_DAY - c.evoStings);
+    }
+
+    /** The sting's poison when one is left today, else 0 (the battle's mode). */
+    static int stingReady(Character c) { return c != null && stingsLeft(c) > 0 ? (int) Math.round(c.other("sting")) : 0; }
+
+    static void stingUsed(Character c) {
+        if (c.evoStingDay != day(c)) { c.evoStingDay = day(c); c.evoStings = 0; }
+        c.evoStings++;
+    }
+
+    /** Keratin plates: DT +2 on the torso (T1), the arms (T2), the legs (T3), the head (T4); never the eyes or the groin [the order mine]. */
+    static int plateDt(Character c, Rules.Part part) {
+        int t = (int) Math.round(c.other("plates"));
+        if (t <= 0 || part == null) return 0;
+        int need = switch (part) { case TORSO -> 1; case LEFT_ARM, RIGHT_ARM -> 2; case LEFT_LEG, RIGHT_LEG -> 3; case HEAD -> 4; default -> 99; };
+        return t >= need ? 2 : 0;
+    }
+
+    /** Keratin plates with the torso bared (no armour piece on it): C −1. */
+    static boolean bared(Character c) { return c.other("plates") > 0 && c.armourAt(Rules.Part.TORSO) == null; }
+
+    /** The Issti antibody's share against a venom from this creature (its kind chosen once), else 0. */
+    static double antibody(Character c, String from) {
+        double a = c.other("antibody");
+        return a > 0 && from != null && !c.evoVenom.isEmpty() && from.toLowerCase(Locale.ROOT).startsWith(c.evoVenom.toLowerCase(Locale.ROOT)) ? a : 0;
+    }
+
+    /** The venomous kinds the antibody may be made against (the creatures' data). */
+    static List<String> venomous() {
+        Set<String> l = new TreeSet<>();
+        for (Arena.Foe f : Arena.FOES.values()) if (f.venom()) l.add(f.name());
+        return new ArrayList<>(l);
+    }
+
+    /** Regeneration's pace (× a year for a limb, × the splint's six weeks); 1 without it or under Blood 75 % (paused). */
+    static double regrowing(Character c) {
+        double r = c.other("regrow");
+        return r > 0 && c.fraction(Rules.Stat.BLOOD) >= 0.75 ? r : 0;
+    }
+
+    static double crippledHeal(Character c) {
+        double f = c.other("crippled_heal");
+        return f > 1 && c.fraction(Rules.Stat.BLOOD) >= 0.75 ? f : 1;
+    }
+
+    static int pouchSize(Character c) { return (int) Math.round(c.other("pouch")); }
+
+    static double pouchKg(Character c) { double s = 0; for (String id : c.pouch) s += Items.kg(id); return s; }
+
+    /** One game hour of the organs: a full day's food heals (Vampire mitochondria), a missing limb regrows (Regeneration). */
+    static void organsHour(Character c) {
+        if (c.dead) return;
+        double heal = c.other("food_heal");
+        if (heal > 0) {
+            if (c.stageOf(Rules.Stat.FOOD, c.survival.getOrDefault(Rules.Stat.FOOD, c.max(Rules.Stat.FOOD)), c.max(Rules.Stat.FOOD)) != null) c.evoFed = false;
+            if (Math.round(c.clock) % 24 == 0) {
+                int n = Math.max(0, Math.min(c.hpMax() - c.hp, (int) Math.round(heal)));
+                if (c.evoFed && n > 0 && !c.inArrest()) { c.hp += n; c.news.add("Vampire mitochondria: a full day's food heals " + n + " HP"); }
+                c.evoFed = true;
+            }
+        }
+        double rg = regrowing(c);
+        if (rg <= 0) return;
+        for (int i = 0; i < c.effects.size(); i++) {
+            Character.Effect e = c.effects.get(i);
+            if (!e.slot().startsWith("limb:") || !e.source().equals("injury")) continue;
+            String limb = e.slot().substring(5).replace('_', ' ');
+            double h = e.other().getOrDefault("regrow_h", 0.0) + rg;   // a limb in a year at T1, t times as fast
+            if (h >= YEAR_HOURS) { c.effects.remove(i--); c.news.add("Regeneration: the " + limb + " has grown back"); continue; }
+            Map<String, Double> o = new LinkedHashMap<>(e.other());
+            o.put("regrow_h", h);
+            o.put("efficiency", Math.floor(100 * h / YEAR_HOURS));
+            c.effects.set(i, new Character.Effect("Regrowing " + limb, e.source(), e.slot(), true, e.mods(), o, 0, e.next(), e.condition()));
+        }
+    }
+
+    /** The pouch: draw an item (free) or put a small carried one in. */
+    static void pouch(Player p) {
+        Character c = pl.character(p);
+        int size = pouchSize(c);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("Pouch: " + c.pouch.size() + " of " + size + " small items (at most " + Txt.f(POUCH_KG) + " kg each); only a strip search "
+                + "finds them; drawing one is free (0 AP), putting one in " + POUCH_IN_AP + " AP in rounds.", NamedTextColor.WHITE));
+        List<Ui.Btn> b = new ArrayList<>();
+        for (String id : new ArrayList<>(c.pouch))
+            b.add(btn("Draw: " + Items.describe(id).split("\n")[0], "into your hand's inventory, 0 AP", x -> {
+                if (c.pouch.remove(id)) x.getInventory().addItem(Items.make(id, 1));
+                pouch(x);
+            }));
+        if (c.pouch.size() < size)
+            for (Map.Entry<String, Integer> e : Items.carried(p).entrySet())
+                if (Items.kg(e.getKey()) <= POUCH_KG + 1e-9)
+                    b.add(btn("Put in: " + Items.describe(e.getKey()).split("\n")[0], Txt.f(Items.kg(e.getKey())) + " kg", x -> {
+                        if (pl.battle.inBattle(x) && !pl.battle.spend(x, POUCH_IN_AP, "the pouch")) { pouch(x); return; }
+                        if (c.pouch.size() < pouchSize(c) && Items.take(x, e.getKey())) c.pouch.add(e.getKey());
+                        pouch(x);
+                    }));
+        Menus.menu(p, "Pouch", lines, b, Menus::actions);
+    }
+
+    /** A strip search of a body: what its pouch hides goes to the searcher. Returns what was found. */
+    static String stripSearch(Player searcher, Character c) {
+        if (c.pouch.isEmpty()) return "a strip search: nothing hidden on " + c.name;
+        List<String> found = new ArrayList<>();
+        for (String id : c.pouch) { searcher.getInventory().addItem(Items.make(id, 1)); found.add(Items.describe(id).split("\n")[0]); }
+        c.pouch.clear();
+        return "a strip search of " + c.name + " finds, hidden in a pouch under the skin: " + String.join(", ", found);
+    }
+
+    /** The sensing sense's reading of a foe in the fight: HP, Pain, Blood (0 AP); its uses a fight. */
+    static String sense(Battle.Target t) {
+        return t.name + ": HP " + t.hp + "/" + t.hpMax + ", Pain " + (t.machine ? "none (a machine)" : t.down || t.out ? "overwhelming" : "bearable")
+                + ", Blood " + (t.machine ? "none" : Txt.f(Math.round(t.blood * 10) / 10.0)) + (t.bleeding > 0 ? ", bleeding " + Txt.f(t.bleeding) : "")
+                + (t.poison > 0 ? ", Poison " + Txt.f(Math.round(t.poison)) : "");
+    }
+
+    /** The Issti antibody's venomous kind, chosen once (the GM may change it). */
+    static void antibodyPick(Player p) {
+        Character c = pl.character(p);
+        if (!c.evoVenom.isEmpty() && !p.hasPermission("falloutak.gm")) { say(p, "! chosen already: " + c.evoVenom); actions(p); return; }
+        pick(p, "Issti antibody: against", "One venomous kind, for good.", venomous(), v -> v, v -> "", (y, v) -> {
+            c.evoVenom = v;
+            say(y, "the Issti antibody: against " + v);
+            tellGm(y.getName() + " (" + c.name + "): the Issti antibody against " + v);
+            actions(y);
+        }, Menus::actions);
+    }
+
+    /** The sensing sense in a fight: pick a foe, read him (0 AP); its readings a fight. */
+    static void senseMenu(Player p) {
+        Character c = pl.character(p);
+        Battle.State st = pl.battle.state(p);
+        if (st == null) { actions(p); return; }
+        int left = (int) Math.round(c.other("sense")) - st.sensed;
+        Map<String, Battle.Target> by = new LinkedHashMap<>();
+        int i = 0;
+        for (Battle.Target t : st.targets.values()) if (!t.dead && !t.ally) by.put(t.name + " #" + (++i), t);
+        if (left <= 0 || by.isEmpty()) { say(p, left <= 0 ? "! no reading left this fight" : "! no foe in this fight"); actions(p); return; }
+        pick(p, "Sensing sense", left + " left this fight; 0 AP.", new ArrayList<>(by.keySet()), k -> k, k -> "", (x, k) -> {
+            st.sensed++;
+            say(x, "Sensing sense: " + sense(by.get(k)));
+            actions(x);
+        }, Menus::actions);
+    }
+
     /** The sheet's line. */
     static String status(Character c) {
         return Txt.f(c.evoPoints) + " evolution points" + (c.evoGrowing.isEmpty() ? "" : "; " + c.evoGrowing + " grows, " + SheetView.hours(c.evoLeft) + " left");
@@ -152,6 +315,9 @@ final class Evolution {
                 menu(x);
             }));
         }
+        if (c.other("antibody") > 0)
+            b.add(btn("Issti antibody: " + (c.evoVenom.isEmpty() ? "choose its venom" : "against " + c.evoVenom), "chosen once (the GM can change it)",
+                    Evolution::antibodyPick));
         if (p.hasPermission("falloutak.gm")) b.add(btn("GM: +1 evolution point", "a survival the plugin did not see", x -> {
             c.evoPoints += 1;
             tellGm(x.getName() + " gave " + c.name + " an evolution point (" + Txt.f(c.evoPoints) + ")");
