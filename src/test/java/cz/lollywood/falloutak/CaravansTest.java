@@ -24,7 +24,7 @@ class CaravansTest extends MockGame {
         Travel.use(WorldMapTest.fixture());
         Travel.weather = "clear";
         Travel.weatherSet = true;
-        Caravans.routes.clear(); Caravans.trips.clear(); Caravans.file = null;
+        Caravans.routes.clear(); Caravans.trips.clear(); Caravans.deals.clear(); Caravans.file = null;
         plugin.barter.store.markets.clear();
         pop = plugin.roster.pop;
         pop.people.clear();
@@ -47,7 +47,79 @@ class CaravansTest extends MockGame {
     @AfterEach
     void noCaravans() {
         Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.weatherSet = false; Travel.safe.clear();
-        Caravans.routes.clear(); Caravans.trips.clear(); Caravans.file = null;
+        Caravans.routes.clear(); Caravans.trips.clear(); Caravans.deals.clear(); Caravans.file = null;
+    }
+
+    @Test
+    void theTownsTaxAndTheLeadersDeal() {
+        assertEquals(0, Caravans.tax("Westtown"), 1e-9, "the base's own town");
+        assertEquals(Caravans.OUTSIDER_TAX, Caravans.tax("Roadside"), 1e-9, "an outsider");
+        Character c = Character.sample("Speaker");
+        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("! the leader of Roadside will not bind himself"), "Rhetorics or Economy 75");
+        c.points[Rules.skillIndex("Rhetorics")] += 100;
+        assertTrue(Caravans.deal(plugin, c, "Roadside").startsWith("The leader of Roadside agrees"));
+        assertEquals(Caravans.AGREED_TAX, Caravans.tax("Roadside"), 1e-9);
+        assertTrue(Caravans.deal(plugin, c, null).startsWith("! no town"), "in person");
+    }
+
+    @Test
+    void aPatrolTakesTheRoadsTollFromThePurseElseInGoods() {
+        Caravans.Trip t = new Caravans.Trip();
+        t.members.addAll(List.of("a", "b", "c"));
+        t.animals = 2;
+        assertEquals(90, Caravans.tollOf(3, 2), "10 a person, 30 an animal");
+        t.purse = 100;
+        assertTrue(Caravans.toll(t, "The Union's patrol").contains("90"));
+        assertEquals(10, t.purse);
+        t.cargo.put("Food|1|1", 10);
+        Caravans.toll(t, "The Union's patrol");
+        assertEquals(0, t.purse);
+        assertEquals(2, t.cargo.get("Food|1|1"), "the rest in goods at their worth (8 x 10)");
+        assertEquals(180, t.tolls);
+    }
+
+    @Test
+    void tradingPastTheLeaderIsUntaxedUntilHeNotices() {
+        Travel.map.kinds.clear();
+        Caravans.create(plugin, "Past", "Traders", List.of("Roadside"), 3, 0, 1);
+        Caravans.Route rt = Caravans.route("Past");
+        WorldMap.Place q = Travel.map.place("Roadside");
+        List<String> made = Barter.produced(Forage.grounds(Travel.map, q.i(), q.j()));
+        org.junit.jupiter.api.Assumptions.assumeFalse(made.isEmpty(), "Roadside produces nothing in the fixture");
+        String type = made.get(0);
+        int[] tr = tr(type);
+        Caravans.order(rt, "Roadside", type, tr[0], tr[1], false, 3, 1000);
+        assertTrue(Caravans.direct("Roadside").startsWith("Your routes buy Roadside"));
+        Caravans.Trip t = new Caravans.Trip();
+        t.route = rt.id; t.group = "Traders"; t.members.addAll(List.of("Trader1", "Trader2", "Trader3")); t.purse = 1000;
+        String r = Caravans.trade(plugin, t, "Roadside", WorldMapTest.fixed(0.99));
+        assertTrue(r.contains("from the producer") && !r.contains("tax"), r);
+        assertTrue(Caravans.deals.get("Roadside").evaded > 0, "the tax he missed is counted");
+        int purse = t.purse;
+        r = Caravans.trade(plugin, t, "Roadside", WorldMapTest.fixed(0.0));
+        Caravans.Deal d = Caravans.deals.get("Roadside");
+        assertEquals("cut", d.kind, r);
+        assertTrue(r.contains("its leader noticed and took the"), r);
+        assertFalse(d.closed, "paid what he wanted");
+        assertEquals(Caravans.OUTSIDER_TAX, Caravans.tax("Roadside"), 1e-9, "his cut from now on");
+        d.closed = true; d.demand = 5000;
+        assertTrue(Caravans.trade(plugin, t, "Roadside", WorldMapTest.fixed(0.99)).contains("closed to the route, its leader wants"), "a thin purse: closed");
+        d.closed = false; d.demand = 0;
+        Character c = Character.sample("Speaker");
+        c.points[Rules.skillIndex("Economy")] += 100;
+        Caravans.deal(plugin, c, "Roadside");
+        assertEquals(Caravans.OUTSIDER_TAX, Caravans.tax("Roadside"), 1e-9, "a deal after cheating him: no better than an outsider");
+    }
+
+    @Test
+    void scoutingTheRoadBySurvivalAndEconomy() {
+        Caravans.create(plugin, "Scouted", "Traders", List.of("Roadside"), 3, 1, 1);
+        Caravans.Route rt = Caravans.route("Scouted");
+        List<String> l = Caravans.scout(plugin, rt);
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("Westtown - Roadside (") && x.contains("patrol tolls of 60")), l.toString());
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("at Roadside: an outsider's tax, 10 %")), l.toString());
+        assertEquals("quiet", Caravans.dangerWord(0.01));
+        assertEquals("deadly", Caravans.dangerWord(1));
     }
 
     static int[] tr(String type) {

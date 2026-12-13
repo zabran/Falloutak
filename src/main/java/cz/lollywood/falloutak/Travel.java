@@ -1186,6 +1186,9 @@ final class Travel {
             if (casino != null) b.add(btn("The casino at " + casino, "the house's games for 9 mm rounds: the wheel, blackjack, craps, the old slot machines",
                     x -> Casino.menu(pl, x)));
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
+            if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))
+                b.add(btn("The leader of " + tw.name(), "a deal for your trade routes: " + Math.round(100 * Caravans.AGREED_TAX) + " % on its market, not an outsider's "
+                        + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics or Economy " + Caravans.DEAL_SKILL + ")", x -> { say(x, Caravans.deal(pl, c, tw.name())); menu(pl, x); }));
             if (tw != null && c.skill("Economy") >= Barter.RESEARCH_PRODUCER && !Barter.produced(Barter.landHere()).isEmpty())
                 b.add(btn("The producers near " + tw.name(), "market research (Economy " + Barter.RESEARCH_PRODUCER + "): who makes "
                         + String.join(", ", Barter.produced(Barter.landHere())) + " here; they sell in bulk, at the producer's price", x -> pl.barter.producersMenu(x)));

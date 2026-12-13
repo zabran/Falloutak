@@ -118,7 +118,8 @@ class EconomyUsesTest extends MockGame {
         PlayerMock p = player();
         p.getInventory().addItem(Items.make(BarterTest.LEATHER, 20));
         Barter.Screen s = open(p);
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.currency(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.currency(w) && Talks.wares.get(w) >= 2)   // two games
+                .min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         Talks.gambler = null;
         assertTrue(plugin.barter.gamble(s, new Random(1)).contains("none of them gambles"));
         Talks.gambler = new Barter.Gambler(Barter.GAMES.get(1), 50, 1, 1000, 5000);   // cards
