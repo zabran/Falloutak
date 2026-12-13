@@ -460,9 +460,11 @@ final class Research {
     static Production.Worker lead(Production pr, Card c, Production.Workforce wf) {
         Project p = pr.research.get(c.id);
         Production.Worker best = null;
+        List<Production.Worker> team = new ArrayList<>();   // Research Swap (22nd): the project's researchers share it
+        for (Production.Worker w : wf.all()) if (p != null && p.researchers.contains(w.id())) team.add(w);
         for (int pass = 0; pass < 2 && best == null; pass++)
             for (Production.Worker w : wf.all()) {
-                if (pr.busyAt(w.id()) != null || w.skill(c.science) < c.gate) continue;
+                if (pr.busyAt(w.id()) != null || w.skill(c.science) + Achievements.swapBonus(w, team) < c.gate) continue;
                 if (pass == 0 && (p == null || !p.researchers.contains(w.id()))) continue;
                 if (best == null || w.skill(c.science) > best.skill(c.science)) best = w;
             }
@@ -529,7 +531,8 @@ final class Research {
             Production.Worker lead = null;
             for (Production.Worker w : crew) if (w.sheet() != null && (lead == null || w.sheet().attr(cz.lollywood.falloutak.Rules.I, false) > lead.sheet().attr(cz.lollywood.falloutak.Rules.I, false))) lead = w;
             if (lead == null) continue;
-            double chance = lead.sheet().attr(cz.lollywood.falloutak.Rules.I, false) * RULES.weekly_int * (lead.perk("Absent-Minded Genius") ? 1.5 : 1);
+            double chance = lead.sheet().attr(cz.lollywood.falloutak.Rules.I, false) * RULES.weekly_int * (lead.perk("Absent-Minded Genius") ? 1.5 : 1)
+                    + Achievements.swapBonus(lead, crew);   // Research Swap (22nd): the roll too
             int roll = 1 + pr.rng().nextInt(100);
             if (roll <= chance) {
                 p.inspiration = inspirationWorth(crew);
@@ -567,8 +570,8 @@ final class Research {
         }
         // the prototype's test (round 1: "Is the prototype test fine as described? - yes."): the best science of its builders (the lead's)
         double skill = 0;
-        for (Production.Worker w : crew) skill = Math.max(skill, w.skill(c.science));
-        double chance = RULES.test + (skill - c.gate) + RULES.test_step * p.failures + Achievements.researchBonus(crew);   // TODO 114: Research Swap
+        for (Production.Worker w : crew) skill = Math.max(skill, w.skill(c.science) + Achievements.swapBonus(w, crew));   // Research Swap (22nd)
+        double chance = RULES.test + (skill - c.gate) + RULES.test_step * p.failures;
         int roll = 1 + pr.rng().nextInt(100);
         boolean free = p.failures == 0 && perk(p, crew, "Prototype");
         boolean pass = free || (roll < 100 && roll <= chance);

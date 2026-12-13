@@ -7805,6 +7805,51 @@
    "note": "charcoal in a can (03b §3c)"
   },
   {
+   "id": "grind-glasses",
+   "name": "Grind glasses",
+   "building": "Workbench",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 40,
+   "hours": 4,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Glasses"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "Marek 12-13, 22nd: lenses ground by hand from rough glass, a wire frame [the numbers mine]"
+  },
+  {
    "id": "armour-repair-kit",
    "name": "Armour repair kit",
    "building": "Workshop",

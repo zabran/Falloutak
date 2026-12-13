@@ -1616,7 +1616,7 @@
    "use": "pieces: tools, filters, kits, masks",
    "tiers": {
     "I": "stone tools, rag filters, earplugs",
-    "II": "hand tools, gas filters, the armour repair kit",
+    "II": "hand tools, gas filters, the armour repair kit, glasses",
     "III": "power tools, CO filters, small gas masks, air bottles, electronic muffs; R2 the defibrillator",
     "IV": "the 2040s tools: found only (their recipe by research later)"
    },
@@ -1651,6 +1651,12 @@
      "tier": 2,
      "rarity": 1,
      "id": "gear:Armour repair kit"
+    },
+    {
+     "name": "Glasses",
+     "tier": 2,
+     "rarity": 1,
+     "id": "gear:Glasses"
     },
     {
      "name": "CO filter",

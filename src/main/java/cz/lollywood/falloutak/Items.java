@@ -36,7 +36,7 @@ final class Items {
     /** 03b §3c: the gas mask and its filters, the air bottle, ear protection (worn from the Actions). */
     static final List<String> GEAR = List.of("Stimpak", "Adrenaline", "Defibrillator", "Gas filter", "CO filter", "Air bottle",
             "Earplugs", "Electronic muffs", "Small gas mask", "Armour repair kit", "Nut", "Anomaly detector I", "Anomaly detector II",
-            "Anomaly detector III", "Anomaly detector IV");   // 09c §1.3-§1.4 (round 9)   // the big gas mask and the hazard suit are armour now (05c)
+            "Anomaly detector III", "Anomaly detector IV", "Glasses");   // 09c §1.3-§1.4 (round 9); the glasses (22nd)   // the big gas mask and the hazard suit are armour now (05c)
     static final List<String> SUPPLIES = List.of("improvised", "tier3", "tier4");
 
     static ItemStack make(String id, int count) {
@@ -54,6 +54,7 @@ final class Items {
                 case "CO filter" -> Material.FLINT;
                 case "Air bottle" -> Material.NAUTILUS_SHELL;
                 case "Earplugs" -> Material.RABBIT_HIDE;
+                case "Glasses" -> Material.GLASS_PANE;
                 case "Electronic muffs" -> Material.ECHO_SHARD;
                 case "Hazard suit" -> Material.SHULKER_SHELL;
                 case "Small gas mask" -> Material.FIREWORK_STAR;
@@ -427,6 +428,7 @@ final class Items {
                 case "CO filter" -> "for the gas mask: carbon monoxide (a filter of its own)";
                 case "Air bottle" -> "worn from your Actions: an hour of air, every gas and no air at all (under water too);\nbottled oxygen against CO (used up)";
                 case "Earplugs" -> "worn from your Actions: the eardrum roll halved, no ringing; P −1 while worn";
+                case "Glasses" -> "worn from your Actions: short sight sees far again (no −10 to hit beyond " + Character.MYOPIA_RANGE + " blocks);\nground at a Workbench II (Grind glasses)";
                 case "Electronic muffs" -> "Tier III, worn from your Actions: the eardrum roll halved, no ringing, no P −1";
                 case "Hazard suit" -> "worn from your Actions: the skin sealed, so the acid fog's burns stay out (03b §3c);\nthe breath still needs a mask or a bottle; the Black Rain runs off it";
                 case "Nut" -> "anything metal: thrown from your Actions (2 AP in rounds) up to 10 blocks where you look,\nit sets off the first anomaly on its way and shows its edge; the throw, the pull, the lift\nare then safe for a round, the lightning two; the blind spot swallows it (09c §1.3; used up)";
@@ -620,7 +622,7 @@ final class Items {
      */
     static final Map<String, Double> GEAR_KG = Map.ofEntries(Map.entry("Stimpak", 0.1), Map.entry("Adrenaline", 0.1),
             Map.entry("Defibrillator", 2.5), Map.entry("Gas filter", 0.3), Map.entry("CO filter", 0.4), Map.entry("Air bottle", 3.0),
-            Map.entry("Earplugs", 0.0), Map.entry("Electronic muffs", 0.3), Map.entry("Small gas mask", 0.3), Map.entry("Armour repair kit", 0.9),
+            Map.entry("Earplugs", 0.0), Map.entry("Glasses", 0.05), Map.entry("Electronic muffs", 0.3), Map.entry("Small gas mask", 0.3), Map.entry("Armour repair kit", 0.9),
             Map.entry("Nut", 0.01), Map.entry("Anomaly detector I", 0.3), Map.entry("Anomaly detector II", 0.4),
             Map.entry("Anomaly detector III", 0.5), Map.entry("Anomaly detector IV", 0.6), Map.entry("Gas mask", 1.2), Map.entry("Hazard suit", 3.0));
 

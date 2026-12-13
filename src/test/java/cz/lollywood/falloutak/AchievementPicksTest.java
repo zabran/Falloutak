@@ -22,6 +22,7 @@ class AchievementPicksTest extends MockGame {
     private static Character spoke() {
         Character c = Character.sample("Spoke");
         c.person = "spokesman";
+        c.wearing.add("Glasses");   // 22nd: his pair on
         Achievements.sync(c);
         return c;
     }
@@ -65,28 +66,23 @@ class AchievementPicksTest extends MockGame {
         assertEquals(3, Achievements.critOn(c, s, 3, false, log), "the next one as it is");
         assertEquals(4, Achievements.critOn(c, s, 3, true, log), "unseen: a degree worse");
         assertEquals(6, Achievements.critOn(c, s, 6, true, log), "at most the top degree");
-        double guns = c.skill("Guns");
-        assertEquals("", Achievements.glasses(c, true, Rules.Part.TORSO));
-        assertTrue(Achievements.glasses(c, true, Rules.Part.HEAD).contains("glasses break"));
-        assertEquals(guns - 15, c.skill("Guns"), 1e-9);
-        assertEquals("", Achievements.glasses(c, true, Rules.Part.HEAD), "broken once");
         PlayerMock p = player();
-        plugin.production.buildings.removeIf(b -> b.kind.equals("Workbench") || b.kind.equals("Workshop"));
-        p.getInventory().addItem(Items.make(Items.storeId("Stone and glass", 2, 1, "Rough glass"), 1));
-        assertTrue(Achievements.newLenses(p, c).contains("Workbench"), "21st: ground at the base's Workbench, none standing");
-        Production.Building wb = plugin.production.build("Workbench", 1, "W");
-        assertFalse(Achievements.newLenses(p, c).startsWith("!"), "the glass from his pack");
-        assertEquals(guns, c.skill("Guns"), 1e-9, "new lenses");
-        Achievements.glasses(c, true, Rules.Part.HEAD);
-        assertTrue(Achievements.newLenses(p, c).startsWith("!"), "no glass in the pack or the store");
-        plugin.base.addUnits("Stone and glass", 2, 1, 1);
-        assertTrue(Achievements.newLenses(p, c).contains("from the store"), "the base's store");
-        assertEquals(0, plugin.base.count("Stone and glass", 2, 1));
-        Achievements.glasses(c, true, Rules.Part.HEAD);
-        plugin.base.addUnits("Stone and glass", 2, 1, 1);
-        wb.condition = 0;
-        assertTrue(Achievements.newLenses(p, c).startsWith("!"), "a wrecked Workbench grinds nothing");
-        plugin.production.buildings.remove(wb);
+        p.getInventory().addItem(Items.make("gear:Glasses", 2));
+        double guns = c.skill("Guns");
+        c.wearing.remove("Glasses");
+        Achievements.glassesSync(c);
+        assertEquals(guns - 15, c.skill("Guns"), 1e-9, "no pair on: the pick's -15 (22nd)");
+        c.wearing.add("Glasses");
+        Achievements.glassesSync(c);
+        assertEquals(guns, c.skill("Guns"), 1e-9);
+        assertEquals("", Achievements.glasses(p, c, true, Rules.Part.TORSO));
+        assertTrue(Achievements.glasses(p, c, true, Rules.Part.HEAD).contains("glasses break"));
+        assertEquals(guns - 15, c.skill("Guns"), 1e-9);
+        assertEquals(1, Items.carried(p).getOrDefault("gear:Glasses", 0), "the worn pair is gone");
+        assertEquals("", Achievements.glasses(p, c, true, Rules.Part.HEAD), "no pair on: nothing to break");
+        c.wearing.add("Glasses");
+        Achievements.glassesSync(c);
+        assertEquals(guns, c.skill("Guns"), 1e-9, "another pair on");
     }
 
     @Test

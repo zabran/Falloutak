@@ -453,6 +453,7 @@ public final class Forms {
         draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints);
         String cos = Cos.applyPending(draft);   // TODO 97: the CoS shop's grants (perks, numbers, +5 skill points, genes) on the new body
         String handed = Cos.deliver(pp, draft);   // TODO 98: the CoS weapons into his pack
+        if (draft.myopic()) { pp.getInventory().addItem(Items.make("gear:Glasses", 1)); draft.wearing.add("Glasses"); }   // 22nd: brought, worn
         if (!cos.isEmpty()) pp.sendMessage(Component.text("CoS shop: " + cos + (handed.isEmpty() ? "" : " · " + handed), NamedTextColor.GOLD));
         draft.hp = draft.hpMax();
         for (Rules.Stat st : Rules.Stat.values())

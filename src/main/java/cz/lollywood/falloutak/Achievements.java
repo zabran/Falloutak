@@ -193,6 +193,7 @@ final class Achievements {
         for (Map.Entry<String, Map<String, Double>> e : FIXED.entrySet())
             if (has(c, e.getKey()) && c.effects.stream().noneMatch(x -> x.slot().equals(A_SLOT + e.getKey())))
                 c.add(new Character.Effect("Achievement: " + e.getKey(), "achievement", A_SLOT + e.getKey(), true, new int[7], new LinkedHashMap<>(e.getValue()), 0, null, 100));
+        glassesSync(c);
     }
 
     /** Charismatic: +10 Rhetorics at a first meeting with a kind of people; The Orc Question: +15 with a hostile faction (−20 to −49). */
@@ -253,39 +254,27 @@ final class Achievements {
     static final int CRIT_MAX = 6;
     static final String GLASSES = A_SLOT + "glasses-broken";
 
-    /** Glasses: a crit to his head breaks them: −15 to shoot and to spot until new ones (a workbench and lenses). */
-    static String glasses(Character c, boolean crit, Rules.Part part) {
-        if (!crit || part != Rules.Part.HEAD || !has(c, "Glasses") || c.effects.stream().anyMatch(e -> e.slot().equals(GLASSES))) return "";
-        c.add(new Character.Effect("Broken glasses", "achievement", GLASSES, false, new int[7], new LinkedHashMap<>(Map.of("skill:Guns", -15.0, "skill:Survival", -15.0)),
-                UNTIL_OFF, null, 100));
-        return " Your glasses break: Guns and Survival (spotting) −15 until you get new lenses.";
-    }
-
     /**
-     * New lenses: one Rough glass ground at the base's Workbench (Marek 12-13, 21st: *"I would like the workbench to be automated in some
-     * way - it should be part of production, probably."*): a standing Workbench or Workshop of the production, the glass from his pack
-     * or else from the base's store (any Stone and glass II, the TTR).
+     * Glasses: a crit to his head breaks the pair he wears (the item is gone); without a pair on, −15 to shoot and to spot (Marek 12-13,
+     * 22nd: *"it makes sense to make glasses an item that characters could bring and craft"*; *"yes, it should be an item"*).
      */
-    static String newLenses(Player p, Character c) {
-        if (c.effects.stream().noneMatch(e -> e.slot().equals(GLASSES))) return "! your glasses are whole";
-        Production.Building w = workbench(Menus.pl == null ? null : Menus.pl.production);
-        if (w == null) return "! the lenses are ground at the base's Workbench (or Workshop), and the base has none standing";
-        String glass = Items.storeId("Stone and glass", 2, 1, "Rough glass");
-        String from;
-        if (Talks.take(p, glass)) from = "a Rough glass from your pack";
-        else if (Menus.pl.base != null && Menus.pl.base.takeUnits("Stone and glass", 2, 0, 1) > 0) from = "a Stone and glass II from the store";
-        else return "! you need a Rough glass for the lenses (in your pack or in the base's store)";
-        c.effects.removeIf(e -> e.slot().equals(GLASSES));
-        Menus.tellGm(p.getName() + " grinds new lenses for " + c.name + "'s glasses at " + w.name + " (" + from + ")");
-        return "New lenses, ground at " + w.name + " (" + from + "): your glasses are whole again.";
+    static String glasses(Player p, Character c, boolean crit, Rules.Part part) {
+        if (!crit || part != Rules.Part.HEAD || !has(c, "Glasses") || !c.wearing.contains(GLASSES_ITEM)) return "";
+        c.wearing.remove(GLASSES_ITEM);
+        if (p != null) Items.take(p, "gear:" + GLASSES_ITEM);
+        glassesSync(c);
+        return " Your glasses break: Guns and Survival (spotting) −15 until you put on another pair (Actions; Grind glasses at a Workbench II).";
     }
 
-    /** The base's standing Workbench or Workshop (not a one-job site, not wrecked), or null. */
-    static Production.Building workbench(Production pr) {
-        if (pr == null) return null;
-        for (Production.Building b : pr.buildings)
-            if (!b.site && b.condition > 0 && (b.kind.equals("Workbench") || Production.SERVES.getOrDefault(b.kind, List.of()).contains("Workbench"))) return b;
-        return null;
+    static final String GLASSES_ITEM = "Glasses";
+
+    /** The Glasses pick's −15 while he wears no pair (a link, a load, putting them on or off, a break). */
+    static void glassesSync(Character c) {
+        if (c == null) return;
+        boolean need = has(c, "Glasses") && !c.wearing.contains(GLASSES_ITEM), on = c.effects.stream().anyMatch(e -> e.slot().equals(GLASSES));
+        if (need && !on) c.add(new Character.Effect("No glasses", "achievement", GLASSES, false, new int[7],
+                new LinkedHashMap<>(Map.of("skill:Guns", -15.0, "skill:Survival", -15.0)), UNTIL_OFF, null, 100));
+        if (!need && on) c.effects.removeIf(e -> e.slot().equals(GLASSES));
     }
 
     /** Stun Gun up the Sleeve: a small weapon (a made one of 1.5 kg or less) drawn from the pack, 0 AP once a fight. */
@@ -316,10 +305,21 @@ final class Achievements {
     /** Photographic Memory: a book read in half the time (+7 instead of +5 a skill book when they are built, TODO 68). */
     static int readingHours(Character c, int hours) { return has(c, "Photographic Memory") ? (hours + 1) / 2 : hours; }
 
-    /** Research Swap: +10 to a research test of a project he shares with another PC or a group's person. */
+    /**
+     * Research Swap: +10 to his science on a research job he shares with another (a PC or a group's person), in EVERY part (Marek 12-13,
+     * 22nd: *"it should count to checks as well. I mean, all the the achievements we already estabilished count towards both checks and
+     * rolls. And yes, every research part should count here."*): the gates, the theory's and the experiments' hours, the weekly
+     * inspiration roll, the prototype's test.
+     */
+    static double swapBonus(Production.Worker w, java.util.Collection<Production.Worker> with) {
+        if (w == null || !w.id().startsWith("pc:") || w.sheet() == null || !has(w.sheet(), "Research Swap")) return 0;
+        for (Production.Worker o : with) if (o != null && !o.id().equals(w.id())) return 10;
+        return 0;
+    }
+
+    /** The crew's Research Swap: +10 when one of them holds it and shares the job. */
     static double researchBonus(List<Production.Worker> crew) {
-        if (crew.size() < 2) return 0;
-        for (Production.Worker w : crew) if (w.id().startsWith("pc:") && w.sheet() != null && has(w.sheet(), "Research Swap")) return 10;
+        for (Production.Worker w : crew) if (swapBonus(w, crew) > 0) return 10;
         return 0;
     }
 
@@ -357,8 +357,6 @@ final class Achievements {
                 }));
             } else if (f.use().equals("P") && !f.isSwitch()) b.add(Menus.btn("Use: " + f.name(), f.text(), x -> { Menus.say(x, use(x, c, f)); reopen.run(); }));
         }
-        if (c.effects.stream().anyMatch(e -> e.slot().equals(GLASSES)))
-            b.add(Menus.btn("New lenses (a Rough glass)", "Glasses: ground at a workbench", x -> { Menus.say(x, newLenses(x, c)); reopen.run(); }));
         return b;
     }
 
@@ -445,6 +443,10 @@ final class Achievements {
                 if (!BY.containsKey(h)) return "! no holder " + h + " (" + String.join(", ", PEOPLE.keySet()) + ")";
                 Character c = pl.character(p);
                 c.person = h;
+                if (has(c, "Glasses") && !c.wearing.contains(GLASSES_ITEM)) {   // 22nd: he brings his pair
+                    if (!Items.has(p, "gear:" + GLASSES_ITEM)) p.getInventory().addItem(Items.make("gear:" + GLASSES_ITEM, 1));
+                    c.wearing.add(GLASSES_ITEM);
+                }
                 sync(c);
                 pl.save(p.getUniqueId());
                 return c.name + " (" + p.getName() + ") holds " + PEOPLE.get(h) + "'s achievements: " + of(c).size() + " effects";

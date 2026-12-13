@@ -2968,6 +2968,7 @@ public final class Battle implements Listener {
         if (w.melee() && !w.noGuard && tg != null && !tg.lying() && tg.gun != null && tg.gun.melee() && guardAc(tg.skill) > 0)   // 05d round 7: not a flail
             sh.extra.put("his guard", -guardAc(tg.skill));   // round 5: his blade turns blows aside
         if (signature(c, w)) sh.extra.put("Signature Weapon", 15);
+        if (!w.melee() && sh.blocks > Character.MYOPIA_RANGE && c.nearSightedNow()) sh.extra.put("short sight, no glasses", -10);   // 22nd
         if (restrainToHit(c, w) != 0) sh.extra.put("restraints (Web master)", restrainToHit(c, w));
         if (shotgunAtFlyer(tg, w) != 0) sh.extra.put("a shotgun at a flyer", shotgunAtFlyer(tg, w));   // TODO 28
         if (nemesis(c, tg)) sh.extra.put("Nemesis", 15);
@@ -3628,6 +3629,7 @@ public final class Battle implements Listener {
         sh.minStrength = 3;
         sh.lightLevel = aimAt.getBlock().getLightLevel();
         sh.blind = s.blind;
+        if (sh.blocks > Character.MYOPIA_RANGE && c.nearSightedNow()) sh.extra.put("short sight, no glasses", -10);   // 22nd
         // a target on the ground lies like a crawling one: the prone +4 AC (Marek's Tactics note) and +20 within reach (Combat)
         sh.targetAc = tg != null ? tg.ac + (tg.lying() ? Rules.STANCE_AC[2] : tg.stance == 1 ? Rules.STANCE_AC[1] : 0) : 0;
         sh.targetDown = tg != null && tg.lying();
@@ -3789,7 +3791,7 @@ public final class Battle implements Listener {
     void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound,
                    Rules.Part part) {
         if (dmg > 0) Wounds.open(c, wound, false);   // 04c §2 (0.119.0): open for its first hour, then its roll (silent: the GM's)
-        log.append(Achievements.glasses(c, crit, part));   // TODO 114: Glasses
+        log.append(Achievements.glasses(p, c, crit, part));   // TODO 114: Glasses (the worn pair, 22nd)
         boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
         log.append(" You: ").append(Hud.hit(c, dmg, crit ? (strong ? "stab" : "crit") : "normal")).append(".");
         if (c.hp > 0 && (fx.knockedDown() || fx.knockedOut())) Sfx.fall(p.getLocation(), Sfx.body("down", c.female), c.female);

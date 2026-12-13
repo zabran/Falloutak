@@ -646,10 +646,26 @@ final class Production {
     }
 
     /** The free workers who can do this recipe (at least its minimum), the best first. */
-    List<Worker> candidates(Recipe r, Workforce wf) {
+    List<Worker> candidates(Recipe r, Workforce wf) { return candidates(r, wf, List.of()); }
+
+    /** The same beside a crew already there (Research Swap counts toward the minimum on a shared research job, 22nd). */
+    List<Worker> candidates(Recipe r, Workforce wf, Collection<Worker> with) {
         List<Worker> l = new ArrayList<>();
-        for (Worker w : wf.all()) if (busyAt(w.id()) == null && w.skill(r.skill) >= r.min) l.add(w);
-        l.sort(Comparator.comparingDouble((Worker w) -> -w.skill(r.skill)).thenComparing(Worker::label));
+        for (Worker w : wf.all()) if (busyAt(w.id()) == null && at(w, r, with) >= r.min) l.add(w);
+        l.sort(Comparator.comparingDouble((Worker w) -> -at(w, r, with)).thenComparing(Worker::label));
+        return l;
+    }
+
+    /** A worker's skill at a recipe beside {@code with}: his own, +10 on a research job shared with Research Swap (Marek 12-13, 22nd). */
+    static double at(Worker w, Recipe r, Collection<Worker> with) {
+        return w.skill(r.skill) + (Research.isJob(r) ? Achievements.swapBonus(w, with) : 0);
+    }
+
+    /** A building's crew and its lead, as workers. */
+    List<Worker> team(Building b, Workforce wf) {
+        List<Worker> l = new ArrayList<>();
+        for (String id : b.crew) { Worker w = worker(id, wf); if (w != null) l.add(w); }
+        if (b.job != null && b.job.lead != null && !b.job.lead.isEmpty()) { Worker w = worker(b.job.lead, wf); if (w != null && !l.contains(w)) l.add(w); }
         return l;
     }
 
@@ -666,7 +682,7 @@ final class Production {
     List<String> pick(Building b, Workforce wf) {
         List<String> got = new ArrayList<>();
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
-        List<Worker> c = r != null ? candidates(r, wf) : upkeepCandidates(b, wf);
+        List<Worker> c = r != null ? candidates(r, wf, team(b, wf)) : upkeepCandidates(b, wf);
         int room = (b.site ? Math.max(1, Math.min(99, c.size())) : b.slots()) - b.crew.size();
         if (b.site && r != null) room = Math.max(0, Math.min(c.size(), 4 - b.crew.size()));   // a site job: up to 4 by itself [mine]
         for (Worker w : c) {
@@ -685,7 +701,7 @@ final class Production {
         if (busyAt(w.id()) != null) return w.label() + " already works elsewhere";
         if (!b.site && b.crew.size() >= b.slots()) return b.name + " has no free slot (" + b.slots() + ")";
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
-        if (r != null && w.skill(r.skill) < r.min) return w.label() + " is below the minimum: " + r.skill + " " + r.min;
+        if (r != null && at(w, r, team(b, wf)) < r.min) return w.label() + " is below the minimum: " + r.skill + " " + r.min;
         b.crew.add(w.id());
         wf.assign(w.id(), activity(b));
         return null;
@@ -726,7 +742,7 @@ final class Production {
         // the crew keeps only those who can do it
         for (String id : new ArrayList<>(b.crew)) {
             Worker w = worker(id, wf);
-            if (w == null || w.skill(r.skill) < r.min) drop(b, id, wf);
+            if (w == null || at(w, r, team(b, wf)) < r.min) drop(b, id, wf);
         }
         List<String> got = pick(b, wf);
         Worker lead = j.lead.isEmpty() ? null : worker(j.lead, wf);
@@ -1308,6 +1324,13 @@ final class Production {
         return out;
     }
 
+    /** The crew with its lead (Research Swap's "shared"). */
+    private static List<Worker> hands0(List<Worker> crew, Worker lead) {
+        List<Worker> l = new ArrayList<>(crew);
+        if (lead != null) l.add(lead);
+        return l;
+    }
+
     private void hour(Building b, double t, double dt, Base base, Workforce wf, Map<String, Worker> byId, List<String> out) {
         b.crew.removeIf(id -> !byId.containsKey(id));   // gone, dead, or no longer working
         if (b.kind() != null && b.kind().automatic && b.condition > 0) b.ranHours += dt;   // it runs round the clock
@@ -1332,7 +1355,7 @@ final class Production {
                 if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * dt); base.wear(UPKEEP_TOOL, tool, dt); }   // [EXAMPLE]
                 continue;
             }
-            free += dt * Math.min(4, w.skill(r.skill) / Math.max(1, r.min));
+            free += dt * Math.min(4, at(w, r, hands0(crew, lead)) / Math.max(1, r.min));
             if (w.perk("Foreman")) foreman = true;
         }
         if (r == null) return;
@@ -1340,7 +1363,7 @@ final class Production {
         List<Worker> hands = new ArrayList<>(crew);
         if (lead != null) {
             hands.add(lead);
-            if (b.condition > 0 && lead.skill(r.skill) >= r.min) free += dt * Math.min(4, lead.skill(r.skill) / Math.max(1, r.min));
+            if (b.condition > 0 && at(lead, r, hands) >= r.min) free += dt * Math.min(4, at(lead, r, hands) / Math.max(1, r.min));
             if (lead.perk("Foreman")) foreman = true;
         }
         if (b.condition <= 0) { b.job.waiting = "broken: the crew repairs it" + (tool == 0 ? " (it needs " + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better)" : ""); return; }

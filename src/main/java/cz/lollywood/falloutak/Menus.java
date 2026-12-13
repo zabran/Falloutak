@@ -561,6 +561,14 @@ final class Menus {
                     actions(x);
                 }));
         }
+        if (c.wearing.contains("Glasses")) b.add(btn("Take off the glasses", "", x -> { c.wearing.remove("Glasses"); Achievements.glassesSync(c); actions(x); }));
+        else if (carry.containsKey("gear:Glasses"))   // 22nd: glasses an item
+            b.add(btn("Put on the glasses", Items.describe("gear:Glasses"), x -> {
+                if (!pl.battle.spend(x, 1, "the glasses")) { actions(x); return; }
+                c.wearing.add("Glasses");
+                Achievements.glassesSync(c);
+                actions(x);
+            }));
     }
 
     /**

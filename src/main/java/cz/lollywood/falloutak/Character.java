@@ -2938,6 +2938,18 @@ public final class Character {
         return tail && f.equals(STANDARD) ? "tailed" : f;   // TODO 104: a fashion tail takes the tailed fit (12-12)
     }
 
+    /** Short sight (the Myopic gene; Bright's, *"myopic: long range -10 without glasses"*): −10 to hit beyond this many blocks without
+     *  glasses on (Marek 12-13, 22nd: glasses an item) [the range mine]. */
+    public static final int MYOPIA_RANGE = 10;
+
+    public boolean myopic() {
+        for (Data.Gene g : tpl().genes()) if (g.name().equals("Myopic") || g.name().equals("Bright")) return true;
+        return false;
+    }
+
+    /** Short-sighted with no glasses on. */
+    public boolean nearSightedNow() { return myopic() && !wearing.contains("Glasses"); }
+
     /** The fashion look with a hanging tail (TODO 104): its armour takes the tailed fit, as the Catfolk's. */
     public static final String TAIL_LOOK = "Fashion: animal ears and a tail";
 
