@@ -48,6 +48,8 @@ final class Barter implements Listener {
         /** 0.258.0: the towns' events (town -> {the cause, the game week}) and the last game week drawn (-1: none yet). */
         Map<String, String[]> events = new LinkedHashMap<>();
         long eventsWeek = -1;
+        /** 0.259.0: what each player has won from the casinos (uuid -> {rounds net, the game week}). */
+        Map<String, double[]> casinoWon = new LinkedHashMap<>();
     }
 
     Store store = new Store();
@@ -59,9 +61,12 @@ final class Barter implements Listener {
         if (store == null || store.losses == null) store = new Store();
         if (store.markets == null) store.markets = new LinkedHashMap<>();
         if (store.events == null) store.events = new LinkedHashMap<>();
+        if (store.casinoWon == null) store.casinoWon = new LinkedHashMap<>();
         HUBS.clear();
         var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
         if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
+        Casino.PLACES.clear();
+        Casino.PLACES.addAll(pl.getConfig().getStringList("trade.casinos"));
     }
 
     void save() {
@@ -462,9 +467,12 @@ final class Barter implements Listener {
     /** A game: its name, what the pot pays (× the stake, the stake back besides), and how its chance is made. */
     record Game(String name, int odds, String by) {}
 
-    /** The games [mine, EXAMPLE]: dice and the wheel by Luck only, cards by Gambling, a wager on a fight or a race by Economy and Luck. */
+    /** The games [mine, EXAMPLE]: dice and the wheel by Luck only, cards by Gambling, a wager on a fight or a race by Economy and Luck;
+     *  0.259.0 (28th: *"Add in mariáš and poker as local games - they are a bit different from normal card games."*): mariáš, he the one
+     *  who plays the hand against the other two (both pay him), by Gambling; poker, by Gambling and Rhetorics (the bluff). */
     static final List<Game> GAMES = List.of(new Game("Dice", 1, "Luck"), new Game("Cards", 1, "Gambling"),
-            new Game("A wager on a dog fight", 1, "Economy and Luck"), new Game("The wheel", 4, "Luck"));
+            new Game("A wager on a dog fight", 1, "Economy and Luck"), new Game("The wheel", 4, "Luck"),
+            new Game("Mariáš, you against two", 2, "Gambling"), new Game("Poker", 1, "Gambling and Rhetorics"));
 
     /** This meeting's gambler: his game, his own skill in it (Gambling or Economy), the bets' least and most, his limit. */
     record Gambler(Game game, int skill, int min, int max, int limit) {}
@@ -478,6 +486,7 @@ final class Barter implements Listener {
     }
 
     /** His chance in the gambler's game, 5-95 %: dice 45 + 3 a Luck point over 5; cards 50 + half his Gambling over the gambler's;
+     *  mariáš (2 to 1) 33 + two thirds of it; poker 50 + a third of it + a quarter of his Rhetorics over the gambler's skill;
      *  the wager 40 + a quarter of his Economy over the gambler's + 2 a Luck point; the wheel (4 to 1) 12 + 2 a Luck point. */
     static double chance(Gambler g, Character c) {
         int luck = c.attr(Rules.L, false);
@@ -485,6 +494,8 @@ final class Barter implements Listener {
             case "Dice" -> 45 + 3 * (luck - 5);
             case "Cards" -> 50 + (c.skill("Gambling") - g.skill()) / 2;
             case "The wheel" -> 12 + 2 * (luck - 5);
+            case "Mariáš, you against two" -> 33 + 2 * (c.skill("Gambling") - g.skill()) / 3;
+            case "Poker" -> 50 + (c.skill("Gambling") - g.skill()) / 3 + (c.skill("Rhetorics") - g.skill()) / 4;
             default -> 40 + (c.skill("Economy") - g.skill()) / 4 + 2 * (luck - 5);
         };
         return Math.max(5, Math.min(95, ch));

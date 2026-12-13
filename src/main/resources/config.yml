@@ -17,3 +17,5 @@ fallout2-pack:
 # name -> its traders' Economy, within 2 km of it. Empty: every trader a base's.
 trade:
   hubs: {}
+  # The casinos (0.259.0, Marek 12-13: "There could also be casino"): every hub has one, and these places too (world-map names).
+  casinos: []

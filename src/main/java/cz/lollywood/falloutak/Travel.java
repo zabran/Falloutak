@@ -1180,6 +1180,9 @@ final class Travel {
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
                     + "place for days, or call them back", x -> Crews.menu(pl, x)));   // TODO 95
+            String casino = Casino.here();   // 0.259.0 (28th): a casino in the hubs
+            if (casino != null) b.add(btn("The casino at " + casino, "the house's games for 9 mm rounds: the wheel, blackjack, craps, the old slot machines",
+                    x -> Casino.menu(pl, x)));
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
             if (tw != null && c.skill("Economy") >= Barter.RESEARCH_PRODUCER && !Barter.produced(Barter.landHere()).isEmpty())
                 b.add(btn("The producers near " + tw.name(), "market research (Economy " + Barter.RESEARCH_PRODUCER + "): who makes "
