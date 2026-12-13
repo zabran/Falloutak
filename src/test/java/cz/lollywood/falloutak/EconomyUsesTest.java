@@ -23,7 +23,7 @@ class EconomyUsesTest extends MockGame {
     void map() { Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); }
 
     @AfterEach
-    void noMap() { Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.tradingWith = null; Talks.wares.clear(); Talks.credit = 0; Talks.bartered = false; Talks.broke = false; Talks.lost = 0; }
+    void noMap() { Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.tradingWith = null; Talks.wares.clear(); Talks.credit = 0; Talks.bartered = false; Talks.broke = false; Talks.lost = 0; Talks.gambler = null; Talks.gambleLost = 0; }
 
     private Barter.Screen open(PlayerMock p) {
         Travel.Met m = new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("traders"), "trade", 3), true);
@@ -50,11 +50,67 @@ class EconomyUsesTest extends MockGame {
     }
 
     @Test
-    void theGamesChance() {
-        assertEquals(50, Barter.gambleChance(50, 50), 1e-9);
-        assertEquals(75, Barter.gambleChance(100, 50), 1e-9);
-        assertEquals(95, Barter.gambleChance(300, 50), 1e-9);
-        assertEquals(5, Barter.gambleChance(0, 200), 1e-9);
+    void aTownsMarketRemembersTheTradeAndComesBack() {   // 27th: "the profitability can stop after each trade for some time"
+        PlayerMock p = player();
+        p.getInventory().addItem(Items.make(BarterTest.LEATHER, 30));
+        Barter.Screen s = open(p);
+        assertEquals("Roadside", s.town, "a meeting by a town trades on its market");
+        plugin.barter.store.markets.clear();
+        int before = plugin.barter.worth(s, BarterTest.LEATHER);
+        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        plugin.barter.want(s, ware);
+        while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));
+        assertFalse(plugin.barter.deal(s).startsWith("!"));
+        double flooded = plugin.barter.dev("Roadside", "Textile");
+        assertTrue(flooded > 0, "what he sold floods it: " + flooded);
+        assertTrue(plugin.barter.dev("Roadside", Barter.typeOf(ware)) < 0, "what he bought drains it");
+        assertTrue(plugin.barter.worth(s, BarterTest.LEATHER) <= before, "leather fetches less there now");
+        plugin.barter.store.markets.get("Roadside").get("Textile")[1] -= 1;   // a game week ago
+        assertEquals(flooded / 2, plugin.barter.dev("Roadside", "Textile"), 1e-9, "back by half a week");
+        assertEquals(2, Barter.weeksBack(0.8), "0.8 -> 0.4 -> 0.2: two weeks");
+    }
+
+    @Test
+    void marketResearchReadsTheTownAndWhereThingsAbound() {   // 27th: "where local stuff is produced ... how the prices are likely going to change"
+        Map<String, Double> land = Map.of("forest", 1.0);
+        Map<String, Double> dev = Map.of("Wood", 0.8, "Food", -0.4);
+        Map<String, String> where = Map.of("Food", "Westtown (12 km)");
+        List<String> at100 = Barter.research(100, land, dev, where);
+        assertTrue(at100.stream().anyMatch(x -> x.contains("short of Food +20")), at100.toString());
+        assertTrue(at100.stream().anyMatch(x -> x.contains("full of Wood -40")), at100.toString());
+        assertTrue(at100.stream().noneMatch(x -> x.contains("Westtown")), "where: from 150");
+        List<String> at150 = Barter.research(150, land, dev, where);
+        assertTrue(at150.stream().anyMatch(x -> x.contains("Food at Westtown (12 km)")), at150.toString());
+        assertTrue(at150.stream().noneMatch(x -> x.contains("back in")), "the trend: from 200");
+        List<String> at200 = Barter.research(200, land, dev, where);
+        assertTrue(at200.stream().anyMatch(x -> x.contains("Wood -40 (back in ~2 wk)")), at200.toString());
+    }
+
+    @Test
+    void eachGameItsOwnChance() {   // 27th: "Some would be changed be Economy, some only by Luck."
+        Character c = AirTest.human();   // Luck 10
+        Barter.Gambler dice = new Barter.Gambler(Barter.GAMES.get(0), 50, 5, 100, 200), cards = new Barter.Gambler(Barter.GAMES.get(1), 50, 5, 100, 200),
+                wager = new Barter.Gambler(Barter.GAMES.get(2), 50, 5, 100, 200), wheel = new Barter.Gambler(Barter.GAMES.get(3), 50, 5, 100, 200);
+        assertEquals(60, Barter.chance(dice, c), 1e-9, "dice: 45 + 3 a Luck point over 5");
+        assertEquals(22, Barter.chance(wheel, c), 1e-9, "the wheel: 12 + 2 a Luck point");
+        assertEquals(50 + (c.skill("Gambling") - 50) / 2, Barter.chance(cards, c), 1e-9, "cards: Gambling");
+        assertEquals(40 + (c.skill("Economy") - 50) / 4 + 10, Barter.chance(wager, c), 1e-9, "the wager: Economy and Luck");
+        c.points[Rules.skillIndex("Gambling")] += 100;
+        assertEquals(60, Barter.chance(dice, c), 1e-9, "dice: Luck only");
+        assertEquals(4, Barter.GAMES.get(3).odds(), "the wheel pays 4 to 1");
+    }
+
+    @Test
+    void notEveryTraderGambles() {
+        java.util.Random rnd = new java.util.Random(7);
+        int n = 0;
+        for (int k = 0; k < 1000; k++) {
+            Barter.Gambler g = Barter.drawGambler(rnd);
+            if (g == null) continue;
+            n++;
+            assertTrue(g.min() < g.max() && g.limit() == 2 * g.max(), g.toString());
+        }
+        assertTrue(n > 300 && n < 500, "about 40 %: " + n);
     }
 
     @Test
@@ -63,6 +119,9 @@ class EconomyUsesTest extends MockGame {
         p.getInventory().addItem(Items.make(BarterTest.LEATHER, 20));
         Barter.Screen s = open(p);
         String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        Talks.gambler = null;
+        assertTrue(plugin.barter.gamble(s, new Random(1)).contains("none of them gambles"));
+        Talks.gambler = new Barter.Gambler(Barter.GAMES.get(1), 50, 1, 1000, 5000);   // cards
         assertTrue(plugin.barter.gamble(s, new Random(1)).startsWith("!"), "nothing staked");
         plugin.barter.want(s, ware);
         while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));
@@ -82,5 +141,12 @@ class EconomyUsesTest extends MockGame {
         assertEquals(1, count(p, ware), "no second one");
         assertEquals(wares + 1, Talks.wares.get(ware), "theirs back among their wares");
         assertTrue(s.mine.isEmpty() && s.theirs.isEmpty());
+        Barter.Gambler g = new Barter.Gambler(Barter.GAMES.get(0), 50, 10, 40, 80);
+        assertTrue(Barter.refusal(g, 5, 5, false).contains("the bet is 10-40"));
+        assertTrue(Barter.refusal(g, 50, 5, false).contains("the bet is 10-40"));
+        assertTrue(Barter.refusal(g, 20, 30, false).contains("more than your stake pays"), "dice: even money");
+        assertNull(Barter.refusal(new Barter.Gambler(Barter.GAMES.get(3), 50, 10, 40, 400), 20, 80, false), "the wheel: 4 x the stake");
+        Talks.gambleLost = 80;
+        assertTrue(Barter.refusal(g, 20, 20, false).contains("plays no more"), "his limit lost");
     }
 }

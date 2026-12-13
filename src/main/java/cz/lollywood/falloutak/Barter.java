@@ -40,7 +40,12 @@ final class Barter implements Listener {
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
 
     /** Each faction's worth lost to the players in barters (20th: the GM's signal of abuse). */
-    static final class Store { Map<String, Integer> losses = new LinkedHashMap<>(); }
+    static final class Store {
+        Map<String, Integer> losses = new LinkedHashMap<>();
+        /** The towns' markets (27th: *"that trade can very much change the local logistics"*): town -> kind -> {the stock's deviation
+         *  (+ flooded, − drained, −1..1), the game week it was last set}. */
+        Map<String, Map<String, double[]>> markets = new LinkedHashMap<>();
+    }
 
     Store store = new Store();
 
@@ -49,6 +54,7 @@ final class Barter implements Listener {
         this.file = pl.getDataFolder().toPath().resolve("barter.json");
         try { if (java.nio.file.Files.exists(file)) store = GSON.fromJson(java.nio.file.Files.readString(file), Store.class); } catch (Exception e) { pl.getLogger().warning("barter.json: " + e); }
         if (store == null || store.losses == null) store = new Store();
+        if (store.markets == null) store.markets = new LinkedHashMap<>();
         HUBS.clear();
         var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
         if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
@@ -70,6 +76,8 @@ final class Barter implements Listener {
         final String[] slot = new String[54];
         /** The land round the sector (the plenty of each thing), null unknown. */
         Map<String, Double> land;
+        /** The town whose market this is (within {@link #MARKET_KM} km), null the open road. */
+        String town;
         Screen(Player p, Travel.Met m) { this.p = p; this.m = m; }
         @Override public Inventory getInventory() { return inv; }
     }
@@ -99,17 +107,135 @@ final class Barter implements Listener {
      * TODO 113, ECONOMY'S OTHER USES (Marek 12-13, 19th: *"It should also help with gambling, trade roads and market research etc."*)
      * [the readings and numbers mine, EXAMPLE]. MARKET RESEARCH: what the land round lacks and has plenty of (the prices' plenty term):
      * nothing under Economy {@value #RESEARCH_WORDS}, the kinds in words from it, their effect on the deal in numbers from
-     * {@value #RESEARCH_NUMBERS}. GAMBLING: the two offers as the stakes, matched at the deal's prices (so his Economy decides how much his
-     * stake counts), the game by Gambling against the traders' {@value #THEIR_GAMBLING}: 50 % + half the difference, 5-95 %; won, he keeps
-     * his stake and takes theirs; lost, they take his. Trade routes come with the trade part (none in the game yet).
+     * {@value #RESEARCH_NUMBERS}. GAMBLING (27th: *"gambling numbers should be based on the specific game played. Some would be changed be
+     * Economy, some only by Luck ... gamblers will be a type of traders. And every one will have minimal and maximal bet and limit, when
+     * they stop playing with you."*): a meeting's traders have a gambler {@value #GAMBLER_SHARE} of the time, with his own game ({@link
+     * #GAMES}), bets and limit; his offer is the stake (between the bet's least and most at the deal's prices: Economy), theirs the pot
+     * (at most the stake × the game's odds); won, he keeps his stake and takes the pot; lost, they take his stake; once the gambler has
+     * lost his limit to him he plays no more; the trade's loss books apply. Trade routes come with the trade part.
      */
-    static final int RESEARCH_WORDS = 50, RESEARCH_NUMBERS = 100, THEIR_GAMBLING = 50;
+    static final int RESEARCH_WORDS = 50, RESEARCH_NUMBERS = 100, RESEARCH_WHERE = 150, RESEARCH_TREND = 200;
+    /**
+     * THE TOWNS' MARKETS (27th, toward the trade routes: *"the profitability can stop after each trade for some time, so the measure, timing
+     * and rate are also important"*) [mine, EXAMPLE]: a meeting within {@value #MARKET_KM} km of a town trades on its market; what he sells
+     * there floods it (its kind cheaper), what he buys drains it (dearer), by the worth over {@value #MARKET_SIZE}; it recovers by half each
+     * {@value #HALF_WEEKS} game week (the region's tick). Market research reads it: from Economy {@value #RESEARCH_WHERE} also where a kind
+     * this land lacks abounds (towns within {@value #PRODUCED_KM} km), from {@value #RESEARCH_TREND} how soon the market comes back.
+     */
+    static final double MARKET_KM = 15, MARKET_SIZE = 400, HALF_WEEKS = 1, PRODUCED_KM = 40, MARKED = 0.2;
+
+    /** The meeting's town: the nearest within {@value #MARKET_KM} km, else null (the open road has no market). */
+    static WorldMap.Place town() {
+        if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return null;
+        WorldMap.Place best = null;
+        double bd = MARKET_KM;
+        for (WorldMap.Place q : Travel.map.places)
+            if (q.kind().equals("town")) {
+                double d = Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5);
+                if (d <= bd) { bd = d; best = q; }
+            }
+        return best;
+    }
+
+    static double week() { return Travel.years() * 52; }
+
+    /** A town's market of a kind now: + flooded, − drained, back by half each {@value #HALF_WEEKS} week. */
+    double dev(String town, String kind) {
+        if (town == null || kind == null) return 0;
+        double[] v = store.markets.getOrDefault(town, Map.of()).get(kind);
+        if (v == null) return 0;
+        return v[0] * Math.pow(0.5, Math.max(0, week() - v[1]) / HALF_WEEKS);
+    }
+
+    /** Trade moves a town's market: + what it got (flooded), − what it gave (drained), by the worth over {@value #MARKET_SIZE}. */
+    void move(String town, String kind, double worth) {
+        if (town == null || kind == null || worth == 0) return;
+        double now = dev(town, kind) + worth / MARKET_SIZE;
+        store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{Math.max(-1, Math.min(1, now)), week()});
+    }
+
+    /** The weeks a market's deviation takes to come back under {@value #MARKED} [the half-life's]. */
+    static long weeksBack(double dev) { return Math.max(1, Math.round(Math.ceil(Math.log(Math.abs(dev) / MARKED) / Math.log(2) * HALF_WEEKS))); }
+
+    /** The plenty term of a thing's price here: the land's and the town's market, −1.5..1.5. */
+    double plentyHere(Screen s, String id) {
+        String k = typeOf(id);
+        return Math.max(-1.5, Math.min(1.5, plenty(k, s.land) + dev(s.town, k)));
+    }
+
+    /** The town's market moved by a deal or a game: what it got (+) and gave (−) at the prices of the moment. */
+    void moveAll(Screen s, Map<String, Integer> got, Map<String, Integer> gave) {
+        Map<String, Double> by = new LinkedHashMap<>();
+        for (Map.Entry<String, Integer> e : got.entrySet()) by.merge(typeOf(e.getKey()), (double) worth(s, e.getKey()) * e.getValue(), Double::sum);
+        for (Map.Entry<String, Integer> e : gave.entrySet()) by.merge(typeOf(e.getKey()), -(double) price(s, e.getKey()) * e.getValue(), Double::sum);
+        for (Map.Entry<String, Double> e : by.entrySet()) move(s.town, e.getKey(), e.getValue());
+        if (s.town != null) save();
+    }
+
+    /** Market research for this screen: the land, the town's market, where the lacking kinds abound, the trends. */
+    List<String> research(Screen s, double economy) {
+        Map<String, Double> dev = new LinkedHashMap<>();
+        for (String k : KINDS) { double d = dev(s.town, k); if (Math.abs(d) >= MARKED) dev.put(k, d); }
+        Map<String, String> where = new LinkedHashMap<>();
+        if (economy >= RESEARCH_WHERE && Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
+            for (String k : KINDS) {
+                if (plenty(k, s.land) > -0.34) continue;
+                String best = null;
+                double bd = PRODUCED_KM;
+                for (WorldMap.Place q : Travel.map.places) {
+                    if (!q.kind().equals("town") || q.name().equals(s.town)) continue;
+                    double d = Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5);
+                    if (d > bd) continue;
+                    Map<String, Double> l;
+                    try { l = Forage.grounds(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { continue; }
+                    if (plenty(k, l) >= 0.34) { bd = d; best = q.name() + " (" + Math.round(d) + " km)"; }
+                }
+                if (best != null) where.put(k, best);
+            }
+        return research(economy, s.land, dev, where);
+    }
+    static final double GAMBLER_SHARE = 0.4;
+
+    /** A game: its name, what the pot pays (× the stake, the stake back besides), and how its chance is made. */
+    record Game(String name, int odds, String by) {}
+
+    /** The games [mine, EXAMPLE]: dice and the wheel by Luck only, cards by Gambling, a wager on a fight or a race by Economy and Luck. */
+    static final List<Game> GAMES = List.of(new Game("Dice", 1, "Luck"), new Game("Cards", 1, "Gambling"),
+            new Game("A wager on a dog fight", 1, "Economy and Luck"), new Game("The wheel", 4, "Luck"));
+
+    /** This meeting's gambler: his game, his own skill in it (Gambling or Economy), the bets' least and most, his limit. */
+    record Gambler(Game game, int skill, int min, int max, int limit) {}
+
+    /** Draws a meeting's gambler, or null (most traders do not gamble). */
+    static Gambler drawGambler(java.util.Random rnd) {
+        if (rnd.nextDouble() >= GAMBLER_SHARE) return null;
+        Game g = GAMES.get(rnd.nextInt(GAMES.size()));
+        int max = 60 + 20 * rnd.nextInt(8);
+        return new Gambler(g, 30 + rnd.nextInt(61), 5 + 5 * rnd.nextInt(4), max, 2 * max);
+    }
+
+    /** His chance in the gambler's game, 5-95 %: dice 45 + 3 a Luck point over 5; cards 50 + half his Gambling over the gambler's;
+     *  the wager 40 + a quarter of his Economy over the gambler's + 2 a Luck point; the wheel (4 to 1) 12 + 2 a Luck point. */
+    static double chance(Gambler g, Character c) {
+        int luck = c.attr(Rules.L, false);
+        double ch = switch (g.game().name()) {
+            case "Dice" -> 45 + 3 * (luck - 5);
+            case "Cards" -> 50 + (c.skill("Gambling") - g.skill()) / 2;
+            case "The wheel" -> 12 + 2 * (luck - 5);
+            default -> 40 + (c.skill("Economy") - g.skill()) / 4 + 2 * (luck - 5);
+        };
+        return Math.max(5, Math.min(95, ch));
+    }
     /** The kinds of things the land's plenty speaks of (the prices' {@link #plenty}). */
     static final List<String> KINDS = List.of("Food", "Water", "Fuel", "Wood", "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery",
             "Textile", "Medicine", "Chems", "Rounds", "Explosives");
 
-    /** Market research's lines by his Economy. */
-    static List<String> research(double economy, Map<String, Double> land) {
+    /** Market research's lines by his Economy (the land alone). */
+    static List<String> research(double economy, Map<String, Double> land) { return research(economy, land, Map.of(), Map.of()); }
+
+    /** Market research's lines by his Economy: the land; the town's drained and flooded kinds; from {@value #RESEARCH_WHERE} where the
+     *  lacking ones abound; from {@value #RESEARCH_TREND} how soon the market comes back. */
+    static List<String> research(double economy, Map<String, Double> land, Map<String, Double> dev, Map<String, String> where) {
         List<String> l = new ArrayList<>();
         if (economy < RESEARCH_WORDS) { l.add("market research: Economy " + RESEARCH_WORDS + " tells what this land lacks and has plenty of"); return l; }
         List<String> lacks = new ArrayList<>(), plenty = new ArrayList<>();
@@ -120,11 +246,21 @@ final class Barter implements Listener {
         }
         l.add("market research: it lacks " + (lacks.isEmpty() ? "nothing much" : String.join(", ", lacks)));
         l.add("it has plenty of " + (plenty.isEmpty() ? "nothing much" : String.join(", ", plenty)) + (economy >= RESEARCH_NUMBERS ? " (the deal's difference)" : ""));
+        List<String> drained = new ArrayList<>(), flooded = new ArrayList<>();
+        for (Map.Entry<String, Double> e : dev.entrySet()) {
+            String w = e.getKey() + (economy >= RESEARCH_NUMBERS ? " " + (e.getValue() > 0 ? "-" : "+") + Math.round(Math.abs(PLENTY * e.getValue())) : "")
+                    + (economy >= RESEARCH_TREND ? " (back in ~" + weeksBack(e.getValue()) + " wk)" : "");
+            (e.getValue() < 0 ? drained : flooded).add(w);
+        }
+        if (!drained.isEmpty()) l.add("the town's market is short of " + String.join(", ", drained) + ": dearer now");
+        if (!flooded.isEmpty()) l.add("the town's market is full of " + String.join(", ", flooded) + ": cheaper now");
+        if (economy >= RESEARCH_WHERE)
+            l.add(where.isEmpty() ? "nowhere near abounds in what this land lacks" : "where it abounds: " + where.entrySet().stream()
+                    .map(e -> e.getKey() + " at " + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
+        else l.add("Economy " + RESEARCH_WHERE + ": where the lacking things abound; " + RESEARCH_TREND + ": how soon the market comes back");
         return l;
     }
 
-    /** The game's chance for him: 50 % + half his Gambling over theirs, 5-95 %. */
-    static double gambleChance(double his, double theirs) { return Math.max(5, Math.min(95, 50 + (his - theirs) / 2)); }
 
     /** TODO 114, The Market's First Hour: his first sale in a market he has not sold in, Economy + this. */
     static final int MARKET_FIRST = 15;
@@ -194,13 +330,13 @@ final class Barter implements Listener {
     /** One of their wares: what they ask (cheaper where the land has plenty of it). */
     int price(Screen s, String id) {
         int v = value(id);
-        return v <= 0 ? 0 : (int) Math.ceil(v * Talks.buyFactor(base(s, false) + PLENTY * plenty(typeOf(id), s.land)));
+        return v <= 0 ? 0 : (int) Math.ceil(v * Talks.buyFactor(base(s, false) + PLENTY * plentyHere(s, id)));
     }
 
     /** One of yours: what they give for it (less where the land has plenty of it). */
     int worth(Screen s, String id) {
         int v = value(id);
-        return v <= 0 ? 0 : (int) Math.floor(v * Talks.sellFactor(base(s, true) - PLENTY * plenty(typeOf(id), s.land)));
+        return v <= 0 ? 0 : (int) Math.floor(v * Talks.sellFactor(base(s, true) - PLENTY * plentyHere(s, id)));
     }
 
     int mineSum(Screen s) { int v = 0; for (Map.Entry<String, Integer> e : s.mine.entrySet()) v += worth(s, e.getKey()) * e.getValue(); return v; }
@@ -254,6 +390,7 @@ final class Barter implements Listener {
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(e.getKey()) * e.getValue();
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) lost -= value(e.getKey()) * e.getValue();
         boolean first = !s.mine.isEmpty() && firstHour(s);
+        moveAll(s, s.mine, s.theirs);   // the town's market: what it got floods it, what it gave drains it
         List<String> got = new ArrayList<>();
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) {
             if (e.getKey().equals(QUEEN)) {
@@ -299,17 +436,29 @@ final class Barter implements Listener {
         return extra;
     }
 
-    /** TODO 113: a game for the two offers (matched at the deal's prices); won, both his; lost, both theirs. */
+    /** Why the gambler will not play this stake for this pot now, or null. */
+    static String refusal(Gambler g, int stake, int pot, boolean queen) {
+        if (g == null) return "! none of them gambles";
+        if (Talks.broke || Talks.gambleLost >= g.limit()) return "! " + g.game().name() + ": the gambler has lost enough to you, he plays no more";
+        if (stake <= 0 || pot <= 0) return "! your offer is the stake, theirs the pot";
+        if (queen) return "! they will not stake the queen";
+        if (stake < g.min() || stake > g.max()) return "! the bet is " + g.min() + "-" + g.max() + " (your stake " + stake + ")";
+        if (pot > stake * g.game().odds()) return "! the pot (" + pot + ") is more than your stake pays (" + stake * g.game().odds() + ")";
+        if (Talks.gambleLost + pot > g.limit()) return "! the gambler risks at most " + (g.limit() - Talks.gambleLost) + " more";
+        return null;
+    }
+
+    /** TODO 113: a game with the meeting's gambler; won, his stake back and the pot; lost, his stake theirs. */
     String gamble(Screen s, java.util.Random rnd) {
         int mine = mineSum(s), theirs = theirsSum(s);
-        if (Talks.broke) return "! they have lost enough to you: no more games";
-        if (s.mine.isEmpty() || theirs <= 0) return "! stake something of yours against something of theirs";
-        if (s.theirs.containsKey(QUEEN)) return "! they will not stake the queen";
-        if (mine < theirs) return "! your stake (" + mine + ") is worth less than theirs (" + theirs + ")";
+        Gambler g = Talks.gambler;
+        String no = refusal(g, mine, theirs, s.theirs.containsKey(QUEEN));
+        if (no != null) return no;
         Character c = pl.character(s.p);
-        double ch = gambleChance(c.skill("Gambling"), THEIR_GAMBLING);
+        double ch = chance(g, c);
         int d = 1 + rnd.nextInt(100);
         boolean won = d <= ch;
+        if (won) moveAll(s, Map.of(), s.theirs); else moveAll(s, s.mine, Map.of());
         int lost = 0;
         List<String> pot = new ArrayList<>();
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) { pot.add(e.getValue() + " x " + Talks.name(e.getKey())); if (!won) lost -= value(e.getKey()) * e.getValue(); }
@@ -321,8 +470,9 @@ final class Barter implements Listener {
         s.mine.clear();
         s.theirs.clear();
         Talks.bartered = true;
+        Talks.gambleLost += lost;
         String extra = account(s, lost);
-        String r = "The game (your Gambling " + Math.round(c.skill("Gambling")) + " against their " + THEIR_GAMBLING + ": " + Math.round(ch) + " %, rolled " + d + "): "
+        String r = g.game().name() + " (by " + g.game().by() + ": " + Math.round(ch) + " %, rolled " + d + "): "
                 + (won ? "YOU WIN the pot: " : "you lose your stake: ") + String.join(", ", pot) + extra;
         Menus.tellGm("travel: " + s.p.getName() + " gambled with " + s.m.e.kind().name() + ": " + (won ? "won" : "lost") + " (" + String.join(", ", pot) + ")");
         return r;
@@ -347,6 +497,8 @@ final class Barter implements Listener {
         Screen s = new Screen(p, m);
         if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
             try { s.land = Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
+        WorldMap.Place tw = town();
+        s.town = tw == null ? null : tw.name();
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + m.e.kind().name()));
         render(s);
         p.openInventory(s.inv);
@@ -411,7 +563,7 @@ final class Barter implements Listener {
                         + Reputation.of(s.m.e.kind().key()) + " = " + Math.round(d),
                 "they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.buyFactor(d)) + " of a thing's worth, pay x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.sellFactor(d))
                         + "; what the land has plenty of is cheaper, what it lacks dearer" + (firstHour(s) ? "; your first sale here: Economy +" + MARKET_FIRST : "")));
-        List<String> rs = research(c.skill("Economy"), s.land);   // TODO 113: market research
+        List<String> rs = research(s, c.skill("Economy"));   // TODO 113: market research
         ItemStack info = s.inv.getItem(INFO);
         if (info != null) {
             ItemMeta im = info.getItemMeta();
@@ -420,12 +572,16 @@ final class Barter implements Listener {
             im.lore(l);
             info.setItemMeta(im);
         }
-        boolean stake = !s.mine.isEmpty() && theirs > 0 && mine >= theirs && !s.theirs.containsKey(QUEEN);
-        double gch = gambleChance(c.skill("Gambling"), THEIR_GAMBLING);
-        s.inv.setItem(GAMBLE, stake ? button(Material.RABBIT_FOOT, "Gamble for it", NamedTextColor.LIGHT_PURPLE, "your Gambling " + Math.round(c.skill("Gambling"))
-                        + " against their " + THEIR_GAMBLING + ": " + Math.round(gch) + " % to win", "won: you keep your stake and take theirs; lost: they take yours",
-                        "the stakes at the deal's prices (your Economy counts)")
-                : button(Material.GRAY_DYE, "Gamble: stake as much as theirs", NamedTextColor.GRAY, "your offer is the stake, theirs the pot's other half"));
+        Gambler gm = Talks.gambler;
+        if (gm != null) {
+            String no = refusal(gm, mine, theirs, s.theirs.containsKey(QUEEN));
+            String[] lore = {"by " + gm.game().by() + ": " + Math.round(chance(gm, c)) + " % to win; the pot up to " + gm.game().odds() + " x your stake",
+                    "a bet of " + gm.min() + "-" + gm.max() + " (your offer at the deal's prices: your Economy counts)",
+                    "he plays until he has lost " + gm.limit() + " (" + Math.max(0, gm.limit() - Talks.gambleLost) + " more)",
+                    "won: your stake back and the pot; lost: he takes your stake"};
+            s.inv.setItem(GAMBLE, no == null ? button(Material.RABBIT_FOOT, "Gamble: " + gm.game().name(), NamedTextColor.LIGHT_PURPLE, lore)
+                    : button(Material.GRAY_DYE, "Gamble: " + gm.game().name(), NamedTextColor.GRAY, no.substring(2), lore[0], lore[1]));
+        }
         boolean ok = theirs > 0 && mine >= theirs;
         s.inv.setItem(DEAL, ok ? button(Material.EMERALD, "Barter", NamedTextColor.GREEN, "your offer (" + mine + ") for theirs (" + theirs + ")" + (mine > theirs ? ": no change" : ""))
                 : button(Material.GRAY_DYE, theirs <= 0 ? "Take something of theirs" : "Offer more (" + (theirs - mine) + " short)", NamedTextColor.GRAY));
@@ -470,6 +626,7 @@ final class Barter implements Listener {
         Travel.scene.remove(s.m);
         if (Talks.broke) Menus.tellGm("trade: " + s.m.e.kind().name() + " leave the road after their losses (removed from the scene)");
         Talks.tradingWith = null; Talks.credit = 0; Talks.wares.clear(); Talks.bartered = false; Talks.broke = false; Talks.lost = 0;
+        Talks.gambler = null; Talks.gambleLost = 0;
         return news;
     }
 

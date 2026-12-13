@@ -322,6 +322,9 @@ final class Talks {
     /** TODO 112 (20th): their stock's worth when drawn, what they have lost to the players this meeting, and broke (they deal no more). */
     static int stockWorth, lost;
     static boolean broke;
+    /** TODO 113 (27th): the meeting's gambler, if one of them gambles, and what he has lost to the players in games. */
+    static Barter.Gambler gambler;
+    static int gambleLost;
 
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {
@@ -337,6 +340,8 @@ final class Talks {
         for (int k = 0; k < Math.min(2, made.size()); k++) wares.put(made.get(k), 1 + rnd.nextInt(2));
         Bees.drawSale(rnd);   // RULED 12-03 (2): a young queen bought (they trade with the Pirates)
         stockWorth = 0; lost = 0; broke = false;
+        gambler = Barter.drawGambler(rnd);
+        gambleLost = 0;
         for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
     }
 
