@@ -81,7 +81,7 @@ class EconomyUsesTest extends MockGame {
         assertTrue(at100.stream().noneMatch(x -> x.contains("Westtown")), "where: from 150");
         List<String> at150 = Barter.research(150, land, dev, where);
         assertTrue(at150.stream().anyMatch(x -> x.contains("Food at Westtown (12 km)")), at150.toString());
-        assertTrue(at150.stream().noneMatch(x -> x.contains("back in")), "the trend: from 200");
+        assertTrue(Barter.research(124, land, dev, where).stream().noneMatch(x -> x.contains("back in")), "the trend: from 125 (28th)");
         List<String> at200 = Barter.research(200, land, dev, where);
         assertTrue(at200.stream().anyMatch(x -> x.contains("Wood -40 (back in ~2 wk)")), at200.toString());
     }

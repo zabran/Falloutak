@@ -328,7 +328,27 @@ final class Talks {
     /** 0.257.0 (28th): the open road's market, the traders' own stock (kind -> its deviation, this meeting only); and what he bought of
      *  them this meeting (id -> {how many, what he paid}): they take it back at most at that. */
     static final Map<String, Double> road = new java.util.HashMap<>();
+    /** 0.258.0 (28th): the kind of the producer he trades with, null a trader. */
+    static String producer;
     static final Map<String, int[]> boughtAt = new java.util.HashMap<>();
+
+    /** A producer's stock (28th: *"in bulk ans with discount"*) [mine, EXAMPLE]: up to four of his kind's tier I-II things, 15-40 of
+     *  each, and his pay in 9 mm; no gambler. */
+    static void stockProducer(String kind, Random rnd) {
+        stock(rnd);
+        wares.clear();
+        gambler = null;
+        Bees.queenForSale = false;
+        List<String> goods = new ArrayList<>();
+        Production.ItemType ty = Production.TYPES.get(kind);
+        if (ty != null) for (Production.Named n : ty.items) if (n.tier <= 2 && n.rarity <= 2) goods.add(Items.storeId(ty.name, n.tier, n.rarity, n.name));
+        java.util.Collections.shuffle(goods, rnd);
+        for (int k = 0; k < Math.min(4, goods.size()); k++) wares.put(goods.get(k), 15 + rnd.nextInt(26));
+        wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);
+        stockWorth = 0;
+        for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
+        producer = kind;
+    }
 
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {
@@ -348,6 +368,7 @@ final class Talks {
         gambleLost = 0;
         road.clear();
         boughtAt.clear();
+        producer = null;
         // the currency (Marek 12-13, 28th: "Currency - yes, lets make 9 mm default."): every trader carries 9x19 rounds to pay with
         // [the amounts mine, EXAMPLE]
         wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);

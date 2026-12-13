@@ -1180,6 +1180,10 @@ final class Travel {
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
                     + "place for days, or call them back", x -> Crews.menu(pl, x)));   // TODO 95
+            WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
+            if (tw != null && c.skill("Economy") >= Barter.RESEARCH_PRODUCER && !Barter.produced(Barter.landHere()).isEmpty())
+                b.add(btn("The producers near " + tw.name(), "market research (Economy " + Barter.RESEARCH_PRODUCER + "): who makes "
+                        + String.join(", ", Barter.produced(Barter.landHere())) + " here; they sell in bulk, at the producer's price", x -> pl.barter.producersMenu(x)));
             int[] here = cell(pi, pj);
             if (safeAt(here[0], here[1], c.day()))
                 lines.add(line("The area round you is cleared: nobody working here is attacked.", NamedTextColor.GREEN));

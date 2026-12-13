@@ -45,6 +45,9 @@ final class Barter implements Listener {
         /** The towns' markets (27th: *"that trade can very much change the local logistics"*): town -> kind -> {the stock's deviation
          *  (+ flooded, − drained, −1..1), the game week it was last set}. */
         Map<String, Map<String, double[]>> markets = new LinkedHashMap<>();
+        /** 0.258.0: the towns' events (town -> {the cause, the game week}) and the last game week drawn (-1: none yet). */
+        Map<String, String[]> events = new LinkedHashMap<>();
+        long eventsWeek = -1;
     }
 
     Store store = new Store();
@@ -55,6 +58,7 @@ final class Barter implements Listener {
         try { if (java.nio.file.Files.exists(file)) store = GSON.fromJson(java.nio.file.Files.readString(file), Store.class); } catch (Exception e) { pl.getLogger().warning("barter.json: " + e); }
         if (store == null || store.losses == null) store = new Store();
         if (store.markets == null) store.markets = new LinkedHashMap<>();
+        if (store.events == null) store.events = new LinkedHashMap<>();
         HUBS.clear();
         var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
         if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
@@ -114,7 +118,228 @@ final class Barter implements Listener {
      * (at most the stake × the game's odds); won, he keeps his stake and takes the pot; lost, they take his stake; once the gambler has
      * lost his limit to him he plays no more; the trade's loss books apply. Trade routes come with the trade part.
      */
-    static final int RESEARCH_WORDS = 50, RESEARCH_NUMBERS = 100, RESEARCH_WHERE = 150, RESEARCH_TREND = 200;
+    static final int RESEARCH_WORDS = 50, RESEARCH_NUMBERS = 75, RESEARCH_PRODUCER = 100, RESEARCH_TREND = 125, RESEARCH_WHERE = 150,
+            RESEARCH_SEASONS = 150, RESEARCH_SIM = 200;
+    /** Market research's tiers (Marek 12-13, 28th: *"The 100 effect I would give at 75. For 100, I would say it also says which place
+     *  produces the locally produced item ... The 200 specified effect seems quite simple for needing skill 200, I would lower it to 125.
+     *  And for 200, I would show detailed simulation how each goods price changes with season"*; the seasons at 150, his question, mine).
+     *  The next tier's words for the player. */
+    static final int[] TIERS = {RESEARCH_WORDS, RESEARCH_NUMBERS, RESEARCH_PRODUCER, RESEARCH_TREND, RESEARCH_WHERE, RESEARCH_SIM};
+    static final String[] TIER_TEXT = {"what this land lacks and has plenty of, and the big news of demand", "their effect in numbers",
+            "the local producers, and more news", "how soon the market comes back", "where the lacking things abound, the seasons, all the news",
+            "each kind's price through the year, and the forecast"};
+
+    static String next(double economy) {
+        for (int i = 0; i < TIERS.length; i++) if (economy < TIERS[i]) return "Economy " + TIERS[i] + ": " + TIER_TEXT[i];
+        return null;
+    }
+
+    /** THE SEASONS IN THE PRICES (28th: *"Seasons - Yes"*) [mine, EXAMPLE]: a kind's plenty in winter, spring, summer and autumn (the harvest
+     *  fills the markets in autumn and the stores run low by spring; fuel and wood go in winter; water is short in summer). */
+    static final Map<String, double[]> SEASON = new LinkedHashMap<>();
+    static {
+        SEASON.put("Food", new double[]{-0.25, -0.5, 0, 0.5});
+        SEASON.put("Seeds", new double[]{0, -0.5, 0, 0.25});
+        SEASON.put("Livestock", new double[]{0, -0.25, 0, 0.25});
+        SEASON.put("Water", new double[]{0, 0.25, -0.25, 0});
+        SEASON.put("Fuel", new double[]{-0.5, 0, 0.25, -0.25});
+        SEASON.put("Wood", new double[]{-0.25, 0, 0.25, 0});
+        SEASON.put("Textile", new double[]{-0.25, 0, 0.25, 0});
+        SEASON.put("Medicine", new double[]{-0.25, 0, 0, 0});
+    }
+
+    static double season(String kind, int season) { double[] v = kind == null ? null : SEASON.get(kind); return v == null ? 0 : v[Math.floorMod(season, 4)]; }
+
+    static String seasonList(int season) {
+        List<String> cheap = new ArrayList<>(), dear = new ArrayList<>();
+        for (Map.Entry<String, double[]> e : SEASON.entrySet()) { double v = e.getValue()[season]; if (v > 0) cheap.add(e.getKey()); else if (v < 0) dear.add(e.getKey()); }
+        if (dear.isEmpty() && cheap.isEmpty()) return "no change";
+        return (dear.isEmpty() ? "" : String.join(", ", dear) + " dearer") + (!dear.isEmpty() && !cheap.isEmpty() ? "; " : "") + (cheap.isEmpty() ? "" : String.join(", ", cheap) + " cheaper");
+    }
+
+    static String seasonWords(int season) {
+        int nx = (season + 1) % 4;
+        return "the season, " + WorldMap.SEASONS[season] + ": " + seasonList(season) + "; next, " + WorldMap.SEASONS[nx] + ": " + seasonList(nx);
+    }
+
+    /**
+     * THE PRODUCERS (28th: *"where here in this town or local area you could find the one trader who will sell you locally produced
+     * goods in bulk ans with discount, because it is the producer as opposed to distributor"*) [mine, EXAMPLE]: from Economy
+     * {@value #RESEARCH_PRODUCER}, for each kind the land round a town has plenty of (and the catalogue has things of), its producer near the
+     * town; he sells his kind only, in bulk, at a producer's Economy of {@value #PRODUCER_ECONOMY} (no trader's margin), from his own
+     * pay of 9 mm; what he has left keeps until the game week turns, then he has made more.
+     */
+    static final int PRODUCER_ECONOMY = 50;
+    static final Map<String, String> PRODUCERS = new LinkedHashMap<>();
+    static {
+        PRODUCERS.put("Food", "the farmstead"); PRODUCERS.put("Water", "the well-keepers"); PRODUCERS.put("Fuel", "the charcoal burners");
+        PRODUCERS.put("Wood", "the sawmill"); PRODUCERS.put("Salvage", "the scrapyard"); PRODUCERS.put("Metal", "the smithy");
+        PRODUCERS.put("Stone and glass", "the quarry"); PRODUCERS.put("Textile", "the tannery");
+    }
+    static final String[] DIRS = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+
+    /** The kinds a land produces: plenty of them, and things of them in the catalogue. */
+    static List<String> produced(Map<String, Double> land) {
+        List<String> l = new ArrayList<>();
+        for (String k : PRODUCERS.keySet()) {
+            Production.ItemType ty = Production.TYPES.get(k);
+            if (plenty(k, land) >= 0.34 && ty != null && !ty.items.isEmpty()) l.add(k);
+        }
+        return l;
+    }
+
+    /** Where a town's producer of a kind is (the same every time). */
+    static String producer(String town, String kind) {
+        int h = Math.floorMod((town + "|" + kind).hashCode(), 32);
+        return PRODUCERS.get(kind) + ", " + (1 + h % 4) + " km " + DIRS[h / 4] + " of " + town;
+    }
+
+    /** The producers' meetings: town|kind -> {the meeting, the game week, what he has left}. */
+    static final Map<String, Object[]> producerMets = new java.util.HashMap<>();
+
+    /** The land round the party (the plenty of each thing), null unknown. */
+    static Map<String, Double> landHere() {
+        if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return null;
+        try { return Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException e) { return null; }
+    }
+
+    /** The producers near the party's town (Economy {@value #RESEARCH_PRODUCER}): each one a barter. */
+    void producersMenu(Player p) {
+        WorldMap.Place tw = town();
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        if (tw == null) lines.add(Menus.line("No town within " + Txt.f(MARKET_KM) + " km.", NamedTextColor.GRAY));
+        else for (String k : produced(landHere())) {
+            lines.add(Menus.line(k + ": " + producer(tw.name(), k), NamedTextColor.AQUA));
+            b.add(Menus.btn("To " + PRODUCERS.get(k), "he sells " + k + " in bulk, at the producer's price (Economy " + PRODUCER_ECONOMY + ")", x -> openProducer(x, tw.name(), k)));
+        }
+        Menus.menu(p, "The producers" + (tw == null ? "" : " near " + tw.name()), lines, b, x -> Travel.menu(pl, x));
+    }
+
+    /** A producer's barter: the same stock until the game week turns. */
+    Screen openProducer(Player p, String town, String kind) {
+        String key = town + "|" + kind;
+        long wk = (long) Math.floor(week());
+        Object[] o = producerMets.get(key);
+        if (o == null || (long) o[1] != wk) {
+            Travel.Met m = new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("traders"), "trade", 1), true);
+            Talks.stockProducer(kind, new java.util.Random(pl.rnd.nextLong()));
+            o = new Object[]{m, wk, new LinkedHashMap<>(Talks.wares)};
+            producerMets.put(key, o);
+        }
+        Travel.Met m = (Travel.Met) o[0];
+        if (Talks.tradingWith != m) {
+            Talks.stockProducer(kind, new java.util.Random(0));
+            @SuppressWarnings("unchecked") Map<String, Integer> left = (Map<String, Integer>) o[2];
+            Talks.wares.clear();
+            Talks.wares.putAll(left);
+            Talks.tradingWith = m;
+            Talks.bartered = false;
+        }
+        return open(p, m);
+    }
+
+    /** NEWS OF DEMAND (my proposal 12-13: *"a town hit by a raid, fire or sickness is short of food or medicine for a while"*; 28th: *"player
+     *  will hear this based on how big the issue is with Economy 50-150 (bigger are easier)"*) [mine, EXAMPLE]: the towns within
+     *  {@value #NEWS_KM} km whose market is short of a kind now (the market alone: the seasons have their line, a town's usual lack is no news), the
+     *  worst first, with the event behind it: badly short heard from Economy 50, short from 100, a little short from 150. */
+    static final double NEWS_KM = 60, SHORT = 0.34;
+    static final int NEWS_MAX = 6;
+    static final java.util.Set<String> SCARCE = java.util.Set.of("Medicine", "Chems", "Rounds", "Explosives");
+
+    /** THE TOWNS' EVENTS behind the news [mine, EXAMPLE]: each game week a town has a {@value #EVENT_SHARE} chance of one; it drains its
+     *  market of the cause's kinds by 0.5-1, which comes back as any trade does; the news names it {@value #EVENT_WEEKS} weeks. */
+    static final double EVENT_SHARE = 0.05;
+    static final int EVENT_WEEKS = 4;
+    record Cause(String name, List<String> kinds) {}
+    static final List<Cause> CAUSES = List.of(new Cause("a raid", List.of("Food", "Rounds", "Medicine")), new Cause("a fire", List.of("Wood", "Textile", "Food")),
+            new Cause("a sickness", List.of("Medicine", "Chems")), new Cause("a bad harvest", List.of("Food")));
+
+    /** The events of a game week, the same for the same week: {town, cause index, the drain} for each town hit. */
+    static List<Object[]> eventsOf(long wk, List<String> towns) {
+        java.util.Random r = new java.util.Random(wk * 7919 + 17);
+        List<Object[]> l = new ArrayList<>();
+        for (String t : towns) if (r.nextDouble() < EVENT_SHARE) l.add(new Object[]{t, r.nextInt(CAUSES.size()), 0.5 + 0.5 * r.nextDouble()});
+        return l;
+    }
+
+    /** The events of the weeks since the last drawn (at most 8 back; the first call only starts the count). */
+    void drawEvents() {
+        if (Travel.map == null) return;
+        long now = (long) Math.floor(week());
+        if (store.eventsWeek < 0) { store.eventsWeek = now; save(); return; }
+        if (now <= store.eventsWeek) return;
+        List<String> towns = new ArrayList<>();
+        for (WorldMap.Place q : Travel.map.places) if (q.kind().equals("town")) towns.add(q.name());
+        for (long w = Math.max(store.eventsWeek + 1, now - 8); w <= now; w++) hit(w, eventsOf(w, towns));
+        store.eventsWeek = now;
+        save();
+    }
+
+    /** A week's events into the markets and the news. */
+    void hit(long w, List<Object[]> evs) {
+        for (Object[] e : evs) {
+            String t = (String) e[0];
+            Cause c = CAUSES.get((int) e[1]);
+            for (String k : c.kinds()) {
+                double[] v = store.markets.getOrDefault(t, Map.of()).get(k);
+                double at = v == null ? 0 : v[0] * Math.pow(0.5, Math.max(0, w - v[1]) / HALF_WEEKS);
+                store.markets.computeIfAbsent(t, x -> new LinkedHashMap<>()).put(k, new double[]{Math.max(-1, Math.min(at, -(double) e[2])), w});
+            }
+            store.events.put(t, new String[]{c.name(), String.valueOf(w)});
+        }
+    }
+
+    static int newsNeed(double m) { return m >= 1 ? 50 : m >= 0.67 ? 100 : 150; }
+
+    List<String> news(double economy, String here) {
+        if (economy < RESEARCH_WORDS || Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return List.of();
+        drawEvents();
+        record Heard(double m, String text) {}
+        List<Heard> got = new ArrayList<>();
+        for (WorldMap.Place q : Travel.map.places) {
+            if (!q.kind().equals("town") || q.name().equals(here)) continue;
+            double d = Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5);
+            if (d > NEWS_KM) continue;
+            for (String k : KINDS) {
+                double m = -dev(q.name(), k);   // the market only: the season has its own line, a town's usual lack is no news
+                if (m < SHORT || economy < newsNeed(m)) continue;
+                String[] ev = store.events.get(q.name());
+                String why = ev != null && week() - Long.parseLong(ev[1]) <= EVENT_WEEKS
+                        && CAUSES.stream().anyMatch(c -> c.name().equals(ev[0]) && c.kinds().contains(k)) ? ", after " + ev[0] + "," : "";
+                got.add(new Heard(m, q.name() + " (" + Math.round(d) + " km)" + why + " is " + (m >= 1 ? "badly short" : m >= 0.67 ? "short" : "a little short") + " of " + k));
+            }
+        }
+        got.sort((a, b) -> Double.compare(b.m(), a.m()));
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < Math.min(NEWS_MAX, got.size()); i++) out.add("news: " + got.get(i).text());
+        return out;
+    }
+
+    /** Economy 200 (28th): each kind's price, % of a thing's worth to buy (and to sell now), now, in a week and in four (the market coming
+     *  back), and through the year (the market back, the seasons). */
+    List<String> forecast(Screen s) {
+        List<String> l = new ArrayList<>();
+        double buy = base(s, false), sell = base(s, true);
+        for (String k : KINDS) {
+            double land = plenty(k, s.land), dv = dev(s.town, k), now = season(k, Travel.season);
+            java.util.function.DoubleUnaryOperator b = p -> Math.round(100 * Talks.buyFactor(buy + PLENTY * Math.max(-1.5, Math.min(1.5, p))));
+            double sellNow = Math.round(100 * Talks.sellFactor(sell - PLENTY * Math.max(-1.5, Math.min(1.5, land + dv + now))));
+            double w1 = dv * Math.pow(0.5, 1 / HALF_WEEKS), w4 = dv * Math.pow(0.5, 4 / HALF_WEEKS);
+            StringBuilder y = new StringBuilder();
+            for (int q = 0; q < 4; q++) y.append(q == 0 ? "" : "/").append((long) b.applyAsDouble(land + season(k, q)));
+            l.add(k + ": buy " + (long) b.applyAsDouble(land + dv + now) + " % (sell " + (long) sellNow + " %) now, " + (long) b.applyAsDouble(land + w1 + now)
+                    + " % in a week, " + (long) b.applyAsDouble(land + w4 + now) + " % in 4; the year " + y + " % (winter/spring/summer/autumn)");
+        }
+        return l;
+    }
+
+    /** The whole market research on a page (the barter's middle button). */
+    void researchPage(Player p, Screen s) {
+        List<Component> lines = new ArrayList<>();
+        for (String x : research(s, pl.character(p).skill("Economy"))) lines.add(Menus.line(x, NamedTextColor.AQUA));
+        Menus.menu(p, "Market research", lines, List.of(Menus.btn("Back to the barter", "the same traders", x -> open(x, s.m))), x -> open(x, s.m));
+    }
     /**
      * THE TOWNS' MARKETS (27th, toward the trade routes: *"the profitability can stop after each trade for some time, so the measure, timing
      * and rate are also important"*) [mine, EXAMPLE]: a meeting within {@value #MARKET_KM} km of a town trades on its market; what he sells
@@ -189,7 +414,7 @@ final class Barter implements Listener {
     double plentyAt(Screen s, String id, double moved) {
         String k = typeOf(id);
         double d = k == null ? 0 : Math.max(-1, Math.min(1, dev(s.town, k) + moved));
-        return Math.max(-1.5, Math.min(1.5, plenty(k, s.land) + d));
+        return Math.max(-1.5, Math.min(1.5, plenty(k, s.land) + d + season(k, Travel.season)));
     }
 
     /** The market moved by a deal or a game: what it got (+) and gave (−) at the things' plain worth (the walk's own steps). */
@@ -221,7 +446,16 @@ final class Barter implements Listener {
                 }
                 if (best != null) where.put(k, best);
             }
-        return research(economy, s.land, dev, where);
+        List<String> l = research(economy, s.land, dev, where);
+        if (economy < RESEARCH_WORDS) return l;
+        if (economy >= RESEARCH_PRODUCER && s.town != null)
+            for (String k : produced(s.land)) l.add("the producer of " + k + ": " + producer(s.town, k) + " (in bulk, at the producer's price)");
+        if (economy >= RESEARCH_SEASONS) l.add(seasonWords(Travel.season));
+        l.addAll(news(economy, s.town));
+        if (economy >= RESEARCH_SIM) l.addAll(forecast(s));
+        String nx = next(economy);
+        if (nx != null) l.add(nx);
+        return l;
     }
     static final double GAMBLER_SHARE = 0.4;
 
@@ -286,7 +520,6 @@ final class Barter implements Listener {
         if (economy >= RESEARCH_WHERE)
             l.add(where.isEmpty() ? "nowhere near abounds in what this land lacks" : "where it abounds: " + where.entrySet().stream()
                     .map(e -> e.getKey() + " at " + e.getValue()).collect(java.util.stream.Collectors.joining(", ")));
-        else l.add("Economy " + RESEARCH_WHERE + ": where the lacking things abound; " + RESEARCH_TREND + ": how soon the market comes back");
         return l;
     }
 
@@ -296,6 +529,7 @@ final class Barter implements Listener {
 
     /** Their Economy: a hub's or a big hub's when the party stands near one, else a base's traders' (20th). */
     static int theirEconomy() {
+        if (Talks.producer != null) return PRODUCER_ECONOMY;   // a producer, not a trader (28th)
         if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return Talks.TRADERS;
         for (Map.Entry<String, Integer> h : HUBS.entrySet()) {
             WorldMap.Place q = Travel.map.place(h.getKey());
@@ -590,7 +824,7 @@ final class Barter implements Listener {
             try { s.land = Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
         WorldMap.Place tw = town();
         s.town = tw == null ? null : tw.name();
-        s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + m.e.kind().name()));
+        s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? PRODUCERS.get(Talks.producer) : m.e.kind().name())));
         render(s);
         p.openInventory(s.inv);
         Achievements.remind(pl, p, "trade");   // TODO 102
@@ -664,7 +898,8 @@ final class Barter implements Listener {
         if (info != null) {
             ItemMeta im = info.getItemMeta();
             List<Component> l = im.lore() == null ? new ArrayList<>() : new ArrayList<>(im.lore());
-            for (String x : rs) l.add(t(x, NamedTextColor.AQUA));
+            for (String x : rs.subList(0, Math.min(4, rs.size()))) l.add(t(x, NamedTextColor.AQUA));
+            l.add(t("click: the whole market research (" + rs.size() + " lines)", NamedTextColor.GRAY));
             im.lore(l);
             info.setItemMeta(im);
         }
@@ -707,6 +942,7 @@ final class Barter implements Listener {
         } else if (slot == DEAL) r = deal(s);
         else if (slot == GAMBLE) r = gamble(s, pl.rnd);
         else if (slot == SUM_MINE) r = pay(s);
+        else if (slot == INFO) r = "research";
         else if (slot == LEAVE) r = "leave";
         else if (s.slot[slot] != null) {
             String id = s.slot[slot];
@@ -714,18 +950,20 @@ final class Barter implements Listener {
             else if (mineSlot(slot)) unoffer(s, id);
             else if (theirsSlot(slot)) unwant(s, id);
         }
-        if (!r.equals("leave")) render(s);
+        if (!r.equals("leave") && !r.equals("research")) render(s);
         return r;
     }
 
     /** Leaving: the offers back, the traders gone from the scene (their news if something changed hands). */
     String leave(Screen s) {
         giveBack(s);
+        if (Talks.producer != null)
+            for (Object[] o : producerMets.values()) if (o[0] == s.m) o[2] = new LinkedHashMap<>(Talks.wares);
         String news = Talks.bartered ? "Over the deal they tell you: " + Talks.news(true) : "";
         Travel.scene.remove(s.m);
         if (Talks.broke) Menus.tellGm("trade: " + s.m.e.kind().name() + " leave the road after their losses (removed from the scene)");
         Talks.tradingWith = null; Talks.credit = 0; Talks.wares.clear(); Talks.bartered = false; Talks.broke = false; Talks.lost = 0;
-        Talks.gambler = null; Talks.gambleLost = 0; Talks.road.clear(); Talks.boughtAt.clear();
+        Talks.gambler = null; Talks.gambleLost = 0; Talks.road.clear(); Talks.boughtAt.clear(); Talks.producer = null;
         return news;
     }
 
@@ -737,7 +975,8 @@ final class Barter implements Listener {
         if (r.equals("leave")) {
             String news = leave(s);
             Bukkit.getScheduler().runTask(pl, () -> { p.closeInventory(); if (!news.isEmpty()) Menus.say(p, news); Travel.menu(pl, p); });
-        } else if (!r.isEmpty()) p.sendMessage(Component.text(r, r.startsWith("!") ? NamedTextColor.GRAY : NamedTextColor.GREEN));
+        } else if (r.equals("research")) Bukkit.getScheduler().runTask(pl, () -> { p.closeInventory(); researchPage(p, s); });
+        else if (!r.isEmpty()) p.sendMessage(Component.text(r, r.startsWith("!") ? NamedTextColor.GRAY : NamedTextColor.GREEN));
     }
 
     @EventHandler
