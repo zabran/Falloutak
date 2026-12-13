@@ -13699,6 +13699,44 @@
    }
   },
   {
+   "id": "grow-a-graft",
+   "name": "Grow a graft",
+   "building": "Infirmary",
+   "tier": 4,
+   "skill": "Medicine",
+   "min": 150,
+   "hours": 96,
+   "days": 30,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 4,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Blood bag"
+     ]
+    }
+   ],
+   "research": "Grown grafts",
+   "better": "an organ gene for an adult",
+   "note": "for one patient: a banked organ gene grown from his blood's cells"
+  },
+  {
    "id": "collect-seepage",
    "name": "Collect seepage",
    "building": "Base",

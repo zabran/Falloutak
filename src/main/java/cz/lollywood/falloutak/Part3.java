@@ -205,6 +205,43 @@ final class Part3 {
         };
     }
 
+    /** 23rd: the grown graft's operation factor [mine, EXAMPLE: an organ's, as a donor kidney's]. */
+    static final double GROWN_OP = 0.8;
+
+    /**
+     * A grown graft (Marek 12-13, 23rd: *"Grown grafts - agreed."*): the surgery's check as a transplant's (Medicine × room × supplies ×
+     * 0.8 against 100); his own cells, so no blood match, no rejection, no drugs; on success the organ gene for good.
+     */
+    static String grownGraft(Character c, String gene, double med, String room, String sup, Random rnd) {
+        Double rm = Rules.ROOMS.get(room), sp = Rules.SUPPLIES.get(sup);
+        if (rm == null || sp == null) return "! the room field|clean|clinic|prewar, the supplies none|improvised|tier3|tier4";
+        double chance = Rules.surgeryChance(med, rm, sp, GROWN_OP);
+        boolean sure = Rules.sure(chance);
+        int d = sure ? 0 : 1 + rnd.nextInt(100);
+        String head = "Graft, the grown " + gene + ": " + Math.round(med) + " × " + rm + " × " + sp + " × " + GROWN_OP + " = "
+                + Txt.f(Math.round(med * rm * sp * GROWN_OP * 10) / 10.0) + checkText(chance, d, rm, sp, GROWN_OP);
+        String always = "\nAlways (part 4): the infection roll (a cut 2 %), the anaesthesia's own risk; his own cells: no rejection, no drugs";
+        if (sure || d <= chance) {
+            String why = c.graftGene(gene);
+            return head + (why == null ? "SUCCESS, the " + gene + " is in for good." : "success, but: " + why) + always;
+        }
+        return switch (Rules.surgeryFailure(1 + rnd.nextInt(100), med)) {
+            case "minor" -> {
+                int hp = 1 + rnd.nextInt(6);
+                c.hp -= hp;
+                c.survival.put(Rules.Stat.PAIN, Math.min(100, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 30));
+                yield head + "FAILED, minor: not in, HP −" + hp + ", Pain +30; the graft kept for another try." + always;
+            }
+            case "catastrophic" -> {
+                int hp = 2 + rnd.nextInt(10) + rnd.nextInt(10);
+                c.hp -= hp;
+                yield "! " + head + "FAILED, CATASTROPHIC: the place damaged, HP −" + hp + ", the graft lost." + always;
+            }
+            default -> "! " + head + "FAILED, RIDICULOUS: the GM's absurd mistake (the wrong side, a vessel tied off, a sponge left inside = an "
+                    + "infection roll at the dirty class); the graft kept." + always;
+        };
+    }
+
     /** The check's words (TODO 36): " ≥ 100, sure (no roll): " or " < 100 (Medicine N needed here): a roll at X %, rolled d: ". */
     static String checkText(double chance, int d, double room, double sup, double op) {
         if (Rules.sure(chance)) return " ≥ " + Math.round(Rules.SURGERY_NEED) + ", sure (no roll): ";

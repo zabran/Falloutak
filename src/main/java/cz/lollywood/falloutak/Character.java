@@ -1704,6 +1704,21 @@ public final class Character {
         return null;
     }
 
+    /** 12-13, 23rd: a grown graft's organ gene, for good (his own cells: no rejection, no drugs). Null when in, else why not. */
+    public String graftGene(String gene) {
+        Data.Gene g = Data.gene(gene);
+        if (g == null || !g.slot().equals("ORGAN")) return gene + " is no organ gene";
+        if (tpl().name().equals("Basic Robot") || tpl().family().equals("animal")) return "a " + template + " takes no graft";
+        if (hasGene(g.name())) return "the " + g.name() + " is there already";
+        therapies.add(new Therapy(g.name(), 0, 0, "on", "a grown graft"));
+        return null;
+    }
+
+    /** The body carries this gene now (as born or by a therapy in force). */
+    public boolean hasGene(String gene) {
+        return tpl().genes().stream().anyMatch(x -> x.name().equals(gene));
+    }
+
     public List<Effect> grafts() {
         List<Effect> l = new ArrayList<>();
         for (Effect e : effects) if (e.source().equals("graft")) l.add(e);

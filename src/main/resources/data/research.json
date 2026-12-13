@@ -3025,6 +3025,51 @@
    "basic": true
   },
   {
+   "id": "grown-grafts",
+   "name": "Grown grafts",
+   "recipes": [
+    "grow-a-graft"
+   ],
+   "science": "Medicine",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "genes",
+    "surgery"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "gene-extraction",
+    "lab-grade-reagents",
+    "blood-bank",
+    "infirmary-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Gene therapy",
+    "tier": 4,
+    "count": 1,
+    "text": "1 Gene therapy IV course made in the base",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, 23rd]",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 4,
+    "machinery": 2
+   },
+   "better": "an organ gene for an adult",
+   "parked": false,
+   "basic": false
+  },
+  {
    "id": "implant-salvage",
    "name": "Implant salvage",
    "recipes": [

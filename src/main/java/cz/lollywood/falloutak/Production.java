@@ -440,7 +440,12 @@ final class Production {
          * who leads a prototype (a worker id, no slot of the room); "" for any other job.
          */
         String lead = "";
+        /** 12-13, 23rd (*"Grown grafts - agreed."*): the grown graft's patient (a character's name) and the banked organ gene; "" else. */
+        String patient = "", gene = "";
     }
+
+    /** The grown graft's way (23rd): one run for one patient, never a stored item ({@link #startGraft}). */
+    static final String GRAFT = "grow-a-graft";
 
     static final class Building {
         String id = "", kind = "", name = "";
@@ -749,6 +754,14 @@ final class Production {
         return b.name + ": " + r.name + (j.runs == 0 ? " until stopped" : " × " + j.runs) + (lead == null ? "" : "; led by " + lead.label())
                 + (got.isEmpty() ? "" : "; the pick: " + String.join(", ", got))
                 + (b.crew.isEmpty() && (lead == null || lead.skill(r.skill) < r.min) ? "; ! nobody free has " + r.skill + " " + r.min : "");
+    }
+
+    /** 23rd: the grown graft's job, one run for one patient (a character's name) and one banked organ gene. */
+    String startGraft(Building b, String patient, String gene, Workforce wf) {
+        if (b == null) return "! no such building";
+        String m = start(b, RECIPES.get(GRAFT), 1, 1, wf);
+        if (!m.startsWith("!")) { b.job.patient = patient; b.job.gene = gene; m += "; the " + gene + " graft for " + patient; }
+        return m;
     }
 
     /** A site job (Base, Outside): its own site, the job started on it. */
@@ -1536,6 +1549,13 @@ final class Production {
                 if (j.runs == 0 || j.done < j.runs) out.add(b.name + ": no worn " + r.repairs + " " + Rules.roman(r.tier) + " left: the repair is done");
                 end(b, wf);
             }
+            return;
+        }
+        if (r.id.equals(GRAFT)) {   // 23rd: grown for one patient, never a stored item: the base holds it ready for the surgeon
+            if (!j.gene.isEmpty()) base.grafts.add(j.patient + "|" + j.gene);
+            out.add(b.name + ": " + r.name + (j.gene.isEmpty() ? " → no patient named: nothing grown"
+                    : " → the " + j.gene + " graft for " + j.patient + " is ready: a surgeon puts it in (his Actions on " + j.patient + ")"));
+            end(b, wf);
             return;
         }
         int rarity = j.madeRarity;

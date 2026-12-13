@@ -852,6 +852,9 @@ final class Menus {
                             "a T II graft into " + o.name() + " (your Medicine " + Math.round(med) + "); it keeps only its hours: the GM checks"
                                     + (o.npc() ? "" : "; he must agree"), x -> transplant(x, whoOf(o.entity()), k, organ, donorBlood)));
                 }
+            for (String gr : pl.base.graftsFor(o.name()))   // 23rd: a graft grown for him in an Infirmary IV
+                b.add(btn("Graft: the grown " + gr, "his own cells: no rejection, no drugs (your Medicine " + Math.round(med) + ")"
+                        + (o.npc() ? "" : "; he must agree"), x -> grownGraft(x, whoOf(o.entity()), gr)));
             for (String k : carry.keySet())
                 if (k.startsWith("therapy:") || k.startsWith("geneset:")) {
                     String what = k.substring(k.indexOf(':') + 1);
@@ -1185,6 +1188,33 @@ final class Menus {
                             if (!g.place().equals("limb")) { transplantConfirm(y, o, item, g, donorBlood, me, room, s, null); return; }
                             pick(y, "Transplant: which arm", "The missing arm it replaces.", List.of("left_arm", "right_arm"), k -> k.replace('_', ' '), k -> "",
                                     (z, k) -> transplantConfirm(z, o, item, g, donorBlood, me, room, s, k), back);
+                        }, back), back);
+    }
+
+    /** 23rd (*"Grown grafts - agreed."*): a grown graft into its patient: the room, the supplies, his consent; the organ gene for good. */
+    static void grownGraft(Player p, Who o, String gene) {
+        if (o == null) return;
+        Map<String, Integer> carry = Items.carried(p);
+        List<String> sup = new ArrayList<>(List.of("none"));
+        for (String s : Items.SUPPLIES) if (carry.containsKey("supplies:" + s)) sup.add(s);
+        Character me = pl.character(p);
+        Consumer<Player> back = x -> on(x, whoOf(o.entity()));
+        pick(p, "Graft: the room", "Be honest: the GM sees it.", new ArrayList<>(Rules.ROOMS.keySet()), r -> r, r -> "× " + Rules.ROOMS.get(r),
+                (x, room) -> pick(x, "Graft: the supplies", "Used up by the operation.", sup, s -> s, s -> "× " + Rules.SUPPLIES.get(s),
+                        (y, s) -> {
+                            double chance = Rules.surgeryChance(me.skill("Medicine"), Rules.ROOMS.get(room), Rules.SUPPLIES.get(s), Part3.GROWN_OP);
+                            consent(o, y.getName() + " wants to graft", "The " + gene + " grown for you: " + pct(chance) + " (" + room + ", " + s
+                                    + "); your own cells, no rejection.", () -> {
+                                String key = o.name() + "|" + gene;
+                                if (!pl.base.grafts.contains(key)) { say(y, "! the graft is gone"); return; }
+                                if (!s.equals("none") && !Items.take(y, "supplies:" + s)) { say(y, "! the supplies are gone"); return; }
+                                String r = Part3.grownGraft(o.c(), gene, me.skill("Medicine"), room, s, pl.rnd);
+                                if (r.contains("SUCCESS") || r.contains("CATASTROPHIC")) pl.base.grafts.remove(key);
+                                pl.base.save();
+                                say(y, o.name() + ": " + r);
+                                o.tell(r, NamedTextColor.YELLOW);
+                                tellGm(y.getName() + " grafted into " + o.name() + ": " + r.split("\n")[0]);
+                            });
                         }, back), back);
     }
 

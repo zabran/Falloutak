@@ -224,6 +224,7 @@ final class Works {
     /** How many times and at which rarity (the marked inputs'), then the job starts and the pick fills the crew. */
     static void jobForm(Player p, String buildingId, String siteKind, String recipeId) {
         Production.Recipe r = Production.RECIPES.get(recipeId);
+        if (r != null && r.id.equals(Production.GRAFT) && buildingId != null) { graftForm(p, buildingId); return; }
         List<Ui.In> in = List.of(
                 Ui.In.numberRange("n", Component.text("Runs (0 = until stopped)"), 0, 50).step(1f).initial(1f).width(300).build(),
                 Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build());
@@ -478,6 +479,25 @@ final class Works {
             return gene + ": loaded (" + from + "); the therapy is in your pack (a medic gives it from his Actions)";
         }
         return "! no Gene therapy course of Tier " + Rules.roman(g.tierNo()) + " or better in your pack or the store (the Infirmary makes them)";
+    }
+
+    /**
+     * The grown graft (Marek 12-13, 23rd: *"Grown grafts - agreed."*): it grows for ONE patient from his blood's cells and a banked
+     * organ gene, never a stored item; when ready a surgeon puts it in from his Actions.
+     */
+    static void graftForm(Player p, String buildingId) {
+        List<String> organs = new ArrayList<>();
+        for (Data.Gene g : pl.base.banked()) if (g.slot().equals("ORGAN")) organs.add(g.name());
+        if (organs.isEmpty()) { say(p, "! no organ gene in the bank (a sample after Gene extraction, a gene set banked, the GM)"); recipePick(p, buildingId); return; }
+        List<String> who = new ArrayList<>();
+        for (Character c : pl.characters.values()) if (!c.dead) who.add(c.name);
+        pick(p, "Grow a graft: the patient", "It grows from his own blood's cells, so it fits only him (no rejection, no drugs).", who, n -> n, n -> "",
+                (x, n) -> pick(x, "Grow a graft for " + n, "The organ gene from the bank.", organs, g -> g + " (" + Data.gene(g).tier() + ")",
+                        g -> Forms.geneTip(Data.gene(g)), (y, g) -> {
+                            say(y, pr().startGraft(pr().building(buildingId), n, g, pl.workforce()));
+                            pr().save();
+                            building(y, buildingId);
+                        }, z -> recipePick(z, buildingId)), y -> recipePick(y, buildingId));
     }
 
     /** The GM puts any gene of the data in the bank, by its slot. */
