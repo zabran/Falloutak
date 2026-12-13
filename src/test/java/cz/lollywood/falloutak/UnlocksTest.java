@@ -396,8 +396,8 @@ class UnlocksTest {
         for (String n : List.of("Hydrotab", "Torpor", "Nightcap", "Furnace", "Coolant", "Numb", "O-Shot")) assertEquals("Survival chems", makerOf(n).research, n);
         for (String n : List.of("Stimpak", "Lysin", "Virex", "Buffout", "RadAway", "Fixer")) {
             Production.Recipe r = makerOf(n);
-            assertEquals("Workshop", r.building, n);
-            assertEquals(4, r.tier, n + ": Tier IV in a Workshop IV");
+            assertEquals("Biochem lab", r.building, n);   // 25th: *"chemicals and genes could use a separate building"*
+            assertEquals(4, r.tier, n + ": Tier IV in a Biochem lab IV");
             assertTrue(r.inputs.stream().anyMatch(i -> i.type.equals("Chemicals") && i.tier == 4), n + ": the lab-grade reagents");
         }
         assertEquals("Lab-grade reagents", Production.RECIPES.get("refine-lab-grade-reagents").research);

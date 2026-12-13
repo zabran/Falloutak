@@ -53,7 +53,7 @@ class PoisonDartsTest {
         assertTrue(has(x.inputs, 1, 3, 2) && has(x.makes, 3, 2, 1), "the living plants -> Tier III");
         assertEquals("research", x.known);
         assertEquals("research", t.known, "Tier IV: the special refining, a research card");
-        assertEquals("Workshop", t.building);
+        assertEquals("Biochem lab", t.building);   // 25th: Tier IV chemistry its own building
         assertEquals(4, t.tier);
         assertTrue(has(t.makes, 4, 2, 1));
         for (Production.Recipe r : Production.RECIPES.values())

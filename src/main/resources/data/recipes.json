@@ -5393,7 +5393,7 @@
   {
    "id": "refine-lab-grade-reagents",
    "name": "Refine lab-grade reagents",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 80,
@@ -5436,7 +5436,7 @@
   {
    "id": "make-stimpaks",
    "name": "Make stimpaks",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Medicine",
    "min": 80,
@@ -5491,7 +5491,7 @@
   {
    "id": "make-trauma-medicine",
    "name": "Make trauma medicine",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Medicine",
    "min": 90,
@@ -5549,7 +5549,7 @@
   {
    "id": "make-hypos",
    "name": "Make hypos",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Medicine",
    "min": 100,
@@ -5605,7 +5605,7 @@
   {
    "id": "make-hydra",
    "name": "Make hydra",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Medicine",
    "min": 85,
@@ -5651,7 +5651,7 @@
   {
    "id": "make-lysins",
    "name": "Make lysins",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Biology",
    "min": 90,
@@ -5710,7 +5710,7 @@
   {
    "id": "make-broad-antivirals",
    "name": "Make broad antivirals",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 100,
@@ -5757,7 +5757,7 @@
   {
    "id": "make-military-chems",
    "name": "Make military chems",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 85,
@@ -5805,7 +5805,7 @@
   {
    "id": "make-survival-chems",
    "name": "Make survival chems",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 85,
@@ -5854,7 +5854,7 @@
   {
    "id": "make-radioprotectors",
    "name": "Make radioprotectors",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 85,
@@ -5910,7 +5910,7 @@
   {
    "id": "make-antidotes-and-blockers",
    "name": "Make antidotes and blockers",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 85,
@@ -6616,7 +6616,7 @@
   {
    "id": "purify-toxin",
    "name": "Purify toxin",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Chemistry",
    "min": 80,
@@ -7540,7 +7540,7 @@
   {
    "id": "gene-therapy-t4-gene",
    "name": "Gene therapy, T4 gene",
-   "building": "Workshop",
+   "building": "Biochem lab",
    "tier": 4,
    "skill": "Medicine",
    "min": 150,
@@ -13630,6 +13630,69 @@
    "better": "a workshop of Tier IV: pre-war parts rebuilt",
    "builds": {
     "kind": "Workshop",
+    "tier": 4
+   }
+  },
+  {
+   "id": "build-a-biochem-lab",
+   "name": "Build a biochem lab",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 120,
+   "hours": 120,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Nickel-iron cell",
+      "Car battery"
+     ]
+    }
+   ],
+   "research": "Biochem lab",
+   "better": "a lab of Tier IV for chemicals, chems, medicines, gene courses",
+   "builds": {
+    "kind": "Biochem lab",
     "tier": 4
    }
   },

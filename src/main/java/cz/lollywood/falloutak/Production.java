@@ -1567,9 +1567,10 @@ final class Production {
             Building nb = build(r.builds.kind, r.builds.tier, r.builds.kind);
             made.add("a new " + nb.label());
         }
-        // round 5: a room whose water goes into its product makes it no better than the worst water it took
+        // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
+        // should be fine for any T4 use"*: Tier III water or better caps nothing
         Kind kd = b.kind();
-        int cap = kd != null && "product".equals(kd.water_use) && j.water < 5 ? j.water : 5;
+        int cap = kd != null && "product".equals(kd.water_use) && j.water < 3 ? j.water : 5;
         for (Ttr m : r.makes) {
             double n0 = m.count;
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young

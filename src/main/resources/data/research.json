@@ -1151,7 +1151,7 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "made",
@@ -1197,7 +1197,7 @@
     "blood-bank",
     "lab-grade-reagents",
     "precision-parts",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "recipe",
@@ -1243,7 +1243,7 @@
     "laboratory-iii",
     "phage-therapy",
     "lab-grade-reagents",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "recipe",
@@ -1286,7 +1286,7 @@
    "needs": [
     "laboratory-iii",
     "lab-grade-reagents",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "stored",
@@ -1328,7 +1328,7 @@
    "needs": [
     "laboratory-iii",
     "lab-grade-reagents",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "made",
@@ -1372,7 +1372,7 @@
     "laboratory-iii",
     "lab-grade-reagents",
     "prussian-blue",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "recipe",
@@ -1418,7 +1418,7 @@
     "laboratory-iii",
     "alkaloid-extraction",
     "lab-grade-reagents",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "recipe",
@@ -1602,8 +1602,8 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iv",
-    "lab-grade-reagents"
+    "lab-grade-reagents",
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "gm",
@@ -1858,7 +1858,7 @@
     "laboratory-iii",
     "tuned-gene-vectors",
     "lab-grade-reagents",
-    "workshop-iv"
+    "biochem-lab"
    ],
    "eureka": {
     "kind": "made",
@@ -2977,6 +2977,51 @@
     "machinery": 3
    },
    "better": "a workshop of Tier IV: pre-war parts rebuilt",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "biochem-lab",
+   "name": "Biochem lab",
+   "recipes": [
+    "build-a-biochem-lab"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "chemicals",
+    "medicine",
+    "genes"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "circuit-boards",
+    "precision-parts",
+    "edison-cell"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Medicine",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Medicine III made in the base (the antibiotics, the vaccines)",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, 25th]",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 3,
+    "machinery": 2
+   },
+   "better": "a lab of Tier IV for chemicals, chems, medicines, gene courses",
    "parked": false,
    "basic": true
   },
