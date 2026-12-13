@@ -53,6 +53,7 @@ final class Works {
         b.add(btn("All known recipes", pr.known.size() + " known beyond the start", Works::recipes));
         b.add(btn("Research", "the research cards (part 8): theory and experiments in a laboratory, the prototype and its test", Labs::main));
         b.add(btn("Washing water", washing(pr), Works::washForm));
+        b.add(btn("The gene bank (" + pl.base.banked().size() + ")", "the genes a course can be loaded with (TODO 99)", Works::bank));
         if (!pr.library.isEmpty()) b.add(btn("The base's books (" + pr.library.size() + ")", "XP books: each title read once a person, a group's members into its pool", Hauls::library));
         if (gm(p)) b.add(btn("GM: buildings and recipes", "add the shelter, build or remove a building, unlock a recipe, the harvest", Works::gmPage));
         menu(p, "Production", lines, b, Menus::actions);
@@ -424,6 +425,74 @@ final class Works {
     }
 
     // ------------------------------------------------------------------ the GM
+    // ------------------------------------------------------------------ TODO 99: the gene bank
+    /**
+     * The gene bank (Marek 12-11): the genes the base can load a gene therapy course with; a course is made in the Infirmary (Gene
+     * therapy, T1 / T2 gene) and loaded here with one of them, from the pack or the store; a set from the pack can be banked.
+     */
+    static void bank(Player p) {
+        List<Data.Gene> all = pl.base.banked();
+        Map<String, Integer> bySlot = new LinkedHashMap<>();
+        for (Data.Gene g : all) bySlot.merge(g.slot(), 1, Integer::sum);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(all.size() + " genes. At the start the free genes and the fashion looks; a gene set given here adds its genes, a sample a body's changed "
+                + "genes" + (Menus.extraction() ? ", and since Gene extraction every gene it carries" : " (every gene after the research Gene extraction)") + ".", NamedTextColor.WHITE));
+        lines.add(line("Load a course: one Gene therapy course of the gene's tier or better (the Infirmary makes T1 and T2) from your pack or the store "
+                + "becomes that gene's therapy in your pack. T3-T4 genes wait for a course of their tier; an organ is a graft, never a course.", NamedTextColor.GRAY));
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : bySlot.entrySet())
+            b.add(btn(e.getKey() + " (" + e.getValue() + ")", "its genes in the bank", y -> bankSlot(y, e.getKey())));
+        for (String k : Items.carried(p).keySet())
+            if (k.startsWith("geneset:") && Data.SETS.containsKey(k.substring(8)))
+                b.add(btn("Bank the set: " + k.substring(8), "the set is used up; its genes stay in the bank", y -> {
+                    if (!Items.take(y, k)) { say(y, "! it is gone"); bank(y); return; }
+                    List<String> n = pl.base.bankSet(Data.SETS.get(k.substring(8)));
+                    say(y, k.substring(8) + ": " + (n.isEmpty() ? "its genes were all in the bank" : String.join(", ", n) + " into the bank"));
+                    tellGm(y.getName() + " banked the " + k.substring(8) + " set" + (n.isEmpty() ? "" : ": " + String.join(", ", n)));
+                    bank(y);
+                }));
+        if (gm(p)) b.add(btn("GM: put a gene in the bank", "any gene of the data (a creature's, a find's)", Works::gmBank));
+        menu(p, "The gene bank", lines, b, Works::main);
+    }
+
+    static void bankSlot(Player p, String slot) {
+        List<String> names = new ArrayList<>();
+        for (Data.Gene g : pl.base.banked()) if (g.slot().equals(slot)) names.add(g.name());
+        pick(p, "The gene bank: " + slot, "Click a gene to load a course with it.", names,
+                n -> n + " (" + Data.gene(n).tier() + ")", n -> Forms.geneTip(Data.gene(n)),
+                (y, n) -> { say(y, load(y, n)); bankSlot(y, slot); }, Works::bank);
+    }
+
+    /** One course of the gene's tier or better, from the pack or the store, becomes the gene's therapy in the pack. */
+    static String load(Player p, String gene) {
+        Data.Gene g = Data.gene(gene);
+        if (g == null || !pl.base.banks(gene)) return "! " + gene + " is not in the bank";
+        if (g.slot().equals("ORGAN")) return "! " + gene + " is an organ: a graft, never a course";
+        if (g.tierNo() > 2) return "! no course of Tier " + Rules.roman(g.tierNo()) + " is made in the base: " + gene + " waits in the bank";
+        for (int t = g.tierNo(); t <= 2; t++) {
+            String from = null;
+            if (Talks.take(p, Items.storeId("Gene therapy", t, 1, "Gene therapy (a T" + t + " gene)"))) from = "a Tier " + Rules.roman(t) + " course from your pack";
+            else if (pl.base.takeUnits("Gene therapy", t, 0, 1) > 0) from = "a Tier " + Rules.roman(t) + " course from the store";
+            if (from == null) continue;
+            p.getInventory().addItem(Items.make("therapy:" + gene, 1));
+            tellGm(p.getName() + " loads a course with " + gene + " (" + from + ")");
+            return gene + ": loaded (" + from + "); the therapy is in your pack (a medic gives it from his Actions)";
+        }
+        return "! no Gene therapy course of Tier " + Rules.roman(g.tierNo()) + " or better in your pack or the store (the Infirmary makes them)";
+    }
+
+    /** The GM puts any gene of the data in the bank, by its slot. */
+    static void gmBank(Player g) {
+        Set<String> slots = new LinkedHashSet<>();
+        for (Data.Gene x : Data.GENES.values()) if (!pl.base.banks(x.name())) slots.add(x.slot());
+        pick(g, "GM: a gene into the bank", "Its slot first.", new ArrayList<>(slots), s -> s, s -> "", (y, s) -> {
+            List<String> names = new ArrayList<>();
+            for (Data.Gene x : Data.GENES.values()) if (x.slot().equals(s) && !pl.base.banks(x.name())) names.add(x.name());
+            pick(y, "GM: " + s, "Into the bank.", names, n -> n + " (" + Data.gene(n).tier() + ")", n -> Forms.geneTip(Data.gene(n)),
+                    (z, n) -> { say(z, pl.base.addToBank(List.of(n)).isEmpty() ? "! " + n + " is in the bank" : n + " is in the bank"); gmBank(z); }, Works::gmBank);
+        }, Works::bank);
+    }
+
     static void gmPage(Player g) {
         if (!gm(g)) return;
         Production pr = pr();

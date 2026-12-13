@@ -7492,6 +7492,55 @@
    ]
   },
   {
+   "id": "gene-therapy-from-a-sample",
+   "name": "Gene therapy from a sample",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Biology",
+   "min": 70,
+   "hours": 36,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gene therapy",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Gene therapy (a T2 gene)"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    }
+   ],
+   "research": "Gene extraction",
+   "note": "TODO 99: the card opens the whole sample: a body's every gene into the base's gene bank"
+  },
+  {
    "id": "simple-body-mod",
    "name": "Simple body mod",
    "building": "Workshop",

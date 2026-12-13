@@ -862,7 +862,7 @@ final class Menus {
         for (Character.Effect e : t.implants())
             b.add(btn("Take out: " + e.name().replaceAll(" · Tier.*", ""), "costs it " + Math.round(Rules.salvageLoss(med)) + " % condition at your Medicine"
                     + (t.dead || o.npc() ? "" : "; he must agree"), x -> removeAsk(x, whoOf(o.entity()), e)));
-        if (!t.dead && !t.recipes().isEmpty())
+        if (!t.dead && (!t.recipes().isEmpty() || extraction()))
             b.add(btn("Take a gene sample", sampleText(t), x -> {
                 String r = sample(whoOf(o.entity()));
                 say(x, r);
@@ -2381,15 +2381,40 @@ final class Menus {
             Data.Gene g = r.build();
             if (g != null) l.add(g.name() + (pl.base.knows(r) ? " (known)" : ""));
         }
-        return "blood or a biopsy: his changed genes into the base's gene pool, for gene therapy (03b §7a): " + String.join(", ", l);
+        if (extraction()) for (String n : carried(c)) if (!pl.base.banks(n)) l.add(n);
+        return "blood or a biopsy: " + (extraction() ? "every gene he carries" : "his changed genes") + " into the base's gene bank, for gene therapy (03b §7a, TODO 99): "
+                + (l.isEmpty() ? "none new" : String.join(", ", l));
     }
 
-    /** A sample of a body's changed genes into the base's pool (03b §7a; 09b round 12). */
+    /**
+     * A sample of a body's changed genes into the base's pool (03b §7a; 09b round 12); after the research Gene extraction every gene it
+     * carries into the gene bank (TODO 99, Marek 12-11: *"we should have option to extract any genes into the pool"*).
+     */
     static String sample(Who o) {
         if (o == null) return "! nobody";
-        List<String> added = pl.base.sample(o.c().recipes());
-        return added.isEmpty() ? o.name() + "'s genes are all in the pool already"
-                : o.name() + "'s sample: " + String.join(", ", added) + " into the gene pool (gene therapy gives them now, 03d)";
+        List<String> added = new ArrayList<>(pl.base.sample(o.c().recipes()));
+        if (extraction()) added.addAll(pl.base.addToBank(carried(o.c())));
+        return added.isEmpty() ? o.name() + "'s genes are all in the bank already"
+                : o.name() + "'s sample: " + String.join(", ", added) + " into the gene bank (a course can be loaded with them, 03d)";
+    }
+
+    /** The research Gene extraction is done (TODO 99): a sample banks every gene of a body. */
+    static boolean extraction() {
+        Research.Card c = Research.CARDS.get("gene-extraction");
+        return pl.production != null && c != null && Research.done(pl.production, c);
+    }
+
+    /** Every gene a body carries as born and by its therapies now (the data's; a made one goes by its recipe). */
+    static List<String> carried(Character c) {
+        List<String> l = new ArrayList<>();
+        for (Data.Gene g : c.tpl().genes()) if (Data.GENES.containsKey(g.name()) && !l.contains(g.name())) l.add(g.name());
+        return l;
+    }
+
+    /** A set's genes banked (TODO 99), as a line's tail. */
+    static String banked(Data.GeneSet s) {
+        List<String> n = pl.base == null ? List.of() : pl.base.bankSet(s);
+        return n.isEmpty() ? "" : "; the gene bank keeps " + String.join(", ", n);
     }
 
     /** The GM undoes a mutation's change to a gene (03b §7a). */
@@ -2450,7 +2475,8 @@ final class Menus {
                     String p = v.getText("place");
                     double place = p.startsWith("a pre") ? 1.5 : p.startsWith("a field") ? 0.5 : 1;
                     boolean puberty = Boolean.TRUE.equals(v.getBoolean("puberty")), roll = !Boolean.TRUE.equals(v.getBoolean("noroll"));
-                    String r = gene != null ? c.giveTherapy(gene, bio, place, puberty, roll, pl.rnd) : c.giveSet(set, bio, place, puberty, roll, pl.rnd);
+                    String r = gene != null ? c.giveTherapy(gene, bio, place, puberty, roll, pl.rnd) : c.giveSet(set, bio, place, puberty, roll, pl.rnd)
+                            + banked(set);   // TODO 99: a set given here banks its genes
                     say(x, o.name() + ": " + r);
                     if (!r.startsWith("!")) o.tell("Gene therapy: " + r, NamedTextColor.LIGHT_PURPLE);
                     therapies(x, o);
@@ -2475,7 +2501,7 @@ final class Menus {
                     double place = s.startsWith("a pre") ? 1.5 : s.startsWith("a field") ? 0.5 : 1;
                     consent(o, "Gene therapy from " + p.getName(), (set ? "The " + what + " set" : what) + ": a course with its fever, then it lasts years (03d).", () -> {
                         if (!Items.take(x, item)) { say(x, "! it is gone"); return; }
-                        String r = set ? c.giveSet(gs, bio, place, false, true, pl.rnd) : c.giveTherapy(gene, bio, place, false, true, pl.rnd);
+                        String r = set ? c.giveSet(gs, bio, place, false, true, pl.rnd) + banked(gs) : c.giveTherapy(gene, bio, place, false, true, pl.rnd);
                         say(x, o.name() + ": " + r);
                         o.tell(p.getName() + " gives you a gene therapy: " + r, NamedTextColor.LIGHT_PURPLE);
                         tellGm(p.getName() + " → " + o.name() + ": " + r);

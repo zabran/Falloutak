@@ -509,11 +509,14 @@ final class Cos {
         if (o.skillPoints() > 0) { c.unspentSkillPoints += o.skillPoints(); did.add("+" + o.skillPoints() + " skill points to spend"); }
         if (!o.gene().isEmpty()) {
             Data.Gene g = Data.gene(o.gene());
-            if (g != null) did.add(c.giveTherapy(g, 1000, 1.5, true, false, new java.util.Random(0)).replaceFirst("^! ", "not given: "));
+            if (g != null) {
+                did.add(c.giveTherapy(g, 1000, 1.5, true, false, new java.util.Random(0)).replaceFirst("^! ", "not given: "));
+                if (Menus.pl != null && Menus.pl.base != null && !Menus.pl.base.addToBank(List.of(g.name())).isEmpty()) did.add(g.name() + " into the gene bank");   // TODO 99
+            }
         }
         if (!o.set().isEmpty()) {
             Data.GeneSet s = Data.SETS.get(o.set());
-            if (s != null) did.add(c.giveSet(s, 1000, 1.5, false, false, new java.util.Random(0)).replaceFirst("^! ", "not given: "));
+            if (s != null) did.add(c.giveSet(s, 1000, 1.5, false, false, new java.util.Random(0)).replaceFirst("^! ", "not given: ") + Menus.banked(s));   // TODO 99
         }
         CosWeapon cw = WEAPON_OF.get(o.id());   // TODO 98: the weapon is handed over by the plugin, the rest by the GM
         List<String> byHand = o.items().stream().filter(n -> cw == null || !n.equals(cw.name())).toList();

@@ -1803,6 +1803,40 @@
    "basic": false
   },
   {
+   "id": "gene-extraction",
+   "name": "Gene extraction",
+   "recipes": [
+    "gene-therapy-from-a-sample"
+   ],
+   "science": "Biology",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 70,
+   "lab": 2,
+   "lines": [
+    "genes"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Gene therapy",
+    "tier": 2,
+    "count": 2,
+    "text": "2 Gene therapy II courses made in the base (the T2 genes loaded)",
+    "model": "Build 2 Mines → Apprenticeship (the same kind: what the base makes) [mine, TODO 99]",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 2,
+    "machinery": 1
+   },
+   "better": "",
+   "parked": false,
+   "basic": false
+  },
+  {
    "id": "respirators",
    "name": "Respirators",
    "recipes": [

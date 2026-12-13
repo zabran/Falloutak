@@ -78,6 +78,7 @@ final class Base {
         List<OldUnit> units;
         List<Data.Recipe> genePool;
         List<String> locked = new ArrayList<>();
+        List<String> bank;
     }
 
     /** The Mess Chest's name among the chests. */
@@ -100,6 +101,12 @@ final class Base {
      * the ghoul's and its stages') whose carrier gave the base a sample, by name: gene therapy gives them like any gene (03d).
      */
     final Map<String, Data.Recipe> genePool = new LinkedHashMap<>();
+    /**
+     * THE GENE BANK (TODO 99; Marek 12-11: *"we should have option to extract any genes into the pool. But it should probably need
+     * research."*, *"Chlorofil with gen set that can be added to gene bank"*): the data's genes the base can load a course with, beyond
+     * the start's ({@link #atStart}); the pool's made genes are in it too ({@link #banked}).
+     */
+    final Set<String> bank = new LinkedHashSet<>();
     private final Path file;
     /** While the file is read: nothing is written back until it is whole (an old type converted to parts saves once, at the end). */
     private boolean loading;
@@ -617,6 +624,38 @@ final class Base {
         return l;
     }
 
+    // ------------------------------------------------------------------ the gene bank (TODO 99)
+    /** In the bank from the start [mine]: the free genes (the pool a player builds his own template from) and the fashion looks of T1-T2. */
+    static boolean atStart(Data.Gene g) { return g.free() || g.name().startsWith("Fashion:") && g.tierNo() <= 2; }
+
+    /** Every gene the bank holds: the start's, those added, the pool's made genes. */
+    List<Data.Gene> banked() {
+        Map<String, Data.Gene> m = new LinkedHashMap<>();
+        for (Data.Gene g : Data.GENES.values()) if (atStart(g) || bank.contains(g.name())) m.put(g.name(), g);
+        for (String n : genePool.keySet()) { Data.Gene g = Data.gene(n); if (g != null) m.put(n, g); }
+        return new ArrayList<>(m.values());
+    }
+
+    boolean banks(String gene) {
+        Data.Gene g = Data.GENES.get(gene);
+        return g != null && (atStart(g) || bank.contains(gene)) || genePool.containsKey(gene);
+    }
+
+    /** The data's genes into the bank (a made gene goes in by its sample). Returns those new to it. */
+    List<String> addToBank(Collection<String> genes) {
+        List<String> added = new ArrayList<>();
+        for (String n : genes) {
+            Data.Gene g = Data.GENES.get(n);
+            if (g == null || atStart(g) || !bank.add(n)) continue;
+            added.add(n);
+        }
+        if (!added.isEmpty()) save();
+        return added;
+    }
+
+    /** A gene set's genes into the bank (given here, or banked from the pack: Marek 12-11 on Chlorofil). */
+    List<String> bankSet(Data.GeneSet s) { return s == null ? List.of() : addToBank(s.genes()); }
+
     // ------------------------------------------------------------------ the file
     private void load() {
         if (file == null || !Files.isRegularFile(file)) return;
@@ -629,6 +668,7 @@ final class Base {
             if (s.locked != null) locked.addAll(s.locked);
             if (s.wornOut != null) wornOut.putAll(s.wornOut);
             if (s.extraCarry != null) extraCarry.putAll(s.extraCarry);
+            if (s.bank != null) bank.addAll(s.bank);
             if (s.genePool != null) for (Data.Recipe r : s.genePool) {
                 Data.Gene g = r == null ? null : r.build();
                 if (g != null) { genePool.put(g.name(), r); Data.POOL.put(g.name(), g); }
@@ -665,6 +705,7 @@ final class Base {
         s.wornOut = wornOut;
         s.extraCarry = extraCarry;
         s.genePool = new ArrayList<>(genePool.values());
+        s.bank = new ArrayList<>(bank);
         Store.save(file, s);
     }
 }
