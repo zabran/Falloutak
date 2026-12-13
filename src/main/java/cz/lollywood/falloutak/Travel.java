@@ -1180,6 +1180,8 @@ final class Travel {
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
                     + "place for days, or call them back", x -> Crews.menu(pl, x)));   // TODO 95
+            b.add(btn("Trade routes (" + Caravans.routes.size() + ")", "caravans of a group's people from the base: their towns, what they sell and buy "
+                    + "at what price, how often", x -> Caravans.menu(pl, x)));   // TODO 113
             String casino = Casino.here();   // 0.259.0 (28th): a casino in the hubs
             if (casino != null) b.add(btn("The casino at " + casino, "the house's games for 9 mm rounds: the wheel, blackjack, craps, the old slot machines",
                     x -> Casino.menu(pl, x)));
