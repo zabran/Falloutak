@@ -486,6 +486,14 @@ public final class Character {
         public double hoursLeft() { return hours <= 0 ? -1 : Math.max(0, hours - elapsed); }
     }
 
+    /** The evolving organs ({@link Evolution}, `GMd-BODIES` §8): the points, the organ growing (its gene) and its hours left, the
+     *  year's hours, a dying state not yet survived, the rads stage last seen; the genes grown for the base's bank. */
+    public double evoPoints, evoLeft, evoYear;
+    public String evoGrowing = "";
+    public boolean evoDying;
+    public int evoRadStage;
+    public final transient List<String> evoGrown = new ArrayList<>();
+
     /** The gene therapies in force or in their course (03d). */
     public final List<Therapy> therapies = new ArrayList<>();
     /** When the gene pump was last refilled, on the game clock (03d §10: a refill a year); -1 = never. */
@@ -2317,6 +2325,8 @@ public final class Character {
 
     public String gainXp(long n) {
         if (n <= 0 || dead) return "";
+        double bonus = other("xp");   // the evolving organ Evolution boost: XP +5 % a tier (`GMd-BODIES` §8)
+        if (bonus != 0) n = Math.max(1, Math.round(n * (1 + bonus)));
         xp += n;
         StringBuilder sb = new StringBuilder();
         while (xp >= Rules.xpForLevel(level + 1)) {

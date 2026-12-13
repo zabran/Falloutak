@@ -75,6 +75,8 @@ final class Diseases {
         public double abxDays = -1;
         public Map<String, Double> acts = new LinkedHashMap<>();   // an action → until this hour (−1 = while the disease lasts)
         public int stage = -1;
+        /** The worst stage it reached: its last one survived is an evolution point (`GMd-BODIES` §8). */
+        public int worst = -1;
     }
 
     // ------------------------------------------------------------------ the data
@@ -247,6 +249,7 @@ final class Diseases {
             k.imm = Math.min(1, k.imm + d.rI() * speedBody * k.luck * (k.acts.containsKey("sanatorium") ? SANATORIUM : 1) * virex / 24);
             if (k.imm >= 1 && !k.immune) { k.immune = true; out.add(d.name() + ": the body has its answer, it fades from now"); }
             int si = d.stageAt(k.sev);
+            k.worst = Math.max(k.worst, si);
             double full = d.course() > 0 ? d.course() : ABX_DAYS;
             boolean shortCourse = k.abxDays > 0 && k.abxDays < full;
             double days = (shortCourse ? k.abxDays : full) / k.abxRate;
@@ -263,6 +266,7 @@ final class Diseases {
                 if (d.course() > 0 && !shortCourse) {   // a long course run to its end cures (the simulation's rule); a short one does not
                     it.remove();
                     out.add(d.name() + ": the full course is done, cured" + cured(c, d));
+                    lastStage(c, d, k);
                     continue;
                 }
                 out.add(d.name() + ": the antibiotic course is over");
@@ -281,6 +285,7 @@ final class Diseases {
             if (k.sev <= 0) {
                 it.remove();
                 out.add(d.name() + ": over" + cured(c, d));
+                lastStage(c, d, k);
                 continue;
             }
             boolean saved = k.acts.containsKey("support") && d.supportSaves();   // a breathing machine: the paralysis cannot kill
@@ -401,6 +406,11 @@ final class Diseases {
         if (s.hpMax() != 0) other.put("hp_max", s.hpMax());
         if (s.noDrink()) other.put("no_drink", 1.0);
         c.add(new Character.Effect(d.name() + ": " + s.name(), "disease", slot, false, mods, other, 1e6, null, 100));
+    }
+
+    /** Its last stage survived: an evolution point (`GMd-BODIES` §8). */
+    private static void lastStage(Character c, Disease d, Case k) {
+        if (!d.stages().isEmpty() && k.worst >= d.stages().size() - 1) Evolution.point(c, "the last stage of " + d.name() + " survived");
     }
 
     private static String cured(Character c, Disease d) {

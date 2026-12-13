@@ -1582,6 +1582,422 @@
    "adult": false
   },
   {
+   "name": "Evolution boost I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "XP +5 % (the Markočák's, evolved)",
+   "free": false,
+   "other": {
+    "xp": 0.05
+   },
+   "family": "Evolution boost",
+   "adult": false
+  },
+  {
+   "name": "Evolution boost II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "XP +10 % (the Markočák's, evolved)",
+   "free": false,
+   "other": {
+    "xp": 0.1
+   },
+   "family": "Evolution boost",
+   "adult": false
+  },
+  {
+   "name": "Evolution boost III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "XP +15 % (the Markočák's, evolved)",
+   "free": false,
+   "other": {
+    "xp": 0.15
+   },
+   "family": "Evolution boost",
+   "adult": false
+  },
+  {
+   "name": "Evolution boost IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "XP +20 % (the Markočák's, evolved)",
+   "free": false,
+   "other": {
+    "xp": 0.2
+   },
+   "family": "Evolution boost",
+   "adult": false
+  },
+  {
+   "name": "Vampire mitochondria I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "a full day's food heals 3 HP; hunger one stage sooner (the Markočák's, evolved)",
+   "free": false,
+   "family": "Vampire mitochondria",
+   "adult": false
+  },
+  {
+   "name": "Vampire mitochondria II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "a full day's food heals 6 HP; hunger one stage sooner (the Markočák's, evolved)",
+   "free": false,
+   "family": "Vampire mitochondria",
+   "adult": false
+  },
+  {
+   "name": "Vampire mitochondria III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "a full day's food heals 9 HP; hunger one stage sooner (the Markočák's, evolved)",
+   "free": false,
+   "family": "Vampire mitochondria",
+   "adult": false
+  },
+  {
+   "name": "Vampire mitochondria IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "a full day's food heals 12 HP; hunger one stage sooner (the Markočák's, evolved)",
+   "free": false,
+   "family": "Vampire mitochondria",
+   "adult": false
+  },
+  {
+   "name": "Issti antibody I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "venom resistance +50 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "free": false,
+   "family": "Issti antibody",
+   "adult": false
+  },
+  {
+   "name": "Issti antibody II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "venom resistance +65 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "free": false,
+   "family": "Issti antibody",
+   "adult": false
+  },
+  {
+   "name": "Issti antibody III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "venom resistance +80 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "free": false,
+   "family": "Issti antibody",
+   "adult": false
+  },
+  {
+   "name": "Issti antibody IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "venom resistance +95 % against one family (the GM names it at the first growth) (the Markočák's, evolved)",
+   "free": false,
+   "family": "Issti antibody",
+   "adult": false
+  },
+  {
+   "name": "Regeneration I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "a finger in a month, a hand in four, a limb in a year; paused under Blood 75 %; crippled limbs heal x1.5 (the Markočák's, evolved)",
+   "free": false,
+   "family": "Regeneration",
+   "adult": false
+  },
+  {
+   "name": "Regeneration II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "regrows 2 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x2 (the Markočák's, evolved)",
+   "free": false,
+   "family": "Regeneration",
+   "adult": false
+  },
+  {
+   "name": "Regeneration III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "regrows 3 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x2.5 (the Markočák's, evolved)",
+   "free": false,
+   "family": "Regeneration",
+   "adult": false
+  },
+  {
+   "name": "Regeneration IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "regrows 4 times as fast as at T1; paused under Blood 75 %; crippled limbs heal x3 (the Markočák's, evolved)",
+   "free": false,
+   "family": "Regeneration",
+   "adult": false
+  },
+  {
+   "name": "Pouch I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "1 small item found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Pouch",
+   "adult": false
+  },
+  {
+   "name": "Pouch II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "2 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Pouch",
+   "adult": false
+  },
+  {
+   "name": "Pouch III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "3 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Pouch",
+   "adult": false
+  },
+  {
+   "name": "Pouch IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "4 small items found only by a strip search, drawn for 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Pouch",
+   "adult": false
+  },
+  {
+   "name": "Wrist sting I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "an unarmed attack, 10 poison, three a day (the Markočák's, evolved)",
+   "free": false,
+   "family": "Wrist sting",
+   "adult": false
+  },
+  {
+   "name": "Wrist sting II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "an unarmed attack, 20 poison, three a day (the Markočák's, evolved)",
+   "free": false,
+   "family": "Wrist sting",
+   "adult": false
+  },
+  {
+   "name": "Wrist sting III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "an unarmed attack, 30 poison, three a day (the Markočák's, evolved)",
+   "free": false,
+   "family": "Wrist sting",
+   "adult": false
+  },
+  {
+   "name": "Wrist sting IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "an unarmed attack, 40 poison, three a day (the Markočák's, evolved)",
+   "free": false,
+   "family": "Wrist sting",
+   "adult": false
+  },
+  {
+   "name": "Keratin plates I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "DT +2 on 1 body part (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "free": false,
+   "family": "Keratin plates",
+   "adult": false
+  },
+  {
+   "name": "Keratin plates II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "DT +2 on 2 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "free": false,
+   "family": "Keratin plates",
+   "adult": false
+  },
+  {
+   "name": "Keratin plates III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "DT +2 on 3 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "free": false,
+   "family": "Keratin plates",
+   "adult": false
+  },
+  {
+   "name": "Keratin plates IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "DT +2 on 4 body parts (one more each growth); C -1 bared (the Markočák's, evolved)",
+   "free": false,
+   "family": "Keratin plates",
+   "adult": false
+  },
+  {
+   "name": "Forearm spines I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "unarmed +2, climbing +10 % (the Markočák's, evolved)",
+   "free": false,
+   "family": "Forearm spines",
+   "adult": false
+  },
+  {
+   "name": "Forearm spines II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "unarmed +4, climbing +20 % (the Markočák's, evolved)",
+   "free": false,
+   "family": "Forearm spines",
+   "adult": false
+  },
+  {
+   "name": "Forearm spines III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "unarmed +6, climbing +30 % (the Markočák's, evolved)",
+   "free": false,
+   "family": "Forearm spines",
+   "adult": false
+  },
+  {
+   "name": "Forearm spines IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "unarmed +8, climbing +40 % (the Markočák's, evolved)",
+   "free": false,
+   "family": "Forearm spines",
+   "adult": false
+  },
+  {
+   "name": "Sensing sense I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "reads a foe's HP, Pain and Blood 2 times a fight, 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Sensing sense",
+   "adult": false
+  },
+  {
+   "name": "Sensing sense II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "reads a foe's HP, Pain and Blood 3 times a fight, 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Sensing sense",
+   "adult": false
+  },
+  {
+   "name": "Sensing sense III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "reads a foe's HP, Pain and Blood 4 times a fight, 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Sensing sense",
+   "adult": false
+  },
+  {
+   "name": "Sensing sense IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "reads a foe's HP, Pain and Blood 5 times a fight, 0 AP (the Markočák's, evolved)",
+   "free": false,
+   "family": "Sensing sense",
+   "adult": false
+  },
+  {
+   "name": "General excretion I",
+   "slot": "ORGAN",
+   "tier": "T1",
+   "load": 0,
+   "text": "poison resistance +10 % (the Markočák's, evolved)",
+   "free": false,
+   "poison": 0.1,
+   "family": "General excretion",
+   "adult": false
+  },
+  {
+   "name": "General excretion II",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 5,
+   "text": "poison resistance +20 % (the Markočák's, evolved)",
+   "free": false,
+   "poison": 0.2,
+   "family": "General excretion",
+   "adult": false
+  },
+  {
+   "name": "General excretion III",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "poison resistance +30 % (the Markočák's, evolved)",
+   "free": false,
+   "poison": 0.3,
+   "family": "General excretion",
+   "adult": false
+  },
+  {
+   "name": "General excretion IV",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "poison resistance +40 % (the Markočák's, evolved)",
+   "free": false,
+   "poison": 0.4,
+   "family": "General excretion",
+   "adult": false
+  },
+  {
    "name": "Webbing",
    "slot": "ORGAN",
    "tier": "T3",

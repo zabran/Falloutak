@@ -365,6 +365,7 @@ final class Menus {
         if (!pl.battle.inBattle(p)) b.add(btn("Rounds ON", "time stands still between your rounds: move by AP, act, end each round here", x -> { say(x, pl.battle.roundsOn(x, c)); actions(x); }));
         else b.add(btn("Rounds OFF", "only when no enemy that can fight is within " + (int) Battle.ENEMY_NEAR + " blocks and nothing hurts you", x -> { say(x, pl.battle.roundsOff(x, c)); actions(x); }));
         if (able) { gear(p, c, carry, b, cannot); armourRepair(p, c, carry, b, cannot); }
+        if (Evolution.evolves(c)) b.add(btn("Evolution (" + Txt.f(c.evoPoints) + " points)", Evolution.status(c), Evolution::menu));   // GMd-BODIES §8
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "

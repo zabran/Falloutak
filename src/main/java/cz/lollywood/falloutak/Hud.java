@@ -256,6 +256,8 @@ public final class Hud {
         heal(c);
         c.radiationRolls(rads0, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), java.util.concurrent.ThreadLocalRandom.current());   // 03d §5
         c.therapyHour();   // 03d §2, §10
+        Evolution.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // GMd-BODIES §8: the evolving organs' points and growth
+        if (!c.evoGrown.isEmpty() && Menus.pl != null && Menus.pl.base != null) { Menus.pl.base.addToBank(c.evoGrown); c.evoGrown.clear(); }
         String graft = c.graftHour(java.util.concurrent.ThreadLocalRandom.current());   // 03e §4, 09e §6: the grafts' drugs and rejection
         if (graft != null) c.news.add(graft);
         double radsNow = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);              // 04b §3b: the lifetime's rads
@@ -470,6 +472,7 @@ public final class Hud {
 
     /** One round of the body (6 s): bleeding, then breathing and the gas (03b §3c); its news goes to the character's news. */
     static void round(Character c, Random rnd) {
+        Evolution.watch(c);   // GMd-BODIES §8: a dying state survived, a rads stage crossed
         if (c.heldRounds > 0 && --c.heldRounds == 0) {   // TODO 15: the medic's adrenaline wears off
             String h = c.releaseHeld();
             if (h != null) c.news.add("the adrenaline wears off: " + h);

@@ -501,6 +501,11 @@ final class Cos {
             did.add(numbers(o));
         }
         opens(c, o);
+        if (o.other().getOrDefault(Evolution.KEY, 0.0) > 0) {   // GMd-BODIES §8 (12-11): the ten evolving organs at T1, into the gene bank
+            List<String> laid = Evolution.start(c);
+            if (!laid.isEmpty()) did.add(laid.size() + " evolving organs at T1");
+            if (Menus.pl != null && Menus.pl.base != null && !Menus.pl.base.addToBank(laid).isEmpty()) did.add("their genes into the gene bank");
+        }
         if (o.attrPoints() > 0) {
             int i = attrIndex(boundOf(entry));
             if (i >= 0 && c.base[i] < 10) { c.base[i] += o.attrPoints(); did.add("+" + o.attrPoints() + " " + Rules.SPECIAL[i]); }
@@ -545,6 +550,8 @@ final class Cos {
             String w = k.startsWith("gear:") ? "a built-in " + k.substring(5)
                     : switch (k) {
                         case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
+                        case "evolution" -> "his body evolves organs as an adult (evolution points: his Actions)";
+                        case "xp" -> (v > 0 ? "+" : "") + Math.round(v * 100) + " % XP";
                         case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                         case "ap_shovel" -> Math.round(v) + " AP a blow with a shovel";
                         case "harvest_lead" -> "+" + Math.round(v * 100) + " % the harvest of every field and grow room his group works while he works at the base";
