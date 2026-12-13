@@ -152,6 +152,7 @@ final class Barter implements Listener {
         SEASON.put("Wood", new double[]{-0.25, 0, 0.25, 0});
         SEASON.put("Textile", new double[]{-0.25, 0, 0.25, 0});
         SEASON.put("Medicine", new double[]{-0.25, 0, 0, 0});
+        SEASON.put("Salt", new double[]{-0.25, -0.5, 0.25, 0});   // the salt caravans walk May-October (09e §1): low by spring, the slaughter's salting in autumn
     }
 
     static double season(String kind, int season) { double[] v = kind == null ? null : SEASON.get(kind); return v == null ? 0 : v[Math.floorMod(season, 4)]; }
@@ -184,20 +185,159 @@ final class Barter implements Listener {
     }
     static final String[] DIRS = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
 
-    /** The kinds a land produces: plenty of them, and things of them in the catalogue. */
+    /** The kinds a land produces: plenty of them, and things of them in the catalogue; and what a source near makes (its own term
+     *  {@value #MADE} or more: a community within ~{@value #SOURCE_KM} × 2/3 km of its seat, salt at its works). */
     static List<String> produced(Map<String, Double> land) {
         List<String> l = new ArrayList<>();
         for (String k : PRODUCERS.keySet()) {
             Production.ItemType ty = Production.TYPES.get(k);
-            if (plenty(k, land) >= 0.34 && ty != null && !ty.items.isEmpty()) l.add(k);
+            if (plenty(k, land) >= MADE && ty != null && !ty.items.isEmpty()) l.add(k);
+        }
+        if (land != null)
+            for (Map.Entry<String, Double> e : new java.util.TreeMap<>(land).entrySet()) {
+                if (!e.getKey().startsWith(SRC) || e.getValue() < MADE) continue;
+                String k = e.getKey().substring(SRC.length());
+                if (!l.contains(k) && !goods(k).isEmpty()) l.add(k);
+            }
+        return l;
+    }
+    static final double MADE = 0.34;
+
+    /** What a producer of a kind sells: salt's own name, else the kind's things of tier I-II and rarity 1-2. */
+    static List<String> goods(String kind) {
+        List<String> g = new ArrayList<>();
+        if (SALT.equals(kind)) { g.add(Items.storeId("Chemicals", 1, 2, SALT)); return g; }
+        Production.ItemType ty = Production.TYPES.get(kind);
+        if (ty != null) for (Production.Named n : ty.items) if (n.tier <= 2 && n.rarity <= 2) g.add(Items.storeId(ty.name, n.tier, n.rarity, n.name));
+        return g;
+    }
+
+    /** Where a town's producer of a kind is (the same every time): a source's own people near it, else the land's maker. */
+    static String producer(String town, String kind) {
+        Source s = sourceNear(town, kind);
+        if (s != null) return s.who() + " (" + s.place() + ")";
+        int h = Math.floorMod((town + "|" + kind).hashCode(), 32);
+        return producerName(town, kind) + ", " + (1 + h % 4) + " km " + DIRS[h / 4] + " of " + town;
+    }
+
+    /** The producer's name for the menus: a source's people, else the land's maker of the kind. */
+    static String producerName(String town, String kind) {
+        Source s = sourceNear(town, kind);
+        if (s != null) return s.who();
+        return SALT.equals(kind) ? "the salt-works" : PRODUCERS.getOrDefault(kind, "the producer");
+    }
+
+    /**
+     * THE GOODS' SOURCES (Marek 12-13, 32nd: *"this is exactly the most basic premise we work with from the start and why we have made
+     * several rounds just about salt (and also advantages of several of communities). Yes, if it is missing, it is a bug and please fix
+     * it."*): the land's plenty is its ground's AND what its people make. SALT (`09e` §1, `01b` §1 and §5): Czechia has none of its own;
+     * it comes from its works by the salt roads (the Salzkammergut, Bad Reichenhall, Wieliczka and Bochnia, Kłodawa, Solivar at Prešov,
+     * east Germany's Staßfurt, Bernburg and Halle), so its plenty is +1 at a works and falls by the straight distance to the nearest to
+     * −1 at {@value #SALT_REACH} km and beyond [mine, EXAMPLE: Jihlava ~240 km from Bad Ischl lacks it, Linz ~70 km has some]; it is
+     * salt's own kind in the markets (its row, Chemicals I R2: {@link #kindOf}). THE COMMUNITIES' ADVANTAGES (`01b` §2 and §4, `09e`):
+     * each adds up to +1 to its kinds at its seat, falling to 0 at {@value #SOURCE_KM} km [mine, EXAMPLE]; a seat off the map's towns
+     * is the nearest town to it (the Dukovanites' Dalešice: Náměšť nad Oslavou; the Vír dam: Bystřice nad Pernštejnem; Konopiště:
+     * Benešov) [mine].
+     */
+    static final double SALT_REACH = 200, SOURCE_KM = 25;
+    static final String SALT = "Salt", SRC = "src:";
+    record Source(String place, String who, List<String> kinds) {}
+    static final List<String> SALT_WORKS = List.of("Bad Ischl", "Bad Reichenhall", "Wieliczka", "Bochnia", "Kłodawa", "Prešov", "Staßfurt",
+            "Bernburg (Saale)", "Halle (Saale)");
+    static final List<Source> SOURCES = List.of(
+            new Source("Žďár nad Sázavou", "Žďár's ironworks", List.of("Metal", "Fuel", "Gear and tools", "Machinery")),
+            new Source("Humpolec", "Humpolec's brewers", List.of("Water")),   // beer = rarer Water (07-ITEMS, RULED 11-28)
+            new Source("Javořice", "the mushroom pickers", List.of("Medicine")),   // crude penicillin (09e §4)
+            new Source("Křemešník", "the mushroom pickers", List.of("Medicine")),
+            new Source("Telč", "the pond farmers", List.of("Food")),   // the largest clean ground in reach, ponds and fish
+            new Source("Třeboň", "the pond masters of Třeboň", List.of("Food")),   // salt-cured carp
+            new Source("Benešov", "the Konopiště hunters", List.of("Food")),   // meat for salt
+            new Source("Vlašim", "Vlašim's ammunition works", List.of("Rounds", "Machinery")),   // the rounds and the primers (Machinery III)
+            new Source("Havlíčkův Brod", "the potato gene bank (the Rebels)", List.of("Seeds")),   // the seed potatoes
+            new Source("Pelhřimov", "the Pirates", List.of("Electronics", "Power")),   // gear that needs their cells
+            new Source("Náměšť nad Oslavou", "the Dukovanites", List.of("Machinery", "Electronics", "Power")),   // Dalešice's power, the robots
+            new Source("Bystřice nad Pernštejnem", "the Vír dam keepers", List.of("Power")));   // the hills' only electric light
+
+    /** The sources' sectors on a map (looked up once a map). */
+    private static WorldMap srcMap;
+    private static int srcN;
+    private static double[][] saltAt, srcAt;
+
+    private static void locate(WorldMap m) {
+        if (srcMap == m && srcN == m.places.size()) return;
+        List<double[]> s = new ArrayList<>();
+        for (String n : SALT_WORKS) { WorldMap.Place q = m.place(n); if (q != null) s.add(new double[]{q.i() + 0.5, q.j() + 0.5}); }
+        double[][] c = new double[SOURCES.size()][];
+        for (int k = 0; k < SOURCES.size(); k++) { WorldMap.Place q = m.place(SOURCES.get(k).place()); c[k] = q == null ? null : new double[]{q.i() + 0.5, q.j() + 0.5}; }
+        saltAt = s.toArray(new double[0][]);
+        srcAt = c;
+        srcMap = m;
+        srcN = m.places.size();
+    }
+
+    /** Salt's plenty at a distance from the nearest works: +1 there, 0 at half {@value #SALT_REACH} km, −1 from it on. */
+    static double saltTerm(double km) { return -1 + 2 * Math.max(0, 1 - km / SALT_REACH); }
+
+    /** The sources' terms at a spot: {@value #SRC}Salt always (−1..1), {@value #SRC}kind where a community near makes it (0..1). */
+    static Map<String, Double> sources(WorldMap m, double i, double j) {
+        locate(m);
+        Map<String, Double> l = new java.util.HashMap<>();
+        double ds = Double.MAX_VALUE;
+        for (double[] q : saltAt) ds = Math.min(ds, m.km(i, j, q[0], q[1]));
+        l.put(SRC + SALT, saltTerm(ds));
+        for (int k = 0; k < SOURCES.size(); k++) {
+            if (srcAt[k] == null) continue;
+            double v = Math.max(0, 1 - m.km(i, j, srcAt[k][0], srcAt[k][1]) / SOURCE_KM);
+            if (v > 0) for (String kind : SOURCES.get(k).kinds()) l.merge(SRC + kind, v, Math::max);
         }
         return l;
     }
 
-    /** Where a town's producer of a kind is (the same every time). */
-    static String producer(String town, String kind) {
-        int h = Math.floorMod((town + "|" + kind).hashCode(), 32);
-        return PRODUCERS.get(kind) + ", " + (1 + h % 4) + " km " + DIRS[h / 4] + " of " + town;
+    /** The land round a sector for the prices: its grounds ({@link Forage#grounds}), its clean ground ({@link #clean}) and its sources. */
+    static Map<String, Double> landAt(WorldMap m, int i, int j) {
+        Map<String, Double> l = new java.util.HashMap<>(Forage.grounds(m, i, j));
+        l.put("clean", clean(m, i, j));
+        l.putAll(sources(m, i + 0.5, j + 0.5));
+        return l;
+    }
+
+    /**
+     * THE FOOD-POOR LAND (Marek 12-13, 32nd: *"this is the best food area in the non-radioative land around, after all. If you want to
+     * sell food, you have to do so in some area where food is poor."*): the share of clean food the ground round a market grows, within
+     * {@value #CLEAN_KM} km: each sector by its ground's class, at the run of record's villagers alive at 1.5 years on it against clean
+     * ground's (`_work/fallout/community/community-r14-record.json`: 0.449, 0.235, 0.101, 0 [the run]): clean 1, light 0.52, medium 0.22,
+     * heavy 0. Food, seeds and livestock abound by their fields and villages times it.
+     */
+    static final double CLEAN_KM = 7.5;
+    static final double[] CLEAN = {1, 0.52, 0.22, 0};
+
+    static double clean(WorldMap m, int i, int j) {
+        int ri = (int) Math.round(CLEAN_KM / m.ey), rj = (int) Math.round(CLEAN_KM / m.ex);
+        double s = 0;
+        int n = 0;
+        for (int a = -ri; a <= ri; a++)
+            for (int b = -rj; b <= rj; b++) {
+                if (!m.inside(i + a, j + b)) continue;
+                s += CLEAN[Math.max(0, Math.min(3, m.groundAt(i + a, j + b)))];
+                n++;
+            }
+        return n == 0 ? 1 : s / n;
+    }
+
+    /** The source that makes a kind nearest a town, within {@value #SOURCE_KM} × 2/3 km (its term {@value #MADE} or more), else null. */
+    static Source sourceNear(String town, String kind) {
+        WorldMap m = Travel.map;
+        WorldMap.Place t = m == null || town == null ? null : m.place(town);
+        if (t == null) return null;
+        locate(m);
+        Source best = null;
+        double bd = SOURCE_KM * (1 - MADE);
+        for (int k = 0; k < SOURCES.size(); k++) {
+            if (srcAt[k] == null || !SOURCES.get(k).kinds().contains(kind)) continue;
+            double d = m.km(t.i() + 0.5, t.j() + 0.5, srcAt[k][0], srcAt[k][1]);
+            if (d <= bd) { bd = d; best = SOURCES.get(k); }
+        }
+        return best;
     }
 
     /** The producers' meetings: town|kind -> {the meeting, the game week, what he has left}. */
@@ -206,7 +346,7 @@ final class Barter implements Listener {
     /** The land round the party (the plenty of each thing), null unknown. */
     static Map<String, Double> landHere() {
         if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return null;
-        try { return Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException e) { return null; }
+        try { return landAt(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException e) { return null; }
     }
 
     /** The producers near the party's town (Economy {@value #RESEARCH_PRODUCER}): each one a barter. */
@@ -217,7 +357,7 @@ final class Barter implements Listener {
         if (tw == null) lines.add(Menus.line("No town within " + Txt.f(MARKET_KM) + " km.", NamedTextColor.GRAY));
         else for (String k : produced(landHere())) {
             lines.add(Menus.line(k + ": " + producer(tw.name(), k), NamedTextColor.AQUA));
-            b.add(Menus.btn("To " + PRODUCERS.get(k), "he sells " + k + " in bulk, at the producer's price (Economy " + PRODUCER_ECONOMY + ")", x -> openProducer(x, tw.name(), k)));
+            b.add(Menus.btn("To " + producerName(tw.name(), k), "he sells " + k + " in bulk, at the producer's price (Economy " + PRODUCER_ECONOMY + ")", x -> openProducer(x, tw.name(), k)));
         }
         Menus.menu(p, "The producers" + (tw == null ? "" : " near " + tw.name()), lines, b, x -> Travel.menu(pl, x));
     }
@@ -368,7 +508,9 @@ final class Barter implements Listener {
             Map.entry("Textile", 2.6), Map.entry("Wood", 1.5), Map.entry("Stone and glass", 1.0), Map.entry("Metal", 1.0), Map.entry("Salvage", 1.5),
             Map.entry("Gear and tools", 1.5), Map.entry("Gear", 1.0), Map.entry("Electronics", 0.8), Map.entry("Machinery", 0.8), Map.entry("Chemicals", 1.0),
             Map.entry("Seeds", 0.8), Map.entry("Livestock", 1.5), Map.entry("Water", 0.5), Map.entry("Power", 0.5), Map.entry("Chems", 0.5),
-            Map.entry("Explosives", 0.3));
+            Map.entry("Explosives", 0.3), Map.entry("Salt", 1.8));
+    // Salt [inf]: the district's washers need about twice the road's ~107 t a year for its ~23 600 living (01b §1), ~9 kg a head a year,
+    // all of it bought (Czechia has none), a kg a unit at 20 (Chemicals I R2): 9 / 52 x 20 x 0.53 = 1.8
     /** A kind not in the table (the parts, gene therapy, implants), a town without a count of its people [mine], the least market. */
     static final double OTHER_HEAD = 0.3, DEFAULT_PEOPLE = 500, MIN_MARKET = 50;
     /** The caravan simulation's knob: every town's market × this. */
@@ -500,7 +642,7 @@ final class Barter implements Listener {
                     double d = Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5);
                     if (d > bd) continue;
                     Map<String, Double> l;
-                    try { l = Forage.grounds(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { continue; }
+                    try { l = landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { continue; }
                     if (plenty(k, l) >= 0.34) { bd = d; best = q.name() + " (" + Math.round(d) + " km)"; }
                 }
                 if (best != null) where.put(k, best);
@@ -555,7 +697,7 @@ final class Barter implements Listener {
         return Math.max(5, Math.min(95, ch));
     }
     /** The kinds of things the land's plenty speaks of (the prices' {@link #plenty}). */
-    static final List<String> KINDS = List.of("Food", "Water", "Fuel", "Wood", "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery",
+    static final List<String> KINDS = List.of("Food", "Salt", "Water", "Fuel", "Wood", "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery",
             "Textile", "Medicine", "Chems", "Rounds", "Explosives");
 
     /** Market research's lines by his Economy (the land alone). */
@@ -608,7 +750,7 @@ final class Barter implements Listener {
         if (id == null || id.equals(QUEEN)) return null;
         String[] t = Items.thing(id);
         if (t == null) t = Items.ttrOf(id);
-        if (t != null) return t[0];
+        if (t != null) return kindOf(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2]));
         Production.Design d = Items.made(id);
         return d == null ? null : d.group.equals("Rounds") ? "Rounds" : "Gear";
     }
@@ -620,9 +762,11 @@ final class Barter implements Listener {
      */
     static double plenty(String type, Map<String, Double> land) {
         if (type == null) return 0;
+        Double src = land == null ? null : land.get(SRC + type);
+        if (SALT.equals(type)) return src == null ? 0 : src;   // the land has none of its own: its works' term alone (unknown: middling)
         java.util.function.ToDoubleFunction<String> g = k -> land == null ? 0.5 : land.getOrDefault(k, 0.0);
         double share = switch (type) {
-            case "Food", "Seeds", "Livestock" -> Math.max(g.applyAsDouble("field"), g.applyAsDouble("village"));
+            case "Food", "Seeds", "Livestock" -> Math.max(g.applyAsDouble("field"), g.applyAsDouble("village")) * (land == null ? 1 : land.getOrDefault("clean", 1.0));
             case "Water" -> g.applyAsDouble("water");
             case "Fuel", "Wood" -> g.applyAsDouble("forest");
             case "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery" -> Math.max(g.applyAsDouble("urban"), g.applyAsDouble("wrecks"));
@@ -630,7 +774,13 @@ final class Barter implements Listener {
             case "Medicine", "Chems", "Rounds", "Ammo", "Explosives" -> 0.25;
             default -> 0.5;
         };
-        return Math.max(-1, Math.min(1, 2 * share - 1));
+        return Math.max(-1, Math.min(1, 2 * share - 1 + (src == null ? 0 : src)));
+    }
+
+    /** A store row's market kind: salt's row (Chemicals I R2, `Production.reserved`) is salt's own kind (its names interchangeable in
+     *  the base by the TTR), else the row's type. */
+    static String kindOf(String type, int tier, int rarity) {
+        return "Chemicals".equals(type) && tier == 1 && rarity == 2 ? SALT : type;
     }
 
     /** The market he sells in (TODO 114: The Market's First Hour): the traders' kind. */
@@ -950,7 +1100,7 @@ final class Barter implements Listener {
         if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
         Screen s = new Screen(p, m);
         if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
-            try { s.land = Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
+            try { s.land = landAt(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
         WorldMap.Place tw = town();
         s.town = tw == null ? null : tw.name();
         if (fresh) Appraisal.passOff(this, s, pl.rnd);   // 0.261.0 (28th): some pass a ware off as a better one

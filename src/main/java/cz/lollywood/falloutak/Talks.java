@@ -347,9 +347,7 @@ final class Talks {
         wares.clear();
         gambler = null;
         Bees.queenForSale = false;
-        List<String> goods = new ArrayList<>();
-        Production.ItemType ty = Production.TYPES.get(kind);
-        if (ty != null) for (Production.Named n : ty.items) if (n.tier <= 2 && n.rarity <= 2) goods.add(Items.storeId(ty.name, n.tier, n.rarity, n.name));
+        List<String> goods = Barter.goods(kind);   // salt's works sell salt (32nd)
         java.util.Collections.shuffle(goods, rnd);
         for (int k = 0; k < Math.min(4, goods.size()); k++) wares.put(goods.get(k), 15 + rnd.nextInt(26));
         wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);

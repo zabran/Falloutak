@@ -27,7 +27,7 @@ class CaravanSim extends MockGame {
 
     static final List<String> KINDS = List.of("Food", "Water", "Fuel", "Wood", "Salvage", "Metal", "Stone and glass", "Textile", "Medicine",
             "Seeds", "Livestock");
-    static final int TRIPS = Integer.parseInt(System.getenv().getOrDefault("FALLOUTAK_SIM_TRIPS", "20")), PURSE = 3000, OWN = 8;
+    static final int TRIPS = Integer.parseInt(System.getenv().getOrDefault("FALLOUTAK_SIM_TRIPS", "20")), PURSE = 3000, OWN = 12;
 
     record Staff(String name, int people, int animals, int hands, int soldiers, boolean leader) {}
 
@@ -98,15 +98,16 @@ class CaravanSim extends MockGame {
 
     /** The outcome of a trip (every sum in worth). */
     static final class Out {
-        double gain, days, dead, taxes, tolls, wages, sold, bought, overrun, purse, raided, premium, lost;
+        double gain, days, dead, taxes, tolls, wages, sold, bought, overrun, purse, raided, premium, lost, tollN;
 
         void add(Out o) {
+            tollN += o.tollN;
             gain += o.gain; days += o.days; dead += o.dead; taxes += o.taxes; tolls += o.tolls; wages += o.wages; sold += o.sold; bought += o.bought;
             overrun += o.overrun; purse += o.purse; raided += o.raided; premium += o.premium; lost += o.lost;
         }
 
         void div(int n) {
-            gain /= n; days /= n; dead /= n; taxes /= n; tolls /= n; wages /= n; sold /= n; bought /= n; overrun /= n; purse /= n; raided /= n;
+            tollN /= n; gain /= n; days /= n; dead /= n; taxes /= n; tolls /= n; wages /= n; sold /= n; bought /= n; overrun /= n; purse /= n; raided /= n;
             premium /= n; lost /= n;
         }
     }
@@ -197,12 +198,12 @@ class CaravanSim extends MockGame {
     void simulate() throws Exception {
         WorldMap m = load();
         WorldMap.Place home = Crews.home();
-        Map<String, Double> hl = Forage.grounds(m, home.i(), home.j());
+        Map<String, Double> hl = Barter.landAt(m, home.i(), home.j());
         StringBuilder out = new StringBuilder("# Caravan simulation (" + TRIPS + " trips a row, fresh markets each, season " + Travel.season + ", escort "
                 + Caravans.escortName(escort) + ")\n\ngain = the purse's change + the worth of the goods that came and went, in 9 mm rounds (a round = " + Barter.ROUND + ")\n\n");
         for (WorldMap.Place q : towns(m, new double[][]{{10, 30}, {10, 30}, {30, 60}, {30, 60}, {60, 120}})) {
             Map<String, Double> land;
-            try { land = Forage.grounds(m, q.i(), q.j()); } catch (RuntimeException e) { continue; }
+            try { land = Barter.landAt(m, q.i(), q.j()); } catch (RuntimeException e) { continue; }
             String sell = KINDS.stream().filter(k -> Production.TYPES.get(k) != null).min(Comparator.comparingDouble(k -> gap(k, land, hl))).orElseThrow();
             String buy = KINDS.stream().filter(k -> Production.TYPES.get(k) != null).max(Comparator.comparingDouble(k -> gap(k, land, hl))).orElseThrow();
             out.append(String.format(Locale.ROOT, "## %s, %.0f km, %d people (sells %s, buys %s)%n%n| Economy | who goes | planner | gain a trip | trips at a loss | premium | taxes | tolls | wages | lost |%n|---|---|---|---|---|---|---|---|---|---|%n",
@@ -285,5 +286,163 @@ class CaravanSim extends MockGame {
                     b == null ? Double.NaN : b.days));
         }
         Files.writeString(Path.of("build", "caravan-sim-fixes.md"), out.toString());
+    }
+
+    // ------------------------------------------------------------------ the designed trades (32nd)
+    /** A stop of a designed trip: its town, terms ("outsider", "deal" the leader's, "direct" its producers, "stall"), what is sold and bought. */
+    record Stop(String town, String terms, Row sell, Row buy) {}
+
+    /** A designed trip: its stops in order, the rows the base holds for it, the crew, the season, the purse. */
+    record Plan(List<Stop> stops, List<Row> stock, Staff staff, int econ, int season, int purse) {}
+
+    /** One trip of a plan (fresh markets): the gain = the purse's change + the worth of the base's rows that came and went. */
+    Out run(Plan p, long seed, double[] kg) {
+        Caravans.routes.clear(); Caravans.trips.clear(); Caravans.deals.clear();
+        plugin.barter.store.markets.clear();
+        Travel.season = p.season();
+        people();
+        List<Row> rows = new ArrayList<>(p.stock());
+        for (Stop s : p.stops()) for (Row x : new Row[]{s.sell(), s.buy()}) if (x != null && !rows.contains(x)) rows.add(x);
+        for (Row x : p.stock()) plugin.base.addUnits(x.type(), x.tier(), x.rarity(), 4000);
+        int[] c0 = new int[rows.size()];
+        for (int k = 0; k < rows.size(); k++) c0[k] = plugin.base.count(rows.get(k).type(), rows.get(k).tier(), rows.get(k).rarity());
+        Staff st = p.staff();
+        Caravans.create(plugin, "Sim", "Traders", p.stops().stream().map(Stop::town).toList(), st.people(), st.animals(), 1);
+        Caravans.Route r = Caravans.route("Sim");
+        r.hands = st.hands();
+        if (st.soldiers() > 0) { r.escort = escort; r.soldiers = st.soldiers(); }
+        r.purse = p.purse();
+        for (Stop s : p.stops()) {
+            switch (s.terms()) {
+                case "deal" -> { Caravans.Deal d = new Caravans.Deal(); d.economy = p.econ(); Caravans.deals.put(s.town(), d); }
+                case "direct" -> Caravans.direct(s.town());
+                case "stall" -> Caravans.stall(r, s.town(), 2);
+                default -> { }
+            }
+            if (s.sell() != null) Caravans.order(r, s.town(), s.sell().type(), s.sell().tier(), s.sell().rarity(), true, 4000, s.sell().worth());
+            if (s.buy() != null) Caravans.order(r, s.town(), s.buy().type(), s.buy().tier(), s.buy().rarity(), false, 4000, s.buy().worth());
+        }
+        Random rnd = new Random(seed);
+        Caravans.advance(plugin, 1, rnd);
+        Caravans.Trip t = Caravans.tripOf(r);
+        if (t == null) return null;
+        Out o = new Out();
+        o.wages = t.wages;
+        double hours = 1;
+        Caravans.Trip last = t;
+        while (Caravans.tripOf(r) != null && hours < 24 * 150) { last = Caravans.tripOf(r); Caravans.advance(plugin, 6, rnd); hours += 6; }
+        o.gain = r.purse - p.purse();
+        for (int k = 0; k < rows.size(); k++) o.gain += (plugin.base.count(rows.get(k).type(), rows.get(k).tier(), rows.get(k).rarity()) - c0[k]) * (double) rows.get(k).worth();
+        double soldWorth = 0, boughtWorth = 0, kgBought = 0;
+        for (var e : last.sold.entrySet()) { String[] k = e.getKey().split("\\|"); soldWorth += Talks.value(Integer.parseInt(k[1]), Integer.parseInt(k[2])) * (double) e.getValue(); }
+        for (var e : last.bought.entrySet()) {
+            String[] k = e.getKey().split("\\|");
+            boughtWorth += Talks.value(Integer.parseInt(k[1]), Integer.parseInt(k[2])) * (double) e.getValue();
+            kgBought += Items.unitKg(k[0], Integer.parseInt(k[1])) * e.getValue();
+        }
+        kg[0] = kgBought;
+        o.taxes = last.taxes; o.tolls = last.tolls;
+        o.premium = (last.income - soldWorth) + (boughtWorth - last.spent) + last.taxes;
+        o.lost = o.premium - o.taxes - o.tolls - o.wages - o.gain;
+        o.days = hours / 24; o.dead = OWN - pop.people.size();
+        o.sold = last.sold.values().stream().mapToInt(i -> i).sum(); o.bought = last.bought.values().stream().mapToInt(i -> i).sum();
+        o.purse = r.purse - p.purse();
+        o.tollN = last.log.stream().filter(x -> x.contains("toll")).count();
+        return o;
+    }
+
+    /** The mean of a plan over TRIPS seeds; extra[0] the share of trips at a loss, extra[1] the kg bought a trip. */
+    Out mean(Plan p, double[] extra) throws java.io.IOException {
+        economy(p.econ());
+        Out sum = new Out();
+        int n = 0, lost = 0;
+        double kg = 0;
+        for (int k = 0; k < TRIPS; k++) {
+            double[] g = new double[1];
+            Out o = run(p, 1000L * k + p.econ(), g);
+            if (o == null) continue;
+            n++; sum.add(o); kg += g[0];
+            if (o.gain < 0) lost++;
+        }
+        if (n == 0) return null;
+        extra[0] = (double) lost / n; extra[1] = kg / n;
+        sum.div(n);
+        return sum;
+    }
+
+    static String line(String name, Out o, double[] x) {
+        double r = Barter.ROUND;
+        return o == null ? "| " + name + " | did not set out |\n" : String.format(Locale.ROOT, "| %s | %.0f | %d %% | %.1f | %.0f | %.0f | %.0f | %.0f | %.0f (%.0f) | %.0f | %.0f |%n", name, o.gain / r,
+                Math.round(100 * x[0]), o.days, x[1], o.sold, o.premium / r, o.taxes / r, o.tolls / r, o.tollN, o.wages / r, o.lost / r);
+    }
+
+    static final String HEAD = "| plan | gain a trip | trips at a loss | days | kg bought | units sold | premium | taxes | tolls (times) | wages | lost |\n|---|---|---|---|---|---|---|---|---|---|---|\n";
+
+    /**
+     * THE DESIGNED TRADES (Marek 12-13, 32nd: *"If you want to sell food, you have to do so in some area where food is poor. Or buy it during
+     * harvest and sell during spring."*, *"there is no caravan without pack animals"*, the salt and the communities' advantages *"the most
+     * basic premise"*; FALLOUTAK_SIM_DESIGNED set): E. salt bought at its works (or on its road at Linz) and sold in the district; F. the
+     * district's Food sold where Food is poor, autumn and spring; G. Food bought from a producer at harvest and sold in spring.
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "FALLOUTAK_SIM_DESIGNED", matches = ".+")
+    void designed() throws Exception {
+        WorldMap m = load();
+        WorldMap.Place home = Crews.home();
+        Row salt = new Row("Chemicals", 1, 2), food = first("Food");
+        List<Staff> crews = List.of(new Staff("4 own + 8 animals", 4, 8, 0, 0, false), new Staff("4 own + 8 animals + 3 escort", 4, 8, 0, 3, false),
+                new Staff("10 own + 20 animals + 6 escort", 10, 20, 0, 6, false));
+        StringBuilder out = new StringBuilder("# Caravan simulation: the designed trades (32nd; " + TRIPS + " trips a row, a careful planner: never sells under a "
+                + "unit's worth nor buys above it; gain a trip in 9 mm rounds; escort " + Caravans.escortName(escort) + "; home " + home.name() + ", untaxed)\n\n");
+        out.append("Salt's plenty by its works: ").append(String.join(", ", List.of("Jihlava", "Třešť", "Linz", "Bad Ischl", "Wieliczka", "Praha", "Brno").stream()
+                .filter(nm -> m.place(nm) != null).map(nm -> { WorldMap.Place q = m.place(nm); return nm + " " + String.format(Locale.ROOT, "%+.2f", Barter.plenty("Salt", Barter.landAt(m, q.i(), q.j()))); }).toList()))
+                .append("; Jihlava's salt market ").append(String.format(Locale.ROOT, "%.0f", Barter.size("Jihlava", "Salt"))).append(" worth\n\n");
+        // E. salt in
+        List<Stop> district = List.of(new Stop("Třešť", "deal", salt, null), new Stop("Polná", "deal", salt, null), new Stop(home.name(), "deal", salt, null));
+        out.append("## E. Salt (Chemicals I R2, 20 a kg) from its works into the district (Economy 100, autumn, a purse of 2 000 rounds; sold at Třešť and Polná on "
+                + "their leaders' deals, then at home)\n\n").append(HEAD);
+        for (String[] src : new String[][]{{"Bad Ischl", "direct"}, {"Linz", "outsider"}, {"Wieliczka", "direct"}}) {
+            if (m.place(src[0]) == null) continue;
+            List<Stop> stops = new ArrayList<>();
+            stops.add(new Stop(src[0], src[1], null, salt));
+            stops.addAll(district);
+            for (Staff st : crews) {
+                double[] x = new double[2];
+                out.append(line(src[0] + " (" + src[1] + "), " + st.name(), mean(new Plan(stops, List.of(), st, 100, 3, 20000), x), x));
+            }
+        }
+        // F. Food out to food-poor land
+        List<WorldMap.Place> poor = new ArrayList<>();
+        for (WorldMap.Place q : m.places) if (q.kind().equals("town") && km(m, home, q) >= 40 && km(m, home, q) <= 200 && Barter.people(q.name()) >= 2000) poor.add(q);
+        poor.sort(Comparator.comparingDouble(q -> Barter.plenty("Food", Barter.landAt(m, q.i(), q.j()))));
+        poor = poor.subList(0, Math.min(3, poor.size()));
+        out.append("\n## F. The district's Food I (20 a kg) sold where Food is poor (the lowest Food plenty within 40-200 km, 2 000 people or more; Economy 100, "
+                + "the leader's deal; from the base's stock)\n\n").append(HEAD);
+        for (WorldMap.Place q : poor)
+            for (int season : new int[]{3, 1})
+                for (Staff st : crews.subList(0, 2)) {
+                    double[] x = new double[2];
+                    out.append(line(String.format(Locale.ROOT, "%s (%.0f km, Food %+.2f, %d people), %s, %s", q.name(), km(m, home, q),
+                            Barter.plenty("Food", Barter.landAt(m, q.i(), q.j())), (int) Barter.people(q.name()), WorldMap.SEASONS[season], st.name()),
+                            mean(new Plan(List.of(new Stop(q.name(), "deal", food, null)), List.of(food), st, 100, season, 3000), x), x));
+                }
+        // G. bought at harvest, sold in spring
+        WorldMap.Place farm = null;
+        for (WorldMap.Place q : m.places)
+            if (q.kind().equals("town") && q != home && km(m, home, q) <= 25 && Barter.produced(Barter.landAt(m, q.i(), q.j())).contains("Food")
+                    && (farm == null || km(m, home, q) < km(m, home, farm))) farm = q;
+        if (farm != null && !poor.isEmpty()) {
+            out.append(String.format(Locale.ROOT, "%n## G. Food I bought from %s's farmsteads at harvest (autumn, direct, %.0f km) and sold in spring at %s (the leader's deal)%n%n", farm.name(),
+                    km(m, home, farm), poor.get(0).name())).append(HEAD);
+            for (Staff st : crews.subList(0, 2)) {
+                double[] x1 = new double[2], x2 = new double[2];
+                Out a = mean(new Plan(List.of(new Stop(farm.name(), "direct", null, food)), List.of(), st, 100, 3, 6000), x1);
+                Out b = mean(new Plan(List.of(new Stop(poor.get(0).name(), "deal", food, null)), List.of(food), st, 100, 1, 3000), x2);
+                out.append(line("autumn: buy, " + st.name(), a, x1)).append(line("spring: sell, " + st.name(), b, x2));
+                if (a != null && b != null)
+                    out.append(String.format(Locale.ROOT, "| the year, %s | %.0f | | %.1f | | | | | | | |%n", st.name(), (a.gain + b.gain) / Barter.ROUND, a.days + b.days));
+            }
+        }
+        Files.writeString(Path.of("build", "caravan-sim-designed.md"), out.toString());
     }
 }

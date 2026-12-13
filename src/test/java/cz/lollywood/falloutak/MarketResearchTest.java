@@ -67,7 +67,7 @@ class MarketResearchTest extends MockGame {
         int autumn = plugin.barter.price(s, food);
         assertTrue(spring > autumn, "the stores run low by spring, the harvest fills them: " + spring + " / " + autumn);
         String w = Barter.seasonWords(3);
-        assertTrue(w.startsWith("the season, autumn: Fuel dearer; Food, Seeds, Livestock cheaper; next, winter: Food, Fuel, Wood, Textile, Medicine dearer"), w);
+        assertTrue(w.startsWith("the season, autumn: Fuel dearer; Food, Seeds, Livestock cheaper; next, winter: Food, Fuel, Wood, Textile, Medicine, Salt dearer"), w);
     }
 
     @Test

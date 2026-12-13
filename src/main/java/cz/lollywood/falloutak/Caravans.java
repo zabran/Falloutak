@@ -159,6 +159,9 @@ final class Caravans {
 
         String row() { return type + "|" + tier + "|" + rarity; }
 
+        /** Its market kind (salt's row is salt's own: {@link Barter#kindOf}). */
+        String kind() { return Barter.kindOf(type, tier, rarity); }
+
         String text() { return (sell ? "sell " : "buy ") + n + " x " + Base.genericName(type, tier, rarity) + " at " + stop + (sell ? ", at least " : ", at most ") + Barter.money(limit) + " each"; }
     }
 
@@ -310,9 +313,10 @@ final class Caravans {
     static double exact(Barter b, String town, String type, int tier, int rarity, boolean buying, double econ, double moved, int theirs, double start) {
         WorldMap.Place q = Travel.map.place(town);
         Map<String, Double> land;
-        try { land = Forage.grounds(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { land = null; }
-        double dev = Math.max(-1, Math.min(1, b.dev(town, type) + moved));
-        double p = Math.max(-1.5, Math.min(1.5, Barter.plenty(type, land) + dev + Barter.season(type, Travel.season)));
+        try { land = Barter.landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { land = null; }
+        String kind = Barter.kindOf(type, tier, rarity);
+        double dev = Math.max(-1, Math.min(1, b.dev(town, kind) + moved));
+        double p = Math.max(-1.5, Math.min(1.5, Barter.plenty(kind, land) + dev + Barter.season(kind, Travel.season)));
         double d = econ - theirs + start;
         int v = Talks.value(tier, rarity);
         return buying ? v * Talks.buyFactor(d + Barter.PLENTY * p) : v * Talks.sellFactor(d - Barter.PLENTY * p);
@@ -642,7 +646,7 @@ final class Caravans {
         List<String> made = new ArrayList<>();
         if (direct) {
             WorldMap.Place q = Travel.map.place(town);
-            try { made = Barter.produced(Forage.grounds(Travel.map, q.i(), q.j())); } catch (RuntimeException e) { made = List.of(); }
+            try { made = Barter.produced(Barter.landAt(Travel.map, q.i(), q.j())); } catch (RuntimeException e) { made = List.of(); }
         }
         Barter b = pl.barter;
         List<String> did = new ArrayList<>();
@@ -650,13 +654,13 @@ final class Caravans {
         for (Order o : r.orders) {
             if (!o.sell || !o.stop.equals(town)) continue;
             int n = 0, v = Talks.value(o.tier, o.rarity);
-            double cap = stall ? STALL_DAY * Barter.size(town, o.type) : Double.MAX_VALUE, gotX = 0, taxX = 0;
+            double cap = stall ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE, gotX = 0, taxX = 0;
             while (n < o.n && t.cargo.getOrDefault(o.row(), 0) > 0) {
-                if (used.getOrDefault("sell:" + o.type, 0.0) + v > cap) break;
-                double u = exact(b, town, o.type, o.tier, o.rarity, false, econ, v / Barter.size(town, o.type), economyAt(town), start);
+                if (used.getOrDefault("sell:" + o.kind(), 0.0) + v > cap) break;
+                double u = exact(b, town, o.type, o.tier, o.rarity, false, econ, v / Barter.size(town, o.kind()), economyAt(town), start);
                 if (u * (1 - rate) < o.limit - 1e-9) break;
-                used.merge("sell:" + o.type, (double) v, Double::sum);
-                b.move(town, o.type, v);
+                used.merge("sell:" + o.kind(), (double) v, Double::sum);
+                b.move(town, o.kind(), v);
                 t.cargo.merge(o.row(), -1, Integer::sum);
                 gotX += u * (1 - rate); taxX += u * rate; n++;
             }
@@ -669,19 +673,19 @@ final class Caravans {
         for (Order o : r.orders) {
             if (o.sell || !o.stop.equals(town)) continue;
             if (o.tier > 2 && !Barter.HUBS.containsKey(town)) { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub)"); continue; }
-            boolean producer = direct && made.contains(o.type);
+            boolean producer = direct && made.contains(o.kind());
             int n = 0, v = Talks.value(o.tier, o.rarity);
-            double kgEach = Items.unitKg(o.type, o.tier), cap = stall && !producer ? STALL_DAY * Barter.size(town, o.type) : Double.MAX_VALUE;
+            double kgEach = Items.unitKg(o.type, o.tier), cap = stall && !producer ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE;
             double paidX = 0, taxX = 0, evadedX = 0, r0 = producer ? 0 : rate;
             while (n < o.n) {
-                if (used.getOrDefault("buy:" + o.type, 0.0) + v > cap) break;
-                double moved = -v / Barter.size(town, o.type);
+                if (used.getOrDefault("buy:" + o.kind(), 0.0) + v > cap) break;
+                double moved = -v / Barter.size(town, o.kind());
                 double u = producer ? exact(b, town, o.type, o.tier, o.rarity, true, econ, moved, Barter.PRODUCER_ECONOMY, 0)   // a producer's deal: prepared
                         : exact(b, town, o.type, o.tier, o.rarity, true, econ, moved, economyAt(town), start);
                 double cost = u * (1 + r0);
                 if (cost > o.limit + 1e-9 || Math.ceil(paidX + cost - 1e-9) > t.purse || kg(t.cargo) + kgEach > room + 1e-9) break;
-                used.merge("buy:" + o.type, (double) v, Double::sum);
-                b.move(town, o.type, -v);
+                used.merge("buy:" + o.kind(), (double) v, Double::sum);
+                b.move(town, o.kind(), -v);
                 t.cargo.merge(o.row(), 1, Integer::sum);
                 paidX += cost; taxX += u * r0; n++;
                 if (producer) evadedX += u * OUTSIDER_TAX;
