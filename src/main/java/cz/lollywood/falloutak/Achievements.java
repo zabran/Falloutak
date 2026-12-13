@@ -30,8 +30,11 @@ import java.util.UUID;
  *   <li><b>a switch</b>: an effect that is a number on skills ([P] the player's, [GM] the GM's): switched on, it is an effect on him
  *   (a skill bonus or malus, the whole list, or one skill the GM picks halved), for its hours or until switched off;</li>
  *   <li><b>a use</b>: an effect the player invokes that is no number (the GM's to play out): the button tells the GM;</li>
- *   <li><b>the plugin's</b> ([A]): applied by itself once built (TODO 114); until then the GM's, and reminded like the others;</li>
- *   <li><b>a reminder</b>: where an effect could apply (a fight's start, a trade, a talk), its holder is told, once a minute at most.</li>
+ *   <li><b>the plugin's</b> ([A]): applied by itself (TODO 114: the hooks below, each where its rule acts; what the plugin cannot see,
+ *   the GM's: a workbench for new lenses, the skill books Photographic Memory's +7 waits for);</li>
+ *   <li><b>a reminder</b>: where an effect could apply (a fight's start, a trade, a talk; a party member down; a fight among bystanders),
+ *   its holder AND the GM are told (Marek 12-13, 20th: *"could you add some notification for me and Spoke when it could be situation that
+ *   I/he could use them?"*), once a minute at most a situation.</li>
  * </ul>
  */
 final class Achievements {
@@ -61,6 +64,9 @@ final class Achievements {
     /** A reminder of one situation at most this often a player [mine]. */
     static final long REMIND_MS = 60_000;
     static final Map<String, Long> reminded = new HashMap<>();
+    /** The situations the plugin sees, in words. */
+    static final Map<String, String> SITUATIONS = Map.of("fight", "a fight starts", "trade", "a trade", "talk", "a talk",
+            "ally-down", "one of the party is down", "civilians", "a fight among bystanders");
     /** The skills a "non-combat" halving may hit (The Death Spell: all but Guns and the hidden one). */
     static final List<String> NON_COMBAT = new ArrayList<>();
 
@@ -99,6 +105,9 @@ final class Achievements {
 
     /** His holder's effects (none until the GM links him). */
     static List<Fx> of(Character c) { return holder(c).isEmpty() ? List.of() : BY.getOrDefault(c.person, List.of()); }
+
+    /** Does he hold this effect (by its name): the hooks of the [A] ones (TODO 114). */
+    static boolean has(Character c, String name) { for (Fx f : of(c)) if (f.name().equals(name)) return true; return false; }
 
     static Fx find(Character c, String id) { for (Fx f : of(c)) if (f.id().equals(id)) return f; return null; }
 
@@ -161,6 +170,137 @@ final class Achievements {
         reminded.put(key, now);
         p.sendMessage(Component.text("Your achievements could apply here (sheet, Achievements):", NamedTextColor.LIGHT_PURPLE));
         for (String s : l) p.sendMessage(Component.text("  " + s, NamedTextColor.LIGHT_PURPLE));
+        List<String> names = new ArrayList<>();
+        for (Fx f : of(c)) if (f.remind().contains(situation) && !(f.isSwitch() && isOn(c, f))) names.add(f.name() + (f.use().equals("GM") ? " (your switch)" : f.use().equals("A") ? (f.built() ? " (applied by itself)" : " (yours until automatic)") : ""));
+        Menus.tellGm(p.getName() + " (" + c.name + "): " + SITUATIONS.getOrDefault(situation, situation) + ", could apply: " + String.join(", ", names));
+    }
+
+    // ------------------------------------------------------------------ TODO 114: the [A] picks applied by the plugin
+    /** The [A] picks that are numbers on him: a permanent effect while he holds them. */
+    static final Map<String, Map<String, Double>> FIXED = Map.of(
+            "Poisoned at Nine", Map.of("poison_res", -10.0),   // −10 % poison resistance
+            "Dreamer", Map.of("sequence", -3.0),               // −3 Initiative
+            "Shock", Map.of("pain_felt", 10.0));               // his Pain counts 10 higher
+    static final String A_SLOT = "achievement-a:";
+
+    /** His fixed [A] picks as permanent effects, and none he no longer holds (a link, an unlink, a load). */
+    static void sync(Character c) {
+        if (c == null) return;
+        c.effects.removeIf(e -> e.slot().startsWith(A_SLOT) && FIXED.containsKey(e.slot().substring(A_SLOT.length())) && !has(c, e.slot().substring(A_SLOT.length())));
+        for (Map.Entry<String, Map<String, Double>> e : FIXED.entrySet())
+            if (has(c, e.getKey()) && c.effects.stream().noneMatch(x -> x.slot().equals(A_SLOT + e.getKey())))
+                c.add(new Character.Effect("Achievement: " + e.getKey(), "achievement", A_SLOT + e.getKey(), true, new int[7], new LinkedHashMap<>(e.getValue()), 0, null, 100));
+    }
+
+    /** Charismatic: +10 Rhetorics at a first meeting with a kind of people; The Orc Question: +15 with a hostile faction (−20 to −49). */
+    static int talkBonus(Character c, String kind) {
+        int b = 0;
+        if (has(c, "Charismatic") && !c.metKinds.contains(kind)) b += 10;
+        if (has(c, "The Orc Question") && Reputation.bandOf(kind) == Reputation.Band.HOSTILE) b += 15;
+        return b;
+    }
+
+    /** After a talk: he has met them (Charismatic's first meeting is over). */
+    static void met(Character c, String kind) { if (c != null && !c.metKinds.contains(kind)) c.metKinds.add(kind); }
+
+    /** Twelve Villages: +10 Rhetorics and Leadership to recruit people into his group. */
+    static int recruitBonus(Character c) { return has(c, "Twelve Villages") ? 10 : 0; }
+
+    /** Genius Child: +2 skill points a level up to level 5. */
+    static int levelPoints(Character c, int level) { return level <= 5 && has(c, "Genius Child") ? 2 : 0; }
+
+    /** Burning Trousers: fire and explosions deal him 10 % more. */
+    static int burning(Character c, int dmg) { return dmg > 0 && has(c, "Burning Trousers") ? (int) Math.round(dmg * 1.1) : dmg; }
+
+    /** Out of Toilet Paper: away from the base, +5 % to catch dysentery or food poisoning. */
+    static double gut(Character c, String disease, double pct) {
+        return has(c, "Out of Toilet Paper") && (disease.equals("Dysentery") || disease.equals("Food poisoning")) && awayFromBase() ? pct + 5 : pct;
+    }
+
+    /** Is the party away from its base (more than a kilometre from its place on the world map)? Unknown: no. */
+    static boolean awayFromBase() {
+        if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return false;
+        WorldMap.Place h = Crews.home();
+        return h != null && Travel.map.km(Travel.pi, Travel.pj, h.i() + 0.5, h.j() + 0.5) > 1.0;
+    }
+
+    /** Does he not perceive an attacker at {@code from}: behind him (over 120° off his facing), in the dark, or an ambush's first round. */
+    static boolean unperceived(Player p, Battle.State s, org.bukkit.Location from) {
+        if (Math.abs(Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), from.getX(), from.getZ())) > 120) return true;
+        if (s.fight != null && s.fight.enemiesFirst && s.fight.round == 1) return true;
+        return Battle.orElse(() -> from.getBlock().getLightLevel() <= 3, () -> false);
+    }
+
+    /**
+     * A crit on him: Dragon-Blood Tattoo makes the first in each fight a plain hit; Axe in the Back makes one from an attacker he does not
+     * perceive one degree worse. Returns the degree (0: a plain hit).
+     */
+    static int critOn(Character c, Battle.State s, int deg, boolean unseen, StringBuilder log) {
+        if (deg <= 0 || c == null) return deg;
+        if (has(c, "Dragon-Blood Tattoo") && !s.tattooUsed) {
+            s.tattooUsed = true;
+            log.append(" The dragon-blood tattoo: the crit is a plain hit.");
+            return 0;
+        }
+        if (unseen && has(c, "Axe in the Back")) { log.append(" Axe in the Back: from where you did not see it, one degree worse."); return Math.min(CRIT_MAX, deg + 1); }
+        return deg;
+    }
+
+    /** The crits' highest degree. */
+    static final int CRIT_MAX = 6;
+    static final String GLASSES = A_SLOT + "glasses-broken";
+
+    /** Glasses: a crit to his head breaks them: −15 to shoot and to spot until new ones (a workbench and lenses). */
+    static String glasses(Character c, boolean crit, Rules.Part part) {
+        if (!crit || part != Rules.Part.HEAD || !has(c, "Glasses") || c.effects.stream().anyMatch(e -> e.slot().equals(GLASSES))) return "";
+        c.add(new Character.Effect("Broken glasses", "achievement", GLASSES, false, new int[7], new LinkedHashMap<>(Map.of("skill:Guns", -15.0, "skill:Survival", -15.0)),
+                UNTIL_OFF, null, 100));
+        return " Your glasses break: Guns and Survival (spotting) −15 until you get new lenses.";
+    }
+
+    /** New lenses: one Rough glass ground at a workbench (the workbench the GM's). */
+    static String newLenses(Player p, Character c) {
+        if (c.effects.stream().noneMatch(e -> e.slot().equals(GLASSES))) return "! your glasses are whole";
+        String glass = Items.storeId("Stone and glass", 2, 1, "Rough glass");
+        if (!Talks.take(p, glass)) return "! you need a Rough glass for the lenses";
+        c.effects.removeIf(e -> e.slot().equals(GLASSES));
+        Menus.tellGm(p.getName() + " grinds new lenses for " + c.name + "'s glasses (a Rough glass; a workbench: yours to check)");
+        return "New lenses: your glasses are whole again.";
+    }
+
+    /** Stun Gun up the Sleeve: a small weapon (a made one of 1.5 kg or less) drawn from the pack, 0 AP once a fight. */
+    static boolean smallWeapon(org.bukkit.inventory.ItemStack it) {
+        String id = Items.id(it);
+        Production.Design d = id == null ? null : Items.made(id);
+        return d != null && (d.group.equals("Melee weapons") || d.group.equals("Ranged weapons")) && Items.kg(id) <= 1.5;
+    }
+
+    static final String ALL_TOO_EASY = A_SLOT + "all-too-easy";
+
+    /** All Too Easy: while his side has more dead than the enemy in a fight, −5 to every skill; off when it is not so or the fight ends. */
+    static void allTooEasy(Character c, int oursDead, int theirsDead) {
+        if (c == null || !has(c, "All Too Easy")) return;
+        boolean on = c.effects.stream().anyMatch(e -> e.slot().equals(ALL_TOO_EASY));
+        if (oursDead > theirsDead && !on) {
+            Map<String, Double> other = new LinkedHashMap<>();
+            for (Rules.Skill s : Rules.SKILLS) other.put("skill:" + s.name(), -5.0);
+            c.add(new Character.Effect("All Too Easy (more of his side dead)", "achievement", ALL_TOO_EASY, false, new int[7], other, UNTIL_OFF, null, 100));
+        } else if (oursDead <= theirsDead && on) c.effects.removeIf(e -> e.slot().equals(ALL_TOO_EASY));
+    }
+
+    static void fightOver(Character c) { if (c != null) c.effects.removeIf(e -> e.slot().equals(ALL_TOO_EASY)); }
+
+    /** Students in Temptation: half XP from a random encounter's fight with people he could talk to or a creature that did not attack. */
+    static boolean halfXp(Character c, boolean negotiable) { return negotiable && has(c, "Students in Temptation"); }
+
+    /** Photographic Memory: a book read in half the time (+7 instead of +5 a skill book when they are built, TODO 68). */
+    static int readingHours(Character c, int hours) { return has(c, "Photographic Memory") ? (hours + 1) / 2 : hours; }
+
+    /** Research Swap: +10 to a research test of a project he shares with another PC or a group's person. */
+    static double researchBonus(List<Production.Worker> crew) {
+        if (crew.size() < 2) return 0;
+        for (Production.Worker w : crew) if (w.id().startsWith("pc:") && w.sheet() != null && has(w.sheet(), "Research Swap")) return 10;
+        return 0;
     }
 
     // ------------------------------------------------------------------ the sheet's page
@@ -196,6 +336,8 @@ final class Achievements {
                 }));
             } else if (f.use().equals("P") && !f.isSwitch()) b.add(Menus.btn("Use: " + f.name(), f.text(), x -> { Menus.say(x, use(x, c, f)); reopen.run(); }));
         }
+        if (c.effects.stream().anyMatch(e -> e.slot().equals(GLASSES)))
+            b.add(Menus.btn("New lenses (a Rough glass)", "Glasses: ground at a workbench", x -> { Menus.say(x, newLenses(x, c)); reopen.run(); }));
         return b;
     }
 
@@ -223,6 +365,7 @@ final class Achievements {
                 if (!BY.containsKey(h)) return "! no holder " + h + " (" + String.join(", ", PEOPLE.keySet()) + ")";
                 Character c = pl.character(p);
                 c.person = h;
+                sync(c);
                 pl.save(p.getUniqueId());
                 return c.name + " (" + p.getName() + ") holds " + PEOPLE.get(h) + "'s achievements: " + of(c).size() + " effects";
             }
@@ -232,6 +375,7 @@ final class Achievements {
                 Character c = pl.character(p);
                 for (Fx f : of(c)) c.effects.removeIf(e -> e.slot().equals(f.slot()));
                 c.person = "";
+                sync(c);
                 pl.save(p.getUniqueId());
                 return c.name + " holds no achievements now";
             }

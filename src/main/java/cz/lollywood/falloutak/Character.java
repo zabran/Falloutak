@@ -56,6 +56,10 @@ public final class Character {
     public String name = "Specimen", player = "", template = "Human";
     /** TODO 102: the achievements' holder he is ({@link Achievements}; "" none), linked by the GM. */
     public String person = "";
+    /** TODO 114, The Market's First Hour: the markets (the traders' kinds) he has sold in. */
+    public final List<String> marketsSold = new ArrayList<>();
+    /** TODO 114, Charismatic: the kinds of people he has met (the first meeting's +10 is over). */
+    public final List<String> metKinds = new ArrayList<>();
     public int templateHp = 15, templateSkillPoints = 5, templatePerkRate = 3;
     public final int[] base = {5, 6, 6, 5, 7, 7, 4};
     public final List<Effect> effects = new ArrayList<>();
@@ -2277,7 +2281,7 @@ public final class Character {
         StringBuilder sb = new StringBuilder();
         while (xp >= Rules.xpForLevel(level + 1)) {
             level++;
-            int pts = skillRate();
+            int pts = skillRate() + Achievements.levelPoints(this, level);   // TODO 114: Genius Child
             unspentSkillPoints += pts;
             sb.append(" Level ").append(level).append(": +").append(pts).append(" skill points");
             if (templatePerkRate > 0 && level % templatePerkRate == 0) sb.append(" and a perk");

@@ -290,6 +290,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return characters.computeIfAbsent(p.getUniqueId(), u -> {
             Character c = store.load(u);
             if (c != null) c.migrate();
+            if (c != null) Achievements.sync(c);   // TODO 114: his fixed [A] picks as effects
             return c != null ? c : Character.sample(p.getName());
         });
     }

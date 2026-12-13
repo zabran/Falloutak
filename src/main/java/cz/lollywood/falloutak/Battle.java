@@ -474,6 +474,8 @@ public final class Battle implements Listener {
         int ap, apAtAnchor;                  // AP now / AP when the last action was taken
         final List<Leg> legs = new ArrayList<>();   // the movement since the last action; legs.get(0).from = the anchor
         boolean steadied, packCharged;
+        /** TODO 114: Dragon-Blood Tattoo's crit spent, Stun Gun up the Sleeve's free draw spent (this fight). */
+        boolean tattooUsed, sleeveUsed;
         long lastLeft, lastRight, lastShown, lastEventAt;
         String lastBarText = "", lastEvent;
         final Map<String, Integer> mode = new HashMap<>(), ammo = new HashMap<>();
@@ -593,6 +595,8 @@ public final class Battle implements Listener {
         final List<UUID> dummies = new ArrayList<>();
         /** 05 §5 (TODO 13): the GM forced the attack in the talk: a weaker group fights anyway (it still gives up under a third). */
         boolean forced;
+        /** TODO 114, Students in Temptation: a world-map encounter's fight with people he could talk to or a creature that did not attack. */
+        boolean negotiable;
         final List<UUID> players = new ArrayList<>();
         final Set<UUID> done = new HashSet<>();
         final Deque<Runnable> pending = new ArrayDeque<>();
@@ -3383,6 +3387,7 @@ public final class Battle implements Listener {
             return;
         }
         s.fight.died.add(p.getUniqueId());
+        for (Player q : players(s.fight)) if (q != p) Achievements.remind(pl, q, "ally-down");   // TODO 102 (20th): We Simply Want Revenge
         if (players(s.fight).size() <= 1) {
             if (s.fight.task != null) { s.fight.task.cancel(); s.fight.task = null; }
             s.fight.pending.clear();
@@ -3784,6 +3789,7 @@ public final class Battle implements Listener {
     void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound,
                    Rules.Part part) {
         if (dmg > 0) Wounds.open(c, wound, false);   // 04c §2 (0.119.0): open for its first hour, then its roll (silent: the GM's)
+        log.append(Achievements.glasses(c, crit, part));   // TODO 114: Glasses
         boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
         log.append(" You: ").append(Hud.hit(c, dmg, crit ? (strong ? "stab" : "crit") : "normal")).append(".");
         if (c.hp > 0 && (fx.knockedDown() || fx.knockedOut())) Sfx.fall(p.getLocation(), Sfx.body("down", c.female), c.female);
@@ -3942,7 +3948,7 @@ public final class Battle implements Listener {
                 float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
                 double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
                 Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0, type);   // crouched or prone, less of him to hit
-                int dmg = bh.dmg();
+                int dmg = Achievements.burning(pc, bh.dmg());   // TODO 114: Burning Trousers
                 if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
                 hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
                 StringBuilder sub = new StringBuilder(bh.log());
@@ -4031,7 +4037,7 @@ public final class Battle implements Listener {
                 float yaw = ps != null ? ps.faceYaw : pp.getLocation().getYaw();
                 double phi = Rules.bearing(yaw, pp.getLocation().getX(), pp.getLocation().getZ(), centre.getX(), centre.getZ());
                 Character.BlastHit bh = pc.blastHit(phi, base, ps != null ? ps.stance() : 0, "Fire");
-                int dmg = bh.dmg();
+                int dmg = Achievements.burning(pc, bh.dmg());   // TODO 114: Burning Trousers
                 if (!bh.log().isEmpty()) Items.writeArmour(pp, pc);
                 hit.add((pp.equals(p) ? "you" : pp.getName()) + " " + dmg + " HP");
                 StringBuilder mine = new StringBuilder(bh.log());
@@ -4208,6 +4214,7 @@ public final class Battle implements Listener {
     void settle(Fight f, boolean slippedPast) {
         if (f.settled) return;
         f.settled = true;
+        for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) Achievements.fightOver(pl.character(q)); }   // TODO 114: All Too Easy off
         List<Player> team = new ArrayList<>();
         for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) team.add(q); }
         List<Long> hps = new ArrayList<>();   // their kill XP (TODO 41)
@@ -4224,7 +4231,9 @@ public final class Battle implements Listener {
             else if (slippedPast && !t.flees && !groupTouched.getOrDefault(t.group, false) && groupStanding.getOrDefault(t.group, false)) { hps.add(xpOf(t)); slipped++; }
         }
         if (pl.roster != null && !hps.isEmpty() && !team.isEmpty()) {
-            String r = pl.roster.killAward(team, hps, slipped > 0 ? "an encounter slipped past on the battle map" : f.them + " beaten");
+            java.util.Set<UUID> half = new java.util.HashSet<>();   // TODO 114: Students in Temptation
+            for (Player q : team) if (Achievements.halfXp(pl.character(q), f.negotiable)) half.add(q.getUniqueId());
+            String r = pl.roster.killAward(team, hps, slipped > 0 ? "an encounter slipped past on the battle map" : f.them + " beaten", half);
             for (Player q : team) q.sendMessage(Component.text((slipped > 0 ? "Slipped past " + slipped + " unharmed: their full kill XP. " : "")
                     + (byOthers > 0 ? byOthers + " fell to the other dangers: theirs counts too. " : "") + r, NamedTextColor.GREEN));
         }
@@ -4300,11 +4309,19 @@ public final class Battle implements Listener {
         else enemyPhase(f, b0.who(), null, () -> nextBlock(f));
     }
 
+    /** TODO 114, All Too Easy: his side's dead (players and allies) against the enemies' dead, at each round's start. */
+    void allTooEasy(Fight f) {
+        int ours = f.died.size(), theirs = 0;
+        for (Target t : f.targets.values()) if (t.dead) { if (t.ally) ours++; else theirs++; }
+        for (Player q : players(f)) Achievements.allTooEasy(pl.character(q), ours, theirs);
+    }
+
     /** The round's next block, or the next round's first (its order from the Initiatives then). */
     void nextBlock(Fight f) {
         if (f.over || players(f).isEmpty()) return;
         if (++f.block >= f.blocks.size()) {
             f.round++;
+            allTooEasy(f);   // TODO 114
             f.blocks.clear();
             f.blocks.addAll(order(f));
             f.block = 0;
@@ -4845,6 +4862,12 @@ public final class Battle implements Listener {
         if (s.packCharged) return;
         Character c = pl.character(p);
         if (s.enemyTurn) { e.setCancelled(true); show(p, s, c, "the raiders' turn: wait"); return; }
+        if (!s.sleeveUsed && Achievements.has(c, "Stun Gun up the Sleeve") && Achievements.smallWeapon(e.getCurrentItem())) {   // TODO 114
+            s.sleeveUsed = true;
+            s.packCharged = true;
+            show(p, s, c, "the weapon up your sleeve: 0 AP (once a fight)");
+            return;
+        }
         if (!pay(p, s, c, 4, "the pack")) { e.setCancelled(true); return; }
         s.packCharged = true;
         show(p, s, c, "into the pack: 4 AP (once per opening)");

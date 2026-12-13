@@ -27,13 +27,36 @@ import java.util.Map;
  * and leaving; on the right YOUR OFFER (the top three rows) and THEIR OFFER (the bottom three). A click on a thing in your own inventory
  * puts one of it on your offer (shift: the whole stack), a click on a ware one on theirs; a click on an offered thing takes one back.
  * The deal goes through when your offer is worth at least theirs to them; they give no change. Closing the view gives both offers back
- * (the traders stay in the scene); leaving ends the trade (their news if something changed hands). The prices are {@link Talks}'s
- * (the clicking player's Economy, their band's factor, {@link Reputation#priceFactor}); a young bee queen, when they have one, is a ware.
+ * (the traders stay in the scene); leaving ends the trade (their news if something changed hands); a young bee queen, when they have
+ * one, is a ware. THE PRICES (Marek 12-13, 20th; {@link Talks#buyFactor}): the deal's difference = his Economy − theirs (a base's 100,
+ * a hub's 150, a big hub's 200) + 50 he starts it + their faction's reputation ± the land's plenty of each thing; above 0 he buys
+ * cheaper and sells dearer. Giving more than their price raises their faction's reputation; a meeting's traders who lose too much stop
+ * and leave, and a faction's losses are told to the GM (*"too many trades that make faction lose out could weaken it, too unsuccesful
+ * trader is removed and PJ could bring other consequences"*).
  */
 final class Barter implements Listener {
     final FalloutakPlugin pl;
+    private final java.nio.file.Path file;
+    private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
 
-    Barter(FalloutakPlugin pl) { this.pl = pl; }
+    /** Each faction's worth lost to the players in barters (20th: the GM's signal of abuse). */
+    static final class Store { Map<String, Integer> losses = new LinkedHashMap<>(); }
+
+    Store store = new Store();
+
+    Barter(FalloutakPlugin pl) {
+        this.pl = pl;
+        this.file = pl.getDataFolder().toPath().resolve("barter.json");
+        try { if (java.nio.file.Files.exists(file)) store = GSON.fromJson(java.nio.file.Files.readString(file), Store.class); } catch (Exception e) { pl.getLogger().warning("barter.json: " + e); }
+        if (store == null || store.losses == null) store = new Store();
+        HUBS.clear();
+        var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
+        if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
+    }
+
+    void save() {
+        try { java.nio.file.Files.createDirectories(file.getParent()); java.nio.file.Files.writeString(file, GSON.toJson(store)); } catch (Exception e) { pl.getLogger().warning("barter.json: " + e); }
+    }
 
     /** The ware that is a young bee queen (no item of its own). */
     static final String QUEEN = "queen";
@@ -45,6 +68,8 @@ final class Barter implements Listener {
         Inventory inv;
         final Map<String, Integer> mine = new LinkedHashMap<>(), theirs = new LinkedHashMap<>();
         final String[] slot = new String[54];
+        /** The land round the sector (the plenty of each thing), null unknown. */
+        Map<String, Double> land;
         Screen(Player p, Travel.Met m) { this.p = p; this.m = m; }
         @Override public Inventory getInventory() { return inv; }
     }
@@ -58,20 +83,93 @@ final class Barter implements Listener {
 
     static boolean theirsSlot(int s) { return s >= 27 && s < 54 && s % 9 > MID; }
 
-    // ------------------------------------------------------------------ the prices (pure on the model)
-    double factor(Screen s) { return Reputation.priceFactor(Reputation.bandOf(s.m.e.kind().key())); }
+    // ------------------------------------------------------------------ the prices (pure on the model; Marek 12-13, 20th)
+    /** The hubs (a place's name -> its traders' Economy: 150 a hub, 200 a big hub; the GM's, config "trade.hubs"); within {@value #HUB_KM} km of one, its. */
+    static final Map<String, Integer> HUBS = new LinkedHashMap<>();
+    static final double HUB_KM = 2;
+    /** The area's plenty of a thing in the difference: ± this (20th: *"big bonus/malus"*) [mine, EXAMPLE]. */
+    static final double PLENTY = 50;
+    /** Every this much he gives above their price, their faction +1 toward his (20th), at most {@value #OVERPAY_MAX} a deal [mine, EXAMPLE]. */
+    static final int OVERPAY = 50, OVERPAY_MAX = 5;
+    /** A meeting's traders who lose more than this share of their stock's worth stop dealing and leave (20th: *"too unsuccesful trader is
+     *  removed"*); a faction's every {@value #WEAKEN} of losses the GM is told it is weaker (*"could weaken it"*) [mine, EXAMPLE]. */
+    static final double BROKE_SHARE = 0.5;
+    static final int WEAKEN = 500;
+    /** TODO 114, The Market's First Hour: his first sale in a market he has not sold in, Economy + this. */
+    static final int MARKET_FIRST = 15;
 
-    /** One of their wares: what they ask (the clicking player's Economy, their band's factor). */
-    int price(Screen s, String id) {
-        if (id.equals(QUEEN)) return Bees.price(pl.character(s.p));
-        int[] t = Talks.tr(id);
-        return t == null ? 0 : (int) Math.ceil(Talks.buyPrice(t[0], t[1], pl.character(s.p)) * factor(s));
+    /** Their Economy: a hub's or a big hub's when the party stands near one, else a base's traders' (20th). */
+    static int theirEconomy() {
+        if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return Talks.TRADERS;
+        for (Map.Entry<String, Integer> h : HUBS.entrySet()) {
+            WorldMap.Place q = Travel.map.place(h.getKey());
+            if (q != null && Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5) <= HUB_KM) return h.getValue();
+        }
+        return Talks.TRADERS;
     }
 
-    /** One of yours: what it is worth to them. */
-    int worth(Screen s, String id) {
+    /** A thing's type for the area's plenty: a row's type, "Rounds" for a load, "Gear" for another made thing; null for none. */
+    static String typeOf(String id) {
+        if (id == null || id.equals(QUEEN)) return null;
+        String[] t = Items.thing(id);
+        if (t == null) t = Items.ttrOf(id);
+        if (t != null) return t[0];
+        Production.Design d = Items.made(id);
+        return d == null ? null : d.group.equals("Rounds") ? "Rounds" : "Gear";
+    }
+
+    /**
+     * How much of it the land round has, −1 none to +1 plenty [mine, EXAMPLE]: food, seeds and beasts by fields and villages, water by
+     * water, fuel and wood by forest, salvage, metal and parts by towns and wrecks, hides and cloth by villages; medicine, chems, rounds
+     * and explosives scarce everywhere; the rest middling. Unknown land: middling.
+     */
+    static double plenty(String type, Map<String, Double> land) {
+        if (type == null) return 0;
+        java.util.function.ToDoubleFunction<String> g = k -> land == null ? 0.5 : land.getOrDefault(k, 0.0);
+        double share = switch (type) {
+            case "Food", "Seeds", "Livestock" -> Math.max(g.applyAsDouble("field"), g.applyAsDouble("village"));
+            case "Water" -> g.applyAsDouble("water");
+            case "Fuel", "Wood" -> g.applyAsDouble("forest");
+            case "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery" -> Math.max(g.applyAsDouble("urban"), g.applyAsDouble("wrecks"));
+            case "Textile" -> g.applyAsDouble("village");
+            case "Medicine", "Chems", "Rounds", "Ammo", "Explosives" -> 0.25;
+            default -> 0.5;
+        };
+        return Math.max(-1, Math.min(1, 2 * share - 1));
+    }
+
+    /** The market he sells in (TODO 114: The Market's First Hour): the traders' kind. */
+    static String market(Screen s) { return s.m.e.kind().key(); }
+
+    /** His first sale here, and he holds The Market's First Hour: his Economy +15 for what he sells. */
+    boolean firstHour(Screen s) {
+        Character c = pl.character(s.p);
+        return Achievements.has(c, "The Market's First Hour") && !c.marketsSold.contains(market(s));
+    }
+
+    /** The deal's difference before the thing: his Economy against theirs, +50 he starts it, their reputation (20th). */
+    double base(Screen s, boolean selling) {
+        double e = pl.character(s.p).skill("Economy") + (selling && firstHour(s) ? MARKET_FIRST : 0);
+        return Talks.diff(e, theirEconomy(), true, Reputation.of(s.m.e.kind().key()));
+    }
+
+    /** A thing's worth (a queen's: Tier IV). */
+    static int value(String id) {
+        if (id.equals(QUEEN)) return Talks.value(Bees.QUEEN_TIER, Bees.QUEEN_RARITY);
         int[] t = Talks.tr(id);
-        return t == null ? 0 : Math.min(Talks.value(t[0], t[1]), (int) Math.floor(Talks.sellPrice(t[0], t[1], pl.character(s.p)) / factor(s)));
+        return t == null ? 0 : Talks.value(t[0], t[1]);
+    }
+
+    /** One of their wares: what they ask (cheaper where the land has plenty of it). */
+    int price(Screen s, String id) {
+        int v = value(id);
+        return v <= 0 ? 0 : (int) Math.ceil(v * Talks.buyFactor(base(s, false) + PLENTY * plenty(typeOf(id), s.land)));
+    }
+
+    /** One of yours: what they give for it (less where the land has plenty of it). */
+    int worth(Screen s, String id) {
+        int v = value(id);
+        return v <= 0 ? 0 : (int) Math.floor(v * Talks.sellFactor(base(s, true) - PLENTY * plenty(typeOf(id), s.land)));
     }
 
     int mineSum(Screen s) { int v = 0; for (Map.Entry<String, Integer> e : s.mine.entrySet()) v += worth(s, e.getKey()) * e.getValue(); return v; }
@@ -118,8 +216,13 @@ final class Barter implements Listener {
     /** The deal: his offer for theirs when it is worth as much; his offer is theirs, theirs his; no change. */
     String deal(Screen s) {
         int mine = mineSum(s), theirs = theirsSum(s);
+        if (Talks.broke) return "! they have lost enough to you: they will not deal any more";
         if (theirs <= 0) return "! take something of theirs first";
         if (mine < theirs) return "! your offer (" + mine + ") is worth less than theirs (" + theirs + ")";
+        int lost = 0;   // their loss at the things' plain worth (20th)
+        for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(e.getKey()) * e.getValue();
+        for (Map.Entry<String, Integer> e : s.mine.entrySet()) lost -= value(e.getKey()) * e.getValue();
+        boolean first = !s.mine.isEmpty() && firstHour(s);
         List<String> got = new ArrayList<>();
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) {
             if (e.getKey().equals(QUEEN)) {
@@ -137,8 +240,25 @@ final class Barter implements Listener {
         s.mine.clear();
         s.theirs.clear();
         Talks.bartered = true;
-        Menus.tellGm("travel: " + s.p.getName() + " bartered with " + s.m.e.kind().name() + ": " + String.join(", ", gave) + " for " + String.join(", ", got));
-        return "The deal: " + String.join(", ", gave) + " (" + mine + ") for " + String.join(", ", got) + " (" + theirs + ")" + (mine > theirs ? "; they give no change." : ".");
+        if (first) { pl.character(s.p).marketsSold.add(market(s)); pl.save(s.p.getUniqueId()); }
+        String faction = s.m.e.kind().key(), extra = "";
+        int rep = Math.min(OVERPAY_MAX, (mine - theirs) / OVERPAY);
+        if (rep > 0) extra += " " + Reputation.change(faction, rep, s.p.getName() + " gave " + (mine - theirs) + " more than their price", "the game");
+        Talks.lost += lost;
+        int before = store.losses.getOrDefault(faction, 0), after = before + lost;
+        store.losses.put(faction, after);
+        save();
+        if (lost > 0 && after / WEAKEN > Math.max(0, before) / WEAKEN)
+            Menus.tellGm("trade: " + s.m.e.kind().name() + " have lost " + after + " worth to the players in barters: weaker (yours to say how; abuse?)");
+        if (Talks.stockWorth > 0 && Talks.lost > BROKE_SHARE * Talks.stockWorth) {
+            Talks.broke = true;
+            extra += " They have lost too much to you: they will not deal any more.";
+            Menus.tellGm("trade: " + s.m.e.kind().name() + " lost " + Talks.lost + " of their " + Talks.stockWorth + " this meeting: too unsuccessful, they leave the road");
+        }
+        Menus.tellGm("travel: " + s.p.getName() + " bartered with " + s.m.e.kind().name() + ": " + String.join(", ", gave) + " for " + String.join(", ", got)
+                + " (their loss " + lost + ")");
+        return "The deal: " + String.join(", ", gave) + " (" + mine + ") for " + String.join(", ", got) + " (" + theirs + ")" + (mine > theirs ? "; they give no change." : ".")
+                + (first ? " (Your first sale in this market: Economy +" + MARKET_FIRST + ".)" : "") + extra;
     }
 
     /** Both offers given back: his to him, theirs among their wares (the view closed, the traders still there). */
@@ -158,6 +278,8 @@ final class Barter implements Listener {
     Screen open(Player p, Travel.Met m) {
         if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
         Screen s = new Screen(p, m);
+        if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
+            try { s.land = Forage.grounds(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + m.e.kind().name()));
         render(s);
         p.openInventory(s.inv);
@@ -211,16 +333,17 @@ final class Barter implements Listener {
         fillSide(s, s.mine, true);
         fillSide(s, s.theirs, false);
         Character c = pl.character(s.p);
-        double rf = factor(s);
         int mine = mineSum(s), theirs = theirsSum(s);
         s.inv.setItem(SUM_MINE, button(Material.GOLD_NUGGET, "Your offer: " + mine, NamedTextColor.GOLD, "worth to them, by your Economy " + Math.round(c.skill("Economy")),
                 "click a thing in your inventory: one onto it (shift: the stack)"));
-        s.inv.setItem(SUM_THEIRS, button(Material.GOLD_INGOT, "Their offer: " + theirs, NamedTextColor.GOLD, "what they ask" + (rf != 1 ? " (their prices x " + rf + ")" : ""),
+        s.inv.setItem(SUM_THEIRS, button(Material.GOLD_INGOT, "Their offer: " + theirs, NamedTextColor.GOLD, "what they ask",
                 "click a ware on the left: one onto it"));
-        double e = c.skill("Economy");
+        double d = base(s, false);
         s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it; they give no change",
-                "your Economy " + Math.round(e) + ": they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.askFactor(e)) + " of a thing's worth, pay x"
-                        + String.format(java.util.Locale.ROOT, "%.2f", Talks.payFactor(e)) + " (x1 both at " + Math.round(Talks.ECONOMY_TOP) + ")"));
+                "the deal: your Economy " + Math.round(c.skill("Economy")) + " against their " + theirEconomy() + ", +" + Talks.INITIATOR + " you start it, reputation "
+                        + Reputation.of(s.m.e.kind().key()) + " = " + Math.round(d),
+                "they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.buyFactor(d)) + " of a thing's worth, pay x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.sellFactor(d))
+                        + "; what the land has plenty of is cheaper, what it lacks dearer" + (firstHour(s) ? "; your first sale here: Economy +" + MARKET_FIRST : "")));
         boolean ok = theirs > 0 && mine >= theirs;
         s.inv.setItem(DEAL, ok ? button(Material.EMERALD, "Barter", NamedTextColor.GREEN, "your offer (" + mine + ") for theirs (" + theirs + ")" + (mine > theirs ? ": no change" : ""))
                 : button(Material.GRAY_DYE, theirs <= 0 ? "Take something of theirs" : "Offer more (" + (theirs - mine) + " short)", NamedTextColor.GRAY));
@@ -262,7 +385,8 @@ final class Barter implements Listener {
         giveBack(s);
         String news = Talks.bartered ? "Over the deal they tell you: " + Talks.news(true) : "";
         Travel.scene.remove(s.m);
-        Talks.tradingWith = null; Talks.credit = 0; Talks.wares.clear(); Talks.bartered = false;
+        if (Talks.broke) Menus.tellGm("trade: " + s.m.e.kind().name() + " leave the road after their losses (removed from the scene)");
+        Talks.tradingWith = null; Talks.credit = 0; Talks.wares.clear(); Talks.bartered = false; Talks.broke = false; Talks.lost = 0;
         return news;
     }
 

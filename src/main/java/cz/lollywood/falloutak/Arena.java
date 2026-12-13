@@ -820,6 +820,7 @@ final class Arena {
         f.demo = false;
         f.enemiesFirst = mode == Mode.AMBUSHED || mode == Mode.PARLEY || watchful(mode, groups);
         f.ambush = mode == Mode.AMBUSH;   // 05d round 5: the unaware
+        for (Group g : groups) if (g.flees() || g.kind().people() && Talks.talks(g.kind())) f.negotiable = true;   // TODO 114: Students in Temptation
         f.field = lay.box();
         current = f;
         afterAll = done;

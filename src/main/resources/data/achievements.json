@@ -75,7 +75,7 @@
     "use": "A",
     "text": "+10 to research on a project he shares with an allied PC or group.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Out of Toilet Paper",
@@ -85,7 +85,7 @@
     "use": "A",
     "text": "Away from a base, +5 % to his chance of catching dysentery or food poisoning.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Photographic Memory",
@@ -95,7 +95,7 @@
     "use": "A",
     "text": "Every skill book gives him +7 instead of +5, and he reads it in half the time.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:The Death Spell",
@@ -120,7 +120,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Glasses",
@@ -130,7 +130,7 @@
     "use": "A",
     "text": "A crit to his head breaks his glasses; until he gets new ones (a workbench and lenses), −15 to shoot and to spot.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Charismatic",
@@ -143,7 +143,7 @@
      "talk",
      "trade"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Axe in the Back",
@@ -155,7 +155,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Twelve Villages",
@@ -167,7 +167,7 @@
     "remind": [
      "talk"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:All Too Easy",
@@ -179,7 +179,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Dragon-Blood Tattoo",
@@ -191,7 +191,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Students in Temptation",
@@ -203,7 +203,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Genius Child",
@@ -213,7 +213,7 @@
     "use": "A",
     "text": "+2 skill points a level up to level 5.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Poisoned at Nine",
@@ -223,7 +223,7 @@
     "use": "A",
     "text": "−10 % poison resistance.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:The Lieutenant's Coat",
@@ -233,7 +233,8 @@
     "use": "P",
     "text": "In clothes taken from an enemy, +15 Rhetorics and Sneak to pass as one of them.",
     "remind": [
-     "talk"
+     "talk",
+     "trade"
     ],
     "switch": {
      "skills": {
@@ -251,7 +252,7 @@
     "use": "GM",
     "text": "When an ally of his (a PC or one of his group) is killed or taken, −10 to all rolls and checks not aimed at revenge while the culprit lives (a week at most).",
     "remind": [
-     "fight"
+     "ally-down"
     ],
     "switch": {
      "all": -10,
@@ -268,7 +269,7 @@
     "remind": [
      "trade"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Dreamer",
@@ -278,7 +279,7 @@
     "use": "A",
     "text": "−3 Initiative.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Every Word True",
@@ -305,7 +306,7 @@
     "use": "GM",
     "text": "In a fight where civilians (non-combatant NPCs) are in danger, he must spend his first turn getting them out, or take −10 to all rolls and checks for that fight.",
     "remind": [
-     "fight"
+     "civilians"
     ],
     "switch": {
      "all": -10,
@@ -322,7 +323,7 @@
     "remind": [
      "talk"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Burning Trousers",
@@ -334,7 +335,7 @@
     "remind": [
      "fight"
     ],
-    "built": false
+    "built": true
    },
    {
     "id": "always-a-mortel:Passes for a Priest",
@@ -344,7 +345,8 @@
     "use": "P",
     "text": "+15 Rhetorics to pass as someone he is not (a priest, a doctor, an official) when he wears the part.",
     "remind": [
-     "talk"
+     "talk",
+     "trade"
     ],
     "switch": {
      "skills": {
@@ -361,7 +363,7 @@
     "use": "A",
     "text": "His Pain counts 10 higher.",
     "remind": [],
-    "built": false
+    "built": true
    },
    {
     "id": "narodak-ptsd",

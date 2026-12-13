@@ -568,7 +568,7 @@ final class Research {
         // the prototype's test (round 1: "Is the prototype test fine as described? - yes."): the best science of its builders (the lead's)
         double skill = 0;
         for (Production.Worker w : crew) skill = Math.max(skill, w.skill(c.science));
-        double chance = RULES.test + (skill - c.gate) + RULES.test_step * p.failures;
+        double chance = RULES.test + (skill - c.gate) + RULES.test_step * p.failures + Achievements.researchBonus(crew);   // TODO 114: Research Swap
         int roll = 1 + pr.rng().nextInt(100);
         boolean free = p.failures == 0 && perk(p, crew, "Prototype");
         boolean pass = free || (roll < 100 && roll <= chance);

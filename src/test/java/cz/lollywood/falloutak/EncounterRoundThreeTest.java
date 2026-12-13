@@ -113,7 +113,7 @@ class EncounterRoundThreeTest extends MockGame {
         Talks.talkMenu(plugin, a, m);
         assertTrue(page().text().contains("toll"), page().text());
         int toll = Talks.toll(a);
-        int each = Talks.sellPrice(1, 1, plugin.character(a));
+        int each = Talks.takenAt(1, 1, plugin.character(a));   // they ask it: random people's price (20th)
         assertTrue(each > 0);
         for (int k = 0; k < 30 && !Travel.scene.isEmpty(); k++) click(page().buttons().stream().filter(b -> b.label().startsWith("Give: Raw meat")).findFirst().orElseThrow().label());
         assertTrue(Travel.scene.isEmpty(), "paid: they step aside");
@@ -147,8 +147,21 @@ class EncounterRoundThreeTest extends MockGame {
 
     @Test
     void tradersPrices() {   // the barter itself on its screen: BarterTest (TODO 112)
+        // the 20th's curve: 0 all x1; -50 x1.5 buy, x0.5 sell; -100 x2, x0.25; -200 x4, x0.1; mirrored above 0
+        assertEquals(1, Talks.buyFactor(0), 1e-9);
+        assertEquals(1.5, Talks.buyFactor(-50), 1e-9);
+        assertEquals(0.5, Talks.sellFactor(-50), 1e-9);
+        assertEquals(2, Talks.buyFactor(-100), 1e-9);
+        assertEquals(0.25, Talks.sellFactor(-100), 1e-9);
+        assertEquals(4, Talks.buyFactor(-200), 1e-9);
+        assertEquals(0.1, Talks.sellFactor(-200), 1e-9);
+        assertEquals(0.5, Talks.buyFactor(50), 1e-9, "the other direction: cheaper than worth");
+        assertEquals(1.5, Talks.sellFactor(50), 1e-9);
+        assertTrue(Talks.buyFactor(-300) > 4 && Talks.sellFactor(-300) < 0.1, "beyond -200 the last step's slope");
+        assertEquals(50 - 100 + 50 + 20, Talks.diff(50, 100, true, 20), 1e-9, "his Economy - theirs + 50 he starts it + reputation");
+        assertEquals(50 - 30 - 50, Talks.diff(50, 30, false, 0), 1e-9, "they start it (a toll): +50 theirs");
         Character c = plugin.character(player());
-        assertTrue(Talks.buyPrice(1, 1, c) >= Talks.sellPrice(1, 1, c), "they sell dearer than they buy, Economy narrows it");
+        assertTrue(Talks.takenAt(1, 1, c) <= Talks.value(1, 1), "what random people take a thing for, never above its worth");
         assertEquals(10, Talks.value(1, 1));
         assertEquals(60, Talks.value(2, 2));
     }

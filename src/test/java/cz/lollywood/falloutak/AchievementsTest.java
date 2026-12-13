@@ -95,7 +95,8 @@ class AchievementsTest extends MockGame {
         assertTrue(talk.stream().anyMatch(s -> s.contains("Charismatic")), "an [A] one the GM applies for now");
         Achievements.switchOn(c, fx(c, "The Lieutenant's Coat"), null);
         assertTrue(Achievements.reminders(c, "talk").stream().noneMatch(s -> s.contains("The Lieutenant's Coat")), "on already: no reminder");
-        assertTrue(Achievements.reminders(c, "fight").stream().anyMatch(s -> s.contains("Let the City Burn")));
+        assertTrue(Achievements.reminders(c, "civilians").stream().anyMatch(s -> s.contains("Let the City Burn")), "a fight among bystanders (20th)");
+        assertTrue(Achievements.reminders(c, "ally-down").stream().anyMatch(s -> s.contains("We Simply Want Revenge")), "one of the party down (20th)");
         assertTrue(Achievements.reminders(c, "trade").stream().anyMatch(s -> s.contains("The Market's First Hour")));
         assertTrue(Achievements.reminders(Character.sample("Nobody"), "fight").isEmpty());
     }
@@ -120,6 +121,18 @@ class AchievementsTest extends MockGame {
         Achievements.switchOn(c, fx(c, "Let the City Burn"), null);
         assertTrue(Achievements.command(plugin, new String[] {"unlink", p.getName()}).contains("no achievements"));
         assertTrue(c.effects.stream().noneMatch(e -> e.slot().startsWith("achievement:")), "unlinked: his switches off");
+    }
+
+    @Test
+    void theGmIsToldToo() {   // 20th: "some notification for me and Spoke"
+        PlayerMock gm = player(), spoke = player(2.5, 0.5, false);
+        plugin.character(spoke).person = "spokesman";
+        Achievements.remind(plugin, spoke, "talk");
+        assertTrue(said(spoke).contains("The Lieutenant's Coat"), said(spoke));
+        String g = said(gm);
+        assertTrue(g.contains("a talk, could apply") && g.contains("The Lieutenant's Coat"), g);
+        Achievements.remind(plugin, spoke, "talk");
+        assertFalse(said(spoke).contains("The Lieutenant's Coat"), "once a minute at most");
     }
 
     @Test

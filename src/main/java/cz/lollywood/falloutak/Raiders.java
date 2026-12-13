@@ -1688,13 +1688,15 @@ final class Raiders {
                     result += ": it flies on into " + (x instanceof Player q ? q.getName() : s.targets.get(x.getUniqueId()).name);
                 }
             } else {
-                int deg = r.crit() ? r.degree() : 0;
+                StringBuilder ach = new StringBuilder();   // TODO 114: Dragon-Blood Tattoo, Axe in the Back
+                int deg = Achievements.critOn(c, s, r.crit() ? r.degree() : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
+                boolean crit = deg > 0;
                 Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
                 double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);   // F2: every round of the burst at him
-                log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(spray);
+                log.append(crit ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(ach).append(spray);
                 if (burst) log.append(" You:");
-                int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, mult, fx, r.crit(), deg, log);
-                result = (r.crit() ? "CRIT on you, " : "hit, ") + total + " HP" + (hits > 1 ? " (" + hits + " rounds)" : "");
+                int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, mult, fx, crit, deg, log);
+                result = (crit ? "CRIT on you, " : "hit, ") + total + " HP" + (hits > 1 ? " (" + hits + " rounds)" : "");
             }
             if (sprayHits != null)   // the others on the lines: the party's players and his own side (no crit on them, F2; not the party's doing)
                 for (int i = 1; i < sprayHits.length && b.inBattle(p); i++)
@@ -1883,7 +1885,9 @@ final class Raiders {
             result = t.name + " missed you";
             Sfx.at(p.getLocation(), "bullet.miss");
         } else {
-            int deg = r.crit() ? r.degree() : 0;
+            StringBuilder ach = new StringBuilder();   // TODO 114: Dragon-Blood Tattoo, Axe in the Back
+            int deg = Achievements.critOn(c, s, r.crit() ? r.degree() : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
+            boolean crit = deg > 0;
             Rules.Part table = t.stoop ? Rules.Part.HEAD : Rules.Part.TORSO;   // TODO 77: the eagle-owl's stoop, the head's table
             Combat.CritEffects fx = Combat.critEffects(table, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
             double mult = Combat.critMultiplier(table, deg);
@@ -1902,9 +1906,10 @@ final class Raiders {
             String kind = arc ? "Isolation" : fire ? "Fire" : "Normal";
             int dtv = beakDt(t, c, c.dtAt(at, kind), kind);   // TODO 77: the guard goose's steel beak
             int dmg = Combat.damage(raw, 1, 0, 0, dtv, c.drAt(at, kind), fx.bypass());
+            if (fire) dmg = Achievements.burning(c, dmg);   // TODO 114: Burning Trousers
             String wear = c.wearArmour(at, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
-            log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
+            log.append(crit ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(ach).append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
                     .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : fire ? " Fire" : "").append("; your ").append(arc ? "Isolation " : fire ? "Fire " : "").append("DT ").append(dtv)
                     .append(dtv < c.dtAt(at, kind) ? " (its steel beak halves light armour's " + c.dtAt(at, kind) + ")" : "").append(", DR ")
                     .append(Math.round(c.drAt(at, kind) * 100)).append(" %).").append(onShield).append(wear);
@@ -1915,7 +1920,7 @@ final class Raiders {
                 Battle.cosmetic(() -> p.setVisualFire(true));
             }
             if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
-            result = (r.crit() ? "CRIT on you, " : "hit, ") + dmg + " HP";
+            result = (crit ? "CRIT on you, " : "hit, ") + dmg + " HP";
             Sfx.at(p.getLocation(), "knife.flesh");
             if (t.stoop) {   // TODO 77: the eagle-owl's talons at the head
                 boolean helmet = c.armour.get("Head") != null;
@@ -1933,7 +1938,7 @@ final class Raiders {
                 }
             }
             // 04b §5: a bite 40 %, a tusk's gore a dirty wound, claws and blades a cut
-            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, r.crit(), deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut", at);
+            b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, crit, deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut", at);
             // `09b` §4 (Marek: *"radiation has made them several times bigger"*; 11-24: the small ticks are out, only the giant tick):
             // its bite carries what a tick carries (04b §5)
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);

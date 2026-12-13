@@ -182,6 +182,7 @@ final class Npcs {
             return "! no hostile figurant within " + (int) RADIUS + " blocks: mark one hostile first (its GM menu: Side)";
         }
         for (Player q : party) pl.battle.join(q, pl.character(q), f, true);
+        if (n[Side.NEUTRAL.ordinal()] > 0) for (Player q : party) Achievements.remind(pl, q, "civilians");   // TODO 102 (20th): Let the City Burn
         f.onEnd = () -> after(pl, f);
         f.started = true;
         String intro = "THE FIGHT HERE: " + n[0] + " hostile" + (n[2] > 0 ? ", " + n[2] + " on your side" : "") + (n[1] > 0 ? ", " + n[1]

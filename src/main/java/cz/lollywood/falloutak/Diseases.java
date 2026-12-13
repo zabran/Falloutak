@@ -145,7 +145,7 @@ final class Diseases {
         if (d == null) return "! no disease " + name + " (" + String.join(", ", ALL.keySet()) + ")";
         if (active(c, d.name()) != null) return d.name() + ": already ill with it";
         vaccinesAtStart(c);
-        double ch = pct, kept = kept(c, d.name());
+        double ch = Achievements.gut(c, d.name(), pct), kept = kept(c, d.name());   // TODO 114: Out of Toilet Paper
         StringJoiner why = new StringJoiner(", ");
         if (kept > 0) { ch *= 1 - kept; why.add("protected " + Math.round(100 * kept) + " %"); }
         double res = resistance(c);

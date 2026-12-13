@@ -12,3 +12,8 @@ resource-pack:
 fallout2-pack:
   url: ""
   sha1: ""
+
+# The barter's hubs (TODO 112, Marek 12-13: traders have Economy 100 in bases, 150 in hubs, 200 in big hubs): a world-map place's
+# name -> its traders' Economy, within 2 km of it. Empty: every trader a base's.
+trade:
+  hubs: {}

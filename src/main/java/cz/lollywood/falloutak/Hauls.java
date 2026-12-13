@@ -159,7 +159,7 @@ final class Hauls {
         b.readBy.add(key);
         pr.save();
         String got = pl.roster.award(p, xp(b), title);
-        return c.name + " reads " + title + " (" + hours(b) + " h of reading): " + got;
+        return c.name + " reads " + title + " (" + Achievements.readingHours(c, hours(b)) + " h of reading): " + got;   // TODO 114: Photographic Memory
     }
 
     /** A group reads a book: each member adds the book's XP to the pool, once a title a group (07 §4.11). */

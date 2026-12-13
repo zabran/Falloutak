@@ -163,7 +163,7 @@ final class CaptiveMenus {
     private static void talk(Player p, Population.Person c) {
         Character pc = pl().character(p);
         int need = Captives.recruitNeed(c.loyalty);
-        long rh = Math.round(pc.skill("Rhetorics"));
+        long rh = Math.round(pc.skill("Rhetorics")) + Achievements.recruitBonus(pc);   // TODO 114: Twelve Villages
         if (!Captives.talk(c, rh, pl().roster.pop.worldHours)) {
             pl().roster.save();
             say(p, "! " + c.name + " will not join you (Rhetorics " + rh + " of " + need + "): try again in a week.");

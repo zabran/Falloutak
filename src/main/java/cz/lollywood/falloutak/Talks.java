@@ -98,7 +98,7 @@ final class Talks {
                 + "position. An attack breaks it and catches them off guard; it can also go wrong, and then they shoot first.", NamedTextColor.GOLD));
         for (Player q : Travel.party(p)) {
             Character c = pl.character(q);
-            int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE);
+            int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Achievements.talkBonus(c, m.e.kind().key()));
             b.add(btn(q.getName() + " speaks (" + ch + " %" + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics"))
                     + " + 20 the first sight − 20 they came to fight", x -> say(x, parley(pl, x, m, q))));
         }
@@ -110,7 +110,9 @@ final class Talks {
     /** The talk with a hostile group the party saw first, on the battle map: the speaker's check now, its outcome in its rounds. */
     static String parley(FalloutakPlugin pl, Player p, Travel.Met m, Player speaker) {
         if (!m.hostile() || !m.seen || !talks(m)) return "! you cannot talk to them";
-        Check k = check(pl.character(speaker), SEEN_FIRST + HOSTILE, rnd(pl));
+        Character sc = pl.character(speaker);
+        Check k = check(sc, SEEN_FIRST + HOSTILE + Achievements.talkBonus(sc, m.e.kind().key()), rnd(pl));   // TODO 114: Charismatic, The Orc Question
+        Achievements.met(sc, m.e.kind().key());
         int failAt = k.ok() ? 0 : 1 + rnd(pl).nextInt(Battle.TALK_ROUNDS);
         Battle.Talk t = new Battle.Talk(speaker.getUniqueId(), speaker.getName(), m.e.kind().name(), k.text(), failAt);
         t.beasts = !m.e.kind().people();   // TODO 77: an alpha's pack, a lucid Jóžin's group
@@ -135,7 +137,7 @@ final class Talks {
             int toll = toll(p);
             lines.add(line("They block the way and want a toll: goods worth " + toll + " (" + TOLL_A_HEAD + " a head), at what they would pay. Paid so far: " + paid + ".", NamedTextColor.YELLOW));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-                int v = sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+                int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
                 b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the toll", x -> {
                     if (take(x, e.getKey())) paid += v;
                     if (paid >= toll(x)) { say(x, "The toll is paid (" + paid + "): they step aside."); tellGm("travel: " + x.getName() + " paid the toll to " + m.e.kind().name()); Travel.scene.remove(m); paid = 0; Travel.menu(pl, x); }
@@ -143,7 +145,8 @@ final class Talks {
                 }));
             }
             b.add(btn("Talk your way out", "Rhetorics " + Battle.sign(TOLL_TALK) + "; failed, they turn hostile", x -> {
-                Check k = check(pl.character(x), TOLL_TALK, rnd(pl));
+                Check k = check(pl.character(x), TOLL_TALK + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) {
                     String r = pl.roster.award(x, Math.max(10, -TOLL_TALK), "a toll talked away (the check)");
                     Travel.scene.remove(m); paid = 0;
@@ -157,13 +160,14 @@ final class Talks {
                     + "), or a good word.", NamedTextColor.YELLOW));
             b.add(btn("Hear their news", "what they say freely of the raiders near here (no hidden camps)", x -> { say(x, news(false)); Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x); }));
             b.add(btn("Ask about hidden camps", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, they say only the free news", x -> {
-                Check k = check(pl.character(x), NEWS_TALK, rnd(pl));
+                Check k = check(pl.character(x), NEWS_TALK + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) say(x, "They tell you more (" + k.text() + "): " + news(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "news talked out of a patrol (the check)"));
                 else say(x, "They will not say more (" + k.text() + "): " + news(false));
                 Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x);
             }));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-                int v = sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+                int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
                 if (v <= 0) continue;
                 b.add(btn("Pay: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward their price for the hidden camps", x -> {
                     if (take(x, e.getKey())) newsPaid += v;
@@ -218,21 +222,50 @@ final class Talks {
     /** An item's worth [EXAMPLE]: 10 x 3^(tier − 1) x rarity. */
     static int value(int tier, int rarity) { return (int) Math.round(10 * Math.pow(3, Math.max(0, tier - 1)) * Math.max(1, rarity)); }
 
-    /** What they ask of an item's worth by his Economy: x 1.5 at 0, x 1 at {@value #ECONOMY_TOP} (19th) [mine, EXAMPLE]. */
-    static double askFactor(double economy) { return Math.max(1.0, 1.5 - economy / (2.0 * ECONOMY_TOP)); }
+    /**
+     * THE PRICES (Marek 12-13, 20th: *"I would say this depends on Economy difference between them (random people will have it low, traders
+     * will have it 100 in bases, 150 in hubs and 200 in big hubs) +50 for the one initiating the trade (always player) +reputation
+     * difference (like always: faction+group) +big bonus/malus based on how much of that good there is in the area. ... I would say 0 mean
+     * all 1x, -50 would give you 1.5x buy and 0.5x sell, -100 2x buy and 0.25x sell, -200 4x buy and 0.1x sell etc. or something like
+     * that. With it working in other direction as well"*): the deal's difference d = his Economy − theirs + {@value #INITIATOR} (who
+     * starts it) + their faction's reputation + the area's plenty of the thing ({@link Barter}); his buying and selling factors on an
+     * item's worth by d, through his points and mirrored above 0 (log-linear between them, the last step's slope beyond).
+     */
+    static final double[][] DEARER = {{0, 1}, {50, 1.5}, {100, 2}, {200, 4}}, CHEAPER = {{0, 1}, {50, 0.5}, {100, 0.25}, {200, 0.1}};
+    /** The one who starts the trade (the player, 20th); a base's traders' Economy, a hub's and a big hub's (20th); random people's [mine]. */
+    static final int INITIATOR = 50, TRADERS = 100, HUB = 150, BIG_HUB = 200, PEOPLE = 30;
 
-    /** What they pay of an item's worth by his Economy: x 0.5 at 0, x 1 at {@value #ECONOMY_TOP} (19th) [mine, EXAMPLE]. */
-    static double payFactor(double economy) { return Math.min(1.0, 0.5 + economy / (2.0 * ECONOMY_TOP)); }
-
-    /** The skill's top (19th: *"Max should be 300, as is max skill level."*). */
-    static final double ECONOMY_TOP = 300;
-
-    static int buyPrice(int tier, int rarity, Character c) {
-        return (int) Math.ceil(value(tier, rarity) * askFactor(c.skill("Economy")));
+    /** The curve through the points (x ≥ 0), log-linear between them, the last step's slope beyond. */
+    static double curve(double[][] pts, double x) {
+        x = Math.max(0, x);
+        int k = 1;
+        while (k < pts.length - 1 && x > pts[k][0]) k++;
+        double x0 = pts[k - 1][0], x1 = pts[k][0], y0 = Math.log(pts[k - 1][1]), y1 = Math.log(pts[k][1]);
+        return Math.exp(y0 + (y1 - y0) * (x - x0) / (x1 - x0));
     }
 
+    /** What he pays of a thing's worth at the deal's difference d (above 0 cheaper, below dearer). */
+    static double buyFactor(double d) { return d >= 0 ? curve(CHEAPER, d) : curve(DEARER, -d); }
+
+    /** What he gets for a thing's worth at d (above 0 more, below less). */
+    static double sellFactor(double d) { return d >= 0 ? curve(DEARER, d) : curve(CHEAPER, -d); }
+
+    /** The difference of a deal: his Economy against theirs, +50 to whoever starts it, their reputation. */
+    static double diff(double his, double theirs, boolean heStarts, int reputation) { return his - theirs + (heStarts ? INITIATOR : -INITIATOR) + reputation; }
+
+    /** What a base's traders ask (he starts it, neutral, the area not counted): the bee queen's price. */
+    static int buyPrice(int tier, int rarity, Character c) {
+        return (int) Math.ceil(value(tier, rarity) * buyFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
+    }
+
+    /** What a base's traders pay (he starts it, neutral, the area not counted). */
     static int sellPrice(int tier, int rarity, Character c) {
-        return (int) Math.floor(value(tier, rarity) * payFactor(c.skill("Economy")));
+        return (int) Math.floor(value(tier, rarity) * sellFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
+    }
+
+    /** What random people take a thing for when THEY ask it of him (a toll, a fine, a price): their Economy low, their start, never above worth. */
+    static int takenAt(int tier, int rarity, Character c) {
+        return (int) Math.min(value(tier, rarity), Math.floor(value(tier, rarity) * sellFactor(diff(c.skill("Economy"), PEOPLE, false, 0))));
     }
 
     /** An item id's tier and rarity, or null (what has none cannot be traded). */
@@ -283,6 +316,9 @@ final class Talks {
     /** Something changed hands with the traders this scene: then they share their news, the hidden camps too (round 4). */
     static boolean bartered;
     static Travel.Met tradingWith;
+    /** TODO 112 (20th): their stock's worth when drawn, what they have lost to the players this meeting, and broke (they deal no more). */
+    static int stockWorth, lost;
+    static boolean broke;
 
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {
@@ -297,6 +333,8 @@ final class Talks {
         for (int k = 0; k < Math.min(6, goods.size()); k++) wares.put(goods.get(k), 2 + rnd.nextInt(9));
         for (int k = 0; k < Math.min(2, made.size()); k++) wares.put(made.get(k), 1 + rnd.nextInt(2));
         Bees.drawSale(rnd);   // RULED 12-03 (2): a young queen bought (they trade with the Pirates)
+        stockWorth = 0; lost = 0; broke = false;
+        for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
     }
 
     // ------------------------------------------------------------------ the creatures that talk (TODO 77)
@@ -331,7 +369,7 @@ final class Talks {
         }));
         for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
             if (!MEAT.contains(name(e.getKey()))) continue;
-            int v = sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+            int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
             if (v <= 0) continue;
             b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward its price for the old ones' dens", x -> {
                 if (take(x, e.getKey())) meatPaid += v;

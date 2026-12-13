@@ -220,7 +220,10 @@ final class Roster implements CommandExecutor {
      * by its statblock: {@link Battle#killXp}, TODO 41) to the whole team, each his share by the team leader's Leadership, the leader
      * included (06b §5.4.1). Returns a line for the GM.
      */
-    String killAward(List<Player> team, List<Long> xps, String why) {
+    String killAward(List<Player> team, List<Long> xps, String why) { return killAward(team, xps, why, java.util.Set.of()); }
+
+    /** The same, {@code half}'s share halved (TODO 114: Students in Temptation). */
+    String killAward(List<Player> team, List<Long> xps, String why, java.util.Set<java.util.UUID> half) {
         if (team.isEmpty() || xps.isEmpty()) return "nobody to award";
         long total = 0;
         for (long x : xps) total += Math.max(0, x);
@@ -228,7 +231,7 @@ final class Roster implements CommandExecutor {
         double lead = teamLeadership(team), share = Rules.xpShare(team.size(), lead);
         long each = Math.round(total * share);
         List<String> out = new ArrayList<>();
-        for (Player p : team) out.add(award(p, each, why));
+        for (Player p : team) out.add(half.contains(p.getUniqueId()) ? award(p, each / 2, why + " (Students in Temptation: half)") : award(p, each, why));
         return total + " XP for " + hps.size() + (hps.size() == 1 ? " enemy" : " enemies") + ", " + team.size() + " in the team, Leadership "
                 + Math.round(lead) + ": " + Math.round(share * 100) + " % each. " + String.join(" · ", out);
     }

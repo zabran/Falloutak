@@ -583,7 +583,7 @@ final class Chests implements Listener {
         if (!c.returned) b.add(Menus.btn("Give back what you took", "what you took from them goes back; what you no longer have adds its worth to the fine",
                 x -> { Menus.say(x, giveBack(x, c)); settleOrAsk(x); }));
         for (Map.Entry<String, int[]> e : Talks.sellable(p).entrySet()) {
-            int v = Talks.sellPrice(e.getValue()[0], e.getValue()[1], pl.character(p));
+            int v = Talks.takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));   // they ask it: random people's price (20th)
             if (v <= 0) continue;
             b.add(Menus.btn("Pay: " + Talks.name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the fine", x -> {
                 if (Talks.take(x, e.getKey())) c.paid += v;

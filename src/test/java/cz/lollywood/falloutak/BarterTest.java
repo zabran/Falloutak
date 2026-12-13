@@ -62,7 +62,8 @@ class BarterTest extends MockGame {
         Barter.Screen s = open(p);
         Character c = plugin.character(p);
         int each = plugin.barter.worth(s, LEATHER);
-        assertEquals(Talks.sellPrice(2, 1, c), each, "what it is worth to them (a neutral band)");
+        double d = Talks.diff(c.skill("Economy"), Talks.TRADERS, true, 0) - Barter.PLENTY * Barter.plenty("Textile", s.land);
+        assertEquals((int) Math.floor(Talks.value(2, 1) * Talks.sellFactor(d)), each, "his Economy against a base's 100, +50 he starts it, the land's leather (20th)");
         // one leather onto the offer from his inventory, then the stack
         ItemStack stack = java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && LEATHER.equals(Items.id(x))).findFirst().orElseThrow();
         plugin.barter.click(s, p.getInventory(), 0, stack, false);
@@ -93,7 +94,7 @@ class BarterTest extends MockGame {
         int had = count(p, cheapest);
         String r = plugin.barter.click(s, s.inv, Barter.DEAL, null, false);
         assertTrue(r.startsWith("The deal: 4 x Tanned leather"), r);
-        assertEquals(4 * each > price, r.endsWith("no change."), "no change: " + r);
+        assertEquals(4 * each > price, r.contains("no change"), "no change: " + r);
         assertEquals(had + 1, count(p, cheapest), "the ware is his");
         assertTrue(s.mine.isEmpty() && s.theirs.isEmpty());
         assertEquals(1, count(p, LEATHER), "his offer is theirs");
@@ -146,7 +147,7 @@ class BarterTest extends MockGame {
         String ware = Talks.wares.keySet().iterator().next();
         int neutral = plugin.barter.price(s, ware);
         Reputation.change("traders", 50, "saved a caravan", "GM");
-        assertEquals((int) Math.ceil(neutral * 0.8), plugin.barter.price(s, ware), 1, "an ally: x 0.8");
+        assertTrue(plugin.barter.price(s, ware) < neutral, "an ally (+50 in the difference): cheaper");
         p.closeInventory();
         Reputation.change("traders", -80, "robbed a caravan", "GM");
         Talks.tradeMenu(plugin, p, s.m);
