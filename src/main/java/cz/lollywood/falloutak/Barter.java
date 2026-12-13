@@ -661,10 +661,10 @@ final class Barter implements Listener {
     /** The currency (28th): his 9x19 rounds onto his offer until it covers theirs, the cheapest grade first. */
     String pay(Screen s) {
         if (theirsSum(s) <= 0) return "! take something of theirs first";
-        if (mineSum(s) >= theirsSum(s)) return "! your offer covers theirs already";
+        if (mineSum(s) >= required(theirsSum(s))) return "! your offer covers theirs already";
         int k = 0;
-        for (String id : NINE) while (mineSum(s) < theirsSum(s) && Talks.take(s.p, id)) { s.mine.merge(id, 1, Integer::sum); k++; }
-        int shortBy = theirsSum(s) - mineSum(s);
+        for (String id : NINE) while (mineSum(s) < required(theirsSum(s)) && Talks.take(s.p, id)) { s.mine.merge(id, 1, Integer::sum); k++; }
+        int shortBy = required(theirsSum(s)) - mineSum(s);
         return k == 0 ? "! you carry no 9x19 rounds" : k + " rounds of 9 mm onto your offer" + (shortBy > 0 ? "; still " + money(shortBy) + " short" : "");
     }
 
@@ -693,6 +693,7 @@ final class Barter implements Listener {
             return true;
         }
         if (Talks.wares.getOrDefault(id, 0) <= 0) return false;
+        if (Talks.ask < 1) Talks.ask = 1;   // their offer changed: the haggle starts over
         Talks.wares.merge(id, -1, Integer::sum);
         s.theirs.merge(id, 1, Integer::sum);
         return true;
@@ -702,7 +703,66 @@ final class Barter implements Listener {
     void unwant(Screen s, String id) {
         if (s.theirs.getOrDefault(id, 0) <= 0) return;
         if (s.theirs.merge(id, -1, Integer::sum) <= 0) s.theirs.remove(id);
+        if (Talks.ask < 1) Talks.ask = 1;
         if (!id.equals(QUEEN)) Talks.wares.merge(id, 1, Integer::sum);
+    }
+
+    /**
+     * HAGGLING (Marek 12-13, 28th: *"players can be given a default price from merchant and can haggle as a minigame ... with his Economy
+     * tells the player some about interval where they think the merchant could stil accept, based on the currently haggled. And when
+     * player haggles too long, merchant may get angry and give him worse price or deny the trade completely (or maybe even decrease their
+     * reputation)."*) [mine, EXAMPLE]: their price is the opening; the lowest they would take lies {@value #SLACK_MIN}-{@value #SLACK_MAX}
+     * under it (drawn each meeting, hidden). An offer short of their price is a haggle: at or above that floor they take it; below it they
+     * come halfway down to it, and their patience (2-4 haggles, one more at a reputation of {@value #PATIENT_REP}) wears; spent, they are
+     * angry: half the time the price goes up a tenth and they haggle no more, half the time they will not deal with him at all and their
+     * faction thinks less of him (−1). His Economy against theirs judges where the floor lies: a band round it, narrower the better he
+     * is, never above what they ask now. A change to their offer starts the haggle over at their price.
+     */
+    static final double SLACK_MIN = 0.05, SLACK_MAX = 0.25, ANGRY_DEARER = 1.1, BAND = 0.3;
+    static final int PATIENT_REP = 20;
+
+    /** What they want for their offer now: their price × the haggle's share. */
+    static int required(int theirs) { return (int) Math.ceil(theirs * Talks.ask - 1e-9); }
+
+    /** The band his Economy judges their floor in, as shares of their price: {low, high}. */
+    double[] judged(Screen s) {
+        double f = 1 - Talks.slack;
+        double w = BAND * Math.max(0.05, Math.min(1, (theirEconomy() + Talks.INITIATOR - pl.character(s.p).skill("Economy")) / 200));
+        return new double[]{Math.max(0, f - Talks.hagglePos * w), Math.min(Talks.ask, f + (1 - Talks.hagglePos) * w)};
+    }
+
+    String judgedText(Screen s, int theirs) {
+        double[] j = judged(s);
+        return "you judge they might take as little as " + money((int) Math.floor(theirs * j[0])) + " to " + money((int) Math.ceil(theirs * j[1]));
+    }
+
+    /** A haggle: his offer, short of their price, put to them (or the deal, when it is enough). */
+    String haggle(Screen s, java.util.Random rnd) {
+        int[] sm = sums(s, null);
+        int mine = sm[0], theirs = sm[1];
+        if (Talks.angry == 2) return "! they will not deal with you any more";
+        if (theirs <= 0 || mine >= required(theirs) || Talks.broke) return deal(s);
+        if (Talks.angry == 1) return "! they haggle no more: " + money(required(theirs)) + " or nothing";
+        if (mine >= Math.ceil(theirs * (1 - Talks.slack) - 1e-9)) {
+            Talks.ask = mine / (double) theirs;
+            return "They take your offer. " + deal(s);
+        }
+        Talks.haggles++;
+        String faction = s.m.e.kind().key();
+        if (Talks.haggles >= Talks.patience + (Reputation.of(faction) >= PATIENT_REP ? 1 : 0)) {
+            if (rnd.nextBoolean()) {
+                Talks.angry = 1;
+                Talks.ask = ANGRY_DEARER;
+                return "! you have haggled too long: annoyed, they now ask " + money(required(theirs)) + " and haggle no more";
+            }
+            Talks.angry = 2;
+            String rep = Reputation.change(faction, -1, s.p.getName() + " haggled too long", "the game");
+            Menus.tellGm("trade: " + s.p.getName() + " haggled too long with " + s.m.e.kind().name() + ": they will not deal with him (reputation -1)");
+            return "! you have haggled too long: they will not deal with you any more. " + rep;
+        }
+        Talks.ask -= (Talks.ask - (1 - Talks.slack)) / 2;
+        return "They come down to " + money(required(theirs)) + "; " + judgedText(s, theirs)
+                + (Talks.haggles + 1 >= Talks.patience ? "; they are losing patience" : "");
     }
 
     /** The deal: his offer for theirs when it is worth as much; his offer is theirs, theirs his; no change. */
@@ -711,8 +771,9 @@ final class Barter implements Listener {
         int[] sm = sums(s, each);
         int mine = sm[0], theirs = sm[1];
         if (Talks.broke) return "! they have lost enough to you: they will not deal any more";
+        if (Talks.angry == 2) return "! they will not deal with you any more";
         if (theirs <= 0) return "! take something of theirs first";
-        if (mine < theirs) return "! your offer (" + mine + ") is worth less than theirs (" + theirs + ")";
+        if (mine < required(theirs)) return "! your offer (" + money(mine) + ") is short of their price (" + money(required(theirs)) + ")";
         int lost = 0;   // their loss at the things' plain worth (20th)
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(e.getKey()) * e.getValue();
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) lost -= value(e.getKey()) * e.getValue();
@@ -744,6 +805,7 @@ final class Barter implements Listener {
         s.mine.clear();
         s.theirs.clear();
         Talks.bartered = true;
+        if (Talks.angry == 0) Talks.ask = 1;   // the next deal opens at their price
         if (first) { pl.character(s.p).marketsSold.add(market(s)); pl.save(s.p.getUniqueId()); }
         String faction = s.m.e.kind().key(), extra = "";
         int rep = Math.min(OVERPAY_MAX, (mine - theirs) / OVERPAY);
@@ -896,7 +958,8 @@ final class Barter implements Listener {
         s.inv.setItem(SUM_MINE, button(Material.GOLD_NUGGET, "Your offer: " + money(mine), NamedTextColor.GOLD, "worth to them, by your Economy " + Math.round(c.skill("Economy")),
                 "click a thing in your inventory: one onto it (shift: the stack)", "click here: pay the difference in 9 mm rounds",
                 "each one you sell floods the market a little: the next fetches less"));
-        s.inv.setItem(SUM_THEIRS, button(Material.GOLD_INGOT, "Their offer: " + money(theirs), NamedTextColor.GOLD, "what they ask",
+        s.inv.setItem(SUM_THEIRS, button(Material.GOLD_INGOT, "Their offer: " + money(required(theirs)), NamedTextColor.GOLD,
+                required(theirs) != theirs ? "what they ask now (their price " + money(theirs) + ")" : "what they ask",
                 "click a ware on the left: one onto it", "each one you take drains their stock: the next costs more"));
         double d = base(s, false);
         s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it; they give no change",
@@ -924,9 +987,14 @@ final class Barter implements Listener {
             s.inv.setItem(GAMBLE, no == null ? button(Material.RABBIT_FOOT, "Gamble: " + gm.game().name(), NamedTextColor.LIGHT_PURPLE, lore)
                     : button(Material.GRAY_DYE, "Gamble: " + gm.game().name(), NamedTextColor.GRAY, no.substring(2), lore[0], lore[1]));
         }
-        boolean ok = theirs > 0 && mine >= theirs;
-        s.inv.setItem(DEAL, ok ? button(Material.EMERALD, "Barter", NamedTextColor.GREEN, "your offer (" + money(mine) + ") for theirs (" + money(theirs) + ")" + (mine > theirs ? ": no change" : ""))
-                : button(Material.GRAY_DYE, theirs <= 0 ? "Take something of theirs" : "Offer more (" + money(theirs - mine) + " short)", NamedTextColor.GRAY));
+        int need = required(theirs);
+        boolean ok = theirs > 0 && mine >= need && Talks.angry != 2;
+        if (ok) s.inv.setItem(DEAL, button(Material.EMERALD, "Barter", NamedTextColor.GREEN, "your offer (" + money(mine) + ") for theirs (" + money(need) + ")" + (mine > need ? ": no change" : "")));
+        else if (Talks.angry == 2) s.inv.setItem(DEAL, button(Material.GRAY_DYE, "They will not deal with you", NamedTextColor.GRAY, "you haggled too long"));
+        else if (theirs <= 0) s.inv.setItem(DEAL, button(Material.GRAY_DYE, "Take something of theirs", NamedTextColor.GRAY));
+        else if (Talks.angry == 1) s.inv.setItem(DEAL, button(Material.GRAY_DYE, "Offer more (" + money(need - mine) + " short)", NamedTextColor.GRAY, "they haggle no more"));
+        else s.inv.setItem(DEAL, button(Material.GOLD_BLOCK, "Haggle: offer yours", NamedTextColor.YELLOW, "they ask " + money(need) + ", you offer " + money(mine),
+                judgedText(s, theirs), "under the lowest they would take they come halfway down to it;", "haggle too long and they grow angry"));
         s.inv.setItem(LEAVE, button(Material.BARRIER, "Done trading", NamedTextColor.RED, "the traders go their way" + (Talks.bartered ? "; they tell you their news" : "")));
     }
 
@@ -950,7 +1018,7 @@ final class Barter implements Listener {
         if (clicked != null && clicked != s.inv) {
             String id = Items.id(current);
             if (id == null || !offer(s, id, shift && current != null ? current.getAmount() : 1)) r = "! they want nothing of that";
-        } else if (slot == DEAL) r = deal(s);
+        } else if (slot == DEAL) r = haggle(s, pl.rnd);
         else if (slot == GAMBLE) r = gamble(s, pl.rnd);
         else if (slot == SUM_MINE) r = pay(s);
         else if (slot == INFO) r = "research";
@@ -975,6 +1043,7 @@ final class Barter implements Listener {
         if (Talks.broke) Menus.tellGm("trade: " + s.m.e.kind().name() + " leave the road after their losses (removed from the scene)");
         Talks.tradingWith = null; Talks.credit = 0; Talks.wares.clear(); Talks.bartered = false; Talks.broke = false; Talks.lost = 0;
         Talks.gambler = null; Talks.gambleLost = 0; Talks.road.clear(); Talks.boughtAt.clear(); Talks.producer = null;
+        Talks.ask = 1; Talks.angry = 0; Talks.haggles = 0;
         return news;
     }
 

@@ -328,6 +328,11 @@ final class Talks {
     /** 0.257.0 (28th): the open road's market, the traders' own stock (kind -> its deviation, this meeting only); and what he bought of
      *  them this meeting (id -> {how many, what he paid}): they take it back at most at that. */
     static final Map<String, Double> road = new java.util.HashMap<>();
+    /** 0.260.0, the haggle (28th): the lowest share of their price they would take (1 − the slack, hidden), the share they ask now, the
+     *  haggles their patience bears and those spent, where the floor sits in his judged band (0-1), and their anger (1 dearer, no more
+     *  haggling; 2 no deal at all). */
+    static double slack, ask = 1, hagglePos;
+    static int patience = 3, haggles, angry;
     /** 0.258.0 (28th): the kind of the producer he trades with, null a trader. */
     static String producer;
     static final Map<String, int[]> boughtAt = new java.util.HashMap<>();
@@ -373,6 +378,10 @@ final class Talks {
         // [the amounts mine, EXAMPLE]
         wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);
         wares.merge(Barter.NINE.get(1), 2 + rnd.nextInt(9), Integer::sum);
+        slack = Barter.SLACK_MIN + (Barter.SLACK_MAX - Barter.SLACK_MIN) * rnd.nextDouble();   // the haggle (28th)
+        patience = 2 + rnd.nextInt(3);
+        hagglePos = rnd.nextDouble();
+        ask = 1; haggles = 0; angry = 0;
         for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
     }
 
