@@ -437,11 +437,25 @@ final class Caravans {
                 boolean sneaking = rnd.nextDouble() < e.kind().stealth();
                 if (scout >= cond + Travel.targetTerm(e.kind(), e.count(), sneaking)) { t.log.add("kept away from " + e.text()); continue; }
                 fallenOn(pl, t, e, rnd);
+            } else if (RAIDERS_WEIGH && e.type().equals("talk") && Talks.raiderKind(e.kind()) && Reputation.of(e.kind().key()) < Reputation.FRIENDLY
+                    && Crews.harm(e, rnd) < strength(pl, t, rnd)) {
+                t.log.add(toll(t, e.kind().name() + " (outmatched)", tollOf(carriers(t), t.animals)));
             } else {
                 String s = peaceful(t, e);
                 if (s != null) t.log.add(s);
             }
         }
+    }
+
+    /** A simulation knob (the caravan simulation, 30th): raiders who talk weigh the caravan and take a quarter only when stronger. */
+    static boolean RAIDERS_WEIGH = false;
+
+    /** The caravan's strength: its people, the hired (or the leader's people) as the group's statblock, its escort. */
+    static double strength(FalloutakPlugin pl, Trip t, Random rnd) {
+        Character sb = pl.roster.statblock(t.group);
+        double mine = t.hired * Crews.harm(sb, null) + escortHarm(t, rnd);
+        for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
+        return mine;
     }
 
     /** A meeting in peace on the road: raiders' toll (a quarter, or a flat one from friends), a customs post's share, a patrol's toll. */
@@ -497,9 +511,7 @@ final class Caravans {
 
     /** Fallen on: the crews' fight by strength; overrun, half the goods and the purse are lost and the caravan turns home. */
     static void fallenOn(FalloutakPlugin pl, Trip t, WorldMap.Encounter e, Random rnd) {
-        Character sb = pl.roster.statblock(t.group);
-        double mine = t.hired * Crews.harm(sb, null) + escortHarm(t, rnd);   // the hired and the leader's people as the group's statblock
-        for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
+        double mine = strength(pl, t, rnd);
         double theirs = Crews.harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = Crews.casualties(r);

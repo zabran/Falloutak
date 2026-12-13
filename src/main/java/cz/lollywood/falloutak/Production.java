@@ -568,6 +568,10 @@ final class Production {
 
     /** The wild animals bound at the base, waiting to be tamed. */
     List<Bound> bound = new ArrayList<>();
+    /** TODO 105 (`12-PROLOGUE` §2): the prologue runs (the GM's switch) and its first hour on the world's clock. */
+    boolean prologue;
+    double prologueStart;
+
     /** The prologue's last-minute hauls (07 §16, RULED 11-21): each player's pick by his UUID, and the base's books (the XP books). */
     final Map<String, Hauls.Pick> hauls = new LinkedHashMap<>();
     final List<Hauls.Book> library = new ArrayList<>();

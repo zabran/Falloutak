@@ -353,7 +353,9 @@ final class Barter implements Listener {
      * {@value #HALF_WEEKS} game week (the region's tick). Market research reads it: from Economy {@value #RESEARCH_WHERE} also where a kind
      * this land lacks abounds (towns within {@value #PRODUCED_KM} km), from {@value #RESEARCH_TREND} how soon the market comes back.
      */
-    static final double MARKET_KM = 15, MARKET_SIZE = 400, HALF_WEEKS = 1, PRODUCED_KM = 40, MARKED = 0.2;
+    static final double MARKET_KM = 15, HALF_WEEKS = 1, PRODUCED_KM = 40, MARKED = 0.2;
+    /** A town's market in worth (the caravan simulation varies it). */
+    static double MARKET_SIZE = 400;
     /** A meeting on the open road trades on the traders' own stock: a smaller market, for this meeting only [mine, EXAMPLE]. */
     static final double ROAD_SIZE = 200;
 

@@ -482,6 +482,7 @@ final class Menus {
             b.add(btn("! A new character from " + c.group, "your character is dead: make a new one from his group (its template and "
                     + "training, XP = the pool / the headcount; your own attributes, traits and perks; the last 2 levels' points again)", x -> takeOverPick(x, c)));
         if (c.perksDue() > 0 && !c.dead) b.add(btn("Pick a perk (" + c.perksDue() + ")", "a perk level: the perks whose gate you meet", x -> perkPick(x, c, null)));
+        if (pl.production.prologue) b.add(btn("The shelter (day " + Prologue.day(pl) + ")", "the prologue: its rooms, their state, the plaques, the notices", x -> Prologue.menu(pl, x)));   // TODO 105
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D, the prologue: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
@@ -1435,6 +1436,7 @@ final class Menus {
         b.add(btn("Time of day (everyone)", "set the hour and minute on everyone's clock (the day stays)", x -> timeOfDay(x, null)));
         b.add(btn("Base", "the store's chests (one a type, the Mess Chest) and the unlocked items (05c §7)", Menus::gmBase));
         b.add(btn("Award XP", "kills, checks, a found area, research, a quest (part 6): into the PCs and their groups' pools", Menus::xpMenu));
+        b.add(btn("The prologue" + (pl.production.prologue ? " (day " + Prologue.day(pl) + ")" : ""), "TODO 105, the shelter year: start it (day D), end it", x -> Prologue.gmMenu(pl, x)));
         b.add(btn("The last-minute hauls (" + pl.production.hauls.size() + ")", "the prologue: who grabbed what; a pick taken back while all of it is still there", Hauls::gmPage));
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",

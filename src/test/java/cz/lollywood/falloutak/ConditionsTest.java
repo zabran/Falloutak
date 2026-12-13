@@ -33,6 +33,9 @@ class ConditionsTest {
         base.addUnits("Food", 2, 1, 50);
         Character d = DiseasesTest.human();
         Meals.baseDay(d, pr, base, always(0.99));
+        assertEquals(0, d.scurvy, 1e-9, "TODO 2: no scurvy outside the shelter prologue");
+        pr.prologue = true;
+        Meals.baseDay(d, pr, base, always(0.99));
         assertEquals(1, d.scurvy, 1e-9, "Tier II only");
         base.addUnits("Food", 3, 1, 50);
         Meals.baseDay(d, pr, base, always(0.99));
