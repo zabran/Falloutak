@@ -54,6 +54,13 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   producer (his price, untaxed), but each trip the leader notices it {@value #NOTICE} of the time and wants the tax he missed;
  *   paid, every trade there pays him the outsider's rate from then on; unpaid (the purse too thin), the town is closed to the route
  *   until the purse settles it.</li>
+ *   <li>WHO GOES (28th: *"you could pay people for the caravan or you could make deal with local leader for him to send his people (but
+ *   then you do not make the profit)"*; 29th: *"a paid escort from a power - this makes more sense, especially for the competent
+ *   factions"*): besides the group's own people, HIRED HANDS carry and guard for {@value #HAND_DAY} a day each; an ESCORT from a power
+ *   (a patrol of the map) fights for {@value #ESCORT_DAY} a soldier a day, as strong as that power's soldiers (a competent power's are
+ *   worth more for the same pay), and that power's own patrols and customs let it pass; the wages are paid from the purse when it sets
+ *   out, as many as it pays. Or THE LEADER'S PEOPLE of a town you have a deal with go instead of yours: none of yours is at risk, but
+ *   what the trip gained (the purse and the goods' worth above what went out) is his.</li>
  * </ul>
  */
 final class Caravans {
@@ -63,6 +70,8 @@ final class Caravans {
     static final String ACTIVITY = "caravan";
     static final int MAX_LEDGER = 12, MAX_STOPS = 6, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;
     static final double OUTSIDER_TAX = 0.10, AGREED_TAX = 0.05, NOTICE = 0.25, CUSTOMS = 0.02;
+    /** A hired hand's wage and an escort's soldier's, a day [mine, EXAMPLE]. */
+    static final int HAND_DAY = 20, ESCORT_DAY = 40, MAX_HIRED = 20;
 
     /** A town's agreement for the routes: "leader" (its rate) or "direct" (the producer, untaxed until noticed), what went untaxed,
      *  the leader's demand (the tax he missed), a closed town. */
@@ -145,6 +154,9 @@ final class Caravans {
         List<Order> orders = new ArrayList<>();
         int purse;
         List<String> ledger = new ArrayList<>();
+        /** Hired hands a trip, an escort (a patrol kind of the map) and its soldiers, a town whose leader sends his people instead. */
+        int hands, soldiers;
+        String escort = "", leader = "";
     }
 
     static final class Trip {
@@ -157,6 +169,9 @@ final class Caravans {
         Map<String, Integer> sold = new LinkedHashMap<>(), bought = new LinkedHashMap<>();
         int income, spent, taxes, tolls;
         List<String> log = new ArrayList<>();
+        /** Carriers not of the base (hired hands or the leader's people), the escort's soldiers, the wages paid, the worth that went out. */
+        int hired, soldiers, wages, startWorth;
+        String escort = "", leader = "";
     }
 
     static final List<Route> routes = new ArrayList<>();
@@ -294,14 +309,35 @@ final class Caravans {
 
     /** A route sets out: its people, its goods to sell from the base's store (as much as they carry), its purse. */
     static String setOut(FalloutakPlugin pl, Route r) {
-        List<Population.Person> free = Crews.idle(pl.roster.pop, r.group);
-        if (free.size() < r.people) { r.since = r.every * WEEK_H - 24; return r.name + ": " + r.group + " has " + free.size() + " idle of " + r.people + " needed: a day's wait"; }
         Trip t = new Trip();
+        boolean his = !r.leader.isEmpty();
+        if (his) {
+            Deal d = deals.get(r.leader);
+            if (d == null || !d.kind.equals("leader")) { r.active = false; return r.name + ": no deal with the leader of " + r.leader + ", so his people do not go (paused)"; }
+            t.hired = r.people;
+            t.leader = r.leader;
+        } else {
+            List<Population.Person> free = Crews.idle(pl.roster.pop, r.group);
+            if (free.size() < r.people) { r.since = r.every * WEEK_H - 24; return r.name + ": " + r.group + " has " + free.size() + " idle of " + r.people + " needed: a day's wait"; }
+            for (int k = 0; k < r.people; k++) { Population.Person p = free.get(k); p.activity = ACTIVITY; t.members.add(p.name); }
+        }
         t.route = r.id;
         t.group = r.group;
         t.animals = r.animals;
-        for (int k = 0; k < r.people; k++) { Population.Person p = free.get(k); p.activity = ACTIVITY; t.members.add(p.name); }
-        double room = capacity(r.people, r.animals);
+        t.purse = t.startPurse = r.purse;
+        r.purse = 0;
+        int days = days(r), hands = his ? 0 : r.hands, soldiers = r.escort.isEmpty() ? 0 : r.soldiers;
+        while (hands > 0 && t.purse < wages(hands, 0, days)) hands--;
+        while (soldiers > 0 && t.purse < wages(hands, soldiers, days)) soldiers--;
+        t.hired += hands;
+        t.soldiers = soldiers;
+        t.escort = soldiers > 0 ? r.escort : "";
+        t.wages = wages(hands, soldiers, days);
+        t.purse -= t.wages;
+        String crew = (hands > 0 ? ", " + hands + " hired hands" : "") + (soldiers > 0 ? ", " + soldiers + " of " + escortName(r.escort) : "")
+                + (his ? ", the leader of " + r.leader + "'s " + r.people + " people" : "") + (t.wages > 0 ? " (wages " + Barter.money(t.wages) + ")" : "")
+                + (hands < (his ? 0 : r.hands) || soldiers < (r.escort.isEmpty() ? 0 : r.soldiers) ? "; the purse paid no more" : "");
+        double room = capacity(t.members.size() + t.hired, r.animals);
         for (Order o : r.orders) {
             if (!o.sell) continue;
             int want = o.n - t.cargo.getOrDefault(o.row(), 0);
@@ -309,8 +345,7 @@ final class Caravans {
             int n = Math.min(Math.min(want, can), pl.base.count(o.type, o.tier, o.rarity));
             if (n > 0 && pl.base.takeUnits(o.type, o.tier, o.rarity, n) > 0) t.cargo.merge(o.row(), n, Integer::sum);
         }
-        t.purse = t.startPurse = r.purse;
-        r.purse = 0;
+        t.startWorth = t.purse + worth(t.cargo);
         t.path.addAll(r.stops);
         t.path.add(Crews.home().name());
         WorldMap.Place h = Crews.home();
@@ -318,8 +353,38 @@ final class Caravans {
         r.since = 0;
         trips.add(t);
         pl.roster.save();
-        tellGm("caravans: " + r.name + " sets out (" + t.members.size() + " of " + r.group + ", " + Math.round(kg(t.cargo)) + " kg of goods, " + Barter.money(t.purse) + ")");
-        return r.name + " sets out for " + t.path.get(0) + " with " + Math.round(kg(t.cargo)) + " kg of goods and " + Barter.money(t.purse) + ".";
+        tellGm("caravans: " + r.name + " sets out (" + t.members.size() + " of " + r.group + crew + ", " + Math.round(kg(t.cargo)) + " kg of goods, " + Barter.money(t.purse) + ")");
+        return r.name + " sets out for " + t.path.get(0) + " with " + Math.round(kg(t.cargo)) + " kg of goods and " + Barter.money(t.purse) + crew + ".";
+    }
+
+    /** The trip's days on the road (its whole way at {@value #DAY_KM} km a day). */
+    static int days(Route r) { return Math.max(1, (int) Math.ceil(km(r) / DAY_KM - 1e-9)); }
+
+    static int wages(int hands, int soldiers, int days) { return days * (HAND_DAY * hands + ESCORT_DAY * soldiers); }
+
+    /** The goods' worth (the store's rows). */
+    static int worth(Map<String, Integer> cargo) {
+        int w = 0;
+        for (var e : cargo.entrySet()) { String[] r = e.getKey().split("\\|"); w += Talks.value(Integer.parseInt(r[1]), Integer.parseInt(r[2])) * Math.max(0, e.getValue()); }
+        return w;
+    }
+
+    static String escortName(String key) {
+        WorldMap.Kind k = Travel.map == null ? null : Travel.map.kinds.get(key);
+        return k == null ? key : k.name();
+    }
+
+    /** One power's: a big faction's army and patrols are one; any other patrol only itself. */
+    static boolean samePower(String a, String b) {
+        String fa = Arena.faction(a), fb = Arena.faction(b);
+        return fa != null ? fa.equals(fb) : a.equals(b);
+    }
+
+    /** An escort's strength: as many of that power's soldiers (its kind's statblock, as the battle map makes it). */
+    static double escortHarm(Trip t, Random rnd) {
+        if (t.soldiers <= 0 || t.escort.isEmpty()) return 0;
+        Arena.Foe f = Arena.foe(t.escort);
+        return f == null ? 0 : t.soldiers * Arena.target(f, f.name(), rnd).xp / Rules.KILL_XP;
     }
 
     private static void startLeg(Trip t, double fi, double fj) {
@@ -382,13 +447,14 @@ final class Caravans {
     /** A meeting in peace on the road: raiders' toll (a quarter, or a flat one from friends), a customs post's share, a patrol's toll. */
     static String peaceful(Trip t, WorldMap.Encounter e) {
         WorldMap.Kind k = e.kind();
+        if (t.soldiers > 0 && (patrolKind(k) || customsKind(k)) && samePower(k.key(), t.escort)) return k.name() + " let its own power's escort pass";
         if (e.type().equals("talk") && Talks.raiderKind(k)) {
-            if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", tollOf(t.members.size(), t.animals));
+            if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", tollOf(carriers(t), t.animals));
             for (var c : t.cargo.entrySet()) c.setValue((int) Math.floor(c.getValue() * (1 - Crews.TOLL)));
             return k.name() + " took a toll: a quarter of the goods";
         }
         if (customsKind(k)) return toll(t, k.name() + "'s customs", customs(t.cargo));
-        if (patrolKind(k)) return toll(t, k.name(), tollOf(t.members.size(), t.animals));
+        if (patrolKind(k)) return toll(t, k.name(), tollOf(carriers(t), t.animals));
         return null;
     }
 
@@ -398,20 +464,26 @@ final class Caravans {
     static boolean customsKind(WorldMap.Kind k) { return k.key().startsWith("army:") && k.key().endsWith("-base"); }
 
     /** The customs on the goods carried: {@value #CUSTOMS} of their worth, rounded up (the purse is money, not goods). */
-    static int customs(Map<String, Integer> cargo) {
-        double w = 0;
-        for (var e : cargo.entrySet()) { String[] r = e.getKey().split("\\|"); w += Talks.value(Integer.parseInt(r[1]), Integer.parseInt(r[2])) * Math.max(0, e.getValue()); }
-        return (int) Math.ceil(w * CUSTOMS - 1e-9);
-    }
+    static int customs(Map<String, Integer> cargo) { return (int) Math.ceil(worth(cargo) * CUSTOMS - 1e-9); }
+
+    /** Those who carry: the group's people and the hired (or the leader's people). */
+    static int carriers(Trip t) { return t.members.size() + t.hired; }
 
     /** A power's road toll for each carrier: {@value Talks#TOLL_A_HEAD} a person, {@value #ANIMAL_TOLLS} times it an animal. */
     static int tollOf(int people, int animals) { return Talks.TOLL_A_HEAD * (people + ANIMAL_TOLLS * animals); }
 
-    static String toll(Trip t, String who) { return toll(t, who, tollOf(t.members.size(), t.animals)); }
+    static String toll(Trip t, String who) { return toll(t, who, tollOf(carriers(t), t.animals)); }
 
     /** A toll due, from the purse, else in goods at their worth (21st: *"they only want goods of some value"*). */
     static String toll(Trip t, String who, int due) {
-        int paid = Math.min(due, t.purse);
+        int[] p = pay(t, due);
+        t.tolls += p[0] + p[1];
+        return who + " took the road's toll: " + Barter.money(p[0]) + (p[1] > 0 ? " and goods worth " + p[1] : "");
+    }
+
+    /** What is due, from the purse, else in goods at their worth: {from the purse, in goods}. */
+    static int[] pay(Trip t, int due) {
+        int paid = Math.min(Math.max(0, due), t.purse);
         t.purse -= paid;
         int goods = 0;
         for (var k : t.cargo.entrySet()) {
@@ -420,14 +492,13 @@ final class Caravans {
             int v = Talks.value(Integer.parseInt(r[1]), Integer.parseInt(r[2]));
             while (k.getValue() > 0 && paid + goods < due) { k.setValue(k.getValue() - 1); goods += v; }
         }
-        t.tolls += paid + goods;
-        return who + " took the road's toll: " + Barter.money(paid) + (goods > 0 ? " and goods worth " + goods : "");
+        return new int[]{paid, goods};
     }
 
     /** Fallen on: the crews' fight by strength; overrun, half the goods and the purse are lost and the caravan turns home. */
     static void fallenOn(FalloutakPlugin pl, Trip t, WorldMap.Encounter e, Random rnd) {
         Character sb = pl.roster.statblock(t.group);
-        double mine = 0;
+        double mine = t.hired * Crews.harm(sb, null) + escortHarm(t, rnd);   // the hired and the leader's people as the group's statblock
         for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
         double theirs = Crews.harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
@@ -439,8 +510,15 @@ final class Caravans {
             if (rnd.nextDouble() < Crews.DEAD_SHARE) { dead.add(name); t.members.remove(name); if (p != null) pl.roster.pop.people.remove(p); }
             else { hurt.add(name); if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); } }
         }
+        int hiredLost = 0, soldiersLost = 0;   // the hired and the escort: a casualty leaves the caravan
+        for (int k = t.hired; k > 0; k--) if (rnd.nextDouble() < share) hiredLost++;
+        for (int k = t.soldiers; k > 0; k--) if (rnd.nextDouble() < share) soldiersLost++;
+        t.hired -= hiredLost;
+        t.soldiers -= soldiersLost;
         String what = String.format(Locale.ROOT, "fallen on by %s (their strength %.1f against yours %.1f)", e.text(), theirs, mine)
                 + (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt))
+                + (hiredLost > 0 ? "; " + hiredLost + (t.leader.isEmpty() ? " hired" : " of the leader's people") + " lost" : "")
+                + (soldiersLost > 0 ? "; " + soldiersLost + " of the escort lost" : "")
                 + (holds ? ": beaten off" : "; overrun: half the goods and the purse lost, they turn home");
         t.log.add(what);
         tellGm("caravans: " + t.group + "'s caravan: " + what);
@@ -452,7 +530,7 @@ final class Caravans {
             startLeg(t, c[0] + 0.5, c[1] + 0.5);
         }
         pl.roster.save();
-        if (t.members.isEmpty()) {
+        if (carriers(t) == 0) {
             trips.remove(t);
             Route rt = route(t.route);
             if (rt != null) rt.ledger.add(0, "lost on the road: none came back (" + Barter.money(t.purse) + " and the goods gone)");
@@ -475,7 +553,7 @@ final class Caravans {
             deal.demand = 0; deal.closed = false;
         }
         Character sb = pl.roster.statblock(t.group);
-        double econ = sb == null ? 0 : sb.skill("Economy"), rate = tax(town);
+        double econ = !t.leader.isEmpty() ? Talks.TRADERS : sb == null ? 0 : sb.skill("Economy"), rate = tax(town);   // his people trade as a base's traders
         boolean direct = deal != null && deal.kind.equals("direct");
         List<String> made = new ArrayList<>();
         if (direct) {
@@ -498,7 +576,7 @@ final class Caravans {
             }
             if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); }
         }
-        double room = capacity(t.members.size(), t.animals);
+        double room = capacity(carriers(t), t.animals);
         for (Order o : r.orders) {
             if (o.sell || !o.stop.equals(town)) continue;
             if (o.tier > 2 && !Barter.HUBS.containsKey(town)) { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub)"); continue; }
@@ -537,6 +615,10 @@ final class Caravans {
     static String home(FalloutakPlugin pl, Trip t) {
         trips.remove(t);
         Route r = route(t.route);
+        if (!t.leader.isEmpty()) {   // 28th: *"but then you do not make the profit"*
+            int gain = t.purse + worth(t.cargo) - t.startWorth;
+            if (gain > 0) { int[] p = pay(t, gain); t.log.add("the leader of " + t.leader + " kept the gain, " + Barter.money(p[0]) + (p[1] > 0 ? " and goods worth " + p[1] : "")); }
+        }
         List<String> got = new ArrayList<>();
         for (var e : t.cargo.entrySet()) {
             if (e.getValue() <= 0) continue;
@@ -550,9 +632,9 @@ final class Caravans {
         }
         pl.roster.save();
         String name = r == null ? t.route : r.name;
-        String line = String.format(Locale.ROOT, "%s: sold for %s, bought for %s (taxes %s, tolls %s), the purse %s -> %s; home %s",
+        String line = String.format(Locale.ROOT, "%s: sold for %s, bought for %s (taxes %s, tolls %s%s), the purse %s -> %s; home %s",
                 Travel.dayNow(pl) >= 0 ? "day " + Travel.dayNow(pl) : "a trip", Barter.money(t.income), Barter.money(t.spent), Barter.money(t.taxes),
-                Barter.money(t.tolls), Barter.money(t.startPurse),
+                Barter.money(t.tolls), t.wages > 0 ? ", wages " + Barter.money(t.wages) : "", Barter.money(t.startPurse),
                 Barter.money(t.purse), got.isEmpty() ? "with nothing" : "with " + String.join(", ", got)) + (t.log.isEmpty() ? "" : " (" + String.join("; ", t.log) + ")");
         if (r != null) {
             r.purse += t.purse;
@@ -604,7 +686,7 @@ final class Caravans {
             WorldMap.Place a = ps.get(k - 1), z = ps.get(k);
             double[] h = legHazards(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);
             String danger = surv >= 100 ? Math.round(100 * (1 - Math.exp(-h[0]))) + " % a hostile meeting" : surv >= 50 ? dangerWord(h[0]) : "";
-            String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrol tolls of %s", h[1], Barter.money(tollOf(r.people, r.animals)))
+            String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrol tolls of %s", h[1], Barter.money(tollOf(r.people + (r.leader.isEmpty() ? r.hands : 0), r.animals)))
                     + (h[2] >= 0.05 ? String.format(Locale.ROOT, ", about %.1f customs posts taking %d %% of the goods' worth", h[2], Math.round(100 * CUSTOMS)) : "");
             l.add(a.name() + " - " + z.name() + " (" + Math.round(Travel.map.km(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5)) + " km): "
                     + danger + (!danger.isEmpty() && !toll.isEmpty() ? ", " : "") + toll);
@@ -622,6 +704,28 @@ final class Caravans {
                     + Math.round(100 * OUTSIDER_TAX) + " %";
             default -> "the leader's cut, " + Math.round(100 * OUTSIDER_TAX) + " %" + (d.closed ? "; CLOSED until " + Barter.money(d.demand) + " is paid" : "");
         };
+    }
+
+    /** Who goes on a route and what it costs a trip. */
+    static String who(Route r) {
+        int hands = r.leader.isEmpty() ? r.hands : 0, soldiers = r.escort.isEmpty() ? 0 : r.soldiers;
+        String s = r.leader.isEmpty() ? r.people + " of " + r.group + (hands > 0 ? " and " + hands + " hired hands" : "") : "the leader of " + r.leader + "'s " + r.people + " people (the gain is his)";
+        if (soldiers > 0) s += ", " + soldiers + " of " + escortName(r.escort) + " as escort";
+        int w = wages(hands, soldiers, days(r));
+        return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "");
+    }
+
+    /** An escort from a power (a patrol of the map, by its name or key): not one that will not deal with you. */
+    static String escort(Route r, String power, int soldiers) {
+        if (power == null || power.equals("none") || soldiers <= 0) { r.escort = ""; r.soldiers = 0; save(); return "No escort on " + r.name + "."; }
+        WorldMap.Kind k = null;
+        for (WorldMap.Kind q : Travel.map.kinds.values()) if (q.key().startsWith("patrol:") && (q.name().equals(power) || q.key().equals(power))) k = q;
+        if (k == null) return "! no such power's patrol: " + power;
+        if (!Reputation.trades(Reputation.bandOf(k.key()))) return "! " + k.name() + " will not escort you (your standing with them)";
+        r.escort = k.key();
+        r.soldiers = Math.min(MAX_HIRED, soldiers);
+        save();
+        return r.soldiers + " of " + k.name() + " will escort " + r.name + ", " + Barter.money(ESCORT_DAY) + " a day each.";
     }
 
     static String state(Trip t) {
@@ -679,6 +783,7 @@ final class Caravans {
                 + Txt.f(Math.round(km(r) / DAY_KM * 10) / 10.0) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
                 + " carry " + Math.round(capacity(r.people, r.animals)) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
                 + (t != null ? "; now " + state(t) : ""), NamedTextColor.GOLD));
+        lines.add(line(who(r), NamedTextColor.YELLOW));
         for (Order o : r.orders) lines.add(line("- " + o.text(), NamedTextColor.AQUA));
         for (String sc : scout(pl, r)) lines.add(line(sc, NamedTextColor.GREEN));
         for (String l : r.ledger) lines.add(line(l, NamedTextColor.GRAY));
@@ -697,6 +802,26 @@ final class Caravans {
                                     "sell".equals(v.getText("way")), Math.round(v.getFloat("n")), Math.round(v.getFloat("limit"))));
                             routePage(pl, y, r);
                         }), y -> routePage(pl, y, r))));
+        b.add(btn("Hired hands (" + r.hands + ")", "carry " + Math.round(PERSON_KG) + " kg and guard, " + Barter.money(HAND_DAY) + " a day each from the purse",
+                x -> Menus.ask(x, "Hired hands on " + r.name, "Paid from the purse when it sets out, for the whole way (" + days(r) + " days); as many as it pays.",
+                        List.of(Ui.In.numberRange("n", Component.text("Hands"), 0, MAX_HIRED).step(1f).initial((float) r.hands).width(300).build()),
+                        Menus.form("Hire them", "each trip", (v, y) -> { r.hands = Math.round(v.getFloat("n")); save(); routePage(pl, y, r); }), y -> routePage(pl, y, r))));
+        List<String> powers = new ArrayList<>(List.of("none"));
+        for (WorldMap.Kind k : Travel.map.kinds.values()) if (k.key().startsWith("patrol:")) powers.add(k.name());
+        b.add(btn("An escort" + (r.escort.isEmpty() ? "" : " (" + r.soldiers + " of " + escortName(r.escort) + ")"), "a power's soldiers, "
+                        + Barter.money(ESCORT_DAY) + " a day each; that power's patrols and customs let you pass",
+                x -> Menus.ask(x, "An escort for " + r.name, "Its soldiers fight as that power's do (a competent power's are worth more); paid from the purse "
+                                + "when it sets out (" + days(r) + " days), as many as it pays.",
+                        List.of(Menus.choice("power", "Whose", powers), Ui.In.numberRange("n", Component.text("Soldiers"), 0, MAX_HIRED).step(1f).initial((float) r.soldiers).width(300).build()),
+                        Menus.form("Agree it", "each trip", (v, y) -> { say(y, escort(r, v.getText("power"), Math.round(v.getFloat("n")))); routePage(pl, y, r); }), y -> routePage(pl, y, r))));
+        List<String> leaders = new ArrayList<>(List.of("our own people"));
+        for (String s : r.stops) { Deal d = deals.get(s); if (d != null && d.kind.equals("leader")) leaders.add(s); }
+        if (leaders.size() > 1 || !r.leader.isEmpty())
+            b.add(btn("The leader's people" + (r.leader.isEmpty() ? "" : " (" + r.leader + ")"), "a town you have a deal with sends its people instead of yours: none of yours at risk, the gain is his",
+                    x -> Menus.ask(x, "Who goes on " + r.name, "His people trade as a base's traders; what the trip gains above what went out is his.",
+                            List.of(Menus.choice("who", "Whose people", leaders)),
+                            Menus.form("So be it", "from the next trip", (v, y) -> { r.leader = "our own people".equals(v.getText("who")) ? "" : v.getText("who"); save(); routePage(pl, y, r); }),
+                            y -> routePage(pl, y, r))));
         if (!r.orders.isEmpty()) b.add(btn("Drop the last order", r.orders.get(r.orders.size() - 1).text(), x -> { r.orders.remove(r.orders.size() - 1); save(); routePage(pl, x, r); }));
         b.add(btn("Put 9 mm rounds in its purse", "all the 9x19 rounds you carry", x -> {
             int w = Casino.roundsWorth(x);

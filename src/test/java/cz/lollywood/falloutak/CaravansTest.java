@@ -105,6 +105,60 @@ class CaravansTest extends MockGame {
     }
 
     @Test
+    void hiredHandsAndAPowersEscortArePaidFromThePurse() {
+        Travel.map.kinds.keySet().removeIf(k -> !k.startsWith("patrol:"));   // a quiet land, its patrols kept for the escort
+        Caravans.create(plugin, "Guarded", "Traders", List.of("Roadside"), 2, 0, 1);
+        Caravans.Route rt = Caravans.route("Guarded");
+        rt.hands = 2;
+        assertTrue(Caravans.escort(rt, Travel.map.kinds.get("patrol:union").name(), 3).startsWith("3 of "));
+        int days = Caravans.days(rt), due = Caravans.wages(2, 3, days);
+        assertEquals(days * (2 * Caravans.HAND_DAY + 3 * Caravans.ESCORT_DAY), due);
+        rt.purse = due + 7;
+        assertTrue(Caravans.who(rt).contains("2 hired hands") && Caravans.who(rt).contains("as escort"), Caravans.who(rt));
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        assertEquals(2, t.hired);
+        assertEquals(3, t.soldiers);
+        assertEquals(7, t.purse, "the wages paid when it sets out");
+        assertEquals(4, Caravans.carriers(t), "two of the group and two hired carry");
+        assertTrue(Caravans.escortHarm(t, new Random(1)) > 0, "the escort fights");
+        t.purse = 1000;
+        assertTrue(Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5)).contains("own power's escort"));
+        assertEquals(1000, t.purse, "its own power's customs let it pass");
+        Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:count", "The count's men"), "talk", 5));
+        assertEquals(1000 - Caravans.tollOf(4, 0), t.purse, "another's patrol charges every carrier");
+        Caravans.trips.clear();
+        rt.purse = Caravans.wages(1, 0, days);
+        assertTrue(Caravans.setOut(plugin, rt).contains("the purse paid no more"));
+        Caravans.Trip lean = Caravans.tripOf(rt);
+        assertEquals(1, lean.hired);
+        assertEquals(0, lean.soldiers, "a thin purse: one hand, no escort");
+        assertTrue(Caravans.escort(rt, "none", 0).startsWith("No escort"));
+    }
+
+    @Test
+    void theLeadersPeopleGoButTheGainIsHis() {
+        Travel.map.kinds.clear();
+        Caravans.create(plugin, "His", "Traders", List.of("Roadside"), 3, 0, 1);
+        Caravans.Route rt = Caravans.route("His");
+        rt.leader = "Roadside";
+        assertTrue(Caravans.setOut(plugin, rt).contains("no deal with the leader of Roadside"), "his deal first");
+        assertFalse(rt.active);
+        Caravans.deals.put("Roadside", new Caravans.Deal());
+        rt.active = true;
+        rt.purse = 100;
+        assertTrue(Caravans.setOut(plugin, rt).contains("the leader of Roadside's 3 people"));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        assertTrue(t.members.isEmpty() && t.hired == 3, "none of yours goes");
+        assertEquals("Idling", pop.person("Trader1").activity);
+        t.purse = 160;   // sold well
+        t.leg = t.path.size() - 1;
+        String home = Caravans.home(plugin, t);
+        assertTrue(home.contains("the leader of Roadside kept the gain"), home);
+        assertEquals(100, rt.purse, "what went out comes back, the gain is his");
+    }
+
+    @Test
     void tradingPastTheLeaderIsUntaxedUntilHeNotices() {
         Travel.map.kinds.clear();
         Caravans.create(plugin, "Past", "Traders", List.of("Roadside"), 3, 0, 1);
