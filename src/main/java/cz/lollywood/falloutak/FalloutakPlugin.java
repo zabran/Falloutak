@@ -142,6 +142,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Cos.command(this, s, a)); return true; });
         var chestCmd = getCommand("chest");   // TODO 110: the NPC places' chests (GM)
         if (chestCmd != null) chestCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? chests.command(p, a) : "Players only."); return true; });
+        var achCmd = getCommand("achievement");   // TODO 102: a character linked to his player's achievements (GM)
+        if (achCmd != null) achCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Achievements.command(this, a)); return true; });
         var campCmd = getCommand("camp");   // TODO 110 (18th): the camps and the bases' prepared sites (GM)
         if (campCmd != null) campCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Camps.command(this, p, a) : "Players only."); return true; });
         var gmCmd = getCommand("gm");

@@ -54,6 +54,8 @@ public final class Character {
     public record Feat(String name, String gate, String text) {}
 
     public String name = "Specimen", player = "", template = "Human";
+    /** TODO 102: the achievements' holder he is ({@link Achievements}; "" none), linked by the GM. */
+    public String person = "";
     public int templateHp = 15, templateSkillPoints = 5, templatePerkRate = 3;
     public final int[] base = {5, 6, 6, 5, 7, 7, 4};
     public final List<Effect> effects = new ArrayList<>();

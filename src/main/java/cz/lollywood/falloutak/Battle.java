@@ -4290,6 +4290,7 @@ public final class Battle implements Listener {
 
     /** The fight's start (the battle map, the GM's fights): round 1's order, the side that starts first (the players already have their turns). */
     void begin(Fight f) {
+        for (Player q : players(f)) Achievements.remind(pl, q, "fight");   // TODO 102: what could apply in a fight
         f.blocks.clear();
         f.blocks.addAll(order(f));
         f.block = 0;

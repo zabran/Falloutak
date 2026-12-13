@@ -65,9 +65,7 @@ public final class SheetView {
             case BODY -> bodyPage(c, body);
             case SURVIVAL -> survival(c, body);
             case COMBAT -> combat(c, body);
-            case ACHIEVEMENTS -> body.add(new Table(W).title("Achievements", null).note("The player's achievements across games (the wiki's "
-                    + "production/lide, _notes/canon/achievements.yaml): the automatic ones applied by the plugin, the active ones with a Use button "
-                    + "here (Marek 11-12). EXAMPLE page: filled when the plugin's data is built.", HOW).render());
+            case ACHIEVEMENTS -> body.add(Achievements.table(c, W).render());   // TODO 102
         }
         body.add(new Table(W).note("Hover a row for how it is computed and the workbook's note.", HOW).render());
         return body;
@@ -86,6 +84,7 @@ public final class SheetView {
             buttons.add(button((pg == page ? "» " : "") + title(pg), "open " + title(pg), 100, pp -> open(pp, c, pg)));
         if (page == SheetView.Page.SKILLS)
             buttons.add(button("Spend " + c.unspentSkillPoints + " points", "the level-up form", 100, pp -> Forms.spend(pp, null, c)));
+        if (page == SheetView.Page.ACHIEVEMENTS) buttons.addAll(Achievements.buttons(p, c, () -> open(p, c, SheetView.Page.ACHIEVEMENTS)));   // TODO 102
         if (page == SheetView.Page.TRAITS && c.perksDue() > 0)
             buttons.add(button("Pick a perk (" + c.perksDue() + ")", "the perks whose gate you meet", 100, pp -> Menus.perkPick(pp, c, null)));
         Ui.Btn close = button("Close", "close the sheet", 100, pp -> {});

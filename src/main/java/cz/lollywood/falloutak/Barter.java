@@ -161,6 +161,7 @@ final class Barter implements Listener {
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + m.e.kind().name()));
         render(s);
         p.openInventory(s.inv);
+        Achievements.remind(pl, p, "trade");   // TODO 102
         return s;
     }
 

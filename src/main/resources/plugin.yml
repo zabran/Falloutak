@@ -23,6 +23,10 @@ commands:
     description: The NPC places' chests (GM, TODO 110). /chest own <camp|base|home> [tier] [owner] | place <kind> [tier] [owner] | free | refill
     usage: /chest [own|place|free|refill]
     permission: falloutak.gm
+  achievement:
+    description: A character's achievements (GM, TODO 102). /achievement link <player> <holder> | unlink <player>
+    usage: /achievement [link|unlink]
+    permission: falloutak.gm
   camp:
     description: The camps and the bases' prepared sites on the battle map (GM, TODO 110). /camp pitch <tents|lean-to|ruin|wreck> [tier] [owner] | site <name> | sites | unsite <name>
     usage: /camp [pitch|site|sites|unsite]

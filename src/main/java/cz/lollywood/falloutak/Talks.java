@@ -127,6 +127,7 @@ final class Talks {
     /** A peaceful talk's menu: a toll (raiders, bands) or news (patrols); traders go to the barter. */
     static void talkMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
         if (m.e.type().equals("trade")) { tradeMenu(pl, p, m); return; }
+        Achievements.remind(pl, p, "talk");   // TODO 102
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line(m.e.text(), NamedTextColor.GOLD));
