@@ -18,7 +18,7 @@ class BarterTest extends MockGame {
     void map() { Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); }
 
     @AfterEach
-    void noMap() { Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.tradingWith = null; Talks.wares.clear(); Talks.credit = 0; Talks.bartered = false; Bees.queenForSale = false; }
+    void noMap() { Barter.MARKET_SCALE = 1; Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.tradingWith = null; Talks.wares.clear(); Talks.credit = 0; Talks.bartered = false; Bees.queenForSale = false; }
 
     static final String LEATHER = Items.storeId("Textile", 2, 1, "Tanned leather");
 
@@ -60,7 +60,8 @@ class BarterTest extends MockGame {
         PlayerMock p = player();
         p.getInventory().addItem(Items.make(LEATHER, 5));
         Barter.Screen s = open(p);
-        plugin.barter.move(s.town, "Textile", plugin.barter.want(s.town, "Textile") * Barter.size(s.town, "Textile"));   // 35th: its want filled first
+        Barter.MARKET_SCALE = 0.2;   // a small market: a cheap leather's flood shows past the rounding
+        plugin.barter.move(s.town, "Textile", plugin.barter.room(s.town, "Textile") * Barter.size(s.town, "Textile"));   // 36th: its stock-up filled first
         Character c = plugin.character(p);
         int each = plugin.barter.worth(s, LEATHER);
         double d = Talks.diff(c.skill("Economy"), Talks.TRADERS, true, 0) - Barter.PLENTY * Barter.plenty("Textile", s.land);
@@ -75,6 +76,7 @@ class BarterTest extends MockGame {
         assertEquals(5, s.mine.get(LEATHER), "shift: the whole stack");
         assertEquals(0, count(p, LEATHER));
         assertTrue(plugin.barter.mineSum(s) < 5 * each && 3 * plugin.barter.mineSum(s) >= 2 * 5 * each, "each one sold floods the market a little (28th): " + plugin.barter.mineSum(s));
+        Barter.MARKET_SCALE = 1;
         int back = slotOf(s, LEATHER, Barter::mineSlot);
         assertTrue(back >= 0);
         plugin.barter.click(s, s.inv, back, null, false);

@@ -161,10 +161,15 @@ class CaravansTest extends MockGame {
         assertEquals(1, t.fed, "a day on the road, a day's keep");
         assertTrue(t.keep >= 2 * 4 * 5 && t.purse == purse - t.keep, "8 portions bought where they are: " + t.keep);
         assertTrue(plugin.barter.dev(Caravans.nearestTown(Caravans.at(t)[0] + 0.5, Caravans.at(t)[1] + 0.5).name(), "Food") < 0, "their buying drains that market");
-        t.purse = 0;
-        t.cargo.put("Food|1|1", 3);
+        t.cargo.put("Food|1|1", 5);
+        int kept = t.keep;
         Caravans.advance(plugin, 24, new Random(1));
-        assertEquals(0, t.cargo.get("Food|1|1"), "no money: they eat the Food they carry");
+        assertEquals(0, t.cargo.get("Food|1|1"), "36th: the Food I they carry first");
+        assertTrue(t.keep - kept < kept, "then only 3 portions bought (the water as before): " + (t.keep - kept) + " vs a day of 8: " + kept);
+        t.purse = 0;
+        t.cargo.put("Food|2|1", 3);
+        Caravans.advance(plugin, 24, new Random(1));
+        assertEquals(0, t.cargo.get("Food|2|1"), "no money: they eat any Food they carry");
         assertEquals(5, t.hungry, "then go hungry");
         assertTrue(t.log.stream().anyMatch(x -> x.contains("go hungry")), t.log.toString());
     }
@@ -347,6 +352,25 @@ class CaravansTest extends MockGame {
         assertTrue(stall > plain, "31st: at a stall the customers pay for starting it: " + stall + " against " + plain);
         assertTrue(rt.ledger.get(0).contains("Roadside's stall"), rt.ledger.get(0));
         assertTrue(Caravans.stall(rt, "Deep Wood", 2).startsWith("!"));
+    }
+
+    @Test
+    void theLeadersDealReachesHisTownsProducersAtHisRate() {   // 36th's circle [mine]: sell to his market and buy from its works at one stop
+        Travel.map.kinds.clear();
+        Travel.map.places.add(new WorldMap.Place("Bad Ischl", 13, 21));   // salt-works by Roadside
+        Caravans.Deal d = new Caravans.Deal();
+        d.economy = 100;
+        Caravans.deals.put("Roadside", d);
+        Caravans.create(plugin, "Works", "Traders", List.of("Roadside"), 2, 2, 1);
+        Caravans.Route rt = Caravans.route("Works");
+        rt.purse = 5000;
+        Caravans.order(rt, "Roadside", "Chemicals", 1, 2, false, 20, 30);
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        for (int h = 0; h < 500 && t.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertTrue(t.log.stream().anyMatch(x -> x.contains("Chemicals I R2 from the producer")), t.log.toString());
+        assertTrue(t.taxes > 0, "at the leader's rate");
+        assertEquals(0, d.evaded, "nothing past him");
     }
 
     @Test

@@ -293,12 +293,65 @@ final class Barter implements Listener {
         return l;
     }
 
-    /** The land round a sector for the prices: its grounds ({@link Forage#grounds}), its clean ground ({@link #clean}) and its sources. */
+    /** The land round a sector for the prices: its grounds ({@link Forage#grounds}), the land its market draws on ({@link #catchment}),
+     *  its clean ground ({@link #clean}) and its sources. */
     static Map<String, Double> landAt(WorldMap m, int i, int j) {
         Map<String, Double> l = new java.util.HashMap<>(Forage.grounds(m, i, j));
+        double[] c = catchment(m, i, j);
+        for (int k = 0; k < CATCH.length; k++) l.put(CATCH[k], rankOf(m, k, c[k]));
         l.put("clean", clean(m, i, j));
         l.putAll(sources(m, i + 0.5, j + 0.5));
         return l;
+    }
+
+    /**
+     * THE LAND A MARKET DRAWS ON (12-14, found planning the 36th's circular route: a town's own 0.7 km, the forage's patch, is built-up
+     * at every town, so wood and fuel lacked everywhere and metal, machinery, electronics and cloth abounded everywhere, with nothing to
+     * trade on) [mine, EXAMPLE]: the forest, the built ground, the wrecks (industry and a quarter of the roads), the water and the villages
+     * within {@value #CLEAN_KM} km, each ranked against the map's towns (0 the barest, 1 the richest), so the middling town is middling.
+     * Food keeps its own (the fields and villages by the clean ground, 32nd).
+     */
+    static final String[] CATCH = {"forest", "urban", "wrecks", "water", "cloth"};
+    static double[][] catchTowns;
+    static WorldMap catchMap;
+    static int catchN;
+
+    /** The mean shares within {@value #CLEAN_KM} km of a sector, in {@link #CATCH}'s order. */
+    static double[] catchment(WorldMap m, int i, int j) {
+        int ri = (int) Math.round(CLEAN_KM / m.ey), rj = (int) Math.round(CLEAN_KM / m.ex);
+        double[] s = new double[CATCH.length];
+        int n = 0;
+        for (int a = -ri; a <= ri; a++)
+            for (int b = -rj; b <= rj; b++) {
+                int x = i + a, y = j + b;
+                if (!m.inside(x, y) || Math.hypot(a * m.ey, b * m.ex) > CLEAN_KM) continue;
+                s[0] += m.hab("forest", x, y);
+                s[1] += m.urban(x, y);
+                s[2] += m.hab("industry", x, y) + 0.25 * m.hab("road", x, y);
+                s[3] += m.river(x, y);
+                s[4] += m.village(x, y);
+                n++;
+            }
+        for (int k = 0; k < s.length; k++) s[k] /= Math.max(1, n);
+        return s;
+    }
+
+    /** A share's rank among the map's towns, 0..1 (the mid-rank of equals); no towns: middling. Cached a map. */
+    static double rankOf(WorldMap m, int k, double v) {
+        if (catchMap != m || catchN != m.places.size()) {
+            List<double[]> all = new ArrayList<>();
+            for (WorldMap.Place q : m.places) if (q.kind().equals("town")) all.add(catchment(m, q.i(), q.j()));
+            catchTowns = new double[CATCH.length][all.size()];
+            for (int t = 0; t < all.size(); t++) for (int x = 0; x < CATCH.length; x++) catchTowns[x][t] = all.get(t)[x];
+            for (double[] a : catchTowns) java.util.Arrays.sort(a);
+            catchMap = m;
+            catchN = m.places.size();
+        }
+        double[] a = catchTowns[k];
+        if (a.length == 0) return 0.5;
+        int below = 0, equal = 0;
+        for (double x : a) { if (x < v - 1e-12) below++; else if (Math.abs(x - v) <= 1e-12) equal++; }
+        return (below + 0.5 * equal) / a.length;
     }
 
     /**
@@ -429,8 +482,7 @@ final class Barter implements Listener {
             Cause c = CAUSES.get((int) e[1]);
             for (String k : c.kinds()) {
                 double[] v = store.markets.getOrDefault(t, Map.of()).get(k);
-                double lack = lack(t, k), cap = lack * WANT_WEEKS * EAT;
-                double[] st = v == null ? new double[]{0, cap} : settle(v[0], v.length > 2 ? v[2] : cap, w - v[1], lack);
+                double[] st = v == null ? new double[]{0, 0} : settle(v[0], v.length > 2 ? v[2] : 0, w - v[1]);
                 store.markets.computeIfAbsent(t, x -> new LinkedHashMap<>()).put(k, new double[]{Math.max(-1, Math.min(st[0], -(double) e[2])), w, st[1]});
             }
             store.events.put(t, new String[]{c.name(), String.valueOf(w)});
@@ -501,15 +553,26 @@ final class Barter implements Listener {
      */
     static final double MARKET_KM = 15, PRODUCED_KM = 40, MARKED = 0.2;
     /**
-     * THE TOWN'S WANT (Marek 12-14, 35th: *"market cap == trip length. If it does not, it is a bug."*) [mine, EXAMPLE]: a kind the land
-     * lacks (its plenty under 0) is used by the people and made by nobody here, so its want grows by the lack × a week's bought volume each
-     * week, up to the lack × {@value #WANT_WEEKS} weeks' (a season: past it they make do); what is sold there fills the want first, at
-     * the land's price, then floods the market. A town nobody supplied is at its full want. So a caravan every T weeks sells into a town
-     * that lacks a kind the T weeks' need (the lack's share of it), and every town by its people: before, a market came back by half a
-     * week and a trip of four weeks found one week's room. A market is {@value #MARKET_WEEKS} of a week's bought volume (the elasticity,
-     * {@link #PER_HEAD}), so a week's volume is {@link #EAT} of its units.
+     * THE TOWNS STOCK UP (Marek 12-14, 35th: *"market cap == trip length. If it does not, it is a bug."*; 36th: *"they must buy enough to
+     * last till next merchant arrives"*, *"people do understand how local logistics and season works, so they do know if they must stock
+     * up certain goods in advance"*, *"Most caravans and travel (and battles) will clearly happen in autumn"*) [mine, EXAMPLE]: of a kind
+     * its land lacks, a town buys from a merchant, at the land's price, what its people use from outside (the lack × a week's bought
+     * volume a week) until the next merchant it expects ({@link #horizon}): in summer the usual interval, {@value #USUAL_WEEKS} weeks by a
+     * source to twice that where the land lacks it wholly (the farther, the rarer); in spring to the summer's roads, 8; in autumn through
+     * winter and spring until the roads walk again in May, 26 (the year's market); in winter 16. Its stock is used up a week a week; only
+     * what is sold past the stock-up floods the market; a town nobody supplied holds none. (0.271.0's want, counted back from the last
+     * supply, was backwards.) A market is {@value #MARKET_WEEKS} of a week's bought volume (the elasticity, {@link #PER_HEAD}), so a
+     * week's volume is {@link #EAT} of its units.
      */
-    static final double MARKET_WEEKS = 0.53, EAT = 1 / MARKET_WEEKS, WANT_WEEKS = 13;
+    static final double MARKET_WEEKS = 0.53, EAT = 1 / MARKET_WEEKS, USUAL_WEEKS = 4;
+    /** The weeks a town stocks up for by the season (winter, spring, summer, autumn); summer's −1 = the usual interval. */
+    static final double[] STOCK_WEEKS = {16, 8, -1, 26};
+
+    /** The weeks until the next merchant a town expects of a kind its land lacks by {@code lack}, in a season. */
+    static double horizon(double lack, int season) {
+        double h = STOCK_WEEKS[Math.floorMod(season, 4)];
+        return h < 0 ? USUAL_WEEKS * (1 + lack) : h;
+    }
     /**
      * A TOWN'S MARKET BY ITS PEOPLE (Marek 12-13, 31st: *"on market size, please research what would be realistic relative to the local
      * population. Market size should be based on that."*): a kind's market is the worth that floods it to plenty (its price × 0.5) or drains
@@ -611,50 +674,61 @@ final class Barter implements Listener {
         return state(town, kind)[0];
     }
 
-    /** A town's want of a kind now, in its market's units (0 where the land does not lack it): sold there, it fills before the price moves. */
-    double want(String town, String kind) { return town == null || kind == null ? 0 : state(town, kind)[1]; }
+    /** The weeks of its outside need a town holds of a kind now (its stock-up, used a week a week). */
+    double stock(String town, String kind) { return town == null || kind == null ? 0 : state(town, kind)[1]; }
 
-    /** A town's market of a kind settled to now: {the price's deviation, the want}; never traded: {0, its full want}. */
-    double[] state(String town, String kind) {
+    /** What a town takes of a kind now at the land's price, in its market's units: its stock-up to the next merchant it expects, less what
+     *  it holds (0 where the land does not lack the kind). */
+    double room(String town, String kind) {
+        if (town == null || kind == null) return 0;
         double lack = lack(town, kind);
-        double[] v = store.markets.getOrDefault(town, Map.of()).get(kind);
-        if (v == null) return new double[]{0, lack * WANT_WEEKS * EAT};
-        return settle(v[0], v.length > 2 ? v[2] : lack * WANT_WEEKS * EAT, week() - v[1], lack);
+        return lack <= 0 ? 0 : Math.max(0, horizon(lack, Travel.season) - stock(town, kind)) * lack * EAT;
     }
 
-    /** {@code e} weeks of a market: a flood eaten and a drain restocked at {@link #EAT} a week; the want grows by the lack × {@link #EAT}
-     *  a week once no flood is left, up to the lack × {@value #WANT_WEEKS} weeks'. */
-    static double[] settle(double d, double want, double e, double lack) {
-        double left = Math.max(0, e), cap = lack * WANT_WEEKS * EAT;
+    /** A town's market of a kind settled to now: {the price's deviation, the weeks it holds}; never traded: {0, 0}. */
+    double[] state(String town, String kind) {
+        double[] v = store.markets.getOrDefault(town, Map.of()).get(kind);
+        if (v == null) return new double[]{0, 0};
+        return settle(v[0], v.length > 2 ? v[2] : 0, week() - v[1]);
+    }
+
+    /** {@code e} weeks of a market: a flood eaten and a drain restocked at {@link #EAT} a week; the stock used a week a week once no
+     *  flood is left. */
+    static double[] settle(double d, double stock, double e) {
+        double left = Math.max(0, e);
         if (d > 0) {
             double t = d / EAT;
-            if (left <= t) return new double[]{d - EAT * left, Math.min(cap, want)};
+            if (left <= t) return new double[]{d - EAT * left, stock};
             left -= t;
             d = 0;
         } else d = Math.min(0, d + EAT * left);
-        return new double[]{d, Math.min(cap, want + lack * EAT * left)};
+        return new double[]{d, Math.max(0, stock - left)};
     }
 
-    /** The deviation with the deal's own move so far ({@code moved}, + sold): what is sold fills the town's want before the price moves. */
+    /** The deviation with the deal's own move so far ({@code moved}, + sold): what is sold fills the town's stock-up before the price moves. */
     double devWith(String town, String kind, double moved) {
         if (kind == null) return 0;
         if (town == null) return Math.max(-1, Math.min(1, dev(null, kind) + moved));
-        double[] s = state(town, kind);
-        return Math.max(-1, Math.min(1, s[0] + (moved > 0 ? Math.max(0, moved - s[1]) : moved)));
+        double d = state(town, kind)[0];
+        return Math.max(-1, Math.min(1, d + (moved > 0 ? Math.max(0, moved - room(town, kind)) : moved)));
     }
 
-    /** Trade moves a town's market: + what it got (it fills the want, then floods), − what it gave (drained), by the worth over its size. */
+    /** Trade moves a town's market: + what it got (it fills the stock-up, then floods), − what it gave (drained), by the worth over its size. */
     void move(String town, String kind, double worth) {
         if (kind == null || worth == 0) return;
         double x = worth / size(town, kind);
         if (town == null) { Talks.road.put(kind, Math.max(-1, Math.min(1, dev(null, kind) + x))); return; }
         double[] s = state(town, kind);
-        double want = s[1];
-        if (x > 0) { double f = Math.min(want, x); want -= f; x -= f; }
-        store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{Math.max(-1, Math.min(1, s[0] + x)), week(), want});
+        double held = s[1];
+        if (x > 0) {
+            double lack = lack(town, kind), f = Math.min(room(town, kind), x);
+            if (lack > 0) held += f / (lack * EAT);
+            x -= f;
+        }
+        store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{Math.max(-1, Math.min(1, s[0] + x)), week(), held});
     }
 
-    /** How much a town's land lacks a kind, 0..1 (−its plenty under 0): its want grows by it; cached a map. */
+    /** How much a town's land lacks a kind, 0..1 (−its plenty under 0): what its people need from outside; cached a map. */
     static double lack(String town, String kind) {
         if (town == null || kind == null || Travel.map == null) return 0;
         Map<String, Double> l = landOf(town);
@@ -723,13 +797,13 @@ final class Barter implements Listener {
             }
         List<String> l = research(economy, s.land, dev, where);
         if (economy < RESEARCH_WORDS) return l;
-        if (economy >= RESEARCH_NUMBERS && s.town != null) {   // 35th: the want a caravan's trip fills
+        if (economy >= RESEARCH_NUMBERS && s.town != null) {   // 36th: what the town stocks up before the next merchant it expects
             List<String> w = new ArrayList<>();
             for (String k : KINDS) {
-                double u = want(s.town, k);
-                if (u * MARKET_WEEKS >= 0.5) w.add(k + " for ~" + money((int) Math.round(u * size(s.town, k))) + " (" + Math.round(u * MARKET_WEEKS) + " wk of its need)");
+                double u = room(s.town, k), lack = lack(s.town, k);
+                if (u > 0 && lack > 0) w.add(k + " for ~" + money((int) Math.round(u * size(s.town, k))) + " (" + Math.round(u / (lack * EAT)) + " wk)");
             }
-            if (!w.isEmpty()) l.add("the town wants, at the land's price before it moves: " + String.join(", ", w));
+            if (!w.isEmpty()) l.add("the town stocks up until the next merchant it expects, at the land's price before it moves: " + String.join(", ", w));
         }
         if (economy >= RESEARCH_PRODUCER && s.town != null)
             for (String k : produced(s.land)) l.add("the producer of " + k + ": " + producer(s.town, k) + " (in bulk, at the producer's price)");
@@ -852,7 +926,7 @@ final class Barter implements Listener {
             case "Water" -> g.applyAsDouble("water");
             case "Fuel", "Wood" -> g.applyAsDouble("forest");
             case "Salvage", "Metal", "Stone and glass", "Electronics", "Machinery" -> Math.max(g.applyAsDouble("urban"), g.applyAsDouble("wrecks"));
-            case "Textile" -> g.applyAsDouble("village");
+            case "Textile" -> land != null && land.containsKey("cloth") ? land.get("cloth") : g.applyAsDouble("village");
             case "Medicine", "Chems", "Rounds", "Ammo", "Explosives" -> 0.25;
             default -> 0.5;
         };

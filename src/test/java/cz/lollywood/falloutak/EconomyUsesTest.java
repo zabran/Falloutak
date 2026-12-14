@@ -56,7 +56,7 @@ class EconomyUsesTest extends MockGame {
         Barter.Screen s = open(p);
         assertEquals("Roadside", s.town, "a meeting by a town trades on its market");
         plugin.barter.store.markets.clear();
-        plugin.barter.move("Roadside", "Textile", plugin.barter.want("Roadside", "Textile") * Barter.size("Roadside", "Textile"));   // 35th: a want fills first
+        plugin.barter.move("Roadside", "Textile", plugin.barter.room("Roadside", "Textile") * Barter.size("Roadside", "Textile"));   // 36th: a stock-up fills first
         int before = plugin.barter.worth(s, BarterTest.LEATHER);
         String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         plugin.barter.want(s, ware);

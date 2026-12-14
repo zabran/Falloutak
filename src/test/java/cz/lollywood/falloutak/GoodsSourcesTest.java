@@ -94,7 +94,7 @@ class GoodsSourcesTest extends MockGame {
         Map<String, Double> before = Barter.landAt(Travel.map, 13, 20);
         double med = Barter.plenty("Medicine", before);
         assertFalse(Barter.produced(before).contains("Medicine"));
-        Travel.map.places.add(new WorldMap.Place("Javořice", 13, 22));
+        Travel.map.places.add(new WorldMap.Place("Javořice", 13, 22, "site", ""));   // the pickers' wood, a site as on the GM's map (no town: the towns' ranks stay)
         Map<String, Double> after = Barter.landAt(Travel.map, 13, 20);
         assertTrue(Barter.plenty("Medicine", after) > med + 0.9, "the pickers' crude penicillin: " + Barter.plenty("Medicine", after) + " vs " + med);
         assertTrue(Barter.produced(after).contains("Medicine"));

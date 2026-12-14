@@ -79,7 +79,7 @@ final class Caravans {
 
     static final double DAY_KM = Crews.DAY_KM, PERSON_KG = 25, ANIMAL_KG = 100, WEEK_H = 168;
     static final String ACTIVITY = "caravan";
-    static final int MAX_LEDGER = 12, MAX_STOPS = 10, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;   // 35th: "More towns - yes" (was 6)
+    static final int MAX_LEDGER = 12, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;
     static final double OUTSIDER_TAX = 0.10, AGREED_TAX = 0.05, NOTICE = 0.25, CUSTOMS = 0.02;
     /** Raiders weigh the caravan: the ratio past which they take a quarter or it keeps them off; a stall's day of a town's market, its
      *  longest stay [mine, EXAMPLE]. */
@@ -347,7 +347,7 @@ final class Caravans {
         /** The leg's ends (sector centres) and its hours, the hours walked on it. */
         double fi, fj, ti, tj, legHours, walked, hazard, window, clock;
         Map<String, Integer> cargo = new LinkedHashMap<>();
-        Map<String, Integer> sold = new LinkedHashMap<>(), bought = new LinkedHashMap<>();
+        Map<String, Integer> sold = new LinkedHashMap<>(), bought = new LinkedHashMap<>(), paid = new LinkedHashMap<>();
         int income, spent, taxes, tolls;
         List<String> log = new ArrayList<>();
         /** Carriers not of the base (hired hands or the leader's people), the escort's soldiers, the wages paid, the worth that went out. */
@@ -408,7 +408,7 @@ final class Caravans {
         if (Travel.map == null || Crews.home() == null) return "! no world map is loaded";
         if (name == null || name.isBlank() || route(name) != null) return "! a new route needs a name of its own";
         if (pl.roster.statblock(group) == null) return "! " + group + " has no statblock (the GM's /npc)";
-        if (stops.isEmpty() || stops.size() > MAX_STOPS) return "! 1 to " + MAX_STOPS + " towns";
+        if (stops.isEmpty()) return "! at least one town";   // 36th: "More towns - this should not be limited. Best trade routes are circular"
         for (String s : stops) if (Travel.map.place(s) == null) return "! no such place: " + s;
         if (people < 1 || animals < 0 || every < 1) return "! at least one person, and every week or more";
         Route r = new Route();
@@ -690,6 +690,13 @@ final class Caravans {
         if (deal != null && deal.kind.equals("leader") && t.leader.isEmpty()) econ = Math.max(econ, deal.economy);
         double start = deal != null && deal.kind.equals("leader") ? 0 : -Talks.INITIATOR, cost = 0;
         int food = (int) Math.ceil(KEEP_FOOD * heads - 1e-9), got = 0;
+        for (var e : t.cargo.entrySet()) {   // 36th: the Food I they carry first (bought cheap at its source), then the community's
+            if (food <= 0) break;
+            if (!e.getKey().startsWith("Food|1|")) continue;
+            int n = Math.min(food, Math.max(0, e.getValue()));
+            e.setValue(e.getValue() - n);
+            food -= n;
+        }
         int water = q != null && Barter.lack(q.name(), "Water") > 0 ? (int) Math.ceil(KEEP_WATER * heads - 1e-9) : 0;
         for (String[] w : new String[][]{{"Food", String.valueOf(food)}, {"Water", String.valueOf(water)}}) {
             int n = Integer.parseInt(w[1]), v = Talks.value(1, 1);
@@ -706,7 +713,7 @@ final class Caravans {
         t.purse -= paid;
         t.keep += paid;
         int lack = food - got;
-        for (var e : t.cargo.entrySet()) {   // short of money: the Food they carry
+        for (var e : t.cargo.entrySet()) {   // short of money: any Food they carry
             if (lack <= 0) break;
             if (!e.getKey().startsWith("Food|")) continue;
             int n = Math.min(lack, Math.max(0, e.getValue()));
@@ -897,7 +904,7 @@ final class Caravans {
         Map<String, Double> used = new LinkedHashMap<>();   // a stall's day: the worth turned over of each kind, each way
         double share = passShare(r);   // the powers' passes (33rd): their share of every sale
         List<String> made = new ArrayList<>();
-        if (direct) {
+        if (direct || agreed) {   // 36th's circle [mine]: the leader's deal reaches his town's producers too, at his rate; direct goes past him, untaxed
             WorldMap.Place q = Travel.map.place(town);
             try { made = Barter.produced(Barter.landAt(Travel.map, q.i(), q.j())); } catch (RuntimeException e) { made = List.of(); }
         }
@@ -927,10 +934,10 @@ final class Caravans {
         for (Order o : r.orders) {
             if (o.sell || !o.stop.equals(town)) continue;
             if (o.tier > 2 && !Barter.HUBS.containsKey(town)) { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub)"); continue; }
-            boolean producer = direct && made.contains(o.kind());
+            boolean producer = (direct || agreed) && made.contains(o.kind());
             int n = 0, v = Talks.value(o.tier, o.rarity);
             double kgEach = Items.unitKg(o.type, o.tier), cap = stall && !producer ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE;
-            double paidX = 0, taxX = 0, evadedX = 0, r0 = producer ? 0 : rate;
+            double paidX = 0, taxX = 0, evadedX = 0, r0 = producer && direct ? 0 : rate;
             while (n < o.n) {
                 if (used.getOrDefault("buy:" + o.kind(), 0.0) + v > cap) break;
                 double moved = -v / Barter.size(town, o.kind());
@@ -942,13 +949,13 @@ final class Caravans {
                 b.move(town, o.kind(), -v);
                 t.cargo.merge(o.row(), 1, Integer::sum);
                 paidX += cost; taxX += u * r0; n++;
-                if (producer) evadedX += u * OUTSIDER_TAX;
+                if (producer && direct) evadedX += u * OUTSIDER_TAX;
             }
             int paid = (int) Math.ceil(paidX - 1e-9);   // the purchase's sum rounded once
             t.purse -= paid;
             taxed += (int) Math.round(taxX);
             evaded += (int) Math.ceil(evadedX - 1e-9);
-            if (n > 0) { did.add("bought " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + (producer ? " from the producer" : "") + " for " + Barter.money(paid)); t.spent += paid; t.bought.merge(o.row(), n, Integer::sum); }
+            if (n > 0) { did.add("bought " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + (producer ? " from the producer" : "") + " for " + Barter.money(paid)); t.spent += paid; t.bought.merge(o.row(), n, Integer::sum); t.paid.merge(o.row(), paid, Integer::sum); }
         }
         t.taxes += taxed;
         b.save();
@@ -1136,7 +1143,7 @@ final class Caravans {
                     x -> Menus.ask(x, "A new trade route", "The towns in order, separated by commas (world-map names); the caravan goes from the base through them "
                                     + "and back.", List.of(Ui.In.text("name", Component.text("Name")).maxLength(40).build(),
                                     Menus.choice("group", "Whose people", groups),
-                                    Ui.In.text("stops", Component.text("Towns")).maxLength(200).build(),
+                                    Ui.In.text("stops", Component.text("Towns")).maxLength(2000).build(),
                                     Ui.In.numberRange("people", Component.text("People"), 1, 20).step(1f).initial(3f).width(300).build(),
                                     Ui.In.numberRange("animals", Component.text("Pack animals"), 0, 20).step(1f).initial(0f).width(300).build(),
                                     Ui.In.numberRange("every", Component.text("Every how many weeks"), 1, 12).step(1f).initial(2f).width(300).build()),
@@ -1156,7 +1163,7 @@ final class Caravans {
         List<Ui.Btn> b = new ArrayList<>();
         Trip t = tripOf(r);
         lines.add(line(r.name + ": " + Crews.home().name() + " - " + String.join(" - ", r.stops) + " - home (" + Math.round(km(r)) + " km, about "
-                + Txt.f(Math.round(km(r) / DAY_KM * 10) / 10.0) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
+                + days(r) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
                 + " carry " + Math.round(capacity(r.people, r.animals)) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
                 + (t != null ? "; now " + state(t) : ""), NamedTextColor.GOLD));
         lines.add(line(who(r), NamedTextColor.YELLOW));
