@@ -334,7 +334,7 @@ class CaravanSim extends MockGame {
             if (s.sell() != null) Caravans.order(r, s.town(), s.sell().type(), s.sell().tier(), s.sell().rarity(), true, 4000, s.sell().worth());
             if (s.buy() != null) Caravans.order(r, s.town(), s.buy().type(), s.buy().tier(), s.buy().rarity(), false, 4000, s.buy().worth());
         }
-        for (Ord o : extra) Caravans.order(r, o.town(), o.row().type(), o.row().tier(), o.row().rarity(), o.sell(), 6000, o.limit());
+        for (Ord o : extra) Caravans.order(r, o.town(), o.row().type(), o.row().tier(), o.row().rarity(), o.sell(), o.n(), o.limit());
         if (passes)
             for (String pw : Caravans.powersOn(r))
                 if (st.soldiers() == 0 || !Caravans.samePower("patrol:" + pw, escort)) { r.passes.put(pw, Caravans.PASS_SHARE); passed.add(pw); }
@@ -525,10 +525,10 @@ class CaravanSim extends MockGame {
     }
 
     /** The purse a salt trip needs, no more (an overrun takes half of it): the salt its room holds at ~10 a kg, 26 days' keep at the
-     *  season's food prices (a portion ~15 in autumn, ~25 in spring), the wages, 1 000 for tolls and barges. */
+     *  season's clean food prices (a Food III portion ~40 in autumn, ~60 in spring, 37th), the wages, 1 000 for tolls and barges. */
     static int purse(Staff st, int season) {
         int heads = st.people() + st.hands() + st.soldiers();
-        return (int) (10 * Caravans.capacity(st.people() + st.hands(), st.animals()) + 26 * heads * 4 * (season <= 1 ? 25 : 15)
+        return (int) (10 * Caravans.capacity(st.people() + st.hands(), st.animals()) + 26 * heads * 4 * (season <= 1 ? 60 : 40)
                 + (season <= 1 ? 26 * Caravans.FODDER * st.animals() : 0) + Caravans.wages(st.hands(), st.soldiers(), 26) + 1000);
     }
 
@@ -649,7 +649,9 @@ class CaravanSim extends MockGame {
     }
 
     /** An order beyond the stops' own (the circle's): a town, a row, sell or buy, its limit a unit. */
-    record Ord(String town, Row row, boolean sell, int limit) {}
+    record Ord(String town, Row row, boolean sell, int limit, int n) {
+        Ord(String town, Row row, boolean sell, int limit) { this(town, row, sell, limit, 6000); }
+    }
     List<Ord> extra = new ArrayList<>();
 
     /**
@@ -663,10 +665,10 @@ class CaravanSim extends MockGame {
     void circle() throws Exception {
         WorldMap m = load();
         String home = Crews.home().name();
-        Row salt = new Row("Chemicals", 1, 2), food = new Row("Food", 1, 1);
+        Row salt = new Row("Chemicals", 1, 2), food = new Row("Food", 3, 1);   // 37th: clean food, the only food the living eat if they can help it
         economy(100);
         Staff st = new Staff("10 own + 20 animals + 3 escort", 10, 20, 0, 3, false);
-        StringBuilder out = new StringBuilder("# The circle (36th): autumn, " + st.name() + ", Economy 100, the powers' passes, the leaders' deals; " + TRIPS
+        StringBuilder out = new StringBuilder("# The circle (36th-37th; the keep in clean Food III): autumn, " + st.name() + ", Economy 100, the powers' passes, the leaders' deals; " + TRIPS
                 + " trips a row; gain in 9 mm rounds, what is left at its cost\n\n").append(HEAD35);
         List<Stop> line = List.of(new Stop("Bad Ischl", "direct", null, salt), new Stop("Třešť", "deal", salt, null), new Stop("Polná", "deal", salt, null),
                 new Stop(home, "deal", salt, null));
@@ -674,13 +676,22 @@ class CaravanSim extends MockGame {
                 new Stop("Krems an der Donau", "outsider", null, null), new Stop("Třešť", "deal", null, null), new Stop("Polná", "deal", null, null));
         List<Stop> roadCircle = List.of(new Stop(home, "deal", null, null), new Stop("Bad Ischl", "deal", null, null), new Stop("Třešť", "deal", null, null),
                 new Stop("Polná", "deal", null, null));
-        List<Ord> circleOrders = List.of(new Ord(home, food, false, 6), new Ord("Bad Ischl", food, true, 7), new Ord("Bad Ischl", salt, false, 15),
+        List<Stop> fedLine = List.of(new Stop(home, "deal", null, null), new Stop("Bad Ischl", "direct", null, salt), new Stop("Třešť", "deal", salt, null), new Stop("Polná", "deal", salt, null));
+        List<Ord> provisions = List.of(new Ord(home, food, false, 45, 1000));   // the keep's clean food for the road, from home's farms
+        List<Ord> circleOrders = List.of(new Ord(home, food, false, 45), new Ord("Bad Ischl", food, true, 60), new Ord("Bad Ischl", salt, false, 15),
                 new Ord("Krems an der Donau", salt, true, 20), new Ord("Třešť", salt, true, 20), new Ord("Polná", salt, true, 20));
         passes = true;
         for (int sn : new int[]{3, 2}) {
             double[] x = new double[2];
             extra = List.of();
             out.append(line35("the salt line, " + WorldMap.SEASONS[sn], mean(new Plan(line, List.of(), st, 100, sn, purse(st, sn)), x), x));
+            extra = provisions;
+            x = new double[2];
+            out.append(line35("the salt line with clean food from home for the road, " + WorldMap.SEASONS[sn], mean(new Plan(fedLine, List.of(), st, 100, sn, purse(st, sn)), x), x));
+            Staff lean = new Staff("3 own + 20 animals + 3 escort", 3, 20, 0, 3, false);
+            extra = List.of(new Ord(home, food, false, 45, 300));
+            x = new double[2];
+            out.append(line35("the salt line, a lean crew (" + lean.name() + ") with its clean food from home, " + WorldMap.SEASONS[sn], mean(new Plan(fedLine, List.of(), lean, 100, sn, purse(lean, sn)), x), x));
             extra = circleOrders;
             x = new double[2];
             out.append(line35("the circle by road: Food out, salt home, " + WorldMap.SEASONS[sn], mean(new Plan(roadCircle, List.of(), st, 100, sn, purse(st, sn)), x), x));

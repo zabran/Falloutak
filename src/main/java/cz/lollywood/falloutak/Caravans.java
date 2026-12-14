@@ -91,15 +91,18 @@ final class Caravans {
      * THE KEEP ON THE ROAD (Marek 12-14, 35th: *"The minimum keep is not charged yet - charge it. That is THE principal issue why long
      * caravans are hard ... They cannot bring all the provision all the travel and need to buy it in local communities"*; 32nd, 86b: never
      * less than *"food, water and other resources they consume during the time, and that is also what you need is you use your own
-     * people"*) [mine, EXAMPLE]: each day on the road or at a stall everyone the caravan takes (its people, the hired, the escort) eats
-     * {@value #KEEP_FOOD} portions of Food I (a walking day: 16 hours at rest and 8 walking with a 25 kg load, {@link Rules#walkFood}:
-     * ~33 food points, 8 a portion) and drinks {@value #KEEP_WATER} l (2 and the march's sweat), bought from the community it passes (the
-     * nearest town's market, the caravan starting the trade unless it has the leader's deal; the purchase drains that market); the water
-     * is drawn free where the land does not lack it, else bought as Water I; a pack animal grazes in summer and autumn and eats hay
-     * bought at {@value #FODDER} a day in winter and spring. Short of money they eat the Food they carry, then go hungry. The hired and
-     * the escort are paid their wages besides. The base no longer feeds the people away on a caravan.
+     * people"*; 37th: *"Food I and II is radioactive. Unless they are ghouls, they will not eat T1 food, if they can help it, and
+     * instead only eat T3 food."*) [mine, EXAMPLE]: each day on the road or at a stall everyone the caravan takes ({@link #need}) eats
+     * {@value #KEEP_FOOD} portions (a walking day: 16 hours at rest and 8 walking with a 25 kg load, {@link Rules#walkFood}: ~33 food
+     * points, 8 a portion) and drinks {@value #KEEP_WATER} l: the living clean food (Food III) and clean water, a ghoul the hot food; the
+     * Food they carry first, then the community's they pass (the nearest town: from its producers at their price where the caravan has its
+     * leader's deal or trades direct, else its market, the caravan starting the trade without a deal; the purchase drains that market);
+     * water drawn and boiled where the ground round is clean ({@value #CLEAN_WATER} of it or more) and the land has water, else bought
+     * as Water III; a pack animal grazes in summer and autumn and eats hay bought at {@value #FODDER} a day in winter and spring. Short of
+     * money they eat the hot food they carry rather than starve, then go hungry. The hired and the escort are paid their wages besides.
+     * The base no longer feeds the people away on a caravan.
      */
-    static final double KEEP_FOOD = 4, KEEP_WATER = 3;
+    static final double KEEP_FOOD = 4, KEEP_WATER = 3, CLEAN_WATER = 0.5;
     static final int FODDER = 20;
     /**
      * BY RIVER (Marek 12-14, 35th: *"You use river to travel part of the way in very cheap, simple (and also safe as far as this new world
@@ -240,9 +243,9 @@ final class Caravans {
     static java.util.Set<String> powersOn(Route r) {
         java.util.Set<String> out = new java.util.TreeSet<>();
         List<WorldMap.Place> ps = new ArrayList<>();
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (int k = 1; k < ps.size(); k++) {
             double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
             int n = Math.max(1, (int) Math.ceil(Travel.map.km(fi, fj, ti, tj)));
@@ -312,13 +315,19 @@ final class Caravans {
         String stop = "", type = "";
         int tier = 1, rarity = 1, n, limit;
         boolean sell;
+        /** "" a trade (sell or buy); "store" into the warehouse at the stop, "take" from it (37th). */
+        String act = "";
 
         String row() { return type + "|" + tier + "|" + rarity; }
 
         /** Its market kind (salt's row is salt's own: {@link Barter#kindOf}). */
         String kind() { return Barter.kindOf(type, tier, rarity); }
 
-        String text() { return (sell ? "sell " : "buy ") + n + " x " + Base.genericName(type, tier, rarity) + " at " + stop + (sell ? ", at least " : ", at most ") + Barter.money(limit) + " each"; }
+        String text() {
+            if ("store".equals(act)) return "store " + n + " x " + Base.genericName(type, tier, rarity) + " in the warehouse at " + stop;
+            if ("take".equals(act)) return "take " + n + " x " + Base.genericName(type, tier, rarity) + " from the warehouse at " + stop;
+            return (sell ? "sell " : "buy ") + n + " x " + Base.genericName(type, tier, rarity) + " at " + stop + (sell ? ", at least " : ", at most ") + Barter.money(limit) + " each";
+        }
     }
 
     static final class Route {
@@ -338,6 +347,14 @@ final class Caravans {
         Map<String, Integer> stalls = new LinkedHashMap<>();
         /** The powers' passes for this route (33rd): the power -> its share of every sale. */
         Map<String, Double> passes = new LinkedHashMap<>();
+        /** A warehouse's town it sets out from and comes back to (37th), else the base. */
+        String from = "";
+    }
+
+    /** Where a route sets out from and comes back to: its warehouse's town, else the base. */
+    static WorldMap.Place base(Route r) {
+        if (r != null && r.from != null && !r.from.isEmpty() && Warehouses.at(r.from) != null && Travel.map.place(r.from) != null) return Travel.map.place(r.from);
+        return Crews.home();
     }
 
     static final class Trip {
@@ -355,8 +372,8 @@ final class Caravans {
         String escort = "", leader = "";
         /** Hours left at a town's stall. */
         double stay;
-        /** The days fed so far, the keep paid, the portions they went without (35th). */
-        int fed, keep, hungry;
+        /** The days fed so far, the keep paid, the portions they went without (35th), the hot portions eaten for want of clean (37th). */
+        int fed, keep, hungry, hot;
         /** On a river leg (35th): by water, no meetings; the barges' fares paid. */
         boolean boat;
         int fares;
@@ -373,6 +390,7 @@ final class Caravans {
         routes.clear();
         trips.clear();
         deals.clear();
+        Warehouses.list.clear();
         next = 1;
         if (!Files.isRegularFile(file)) return;
         try {
@@ -386,6 +404,10 @@ final class Caravans {
                 Map<String, Deal> m = new Gson().fromJson(o.get("deals"), new com.google.gson.reflect.TypeToken<Map<String, Deal>>() {}.getType());
                 if (m != null) deals.putAll(m);
             }
+            if (o.has("warehouses")) {
+                Warehouses.Warehouse[] w = new Gson().fromJson(o.get("warehouses"), Warehouses.Warehouse[].class);
+                if (w != null) Warehouses.list.addAll(List.of(w));
+            }
         } catch (Exception e) { /* a broken file: no routes */ }
     }
 
@@ -396,6 +418,7 @@ final class Caravans {
         o.add("trips", new Gson().toJsonTree(trips));
         o.addProperty("next", next);
         o.add("deals", new Gson().toJsonTree(deals));
+        o.add("warehouses", new Gson().toJsonTree(Warehouses.list));
         Store.save(file, o);
     }
 
@@ -423,12 +446,18 @@ final class Caravans {
                 + (animals > 0 ? " and " + animals + " pack animals" : "") + ", every " + every + " week" + (every == 1 ? "" : "s") + " (" + Math.round(km(r)) + " km).";
     }
 
-    static String order(Route r, String stop, String type, int tier, int rarity, boolean sell, int n, int limit) {
+    static String order(Route r, String stop, String type, int tier, int rarity, boolean sell, int n, int limit) { return order(r, stop, type, tier, rarity, sell ? "sell" : "buy", n, limit); }
+
+    /** An order: "sell", "buy", or at a warehouse's town "store" (what the caravan carries) or "take" (what it holds). */
+    static String order(Route r, String stop, String type, int tier, int rarity, String way, int n, int limit) {
         if (!r.stops.contains(stop)) return "! " + stop + " is not on the route";
+        boolean wh = "store".equals(way) || "take".equals(way);
+        if (wh && Warehouses.at(stop) == null) return "! you have no warehouse at " + stop;
+        if (wh) limit = Math.max(1, limit);
         if (Production.TYPES.get(type) == null) return "! no such type: " + type;
         if (tier < 1 || tier > 3 || rarity < 1 || rarity > 4 || n < 1 || limit < 1) return "! tier I-III, rarity 1-4, at least one, a price of 1 or more";
         Order o = new Order();
-        o.stop = stop; o.type = type; o.tier = tier; o.rarity = rarity; o.sell = sell; o.n = n; o.limit = limit;
+        o.stop = stop; o.type = type; o.tier = tier; o.rarity = rarity; o.sell = "sell".equals(way); o.n = n; o.limit = limit; o.act = wh ? way : "";
         r.orders.add(o);
         save();
         return "Order: " + o.text() + ".";
@@ -437,9 +466,9 @@ final class Caravans {
     /** The whole way: home, the towns, home. */
     static double km(Route r) {
         List<WorldMap.Place> ps = new ArrayList<>();
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
-        ps.add(Crews.home());
+        ps.add(base(r));
         double km = 0;
         for (int k = 1; k < ps.size(); k++) km += Travel.map.km(ps.get(k - 1).i() + 0.5, ps.get(k - 1).j() + 0.5, ps.get(k).i() + 0.5, ps.get(k).j() + 0.5);
         return km;
@@ -489,6 +518,7 @@ final class Caravans {
         List<String> out = new ArrayList<>();
         if (Travel.map == null || hours <= 0) return out;
         out.addAll(Tribute.tick(pl));   // 34th: the protected towns' weeks
+        out.addAll(Warehouses.tick(pl, hours));   // 37th: the warehouses' rent and shops
         for (Route r : routes) {
             if (tripOf(r) != null) continue;
             r.since += hours;
@@ -537,17 +567,19 @@ final class Caravans {
                 + (his ? ", the leader of " + r.leader + "'s " + r.people + " people" : "") + (t.wages > 0 ? " (wages " + Barter.money(t.wages) + ")" : "")
                 + (hands < (his ? 0 : r.hands) || soldiers < (r.escort.isEmpty() ? 0 : r.soldiers) ? "; the purse paid no more" : "");
         double room = capacity(t.members.size() + t.hired, r.animals);
+        Warehouses.Warehouse from = base(r) == Crews.home() ? null : Warehouses.at(r.from);
         for (Order o : r.orders) {
-            if (!o.sell) continue;
+            if (!o.sell && !"store".equals(o.act)) continue;
             int want = o.n - t.cargo.getOrDefault(o.row(), 0);
+            if (from != null) { Warehouses.take(from, t.cargo, o.row(), want, room); continue; }   // 37th: from its warehouse's goods
             int can = (int) Math.floor((room - kg(t.cargo)) / Math.max(0.01, Items.unitKg(o.type, o.tier)));
             int n = Math.min(Math.min(want, can), pl.base.count(o.type, o.tier, o.rarity));
             if (n > 0 && pl.base.takeUnits(o.type, o.tier, o.rarity, n) > 0) t.cargo.merge(o.row(), n, Integer::sum);
         }
         t.startWorth = t.purse + worth(t.cargo);
         t.path.addAll(r.stops);
-        t.path.add(Crews.home().name());
-        WorldMap.Place h = Crews.home();
+        WorldMap.Place h = base(r);
+        t.path.add(h.name());
         startLeg(t, h.i() + 0.5, h.j() + 0.5, h.name());
         r.since = 0;
         trips.add(t);
@@ -559,9 +591,9 @@ final class Caravans {
     /** The trip's days: on the road (its whole way at {@value #DAY_KM} km a day, a river's legs by water) and at its stalls. */
     static int days(Route r) {
         List<WorldMap.Place> ps = new ArrayList<>();
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
-        ps.add(Crews.home());
+        ps.add(base(r));
         double d = 0;
         for (int k = 1; k < ps.size(); k++)
             d += Travel.map.km(ps.get(k - 1).i() + 0.5, ps.get(k - 1).j() + 0.5, ps.get(k).i() + 0.5, ps.get(k).j() + 0.5) / legKmDay(ps.get(k - 1).name(), ps.get(k).name());
@@ -679,57 +711,99 @@ final class Caravans {
 
     /** A day's keep: Food I (and Water I where the land lacks water) bought from the community passed, hay in winter and spring. */
     static void keepDay(FalloutakPlugin pl, Trip t) {
-        int heads = carriers(t) + t.soldiers;
-        if (heads <= 0 && t.animals <= 0) return;
+        double[] need = need(pl, t);   // {clean portions, a ghoul's portions, litres}
+        if (need[0] + need[1] + need[2] <= 0 && t.animals <= 0) return;
         int[] c = at(t);
         WorldMap.Place q = nearestTown(c[0] + 0.5, c[1] + 0.5);
         Barter b = pl.barter;
         Character sb = pl.roster.statblock(t.group);
         double econ = !t.leader.isEmpty() ? Talks.TRADERS : sb == null ? 0 : sb.skill("Economy");
         Deal deal = q == null ? null : deals.get(q.name());
-        if (deal != null && deal.kind.equals("leader") && t.leader.isEmpty()) econ = Math.max(econ, deal.economy);
-        double start = deal != null && deal.kind.equals("leader") ? 0 : -Talks.INITIATOR, cost = 0;
-        int food = (int) Math.ceil(KEEP_FOOD * heads - 1e-9), got = 0;
-        for (var e : t.cargo.entrySet()) {   // 36th: the Food I they carry first (bought cheap at its source), then the community's
-            if (food <= 0) break;
-            if (!e.getKey().startsWith("Food|1|")) continue;
-            int n = Math.min(food, Math.max(0, e.getValue()));
-            e.setValue(e.getValue() - n);
-            food -= n;
-        }
-        int water = q != null && Barter.lack(q.name(), "Water") > 0 ? (int) Math.ceil(KEEP_WATER * heads - 1e-9) : 0;
-        for (String[] w : new String[][]{{"Food", String.valueOf(food)}, {"Water", String.valueOf(water)}}) {
-            int n = Integer.parseInt(w[1]), v = Talks.value(1, 1);
+        boolean agreed = deal != null && deal.kind.equals("leader"), direct = deal != null && deal.kind.equals("direct");
+        if (agreed && t.leader.isEmpty()) econ = Math.max(econ, deal.economy);
+        Map<String, Double> land = q == null ? null : Barter.landOf(q.name());
+        boolean farms = (agreed || direct) && land != null && Barter.produced(land).contains("Food");   // 37th: from its producers at their price
+        double start = agreed ? 0 : -Talks.INITIATOR, cost = 0;
+        int clean = (int) Math.ceil(need[0] - 1e-9), low = (int) Math.ceil(need[1] - 1e-9);
+        clean -= eat(t, clean, 3, 4);   // what they carry first: clean food for the living
+        low -= eat(t, low, 1, 2);       // a ghoul eats the hot food
+        low -= eat(t, low, 3, 4);
+        boolean cleanWater = land == null || land.getOrDefault("clean", 1.0) >= CLEAN_WATER;
+        int water = cleanWater && (q == null || Barter.lack(q.name(), "Water") <= 0) ? 0 : (int) Math.ceil(need[2] - 1e-9);
+        int[] got = new int[3];
+        Object[][] buy = {{"Food", 3, clean, 0}, {"Food", 1, low, 1}, {"Water", 3, water, 2}};
+        for (Object[] w : buy) {
+            String kind = (String) w[0];
+            int tier = (int) w[1], n = (int) w[2], v = Talks.value(tier, 1);
+            boolean prod = kind.equals("Food") && farms;
             for (int k = 0; k < n; k++) {
-                double u = q == null ? v : exact(b, q.name(), w[0], 1, 1, true, econ, -v / Barter.size(q.name(), w[0]), economyAt(q.name()), start);
+                double moved = q == null ? 0 : -v / Barter.size(q.name(), kind);
+                double u = q == null ? v : prod ? exact(b, q.name(), kind, tier, 1, true, econ, moved, Barter.PRODUCER_ECONOMY, 0)
+                        : exact(b, q.name(), kind, tier, 1, true, econ, moved, economyAt(q.name()), start);
                 if (Math.ceil(cost + u - 1e-9) > t.purse) break;
                 cost += u;
-                if (w[0].equals("Food")) got++;
-                if (q != null) b.move(q.name(), w[0], -v);
+                got[(int) w[3]]++;
+                if (q != null) b.move(q.name(), kind, -v);
             }
         }
         if (Travel.season == 0 || Travel.season == 1) cost += Math.min(Math.max(0, t.purse - Math.ceil(cost - 1e-9)), FODDER * (double) t.animals);
         int paid = (int) Math.ceil(cost - 1e-9);
         t.purse -= paid;
         t.keep += paid;
-        int lack = food - got;
-        for (var e : t.cargo.entrySet()) {   // short of money: any Food they carry
-            if (lack <= 0) break;
-            if (!e.getKey().startsWith("Food|")) continue;
-            int n = Math.min(lack, Math.max(0, e.getValue()));
-            e.setValue(e.getValue() - n);
-            lack -= n;
-        }
+        int lack = clean - got[0] + low - got[1];
+        int hot = eat(t, lack, 1, 2);   // short of money: the hot food they carry rather than starve
+        lack -= hot;
+        t.hot += hot;
         if (lack > 0) {
             if (t.hungry == 0) t.log.add("short of money for the keep: they go hungry (" + lack + " portions short a day)");
             t.hungry += lack;
         }
     }
 
-    /** A trip's keep at the base's prices (a Food I portion at its worth), for the planner: days × (its people × {@value #KEEP_FOOD}
-     *  portions, its animals' hay in winter and spring). */
+    /** Portions of Food of tiers lo..hi eaten from the cargo, at most {@code n}: the lowest tier of the range first. */
+    static int eat(Trip t, int n, int lo, int hi) {
+        int ate = 0;
+        for (int tier = lo; tier <= hi && ate < n; tier++)
+            for (var e : t.cargo.entrySet()) {
+                if (ate >= n) break;
+                if (!e.getKey().startsWith("Food|" + tier + "|")) continue;
+                int k = Math.min(n - ate, Math.max(0, e.getValue()));
+                e.setValue(e.getValue() - k);
+                ate += k;
+            }
+        return ate;
+    }
+
+    /**
+     * A day's need of the caravan (37th): each of its people by his body's template (a body running on power eats nothing; the template's
+     * food and water factors; the group's Survival makes a portion go further, as in the base), {@value #KEEP_FOOD} portions and
+     * {@value #KEEP_WATER} l a head; the living eat clean food (Food III), a ghoul the hot (Food I); the hired as the group's humans; the
+     * escort's soldiers unless they are machines. {clean portions, a ghoul's portions, litres}.
+     */
+    static double[] need(FalloutakPlugin pl, Trip t) {
+        Character sb = pl.roster.statblock(t.group);
+        double gain = 1 + Math.max(0, sb == null ? 0 : sb.skill("Survival")) / 100, clean = 0, low = 0, water = 0;
+        for (String name : t.members) {
+            Population.Person p = pl.roster.pop.person(name);
+            Data.Template tp = Data.TEMPLATES.getOrDefault(p == null ? "Human" : p.species, Data.TEMPLATES.get("Human"));
+            if (tp != null && "power".equals(tp.needs())) continue;
+            double f = (tp == null ? 1 : tp.foodFactor()) / gain, w = (tp == null ? 1 : tp.waterFactor()) / gain;
+            if (ghoul(p)) low += KEEP_FOOD * f; else { clean += KEEP_FOOD * f; water += KEEP_WATER * w; }
+        }
+        clean += t.hired * KEEP_FOOD / gain;
+        water += t.hired * KEEP_WATER / gain;
+        Arena.Foe f = t.soldiers > 0 && !t.escort.isEmpty() ? Arena.foe(t.escort) : null;
+        if (t.soldiers > 0 && (f == null || !f.machine())) { clean += t.soldiers * KEEP_FOOD; water += t.soldiers * KEEP_WATER; }
+        return new double[]{clean, low, water};
+    }
+
+    /** A ghoul (his species): he eats hot food and drinks any water (37th: *"Unless they are ghouls"*). */
+    static boolean ghoul(Population.Person p) { return p != null && p.species != null && p.species.toLowerCase(Locale.ROOT).contains("ghoul"); }
+
+    /** A trip's keep at the base's prices (a Food III portion at its worth), for the planner: days × (its people × {@value #KEEP_FOOD}
+     *  clean portions, its animals' hay in winter and spring); the water left out (drawn where the ground is clean). */
     static int keepOf(int heads, int animals, int days) {
-        return days * (int) Math.round(heads * KEEP_FOOD * Talks.value(1, 1) + (Travel.season <= 1 ? FODDER * animals : 0));
+        return days * (int) Math.round(heads * KEEP_FOOD * Talks.value(3, 1) + (Travel.season <= 1 ? FODDER * animals : 0));
     }
 
     /** Where the caravan is on its leg (a sector). */
@@ -911,8 +985,12 @@ final class Caravans {
         Barter b = pl.barter;
         List<String> did = new ArrayList<>();
         int taxed = 0, evaded = 0;
+        Warehouses.Warehouse wh = Warehouses.at(town);
+        if (wh != null && !wh.shut)   // 37th: stored first
+            for (Order o : r.orders)
+                if ("store".equals(o.act) && o.stop.equals(town)) { int k = Warehouses.store(wh, t.cargo, o.row(), o.n); if (k > 0) did.add("stored " + k + " x " + Base.genericName(o.type, o.tier, o.rarity)); }
         for (Order o : r.orders) {
-            if (!o.sell || !o.stop.equals(town)) continue;
+            if (!o.sell || !o.act.isEmpty() || !o.stop.equals(town)) continue;
             int n = 0, v = Talks.value(o.tier, o.rarity);
             double cap = stall ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE, gotX = 0, taxX = 0, shareX = 0;
             while (n < o.n && t.cargo.getOrDefault(o.row(), 0) > 0) {
@@ -932,8 +1010,9 @@ final class Caravans {
         }
         double room = capacity(carriers(t), t.animals);
         for (Order o : r.orders) {
-            if (o.sell || !o.stop.equals(town)) continue;
-            if (o.tier > 2 && !Barter.HUBS.containsKey(town)) { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub)"); continue; }
+            if (o.sell || !o.act.isEmpty() || !o.stop.equals(town)) continue;
+            if (o.tier > 2 && !Barter.HUBS.containsKey(town) && !((direct || agreed) && made.contains(o.kind())))   // 37th: a farm sells its own clean food
+                { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub or from its producer)"); continue; }
             boolean producer = (direct || agreed) && made.contains(o.kind());
             int n = 0, v = Talks.value(o.tier, o.rarity);
             double kgEach = Items.unitKg(o.type, o.tier), cap = stall && !producer ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE;
@@ -958,6 +1037,12 @@ final class Caravans {
             if (n > 0) { did.add("bought " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + (producer ? " from the producer" : "") + " for " + Barter.money(paid)); t.spent += paid; t.bought.merge(o.row(), n, Integer::sum); t.paid.merge(o.row(), paid, Integer::sum); }
         }
         t.taxes += taxed;
+        if (wh != null && !wh.shut) {   // 37th: then taken, and the clean food for the road
+            for (Order o : r.orders)
+                if ("take".equals(o.act) && o.stop.equals(town)) { int k = Warehouses.take(wh, t.cargo, o.row(), o.n, room); if (k > 0) did.add("took " + k + " x " + Base.genericName(o.type, o.tier, o.rarity)); }
+            String rs = Warehouses.restock(pl, t, town, room);
+            if (rs != null) t.log.add(rs);
+        } else if (wh != null) did.add("its warehouse shut by the leader");
         b.save();
         String notice = "";
         if (direct && evaded > 0) {
@@ -982,11 +1067,13 @@ final class Caravans {
             if (gain > 0) { int[] p = pay(t, gain); t.log.add("the leader of " + t.leader + " kept the gain, " + Barter.money(p[0]) + (p[1] > 0 ? " and goods worth " + p[1] : "")); }
         }
         List<String> got = new ArrayList<>();
+        Warehouses.Warehouse wh = r == null || base(r) == Crews.home() ? null : Warehouses.at(r.from);
         for (var e : t.cargo.entrySet()) {
             if (e.getValue() <= 0) continue;
             String[] k = e.getKey().split("\\|");
             int tier = Integer.parseInt(k[1]), rar = Integer.parseInt(k[2]);
-            if (pl.base.putThing(k[0], tier, rar, Base.genericName(k[0], tier, rar), e.getValue())) got.add(e.getValue() + " x " + Base.genericName(k[0], tier, rar));
+            if (wh != null) { wh.goods.merge(e.getKey(), e.getValue(), Integer::sum); got.add(e.getValue() + " x " + Base.genericName(k[0], tier, rar) + " into the warehouse"); }
+            else if (pl.base.putThing(k[0], tier, rar, Base.genericName(k[0], tier, rar), e.getValue())) got.add(e.getValue() + " x " + Base.genericName(k[0], tier, rar));
         }
         for (String name : t.members) {
             Population.Person p = pl.roster.pop.person(name);
@@ -1042,9 +1129,9 @@ final class Caravans {
         List<String> l = new ArrayList<>();
         if (surv < 50 && eco < 50) { l.add("the road unscouted: Survival 50 tells its danger, Economy 50 its tolls and taxes"); return l; }
         List<WorldMap.Place> ps = new ArrayList<>();
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
-        ps.add(Crews.home());
+        ps.add(base(r));
         for (int k = 1; k < ps.size(); k++) {
             WorldMap.Place a = ps.get(k - 1), z = ps.get(k);
             double[] h = legHazards(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);
@@ -1076,7 +1163,7 @@ final class Caravans {
         if (soldiers > 0) s += ", " + soldiers + " of " + escortName(r.escort) + " as escort";
         int w = wages(hands, soldiers, days(r)), k = keepOf(r.people + hands + soldiers, r.animals, days(r));
         return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "") + "; their keep ~" + Barter.money(k)
-                + " a trip (" + Math.round(KEEP_FOOD) + " portions of Food I a head a day, bought on the way" + (Travel.season <= 1 && r.animals > 0 ? ", the animals' hay" : "") + ")";
+                + " a trip (" + Math.round(KEEP_FOOD) + " portions of clean Food III a head a day, carried or bought on the way" + (Travel.season <= 1 && r.animals > 0 ? ", the animals' hay" : "") + ")";
     }
 
     /** An escort from a power (a patrol of the map, by its name or key): not one that will not deal with you. */
@@ -1155,6 +1242,7 @@ final class Caravans {
                                 say(y, res);
                                 menu(pl, y);
                             }), y -> menu(pl, y))));
+        b.add(btn("Warehouses (" + Warehouses.list.size() + ")", "a store and a shop at a town, a middle point for your caravans", x -> Warehouses.menu(pl, x)));
         Menus.menu(p, "Trade routes", lines, b, x -> Travel.menu(pl, x));
     }
 
@@ -1162,7 +1250,7 @@ final class Caravans {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Trip t = tripOf(r);
-        lines.add(line(r.name + ": " + Crews.home().name() + " - " + String.join(" - ", r.stops) + " - home (" + Math.round(km(r)) + " km, about "
+        lines.add(line(r.name + ": " + base(r).name() + " - " + String.join(" - ", r.stops) + " - " + (base(r) == Crews.home() ? "home" : "its warehouse") + " (" + Math.round(km(r)) + " km, about "
                 + days(r) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
                 + " carry " + Math.round(capacity(r.people, r.animals)) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
                 + (t != null ? "; now " + state(t) : ""), NamedTextColor.GOLD));
@@ -1178,12 +1266,12 @@ final class Caravans {
                         List.of(Menus.choice("stop", "At", r.stops), Menus.choice("type", "Type", types),
                                 Ui.In.numberRange("tier", Component.text("Tier"), 1, 3).step(1f).initial(1f).width(300).build(),
                                 Ui.In.numberRange("rarity", Component.text("Rarity"), 1, 4).step(1f).initial(1f).width(300).build(),
-                                Menus.choice("way", "Sell or buy", List.of("sell", "buy")),
-                                Ui.In.numberRange("n", Component.text("How many"), 1, 200).step(1f).initial(10f).width(300).build(),
+                                Menus.choice("way", "Sell, buy, store or take", List.of("sell", "buy", "store in the warehouse", "take from the warehouse")),
+                                Ui.In.numberRange("n", Component.text("How many"), 1, 10000).step(1f).initial(10f).width(300).build(),
                                 Ui.In.numberRange("limit", Component.text("Your price a unit (worth)"), 1, 2000).step(1f).initial(10f).width(300).build()),
                         Menus.form("Add it", "into the plan", (v, y) -> {
                             say(y, order(r, v.getText("stop"), v.getText("type"), Math.round(v.getFloat("tier")), Math.round(v.getFloat("rarity")),
-                                    "sell".equals(v.getText("way")), Math.round(v.getFloat("n")), Math.round(v.getFloat("limit"))));
+                                    v.getText("way").split(" ")[0], Math.round(v.getFloat("n")), Math.round(v.getFloat("limit"))));
                             routePage(pl, y, r);
                         }), y -> routePage(pl, y, r))));
         b.add(btn("Hired hands (" + r.hands + ")", "carry " + Math.round(PERSON_KG) + " kg and guard, " + Barter.money(HAND_DAY) + " a day each from the purse",
@@ -1224,6 +1312,14 @@ final class Caravans {
             if (d == null) b.add(btn(s + ": buy direct", "its own produce from the producer, past its leader (untaxed; he may notice)", x -> { say(x, direct(s)); routePage(pl, x, r); }));
             else if (d.kind.equals("direct")) b.add(btn(s + ": the market again", "no more past the leader", x -> { deals.remove(s); save(); routePage(pl, x, r); }));
         }
+        List<String> froms = new ArrayList<>(List.of("the base"));
+        for (Warehouses.Warehouse w : Warehouses.list) froms.add(w.town);
+        if (froms.size() > 1 && t == null)
+            b.add(btn("Sets out from: " + (base(r) == Crews.home() ? "the base" : r.from), "a warehouse: its goods and its people's road start there (37th)",
+                    x -> Menus.ask(x, "Where " + r.name + " sets out from", "From a warehouse the caravan loads its goods there and brings back what is left there.",
+                            List.of(Menus.choice("from", "From", froms)),
+                            Menus.form("So be it", "from the next trip", (v, y) -> { r.from = "the base".equals(v.getText("from")) ? "" : v.getText("from"); save(); routePage(pl, y, r); }),
+                            y -> routePage(pl, y, r))));
         b.add(btn(r.active ? "Pause it" : "Resume it", r.active ? "it sets out no more until resumed" : "it sets out at its next due time", x -> { r.active = !r.active; save(); routePage(pl, x, r); }));
         if (t == null) b.add(btn("Set out now", "at the next Pass time", x -> { r.since = r.every * WEEK_H; r.active = true; save(); routePage(pl, x, r); }));
         if (t == null) b.add(btn("Give the route up", "its purse to you first", x -> { Casino.giveRounds(x, r.purse); routes.remove(r); save(); menu(pl, x); }));

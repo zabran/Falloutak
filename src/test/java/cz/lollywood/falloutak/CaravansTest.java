@@ -149,9 +149,9 @@ class CaravansTest extends MockGame {
         Caravans.Route rt = Caravans.route("Fed");
         rt.purse = 5000;
         assertTrue(Caravans.who(rt).contains("their keep ~"), Caravans.who(rt));
-        assertEquals(Caravans.days(rt) * 2 * 4 * 10, Caravans.keepOf(2, 3, Caravans.days(rt)), "4 portions of Food I a head a day; the animals graze in autumn");
+        assertEquals(Caravans.days(rt) * 2 * 4 * 90, Caravans.keepOf(2, 3, Caravans.days(rt)), "37th: 4 portions of clean Food III a head a day; the animals graze in autumn");
         Travel.season = 0;
-        assertEquals(Caravans.days(rt) * (2 * 4 * 10 + 3 * Caravans.FODDER), Caravans.keepOf(2, 3, Caravans.days(rt)), "hay in winter");
+        assertEquals(Caravans.days(rt) * (2 * 4 * 90 + 3 * Caravans.FODDER), Caravans.keepOf(2, 3, Caravans.days(rt)), "hay in winter");
         Travel.season = 3;
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
@@ -159,18 +159,28 @@ class CaravansTest extends MockGame {
         int purse = t.purse;
         Caravans.advance(plugin, 24, new Random(1));
         assertEquals(1, t.fed, "a day on the road, a day's keep");
-        assertTrue(t.keep >= 2 * 4 * 5 && t.purse == purse - t.keep, "8 portions bought where they are: " + t.keep);
+        assertTrue(t.keep >= 2 * 4 * 20 && t.purse == purse - t.keep, "8 clean portions bought where they are: " + t.keep);
         assertTrue(plugin.barter.dev(Caravans.nearestTown(Caravans.at(t)[0] + 0.5, Caravans.at(t)[1] + 0.5).name(), "Food") < 0, "their buying drains that market");
         t.cargo.put("Food|1|1", 5);
+        t.cargo.put("Food|3|1", 5);
         int kept = t.keep;
         Caravans.advance(plugin, 24, new Random(1));
-        assertEquals(0, t.cargo.get("Food|1|1"), "36th: the Food I they carry first");
-        assertTrue(t.keep - kept < kept, "then only 3 portions bought (the water as before): " + (t.keep - kept) + " vs a day of 8: " + kept);
+        assertEquals(0, t.cargo.get("Food|3|1"), "the clean food they carry first");
+        assertEquals(5, t.cargo.get("Food|1|1"), "37th: the hot food left, they will not eat it if they can help it");
+        assertTrue(t.keep - kept < kept, "then only 3 portions bought: " + (t.keep - kept) + " vs a day of 8: " + kept);
         t.purse = 0;
-        t.cargo.put("Food|2|1", 3);
+        t.cargo.put("Food|2|1", 2);
+        int day = (int) Math.ceil(Caravans.need(plugin, t)[0] - 1e-9);   // 8 portions, less by the group's Survival
         Caravans.advance(plugin, 24, new Random(1));
-        assertEquals(0, t.cargo.get("Food|2|1"), "no money: they eat any Food they carry");
-        assertEquals(5, t.hungry, "then go hungry");
+        assertEquals(Math.max(0, 7 - day), t.cargo.get("Food|1|1") + t.cargo.get("Food|2|1"), "no money: the hot food rather than starve");
+        assertEquals(Math.min(7, day), t.hot);
+        t.cargo.clear();
+        Caravans.advance(plugin, 24, new Random(1));
+        assertTrue(t.hungry >= day, "then hungry: " + t.hungry);
+        double human = Caravans.need(plugin, t)[0];
+        pop.person(t.members.get(0)).species = "Ghoul";
+        assertTrue(Caravans.need(plugin, t)[1] > 0 && Caravans.need(plugin, t)[0] < human, "a ghoul eats the hot food");
+        assertTrue(Caravans.ghoul(pop.person(t.members.get(0))));
         assertTrue(t.log.stream().anyMatch(x -> x.contains("go hungry")), t.log.toString());
     }
 
