@@ -136,6 +136,104 @@ class WarehousesTest extends MockGame {
         assertEquals(40, w.goods.get("Metal|1|1"), "what was left came back into the warehouse");
     }
 
+    /** A warehouse at Linz on the Danube, Krems downstream (91). */
+    Warehouses.Warehouse onTheDanube() {
+        Travel.map.places.add(new WorldMap.Place("Linz", 10, 5));
+        Travel.map.places.add(new WorldMap.Place("Krems an der Donau", 10, 35));
+        Caravans.deals.put("Linz", leader());
+        Warehouses.rent("Linz");
+        return Warehouses.at("Linz");
+    }
+
+    @Test
+    void aRaftAndABargeAreBuiltOnHistorysNumbers() {   // 37th-38th, 91: `game-mechanics-research` `reference/river-craft.md`
+        Warehouses.Warehouse w = onTheDanube();
+        w.purse = 2000;
+        assertTrue(Warehouses.build(w, "raft").contains("Gear and tools I or better needed"), "no tools");
+        w.goods.put("Gear and tools|1|1", 1);
+        assertTrue(Warehouses.build(w, "raft").contains("kg of Wood I needed"), "no logs");
+        w.goods.put("Wood|1|1", Warehouses.RAFT_WOOD);
+        assertTrue(Warehouses.build(w, "raft").startsWith("A raft is being built at Linz"));
+        assertEquals(2000 - 4 * 3 * Caravans.HAND_DAY, w.purse, "4 hands x 3 days at a hand's wage");
+        assertFalse(w.goods.containsKey("Wood|1|1"), "its 12 t of logs");
+        assertEquals(1, w.goods.get("Gear and tools|1|1"), "96 work hours: the tool 96 % worn, still there");
+        assertEquals(0.96, w.wear.get("1"), 1e-9);
+        Warehouses.tick(plugin, 1);
+        assertTrue(w.rafts.isEmpty(), "3 days to bind it");
+        w.builds.get(0).ready = Barter.week();
+        assertTrue(Warehouses.tick(plugin, 1).contains("at Linz: your raft is built"));
+        assertEquals(Warehouses.RAFT_WOOD, w.rafts.get(0).get("Wood|1|1"), "its timber, to be sold where it lands");
+        w.goods.put("Wood|2|1", Warehouses.BARGE_WOOD);
+        w.goods.put("Metal|1|1", Warehouses.BARGE_METAL);
+        w.goods.put("Gear and tools|2|1", 4);
+        assertTrue(Warehouses.build(w, "barge").startsWith("! 5 Gear and tools II"), "432 work hours wear 4.32 tools");
+        w.goods.put("Gear and tools|3|1", 1);   // a better tool makes up the fifth
+        w.purse = 1000;
+        assertTrue(Warehouses.build(w, "barge").contains("wages"), "3 boatbuilders x 18 days: 1080");
+        w.purse = 1080;
+        assertTrue(Warehouses.build(w, "barge").startsWith("A barge is being built at Linz"));
+        assertEquals(0, w.purse);
+        assertFalse(w.goods.containsKey("Wood|2|1") || w.goods.containsKey("Metal|1|1"), "its planks and clamps");
+        assertFalse(w.goods.containsKey("Gear and tools|2|1"), "the lower tools worn first");
+        assertEquals(1, w.goods.get("Gear and tools|3|1"), "the better one 32 % worn");
+        assertEquals(0.32, w.wear.get("2"), 1e-9);
+        assertEquals(Barter.week() + 18 / 7.0, w.builds.get(0).ready, 1e-9);
+        w.builds.get(0).ready = Barter.week();
+        Warehouses.tick(plugin, 1);
+        assertEquals(1, w.barges.size());
+        w.barges.set(0, Barter.week() - 5 * 52.0);
+        assertTrue(Warehouses.tick(plugin, 1).stream().anyMatch(x -> x.contains("a barge 5 years old broken up")));
+        assertEquals(Warehouses.BARGE_WOOD, w.goods.get(Warehouses.FIREWOOD), "its firewood into the store");
+        Travel.map.places.add(new WorldMap.Place("Hollow", 20, 20));
+        Caravans.deals.put("Hollow", leader());
+        Warehouses.rent("Hollow");
+        assertTrue(Warehouses.build(Warehouses.at("Hollow"), "raft").contains("lies on no river"));
+    }
+
+    @Test
+    void aCaravanFloatsDownOnYourRaftAndSellsItsTimberWhereItLands() {
+        Warehouses.Warehouse w = onTheDanube();
+        w.rafts.add(new java.util.LinkedHashMap<>(java.util.Map.of("Wood|1|1", Warehouses.RAFT_WOOD)));
+        Caravans.create(plugin, "Raft", "Traders", List.of("Linz", "Krems an der Donau"), 2, 0, 1);
+        Caravans.Route r = Caravans.route("Raft");
+        r.purse = 5000;
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(r);
+        for (int h = 0; h < 3000 && t.leg < 2 && Caravans.tripOf(r) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertTrue(w.rafts.isEmpty(), "taken");
+        assertTrue(t.log.stream().anyMatch(x -> x.equals("took your raft at Linz")), t.log.toString());
+        assertTrue(t.log.stream().anyMatch(x -> x.startsWith("by water down the Danube from Linz to Krems an der Donau: your raft, 2 boatmen hired")), "a crew of 4, the caravan 2: " + t.log);
+        assertTrue(t.log.stream().anyMatch(x -> x.contains("the raft's timber sold, 12000 kg for")), "it leaves the river at Krems: " + t.log);
+        assertTrue(t.craft.isEmpty() && t.income > 0);
+    }
+
+    @Test
+    void yourBargeGoesDownFreeIsTowedUpByYourAnimalsAndComesHome() {
+        Warehouses.Warehouse w = onTheDanube();
+        w.barges.add(Barter.week());
+        Caravans.create(plugin, "Barge", "Traders", List.of("Krems an der Donau"), 2, 2, 1);
+        Caravans.Route r = Caravans.route("Barge");
+        r.from = "Linz";
+        r.purse = 5000;
+        Caravans.advance(plugin, 1, new Random(1));
+        for (int h = 0; h < 5000 && Caravans.tripOf(r) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        String l = r.ledger.get(0);
+        assertTrue(l.contains("by water down the Danube from Linz to Krems an der Donau: your barge, 3 boatmen hired"), l);
+        assertTrue(l.contains("by water up the Danube from Krems an der Donau to Linz: your barge, 3 boatmen hired, towed by your animals"), l);
+        assertTrue(l.contains("the barge back at the warehouse"), l);
+        assertEquals(1, w.barges.size(), "home at its warehouse");
+        w.barges.clear();
+        w.barges.add(Barter.week());
+        Caravans.create(plugin, "No beasts", "Traders", List.of("Krems an der Donau"), 2, 0, 1);
+        Caravans.Route r2 = Caravans.route("No beasts");
+        r2.from = "Linz";
+        r2.purse = 5000;
+        Caravans.setOut(plugin, r2);
+        for (int h = 0; h < 5000 && Caravans.tripOf(r2) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertTrue(r2.ledger.get(0).contains("your barge broken up, its firewood sold for"), "nothing to tow it up, no warehouse at Krems: " + r2.ledger.get(0));
+        assertTrue(w.barges.isEmpty());
+    }
+
     @Test
     void itsShopSellsYourGoodsWithTheCustomersStartingIt() {
         Caravans.deals.put("Roadside", leader());

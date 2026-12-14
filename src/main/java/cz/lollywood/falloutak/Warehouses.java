@@ -30,6 +30,33 @@ final class Warehouses {
 
     static final int RENT = 50, LAND_WEEKS = 100, BEHIND = 4, KEEPER_DAY = 20;
 
+    /**
+     * OWN RAFTS AND BARGES (Marek 12-14, 37th: *"you can build raft from T1 wood+tools, or barge from T2. For numbers, check how much
+     * work and resources these took historically."*; 38th: *"91 - that sounds great, thank you, accepted."*; the history read:
+     * `game-mechanics-research` `reference/river-craft.md`): built at a warehouse of yours on a river from its goods, by local hands at
+     * {@value Caravans#HAND_DAY} a day each from its purse, its Gear and tools wearing 1 % a work hour (`07b` §1) of {@value #WORK_H}-hour
+     * days [mine]. A RAFT [real: a Vltava section of 15-26 logs, ~25-30 m³, bound in 2-3 days]: {@value #RAFT_WOOD} kg of Wood I by
+     * {@value #RAFT_HANDS} in {@value #RAFT_DAYS} days with Gear and tools I; {@value #RAFT_LOAD} kg on top, a crew of {@value #RAFT_CREW};
+     * downstream only, and where it leaves the river its timber is sold at the town's market (the crew walks on). A BARGE [real: an Inn
+     * Plätte of 1935, 25 t, 18 days by 3 boatbuilders]: {@value #BARGE_WOOD} kg of Wood II (planks, root knees) and {@value #BARGE_METAL} kg
+     * of Metal I (clamps and cramps) by {@value #BARGE_HANDS} in {@value #BARGE_DAYS} days with Gear and tools II; {@value #BARGE_LOAD} kg, a
+     * crew of {@value #BARGE_CREW} (boatmen hired for the places the caravan cannot man); down free, up towed by the caravan's animals, one
+     * each {@value #TOW_KG} kg of its load [real: 1 horse per 5-10 t]; it lasts {@value #BARGE_YEARS} years [real: 4-6]; it waits at a
+     * warehouse of yours where it leaves the river, else it is broken up and sold there as firewood [real: the Gmunden Trauners]. A caravan
+     * going downstream from a warehouse with craft takes a barge, else a raft [mine].
+     */
+    static final int RAFT_WOOD = 12000, RAFT_HANDS = 4, RAFT_DAYS = 3, RAFT_LOAD = 3000, RAFT_CREW = 4;
+    static final int BARGE_WOOD = 5000, BARGE_METAL = 30, BARGE_HANDS = 3, BARGE_DAYS = 18, BARGE_LOAD = 25000, BARGE_CREW = 5, BARGE_YEARS = 5, TOW_KG = 7500;
+    static final int WORK_H = 8;
+    static final String FIREWOOD = "Fuel|1|1";
+
+    /** A raft or barge being built: ready at that game week; a raft's timber rows. */
+    static final class Build {
+        String kind = "";
+        double ready;
+        Map<String, Integer> timber = new LinkedHashMap<>();
+    }
+
     static final class Warehouse {
         String town = "";
         boolean owned, shop, shut;
@@ -38,6 +65,11 @@ final class Warehouses {
         Map<String, Integer> goods = new LinkedHashMap<>();
         int purse, takings;
         List<String> ledger = new ArrayList<>();
+        /** Its own craft (91): each raft its timber's rows, each barge the week it was built; the builds under way; the tools' wear carried by tier. */
+        List<Map<String, Integer>> rafts = new ArrayList<>();
+        List<Double> barges = new ArrayList<>();
+        List<Build> builds = new ArrayList<>();
+        Map<String, Double> wear = new LinkedHashMap<>();
     }
 
     static final List<Warehouse> list = new ArrayList<>();
@@ -95,6 +127,19 @@ final class Warehouses {
         List<String> out = new ArrayList<>();
         double now = Barter.week();
         for (Warehouse w : list) {
+            if (w.builds == null) w.builds = new ArrayList<>();
+            for (Build b : new ArrayList<>(w.builds)) {
+                if (b.ready > now + 1e-9) continue;
+                w.builds.remove(b);
+                if (b.kind.equals("raft")) w.rafts.add(b.timber); else w.barges.add(b.ready);
+                out.add("at " + w.town + ": your " + b.kind + " is built");
+            }
+            for (Double built : new ArrayList<>(w.barges))
+                if (now - built >= BARGE_YEARS * 52.0) {
+                    w.barges.remove(built);
+                    w.goods.merge(FIREWOOD, BARGE_WOOD, Integer::sum);
+                    out.add("at " + w.town + ": a barge " + BARGE_YEARS + " years old broken up, " + BARGE_WOOD + " kg of firewood into the store");
+                }
             if (!w.owned) {
                 while (w.paidTo + 1 <= now + 1e-9 && w.purse >= RENT) { w.purse -= RENT; w.paidTo += 1; }
                 if (!w.shut && now - w.paidTo >= BEHIND) {
@@ -179,6 +224,141 @@ final class Warehouses {
         return took > 0 ? "at " + town + "'s warehouse: took " + took + " portions of clean food for the road" : null;
     }
 
+    // ------------------------------------------------------------------ rafts and barges (91)
+    /** The river a town lies on, else null. */
+    static String riverOf(String town) {
+        for (var e : Caravans.RIVERS.entrySet()) if (e.getValue().contains(town)) return e.getKey();
+        return null;
+    }
+
+    /** The units of a type and tier it holds, every rarity. */
+    static int units(Warehouse w, String type, int tier) {
+        int n = 0;
+        for (var e : w.goods.entrySet()) if (e.getKey().startsWith(type + "|" + tier + "|")) n += e.getValue();
+        return n;
+    }
+
+    /** Takes n units of a type and tier from its goods, the lowest rarity first; the rows taken. */
+    static Map<String, Integer> takeUnits(Warehouse w, String type, int tier, int n) {
+        Map<String, Integer> got = new LinkedHashMap<>();
+        List<String> rows = new ArrayList<>();
+        for (String k : w.goods.keySet()) if (k.startsWith(type + "|" + tier + "|")) rows.add(k);
+        rows.sort(java.util.Comparator.comparingInt(k -> Integer.parseInt(k.split("\\|")[2])));
+        for (String k : rows) {
+            if (n <= 0) break;
+            int x = Math.min(n, w.goods.get(k));
+            w.goods.merge(k, -x, Integer::sum);
+            got.merge(k, x, Integer::sum);
+            n -= x;
+        }
+        w.goods.values().removeIf(v -> v <= 0);
+        return got;
+    }
+
+    /** Its Gear and tools of at least a tier, the lower tiers and rarities first (a better tool is not worn unasked). */
+    static List<String> toolRows(Warehouse w, int tier) {
+        List<String> l = new ArrayList<>();
+        for (var e : w.goods.entrySet()) {
+            String[] k = e.getKey().split("\\|");
+            if (k[0].equals("Gear and tools") && e.getValue() > 0 && Integer.parseInt(k[1]) >= tier) l.add(e.getKey());
+        }
+        l.sort(java.util.Comparator.comparingInt((String k) -> Integer.parseInt(k.split("\\|")[1])).thenComparingInt(k -> Integer.parseInt(k.split("\\|")[2])));
+        return l;
+    }
+
+    /** Builds a raft or a barge at a warehouse on a river: its goods, its tools worn, the hands' wages from its purse; ready in its days. */
+    static String build(Warehouse w, String kind) {
+        boolean raft = kind.equals("raft");
+        if (!raft && !kind.equals("barge")) return "! a raft or a barge";
+        if (w.shut) return "! the warehouse at " + w.town + " is shut";
+        if (riverOf(w.town) == null) return "! " + w.town + " lies on no river the boats use";
+        int tier = raft ? 1 : 2, hands = raft ? RAFT_HANDS : BARGE_HANDS, days = raft ? RAFT_DAYS : BARGE_DAYS, wood = raft ? RAFT_WOOD : BARGE_WOOD;
+        int wages = hands * days * Caravans.HAND_DAY, hours = hands * days * WORK_H;
+        double x = w.wear.getOrDefault("" + tier, 0.0) + hours / 100.0;   // 1 % a work hour, with the wear carried
+        int need = Math.max(1, (int) Math.ceil(x - 1e-9)), worn = (int) Math.floor(x + 1e-9);
+        List<String> tools = toolRows(w, tier);
+        int have = 0;
+        for (String k : tools) have += w.goods.get(k);
+        String tt = tier == 1 ? "I" : "II";
+        if (have < need) return "! " + need + " Gear and tools " + tt + " or better needed in its store (" + hours + " work hours wear " + Txt.f(hours / 100.0) + "), it holds " + have;
+        if (units(w, "Wood", tier) < wood) return "! " + wood + " kg of Wood " + tt + " needed in its store, it holds " + units(w, "Wood", tier);
+        if (!raft && units(w, "Metal", 1) < BARGE_METAL) return "! " + BARGE_METAL + " kg of Metal I needed in its store (the clamps), it holds " + units(w, "Metal", 1);
+        if (w.purse < wages) return "! the " + hands + " hands' wages, " + Barter.money(wages) + ", are more than its purse";
+        Build b = new Build();
+        b.kind = kind;
+        b.ready = Barter.week() + days / 7.0;
+        Map<String, Integer> t = takeUnits(w, "Wood", tier, wood);
+        if (raft) b.timber = t;
+        else takeUnits(w, "Metal", 1, BARGE_METAL);
+        for (String k : tools) while (x >= 1 - 1e-9 && w.goods.getOrDefault(k, 0) > 0) { x -= 1; w.goods.merge(k, -1, Integer::sum); }
+        w.goods.values().removeIf(v -> v <= 0);
+        w.wear.put("" + tier, x);
+        w.purse -= wages;
+        w.builds.add(b);
+        Caravans.save();
+        return "A " + kind + " is being built at " + w.town + ": " + wood + " kg of Wood " + tt + (raft ? "" : " and " + BARGE_METAL + " kg of Metal I") + ", " + hands
+                + " hands for " + days + " days (" + Barter.money(wages) + "), " + worn + " Gear and tools worn out; ready in " + days + " days.";
+    }
+
+    /** A caravan about to go down a river from a town takes your barge there, else your raft (91). */
+    static void board(Caravans.Trip t, String town, String river) {
+        Warehouse w = at(town);
+        if (w == null || w.shut || t.craft != null && !t.craft.isEmpty()) return;
+        if (!w.barges.isEmpty()) { t.craft = "barge"; t.craftBuilt = w.barges.remove(0); }
+        else if (!w.rafts.isEmpty()) { t.craft = "raft"; t.raftTimber = w.rafts.remove(0); }
+        else return;
+        t.craftOf = w.town;
+        t.craftRiver = river;
+        t.log.add("took your " + t.craft + " at " + town);
+        Caravans.save();
+    }
+
+    /** The load a towed barge carries: the goods and the people (the animals walk the towpath). */
+    static double towLoad(Caravans.Trip t) { return Caravans.kg(t.cargo) + Caravans.PERSON_LOAD * (Caravans.carriers(t) + t.soldiers); }
+
+    /** Whether the caravan's craft goes on from this town: the next leg on its river, down (a barge also up, its animals towing it). */
+    static boolean goesOn(Caravans.Trip t, String town) {
+        if (t.craft == null || t.craft.isEmpty() || t.leg + 1 >= t.path.size()) return false;
+        String next = t.path.get(t.leg + 1), rv = Caravans.river(town, next);
+        if (rv == null || !rv.equals(t.craftRiver)) return false;
+        if (Caravans.legKmDay(town, next) == Caravans.DOWN_KM) return true;
+        return t.craft.equals("barge") && t.animals >= Math.ceil(towLoad(t) / TOW_KG - 1e-9);
+    }
+
+    /** The room the craft gives at a town it goes on from (its load less the people's and animals' weight), else 0. */
+    static double room(Caravans.Trip t, String town) {
+        if (!goesOn(t, town)) return 0;
+        return (t.craft.equals("barge") ? BARGE_LOAD : RAFT_LOAD) - Caravans.PERSON_LOAD * (Caravans.carriers(t) + t.soldiers) - Caravans.ANIMAL_LOAD * t.animals;
+    }
+
+    /** Where the craft leaves the river (or cannot be towed on): a raft's timber sold at the market, a barge left at your warehouse or broken up. */
+    static String landing(FalloutakPlugin pl, Caravans.Trip t, String town, double econ, double start, double rate) {
+        if (t.craft == null || t.craft.isEmpty() || goesOn(t, town)) return null;
+        String s;
+        if (t.craft.equals("raft")) {
+            int got = 0, n = 0;
+            for (var e : t.raftTimber.entrySet()) { got += Caravans.dump(pl.barter, t, town, e.getKey(), e.getValue(), econ, start, rate); n += e.getValue(); }
+            s = "the raft's timber sold, " + n + " kg for " + Barter.money(got);
+        } else {
+            Warehouse w = at(town);
+            if (w != null && !w.shut) { w.barges.add(t.craftBuilt); s = "your barge left at the warehouse"; }
+            else s = "your barge broken up, its firewood sold for " + Barter.money(Caravans.dump(pl.barter, t, town, FIREWOOD, BARGE_WOOD, econ, start, rate));
+        }
+        t.craft = ""; t.craftOf = ""; t.craftRiver = ""; t.raftTimber = new LinkedHashMap<>();
+        return s;
+    }
+
+    /** The craft at the trip's end: into the warehouse it comes home to, a raft's timber (or a barge's firewood) into the store. */
+    static String home(Caravans.Trip t, Warehouse wh) {
+        if (t.craft == null || t.craft.isEmpty()) return null;
+        String s;
+        if (t.craft.equals("barge") && wh != null) { wh.barges.add(t.craftBuilt); s = "the barge back at the warehouse"; }
+        else if (t.craft.equals("barge")) { t.cargo.merge(FIREWOOD, BARGE_WOOD, Integer::sum); s = "the barge broken up for firewood"; }
+        else { for (var e : t.raftTimber.entrySet()) t.cargo.merge(e.getKey(), e.getValue(), Integer::sum); s = "the raft's timber brought in"; }
+        t.craft = ""; t.craftOf = ""; t.craftRiver = ""; t.raftTimber = new LinkedHashMap<>();
+        return s;
+    }
+
     // ------------------------------------------------------------------ the menus
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
@@ -210,6 +390,15 @@ final class Warehouses {
         for (String s : w.ledger) lines.add(line(s, NamedTextColor.GRAY));
         b.add(btn(w.shop ? "Close the shop" : "Open the shop", w.shop ? "its goods stay in store" : "a local keeper sells its goods, " + Barter.money(KEEPER_DAY) + " a day from its purse",
                 x -> { w.shop = !w.shop; Caravans.save(); page(pl, x, w); }));
+        String rv = riverOf(w.town);
+        if (rv != null) {
+            lines.add(line("On " + rv + ": " + w.rafts.size() + " rafts, " + w.barges.size() + " barges" + (w.builds.isEmpty() ? "" : ", " + w.builds.size() + " being built")
+                    + "; a caravan going down from here takes a barge, else a raft.", NamedTextColor.AQUA));
+            b.add(btn("Build a raft", RAFT_WOOD + " kg of Wood I, Gear and tools I, " + RAFT_HANDS + " hands x " + RAFT_DAYS + " days (" + Barter.money(RAFT_HANDS * RAFT_DAYS * Caravans.HAND_DAY)
+                    + "); " + RAFT_LOAD + " kg on top, downstream only, its timber sold where it lands", x -> { say(x, build(w, "raft")); page(pl, x, w); }));
+            b.add(btn("Build a barge", BARGE_WOOD + " kg of Wood II, " + BARGE_METAL + " kg of Metal I, Gear and tools II, " + BARGE_HANDS + " hands x " + BARGE_DAYS + " days ("
+                    + Barter.money(BARGE_HANDS * BARGE_DAYS * Caravans.HAND_DAY) + "); " + BARGE_LOAD + " kg, towed up by your animals, " + BARGE_YEARS + " years", x -> { say(x, build(w, "barge")); page(pl, x, w); }));
+        }
         b.add(btn("Put 9 mm rounds in its purse", "all the 9x19 rounds you carry", x -> {
             int v = Casino.roundsWorth(x);
             if (v > 0 && Casino.takeRounds(x, v)) { w.purse += v; Caravans.save(); }

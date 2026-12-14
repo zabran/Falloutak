@@ -384,6 +384,28 @@ class CaravansTest extends MockGame {
     }
 
     @Test
+    void aProducerAlwaysSellsHisTierIII() {   // 38th: *"farms should always be willing to sell. No reason not to."*
+        Travel.map.kinds.clear();
+        String town = "Roadside", kind = "Food";   // its fields: a farm, and no hub
+        assertTrue(Barter.produced(Barter.landOf(town)).contains(kind) && !Barter.HUBS.containsKey(town));
+        Production.Named top = null;
+        for (Production.Named n : Production.TYPES.get(kind).items) if (n.tier == 3 && (top == null || n.rarity < top.rarity)) top = n;
+        assertNotNull(top, "a Food III in the catalogue");
+        Caravans.create(plugin, "Cold", "Traders", List.of(town), 2, 2, 1);
+        Caravans.Route rt = Caravans.route("Cold");
+        rt.purse = 5000;
+        Caravans.order(rt, town, kind, 3, top.rarity, false, 2, 2000);   // two, at up to 2000 each
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        assertNotNull(t, rt.ledger.toString());
+        for (int h = 0; h < 500 && t.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertTrue(t.log.stream().noneMatch(x -> x.contains("tier III only")), t.log.toString());
+        String name = kind + " III";
+        assertTrue(t.log.stream().anyMatch(x -> x.contains("bought") && x.contains(name) && !x.contains("from the producer")),
+                "no deal: his Tier III at the market's price, the producer's price only with a deal (37th): " + t.log);
+    }
+
+    @Test
     void aStallTurnsOverATenthOfTheTownsMarketADay() {
         Travel.map.kinds.clear();
         int[] f = tr("Food");

@@ -377,6 +377,10 @@ final class Caravans {
         /** On a river leg (35th): by water, no meetings; the barges' fares paid. */
         boolean boat;
         int fares;
+        /** Your own craft (91): "raft" or "barge", the warehouse it came from, its river; a raft's timber; a barge's build week. */
+        String craft = "", craftOf = "", craftRiver = "";
+        Map<String, Integer> raftTimber = new LinkedHashMap<>();
+        double craftBuilt;
     }
 
     static final List<Route> routes = new ArrayList<>();
@@ -655,14 +659,42 @@ final class Caravans {
         String rv = river(from, to.name());
         if (rv == null) return;
         double kmDay = legKmDay(from, to.name()), days = km / kmDay;
-        int n = barges(t), fare = (int) Math.ceil(n * BARGE_DAY * days - 1e-9);
-        if (fare > t.purse) { t.log.add("no money for the barges at " + from + ": they walk along " + rv); return; }
+        if (t.craft == null) t.craft = "";
+        if (kmDay == DOWN_KM) Warehouses.board(t, from, rv);   // 91: your barge or raft at a warehouse here
+        boolean own = !t.craft.isEmpty();
+        double load = kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals;
+        double carries = !own ? 0 : t.craft.equals("barge") ? Warehouses.BARGE_LOAD : Warehouses.RAFT_LOAD;
+        int crew = !own ? 0 : t.craft.equals("barge") ? Warehouses.BARGE_CREW : Warehouses.RAFT_CREW;
+        int n = own ? (int) Math.ceil(Math.max(0, load - carries) / BARGE_KG - 1e-9) : barges(t), boatmen = Math.max(0, crew - carriers(t) - t.soldiers);
+        int fare = (int) Math.ceil(n * BARGE_DAY * days + boatmen * HAND_DAY * Math.ceil(days - 1e-9) - 1e-9);
+        if (fare > t.purse) {
+            t.log.add("no money for the barges at " + from + ": they walk along " + rv + (own ? ", your " + t.craft + " left moored there" : ""));
+            if (own) { Warehouses.Warehouse w = Warehouses.at(from); if (w != null) { if (t.craft.equals("barge")) w.barges.add(t.craftBuilt); else w.rafts.add(t.raftTimber); } t.craft = ""; }
+            return;
+        }
         t.purse -= fare;
         t.fares += fare;
         t.boat = true;
         t.legHours = 24 * days;
-        t.log.add("by water " + (kmDay == DOWN_KM ? "down " : "up ") + rv + " from " + from + " to " + to.name() + ": " + n + " barge" + (n == 1 ? "" : "s") + ", " + Barter.money(fare)
-                + String.format(Locale.ROOT, ", %.1f days", days));
+        t.log.add("by water " + (kmDay == DOWN_KM ? "down " : "up ") + rv + " from " + from + " to " + to.name() + ": " + (own ? "your " + t.craft + (n > 0 ? " and " : "") : "")
+                + (n > 0 || !own ? n + " barge" + (n == 1 ? "" : "s") : "") + (boatmen > 0 ? ", " + boatmen + " boatmen hired" : "") + (own && kmDay != DOWN_KM ? ", towed by your animals" : "")
+                + ", " + Barter.money(fare) + String.format(Locale.ROOT, ", %.1f days", days));
+    }
+
+    /** Sells units of a row at a town's market for whatever it pays (a raft's timber, a barge's firewood), the tax and the passes' share off; the money. */
+    static int dump(Barter b, Trip t, String town, String row, int n, double econ, double start, double rate) {
+        String[] k = row.split("\\|");
+        int tier = Integer.parseInt(k[1]), rar = Integer.parseInt(k[2]), v = Talks.value(tier, rar);
+        String kind = Barter.kindOf(k[0], tier, rar);
+        double share = passShare(route(t.route)), got = 0, tax = 0, cut = 0;
+        for (int i = 0; i < n; i++) {
+            double u = exact(b, town, k[0], tier, rar, false, econ, v / Barter.size(town, kind), economyAt(town), start);
+            b.move(town, kind, v);
+            got += u * (1 - rate - share); tax += u * rate; cut += u * share;
+        }
+        int g = (int) Math.floor(got + 1e-9);
+        t.purse += g; t.income += g; t.taxes += (int) Math.round(tax); t.tolls += (int) Math.round(cut);
+        return g;
     }
 
     /** Up to {@code dt} hours of the walk; a town reached trades, home ends the trip. */
@@ -977,11 +1009,9 @@ final class Caravans {
         double start = stall ? Talks.INITIATOR : agreed ? 0 : -Talks.INITIATOR;
         Map<String, Double> used = new LinkedHashMap<>();   // a stall's day: the worth turned over of each kind, each way
         double share = passShare(r);   // the powers' passes (33rd): their share of every sale
-        List<String> made = new ArrayList<>();
-        if (direct || agreed) {   // 36th's circle [mine]: the leader's deal reaches his town's producers too, at his rate; direct goes past him, untaxed
-            WorldMap.Place q = Travel.map.place(town);
-            try { made = Barter.produced(Barter.landAt(Travel.map, q.i(), q.j())); } catch (RuntimeException e) { made = List.of(); }
-        }
+        List<String> made = new ArrayList<>();   // 38th: a producer always sells his kind, his Tier III too; the deal only gives his price
+        Map<String, Double> land = Barter.landOf(town);
+        if (land != null) made = Barter.produced(land);
         Barter b = pl.barter;
         List<String> did = new ArrayList<>();
         int taxed = 0, evaded = 0;
@@ -1008,12 +1038,12 @@ final class Caravans {
             t.tolls += (int) Math.round(shareX);   // the passes' share: in place of the tolls
             if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); }
         }
-        double room = capacity(carriers(t), t.animals);
+        double room = Math.max(capacity(carriers(t), t.animals), Warehouses.room(t, town));   // 91: your craft carries more on the water
         for (Order o : r.orders) {
             if (o.sell || !o.act.isEmpty() || !o.stop.equals(town)) continue;
-            if (o.tier > 2 && !Barter.HUBS.containsKey(town) && !((direct || agreed) && made.contains(o.kind())))   // 37th: a farm sells its own clean food
+            if (o.tier > 2 && !Barter.HUBS.containsKey(town) && !made.contains(o.kind()))   // 38th: *"farms should always be willing to sell"*
                 { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub or from its producer)"); continue; }
-            boolean producer = (direct || agreed) && made.contains(o.kind());
+            boolean producer = (direct || agreed) && made.contains(o.kind());   // 36th's circle [mine], 37th: the deal reaches his producers at their price; direct goes past him, untaxed
             int n = 0, v = Talks.value(o.tier, o.rarity);
             double kgEach = Items.unitKg(o.type, o.tier), cap = stall && !producer ? STALL_DAY * Barter.size(town, o.kind()) : Double.MAX_VALUE;
             double paidX = 0, taxX = 0, evadedX = 0, r0 = producer && direct ? 0 : rate;
@@ -1043,6 +1073,8 @@ final class Caravans {
             String rs = Warehouses.restock(pl, t, town, room);
             if (rs != null) t.log.add(rs);
         } else if (wh != null) did.add("its warehouse shut by the leader");
+        String lc = Warehouses.landing(pl, t, town, econ, agreed ? 0 : -Talks.INITIATOR, rate);   // 91: sold wholesale, not at the stall
+        if (lc != null) did.add(lc);
         b.save();
         String notice = "";
         if (direct && evaded > 0) {
@@ -1068,6 +1100,8 @@ final class Caravans {
         }
         List<String> got = new ArrayList<>();
         Warehouses.Warehouse wh = r == null || base(r) == Crews.home() ? null : Warehouses.at(r.from);
+        String c = Warehouses.home(t, wh);   // 91
+        if (c != null) t.log.add(c);
         for (var e : t.cargo.entrySet()) {
             if (e.getValue() <= 0) continue;
             String[] k = e.getKey().split("\\|");
