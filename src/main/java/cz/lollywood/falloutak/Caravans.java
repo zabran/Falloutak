@@ -428,6 +428,7 @@ final class Caravans {
     static List<String> advance(FalloutakPlugin pl, double hours, Random rnd) {
         List<String> out = new ArrayList<>();
         if (Travel.map == null || hours <= 0) return out;
+        out.addAll(Tribute.tick(pl));   // 34th: the protected towns' weeks
         for (Route r : routes) {
             if (tripOf(r) != null) continue;
             r.since += hours;

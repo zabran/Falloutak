@@ -107,6 +107,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
+        Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         getLogger().info(Cos.load(getDataFolder().toPath()));   // TODO 97: the CoS shop's options (the private cos.json)
         production = Production.load(getDataFolder().toPath());

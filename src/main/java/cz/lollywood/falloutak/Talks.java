@@ -321,6 +321,8 @@ final class Talks {
     static Travel.Met tradingWith;
     /** TODO 112 (20th): their stock's worth when drawn, what they have lost to the players this meeting, and broke (they deal no more). */
     static int stockWorth, lost;
+    /** A threat in this meeting's trade (34th): the Economy it adds ({@link Tribute#threaten}). */
+    static int threat;
     static boolean broke;
     /** TODO 113 (27th): the meeting's gambler, if one of them gambles, and what he has lost to the players in games. */
     static Barter.Gambler gambler;

@@ -1120,6 +1120,7 @@ final class Travel {
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
+        if (map != null) Tribute.tick(pl);   // 34th: the protected towns' weeks, a raid answered by coming
         if (map == null) {
             lines.add(line("No world map is loaded: worldmap.json (fallout_danger_sim.py --export) belongs in the plugin's folder.", NamedTextColor.RED));
             Menus.menu(p, "Travel", lines, b, Menus::actions);
@@ -1160,6 +1161,9 @@ final class Travel {
                 b.add(btn((m.e.type().equals("trade") ? "Trade with " : "Talk with ") + m.e.kind().name(),
                         m.e.type().equals("trade") ? "barter: their wares for your goods" : Talks.raiderKind(m.e.kind()) ? "they want a toll" : "news of the roads",
                         x -> Talks.talkMenu(pl, x, m)));
+            for (Met m : scene) if ((m.e.type().equals("talk") || m.e.type().equals("trade")) && !m.hostile())   // 34th: tribute on the road
+                b.add(btn("Demand tribute of " + m.e.kind().name(), "your strength as your best speaker shows it against theirs: a toll at 1x, a quarter at 2x, all at 10x; "
+                        + "under 1x a fight", x -> Tribute.menu(pl, x, m)));
             for (Met m : scene) if (m.e.type().equals("sight") && Talks.talks(m))   // TODO 77: the alpha's parley, a lucid Jóžin's bargain
                 b.add(btn((Talks.alphaKind(m.e.kind()) ? "Talk with the alpha: " : "Bargain with a Jóžin: ") + m.e.kind().name(),
                         Talks.alphaKind(m.e.kind()) ? "it knows what prowls round its ground" : "one of them is not feral: it holds out a find",
@@ -1194,6 +1198,9 @@ final class Travel {
                             say(x, Caravans.deal(pl, cs, tw.name()));
                             menu(pl, x);
                         }));
+            if (tw != null && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))   // 34th: protection for a tax of its produce
+                b.add(btn((Tribute.protection(tw.name()) != null ? "Your protection of " : "Protection for ") + tw.name(), "a weekly tax of its produce for your protection: "
+                        + "the bigger the tax, the less they like you and the sooner you must answer a raid", x -> Tribute.townMenu(pl, x, tw.name())));
             String post = Caravans.postHere();   // 0.269.0 (33rd): a power's local leader at its post may give a route a pass
             if (post != null && !Caravans.routes.isEmpty())
                 b.add(btn("The post of " + Caravans.powerName(post), "a pass for one of your routes: his patrols let your caravans by for "

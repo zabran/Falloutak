@@ -49,6 +49,9 @@ class CaravanSim extends MockGame {
     /** The designed run's routes hold a pass from every power on their way but the escort's own (33rd); the powers they hold. */
     boolean passes;
     java.util.Set<String> passed = new java.util.TreeSet<>();
+    /** The last trip's log and the trip (the probe's). */
+    List<String> lastLog = new ArrayList<>();
+    Caravans.Trip lastTrip;
 
     @AfterEach
     void noSim() {
@@ -306,6 +309,7 @@ class CaravanSim extends MockGame {
         people();
         List<Row> rows = new ArrayList<>(p.stock());
         for (Stop s : p.stops()) for (Row x : new Row[]{s.sell(), s.buy()}) if (x != null && !rows.contains(x)) rows.add(x);
+        for (Row x : rows) plugin.base.takeUnits(x.type(), x.tier(), x.rarity(), plugin.base.count(x.type(), x.tier(), x.rarity()));   // each trip from none (34th's probe: the last trip's unsold salt rode out again)
         for (Row x : p.stock()) plugin.base.addUnits(x.type(), x.tier(), x.rarity(), 4000);
         int[] c0 = new int[rows.size()];
         for (int k = 0; k < rows.size(); k++) c0[k] = plugin.base.count(rows.get(k).type(), rows.get(k).tier(), rows.get(k).rarity());
@@ -354,6 +358,8 @@ class CaravanSim extends MockGame {
         o.sold = last.sold.values().stream().mapToInt(i -> i).sum(); o.bought = last.bought.values().stream().mapToInt(i -> i).sum();
         o.purse = r.purse - p.purse();
         o.tollN = last.log.stream().filter(x -> x.contains("toll")).count();
+        lastLog = new ArrayList<>(last.log);
+        lastTrip = last;
         return o;
     }
 
@@ -460,5 +466,41 @@ class CaravanSim extends MockGame {
             }
         }
         Files.writeString(Path.of("build", "caravan-sim-designed.md"), out.toString());
+    }
+
+    /** The 34th's question (FALLOUTAK_SIM_PROBE set): why the big caravan earns no more: where its buying and selling stop, more markets, its people's keep. */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "FALLOUTAK_SIM_PROBE", matches = ".+")
+    void probe() throws Exception {
+        WorldMap m = load();
+        WorldMap.Place home = Crews.home();
+        Row salt = new Row("Chemicals", 1, 2);
+        Staff small = new Staff("4 own + 8 animals + 3 escort", 4, 8, 0, 3, false), big = new Staff("10 own + 20 animals + 6 escort", 10, 20, 0, 6, false);
+        List<Stop> three = List.of(new Stop("Bad Ischl", "direct", null, salt), new Stop("Třešť", "deal", salt, null), new Stop("Polná", "deal", salt, null),
+                new Stop(home.name(), "deal", salt, null));
+        List<Stop> five = List.of(new Stop("Bad Ischl", "direct", null, salt), new Stop("Pelhřimov", "deal", salt, null), new Stop("Havlíčkův Brod", "deal", salt, null),
+                new Stop("Polná", "deal", salt, null), new Stop("Třešť", "deal", salt, null), new Stop(home.name(), "deal", salt, null));
+        StringBuilder out = new StringBuilder("# Probe: the big caravan (34th), salt from Bad Ischl with the powers' passes, Economy 100, autumn\n\n");
+        out.append("Salt markets (worth to flood it from lacking to middling): ");
+        for (Stop s : five) if (s.sell() != null) out.append(s.town()).append(' ').append(Math.round(Barter.size(s.town(), "Salt"))).append(", ");
+        out.append("Bad Ischl ").append(Math.round(Barter.size("Bad Ischl", "Salt"))).append("\n\n");
+        passes = true;
+        out.append(HEAD.replace("| lost |", "| lost | their keep (a resting day: 3 portions of Food I + 2 l of Water I, 50 a head) | gain with the keep |").replace("|---|---|---|---|---|---|---|---|---|---|---|", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"));
+        for (Object[] pl : new Object[][]{{"3 district markets", three}, {"5 district markets", five}})
+            for (Staff st : List.of(small, big)) {
+                @SuppressWarnings("unchecked") List<Stop> stops = (List<Stop>) pl[1];
+                double[] x = new double[2];
+                Out o = mean(new Plan(stops, List.of(), st, 100, 3, 20000), x);
+                String l = line(pl[0] + ", " + st.name(), o, x);
+                double keep = o == null ? 0 : st.people() * o.days * 50 / Barter.ROUND;
+                out.append(l.substring(0, l.length() - 1)).append(String.format(Locale.ROOT, " %.0f | %.0f |%n", keep, o == null ? 0 : o.gain / Barter.ROUND - keep));
+            }
+        double[] x = new double[2];
+        run(new Plan(three, List.of(), big, 100, 3, 20000), 0, x);
+        out.append(String.format(Locale.ROOT, "%n## One trip's log (seed 0, the big caravan, 3 markets): purse at the start %d, wages %d, spent %d, income %d, tolls %d, taxes %d, cargo home %s, members %d, animals %d%n%n",
+                lastTrip.startPurse, lastTrip.wages, lastTrip.spent, lastTrip.income, lastTrip.tolls, lastTrip.taxes, lastTrip.cargo, lastTrip.members.size(), lastTrip.animals));
+        for (String s : lastLog) if (!s.contains("let the caravan by")) out.append("- ").append(s).append('\n');
+        passes = false;
+        Files.writeString(Path.of("build", "caravan-sim-probe.md"), out.toString());
     }
 }

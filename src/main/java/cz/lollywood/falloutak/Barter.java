@@ -484,7 +484,11 @@ final class Barter implements Listener {
     void researchPage(Player p, Screen s) {
         List<Component> lines = new ArrayList<>();
         for (String x : research(s, pl.character(p).skill("Economy"))) lines.add(Menus.line(x, NamedTextColor.AQUA));
-        Menus.menu(p, "Market research", lines, List.of(Menus.btn("Back to the barter", "the same traders", x -> open(x, s.m))), x -> open(x, s.m));
+        List<Ui.Btn> bs = new ArrayList<>(List.of(Menus.btn("Back to the barter", "the same traders", x -> open(x, s.m))));
+        if (Talks.producer == null && Talks.threat == 0)   // 34th: a threat in trade, the tribute's tiers as Economy for this meeting
+            bs.add(Menus.btn("Lean on them", "your strength as your best speaker shows it: Economy +25 at 1x theirs, +50 at 2x, +100 at 10x for this deal; "
+                    + "their reputation −2, −5, −10; too weak, they stop dealing", x -> { Menus.say(x, Tribute.threaten(pl, x, s.m)); open(x, s.m); }));
+        Menus.menu(p, "Market research", lines, bs, x -> open(x, s.m));
     }
     /**
      * THE TOWNS' MARKETS (27th, toward the trade routes: *"the profitability can stop after each trade for some time, so the measure, timing
@@ -794,7 +798,7 @@ final class Barter implements Listener {
 
     /** The deal's difference before the thing: his Economy against theirs, +50 he starts it, their reputation (20th). */
     double base(Screen s, boolean selling) {
-        double e = pl.character(s.p).skill("Economy") + (selling && firstHour(s) ? MARKET_FIRST : 0);
+        double e = pl.character(s.p).skill("Economy") + (selling && firstHour(s) ? MARKET_FIRST : 0) + (Talks.tradingWith == s.m ? Talks.threat : 0);
         return Talks.diff(e, theirEconomy(), true, Reputation.of(s.m.e.kind().key()));
     }
 
@@ -1097,7 +1101,7 @@ final class Barter implements Listener {
     /** Opens the barter with the scene's traders (their wares drawn once for the scene). */
     Screen open(Player p, Travel.Met m) {
         boolean fresh = Talks.tradingWith != m;
-        if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
+        if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.threat = 0; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
         Screen s = new Screen(p, m);
         if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
             try { s.land = landAt(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
@@ -1105,7 +1109,7 @@ final class Barter implements Listener {
         s.town = tw == null ? null : tw.name();
         if (fresh) Appraisal.passOff(this, s, pl.rnd);   // 0.261.0 (28th): some pass a ware off as a better one
         for (String x : Appraisal.appraise(s, pl.character(p), pl.rnd)) p.sendMessage(Appraisal.told(x));
-        s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? PRODUCERS.get(Talks.producer) : m.e.kind().name())));
+        s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? producerName(s.town, Talks.producer) : m.e.kind().name())));
         render(s);
         p.openInventory(s.inv);
         Achievements.remind(pl, p, "trade");   // TODO 102
