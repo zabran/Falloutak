@@ -53,7 +53,7 @@ class MarketResearchTest extends MockGame {
         assertTrue(Barter.research(75, land).get(1).contains("Wood -50"), Barter.research(75, land).toString());
         Map<String, Double> dev = Map.of("Wood", 0.8);
         assertTrue(Barter.research(124, land, dev, Map.of()).stream().noneMatch(x -> x.contains("back in")));
-        assertTrue(Barter.research(125, land, dev, Map.of()).stream().anyMatch(x -> x.contains("back in ~2 wk")), "how soon it comes back: from 125");
+        assertTrue(Barter.research(125, land, dev, Map.of()).stream().anyMatch(x -> x.contains("back in ~3 d")), "how soon it comes back: from 125");
     }
 
     @Test

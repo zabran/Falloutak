@@ -429,8 +429,9 @@ final class Barter implements Listener {
             Cause c = CAUSES.get((int) e[1]);
             for (String k : c.kinds()) {
                 double[] v = store.markets.getOrDefault(t, Map.of()).get(k);
-                double at = v == null ? 0 : v[0] * Math.pow(0.5, Math.max(0, w - v[1]) / HALF_WEEKS);
-                store.markets.computeIfAbsent(t, x -> new LinkedHashMap<>()).put(k, new double[]{Math.max(-1, Math.min(at, -(double) e[2])), w});
+                double lack = lack(t, k), cap = lack * WANT_WEEKS * EAT;
+                double[] st = v == null ? new double[]{0, cap} : settle(v[0], v.length > 2 ? v[2] : cap, w - v[1], lack);
+                store.markets.computeIfAbsent(t, x -> new LinkedHashMap<>()).put(k, new double[]{Math.max(-1, Math.min(st[0], -(double) e[2])), w, st[1]});
             }
             store.events.put(t, new String[]{c.name(), String.valueOf(w)});
         }
@@ -471,7 +472,7 @@ final class Barter implements Listener {
             double land = plenty(k, s.land), dv = dev(s.town, k), now = season(k, Travel.season);
             java.util.function.DoubleUnaryOperator b = p -> Math.round(100 * Talks.buyFactor(buy + PLENTY * Math.max(-1.5, Math.min(1.5, p))));
             double sellNow = Math.round(100 * Talks.sellFactor(sell - PLENTY * Math.max(-1.5, Math.min(1.5, land + dv + now))));
-            double w1 = dv * Math.pow(0.5, 1 / HALF_WEEKS), w4 = dv * Math.pow(0.5, 4 / HALF_WEEKS);
+            double w1 = devIn(dv, 1), w4 = devIn(dv, 4);
             StringBuilder y = new StringBuilder();
             for (int q = 0; q < 4; q++) y.append(q == 0 ? "" : "/").append((long) b.applyAsDouble(land + season(k, q)));
             l.add(k + ": buy " + (long) b.applyAsDouble(land + dv + now) + " % (sell " + (long) sellNow + " %) now, " + (long) b.applyAsDouble(land + w1 + now)
@@ -493,11 +494,22 @@ final class Barter implements Listener {
     /**
      * THE TOWNS' MARKETS (27th, toward the trade routes: *"the profitability can stop after each trade for some time, so the measure, timing
      * and rate are also important"*) [mine, EXAMPLE]: a meeting within {@value #MARKET_KM} km of a town trades on its market; what he sells
-     * there floods it (its kind cheaper), what he buys drains it (dearer), by the worth over its market's size ({@link #size}); it recovers by half each
-     * {@value #HALF_WEEKS} game week (the region's tick). Market research reads it: from Economy {@value #RESEARCH_WHERE} also where a kind
-     * this land lacks abounds (towns within {@value #PRODUCED_KM} km), from {@value #RESEARCH_TREND} how soon the market comes back.
+     * there floods it (its kind cheaper), what he buys drains it (dearer), by the worth over its market's size ({@link #size}); the people
+     * eat a flood and the land restocks a drained market at a week's bought volume a week ({@link #EAT}, 35th: the market comes back by
+     * what its people use). Market research reads it: from Economy {@value #RESEARCH_WHERE} also where a kind this land lacks abounds
+     * (towns within {@value #PRODUCED_KM} km), from {@value #RESEARCH_TREND} how soon the market comes back.
      */
-    static final double MARKET_KM = 15, HALF_WEEKS = 1, PRODUCED_KM = 40, MARKED = 0.2;
+    static final double MARKET_KM = 15, PRODUCED_KM = 40, MARKED = 0.2;
+    /**
+     * THE TOWN'S WANT (Marek 12-14, 35th: *"market cap == trip length. If it does not, it is a bug."*) [mine, EXAMPLE]: a kind the land
+     * lacks (its plenty under 0) is used by the people and made by nobody here, so its want grows by the lack × a week's bought volume each
+     * week, up to the lack × {@value #WANT_WEEKS} weeks' (a season: past it they make do); what is sold there fills the want first, at
+     * the land's price, then floods the market. A town nobody supplied is at its full want. So a caravan every T weeks sells into a town
+     * that lacks a kind the T weeks' need (the lack's share of it), and every town by its people: before, a market came back by half a
+     * week and a trip of four weeks found one week's room. A market is {@value #MARKET_WEEKS} of a week's bought volume (the elasticity,
+     * {@link #PER_HEAD}), so a week's volume is {@link #EAT} of its units.
+     */
+    static final double MARKET_WEEKS = 0.53, EAT = 1 / MARKET_WEEKS, WANT_WEEKS = 13;
     /**
      * A TOWN'S MARKET BY ITS PEOPLE (Marek 12-13, 31st: *"on market size, please research what would be realistic relative to the local
      * population. Market size should be based on that."*): a kind's market is the worth that floods it to plenty (its price × 0.5) or drains
@@ -592,25 +604,83 @@ final class Barter implements Listener {
 
     static double week() { return Travel.years() * 52; }
 
-    /** A town's market of a kind now: + flooded, − drained, back by half each {@value #HALF_WEEKS} week. */
+    /** A town's market of a kind now: + flooded, − drained (its price's part); a flood eaten, a drain restocked at {@link #EAT} a week. */
     double dev(String town, String kind) {
         if (kind == null) return 0;
         if (town == null) return Talks.road.getOrDefault(kind, 0.0);   // the open road: the traders' own stock, this meeting
-        double[] v = store.markets.getOrDefault(town, Map.of()).get(kind);
-        if (v == null) return 0;
-        return v[0] * Math.pow(0.5, Math.max(0, week() - v[1]) / HALF_WEEKS);
+        return state(town, kind)[0];
     }
 
-    /** Trade moves a town's market: + what it got (flooded), − what it gave (drained), by the worth over the kind's market there. */
+    /** A town's want of a kind now, in its market's units (0 where the land does not lack it): sold there, it fills before the price moves. */
+    double want(String town, String kind) { return town == null || kind == null ? 0 : state(town, kind)[1]; }
+
+    /** A town's market of a kind settled to now: {the price's deviation, the want}; never traded: {0, its full want}. */
+    double[] state(String town, String kind) {
+        double lack = lack(town, kind);
+        double[] v = store.markets.getOrDefault(town, Map.of()).get(kind);
+        if (v == null) return new double[]{0, lack * WANT_WEEKS * EAT};
+        return settle(v[0], v.length > 2 ? v[2] : lack * WANT_WEEKS * EAT, week() - v[1], lack);
+    }
+
+    /** {@code e} weeks of a market: a flood eaten and a drain restocked at {@link #EAT} a week; the want grows by the lack × {@link #EAT}
+     *  a week once no flood is left, up to the lack × {@value #WANT_WEEKS} weeks'. */
+    static double[] settle(double d, double want, double e, double lack) {
+        double left = Math.max(0, e), cap = lack * WANT_WEEKS * EAT;
+        if (d > 0) {
+            double t = d / EAT;
+            if (left <= t) return new double[]{d - EAT * left, Math.min(cap, want)};
+            left -= t;
+            d = 0;
+        } else d = Math.min(0, d + EAT * left);
+        return new double[]{d, Math.min(cap, want + lack * EAT * left)};
+    }
+
+    /** The deviation with the deal's own move so far ({@code moved}, + sold): what is sold fills the town's want before the price moves. */
+    double devWith(String town, String kind, double moved) {
+        if (kind == null) return 0;
+        if (town == null) return Math.max(-1, Math.min(1, dev(null, kind) + moved));
+        double[] s = state(town, kind);
+        return Math.max(-1, Math.min(1, s[0] + (moved > 0 ? Math.max(0, moved - s[1]) : moved)));
+    }
+
+    /** Trade moves a town's market: + what it got (it fills the want, then floods), − what it gave (drained), by the worth over its size. */
     void move(String town, String kind, double worth) {
         if (kind == null || worth == 0) return;
-        double now = Math.max(-1, Math.min(1, dev(town, kind) + worth / size(town, kind)));
-        if (town == null) { Talks.road.put(kind, now); return; }
-        store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{now, week()});
+        double x = worth / size(town, kind);
+        if (town == null) { Talks.road.put(kind, Math.max(-1, Math.min(1, dev(null, kind) + x))); return; }
+        double[] s = state(town, kind);
+        double want = s[1];
+        if (x > 0) { double f = Math.min(want, x); want -= f; x -= f; }
+        store.markets.computeIfAbsent(town, k -> new LinkedHashMap<>()).put(kind, new double[]{Math.max(-1, Math.min(1, s[0] + x)), week(), want});
     }
 
-    /** The weeks a market's deviation takes to come back under {@value #MARKED} [the half-life's]. */
-    static long weeksBack(double dev) { return Math.max(1, Math.round(Math.ceil(Math.log(Math.abs(dev) / MARKED) / Math.log(2) * HALF_WEEKS))); }
+    /** How much a town's land lacks a kind, 0..1 (−its plenty under 0): its want grows by it; cached a map. */
+    static double lack(String town, String kind) {
+        if (town == null || kind == null || Travel.map == null) return 0;
+        Map<String, Double> l = landOf(town);
+        return l == null ? 0 : Math.max(0, -plenty(kind, l));
+    }
+
+    /** A town's land ({@link #landAt} at its sector), cached a map (its places' count: a place added moves the sources); null unknown. */
+    static Map<String, Double> landOf(String town) {
+        if (town == null || Travel.map == null) return null;
+        if (lackMap != Travel.map || lackN != Travel.map.places.size()) { LANDS.clear(); lackMap = Travel.map; lackN = Travel.map.places.size(); }
+        if (LANDS.containsKey(town)) return LANDS.get(town);
+        WorldMap.Place q = Travel.map.place(town);
+        Map<String, Double> l;
+        try { l = q == null ? null : landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { l = null; }
+        LANDS.put(town, l);
+        return l;
+    }
+    static final Map<String, Map<String, Double>> LANDS = new java.util.HashMap<>();
+    static WorldMap lackMap;
+    static int lackN;
+
+    /** The days a market's deviation takes to come back under {@value #MARKED} (eaten or restocked at {@link #EAT} a week). */
+    static long daysBack(double dev) { return Math.max(1, (long) Math.ceil(Math.max(0, Math.abs(dev) - MARKED) / EAT * 7 - 1e-9)); }
+
+    /** A deviation after {@code weeks} (no want: the price's part only). */
+    static double devIn(double dev, double weeks) { return Math.signum(dev) * Math.max(0, Math.abs(dev) - EAT * weeks); }
 
     /** The plenty term of a thing's price here: the land's and the town's market, −1.5..1.5. */
     double plentyHere(Screen s, String id) { return plentyAt(s, id, 0); }
@@ -618,7 +688,7 @@ final class Barter implements Listener {
     /** The plenty term with the deal's own move of the kind so far ({@code moved}: the deviation the deal's earlier units add). */
     double plentyAt(Screen s, String id, double moved) {
         String k = typeOf(id);
-        double d = k == null ? 0 : Math.max(-1, Math.min(1, dev(s.town, k) + moved));
+        double d = k == null ? 0 : devWith(s.town, k, moved);
         return Math.max(-1.5, Math.min(1.5, plenty(k, s.land) + d + season(k, Travel.season)));
     }
 
@@ -653,6 +723,14 @@ final class Barter implements Listener {
             }
         List<String> l = research(economy, s.land, dev, where);
         if (economy < RESEARCH_WORDS) return l;
+        if (economy >= RESEARCH_NUMBERS && s.town != null) {   // 35th: the want a caravan's trip fills
+            List<String> w = new ArrayList<>();
+            for (String k : KINDS) {
+                double u = want(s.town, k);
+                if (u * MARKET_WEEKS >= 0.5) w.add(k + " for ~" + money((int) Math.round(u * size(s.town, k))) + " (" + Math.round(u * MARKET_WEEKS) + " wk of its need)");
+            }
+            if (!w.isEmpty()) l.add("the town wants, at the land's price before it moves: " + String.join(", ", w));
+        }
         if (economy >= RESEARCH_PRODUCER && s.town != null)
             for (String k : produced(s.land)) l.add("the producer of " + k + ": " + producer(s.town, k) + " (in bulk, at the producer's price)");
         if (economy >= RESEARCH_SEASONS) l.add(seasonWords(Travel.season));
@@ -723,7 +801,7 @@ final class Barter implements Listener {
         List<String> drained = new ArrayList<>(), flooded = new ArrayList<>();
         for (Map.Entry<String, Double> e : dev.entrySet()) {
             String w = e.getKey() + (economy >= RESEARCH_NUMBERS ? " " + (e.getValue() > 0 ? "-" : "+") + Math.round(Math.abs(PLENTY * e.getValue())) : "")
-                    + (economy >= RESEARCH_TREND ? " (back in ~" + weeksBack(e.getValue()) + " wk)" : "");
+                    + (economy >= RESEARCH_TREND ? " (back in ~" + daysBack(e.getValue()) + " d)" : "");
             (e.getValue() < 0 ? drained : flooded).add(w);
         }
         if (!drained.isEmpty()) l.add("the town's market is short of " + String.join(", ", drained) + ": dearer now");

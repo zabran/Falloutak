@@ -142,6 +142,66 @@ class CaravansTest extends MockGame {
     }
 
     @Test
+    void theyBuyTheirKeepOnTheWay() {   // 35th: "The minimum keep is not charged yet - charge it."
+        Travel.map.kinds.clear();   // a quiet land
+        Travel.season = 3;
+        Caravans.create(plugin, "Fed", "Traders", List.of("Roadside"), 2, 3, 1);
+        Caravans.Route rt = Caravans.route("Fed");
+        rt.purse = 5000;
+        assertTrue(Caravans.who(rt).contains("their keep ~"), Caravans.who(rt));
+        assertEquals(Caravans.days(rt) * 2 * 4 * 10, Caravans.keepOf(2, 3, Caravans.days(rt)), "4 portions of Food I a head a day; the animals graze in autumn");
+        Travel.season = 0;
+        assertEquals(Caravans.days(rt) * (2 * 4 * 10 + 3 * Caravans.FODDER), Caravans.keepOf(2, 3, Caravans.days(rt)), "hay in winter");
+        Travel.season = 3;
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        t.legHours = 1000;   // the test map is small: a long road
+        int purse = t.purse;
+        Caravans.advance(plugin, 24, new Random(1));
+        assertEquals(1, t.fed, "a day on the road, a day's keep");
+        assertTrue(t.keep >= 2 * 4 * 5 && t.purse == purse - t.keep, "8 portions bought where they are: " + t.keep);
+        assertTrue(plugin.barter.dev(Caravans.nearestTown(Caravans.at(t)[0] + 0.5, Caravans.at(t)[1] + 0.5).name(), "Food") < 0, "their buying drains that market");
+        t.purse = 0;
+        t.cargo.put("Food|1|1", 3);
+        Caravans.advance(plugin, 24, new Random(1));
+        assertEquals(0, t.cargo.get("Food|1|1"), "no money: they eat the Food they carry");
+        assertEquals(5, t.hungry, "then go hungry");
+        assertTrue(t.log.stream().anyMatch(x -> x.contains("go hungry")), t.log.toString());
+    }
+
+    @Test
+    void partOfTheWayByRiver() {   // 35th: "You use river to travel part of the way in very cheap, simple (and also safe ...) way."
+        Travel.map.places.add(new WorldMap.Place("Linz", 10, 5));
+        Travel.map.places.add(new WorldMap.Place("Krems an der Donau", 10, 35));
+        assertEquals("the Danube", Caravans.river("Linz", "Krems an der Donau"));
+        assertNull(Caravans.river("Linz", "Roadside"), "not both on a river: the road");
+        assertEquals(Caravans.DOWN_KM, Caravans.legKmDay("Linz", "Krems an der Donau"), 1e-9, "downstream");
+        assertEquals(Caravans.UP_KM, Caravans.legKmDay("Krems an der Donau", "Linz"), 1e-9, "upstream, towed");
+        assertEquals(Caravans.DAY_KM, Caravans.legKmDay("Linz", "Roadside"), 1e-9);
+        Caravans.create(plugin, "Down", "Traders", List.of("Linz", "Krems an der Donau"), 2, 2, 1);
+        Caravans.Route rt = Caravans.route("Down");
+        rt.purse = 5000;
+        Caravans.advance(plugin, 1, new Random(1));
+        Caravans.Trip t = Caravans.tripOf(rt);
+        for (int h = 0; h < 2000 && t.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertEquals(1, t.leg, "past Linz");
+        assertTrue(t.boat && t.log.stream().anyMatch(x -> x.startsWith("by water down the Danube from Linz to Krems an der Donau: 1 barge")), t.log.toString());
+        double km = Travel.map.km(t.fi, t.fj, t.ti, t.tj);
+        assertEquals(24 * km / Caravans.DOWN_KM, t.legHours, 1e-6, "40 km a day");
+        assertEquals((int) Math.ceil(Caravans.BARGE_DAY * km / Caravans.DOWN_KM - 1e-9), t.fares, "a barge a day");
+        t.hazard = 0; t.window = 0;
+        Caravans.danger(plugin, t, 8, new Random(1));
+        assertEquals(0, t.window, 1e-9, "nobody met on the water");
+        Caravans.trips.clear();
+        rt.purse = 0;
+        Caravans.setOut(plugin, rt);
+        Caravans.Trip poor = Caravans.tripOf(rt);
+        for (int h = 0; h < 2000 && poor.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
+        assertFalse(poor.boat, "no money for the barges: they walk");
+        assertTrue(poor.log.stream().anyMatch(x -> x.contains("they walk along the Danube")), poor.log.toString());
+    }
+
+    @Test
     void theLeadersPeopleGoButTheGainIsHis() {
         Travel.map.kinds.clear();
         Caravans.create(plugin, "His", "Traders", List.of("Roadside"), 3, 0, 1);

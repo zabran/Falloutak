@@ -79,7 +79,7 @@ final class Caravans {
 
     static final double DAY_KM = Crews.DAY_KM, PERSON_KG = 25, ANIMAL_KG = 100, WEEK_H = 168;
     static final String ACTIVITY = "caravan";
-    static final int MAX_LEDGER = 12, MAX_STOPS = 6, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;
+    static final int MAX_LEDGER = 12, MAX_STOPS = 10, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;   // 35th: "More towns - yes" (was 6)
     static final double OUTSIDER_TAX = 0.10, AGREED_TAX = 0.05, NOTICE = 0.25, CUSTOMS = 0.02;
     /** Raiders weigh the caravan: the ratio past which they take a quarter or it keeps them off; a stall's day of a town's market, its
      *  longest stay [mine, EXAMPLE]. */
@@ -87,6 +87,63 @@ final class Caravans {
     static final int MAX_STALL = 14;
     /** A hired hand's wage and an escort's soldier's, a day [mine, EXAMPLE]. */
     static final int HAND_DAY = 20, ESCORT_DAY = 40, MAX_HIRED = 20;
+    /**
+     * THE KEEP ON THE ROAD (Marek 12-14, 35th: *"The minimum keep is not charged yet - charge it. That is THE principal issue why long
+     * caravans are hard ... They cannot bring all the provision all the travel and need to buy it in local communities"*; 32nd, 86b: never
+     * less than *"food, water and other resources they consume during the time, and that is also what you need is you use your own
+     * people"*) [mine, EXAMPLE]: each day on the road or at a stall everyone the caravan takes (its people, the hired, the escort) eats
+     * {@value #KEEP_FOOD} portions of Food I (a walking day: 16 hours at rest and 8 walking with a 25 kg load, {@link Rules#walkFood}:
+     * ~33 food points, 8 a portion) and drinks {@value #KEEP_WATER} l (2 and the march's sweat), bought from the community it passes (the
+     * nearest town's market, the caravan starting the trade unless it has the leader's deal; the purchase drains that market); the water
+     * is drawn free where the land does not lack it, else bought as Water I; a pack animal grazes in summer and autumn and eats hay
+     * bought at {@value #FODDER} a day in winter and spring. Short of money they eat the Food they carry, then go hungry. The hired and
+     * the escort are paid their wages besides. The base no longer feeds the people away on a caravan.
+     */
+    static final double KEEP_FOOD = 4, KEEP_WATER = 3;
+    static final int FODDER = 20;
+    /**
+     * BY RIVER (Marek 12-14, 35th: *"You use river to travel part of the way in very cheap, simple (and also safe as far as this new world
+     * is concerned) way. Then you can continue using road or rail to reach the rest of the way."*; `09f` §1, round 1: *"Boats will stick
+     * to the river"*, a boat 40 km a day downstream with 1-2 t): a leg between two towns on one navigable river goes by water,
+     * {@value #DOWN_KM} km a day downstream and {@value #UP_KM} upstream, towed from the bank [mine, EXAMPLE]; nobody is met on the water;
+     * hired barges of {@value #BARGE_KG} kg (the goods, {@value #PERSON_LOAD} kg a person, {@value #ANIMAL_LOAD} an animal) at
+     * {@value #BARGE_DAY} a day each, the boatman and his mate [mine, EXAMPLE], paid as the leg starts; a purse too thin walks it. The rivers
+     * by their towns downstream [real]; the Vltava's dams above Prague (Orlík, Slapy: no locks for barges) leave it from Prague down; the
+     * Saale joins the Labe at Barby, by Calbe; the locks worked by hand [mine].
+     */
+    static final double DOWN_KM = 40, UP_KM = 15, BARGE_KG = 2000, PERSON_LOAD = 80, ANIMAL_LOAD = 400;
+    static final int BARGE_DAY = 40;
+    static final Map<String, List<String>> RIVERS = new LinkedHashMap<>();
+    static {
+        RIVERS.put("the Traun", List.of("Bad Ischl", "Gmunden", "Wels", "Linz"));
+        RIVERS.put("the Danube", List.of("Regensburg", "Straubing", "Deggendorf", "Passau", "Linz", "Ybbs an der Donau", "Melk", "Krems an der Donau",
+                "Tulln an der Donau", "Wien", "Bratislava"));
+        RIVERS.put("the Salzach and the Inn", List.of("Hallein", "Salzburg", "Burghausen", "Braunau am Inn", "Passau"));
+        RIVERS.put("the Vltava", List.of("Praha", "Mělník"));
+        RIVERS.put("the Labe", List.of("Pardubice", "Přelouč", "Kolín", "Poděbrady", "Brandýs nad Labem-Stará Boleslav", "Mělník", "Roudnice nad Labem",
+                "Litoměřice", "Ústí nad Labem", "Děčín", "Dresden", "Meißen", "Riesa", "Torgau", "Lutherstadt Wittenberg", "Dessau", "Calbe (Saale)", "Magdeburg"));
+        RIVERS.put("the Saale", List.of("Halle (Saale)", "Bernburg (Saale)", "Calbe (Saale)"));
+        RIVERS.put("the Vistula", List.of("Kraków", "Sandomierz"));
+        RIVERS.put("the Oder", List.of("Kędzierzyn-Koźle", "Opole", "Wrocław"));
+    }
+
+    /** The river both towns lie on, else null. */
+    static String river(String a, String b) {
+        if (a == null || b == null || a.equals(b)) return null;
+        for (var e : RIVERS.entrySet()) if (e.getValue().contains(a) && e.getValue().contains(b)) return e.getKey();
+        return null;
+    }
+
+    /** The km a day of a leg: by water down or up a river, else on foot. */
+    static double legKmDay(String from, String to) {
+        String rv = river(from, to);
+        if (rv == null) return DAY_KM;
+        List<String> l = RIVERS.get(rv);
+        return l.indexOf(to) > l.indexOf(from) ? DOWN_KM : UP_KM;
+    }
+
+    /** The barges a load needs: its goods, its people and its animals. */
+    static int barges(Trip t) { return (int) Math.ceil((kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals) / BARGE_KG - 1e-9); }
 
     /** A town's agreement for the routes: "leader" (its rate) or "direct" (the producer, untaxed until noticed), what went untaxed,
      *  the leader's demand (the tax he missed), a closed town. */
@@ -298,6 +355,11 @@ final class Caravans {
         String escort = "", leader = "";
         /** Hours left at a town's stall. */
         double stay;
+        /** The days fed so far, the keep paid, the portions they went without (35th). */
+        int fed, keep, hungry;
+        /** On a river leg (35th): by water, no meetings; the barges' fares paid. */
+        boolean boat;
+        int fares;
     }
 
     static final List<Route> routes = new ArrayList<>();
@@ -412,11 +474,9 @@ final class Caravans {
 
     /** A unit's price unrounded: an order's sum is rounded once (31st's sim: a worth-10 unit's tax rounded up was 20 %, not 10). */
     static double exact(Barter b, String town, String type, int tier, int rarity, boolean buying, double econ, double moved, int theirs, double start) {
-        WorldMap.Place q = Travel.map.place(town);
-        Map<String, Double> land;
-        try { land = Barter.landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { land = null; }
+        Map<String, Double> land = Barter.landOf(town);   // cached a map
         String kind = Barter.kindOf(type, tier, rarity);
-        double dev = Math.max(-1, Math.min(1, b.dev(town, kind) + moved));
+        double dev = b.devWith(town, kind, moved);   // 35th: a sale fills the town's want before its price moves
         double p = Math.max(-1.5, Math.min(1.5, Barter.plenty(kind, land) + dev + Barter.season(kind, Travel.season)));
         double d = econ - theirs + start;
         int v = Talks.value(tier, rarity);
@@ -488,7 +548,7 @@ final class Caravans {
         t.path.addAll(r.stops);
         t.path.add(Crews.home().name());
         WorldMap.Place h = Crews.home();
-        startLeg(t, h.i() + 0.5, h.j() + 0.5);
+        startLeg(t, h.i() + 0.5, h.j() + 0.5, h.name());
         r.since = 0;
         trips.add(t);
         pl.roster.save();
@@ -496,8 +556,17 @@ final class Caravans {
         return r.name + " sets out for " + t.path.get(0) + " with " + Math.round(kg(t.cargo)) + " kg of goods and " + Barter.money(t.purse) + crew + ".";
     }
 
-    /** The trip's days: on the road (its whole way at {@value #DAY_KM} km a day) and at its stalls. */
-    static int days(Route r) { return Math.max(1, (int) Math.ceil(km(r) / DAY_KM - 1e-9)) + stallDays(r); }
+    /** The trip's days: on the road (its whole way at {@value #DAY_KM} km a day, a river's legs by water) and at its stalls. */
+    static int days(Route r) {
+        List<WorldMap.Place> ps = new ArrayList<>();
+        ps.add(Crews.home());
+        for (String s : r.stops) ps.add(Travel.map.place(s));
+        ps.add(Crews.home());
+        double d = 0;
+        for (int k = 1; k < ps.size(); k++)
+            d += Travel.map.km(ps.get(k - 1).i() + 0.5, ps.get(k - 1).j() + 0.5, ps.get(k).i() + 0.5, ps.get(k).j() + 0.5) / legKmDay(ps.get(k - 1).name(), ps.get(k).name());
+        return Math.max(1, (int) Math.ceil(d - 1e-9)) + stallDays(r);
+    }
 
     static int stallDays(Route r) {
         int n = 0;
@@ -543,11 +612,25 @@ final class Caravans {
         return f == null ? 0 : t.soldiers * Arena.target(f, f.name(), rnd).xp / Rules.KILL_XP;
     }
 
-    private static void startLeg(Trip t, double fi, double fj) {
+    /** A leg from {@code from} (a town, or null from the open road): on foot, or by water when both ends lie on one river (35th). */
+    private static void startLeg(Trip t, double fi, double fj, String from) {
         WorldMap.Place to = Travel.map.place(t.path.get(t.leg));
         t.fi = fi; t.fj = fj; t.ti = to.i() + 0.5; t.tj = to.j() + 0.5;
-        t.legHours = Crews.walkHours(Travel.map.km(t.fi, t.fj, t.ti, t.tj));
+        double km = Travel.map.km(t.fi, t.fj, t.ti, t.tj);
+        t.legHours = Crews.walkHours(km);
         t.walked = 0;
+        t.boat = false;
+        String rv = river(from, to.name());
+        if (rv == null) return;
+        double kmDay = legKmDay(from, to.name()), days = km / kmDay;
+        int n = barges(t), fare = (int) Math.ceil(n * BARGE_DAY * days - 1e-9);
+        if (fare > t.purse) { t.log.add("no money for the barges at " + from + ": they walk along " + rv); return; }
+        t.purse -= fare;
+        t.fares += fare;
+        t.boat = true;
+        t.legHours = 24 * days;
+        t.log.add("by water " + (kmDay == DOWN_KM ? "down " : "up ") + rv + " from " + from + " to " + to.name() + ": " + n + " barge" + (n == 1 ? "" : "s") + ", " + Barter.money(fare)
+                + String.format(Locale.ROOT, ", %.1f days", days));
     }
 
     /** Up to {@code dt} hours of the walk; a town reached trades, home ends the trip. */
@@ -556,13 +639,15 @@ final class Caravans {
             double d = Math.min(dt, t.stay), before = t.stay;
             t.stay -= d;
             t.clock += d;
+            keep(pl, t);
             if (t.stay > 1e-9 && Math.floor((before - 1e-9) / 24) != Math.floor((t.stay - 1e-9) / 24)) t.log.add(trade(pl, t, t.path.get(t.leg), rnd, true));
-            if (t.stay <= 1e-9) { t.stay = 0; t.leg++; startLeg(t, t.ti, t.tj); }
+            if (t.stay <= 1e-9) { t.stay = 0; t.leg++; startLeg(t, t.ti, t.tj, t.path.get(t.leg - 1)); }
             return Math.max(d, 1e-6);
         }
         double d = Math.min(dt, Math.max(0, t.legHours - t.walked));
         t.walked += d;
         t.clock += d;
+        keep(pl, t);
         if (d > 0) danger(pl, t, d, rnd);
         if (!trips.contains(t)) return d;
         if (t.walked >= t.legHours - 1e-9) {
@@ -573,9 +658,71 @@ final class Caravans {
             t.log.add(trade(pl, t, at, rnd, sd > 0));
             if (sd > 0) { t.stay = sd * 24.0; return Math.max(d, 1e-6); }
             t.leg++;
-            startLeg(t, t.ti, t.tj);
+            startLeg(t, t.ti, t.tj, at);
         }
         return Math.max(d, 1e-6);
+    }
+
+    /** The days' keep due by the trip's clock, each bought where the caravan is (35th). */
+    static void keep(FalloutakPlugin pl, Trip t) {
+        while ((t.fed + 1) * 24.0 <= t.clock + 1e-9) { t.fed++; keepDay(pl, t); }
+    }
+
+    /** The town nearest a point (its community's market feeds a caravan passing), else null. */
+    static WorldMap.Place nearestTown(double i, double j) {
+        WorldMap.Place best = null;
+        double bd = Double.MAX_VALUE;
+        for (WorldMap.Place q : Travel.map.places)
+            if (q.kind().equals("town")) { double d = Travel.map.km(i, j, q.i() + 0.5, q.j() + 0.5); if (d < bd) { bd = d; best = q; } }
+        return best;
+    }
+
+    /** A day's keep: Food I (and Water I where the land lacks water) bought from the community passed, hay in winter and spring. */
+    static void keepDay(FalloutakPlugin pl, Trip t) {
+        int heads = carriers(t) + t.soldiers;
+        if (heads <= 0 && t.animals <= 0) return;
+        int[] c = at(t);
+        WorldMap.Place q = nearestTown(c[0] + 0.5, c[1] + 0.5);
+        Barter b = pl.barter;
+        Character sb = pl.roster.statblock(t.group);
+        double econ = !t.leader.isEmpty() ? Talks.TRADERS : sb == null ? 0 : sb.skill("Economy");
+        Deal deal = q == null ? null : deals.get(q.name());
+        if (deal != null && deal.kind.equals("leader") && t.leader.isEmpty()) econ = Math.max(econ, deal.economy);
+        double start = deal != null && deal.kind.equals("leader") ? 0 : -Talks.INITIATOR, cost = 0;
+        int food = (int) Math.ceil(KEEP_FOOD * heads - 1e-9), got = 0;
+        int water = q != null && Barter.lack(q.name(), "Water") > 0 ? (int) Math.ceil(KEEP_WATER * heads - 1e-9) : 0;
+        for (String[] w : new String[][]{{"Food", String.valueOf(food)}, {"Water", String.valueOf(water)}}) {
+            int n = Integer.parseInt(w[1]), v = Talks.value(1, 1);
+            for (int k = 0; k < n; k++) {
+                double u = q == null ? v : exact(b, q.name(), w[0], 1, 1, true, econ, -v / Barter.size(q.name(), w[0]), economyAt(q.name()), start);
+                if (Math.ceil(cost + u - 1e-9) > t.purse) break;
+                cost += u;
+                if (w[0].equals("Food")) got++;
+                if (q != null) b.move(q.name(), w[0], -v);
+            }
+        }
+        if (Travel.season == 0 || Travel.season == 1) cost += Math.min(Math.max(0, t.purse - Math.ceil(cost - 1e-9)), FODDER * (double) t.animals);
+        int paid = (int) Math.ceil(cost - 1e-9);
+        t.purse -= paid;
+        t.keep += paid;
+        int lack = food - got;
+        for (var e : t.cargo.entrySet()) {   // short of money: the Food they carry
+            if (lack <= 0) break;
+            if (!e.getKey().startsWith("Food|")) continue;
+            int n = Math.min(lack, Math.max(0, e.getValue()));
+            e.setValue(e.getValue() - n);
+            lack -= n;
+        }
+        if (lack > 0) {
+            if (t.hungry == 0) t.log.add("short of money for the keep: they go hungry (" + lack + " portions short a day)");
+            t.hungry += lack;
+        }
+    }
+
+    /** A trip's keep at the base's prices (a Food I portion at its worth), for the planner: days × (its people × {@value #KEEP_FOOD}
+     *  portions, its animals' hay in winter and spring). */
+    static int keepOf(int heads, int animals, int days) {
+        return days * (int) Math.round(heads * KEEP_FOOD * Talks.value(1, 1) + (Travel.season <= 1 ? FODDER * animals : 0));
     }
 
     /** Where the caravan is on its leg (a sector). */
@@ -588,7 +735,7 @@ final class Caravans {
     static void danger(FalloutakPlugin pl, Trip t, double dt, Random rnd) {
         WorldMap m = Travel.map;
         int[] c = at(t);
-        if (!m.inside(c[0], c[1]) || Travel.safeAt(c[0], c[1], Travel.today)) return;
+        if (t.boat || !m.inside(c[0], c[1]) || Travel.safeAt(c[0], c[1], Travel.today)) return;   // 35th: safe on the water
         t.hazard += WorldMap.total(m.table(c[0], c[1], Travel.season, true)) * dt;
         t.window += dt;
         if (t.window < Travel.WINDOW_H - 1e-9) return;
@@ -715,7 +862,7 @@ final class Caravans {
             t.purse = (int) Math.floor(t.purse * (1 - Crews.LOST_FLEEING));
             int[] c = at(t);
             while (t.path.size() > t.leg + 1) t.path.remove(t.leg);   // home is the last
-            startLeg(t, c[0] + 0.5, c[1] + 0.5);
+            startLeg(t, c[0] + 0.5, c[1] + 0.5, null);
         }
         pl.roster.save();
         if (carriers(t) == 0) {
@@ -840,9 +987,10 @@ final class Caravans {
         }
         pl.roster.save();
         String name = r == null ? t.route : r.name;
-        String line = String.format(Locale.ROOT, "%s: sold for %s, bought for %s (taxes %s, tolls %s%s), the purse %s -> %s; home %s",
+        String line = String.format(Locale.ROOT, "%s: sold for %s, bought for %s (taxes %s, tolls %s%s, keep %s%s%s), the purse %s -> %s; home %s",
                 Travel.dayNow(pl) >= 0 ? "day " + Travel.dayNow(pl) : "a trip", Barter.money(t.income), Barter.money(t.spent), Barter.money(t.taxes),
-                Barter.money(t.tolls), t.wages > 0 ? ", wages " + Barter.money(t.wages) : "", Barter.money(t.startPurse),
+                Barter.money(t.tolls), t.wages > 0 ? ", wages " + Barter.money(t.wages) : "", Barter.money(t.keep), t.fares > 0 ? ", barges " + Barter.money(t.fares) : "",
+                t.hungry > 0 ? ", " + t.hungry + " portions gone without" : "", Barter.money(t.startPurse),
                 Barter.money(t.purse), got.isEmpty() ? "with nothing" : "with " + String.join(", ", got)) + (t.log.isEmpty() ? "" : " (" + String.join("; ", t.log) + ")");
         if (r != null) {
             r.purse += t.purse;
@@ -919,8 +1067,9 @@ final class Caravans {
         int hands = r.leader.isEmpty() ? r.hands : 0, soldiers = r.escort.isEmpty() ? 0 : r.soldiers;
         String s = r.leader.isEmpty() ? r.people + " of " + r.group + (hands > 0 ? " and " + hands + " hired hands" : "") : "the leader of " + r.leader + "'s " + r.people + " people (the gain is his)";
         if (soldiers > 0) s += ", " + soldiers + " of " + escortName(r.escort) + " as escort";
-        int w = wages(hands, soldiers, days(r));
-        return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "");
+        int w = wages(hands, soldiers, days(r)), k = keepOf(r.people + hands + soldiers, r.animals, days(r));
+        return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "") + "; their keep ~" + Barter.money(k)
+                + " a trip (" + Math.round(KEEP_FOOD) + " portions of Food I a head a day, bought on the way" + (Travel.season <= 1 && r.animals > 0 ? ", the animals' hay" : "") + ")";
     }
 
     /** An escort from a power (a patrol of the map, by its name or key): not one that will not deal with you. */

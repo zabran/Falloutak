@@ -1833,7 +1833,7 @@ final class Menus {
                             }
                         };
                         try {
-                            for (String w : pl.production.advance(min / 60, before, pl.base, pl.workforce(), pl.roster.pop.people.size(), hurt)) say(x, w);
+                            for (String w : pl.production.advance(min / 60, before, pl.base, pl.workforce(), (int) pl.roster.pop.people.stream().filter(q -> !Caravans.ACTIVITY.equals(q.activity)).count(), hurt)) say(x, w);
                         } finally { pl.production.dayHook = null; }
                         if (min >= 1440 - 1e-9 || pl.production.unwashed > 0)   // round 9: in the base, the base's lot
                             for (Who o : everyone()) if (!o.c().outside) o.c().unwashedDays = pl.production.unwashed;

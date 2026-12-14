@@ -56,6 +56,7 @@ class EconomyUsesTest extends MockGame {
         Barter.Screen s = open(p);
         assertEquals("Roadside", s.town, "a meeting by a town trades on its market");
         plugin.barter.store.markets.clear();
+        plugin.barter.move("Roadside", "Textile", plugin.barter.want("Roadside", "Textile") * Barter.size("Roadside", "Textile"));   // 35th: a want fills first
         int before = plugin.barter.worth(s, BarterTest.LEATHER);
         String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         plugin.barter.want(s, ware);
@@ -65,9 +66,9 @@ class EconomyUsesTest extends MockGame {
         assertTrue(flooded > 0, "what he sold floods it: " + flooded);
         assertTrue(plugin.barter.dev("Roadside", Barter.typeOf(ware)) < 0, "what he bought drains it");
         assertTrue(plugin.barter.worth(s, BarterTest.LEATHER) <= before, "leather fetches less there now");
-        plugin.barter.store.markets.get("Roadside").get("Textile")[1] -= 1;   // a game week ago
-        assertEquals(flooded / 2, plugin.barter.dev("Roadside", "Textile"), 1e-9, "back by half a week");
-        assertEquals(2, Barter.weeksBack(0.8), "0.8 -> 0.4 -> 0.2: two weeks");
+        plugin.barter.store.markets.get("Roadside").get("Textile")[1] -= 0.05;   // a third of a day ago
+        assertEquals(Math.max(0, flooded - Barter.EAT * 0.05), plugin.barter.dev("Roadside", "Textile"), 1e-9, "35th: the people eat a flood at a week's volume a week");
+        assertEquals(3, Barter.daysBack(0.8), "0.8 -> 0.2 at 1.89 a week: 3 days");
     }
 
     @Test
@@ -83,7 +84,7 @@ class EconomyUsesTest extends MockGame {
         assertTrue(at150.stream().anyMatch(x -> x.contains("Food at Westtown (12 km)")), at150.toString());
         assertTrue(Barter.research(124, land, dev, where).stream().noneMatch(x -> x.contains("back in")), "the trend: from 125 (28th)");
         List<String> at200 = Barter.research(200, land, dev, where);
-        assertTrue(at200.stream().anyMatch(x -> x.contains("Wood -40 (back in ~2 wk)")), at200.toString());
+        assertTrue(at200.stream().anyMatch(x -> x.contains("Wood -40 (back in ~3 d)")), at200.toString());
     }
 
     @Test

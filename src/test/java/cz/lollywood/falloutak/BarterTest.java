@@ -60,6 +60,7 @@ class BarterTest extends MockGame {
         PlayerMock p = player();
         p.getInventory().addItem(Items.make(LEATHER, 5));
         Barter.Screen s = open(p);
+        plugin.barter.move(s.town, "Textile", plugin.barter.want(s.town, "Textile") * Barter.size(s.town, "Textile"));   // 35th: its want filled first
         Character c = plugin.character(p);
         int each = plugin.barter.worth(s, LEATHER);
         double d = Talks.diff(c.skill("Economy"), Talks.TRADERS, true, 0) - Barter.PLENTY * Barter.plenty("Textile", s.land);
