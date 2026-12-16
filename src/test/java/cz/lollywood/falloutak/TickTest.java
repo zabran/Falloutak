@@ -366,6 +366,22 @@ class TickTest {
     }
 
     @Test
+    void theCoarseLayerHasNoDangerOnWatchedGround() {
+        // TODO 140 (77th: "their core is completely safe"): the fixture's coarse cell (rows 20-29, columns 20-29) watched whole
+        WorldMap m = map();
+        Map<String, Double> before = m.density(25, 25), north = m.density(15, 25);
+        assertTrue(before.keySet().stream().anyMatch(k -> !WorldMap.peaceful(k) && (k.startsWith("creature") || k.equals("bands"))), before.toString());
+        m.tick.watched = new byte[m.w * m.h];
+        java.util.Arrays.fill(m.tick.watched, (byte) 255);
+        for (int i = 20; i < 30; i++) for (int j = 20; j < 30; j++) m.tick.watched[i * m.w + j] = 0;
+        Map<String, Double> after = m.density(25, 25);
+        assertTrue(after.keySet().stream().allMatch(k -> WorldMap.peaceful(k) || !(k.startsWith("creature:boar") || k.equals("bands"))), after.toString());
+        for (Map.Entry<String, Double> e : before.entrySet())
+            if (WorldMap.peaceful(e.getKey())) assertEquals(e.getValue(), after.get(e.getKey()), "the patrols stay: " + e.getKey());
+        assertEquals(north, m.density(15, 25), "unwatched ground as before");
+    }
+
+    @Test
     void aSaveOfASmallerBoxIsMovedOntoABiggerMap() throws Exception {   // `09j` stage E: the district's save onto the region's map
         WorldMap m = map();
         Tick t = new Tick(m, new Random(8));

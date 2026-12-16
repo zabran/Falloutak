@@ -378,6 +378,8 @@ final class WorldMap {
 
     /** `09j` G: a kind that follows the raiders' record (the raiders and the small bands). */
     static boolean raiderKind(String key) { return key.startsWith("raiders:") || key.equals("bands"); }
+    /** A coarse kind a power's own patrols leave be (TODO 140): its patrols and armies, the traders. */
+    static boolean peaceful(String key) { return key.startsWith("patrol") || key.startsWith("army") || key.equals("traders"); }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
     int groundAt(int i, int j) { return ground[i * w + j]; }
 
@@ -490,7 +492,11 @@ final class WorldMap {
             d.merge("traders", road16[i * w + j] / 16.0 / roadSum * traders * hoursOut / 12 / area, Double::sum);
         if (coarseCell > 0 && inside(i, j)) {
             int c = (i / coarseCell) * coarseW + j / coarseCell;
+            // TODO 140 (77th: "their core is completely safe"; 78th): on what a power's own patrols watch, no creature or raider of the
+            // coarse layer (a cell at a core's edge averages the wild beyond it in); the patrols, armies and traders stay
+            boolean watched = tick != null && tick.watched != null && tick.watchedAt(i * w + j) == 0;
             for (Map.Entry<String, float[]> e : coarse.entrySet()) {
+                if (watched && !peaceful(e.getKey())) continue;
                 double v = e.getValue()[c];
                 float[] at15 = coarse15.get(e.getKey());   // `09j` I1: the patrols on their communities' course
                 if (at15 != null) v = at15[c] + (v - at15[c]) * coarseCourse;
