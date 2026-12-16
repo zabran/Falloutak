@@ -599,8 +599,11 @@ final class Caravans {
         for (String s : r.stops) ps.add(Travel.map.place(s));
         ps.add(base(r));
         double d = 0;
-        for (int k = 1; k < ps.size(); k++)
-            d += Travel.map.km(ps.get(k - 1).i() + 0.5, ps.get(k - 1).j() + 0.5, ps.get(k).i() + 0.5, ps.get(k).j() + 0.5) / legKmDay(ps.get(k - 1).name(), ps.get(k).name());
+        for (int k = 1; k < ps.size(); k++) {
+            double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
+            boolean water = river(ps.get(k - 1).name(), ps.get(k).name()) != null;
+            d += Travel.map.km(fi, fj, ti, tj) / legKmDay(ps.get(k - 1).name(), ps.get(k).name()) + (water ? 0 : hot(fi, fj, ti, tj)[1] / 24);
+        }
         return Math.max(1, (int) Math.ceil(d - 1e-9)) + stallDays(r);
     }
 
@@ -653,7 +656,7 @@ final class Caravans {
         WorldMap.Place to = Travel.map.place(t.path.get(t.leg));
         t.fi = fi; t.fj = fj; t.ti = to.i() + 0.5; t.tj = to.j() + 0.5;
         double km = Travel.map.km(t.fi, t.fj, t.ti, t.tj);
-        t.legHours = Crews.walkHours(km);
+        t.legHours = Crews.walkHours(km) + hot(t.fi, t.fj, t.ti, t.tj)[1];   // 77th: round the hot patches
         t.walked = 0;
         t.boat = false;
         String rv = river(from, to.name());
@@ -836,6 +839,22 @@ final class Caravans {
      *  clean portions, its animals' hay in winter and spring); the water left out (drawn where the ground is clean). */
     static int keepOf(int heads, int animals, int days) {
         return days * (int) Math.round(heads * KEEP_FOOD * Talks.value(3, 1) + (Travel.season <= 1 ? FODDER * animals : 0));
+    }
+
+    /**
+     * THE HOT PATCHES ON A LEG (Marek 12-16, 76th: *"Every raider or radiation area makes the route worse"*; 77th: the radiation places,
+     * {@link WorldMap#spotRads}) [mine, EXAMPLE]: a caravan's people know their road's hot patches and go round them, heavy ground too,
+     * each hot sector's walk × {@link Travel#SPOT_DETOUR}; they take no rads. {the hot km, the extra hours}.
+     */
+    static double[] hot(double fi, double fj, double ti, double tj) {
+        WorldMap m = Travel.map;
+        double km = m.km(fi, fj, ti, tj), hotKm = 0, years = Travel.years();
+        int n = Math.max(1, (int) Math.ceil(km / Travel.STEP_KM));
+        for (int k = 0; k < n; k++) {
+            int i = (int) Math.floor(fi + (ti - fi) * (k + 0.5) / n), j = (int) Math.floor(fj + (tj - fj) * (k + 0.5) / n);
+            if (m.spotRads(i, j, years) >= 1) hotKm += km / n;
+        }
+        return new double[]{hotKm, Crews.walkHours(hotKm) * (Travel.SPOT_DETOUR - 1)};
     }
 
     /** Where the caravan is on its leg (a sector). */
@@ -1170,6 +1189,8 @@ final class Caravans {
             WorldMap.Place a = ps.get(k - 1), z = ps.get(k);
             double[] h = legHazards(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);
             String danger = surv >= 100 ? Math.round(100 * (1 - Math.exp(-h[0]))) + " % a hostile meeting" : surv >= 50 ? dangerWord(h[0]) : "";
+            double[] hk = hot(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);   // 77th: the hot patches, gone round
+            if (surv >= 50 && hk[0] >= 0.05) danger += String.format(Locale.ROOT, "%shot ground %.1f km, gone round (+%s)", danger.isEmpty() ? "" : ", ", hk[0], Hud.clock(hk[1] * 60));
             String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrol tolls of %s", h[1], Barter.money(tollOf(r.people + (r.leader.isEmpty() ? r.hands : 0), r.animals)))
                     + (h[2] >= 0.05 ? String.format(Locale.ROOT, ", about %.1f customs posts taking %d %% of the goods' worth", h[2], Math.round(100 * CUSTOMS)) : "");
             l.add(a.name() + " - " + z.name() + " (" + Math.round(Travel.map.km(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5)) + " km): "

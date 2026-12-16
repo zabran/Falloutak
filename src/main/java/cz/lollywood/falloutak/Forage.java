@@ -294,7 +294,7 @@ final class Forage {
         Character lead = pl.character(p);
         Travel.dayWeather(lead.day(), rnd);
         double hour0 = lead.hourOfDay();
-        Travel.Walk wk = Travel.stay(hours, hour0, rnd);   // the world goes on: something may come
+        Travel.Walk wk = Travel.stay(hours, hour0, Travel.geiger(pl, ps), rnd);   // the world goes on: something may come; 77th: the hot patch
         int spent = (int) Math.max(1, Math.round(wk.hours()));
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%s, %d h %s (%s, %s):", activityName(activity), spent, Travel.where(),
                 WorldMap.SEASONS[Travel.season], Travel.weather));
@@ -339,6 +339,7 @@ final class Forage {
             c.outside = true;
             c.walking = true;
             c.walkKmh = KMH;
+            c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot patch where they forage
             String r = Hud.pass(c, spent * 60);
             c.walking = false;
             c.walkKmh = 0;

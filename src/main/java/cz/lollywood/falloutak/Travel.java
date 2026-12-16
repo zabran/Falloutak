@@ -397,8 +397,33 @@ final class Travel {
 
     // ------------------------------------------------------------------ the journey
     /** The result of a walk: where it stopped, the hours, the encounter if one came, and why it stopped. */
-    record Walk(double i, double j, double hours, double km, WorldMap.Encounter enc, String why, List<WorldMap.Encounter> encs) {
-        Walk(double i, double j, double hours, double km, WorldMap.Encounter enc, String why) { this(i, j, hours, km, enc, why, enc == null ? List.of() : List.of(enc)); }
+    /** A walk or a stay: where it ended, its hours and km, what it met, and the rads its people took on the hot places (77th). */
+    record Walk(double i, double j, double hours, double km, WorldMap.Encounter enc, String why, List<WorldMap.Encounter> encs, double rads) {
+        Walk(double i, double j, double hours, double km, WorldMap.Encounter enc, String why, List<WorldMap.Encounter> encs) { this(i, j, hours, km, enc, why, encs, 0); }
+        Walk(double i, double j, double hours, double km, WorldMap.Encounter enc, String why) { this(i, j, hours, km, enc, why, enc == null ? List.of() : List.of(enc), 0); }
+    }
+
+    /** Going round a hot patch seen on the Geiger counter (77th): that sector's time × this [mine, EXAMPLE]; heavy ground has no way round. */
+    static final double SPOT_DETOUR = 1.5;
+    /** The hours the last walk spent going round hot patches. */
+    static double lastDetourH;
+
+    /** 77th: the party sees the hot places when one of it carries a Geiger counter (his own, or built in: the Stalker's, 12-12). */
+    static boolean geiger(FalloutakPlugin pl, List<Player> ps) {
+        for (Player q : ps) {
+            if (Items.carried(q).containsKey("gear:Geiger counter")) return true;
+            Character c = pl.character(q);
+            if (c != null && c.builtInGear().contains("gear:Geiger counter")) return true;
+        }
+        return false;
+    }
+
+    /** The rads an hour where the party stands (77th): its hot patch's, none when its counter shows the patch and it stands clear. */
+    static double hereRads(boolean geiger) {
+        if (map == null || Double.isNaN(pi)) return 0;
+        int[] c = cell(pi, pj);
+        double r = map.spotRads(c[0], c[1], years());
+        return r >= 1 && !(geiger && map.groundAt(c[0], c[1]) < 3) ? r : 0;
     }
 
     /** How many met in a window that met someone: Poisson on its hazard, at least one, at most {@link #AT_ONCE}. */
@@ -431,6 +456,12 @@ final class Travel {
      * destination, at an encounter, or at the day's march limit (unless {@code push}). {@code hour0} = the time of day at the start.
      */
     static Walk walk(double i, double j, double ti, double tj, double factor, double hour0, double marchedBefore, boolean push, Random rnd) {
+        return walk(i, j, ti, tj, factor, hour0, marchedBefore, push, false, rnd);
+    }
+
+    /** The walk; {@code geiger}: its counter shows the hot patches, and it goes round them (77th), else it walks through and takes their rads. */
+    static Walk walk(double i, double j, double ti, double tj, double factor, double hour0, double marchedBefore, boolean push, boolean geiger, Random rnd) {
+        lastDetourH = 0;
         double dist = map.km(i, j, ti, tj);
         int n = Math.max(1, (int) Math.ceil(dist / STEP_KM));
         double stepKm = dist / n;
@@ -442,7 +473,8 @@ final class Travel {
             ti = i + (ti - i) * k / n; tj = j + (tj - j) * k / n; n = k; end = "the sea";
             break;
         }
-        double t = 0, window = 0, hazard = 0, km = 0;
+        double t = 0, window = 0, hazard = 0, km = 0, rads = 0;
+        double[] radsTo = new double[n];                   // the rads taken up to each step (77th)
         List<double[]> steps = new ArrayList<>();          // per step since the last roll: index, cumulative hazard, end time, hour
         for (int k = 0; k < n; k++) {
             double ci = i + (ti - i) * (k + 0.5) / n, cj = j + (tj - j) * (k + 0.5) / n;
@@ -451,6 +483,12 @@ final class Travel {
             double h = hour0 + t;
             boolean day = !(((h % 24) + 24) % 24 >= 18 || ((h % 24) + 24) % 24 < 6);
             double dt = stepKm / (map.speed.get(map.terrainAt(c[0], c[1])) * factor);
+            double hot = map.spotRads(c[0], c[1], years());
+            if (hot >= 1) {
+                if (geiger && map.groundAt(c[0], c[1]) < 3) { lastDetourH += dt * (SPOT_DETOUR - 1); dt *= SPOT_DETOUR; }
+                else rads += hot * dt;
+            }
+            radsTo[k] = rads;
             hazard += WorldMap.total(map.table(c[0], c[1], season, day)) * dt;
             t += dt; window += dt; km += stepKm;
             steps.add(new double[]{k, hazard, t, h});
@@ -466,13 +504,13 @@ final class Travel {
                     double eh = at[3];
                     boolean eday = !(((eh % 24) + 24) % 24 >= 18 || ((eh % 24) + 24) % 24 < 6);
                     List<WorldMap.Encounter> all = drawAll(map.table(ec[0], ec[1], season, eday), meetings(hazard, rnd), rnd);
-                    return new Walk(ei, ej, at[2], stepKm * (kk + 1), all.isEmpty() ? null : all.get(0), "an encounter", all);
+                    return new Walk(ei, ej, at[2], stepKm * (kk + 1), all.isEmpty() ? null : all.get(0), "an encounter", all, radsTo[kk]);
                 }
                 window = 0; hazard = 0; steps.clear();
             }
-            if (tired && !last) return new Walk(ci, cj, t, km, null, "8 hours marched today");
+            if (tired && !last) return new Walk(ci, cj, t, km, null, "8 hours marched today", List.of(), rads);
         }
-        return new Walk(ti, tj, t, km, null, end);
+        return new Walk(ti, tj, t, km, null, end, List.of(), rads);
     }
 
     /** The party sets out (or goes on) to a place. Returns what happened. */
@@ -487,7 +525,8 @@ final class Travel {
         Character lead = pl.character(p);
         if (lead.day() != marchDay) { marchDay = lead.day(); marched = 0; }
         if (!push && marched >= MARCH_H - 1e-9) return "! 8 hours marched today: rest, or push on (sleep debt, part 4)";
-        Walk wk = walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs), lead.hourOfDay(), marched, push, rnd);
+        boolean counter = geiger(pl, ps);
+        Walk wk = walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs), lead.hourOfDay(), marched, push, counter, rnd);
         Loot.clear();   // the party sets out: the last field's bodies stay behind
         // time passes for the whole party, outside the base
         List<String> news = new ArrayList<>();
@@ -495,6 +534,7 @@ final class Travel {
             c.outside = true;
             c.walking = true;   // 04 §3.1, §3.3: a march's hours are walking
             c.walkKmh = wk.hours() > 0 ? wk.km() / wk.hours() : 0;   // its food by Pandolf (0.116.0)
+            c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot places walked through, over the march
             String r = Hud.pass(c, wk.hours() * 60);
             c.walking = false;
             c.walkKmh = 0;
@@ -507,6 +547,10 @@ final class Travel {
         marched += wk.hours();
         double fi = pi, fj = pj;
         pi = wk.i(); pj = wk.j();
+        double stand = hereRads(counter);
+        for (Character c : cs) c.locationRads = stand;   // where they now stand (77th)
+        if (wk.rads() > 0) tellGm(String.format(Locale.ROOT, "travel: the party walked through hot ground, %.0f rads each before resistance%s", wk.rads(),
+                counter ? " (heavy ground: no way round)" : " (no Geiger counter)"));
         MapView.walk(pl, fi, fj, pi, pj, (int) Math.min(80, Math.max(10, wk.km() * 4)));   // on Arag's world: 4 ticks a km, 0.5 to 4 s
         dest = to.name();
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
@@ -518,6 +562,8 @@ final class Travel {
             case "the sea" -> "Stopped at the coast: the sea is not walked (no boats yet); choose a way round it.";
             default -> "Stopped: " + wk.why() + ".";
         });
+        if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.clock(lastDetourH * 60)));
+        if (stand > 0 && counter) out.append(String.format(Locale.ROOT, "\nThe Geiger counter: %.0f rads an hour here.", stand));
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
         save();
         String msg = out.toString();
@@ -581,8 +627,12 @@ final class Travel {
      * TODO 94: the party STAYS at its sector for {@code hours} from {@code hour0} (foraging): the march's roll every 4 hours on the
      * sector's hazard, hour by hour (day and night); an encounter stops it in the hour it fell. The Walk's hours = the hours spent.
      */
-    static Walk stay(double hours, double hour0, Random rnd) {
+    static Walk stay(double hours, double hour0, Random rnd) { return stay(hours, hour0, false, rnd); }
+
+    /** The stay; its rads the hot patch's where it stands (77th: none when its Geiger counter shows the patch and it stands clear). */
+    static Walk stay(double hours, double hour0, boolean geiger, Random rnd) {
         int[] c = cell(pi, pj);
+        double hot = hereRads(geiger);
         double t = 0, window = 0, hazard = 0;
         List<double[]> steps = new ArrayList<>();   // per hour since the last roll: cumulative hazard, end time, hour of day
         while (t < hours - 1e-9) {
@@ -601,12 +651,12 @@ final class Travel {
                     boolean eday = !(ehd >= 18 || ehd < 6);
                     List<WorldMap.Encounter> all = drawAll(map.table(c[0], c[1], season, eday), meetings(hazard, rnd), rnd);
                     if (safeAt(c[0], c[1], today)) all.removeIf(e -> e.type().equals("fight"));   // RULED 12-02 (7): a cleared area
-                    if (!all.isEmpty()) return new Walk(pi, pj, at[1], 0, all.get(0), "an encounter", all);
+                    if (!all.isEmpty()) return new Walk(pi, pj, at[1], 0, all.get(0), "an encounter", all, hot * at[1]);
                 }
                 window = 0; hazard = 0; steps.clear();
             }
         }
-        return new Walk(pi, pj, hours, 0, null, "done");
+        return new Walk(pi, pj, hours, 0, null, "done", List.of(), hot * hours);
     }
 
     // ------------------------------------------------------------------ the scene
@@ -962,7 +1012,8 @@ final class Travel {
                 l.add(String.format(Locale.ROOT, "  %s %.0f %% (fight %.0f %% of them)", r.kind().name(), 100 * r.all() / tot, 100 * r.fight() / r.all()));
             }
         }
-        l.add("ground: " + new String[]{"clean", "light", "medium", "heavy"}[Math.max(0, Math.min(3, map.groundAt(c[0], c[1])))]);
+        l.add("ground: " + new String[]{"clean", "light", "medium", "heavy"}[Math.max(0, Math.min(3, map.groundAt(c[0], c[1])))]
+                + String.format(Locale.ROOT, "; radiation here %.0f rads an hour", map.spotRads(c[0], c[1], years())));
         return l;
     }
 

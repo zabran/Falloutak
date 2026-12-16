@@ -212,6 +212,8 @@ final class WorldMap {
     double coarseCourse = 1.0;
     /** `09j` stage G: the traders on the district's roads only, its box in the map's sectors (i0, i1, j0, j1); null = the whole map. */
     final int[] traderBox;
+    /** The export's seed: where the hot places lie ({@link #spotRads}). */
+    final long seed;
 
     private WorldMap(JsonObject o) {
         w = o.get("width").getAsInt(); h = o.get("height").getAsInt();
@@ -222,6 +224,7 @@ final class WorldMap {
         terrain = Base64.getDecoder().decode(o.get("terrain").getAsString());
         ground = Base64.getDecoder().decode(o.get("ground").getAsString());
         road16 = Base64.getDecoder().decode(o.get("road16").getAsString());
+        seed = o.has("seed") ? o.get("seed").getAsLong() : 0;
         river16 = o.has("river16") ? Base64.getDecoder().decode(o.get("river16").getAsString()) : null;
         village16 = o.has("village16") ? Base64.getDecoder().decode(o.get("village16").getAsString()) : null;
         for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("speed").entrySet()) speed.put(e.getKey(), e.getValue().getAsDouble());
@@ -370,6 +373,43 @@ final class WorldMap {
     static boolean raiderKind(String key) { return key.startsWith("raiders:") || key.equals("bands"); }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
     int groundAt(int i, int j) { return ground[i * w + j]; }
+
+    /**
+     * THE RADIATION PLACES (Marek 12-16, 77th: *"the radiation areas are "places", there should be areas where you can get irradiated, if
+     * you are not carefull. They should be rare in Low radiation, but quite dangerous in the medium ones."*) [the numbers mine, EXAMPLE]:
+     * the fallout lies in patches where the rain brought it down (`01-WORLD` §5); a patch of {@value #SPOT_PATCH} × {@value #SPOT_PATCH}
+     * sectors (~900 m) is hot by its ground's chance: light ground 1 in 100 at 3-10 rads an hour, medium 1 in 10 at 20-60 (a careless
+     * night there 160-480, Minor to Critical), heavy ground hot all over at 60-200; between them under 1, ignored (`04d` §2). Steady for
+     * 15 years, then fading to nothing by year 40 (as the food's, `09b` round 4).
+     */
+    static final double[] SPOT_CHANCE = {0, 0.01, 0.10, 1}, SPOT_LOW = {0, 3, 20, 60}, SPOT_HIGH = {0, 10, 60, 200};
+    static final int SPOT_PATCH = 2;
+
+    /** The rads an hour in a sector in the game's year: its hot patch's, else 0. */
+    double spotRads(int i, int j, double years) {
+        if (!inside(i, j)) return 0;
+        int g = Math.max(0, Math.min(3, (int) ground[i * w + j]));
+        return spot(seed, g, Math.floorDiv(i, SPOT_PATCH), Math.floorDiv(j, SPOT_PATCH), years);
+    }
+
+    /** A patch's rads an hour on ground of class g (0 clean .. 3 heavy) by the map's seed. */
+    static double spot(long seed, int g, int bi, int bj, double years) {
+        if (g <= 0 || unit(mix(seed, bi, bj)) >= SPOT_CHANCE[Math.min(3, g)]) return 0;
+        g = Math.min(3, g);
+        return (SPOT_LOW[g] + (SPOT_HIGH[g] - SPOT_LOW[g]) * unit(mix(seed + 1, bi, bj))) * spotFade(years);
+    }
+
+    /** The lasting ground's fall with the years: whole for 15, then down to nothing at 40. */
+    static double spotFade(double years) { return years <= 15 ? 1 : years >= 40 ? 0 : (40 - years) / 25; }
+
+    static long mix(long a, long b, long c) {   // SplitMix64 over the three
+        long z = a * 0x9E3779B97F4A7C15L + b * 0xC2B2AE3D27D4EB4FL + c * 0x165667B19E3779F9L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
+    }
+
+    static double unit(long h) { return (h >>> 11) / (double) (1L << 53); }
 
     /** TODO 94: a sector's share under water (rivers, ponds; 0 outside the map or in an older export). */
     double river(int i, int j) { return river16 == null || !inside(i, j) ? 0 : (river16[i * w + j] & 0xff) / 16.0; }
