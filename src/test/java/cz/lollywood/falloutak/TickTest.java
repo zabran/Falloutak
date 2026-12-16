@@ -335,6 +335,37 @@ class TickTest {
     }
 
     @Test
+    void noLairIsFoundedWhereAPowersPatrolsWouldHuntItDown() {
+        // TODO 140 (77th: "their core is completely safe"; 78th: "due to the patrols, the bases should get iradicated, if they get too
+        // close to roads or human habitats"): a made-up core (rows 20-29, columns 20-29) and 1 km of ground watched north of it
+        int[] near = new int[2], founded = new int[2];
+        double reach = 0;
+        for (int run = 0; run < 2; run++) {
+            WorldMap m = map();
+            m.tick.detail = null;
+            if (run == 0) {
+                m.tick.watched = new byte[m.w * m.h];
+                java.util.Arrays.fill(m.tick.watched, (byte) 255);
+                for (int i = 0; i < 30; i++) for (int j = 20; j < 30; j++)
+                    m.tick.watched[i * m.w + j] = (byte) (i >= 20 ? 0 : i >= 18 ? 2 : 255);   // the core, then 1 km of its edge
+            }
+            Tick t = new Tick(m, new Random(12));
+            WorldMap.Src boar = m.lairs.stream().filter(l -> l.kind.equals("boar")).findFirst().orElseThrow();
+            boar.i = 16; boar.j = 25; boar.animals = 6 * 80;
+            reach = boar.reach;
+            t.startCount.put("boar", 1000); t.startAnimals.put("boar", 1e6);   // every founding kept
+            int before = m.lairs.size();
+            t.creatures();
+            founded[run] = m.lairs.size() - before;
+            for (WorldMap.Src l : m.lairs) if (l.i >= 18 && l.i < 30 && l.j >= 20 && l.j < 30) near[run]++;
+        }
+        assertTrue(reach >= 1, "a boar's home range reaches the watched edge: " + reach);
+        assertTrue(founded[0] > 10, "lairs founded: " + founded[0]);
+        assertEquals(0, near[0], "none in the core or within its home range of it");
+        assertTrue(near[1] > 5, "the control founds there: " + near[1]);
+    }
+
+    @Test
     void aSaveOfASmallerBoxIsMovedOntoABiggerMap() throws Exception {   // `09j` stage E: the district's save onto the region's map
         WorldMap m = map();
         Tick t = new Tick(m, new Random(8));

@@ -142,6 +142,12 @@ final class WorldMap {
          *  layer). Outside it the coarse layer has the creatures: the tick founds no lair there (it would count twice). */
         byte[] detail;
         boolean detailAt(int k) { return detail == null || (detail[k >> 3] >> (7 - (k & 7)) & 1) != 0; }
+        /** TODO 140 (77th, 78th: *"due to the patrols, the bases should get iradicated, if they get too close to roads or human
+         *  habitats"*): km to what a power's own patrols watch (the Union's and Ukraine's cores whole; Hungary's core and the attackers'
+         *  land their roads and towns), a byte a sector in {@code watchedStep} km; null = none on the map. */
+        byte[] watched;
+        double watchedStep = 0.5;
+        double watchedAt(int k) { return watched == null ? Double.MAX_VALUE : (watched[k] & 0xff) * watchedStep; }
     }
 
     TickData tick;
@@ -350,6 +356,7 @@ final class WorldMap {
         d.habScale = t.get("habScale").getAsDouble();
         for (Map.Entry<String, JsonElement> h : t.getAsJsonObject("hab").entrySet()) d.hab.put(h.getKey(), b64.decode(h.getValue().getAsString()));
         if (t.has("detail")) d.detail = b64.decode(t.get("detail").getAsString());
+        if (t.has("watched")) { d.watched = b64.decode(t.get("watched").getAsString()); d.watchedStep = t.get("watchedStep").getAsDouble(); }
         return d;
     }
 
