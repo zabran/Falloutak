@@ -1230,8 +1230,8 @@ final class Production {
      *  worst"*; `consumption.md` round 4): food-borne episodes a person a year by the kitchen that cooks: an open fire with no cold
      *  store as the WHO African region (~0.11), today's as WHO Europe (~0.025) [real: FERG 2015, WHO 2019; the rates inf]; a closed
      *  stove with boiled water and covered food between (the food hygiene's 0.39-0.68 and the water's 0.48-0.77 [real: Cochrane]);
-     *  Tier IV half of III [mine]. No kitchen = the open fire. */
-    static final double[] KITCHEN_SICK = {0.11, 0.11, 0.05, 0.025, 0.0125};
+     *  Tier IV none (89th: *"Kitcher 4 - write the episode chance as just 0."*). No kitchen = the open fire. */
+    static final double[] KITCHEN_SICK = {0.11, 0.11, 0.05, 0.025, 0};
 
     /** The base's best kitchen's tier (0 = none: an open fire). */
     int kitchenTier() {

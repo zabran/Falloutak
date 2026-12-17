@@ -48,6 +48,8 @@ class KitchenTierTest {
         // 88th: T1 the worst; the research's rates a person a year (`consumption.md` round 4)
         assertTrue(Production.KITCHEN_SICK[1] > Production.KITCHEN_SICK[2] && Production.KITCHEN_SICK[2] > Production.KITCHEN_SICK[3]
                 && Production.KITCHEN_SICK[3] > Production.KITCHEN_SICK[4]);
+        assertEquals(0, Production.KITCHEN_SICK[4], 1e-12, "89th: Kitchen IV makes nobody ill");
+        assertEquals(0, Production.kitchenSick(4, 1000, new java.util.Random(1)));
         assertEquals(Production.KITCHEN_SICK[1], Production.KITCHEN_SICK[0], 1e-12, "no kitchen = the open fire");
         java.util.Random rnd = new java.util.Random(7);
         int days = 3650, fed = 100, ill1 = 0, ill3 = 0;
