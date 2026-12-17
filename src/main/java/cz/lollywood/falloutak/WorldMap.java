@@ -143,8 +143,9 @@ final class WorldMap {
         byte[] detail;
         boolean detailAt(int k) { return detail == null || (detail[k >> 3] >> (7 - (k & 7)) & 1) != 0; }
         /** TODO 140 (77th, 78th: *"due to the patrols, the bases should get iradicated, if they get too close to roads or human
-         *  habitats"*): km to what a power's own patrols watch (the Union's and Ukraine's cores whole; Hungary's core and the attackers'
-         *  land their roads and towns), a byte a sector in {@code watchedStep} km; null = none on the map. */
+         *  habitats"*; 79th: only the Union and Ukraine have the power, the League eradicates everything): km to what is watched (the
+         *  Union's and Ukraine's cores and the League's land whole, the roads and towns aligned with the Union or Ukraine), a byte a sector
+         *  in {@code watchedStep} km; null = none on the map. */
         byte[] watched;
         double watchedStep = 0.5;
         double watchedAt(int k) { return watched == null ? Double.MAX_VALUE : (watched[k] & 0xff) * watchedStep; }

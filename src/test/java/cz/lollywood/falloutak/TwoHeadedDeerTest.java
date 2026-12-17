@@ -30,7 +30,7 @@ class TwoHeadedDeerTest extends MockGame {
         assertEquals(deer.massKg() + 5, f.massKg(), 1e-9, "its second head and neck");
         assertTrue(f.a()[Rules.P] > deer.a()[Rules.P], "two heads see more");
         assertEquals("Two-headed venison", f.meat());
-        assertEquals("Raw meat", deer.meat());
+        assertEquals("Clean meat", deer.meat(), "87th: the wild deer's meat is clean");
         Production.Named v = Production.TYPES.get("Food").items.stream().filter(n -> n.name.equals("Two-headed venison")).findFirst().orElseThrow();
         assertEquals(1, v.tier);
         assertEquals(2, v.rarity, "a delicacy: a lot better to trade, its own row");
@@ -73,7 +73,13 @@ class TwoHeadedDeerTest extends MockGame {
         Loot.Body x = new Loot.Body(t, new Random(1));
         assertEquals(Items.storeId("Food", 1, 2, "Two-headed venison"), Loot.meatId(x));
         Battle.Target d = Arena.target(Arena.FOES.get("deer"), "Fallow or red deer", new Random(1));
-        assertEquals(Items.storeId("Food", 1, 1, "Raw meat"), Loot.meatId(new Loot.Body(d, new Random(1))));
+        // 87th (Marek 12-17: *"deers always give T3 food"*; `09d` §1: radiation kills them, so the living ones are clean)
+        assertEquals(Items.storeId("Food", 3, 1, "Clean meat"), Loot.meatId(new Loot.Body(d, new Random(1))));
+        assertEquals(Items.storeId("Food", 3, 1, "Clean fat"), Loot.fatId(new Loot.Body(d, new Random(1))));
+        for (String k : List.of("roe", "mouflon"))
+            assertEquals(Items.storeId("Food", 3, 1, "Clean meat"), Loot.meatId(new Loot.Body(Arena.target(Arena.FOES.get(k), k, new Random(1)), new Random(1))), k);
+        Battle.Target b = Arena.target(Arena.FOES.get("boar"), "Wild boar", new Random(1));
+        assertEquals(Items.storeId("Food", 1, 1, "Raw fat"), Loot.fatId(new Loot.Body(b, new Random(1))), "the boar roots in the soil: wasteland meat");
         String r = Loot.butcher(plugin, p, x, null);
         assertFalse(r.startsWith("!"), r);
         int venison = 0, raw = 0;

@@ -393,6 +393,12 @@ final class Loot {
         return Items.storeId("Food", 1, 1, "Raw meat");
     }
 
+    /** The fat beside the meat: clean meat's is clean (Food III R1, 87th: the wild deer and mouflons, `09d` §1: radiation kills them,
+     *  so the living ones are clean), else Raw fat. */
+    static String fatId(Body x) {
+        return meatId(x).equals(Items.storeId("Food", 3, 1, "Clean meat")) ? Items.storeId("Food", 3, 1, "Clean fat") : Items.storeId("Food", 1, 1, "Raw fat");
+    }
+
     static String butcher(FalloutakPlugin pl, Player p, Body x, Focus focus) {
         if (!x.creature() || x.butchered || (x.meatKg <= 0 && parts(x).isEmpty())) return "! nothing to butcher";
         x.butchered = true;
@@ -408,7 +414,7 @@ final class Loot {
         List<String> lost = new ArrayList<>();
         List<ItemStack> all = new ArrayList<>();
         if (meat > 0) all.addAll(Arena.stacks(meatId(x), meat));   // TODO 77: the two-headed deer's venison, its own row
-        if (fat > 0) all.addAll(Arena.stacks(Items.storeId("Food", 1, 1, "Raw fat"), fat));
+        if (fat > 0) all.addAll(Arena.stacks(fatId(x), fat));
         if (x.hides > 0) {
             int hn = need(HIDE_NEED, Focus.HIDE, focus), sn = need(SINEW_NEED, Focus.HIDE, focus);
             if (sv >= hn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Raw hide"), x.hides * hunter)); hardest = Math.max(hardest, hn); }
