@@ -377,6 +377,23 @@ final class Production {
 
     static double stepUp(double steps) { return 1 + STEP_UP * Math.max(0, steps); }
 
+    /** 153 (88th: *"I agree with what you found, lets work with that."*; `consumption.md` round 3): a kitchen above the recipe's tier
+     *  burns less of its fuel: a closed stove a third less than the open fire (Adkins 2010: 0.46 -> 0.28 kg of wood a kg of food
+     *  [real]), today's gas or electric a fifth (MECS 2023: a fire's 2.83 MJ a meal, a hotplate 0.3-0.7 [real]) [the steps mine] */
+    static final double[] KITCHEN_FUEL = {1, 1, 0.67, 0.2, 0.2};
+
+    static double kitchenFuel(Building b, Recipe r, Ttr i) {
+        if (b == null || r == null || !"Kitchen".equals(b.kind) || !"Fuel".equals(i.type) || b.tier <= r.tier) return 1;
+        return KITCHEN_FUEL[Math.min(4, b.tier)] / KITCHEN_FUEL[Math.max(1, Math.min(4, r.tier))];
+    }
+
+    /** An input's count for this run: the research's, a kitchen's fuel by its tier ({@link #kitchenFuel}). */
+    static int need(Building b, Recipe r, Ttr i, List<Worker> crew) {
+        int n = Research.count(r, i, crew);
+        double k = kitchenFuel(b, r, i);
+        return k >= 1 ? n : Math.max(1, (int) Math.ceil(n * k - 1e-9));
+    }
+
     static int landing(Ttr m, int tier, int rarity) {
         int rr = m.rarity > 1 ? m.rarity : rarity;
         while (rr > 1 && reserved(m.type, tier, rr, m.items)) rr--;
@@ -578,9 +595,12 @@ final class Production {
     private transient Random rng;
 
     Random rng() { if (rng == null) rng = new Random(); return rng; }
+    /** The kitchen's illness rolls draw their own stream, so the work's seeded rolls keep their order (88th). */
+    private transient Random sickRng;
+    Random sickRng() { if (sickRng == null) sickRng = new Random(); return sickRng; }
 
     /** The tests' dice. */
-    void seed(long s) { rng = new Random(s); }
+    void seed(long s) { rng = new Random(s); sickRng = new Random(s ^ 0x5EEDL); }
     /** A Quartermaster among the base's workers (02c: "your faction's upkeep −20 %"), as of the last hour run. */
     transient boolean quartermaster;
     private transient Path file;
@@ -1206,6 +1226,28 @@ final class Production {
         return took;
     }
 
+    /** 88th (Marek 12-17: *"T1 and T2 Kitchen have bigger chance of food poisoning compared to higher version, with T1 being the
+     *  worst"*; `consumption.md` round 4): food-borne episodes a person a year by the kitchen that cooks: an open fire with no cold
+     *  store as the WHO African region (~0.11), today's as WHO Europe (~0.025) [real: FERG 2015, WHO 2019; the rates inf]; a closed
+     *  stove with boiled water and covered food between (the food hygiene's 0.39-0.68 and the water's 0.48-0.77 [real: Cochrane]);
+     *  Tier IV half of III [mine]. No kitchen = the open fire. */
+    static final double[] KITCHEN_SICK = {0.11, 0.11, 0.05, 0.025, 0.0125};
+
+    /** The base's best kitchen's tier (0 = none: an open fire). */
+    int kitchenTier() {
+        int t = 0;
+        for (Building b : buildings) if ("Kitchen".equals(b.kind)) t = Math.max(t, b.tier);
+        return t;
+    }
+
+    /** How many of the fed fall ill today from the kitchen's hygiene: each a roll of the year's rate / 365. */
+    static int kitchenSick(int kitchenTier, int fed, Random rnd) {
+        double p = KITCHEN_SICK[Math.max(0, Math.min(4, kitchenTier))] / 365;
+        int n = 0;
+        for (int i = 0; i < fed; i++) if (rnd.nextDouble() < p) n++;
+        return n;
+    }
+
     private void newDay(long d, int people, Base base, List<String> out) {
         if (day != Long.MIN_VALUE) {   // 07 §19 (RULED 11-24): the day that passed spoiled the store's food by its rows' pace
             String sp = Spoil.store(this, base);
@@ -1287,6 +1329,9 @@ final class Production {
                     if (t <= 2) harm = true;
                 }
             if (left > 0) shortDay = d;   // TODO 14: a captive is talked round only after a whole week fed
+            int sick = kitchenSick(kitchenTier(), (int) Math.round(ate / MEALS / Math.max(1e-9, mealFactor)), sickRng());
+            if (sick > 0) out.add("Food poisoning: " + sick + (sick == 1 ? " person" : " people") + " (the Kitchen " + Rules.roman(Math.max(1, kitchenTier()))
+                    + "'s hygiene, 88th: the GM's to apply)");
             out.add("Food: the people ate " + (what.length() == 0 ? "nothing" : what) + " (" + Math.round(eat) + " portions for " + people
                     + (people == 1 ? " person" : " people") + ")" + (left > 0 ? ", " + left + " portions short" : "")
                     + (harm ? " (Tier II = one harm, Tier I both: 04 §3.9)" : ""));
@@ -1456,7 +1501,7 @@ final class Production {
             if (i.extra) continue;
             int have = i.tool ? base.count(i.type, i.tier, 0) : 0;
             if (!i.tool) for (int tt = i.tier; tt <= topTier(r, i); tt++) have += base.count(i.type, tt, wantRarity(b, i));
-            if (have < (i.tool ? 1 : Research.count(r, i, crew))) miss.add(Research.count(r, i, crew) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
+            if (have < (i.tool ? 1 : need(b, r, i, crew))) miss.add(Research.count(r, i, crew) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
         }
         if (miss.length() > 0) return miss.toString();
         int rarity = 99;
@@ -1469,7 +1514,7 @@ final class Production {
                 b.job.extra = open && base.count(i.type, i.tier, rr) >= i.count && base.takeUnits(i.type, i.tier, rr, i.count) > 0;
                 continue;
             }
-            int used = 99, left = Research.count(r, i, crew);
+            int used = 99, left = need(b, r, i, crew);
             for (int tt = i.tier; tt <= topTier(r, i) && left > 0; tt++) {   // the exact tier first, then a better Water (round 8)
                 int n = Math.min(left, base.count(i.type, tt, wantRarity(b, i)));
                 if (n <= 0) continue;
