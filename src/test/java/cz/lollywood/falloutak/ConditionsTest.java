@@ -40,6 +40,13 @@ class ConditionsTest {
         base.addUnits("Food", 3, 1, 50);
         Meals.baseDay(d, pr, base, always(0.99));
         assertEquals(0, d.scurvy, 1e-9, "Tier III eaten");
+        // the 144th: the shelter's sealed stores (Food III R4: rice, flour, beans, grain, tins) carry no vitamin C
+        Base dry = new Base(null);
+        dry.addUnits("Water", 3, 1, 50);
+        dry.addUnits("Food", 3, 4, 50);
+        Meals.baseDay(d, pr, dry, always(0.99));
+        assertEquals(1, d.scurvy, 1e-9, "rice and flour: no vitamin C day");
+        assertTrue(dry.count("Food", 3, 4) < 50, "they were eaten");
     }
 
     static double scurvyAfter(Character c, boolean vitaminC) { Conditions.scurvyDay(c, vitaminC, always(0.5)); return c.scurvy; }

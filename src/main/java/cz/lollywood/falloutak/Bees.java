@@ -157,7 +157,7 @@ final class Bees {
     // ------------------------------------------------------------------ the traders' young queen (the barter's stand-in)
     static void drawSale(Random rnd) { queenForSale = youngSeason(Travel.season) && rnd.nextDouble() < SALE_CHANCE; }
 
-    static int price(Character c) { return Talks.buyPrice(QUEEN_TIER, QUEEN_RARITY, c); }
+    static int price(Character c) { return Talks.buyPrice("Livestock", QUEEN_TIER, QUEEN_RARITY, c); }
 
     static String buy(FalloutakPlugin pl, Player p) {
         Character c = pl.character(p);

@@ -23,7 +23,8 @@ class CreaturePartsDesignsTest extends MockGame {
             assertEquals(want[i], p.type, d.name);
             assertEquals(want[i + 1], p.tier, d.name);
             assertEquals(want[i + 2], p.rarity(d), d.name + " " + p.type);
-            assertEquals(want[i + 3], p.count, d.name + " " + p.type);
+            if ((Integer) want[i + 3] < 0) assertTrue(p.count >= 1, d.name + " " + p.type);   // -1: by its fighting worth (161 (a)), any count
+            else assertEquals(want[i + 3], p.count, d.name + " " + p.type);
         }
     }
 
@@ -31,10 +32,10 @@ class CreaturePartsDesignsTest extends MockGame {
     void eachCreaturePartHasAnR2DesignTheRestAtR1() {
         Production.Design claws = design("Unarmed weapons", "Claw knuckles"), spear = design("Spears", "Beak spear"),
                 vest = design("Body armour", "Silk vest"), jacket = design("Body armour", "Down jacket");
-        parts(claws, "Hard weapon parts", 1, 2, 1, "Textile", 1, 1, 1);
-        parts(spear, "Hard weapon parts", 2, 2, 1, "Light weapon parts", 2, 1, 2);
-        parts(vest, "Textile", 1, 2, 2, "Soft armour parts", 1, 1, 1);
-        parts(jacket, "Textile", 2, 2, 1, "Textile", 2, 1, 1);
+        parts(claws, "Hard weapon parts", 1, 2, -1, "Textile", 1, 1, -1);
+        parts(spear, "Hard weapon parts", 2, 2, -1, "Light weapon parts", 2, 1, -1);   // 161 (a): the counts by its fighting worth
+        parts(vest, "Textile", 1, 2, -1, "Soft armour parts", 1, 1, -1);
+        parts(jacket, "Textile", 2, 2, Units.k("Textile", 2), "Textile", 2, 1, Units.k("Textile", 2));   // one old unit each (A9)
         for (Production.Design d : List.of(claws, spear, vest, jacket)) assertEquals(2, d.rarity, d.name);
         assertArrayEquals(new String[]{"Hard weapon parts", "1", "2", "Krtek claws"}, Items.ttrOf(Items.storeId("Hard weapon parts", 1, 2, "Krtek claws")));
         assertArrayEquals(new String[]{"Textile", "1", "2", "Spider silk"}, Items.ttrOf(Items.storeId("Textile", 1, 2, "Spider silk")));
@@ -42,16 +43,19 @@ class CreaturePartsDesignsTest extends MockGame {
         assertArrayEquals(new String[]{"Textile", "2", "2", "Goose down"}, Items.ttrOf(Items.storeId("Textile", 2, 2, "Goose down")));
         Base base = new Base(null);
         base.unlocked.add(claws.key());
-        base.addUnits("Hard weapon parts", 1, 2, 1, List.of("Krtek claws"));
-        base.addUnits("Textile", 1, 1, 1);
-        assertEquals(1, base.canAssemble(claws), "the Krtek's claw and a plain wrap");
+        int hc = BaseTest.count(claws, "Hard weapon parts"), tc = BaseTest.count(claws, "Textile");   // by its fighting worth (161 (a))
+        base.addUnits("Hard weapon parts", 1, 2, hc, java.util.Collections.nCopies(hc, "Krtek claws"));
+        base.addUnits("Textile", 1, 1, tc);
+        assertEquals(1, base.canAssemble(claws), "the Krtek's claws and a plain wrap");
         assertFalse(base.betterParts(claws), "nothing better than its own rows");
     }
 
     @Test
     void theR2WeaponsAreBetterInTheirTierWithoutLiftingTheNext() {
         Battle.Weapon claws = Battle.GEAR.get("Claw knuckles"), wrap = Battle.GEAR.get("Wrapped knuckles"), brass = Battle.GEAR.get("Brass knuckles");
-        assertTrue(claws.maxDmg > wrap.maxDmg && claws.strDmg > wrap.strDmg, "a cut, scaling more with Strength");
+        assertTrue(claws.maxDmg > wrap.maxDmg, "a cut: more damage");
+        assertEquals(wrap.strDmg, claws.strDmg, 1e-9, "163, the 97th: a punch scales with Strength as a punch, whatever is on the fist");
+        assertEquals(brass.strDmg, Battle.GEAR.get("Spiked glove").strDmg, 1e-9, "the spiked glove as the knuckles (it took a knife's impaling x2)");
         assertTrue(claws.maxDmg < brass.maxDmg, "Tier II still above it");
         assertTrue(claws.maxHealth > wrap.maxHealth);
         assertEquals(3, brass.minDmg, "the brass knuckles unchanged (3-6)");

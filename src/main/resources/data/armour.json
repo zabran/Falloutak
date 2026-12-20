@@ -584,7 +584,7 @@
    "material": "diamond",
    "colour": "",
    "tier": 4,
-   "rarity": 4,
+   "rarity": 3,
    "cooled": true,
    "power_armour": true
   },
@@ -2412,7 +2412,7 @@
    "material": "leather",
    "colour": "6A1E1E",
    "tier": 2,
-   "rarity": 1,
+   "rarity": 2,
    "cooled": false,
    "power_armour": false
   },
@@ -2500,7 +2500,7 @@
    "material": "iron",
    "colour": "",
    "tier": 2,
-   "rarity": 1,
+   "rarity": 2,
    "cooled": false,
    "power_armour": false
   },

@@ -191,9 +191,15 @@ class RoundElevenTest extends MockGame {
     void itemsWeighByTheirKind() {
         assertEquals(1, Items.kg(Items.thingId("Metal", 1, 1, "scrap")), 1e-9);
         assertEquals(1, Items.kg(Items.thingId("Water", 2, 1, "boiled water")), 1e-9);
-        assertEquals(0.5, Items.kg(Items.thingId("Food", 1, 1, "a portion")), 1e-9);
+        // A2 (the 145th): a food name its own portion (700 kcal), an unnamed one its row's median
+        assertEquals(Items.unitKg("Food", 1, 1), Items.kg(Items.thingId("Food", 1, 1, "a portion")), 1e-9);
+        assertEquals(0.198, Items.kg(Items.thingId("Food", 2, 1, "Field grain")), 1e-9, "700 kcal of barley");
+        assertEquals(2.8, Items.kg(Items.thingId("Food", 1, 1, "Wild mushrooms")), 1e-9, "700 kcal of mushrooms");
         Production.Design shiv = Production.design("Knives", "Shiv");
-        assertEquals(1, Items.kg(Items.madeId(shiv)), 1e-9, "its parts' kg");
+        assertEquals(0.1, Items.kg(Items.madeId(shiv)), 1e-9, "A2: its real mass, not its parts'");
+        assertEquals(0.0118, Items.kg(Items.madeId(Production.design("5.56x45 rounds", "5.56 ball"))), 1e-9, "one cartridge");
+        assertEquals(Items.unitKg("Ammo", 3, 1), Items.kg(Items.thingId("Ammo", 3, 1, "a load")), 1e-9, "a load: its row's median");
+        assertTrue(Items.unitKg("Ammo", 3, 1) < 0.02 && Items.unitKg("Hard weapon parts", 3, 1) < 1, "the parts by their designs' medians");
         Data.Armour robes = Data.ARMOUR.get("Robes");
         assertEquals(robes.weightKg() * robes.shares().get("Chest"), Items.kg("armour:Robes|Chest"), 1e-9);
         assertEquals(3.0, Items.kg("gear:Air bottle"), 1e-9);

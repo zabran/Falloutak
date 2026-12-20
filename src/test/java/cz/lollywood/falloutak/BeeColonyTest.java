@@ -142,7 +142,7 @@ class BeeColonyTest extends MockGame {
         assertEquals(Bees.SALE_CHANCE, sold / 4000.0, 0.03);
         Bees.queenForSale = true;
         int price = Bees.price(c);
-        assertEquals(Talks.buyPrice(4, 1, c), price, "a Tier IV item's price");
+        assertEquals(Talks.buyPrice("Livestock", 4, 1, c), price, "a Tier IV item's price (93: the Livestock row by the work)");
         Talks.credit = price - 1;
         assertTrue(Bees.buy(plugin, p).startsWith("! not enough credit"));
         Talks.credit = price;
@@ -202,16 +202,18 @@ class BeeColonyTest extends MockGame {
         assertEquals("Livestock", col.type);
         assertEquals(Bees.COLONY_TIER, col.tier);
         assertEquals(Bees.COLONY_RARITY, col.rarity);
-        int food = 0, med = 0, wax = 0;
+        int food = 0, med = 0, propolis = 0, wax = 0;
         for (Production.Ttr m : r.makes) {
             if (m.items.contains("Honey")) { assertEquals("Food", m.type); assertEquals(3, m.tier); assertEquals(2, m.rarity); food = m.count; }
             if (m.items.contains("Medical honey")) {
                 assertEquals("Medicine", m.type); assertEquals(1, m.tier); assertTrue(m.rarity <= 1); med = m.count;
-                assertTrue(m.items.contains("Propolis"), "the propolis in the same row (RULED 12-03 (3): yes)");
+                assertFalse(m.items.contains("Propolis"), "63rd: no output cap, the medical honey and the propolis apart");
+            }
+            if (m.items.contains("Propolis")) {   // the medical honey's row (RULED 12-03 (3): yes), its own output
+                assertEquals("Medicine", m.type); assertEquals(1, m.tier); assertTrue(m.rarity <= 1); propolis = m.count;
             }
             if (m.items.contains("Beeswax")) { assertEquals("Fuel", m.type); assertEquals(2, m.tier); assertTrue(m.rarity <= 1); wax = m.count; }
         }
-        assertTrue(r.makes.size() <= 3, "07 §4.1: three outputs at most");
         // RULED 12-03 (3): the giant colony's budget by its metabolism, insects mass^0.75 across species (Chown et al. 2007)
         double ratio = 12.0 / 30000 * Math.pow(Math.pow(500.0 / 12, 3), 0.75);   // its 12 workers against a honeybee colony's 30 000
         assertEquals(1.76, ratio, 0.01, "one giant worker burns as ~4 400 honeybees");
@@ -219,9 +221,9 @@ class BeeColonyTest extends MockGame {
         assertEquals(eats / (eats + kg), r.eats, 0.001, "the colony eats 82 % of its flow first");
         double surplus = ratio * kg;
         assertEquals(Math.round(surplus * 4 / 5 / 0.230), food, "a portion 230 g (700 kcal, honey 304 kcal a 100 g)");
-        assertEquals(Math.round(surplus / 5 / 0.030) + Math.round(ratio * 0.100 / 0.005), med,
-                "the fifth kept for wounds in doses of 30 g, and the propolis (50-150 g a colony, Abu Fares 2008) in doses of 5 g");
-        assertEquals(1, wax, "frame hives' cappings, 1 kg a 75 of honey (FAO): 0.35 kg, given as 1 with the old comb renewed");
+        assertEquals(Math.round(surplus / 5 / 0.030), med, "the fifth kept for wounds in doses of 30 g");
+        assertEquals(Math.round(ratio * 0.100 / 0.005), propolis, "the propolis (50-150 g a colony, Abu Fares 2008) in doses of 5 g");
+        assertEquals(2, wax, "frame hives' cappings, 1 kg a 75 of honey (FAO): 0.35 kg, given as 1 kg with the old comb renewed (98: 0.5 kg a unit)");
     }
 
     @Test
@@ -282,7 +284,7 @@ class BeeColonyTest extends MockGame {
         assertTrue(t >= 180 * 24, "not before the season's 180 days: " + t / 24);
         assertEquals(92, base.count("Food", 3, 2), "the food honey, Food III R2");
         assertEquals(211, base.count("Medicine", 1, 1), "the medical honey and the propolis, Medicine I R1");
-        assertEquals(1, base.count("Fuel", 2, 1), "the wax, Fuel II R1");
+        assertEquals(2, base.count("Fuel", 2, 1), "the wax, Fuel II R1 (98: 0.5 kg a unit)");
         assertEquals(1, base.count("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY), "the colony stays");
     }
 

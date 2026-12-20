@@ -17,7 +17,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * TODO 105, THE PROLOGUE: the shelter year (`12-PROLOGUE`; Marek 12-13, 30th: *"First players create their characters and select the
  * "last-minute-things". Then there will be mostly RP part where they look into the shelter itself to get to understand it (few
  * minutes)."*; *"we may do the start here and then postpone it to after society+hacking part"*). THE START [mine, EXAMPLE]: the GM's
- * switch puts the shelter's seven rooms in place and counts its days; while it runs, every player has the shelter page (the rooms,
+ * switch puts the shelter's twelve rooms in place and counts its days; while it runs, every player has the shelter page (the rooms,
  * what each does, its condition and crew, the plaques, the AI's notices) and the last-minute haul; scurvy counts only then (TODO 2:
  * *vitamin C only in the shelter prologue*). The leadership (the society system), the AI (hacking), the year's events and the door
  * come later (`TODO.md` 118-120).
@@ -42,15 +42,17 @@ final class Prologue {
         return 1 + (int) Math.floor(Math.max(0, pl.roster.pop.worldHours - p.prologueStart) / 24);
     }
 
-    /** The GM starts it: the seven rooms, the first day. */
+    /** The GM starts it: the twelve rooms, the first day. */
     static String start(FalloutakPlugin pl) {
         Production p = pl.production;
         if (p.prologue) return "! the prologue runs already (day " + day(pl) + ")";
         int rooms = p.shelter();
+        int stores = p.stockShelter(pl.base);   // the 144th: the base package's 200 t of food
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
         p.save();
         return "The prologue starts: day D in the shelter under Jihlava" + (rooms > 0 ? " (" + rooms + " rooms put in place)" : "")
+                + (stores > 0 ? " (the base package's 200 t of food and the vitamin C tablets in the store)" : "")
                 + ". Everyone: make your character, then grab your last-minute haul.";
     }
 
@@ -64,7 +66,7 @@ final class Prologue {
         return "The prologue ends after " + d + " day" + (d == 1 ? "" : "s") + " in the shelter.";
     }
 
-    /** What the shelter page lists: its day, each of the seven rooms, the plaques, the AI's notices. */
+    /** What the shelter page lists: its day, each of the twelve rooms, the plaques, the AI's notices. */
     static List<String> page(FalloutakPlugin pl) {
         Production p = pl.production;
         List<String> l = new ArrayList<>();
@@ -98,7 +100,7 @@ final class Prologue {
         List<Ui.Btn> b = new ArrayList<>();
         boolean on = pl.production.prologue;
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
-        lines.add(line("Its start (12-PROLOGUE §2): the seven rooms, the shelter's days (scurvy counts only then); the leadership, the AI, the "
+        lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then); the leadership, the AI, the "
                 + "year's events and the door come later.", NamedTextColor.GRAY));
         if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its first day; everyone is told to make a character and grab a haul", x -> {
             String r = start(pl);

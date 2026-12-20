@@ -29,9 +29,10 @@ import java.util.*;
  * perks and traits cheat it (Master Craftsman, Perfectionist).</li>
  * <li>Power and water: daily amounts, counted only on the days a building works; the kitchen and the automatic rooms every day
  * (round 1: *"Workshop does not need to work 24/7 ... But you do need kitchen as daily amount all the time."*).</li>
- * <li>Upkeep: a weekly project, fewer hours the higher the tier; a missed week costs its wear, by the tier, for the hours it ran and
- * stood idle ({@link Wear}, round 6: *"bigger tier, the less maintanance and the longer it lasts abandoned"*); at 0 the building
- * stops [mine]; the players manage the crews (round 4: *"Upkeep and crews - this is for players to manage."*).</li>
+ * <li>Upkeep: a job every few weeks by the tier (the 118th, 177: *"higher tiers fix rarely but in longer jobs"*), its hours and parts the
+ * building's researched upkeep ({@link #UPKEEP}); a missed job costs its period's wear, by the tier, for the hours it ran and stood idle
+ * ({@link Wear}, round 6: *"bigger tier, the less maintanance and the longer it lasts abandoned"*); at 0 the building stops [mine]; the
+ * players manage the crews (round 4: *"Upkeep and crews - this is for players to manage."*). The animals' care stays weekly.</li>
  * <li>A building works and makes less as its condition falls (round 4: *"it will get worse as condition worsens"*): {@link #efficiency}.
  * Its repair is slower the higher its tier (round 7: *"needed far less often, but far more time demanding"*): {@link #repairPerHour}.</li>
  * <li>Round 8 (Marek 11-21): the realistic water (*"Water: switch to the realistic version - yes"*): the kitchen's water a person fed,
@@ -66,11 +67,16 @@ final class Production {
         /** A repair job's part type (round 5): it makes nothing, it mends one row of worn parts. "" = an ordinary recipe. */
         String repairs = "";
         int tier = 1, min;
+        /** 12-16: the tools its hours already assume when above its building's tier (a progressive press: Tier III); 0 = the building's. */
+        int tools;
         double hours, days;
         boolean harvest;
         /** RULED 12-03 (3): the share of the season's flow its producers eat first (the giant bees' 0.821: they eat 122 kg of the 148
          *  they gather); 0 = none ({@link #surplus}). */
         double eats;
+        /** The 145th: its building's power each day the run lasts, every day of its {@link #days} (the e-fuel unit's 4); 0 = the
+         *  building's own draw on the days it works. */
+        double power;
         List<Ttr> makes = new ArrayList<>(), inputs = new ArrayList<>();
         Builds builds;
 
@@ -85,7 +91,9 @@ final class Production {
     }
     static final class Kind {
         String kind = "", makes = "", upkeep_skill = "Crafting", note = "";
-        /** Round 5: "product" = its water goes into what it makes (the best first, its tier caps the product), "cooling" = Tier I first. */
+        /** Round 5: "product" = its water goes into what it makes (the best first, its tier caps the product), "cooling" = Tier I first;
+         *  182 (the 124th) "cleaning" = as cooling, the kitchen's dishes (caps nothing); 181 "drink" = the animals' (spring water first,
+         *  only Tier I caps their milk and meat). */
         String water_use = "";
         int slots = 1;
         double power, water;
@@ -94,12 +102,141 @@ final class Production {
          * kitchen's 3 a person fed), and the Tier II water a person a day the room gives (the scrubbers' condensate) [EXAMPLE].
          */
         double water_per_person, condensate;
+        /** The 119th (Marek 12-19: *"For the T4 fusion reactor, it will also need the deuterium prepared."*): litres of clean water a
+         *  unit of its power takes for its deuterium (the reactor: heavy water by electrolysis, on its own power) [researched]. */
+        double fuel_water;
+        /** The 119th: the days of its full output its heavy-water stock holds (the pre-war charge; refilled from clean water). */
+        double fuel_days;
         boolean daily, automatic;
         Map<String, Double> produces = new HashMap<>();
+        /** THE BUILDING ROUND: a tier's own power, water and work places where its room differs (a hearth draws no power, today's
+         *  kitchen does) [researched, `tables/buildings.md`]; empty = the kind's one number at every tier. */
+        double[] power_tiers = {}, water_tiers = {};
+        int[] slots_tiers = {};
+        /** 184 (Marek's 124th: *"Reactors (any plant/power generator) needs more versions and tiers"*): a generator's fuel, its row and
+         *  least tier (a better one serves), its units a unit-day of the power it gives; burnt only for the power the base used beyond
+         *  its free sources (the reactor, water, wind, sun) and never promised past the fuel in store [researched]. */
+        String fuel_type = "";
+        int fuel_tier = 1;
+        double fuel_per_unit;
+        /** 184 (*"Water filtration is quite needed"*): what an automatic building adds to the store a day at full condition, by
+         *  "Type|tier" (a well's spring water: "Water|2") [researched]. */
+        Map<String, Double> stores = new HashMap<>();
+        /** The 138th (*"A Tier III well (a drilled borehole with a pump)." - add it*): a tier's own rows and litres where they differ
+         *  (the dug well's Water II, the borehole's Water III), "Type|tier" to the litres by the building's tier. */
+        Map<String, double[]> stores_tiers = new HashMap<>();
+
+        /** What it adds to the store a day at a tier: a tier's own rows where it has any, else {@link #stores}. */
+        Map<String, Double> stores(int tier) {
+            Map<String, Double> m = new LinkedHashMap<>();
+            for (Map.Entry<String, double[]> e : stores_tiers.entrySet()) { double v = at(e.getValue(), tier); if (v > 0) m.put(e.getKey(), v); }
+            return m.isEmpty() ? stores : m;
+        }
+        /** 184: what it turns in the store a day at full condition, "Type|tier" to "Type|tier" (a slow sand filter's Tier I to II). */
+        String turns_from = "", turns_to = "";
+        double turns_per_day;
+        /** 184 (*"more versions and tiers"*): a tier's own output where it differs from {@link #produces} (a wind turbine II a car
+         *  alternator's, III a factory machine's) [researched]. */
+        Map<String, double[]> produces_tiers = new HashMap<>();
+        /** 184: a tier's own fuel a unit-day where it differs from {@link #fuel_per_unit} (a hand-built gasifier II burns more). */
+        double[] fuel_tiers = {};
+        /** 184: the output and the stored water by the season (winter, spring, summer, autumn; their mean 1): the sun's, the wind's,
+         *  the brook's, the rain's at Jihlava [researched]; empty = the same all year. */
+        double[] season = {};
+        /** 184: the litres its {@link #stores} may fill the store's row to (a cistern's tank, a well's standing water): beyond it the
+         *  water stays where it is; 0 = no cap; a tier's own where given (a cistern I's barrels, II's brick tank). */
+        double tank;
+        double[] tank_tiers = {};
+        /** A1b (`07d` §5b-5c; Marek's 124th: *"latrines ... Important for disease prevention, which we can incorportate into illness
+         *  system"*, the 129th AGREED): the people a latrine serves by its tier (Sphere's 20 a seat [R]), its factor on the household's
+         *  gut diseases (Wolf 2022 [R]: any sanitation 0.76, a sewer 0.53), a sleeping room's floor in m2, a tier's own litres a person
+         *  served a day (flush toilets' 20 [R]); empty = none. */
+        double[] serves_tiers = {}, sanitation_tiers = {}, area_tiers = {}, water_per_person_tiers = {};
+        /** A1b defences (`07d` §5a, §5d; the 129th: *"all defensive buildings should have some DT+DR+health"*, the 137th: *"we can use
+         *  that"*): a 10 m of wall's or a tower's DT, DR and health by its tier (their part in battles and raids waits for the raid run),
+         *  a tower's sight in km; {@code proof}: it keeps the copper foxes and lock raccoons out (a buried skirt, a footing, or a powered
+         *  electric fence [R]). */
+        double[] dt_tiers = {}, dr_tiers = {}, health_tiers = {}, sight_tiers = {};
+        boolean proof;
+        /** A1b: built in lengths of 10 m (a wall, a trench, the lights): a build lengthens the standing one of its kind and tier. */
+        boolean length;
+        /** The beds' weather (the 137th-138th: *"They should also offer different weather protection"*, *"tent can be heated as well"*,
+         *  `07d` §5e): a bed's floor loses {@code loss} W a m2 and a degree to the outside when heated to {@link #WARM_C}, its stove's
+         *  share of the fuel's heat {@code stove}; unheated it stands {@code rise} degrees over the outside [researched]. */
+        double[] loss_tiers = {}, stove_tiers = {}, rise_tiers = {};
+        /** The 138th's holding cell (*"At least T1-3"*): the captives a unit holds and the factor on their weekly escape there
+         *  [researched]; a laundry's people it serves, its factor on a wound's infection and on the louse-borne typhus [researched]; a library's research
+         *  a book on its shelves (*"+1% bonus to research per every skill+XP books are inside"*); a radio's reach in km. */
+        double[] cells_tiers = {}, escape_tiers = {}, washes_tiers = {}, lice_tiers = {}, wound_tiers = {}, radio_km_tiers = {};
+        double per_book;
+        /** The 142nd-143rd (Marek 12-19: *"Yes, build the cold and cool capacity + granary as the cool capacity."* · *"lets make there
+         *  3 levels: cool (5°), cold (0°), frozen (-5°). Only freezer (may be part of kitchen III) is frozen."*): the kg of food it
+         *  keeps at each level ({@link Spoil#LEVELS}) by its tier (one number: every tier), and the levels it keeps only on a day it
+         *  had its power (a freezer, a kitchen's cooler) [researched: `Spoil`]. */
+        Map<String, double[]> keeps_tiers = new HashMap<>();
+        List<String> keeps_power = new ArrayList<>();
+
+        double serves(int tier) { return at(serves_tiers, tier); }
+        /** Its factor on the gut diseases at a tier, 1 when it has none. */
+        double sanitation(int tier) { double v = at(sanitation_tiers, tier); return v > 0 ? v : 1; }
+        double area(int tier) { return at(area_tiers, tier); }
+        double loss(int tier) { return at(loss_tiers, tier); }
+        double stove(int tier) { return at(stove_tiers, tier); }
+        double rise(int tier) { return at(rise_tiers, tier); }
+        double cells(int tier) { return at(cells_tiers, tier); }
+        double escape(int tier) { double v = at(escape_tiers, tier); return v > 0 ? v : 1; }
+        double washes(int tier) { return at(washes_tiers, tier); }
+        double lice(int tier) { double v = at(lice_tiers, tier); return v > 0 ? v : 1; }
+        double wound(int tier) { double v = at(wound_tiers, tier); return v > 0 ? v : 1; }
+        double radioKm(int tier) { return at(radio_km_tiers, tier); }
+        double waterPerPerson(int tier) { return water_per_person_tiers.length > 0 ? at(water_per_person_tiers, tier) : water_per_person; }
+        boolean latrine() { return serves_tiers.length > 0; }
+
+        static double at(double[] v, int tier) { return tier >= 1 && tier <= v.length ? v[tier - 1] : 0; }
+
+        double tank(int tier) { return tier >= 1 && tier <= tank_tiers.length ? tank_tiers[tier - 1] : tank; }
+
+        /** The 143rd: the kg of food it keeps at a level at a tier (0 = none). */
+        double keepsKg(String level, int tier) { double[] v = keeps_tiers.get(level); return v == null ? 0 : v.length == 1 ? v[0] : at(v, tier); }
+
+        /** Whether it keeps any food at a tier. */
+        boolean keepsFood(int tier) { for (String l : Spoil.LEVELS) if (keepsKg(l, tier) > 0) return true; return false; }
+
+        boolean fuelled() { return (fuel_per_unit > 0 || fuel_tiers.length > 0) && !fuel_type.isEmpty(); }
+
+        /** What it makes a day at full condition at its tier (a tier's own where given), in this season. */
+        double makes(String what, int tier) {
+            double[] v = produces_tiers.get(what);
+            return (v != null && tier >= 1 && tier <= v.length ? v[tier - 1] : produces.getOrDefault(what, 0.0)) * seasonal();
+        }
+
+        /** Its fuel a unit-day at its tier. */
+        double fuelPer(int tier) { return tier >= 1 && tier <= fuel_tiers.length ? fuel_tiers[tier - 1] : fuel_per_unit; }
+
+        /** The season's factor of its output (1 when it has none). */
+        double seasonal() { return season.length == 4 ? season[Math.floorMod(Travel.season, 4)] : 1; }
+
+        double power(int tier) { return tier >= 1 && tier <= power_tiers.length ? power_tiers[tier - 1] : power; }
+        double water(int tier) { return tier >= 1 && tier <= water_tiers.length ? water_tiers[tier - 1] : water; }
+        int slots(int tier) { return tier >= 1 && tier <= slots_tiers.length ? slots_tiers[tier - 1] : slots; }
     }
-    static final class Named { String name = "", id = ""; int tier = 1, rarity = 1; }
-    static final class ItemType { String name = "", group = "", use = ""; boolean found_only; Map<String, String> tiers = new HashMap<>(); List<Named> items = new ArrayList<>(); }
-    static final class Room { String kind = "", name = ""; int tier = 1; }
+    /** A name of a row; {@code kg} its own unit's weight where it has one (98: a dear name a lighter unit, so each costs about the row's). */
+    static final class Named { String name = "", id = ""; int tier = 1, rarity = 1; double kg; }
+
+    /** A named thing's unit weight (98), 0 when the name has none of its own (its row's unit then). */
+    static double nameKg(String type, String name) {
+        ItemType t = TYPES.get(type);
+        if (t == null || name == null) return 0;
+        for (Named n : t.items) if (n.name.equals(name)) return n.kg;
+        return 0;
+    }
+    static final class ItemType { String name = "", group = "", use = ""; boolean found_only; Map<String, String> tiers = new HashMap<>(); List<Named> items = new ArrayList<>();
+        /** A2 (the 145th): a unit's kilos, "3" a tier's, "3|1" a row's (the parts' medians in their designs, the food's portions). */
+        Map<String, Double> kg = new HashMap<>();
+        /** A9 (the 115th): a tier's split, today's units in one of the old ({@link Units}). */
+        Map<String, Integer> split = new HashMap<>(); }
+    /** A shelter room; A1b: {@code units} of its kind in one room (its dormitory three halls of 80 m2). */
+    static final class Room { String kind = "", name = ""; int tier = 1, units = 1; double condition = 100; }
     /** One kind of part an assembly takes (of the item's tier unless the data says another; of its rarity unless the data says
      *  another: the Opium darts, Tier II R1, take Chems II R2, the row opium is in, TTR fix 0.112.0). */
     static final class Part {
@@ -125,6 +262,9 @@ final class Production {
         int hit, range;
         /** TODO 28 (`05d-MACHINES` §2): a drone's flight (the Drones category), null for the rest. */
         Drone drone;
+        /** 99 (44th: *"Weigth of the final armor/weapons does not need to be equal to weight of its parts"*): a made thing's own kg (0 =
+         *  its parts', a unit a kg); since 161 (a) counts a weapon's parts by its fighting worth, its weight is its work's parts' kg. */
+        double kg;
 
         boolean armour() { return slot != null && !slot.isEmpty(); }
 
@@ -154,6 +294,12 @@ final class Production {
     static final Map<String, Kind> KINDS = new LinkedHashMap<>();
     static final Map<String, ItemType> TYPES = new LinkedHashMap<>();
     static final List<Room> SHELTER = new ArrayList<>();
+    /** The 139th: who else holds a set, from the data ({@code buildings.json} "stations"): the place, who they are, what they put out. */
+    static final class Station { String place = "", who = "", airs = ""; }
+    static final List<Station> STATIONS = new ArrayList<>();
+    /** The 144th: the base package's stores ({@code buildings.json} "shelter_stores"): a row, how many, the names it opens. */
+    static final class Stock { String type = ""; int tier = 1, rarity = 1, count; List<String> names = new ArrayList<>(); }
+    static final List<Stock> SHELTER_STORES = new ArrayList<>();
     /** What is assembled, by {@link Design#key()}; the categories in the data's order; the old types. */
     static final Map<String, Design> DESIGNS = new LinkedHashMap<>();
     static final List<Category> CATEGORIES = new ArrayList<>();
@@ -165,6 +311,17 @@ final class Production {
     static final Map<String, Recipe> REPAIRS = new LinkedHashMap<>();
     /** Upkeep's tool (round 5): a Gear and tools of at least the building's tier. */
     static String UPKEEP_TOOL = "Gear and tools";
+
+    /**
+     * A TOOL'S WEAR, a work hour, by its tier (Marek 12-14, 39th: *""Tools wear 1 % per work hour" - please check if our numbers are
+     * realistic."*; `game-mechanics-research` `reference/crafts-and-prices.md` § Tool life): a primitive tool lasts ~250 h (a hoe a season,
+     * a knife months of heavy use), a forged or factory one is lost to sharpening and handles over ~1 000-2 000 h [inf]: Tier I
+     * {@value #WEAR_I} %, Tier II {@value #WEAR_II} %, Tier III-IV {@value #WEAR_III} % of a tool an hour (was 1 %: right only for files,
+     * needles and a machine's cutting edges).
+     */
+    static final double WEAR_I = 0.4, WEAR_II = 0.1, WEAR_III = 0.05;
+
+    static double toolWear(int tier) { return tier <= 1 ? WEAR_I : tier == 2 ? WEAR_II : WEAR_III; }
     /** The people's own water a day each (round 8): to drink (04 §3.9) and to wash (the cooling order, Tier I first) [EXAMPLE]. */
     static double DRINK = 2, WASH = 2;
     /** 04 §3.3: a person eats 3 portions a day (a resting day's 24 points = three light meals). */
@@ -213,11 +370,13 @@ final class Production {
     /**
      * A building's wear by its tier (round 6, Marek 11-20, verbatim: *"The buildings must have condition lost in some absolute number -
      * bigger tier, the less maintanance and the longer it lasts abandoned."* · *"players must not be forced out before first year"* ·
-     * *"the reactor is made to last for decades without daily fixes"*) [the numbers EXAMPLE, mine]: the upkeep hours a week, the weeks
+     * *"the reactor is made to last for decades without daily fixes"*) [the clocks EXAMPLE, mine]: the weeks between upkeep jobs (the
+     * 118th-119th: a Tier IV room's 24 months as a fusion plant's divertor and half its core, EU DEMO, ARIES-AT; the lower tiers' at the
+     * same share of their clock), the weeks
      * running round the clock from 100 % to 0 with no upkeep, the weeks standing idle (abandoned) from 100 % to 0, Tier I-IV.
      */
     static final class Wear {
-        double[] upkeep_hours = {4, 3, 2, 1}, run_weeks = {26, 104, 260, 1300}, idle_weeks = {260, 780, 2080, 5200};
+        double[] upkeep_weeks = {2.08, 8.32, 20.8, 104}, run_weeks = {26, 104, 260, 1300}, idle_weeks = {260, 780, 2080, 5200};
         /**
          * A worn or broken room's repair, % a crew hour with the tool of its tier, Tier I-IV (round 7, Marek 11-21, verbatim: *"Yes,
          * needed far less often, but far more time demanding."*) [the numbers EXAMPLE, mine]: 0 → 100 % in 25 / 50 / 100 / 250 crew hours.
@@ -225,6 +384,18 @@ final class Production {
         double[] repair_per_hour = {4, 2, 1, 0.4};
     }
     static Wear WEAR = new Wear();
+
+    /**
+     * THE 118th (Marek 12-18, 177: *"As long as "higher tiers fix rarely but in longer jobs" still works (needed for the reactor!) then
+     * it is fine."*): a building's researched upkeep a year, by its kind and tier (upkeep.json, `fallout_lp.write_upkeep`): the crew's
+     * hours (the structure's 1.4 %, the equipment's 1.5 % of its value: the NRC's 2-4 % a year less its parts) and the parts worn
+     * ({@code "Type|tier|rarity"}: the structure's 0.6 %, the equipment's 11.5 % of its build's inputs) [R/inf: `consumption.md` 6].
+     */
+    record Upkeep(double hours, Map<String, Double> parts) {}
+    static final Map<String, Map<Integer, Upkeep>> UPKEEP = new HashMap<>();
+
+    /** The weeks between a building's upkeep jobs by its tier (whole weeks, at least one). */
+    static int upkeepWeeks(int tier) { return (int) Math.max(1, Math.round(WEAR.upkeep_weeks[Math.max(1, Math.min(4, tier)) - 1])); }
 
     /** % of condition a crew hour of repair gives back to a building of this tier (round 7). */
     static double repairPerHour(int tier) { return WEAR.repair_per_hour[Math.max(1, Math.min(4, tier)) - 1]; }
@@ -238,7 +409,10 @@ final class Production {
     static final List<String> MATERIALS = List.of("Metal", "Wood", "Textile", "Stone and glass", "Chemicals", "Fuel", "Salvage");
     /** A Workshop does a Workbench's work of its tier [mine]; a Grow room the field's ways of its tier indoors (part 8 round 7, Marek
      * 11-21: *"Should it grow the field's Tier II ways indoors" - yes.*). */
-    static final Map<String, List<String>> SERVES = Map.of("Workshop", List.of("Workbench"), "Grow room", List.of("Field"));
+    static final Map<String, List<String>> SERVES = Map.of("Workshop", List.of("Workbench"), "Grow room", List.of("Field"), "Kitchen", List.of("Mill"),
+            "Biochem lab", List.of("Still"));   // the 145th: no Still IV (only faster), the Biochem lab IV does its work
+    /** The 138th (*"a mill - Could be T2 building that is then part of T3 kitchen"*): the tier from which a kind serves another's work. */
+    static final Map<String, Integer> SERVES_FROM = Map.of("Kitchen", 3);
     /** Pseudo-buildings: no room, any number of workers; a job there gets its own site (07b §3). */
     static final Set<String> SITES = Set.of("Base", "Outside");
 
@@ -250,8 +424,19 @@ final class Production {
         for (JsonElement e : rows("designs")) { Design d = g.fromJson(e, Design.class); DESIGNS.put(d.key(), d); }
         JsonObject o = whole("buildings");
         if (o != null && o.has("shelter")) for (JsonElement e : o.getAsJsonArray("shelter")) SHELTER.add(g.fromJson(e, Room.class));
+        if (o != null && o.has("stations")) { STATIONS.clear(); for (JsonElement e : o.getAsJsonArray("stations")) STATIONS.add(g.fromJson(e, Station.class)); }   // the 139th
+        if (o != null && o.has("shelter_stores")) { SHELTER_STORES.clear(); for (JsonElement e : o.getAsJsonArray("shelter_stores")) SHELTER_STORES.add(g.fromJson(e, Stock.class)); }   // the 144th
         if (o != null && o.has("upkeep_tool")) UPKEEP_TOOL = o.get("upkeep_tool").getAsString();
         if (o != null && o.has("wear")) WEAR = g.fromJson(o.get("wear"), Wear.class);
+        JsonObject up = whole("upkeep");
+        if (up != null && up.has("kinds"))
+            for (Map.Entry<String, JsonElement> k : up.getAsJsonObject("kinds").entrySet())
+                for (Map.Entry<String, JsonElement> t : k.getValue().getAsJsonObject().entrySet()) {
+                    JsonObject v = t.getValue().getAsJsonObject();
+                    Map<String, Double> parts = new LinkedHashMap<>();
+                    if (v.has("parts")) for (Map.Entry<String, JsonElement> e : v.getAsJsonObject("parts").entrySet()) parts.put(e.getKey(), e.getValue().getAsDouble());
+                    UPKEEP.computeIfAbsent(k.getKey(), x -> new HashMap<>()).put(Integer.parseInt(t.getKey()), new Upkeep(v.get("hours").getAsDouble(), parts));
+                }
         if (o != null && o.has("people_water")) {
             JsonObject pw = o.getAsJsonObject("people_water");
             if (pw.has("drink")) DRINK = pw.get("drink").getAsDouble();
@@ -278,6 +463,7 @@ final class Production {
                 Ttr m = new Ttr();
                 m.type = e.getValue().material;
                 m.tier = t;
+                m.count = Units.k(m.type, t);   // A9: one OLD unit of its material (Textile's finer units)
                 r.inputs.add(m);
                 r.note = "the repair kit's points by the best skill (Mr. Fixit x2) to each of up to " + REPAIR.parts + " worn parts a run; Jury Rigging: any material of the tier";
                 REPAIRS.put(r.id, r);
@@ -443,9 +629,20 @@ final class Production {
         /** This run: the work done (in hours at the minimum skill), when its inputs were taken (world hours), the extra in use. */
         double work, startedAt = -1;
         boolean inputsTaken, extra;
+        /** 52nd: the tier of the Gear and tools this run's tool input took (a better one than asked serves and speeds it); 0 = none. */
+        int toolTier;
+        /** 183 (Marek's 124th: *"yes, heigher tier can also be used for lower tier job"*): the player's choice at the start (a dearer thing
+         *  is never spent unasked, as the rarity's 12-04 (4)): where an input's own tier is short, a better tier of a material stands in. */
+        boolean betterTiers;
+        /** TODO 79: the Seeds tier this run planted (3 = clean seed potatoes: the field's seed line starts again); 0 = none. */
+        int seedTier;
         /** Part 8: an experiment's apparatus was halved (Lab Rat): its stop gives back the half. */
         boolean halved;
         int madeRarity = 1;
+        /** 162 (a), 96th: this repair run's work (hours at the minimum skill), its points and the parts it mends, set when its material
+         *  is taken ({@link #setRepairRun}); 0 = none. */
+        double repairNeed, repairPoints;
+        int repairParts;
         /** The parts of an output a run could not give whole (a harvest × the factor, Salvager's +50 %): kept for the next run [mine]. */
         Map<String, Double> carry = new HashMap<>();
         /** The worst water tier this run took (round 5: a product room's product comes out no better; 5 = none taken). */
@@ -467,15 +664,30 @@ final class Production {
     static final class Building {
         String id = "", kind = "", name = "";
         int tier = 1;
+        /** A1b: how many of its kind it holds (the shelter's dormitory three halls); its seats and floor count this many times. */
+        int units = 1;
         double condition = 100, upkeepDone;
         /** RULED 12-08 (4), `07c` §1: the pens' care of the animals this week (a keeper's hours, in the upkeep), and the share of
          *  last week's care missed (fewer young until the next week). */
-        double careNeed, careShort;
-        /** The hours it worked this week (an automatic room every hour it stands, a job room the hours its crew worked the job). */
+        double careNeed, careShort, careDone;
+        /** The 118th: the care's week (the upkeep's job runs by {@link #upkeepWeek}, every {@link #upkeepWeeks} weeks). */
+        long careWeek = -1;
+        /** The 118th: this period's parts not yet drawn ({@code "Type|tier|rarity"} → units), and the fractions carried to the next. */
+        Map<String, Integer> partsDue = new LinkedHashMap<>();
+        Map<String, Double> partsCarry = new LinkedHashMap<>();
+        /** The hours it worked this upkeep period (an automatic room every hour it stands, a job room the hours its crew worked the job). */
         double ranHours;
         long upkeepWeek = -1, chargedDay = -1;
-        /** RULED 12-08 (7): the gene pens' days this week without power (its checks undone those days). */
+        /** RULED 12-08 (7): the gene pens' days this week without power (its checks undone those days); A10: the pens' without water. */
         int darkDays;
+        /** A10 (the 160th): this week's share of the herd's feed the store could not give, summed by the day (7 = a whole week). */
+        double hungryDays;
+        /** TODO 79: a field's seed potato line, the generations replanted from its own saved seed since clean seed (0 = clean). */
+        int seedGen;
+        /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
+        double fuelStock = -1;
+        /** 184: a generator's fuel and a well's or a filter's water, the day's fractions carried. */
+        double burnCarry, storeCarry, turnCarry;
         /** The condensate's fraction of a litre, carried to the next day (round 8). */
         double condensateCarry;
         /** The workers (their ids), at most the kind's slots. */
@@ -483,18 +695,31 @@ final class Production {
         Job job;
         /** A site for one job (Base, Outside): gone when the job ends. */
         boolean site;
-        /** Today's water tier (5 = none); the week's upkeep waits for a tool (round 5), as of the last hour. */
+        /** Today's water tier (5 = none); the upkeep waits for a tool (round 5) or its parts (the 118th), as of the last hour. */
         int waterTier = 5;
         transient boolean noTool;
+        transient String noParts;
 
         Kind kind() { return KINDS.get(kind); }
 
         String label() { return name + " (" + kind + ", Tier " + Rules.roman(tier) + ")"; }
 
-        /** The upkeep hours a week, fewer the higher the tier (round 6) [EXAMPLE]. */
-        double upkeepNeed() { return SITES.contains(kind) || "Dormitories".equals(kind) ? 0 : WEAR.upkeep_hours[Math.max(1, Math.min(4, tier)) - 1]; }
+        /** Its researched upkeep a year by its kind and tier (the 118th), null for none (a site, a kind not costed); A1b: times its
+         *  units (a wall's 10 m lengths, the shelter's three dormitory halls), the dormitories costed since the 137th's upkeep run. */
+        Upkeep upkeepYear() {
+            if (SITES.contains(kind)) return null;
+            Map<Integer, Upkeep> m = UPKEEP.get(kind);
+            Upkeep u = m == null ? null : m.get(Math.max(1, Math.min(4, tier)));
+            if (u == null || units <= 1) return u;
+            Map<String, Double> p = new LinkedHashMap<>();
+            u.parts().forEach((k, v) -> p.put(k, v * units));
+            return new Upkeep(u.hours() * units, p);
+        }
 
-        int slots() { Kind k = kind(); return k == null ? 1 : k.slots; }
+        /** The hours of one upkeep job: its year's hours over its jobs (the 118th: rarely, but longer the higher the tier). */
+        double upkeepNeed() { Upkeep u = upkeepYear(); return u == null ? 0 : u.hours() * upkeepWeeks(tier) / 52.0; }
+
+        int slots() { Kind k = kind(); return k == null ? 1 : k.slots(tier); }
     }
 
     /** A worker: a PC (his own sheet) or a group's member (his group's statblock, part 6); his group ("" unknown). */
@@ -527,6 +752,50 @@ final class Production {
     final Set<String> known = new TreeSet<>();
     /** The fields' yield in % (the nuclear autumn's failed harvests, part 1; the GM sets it). */
     double harvest = 100;
+
+    /**
+     * SET ASIDE (Marek 12-14, 40th: *"bark tanning takes 90 days - most of it is passive. The building should not be blocked by it, nor the
+     * workers."*): a run whose work is done but whose days have not passed (tanning, seasoning, fermenting, curing, brewing) leaves its
+     * room and its crew free: its products wait in the pit, the rack or the barrel until their day, then go into the store. A field, a grow
+     * room, the pens and the apiary keep their days (the land and the animals are in use), and so do a building's own works [mine].
+     */
+    static final class Aside {
+        String type = "", from = "";
+        int tier, rarity, n;
+        List<String> names = new ArrayList<>();
+        double ready;
+    }
+    List<Aside> aside = new ArrayList<>();
+    /** The world hour the production last ran to (the set-aside's days left are counted from it). */
+    double clock;
+    /** While a run is set aside: the world hour its products are ready (-1 = they go into the store now). */
+    transient double asideReady = -1;
+    static final Set<String> HOLDS_DAYS = Set.of("Field", "Grow room", "Pens", "Apiary", "Gene pens");   // GENE_PENS, spelled out (declared below)
+
+    /** Whether a run waits its days outside its room. */
+    static boolean setsAside(Building b, Recipe r) {
+        return r.days > 0 && r.builds == null && r.repairs.isEmpty() && !Research.isJob(r) && !GRAFT.equals(r.id) && !HOLDS_DAYS.contains(b.kind)
+                && r.power <= 0;   // the 145th: a run that draws power each day (e-fuel) keeps its unit busy
+    }
+
+    /** A9 (the 115th): the set-aside products and the runs' carried fractions into today's units ({@link Units}). */
+    void migrateUnits(Map<String, Integer> was) {
+        if (aside != null) for (Aside a : aside) a.n = Units.scale(a.n, Units.factor(was, a.type + "|" + a.tier));
+        for (Building b : buildings) if (b.job != null && b.job.carry != null) Units.scaleDoubles(b.job.carry, was);
+    }
+
+    /** The set-aside products whose day has come, into the store. */
+    void deliverAside(Base base, double t, List<String> out) {
+        clock = t;
+        if (aside == null) { aside = new ArrayList<>(); return; }
+        for (Aside a : new ArrayList<>(aside)) {
+            if (a.ready > t + 1e-9) continue;
+            aside.remove(a);
+            base.addUnits(a.type, a.tier, a.rarity, a.n, a.names);
+            Research.made(this, a.type, a.tier, a.n, out);
+            out.add(a.from + ": " + a.n + " " + a.type + " " + Rules.roman(a.tier) + " R" + a.rarity + " ready (set aside), into the store");
+        }
+    }
     /**
      * The fields' ground (`09e` round 4, Marek 11-24, verbatim: *""the plugin doesn't know where hot spots are, so it's the GM's call." -
      * the ground should be part of the input. In the same way, it should not be possible to grow T2 food in medium and very hot area,
@@ -588,6 +857,21 @@ final class Production {
     /** TODO 105 (`12-PROLOGUE` §2): the prologue runs (the GM's switch) and its first hour on the world's clock. */
     boolean prologue;
     double prologueStart;
+    /** The 144th: the base package's stores are in the store (put once). */
+    boolean shelterStocked;
+
+    /**
+     * The 144th (Marek 12-19, verbatim: *"Put the 200 t in as dry food"* · *"some potatoes, some vitamin C pills, mostly rice+flour,
+     * and yes you can add some tins. As for more than 200 t - only when players take more people, we will adjust it later."*): the
+     * base package's 200 t of food (`01-WORLD` §6) and round 9's vitamin C tablets into the store, once. Returns the units put in.
+     */
+    int stockShelter(Base base) {
+        if (shelterStocked || base == null) return 0;
+        int n = 0;
+        for (Stock s : SHELTER_STORES) { base.addUnits(s.type, s.tier, s.rarity, s.count, s.names); n += s.count; }
+        shelterStocked = true;
+        return n;
+    }
 
     /** The prologue's last-minute hauls (07 §16, RULED 11-21): each player's pick by his UUID, and the base's books (the XP books). */
     final Map<String, Hauls.Pick> hauls = new LinkedHashMap<>();
@@ -611,7 +895,7 @@ final class Production {
     /** Can this building run this recipe: its kind (or one it serves) and at least the recipe's tier. */
     static boolean fits(Building b, Recipe r) {
         if (b == null || r == null) return false;
-        boolean kind = b.kind.equals(r.building) || SERVES.getOrDefault(b.kind, List.of()).contains(r.building);
+        boolean kind = b.kind.equals(r.building) || SERVES.getOrDefault(b.kind, List.of()).contains(r.building) && b.tier >= SERVES_FROM.getOrDefault(b.kind, 0);
         return kind && b.tier >= r.tier;
     }
 
@@ -644,13 +928,40 @@ final class Production {
         return b;
     }
 
-    /** The shelter's seven rooms (RULED 11-20 round 2), once. Returns how many were added. */
+    /** A finished build's building: a new one, or (A1b) a wall's, a trench's or the lights' 10 m added to the standing one of its kind
+     *  and tier (its condition averaged with the new length's 100 %). */
+    Building place(String kind, int tier, StringJoiner made) {
+        Kind bk = KINDS.get(kind);
+        if (bk != null && bk.length)
+            for (Building x : buildings)
+                if (x.kind.equals(kind) && x.tier == tier) {
+                    x.units = Math.max(1, x.units) + 1;
+                    x.condition = (x.condition * (x.units - 1) + 100) / x.units;
+                    made.add(x.label() + " lengthened to " + Math.round(x.units * WALL_M) + " m");
+                    return x;
+                }
+        Building nb = build(kind, tier, kind);
+        made.add("a new " + nb.label());
+        return nb;
+    }
+
+    /** The shelter's twelve rooms (RULED 11-20 round 2; A1b, the 129th: the toilets added, the dormitory III; the 138th: the staff quarters, the broken radio, the laundry; the 143rd: the food store), once. Returns how many
+     *  were added; a room already there below its tier (an older save's Tier I dormitory) is raised to it. */
     int shelter() {
         int n = 0;
         for (Room r : SHELTER) {
             boolean has = false;
-            for (Building b : buildings) if (b.name.equals(r.name)) has = true;
-            if (!has) { build(r.kind, r.tier, r.name); n++; }
+            for (Building b : buildings)
+                if (b.name.equals(r.name)) {
+                    has = true;
+                    if (b.kind.equals(r.kind)) { b.tier = Math.max(b.tier, r.tier); b.units = Math.max(b.units, r.units); }
+                }
+            if (!has) {
+                Building b = build(r.kind, r.tier, r.name);
+                b.units = Math.max(1, r.units);
+                b.condition = r.condition;   // the 138th: the shelter's radio stands broken (*"just not in a working condition"*)
+                n++;
+            }
         }
         return n;
     }
@@ -666,6 +977,13 @@ final class Production {
     String busyAt(String workerId) {
         for (Building b : buildings) if (b.crew.contains(workerId) || b.job != null && workerId.equals(b.job.lead)) return b.id;
         return null;
+    }
+
+    /** A1b, the 137th (*"just upgrade them, we are still in development"*): a save whose shelter stands gets its rooms as they are now
+     *  (the dormitory III in three halls, the toilets) when it loads. Returns the rooms added. */
+    int upgradeShelter() {
+        for (Building b : buildings) if (shelterRoom(b) || "Dormitories".equals(b.name)) return shelter();
+        return 0;
     }
 
     /** One of the shelter's own rooms (its name and kind), not built by the players. */
@@ -749,13 +1067,28 @@ final class Production {
      * A job in this building: the recipe, how many times (0 = until stopped) and the rarity of the marked inputs. The automatic pick
      * fills the crew. Returns what happened (a "!" first when it could not start).
      */
+    /** THE BUILDING ROUND: a raise ("Raise a workshop to III") upgrades a standing building of the tier below; it never makes a second
+     *  one for the increment's price (the market model counts a tier's capital as the chain of its build and raises). */
+    static boolean raises(Recipe r) { return r != null && r.builds != null && r.id.startsWith("raise-"); }
+
+    /** The standing building a raise upgrades: one of its kind a tier below, not itself running the raise. */
+    Building toRaise(Recipe r, Building runner) {
+        if (!raises(r)) return null;
+        for (Building x : buildings) if (x != runner && x.kind.equals(r.builds.kind) && x.tier == r.builds.tier - 1) return x;
+        return null;
+    }
+
     String start(Building b, Recipe r, int runs, int rarity, Workforce wf) {
         if (!known(r)) return "! " + (r == null ? "no such recipe" : r.name + " is not known yet (" + (r.research.isEmpty() ? "found" : "research: " + r.research) + ")");
+        if (raises(r) && toRaise(r, b) == null)
+            return "! " + r.name + " needs a " + r.builds.kind + " of Tier " + Rules.roman(r.builds.tier - 1) + " to raise";
         if (!fits(b, r)) return "! " + b.label() + " cannot make " + r.name + " (a " + r.building + " of Tier " + Rules.roman(r.tier) + " or better)";
         if (b.job != null) return "! " + b.name + " already runs " + recipe(b.job.recipe).name + ": stop it first";
         if (b.condition <= 0) return "! " + b.name + " is broken: its crew must repair it first (upkeep)";
         String gr = groundRefusal(b, r);
         if (gr != null) return "! " + gr;
+        String sp = Travel.springRefusal(r);
+        if (sp != null) return "! " + sp;
         Job j = new Job();
         j.recipe = r.id;
         j.runs = Math.max(0, runs);
@@ -828,8 +1161,40 @@ final class Production {
                 + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better" : efficiency(b) < 1 ? " (works at " + Math.round(100 * efficiency(b)) + " %)" : "");
     }
 
-    /** A building's upkeep this week: its hours, −20 % with a Quartermaster in the base (02c) [the base's upkeep: mine]. */
-    double upkeep(Building b) { return b.upkeepNeed() * (quartermaster ? 0.8 : 1) + b.careNeed; }
+    /** A building's upkeep job: its hours, −20 % with a Quartermaster in the base (02c) [the base's upkeep: mine]. */
+    double upkeep(Building b) { return b.upkeepNeed() * (quartermaster ? 0.8 : 1); }
+
+    /** The 118th: a new upkeep period's parts, its year's over its jobs: whole units due, the fractions carried. */
+    static void dueParts(Building b) {
+        b.partsDue.clear();
+        Upkeep u = b.upkeepYear();
+        if (u == null) return;
+        for (Map.Entry<String, Double> e : u.parts().entrySet()) {
+            double owe = b.partsCarry.getOrDefault(e.getKey(), 0.0) + e.getValue() * upkeepWeeks(b.tier) / 52.0;
+            int whole = (int) Math.floor(owe + 1e-9);
+            b.partsCarry.put(e.getKey(), owe - whole);
+            if (whole > 0) b.partsDue.put(e.getKey(), whole);
+        }
+    }
+
+    /** The first of a period's parts the store lacks ("2 Electronics IV"), or null when all are there. */
+    static String partsShort(Building b, Base base) {
+        for (Map.Entry<String, Integer> e : b.partsDue.entrySet()) {
+            String[] k = e.getKey().split("\\|");
+            int t = Integer.parseInt(k[1]), r = Integer.parseInt(k[2]);
+            if (base.count(k[0], t, r) < e.getValue()) return e.getValue() + " " + k[0] + " " + Rules.roman(t) + (r > 1 ? " R" + r : "");
+        }
+        return null;
+    }
+
+    /** The job's first hour takes its period's parts from the store (the 118th). */
+    static void takeParts(Building b, Base base) {
+        for (Map.Entry<String, Integer> e : b.partsDue.entrySet()) {
+            String[] k = e.getKey().split("\\|");
+            base.takeUnits(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), e.getValue());
+        }
+        b.partsDue.clear();
+    }
 
     /**
      * RULED 12-08 (3)-(4) (`07c` §1; Marek: *"These we need the building also need some care"*): a keeper's hours a head a day by the
@@ -843,6 +1208,127 @@ final class Production {
     static String careKind(int tier) { return tier == 4 ? GENE_PENS : "Pens"; }
 
     static final String GENE_PENS = "Gene pens";
+
+    /**
+     * A10, THE ANIMALS' WATER (the 124th, Marek 12-19: *"if it makes 45 kg of milk a day, it makes sense. Seriously expensive in water,
+     * in that case. We should resolve each animal needs separately"*; the 160th: *"please research the numbers at least
+     * approximately"*): a head's litres a day by its row (THE TTR: a row's heads are one, its kinds averaged), its building drawing its
+     * herd's [real]: the big stock 29 (a dry cow 34-49 NDSU AS1763, an idle horse 31 NDSU, a sow 15 OMAFRA 23-023); goats and game 7 (a
+     * ewe 5.25 OMAFRA, a red deer 5 NZ MPI, a mouflon ~4 [inf], a wild boar as a sow 15); hens and rabbits 0.3 (vyhl. 120/2011 Sb.: hens
+     * 11 m3 a 100 a year); dogs 1.5 (40-60 ml a kg, Cornell, x 30 kg); geese 1.0 (the same decree, 36 m3 a 100). [inf]: the big beasts 10
+     * (a tiger ~5.5, a tonne snake ~16 by a python's 16 ml a kg turnover, Chaiyabutr 2022, a giant boar ~20, the mole's from its worms,
+     * the Ropák a dog's), the escapees 1.0 (a deer's 4, a fox and a raccoon by a dog's rate, an owl and a spider from their prey), rats
+     * and pigeons 0.05. The giant bees drink outside (a colony 0.1-0.6 l, Le Bivic 2025). Hot days (over 25 °C, x2, Alberta Agdex 716)
+     * wait for the weather (TODO 23).
+     */
+    static final double[][] HEAD_WATER = {{}, {0, 0.05, 0.05, 0.05, 0.05}, {0, 0.3, 1.5, 1.5, 1.5}, {0, 7, 29, 10, 10}, {0, 1.0, 0, 1.0, 1.0}};
+
+    static double headWater(int tier, int rarity) { return HEAD_WATER[Math.max(1, Math.min(4, tier))][Math.max(1, Math.min(4, rarity))]; }
+
+    /** The litres a day the base's animals cared for by this kind of building drink ({@link #careKind}). */
+    static double herdWater(Base base, String kind) {
+        if (base == null) return 0;
+        double l = 0;
+        for (int t = 1; t <= 4; t++)
+            if (careKind(t).equals(kind)) for (int r = 1; r <= 4; r++) l += base.count("Livestock", t, r) * headWater(t, r);
+        return l;
+    }
+
+    /**
+     * A10, THE ANIMALS' FEED AND SPACE (the 160th, Marek 12-20: *"206 - (a)."*): every head eats its row's day from the store's fodder
+     * (Food I R1, then Food II R1: the beasts' feed, hay, whey, bran, scraps, meat) for the share of the season it is kept in (the grazers:
+     * {@link #FED_SHARE}), and all year where it does not graze; the breeding runs pay only their young. A pens holds its floor's heads
+     * ({@link #PENS_M2}, a head's {@link #HEAD_M2}); over it, or short of feed, the care is missed by that share.
+     */
+    /** A kept adult's maintenance a day in portions of 700 kcal (2.93 MJ ME) [real, the row's kinds averaged]: the big stock 17.8 (a 550 kg
+     *  dry cow 69 MJ ME, AHDB; an idle horse ~60, Merck 16.7 Mcal DE; a pregnant sow ~28, AHDB 2.3-3.5 kg); goats and game 4.6 (a goat
+     *  8.7 MJ, Langston; a red deer hind 19 and a roe 8, DINZ; a mouflon ~5.3 [inf]; a wild boar ~26 [inf: a sow]); hens and rabbits 0.45
+     *  (a hen 115 g, Lohmann; a doe 145 g DM, FAO); dogs 2.1 (1 436-1 615 kcal, AAHA x MSD); geese 0.8 (200 g, NSW DPI). [inf]: the big
+     *  beasts 14.4 (a tiger 5 700 kcal, AZA; a tonne snake ~2 700 at a tenth of a mammal's; a giant boar ~38 MJ; a horse-sized mole ~32 000
+     *  kcal, Funmilayo 1977's 73-89 % of its weight in worms scaled by mass^0.75; the Ropák's is its plastics' recipe), the escapees 1.5 (a
+     *  fox 3 MJ, a raccoon 250-300 g, an eagle-owl 125-185 g of meat, Hanmer 1981), rats and pigeons 0.15. The bees eat flowers. */
+    static double[][] HEAD_FEED = {{}, {0, 0.15, 0.15, 0.15, 0.15}, {0, 0.45, 2.1, 2.1, 2.1}, {0, 4.6, 17.8, 14.4, 14.4}, {0, 1.5, 0, 0.8, 0.8}};
+    static boolean[][] GRAZES = {{}, {false, true, true, true, true}, {false, true, false, false, false},
+            {false, true, true, false, false}, {false, false, false, true, true}};
+    /** The grazers' share of the day fed indoors, by Travel.season (winter, spring, summer, autumn): Czech herds at 490-896 m graze May to
+     *  October and are kept in November to April, ~181 days (Frelich & Šlachta 2011): winter all, spring two months of three, autumn
+     *  one. */
+    static double[] FED_SHARE = {1, 2.0 / 3, 0, 1.0 / 3};
+    /** A head's share of the pens' FLOOR (m2), its levels counted [real, the row's kinds averaged]: the big stock 6.75 (a cow 9 EFSA, a
+     *  horse box 8-10 vyhl. 208/2004 Sb., a sow 2.25 Directive 2008/120/EC); goats and game 1.9 (a goat 0.75-1.7 CZ/CH, a deer 3 CZ, a
+     *  mouflon ~1.05 as a sheep CZ, a boar 2.25); dogs 8 (TierSchHuV, 50-65 cm); the small animals on LEVELS (the 161st, Marek 12-20:
+     *  *"At least hens could."*): hens and rabbits 0.2 (a hen 0.11 of usable area, Directive 1999/74/EC, on up to four levels at most 18
+     *  a m2 of the house's floor, TierSchNutztV s. 13a: 0.055; a doe with litter 0.7, TierSchNutztV, two tiers of hutches, Mississippi
+     *  State Extension: 0.35), rats and pigeons 0.015 (a dovecote's nest holes, Woolavington: ~1 280 pairs on 7 m across; a 0.2-0.3 kg
+     *  rat's 250 cm2, Directive 2010/63/EU, two tiers); [inf] the big beasts 9 (a tiger 20 indoors, BMEL 2014; a horse-sized mole a
+     *  horse's 9; the Ropák a fattening pig's 1), the escapees 8.5 (BMEL's enclosures: a fox 20, a raccoon 15; a deer 3, a dog 8). The
+     *  bees in the apiary and the free-ranging geese take no pens' floor. */
+    static double[][] HEAD_M2 = {{}, {0, 0.015, 0.015, 0.015, 0.015}, {0, 0.2, 8, 8, 8}, {0, 1.9, 6.75, 9, 9}, {0, 8.5, 0, 0, 0}};
+    /** A pens' floor by its tier: the stalls' (III, raised to IV) a steel barn for ~5 cows at 12-13 m2 (MDPI Agriculture 15:1645), the
+     *  shed (II) the same [inf: built for the same herd]; the gene pens' ~50 m2 (their recipe). */
+    static double[] PENS_M2 = {0, 62.5, 62.5, 62.5, 62.5};
+    static double GENE_PENS_M2 = 50;
+
+    /** The portions of fodder a day the herd of this kind of building eats from the store in this season. */
+    static double herdFeed(Base base, String kind, int season) {
+        if (base == null) return 0;
+        double f = 0;
+        for (int t = 1; t <= 4; t++)
+            if (careKind(t).equals(kind))
+                for (int r = 1; r <= 4; r++)
+                    f += base.count("Livestock", t, r) * HEAD_FEED[t][r] * (GRAZES[t][r] ? FED_SHARE[Math.floorMod(season, 4)] : 1);
+        return f;
+    }
+
+    /** The floor the herd of this kind needs, and the floor its standing buildings have (m2). */
+    double[] herdSpace(Base base, String kind) {
+        double need = 0, have = 0;
+        if (base != null)
+            for (int t = 1; t <= 4; t++)
+                if (careKind(t).equals(kind)) for (int r = 1; r <= 4; r++) need += base.count("Livestock", t, r) * HEAD_M2[t][r];
+        for (Building x : buildings)
+            if (kind.equals(x.kind) && x.condition > 0) have += GENE_PENS.equals(kind) ? GENE_PENS_M2 : PENS_M2[Math.max(0, Math.min(4, x.tier))];
+        return new double[]{need, have};
+    }
+
+    /** The fractions of a fodder portion carried to the next day, by the kind. */
+    final Map<String, Double> feedCarry = new HashMap<>();
+
+    /** The day's feed for the herds: taken from the store, a shortfall marked on their buildings (A10). */
+    void feedHerds(Base base, List<String> out) {
+        for (String kind : List.of("Pens", GENE_PENS)) {
+            List<Building> bs = new ArrayList<>();
+            for (Building x : buildings) if (kind.equals(x.kind) && x.condition > 0) bs.add(x);
+            double need = herdFeed(base, kind, Travel.season) + feedCarry.getOrDefault(kind, 0.0);
+            int n = (int) Math.floor(need + 1e-9);
+            feedCarry.put(kind, need - n);
+            if (n <= 0) continue;
+            int got = 0;
+            int[][] rows = {{1, 1}, {2, 1}};
+            for (int[] row : rows) {
+                int k = Math.min(n - got, base.count("Food", row[0], row[1]));
+                if (k > 0 && base.takeUnits("Food", row[0], row[1], k) > 0) got += k;
+            }
+            if (got < n) {
+                double short_ = 1 - (double) got / n;
+                for (Building x : bs) x.hungryDays += short_;
+                if (!bs.isEmpty()) out.add(bs.get(0).name + ": the store's fodder short for the animals today (" + got + " of " + n + " portions)");
+            }
+        }
+    }
+
+    /** This building's share of its herd's water: the herd split over the standing buildings of its kind. */
+    double herdShare(Building b, Base base) {
+        if (!"Pens".equals(b.kind) && !GENE_PENS.equals(b.kind)) return 0;
+        long n = buildings.stream().filter(x -> b.kind.equals(x.kind) && x.condition > 0).count();
+        return herdWater(base, b.kind) / Math.max(1, n);
+    }
+
+    /** The 144th: an automated barn (Pens IV) halves the keepers' hours: robotic feeding took feeding labour from 33.2 to 16.4 s a cow
+     *  a day (a WUR survey [X]). */
+    static final double AUTOMATED_CARE = 0.5;
+
+    static double careFactor(Building b) { return "Pens".equals(b.kind) && b.tier >= 4 ? AUTOMATED_CARE : 1; }
 
     /** A week's missed care, again the next week: this share of the uncared heads dies [EXAMPLE]. */
     static double CARE_LOSS = 0.1;
@@ -863,8 +1349,14 @@ final class Production {
      *  pens (12-08 (7)): the genetic checks of the genetically modified, also undone on its days without power. */
     void careWeek(Building b, Base base, List<String> out) {
         boolean gene = GENE_PENS.equals(b.kind);
-        double s = b.careNeed <= 0 || upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
-        if (gene) { if (b.careNeed > 0) s = Math.max(s, Math.min(1, b.darkDays / 7.0)); b.darkDays = 0; }
+        double s = b.careNeed <= 0 ? 0 : 1 - Math.min(1, b.careDone / b.careNeed);
+        int dark = b.darkDays;   // the gene pens' days without power or water, the pens' without water (A10) [mine]
+        double hungry = b.hungryDays;   // A10: the week's feed missed, in whole days
+        double[] sp = herdSpace(base, b.kind);
+        double crowd = sp[0] <= 0 || sp[1] >= sp[0] ? 0 : 1 - sp[1] / sp[0];   // A10: the share of the herd with no room
+        if (b.careNeed > 0) s = Math.max(s, Math.max(Math.min(1, dark / 7.0), Math.max(Math.min(1, hungry / 7.0), crowd)));
+        b.darkDays = 0;
+        b.hungryDays = 0;
         if (s <= 1e-9) { b.careShort = 0; return; }
         if (b.careShort > 0 && base != null) {
             int lost = 0;
@@ -877,7 +1369,10 @@ final class Production {
             if (lost > 0) out.add(b.name + (gene ? ": the genetic checks undone a second week: " : ": the animals uncared for a second week: ") + lost + " died");
         }
         b.careShort = s;
-        out.add(b.name + (gene ? ": the genetic checks missed (" : ": the animals' care missed (") + Math.round(s * 100) + " %): fewer "
+        out.add(b.name + (gene ? ": the genetic checks missed (" : ": the animals' care missed (") + Math.round(s * 100) + " %"
+                + (dark > 0 && !gene ? ", " + dark + (dark == 1 ? " day" : " days") + " without water" : "")
+                + (hungry > 0.05 ? ", " + Math.round(hungry * 10) / 10.0 + " days' feed short" : "")
+                + (crowd > 0 ? ", " + Math.round(crowd * 100) + " % of the herd without room" : "") + "): fewer "
                 + (gene ? "sound " : "") + "young next week");
     }
 
@@ -960,6 +1455,9 @@ final class Production {
     // ------------------------------------------------------------------ power and water
     /** TODO 77 (`09d` §1, the copper fox): the share of today's power the animals round the base chewed off its lines ({@link PowerLines}). */
     double chewed;
+    /** The 119th: the share of today's power the reactor's deuterium lacks (clean water short yesterday's need), and the store's water
+     *  drawn for it and not yet used (whole litres come from the store). */
+    double fuelShort, fuelCarry;
     /**
      * Whether the base stands above ground, its lines on the surface (the GM sets it): the copper foxes chew them only then (Marek 12-03,
      * verbatim: *"I think they should not be able to get inside shelter, so they should not have the effect until the base gets above
@@ -976,15 +1474,445 @@ final class Production {
     /** TODO 77 (RULED 12-04 (1)): the lock raccoons' theft carried to the next night (a part of a portion). */
     double stolenCarry;
 
-    double powerCap() { return produced("power") * (1 - chewed); }
+    /** 184: the power the base can draw today: the free sources (the reactor less its deuterium's shortfall, water, wind, sun) and the
+     *  fuelled generators up to what their fuel in store covers ({@link #fuelledCap}, set at the day's start). */
+    double powerCap() { return (freePower() * (1 - fuelShort) + fuelledCap) * (1 - chewed); }
+
+    /** 184: the unit-days the fuelled generators' fuel in store covers today, and yesterday's free power (for the fuel burnt). */
+    double fuelledCap, lastFree;
+
+    double freePower() {
+        double s = 0;
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k != null && k.automatic && b.condition > 0 && !k.fuelled()) s += k.makes("power", b.tier) * efficiency(b);
+        }
+        return s;
+    }
+
+    /** 184: the fuelled generators in order (the cheapest fuel first: the lowest tier), each with its power today. */
+    List<Building> generators() {
+        List<Building> g = new ArrayList<>();
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k != null && k.automatic && b.condition > 0 && k.fuelled() && k.makes("power", b.tier) > 0) g.add(b);
+        }
+        g.sort(Comparator.comparingInt((Building b) -> b.kind().fuel_tier));
+        return g;
+    }
+
+    /** 184: at a day's start, the power the fuelled generators can promise today from the fuel in store (shared in their order). */
+    void coverFuel(Base base) {
+        fuelledCap = 0;
+        Map<String, Double> left = new HashMap<>();
+        for (Building b : generators()) {
+            Kind k = b.kind();
+            double fuel = 0;
+            for (int t = k.fuel_tier; t <= 4; t++) {
+                String key = k.fuel_type + "|" + t;
+                if (!left.containsKey(key)) left.put(key, base == null ? 0.0 : base.count(k.fuel_type, t, 0));
+                fuel += left.get(key);
+            }
+            double per = k.fuelPer(b.tier), cap = k.makes("power", b.tier) * efficiency(b), cover = Math.min(cap, fuel / per);
+            fuelledCap += cover;
+            double use = cover * per;   // what this one may burn: taken off the shared pool, the lowest tier first
+            for (int t = k.fuel_tier; t <= 4 && use > 1e-9; t++) {
+                String key = k.fuel_type + "|" + t;
+                double take = Math.min(use, left.get(key));
+                left.put(key, left.get(key) - take);
+                use -= take;
+            }
+        }
+    }
+
+    /** 184: at a day's start, yesterday's power beyond the free sources burnt in the generators' fuel, in their order. */
+    void burnFuel(Base base, double used, List<String> out) {
+        double need = Math.max(0, used - lastFree);
+        if (need <= 1e-9 || base == null) return;
+        for (Building b : generators()) {
+            if (need <= 1e-9) break;
+            Kind k = b.kind();
+            double units = Math.min(need, k.makes("power", b.tier) * efficiency(b));
+            need -= units;
+            double fuel = units * k.fuelPer(b.tier) + b.burnCarry;
+            int n = (int) Math.floor(fuel + 1e-9);
+            b.burnCarry = fuel - n;
+            int burnt = 0;
+            for (int t = k.fuel_tier; t <= 4 && burnt < n; t++) {
+                int take = Math.min(n - burnt, base.count(k.fuel_type, t, 0));
+                if (take > 0) { base.takeUnits(k.fuel_type, t, 0, take); burnt += take; }
+            }
+            if (burnt > 0) out.add(b.name + " burnt " + burnt + " " + k.fuel_type + " for " + Txt.f(units) + " unit-days of power");
+        }
+    }
+
+    /** 184: the wells' and cisterns' water into the store, and the filters' turned to a better tier, a day at their condition. */
+    void storeDaily(Base base, List<String> out) {
+        if (base == null) return;
+        Map<String, Double> tanks = new HashMap<>();   // the litres the tanks of each stored row hold together
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || !k.automatic || b.condition <= 0 || k.tank(b.tier) <= 0) continue;
+            for (String row : k.stores(b.tier).keySet()) tanks.merge(row, k.tank(b.tier), Double::sum);
+        }
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || !k.automatic || b.condition <= 0) continue;
+            if (k.power(b.tier) > 0 && b.chargedDay < day - 1) continue;   // the 138th: a borehole's pump without its power pumps nothing
+            for (Map.Entry<String, Double> e : k.stores(b.tier).entrySet()) {
+                String[] tt = e.getKey().split("\\|");
+                double n = e.getValue() * k.seasonal() * efficiency(b) + b.storeCarry;
+                int whole = (int) Math.floor(n + 1e-9);
+                b.storeCarry = n - whole;
+                if (k.tank(b.tier) > 0) {   // the tanks full: the rest stays in the ground or runs off
+                    int room = (int) Math.max(0, Math.floor(tanks.getOrDefault(e.getKey(), 0.0) - base.count(tt[0], Integer.parseInt(tt[1]), 0) + 1e-9));
+                    if (whole > room) { whole = room; b.storeCarry = 0; }
+                }
+                if (whole > 0) base.addUnits(tt[0], Integer.parseInt(tt[1]), 1, whole);
+            }
+            if (k.turns_per_day > 0 && !k.turns_from.isEmpty()) {
+                String[] f = k.turns_from.split("\\|"), to = k.turns_to.split("\\|");
+                double n = k.turns_per_day * efficiency(b) + b.turnCarry;
+                int want = (int) Math.floor(n + 1e-9);
+                int got = Math.min(want, base.count(f[0], Integer.parseInt(f[1]), 0));
+                b.turnCarry = got == want ? n - want : 0;
+                if (got > 0) { base.takeUnits(f[0], Integer.parseInt(f[1]), 0, got); base.addUnits(to[0], Integer.parseInt(to[1]), 1, got); }
+            }
+        }
+    }
 
     double waterCap() { return produced("water"); }
+
+    /**
+     * 186 (Marek's 126th: *"B) underground - look for what mines, shelters etc. need to make air breathable"*; 127th: *"I think we can
+     * select the areas that need it beforhand. And yes, agreed."*): a base below ground (the GM's switch {@link #aboveGround}) needs its
+     * people's air moved: 5.2 m3 an hour each holds their CO2 (1.04 kg a day) at the mines' 0.5 % (vyhl. 22/1989, 30 CFR 75 [R]) [inf];
+     * the air units serve {@code produces "air"} people each; past them the whole base's air is bad (03b §3c: P −1, I −1). Above ground
+     * the air needs nothing (185: breathing the old fallout's dust adds little, the Black Rain is dodged under a roof).
+     */
+    static final double AIR_PER_PERSON = 5.2, CO2_PER_PERSON = 0.0237, CO2_OUTSIDE = 0.04;
+
+    /** The people the air units serve today (at their condition). */
+    double airCap() { return produced("air"); }
+
+    /** 186: today's CO2 below ground in % (the air units' flow against the people's breath), 0 above ground or with nobody. */
+    double co2;
+
+    /** 186: is the base's air bad today (below ground, more people than its air units serve). */
+    boolean badAir() { return co2 > 0.5 + 1e-9; }
+
+    void airDay(int people, List<String> out) {
+        if (aboveGround || people <= 0) { co2 = 0; return; }
+        double flow = airCap() * AIR_PER_PERSON;   // m3 an hour
+        co2 = flow <= 1e-9 ? 99 : CO2_OUTSIDE + 100 * CO2_PER_PERSON * people / flow;
+        if (badAir()) out.add("Bad air below ground: " + people + " people, the air units serve " + Math.round(airCap())
+                + (co2 >= 99 ? " (no air moved)" : " (CO2 ~" + Txt.f(co2) + " %)") + ": P −1, I −1 for everyone in the base");
+    }
+
+    // ------------------------------------------------------------------ A1b: latrines and beds (`07d` §5b-5c)
+    /** The gut diseases a latrine keeps down (Wolf 2022 [R]); typhoid's own route (a carrier cook) is not a household's hour. */
+    static final Set<String> GUT = Set.of("Dysentery", "Hepatitis A", "Cholera", "Typhoid");
+    /** The colds and flu that crowding spreads and soap keeps down less (`07d` §5c, §5b). */
+    static final Set<String> AIRBORNE = Set.of("Common cold", "Influenza");
+    /** Crowded: the household's colds and flu x 1.96 (the pneumonia OR for over 7 a household, 1.53-2.52 [inf, R]) under 3.5 m2 a
+     *  person, 4.5 in the heating season (Sphere [R]); the heating season winter, spring and autumn [m]. */
+    static final double CROWDED = 1.96, CROWD_M2 = 3.5, CROWD_M2_HEATING = 4.5;
+
+    /** The latrines in use and the people each serves, the best first; the people beyond their seats count as without (`07d` §5b).
+     *  {@code today}: a daily latrine counts only when its day's water was drawn (flush toilets without water serve nobody). */
+    Map<Building, Double> latrineUse(boolean today) {
+        List<Building> l = new ArrayList<>();
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k != null && k.latrine() && k.serves(b.tier) > 0 && b.condition > 0 && (!today || k.waterPerPerson(b.tier) <= 0 || b.chargedDay == day)) l.add(b);
+        }
+        l.sort(Comparator.comparingDouble(b -> b.kind().sanitation(b.tier)));
+        Map<Building, Double> m = new LinkedHashMap<>();
+        double left = Math.max(1, people);
+        for (Building b : l) {
+            double n = Math.min(left, b.kind().serves(b.tier) * Math.max(1, b.units));
+            m.put(b, n);
+            left -= n;
+        }
+        return m;
+    }
+
+    /** The people a latrine serves today (its flush water is theirs). */
+    double served(Building b) { return latrineUse(false).getOrDefault(b, 0.0); }
+
+    /** The base's factor on the household's gut diseases: each served share at its latrine's factor (a worn one nearer 1 by its
+     *  condition's efficiency [mine]), the rest at 1. */
+    double sanitation() {
+        double n = Math.max(1, people), f = 0, left = n;
+        for (Map.Entry<Building, Double> e : latrineUse(true).entrySet()) {
+            Building b = e.getKey();
+            f += e.getValue() * (1 - (1 - b.kind().sanitation(b.tier)) * efficiency(b));
+            left -= e.getValue();
+        }
+        return (f + Math.max(0, left)) / n;
+    }
+
+    /**
+     * The 138th's laundry, the 139th (Marek: *"Typhus will only get there by event, so not normal issue"*): its everyday effect is on
+     * a WOUND'S INFECTION (clean clothes and bedding over a dressing; the base's own unwashed rule doubles that roll at 7 days, round 9)
+     * [m, EXAMPLE, as the unwashed rule's]; the louse-borne typhus it still keeps down when the GM's event brings lice (the body louse
+     * lives in the clothes and dies in a wash at 54 °C [R]), which is why both factors sit on the kind.
+     */
+    static final Set<String> LICE = Set.of("Epidemic typhus");
+
+    /** The base's factor from its laundries, by the share of the people each washes for, the best first (a worn one nearer 1), the rest 1.
+     *  {@code lice}: on the louse-borne typhus; else on a wound's infection. */
+    double laundry(boolean lice) {
+        double n = Math.max(1, people), f = 0, left = n;
+        List<Building> l = new ArrayList<>();
+        for (Building b : buildings) {   // a laundry washes only on a day its water was drawn (yesterday's or today's)
+            Kind k = b.kind();
+            if (k != null && k.washes(b.tier) > 0 && b.condition > 0 && chargedLately(b)) l.add(b);
+        }
+        l.sort(Comparator.comparingDouble(b -> lice ? b.kind().lice(b.tier) : b.kind().wound(b.tier)));
+        for (Building b : l) {
+            double s = Math.min(left, b.kind().washes(b.tier) * Math.max(1, b.units));
+            double v = lice ? b.kind().lice(b.tier) : b.kind().wound(b.tier);
+            f += s * (1 - (1 - v) * efficiency(b));
+            left -= s;
+        }
+        return (f + Math.max(0, left)) / n;
+    }
+
+    /** Its water was drawn today or yesterday (before the first day of all, its charge alone counts: {@link #day} is unset). */
+    boolean chargedLately(Building b) { return day == Long.MIN_VALUE ? b.chargedDay != -1 : b.chargedDay >= day - 1; }
+
+    /** The 138th's library (*"+1% bonus to research per every skill+XP books are inside"*): the theory's factor, 1 + its share a
+     *  book on the base's shelf while a library stands (the best of them). */
+    double libraryFactor() {
+        double per = 0;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.per_book > 0 && b.condition > 0) per = Math.max(per, k.per_book * efficiency(b)); }
+        return 1 + per * library.size();
+    }
+
+    /** The 138th's holding cells: the captives they hold and the best factor on their escape. */
+    double cellPlaces() {
+        double s = 0;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.cells(b.tier) > 0 && b.condition > 0) s += k.cells(b.tier) * Math.max(1, b.units); }
+        return s;
+    }
+
+    /** The escape factor of the cells, the best first, for the {@code i}-th captive in them (1 beyond their places). */
+    double cellEscape(int i) {
+        List<Building> l = new ArrayList<>();
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.cells(b.tier) > 0 && b.condition > 0) l.add(b); }
+        l.sort(Comparator.comparingDouble(b -> b.kind().escape(b.tier)));
+        double at = 0;
+        for (Building b : l) {
+            at += b.kind().cells(b.tier) * Math.max(1, b.units);
+            if (i < at) return 1 - (1 - b.kind().escape(b.tier)) * efficiency(b);
+        }
+        return 1;
+    }
+
+    /** The 138th's radio: the farthest a working radio station hears (its power drawn today, or it draws none), 0 with none. */
+    double radioKm() {
+        double km = 0;
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || k.radioKm(b.tier) <= 0 || b.condition <= 0) continue;
+            km = Math.max(km, k.radioKm(b.tier));
+        }
+        return km;
+    }
+
+    /**
+     * The 138th (*"a radio station - good idea. T3 communication building. Shelter starts with one, I think, just not in a working
+     * condition."*), the 139th (*"I think there will be very little comunication. Very little people can have station ... the Airmen
+     * will have one (army one), Pelhrimov pirates (got from other pirates) and Jindrichuv Hradec (from Austria). But it could be still
+     * gotten to get some more info or quests."*): the set hears the FEW who also hold one, within its reach of the base (Jihlava) -
+     * never the towns at large; each gives what it puts on the air, the raiders it warns of near itself, and what its own market lacks
+     * (the market research's news, at the listener's Economy). Dead while broken (Tier III tools to mend it) or without its power.
+     */
+    List<String> radio(Barter barter, double economy) {
+        Building set = null;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.radioKm(b.tier) > 0 && (set == null || b.condition > set.condition)) set = b; }
+        if (set == null) return List.of("! no radio station in the base");
+        if (set.condition <= 0) return List.of("! " + set.name + " is dead: mend it first (its crew with Tier " + Rules.roman(set.tier) + " tools)");
+        Kind k = set.kind();
+        if (k.power(set.tier) > 0 && set.chargedDay < day - 1) return List.of("! " + set.name + " has had no power since yesterday");
+        WorldMap.Place home = Travel.map == null ? null : Travel.map.place("Jihlava");
+        if (home == null) return List.of("Static: no world map to hear from.");
+        double pi = home.i() + 0.5, pj = home.j() + 0.5, km = k.radioKm(set.tier) * efficiency(set);
+        List<String> l = new ArrayList<>();
+        l.add("On the air within " + Math.round(km) + " km (few hold a set):");
+        for (Station s : STATIONS) {
+            WorldMap.Place q = Travel.map.place(s.place);
+            if (q == null) continue;
+            double qi = q.i() + 0.5, qj = q.j() + 0.5, d = Travel.map.km(pi, pj, qi, qj);
+            if (d > km) continue;
+            l.add("· " + s.who + ", " + s.place + " (" + Math.round(d) + " km): " + s.airs);
+            String raiders = Talks.news(false, qi, qj, Talks.NEWS_KM, false);
+            if (!raiders.startsWith("They know")) l.add("   they warn of: " + raiders);
+            if (barter != null) for (String n : barter.news(economy, "", qi, qj, Talks.NEWS_KM)) l.add("   " + n);
+        }
+        if (l.size() == 1) l.add("· nobody in reach: static, and the President of the Republic asking the army's remnants for parts and power.");
+        Menus.tellGm("radio: the base listened on " + set.name + " (" + Math.round(km) + " km)");
+        return l;
+    }
+
+    /** The base's sleeping floor in m2: its tents, dormitories and villas standing. */
+    double bedArea() {
+        double s = 0;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && b.condition > 0) s += k.area(b.tier) * Math.max(1, b.units); }
+        return s;
+    }
+
+    static boolean heatingSeason() { return Math.floorMod(Travel.season, 4) != 2; }
+
+    /** A1b defences: the base's perimeter in metres (the GM's; 400 = a 100 m square [m]): its walls enclose this much of it. */
+    double perimeter = 400;
+    static final double WALL_M = 10;
+
+    /** The share of the perimeter a fox- and raccoon-proof wall encloses (a brick or stone wall's skirt, a concrete wall's footing, an
+     *  electric fence whose power was drawn yesterday or today: the night's), at most all of it [R specs; the share mine]. */
+    double proofed() {
+        double m = 0;
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || !k.proof || b.condition <= 0 || (k.power(b.tier) > 0 && b.chargedDay < day - 1)) continue;
+            m += WALL_M * Math.max(1, b.units);
+        }
+        return perimeter <= 0 ? 0 : Math.min(1, m / perimeter);
+    }
+
+    // ------------------------------------------------------------------ the 138th: the beds' weather (`07d` §5e)
+    /** WHO's least indoor temperature (Housing and Health Guidelines 2018 [R]): a heated bed is kept at it. */
+    static final double WARM_C = 18;
+    /** The heating starts when the day's mean outside falls below 13 °C (the Czech heating season, vyhl. 194/2007 [R]). */
+    static final double HEAT_BELOW_C = 13;
+    /** The outside's mean by season at Jihlava (winter, spring, summer, autumn; ČHMÚ's 1991-2020 normal [R]) when the GM set none. */
+    static double[] SEASON_C = {-1.6, 7.6, 16.5, 7.9};
+    /** Firewood's heat, kWh a kg (Fuel I, 20 % moist [R]); a better fuel serves kilo for kilo, as the generators' (184). */
+    static double FUEL_KWH = 4.0;
+    /** Colds and flu in the household of those who sleep cold (below {@link #WARM_C}) [researched]. */
+    static double COLD = 1.0;
+
+    /** Today's outside air at the base, °C: the GM's ({@code /travel air}) when set, else the season's mean. */
+    static double outsideC() { return Double.isNaN(Travel.air) ? SEASON_C[Math.floorMod(Travel.season, 4)] : Travel.air; }
+
+    /** The 138th: the share of the base's people who slept cold today, the warmest bed's air for the characters (NaN = the shelter's,
+     *  comfortable), the fuel the beds burnt. */
+    double coldShare;
+    double bedAir = Double.NaN;
+    double heatCarry;
+
+    /**
+     * The 138th (*"Weather protection for beds - tent can be heated as well, but yes it works"*; the design of the 137th: a tent a few
+     * degrees over the outside, out of wind and rain, the rooms heated to 18 °C burning fuel, the shelter below ground left as it is):
+     * the people fill the beds the warmest first, each at the floor a person has (Sphere's 3.5 m2, less when there are more people than
+     * floor): the shelter's own rooms (below ground, comfortable), then the beds the cheapest to heat; in the heating season each
+     * occupied floor burns the store's fuel (the lowest tier first) for {@code loss} x the floor x (18 - outside) through its stove's
+     * share; what the fuel cannot heat sleeps at the outside + its {@code rise}, no bed at the outside.
+     */
+    void heatDay(int people, Base base, List<String> out) {
+        coldShare = 0;
+        bedAir = Double.NaN;
+        if (people <= 0) return;
+        double t = outsideC();
+        List<Building> beds = new ArrayList<>();
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && b.condition > 0 && k.area(b.tier) > 0) beds.add(b); }
+        double floor = 0;
+        for (Building b : beds) floor += b.kind().area(b.tier) * Math.max(1, b.units);
+        if (floor <= 0) { coldShare = t < WARM_C ? 1 : 0; bedAir = t; return; }
+        double each = Math.min(heatingSeason() ? CROWD_M2_HEATING : CROWD_M2, floor / people);
+        beds.sort(Comparator.comparingInt((Building b) -> shelterRoom(b) ? 0 : 1)
+                .thenComparingDouble(b -> b.kind().stove(b.tier) > 0 ? b.kind().loss(b.tier) / b.kind().stove(b.tier) : Double.MAX_VALUE));
+        boolean heat = t < HEAT_BELOW_C;
+        double left = people, cold = 0, kwh = 0, warmest = Double.NEGATIVE_INFINITY;
+        int fuel = 0;
+        for (int tr = 1; tr <= 4; tr++) fuel += base == null ? 0 : base.count("Fuel", tr, 0);
+        double fuelLeft = Math.max(0, fuel - heatCarry), burnt = 0;
+        boolean below = false;
+        for (Building b : beds) {
+            if (left <= 1e-9) break;
+            Kind k = b.kind();
+            double n = Math.min(left, k.area(b.tier) * Math.max(1, b.units) / each);
+            left -= n;
+            if (shelterRoom(b)) { below = true; continue; }   // below ground: the shelter keeps its warmth (the reactor's, the earth's)
+            double air = t + k.rise(b.tier);
+            if (heat && k.stove(b.tier) > 0) {
+                double need = k.loss(b.tier) * n * each * (WARM_C - t) * 24 / 1000;   // kWh the floor loses today at 18 °C
+                double kg = need / (FUEL_KWH * k.stove(b.tier));
+                double share = kg <= 1e-9 ? 1 : Math.min(1, fuelLeft / kg);
+                fuelLeft -= kg * share;
+                burnt += kg * share;
+                kwh += need * share;
+                if (share >= 1 - 1e-9) air = WARM_C;
+                cold += air < WARM_C ? n * (1 - share) : 0;
+                if (share > 1e-9) warmest = Math.max(warmest, WARM_C);
+            } else if (air < WARM_C) cold += n;
+            warmest = Math.max(warmest, air);
+        }
+        if (left > 1e-9 && t < WARM_C) cold += left;   // no bed: the outside's air
+        coldShare = cold / people;
+        bedAir = below ? Double.NaN : warmest == Double.NEGATIVE_INFINITY ? t : warmest;
+        if (base != null && burnt > 0) {
+            double whole = Math.floor(burnt + heatCarry + 1e-9);
+            heatCarry = burnt + heatCarry - whole;
+            int n = (int) whole, took = 0;
+            for (int tr = 1; tr <= 4 && took < n; tr++) {
+                int take = Math.min(n - took, base.count("Fuel", tr, 0));
+                if (take > 0) { base.takeUnits("Fuel", tr, 0, take); took += take; }
+            }
+            if (took > 0) out.add("Heating: " + took + " Fuel burnt to keep the beds at 18 °C (" + Txt.f(kwh) + " kWh, outside " + Txt.f(t) + " °C)");
+        }
+        if (coldShare > 1e-9) out.add("Cold beds: " + Math.round(100 * coldShare) + " % of the people slept below 18 °C (outside " + Txt.f(t)
+                + " °C): their colds and flu x" + Txt.f(COLD));
+    }
+
+    /** Crowded: under 3.5 m2 of sleeping floor a person (4.5 in the heating season). */
+    boolean crowded() { return people > 0 && bedArea() / people < (heatingSeason() ? CROWD_M2_HEATING : CROWD_M2); }
+
+    /** The base's factor on a disease's household chance (`Diseases.nearby`): the latrines' on the gut diseases, crowding's on colds
+     *  and flu. */
+    double household(String disease) {
+        if (GUT.contains(disease)) return sanitation();
+        if (AIRBORNE.contains(disease)) return (crowded() ? CROWDED : 1) * (1 + coldShare * (COLD - 1));   // the 138th: the cold beds
+        if (LICE.contains(disease)) return laundry(true);   // the 138th: the laundry's clean clothes (the event's lice)
+        return 1;
+    }
+
+    /** 184: what a kind gives at a tier, for its card: power (and its fuel), clean water, the water it fills or turns, this season. */
+    static String yields(Kind k, int tier) {
+        StringBuilder s = new StringBuilder();
+        double p = k.makes("power", tier), w = k.makes("water", tier);
+        if (p > 0) s.append(" · gives ").append(Txt.f(p)).append(" power a day")
+                .append(k.fuelled() ? " burning " + Txt.f(k.fuelPer(tier)) + " " + k.fuel_type + " " + Rules.roman(k.fuel_tier) + "+ a unit-day used" : "");
+        if (w > 0) s.append(" · gives ").append(Txt.f(w)).append(" l of clean water a day");
+        for (Map.Entry<String, Double> e : k.stores(tier).entrySet()) {
+            String[] tt = e.getKey().split("\\|");
+            s.append(" · fills ").append(Txt.f(e.getValue() * k.seasonal())).append(" l of ").append(tt[0]).append(" ").append(Rules.roman(Integer.parseInt(tt[1]))).append(" a day")
+             .append(k.tank(tier) > 0 ? " (its tank " + Txt.f(k.tank(tier)) + " l)" : "");
+        }
+        if (k.turns_per_day > 0 && !k.turns_from.isEmpty())
+            s.append(" · turns ").append(Txt.f(k.turns_per_day)).append(" ").append(k.turns_from.replace("|", " ")).append(" to ").append(k.turns_to.replace("|", " ")).append(" a day");
+        for (String l : Spoil.LEVELS)   // the 142nd-143rd
+            if (k.keepsKg(l, tier) > 0)
+                s.append(" · keeps ").append(Spoil.kg(k.keepsKg(l, tier))).append(" of food ").append(l).append(" (").append(Spoil.celsius(l)).append(")")
+                 .append(k.keeps_power.contains(l) ? " on a day it has its power" : "");
+        if (k.latrine() && k.serves(tier) > 0)   // A1b
+            s.append(" · serves ").append(Txt.f(k.serves(tier))).append(" people: their gut diseases x ").append(Txt.f(k.sanitation(tier)))
+             .append(k.waterPerPerson(tier) > 0 ? ", " + Txt.f(k.waterPerPerson(tier)) + " l a person a day" : "");
+        if (k.area(tier) > 0) s.append(" · ").append(Txt.f(k.area(tier))).append(" m2 of beds");
+        double dt = Kind.at(k.dt_tiers, tier), hp = Kind.at(k.health_tiers, tier), sight = Kind.at(k.sight_tiers, tier);   // A1b defences
+        if (dt > 0 || hp > 0) s.append(" · DT ").append(Txt.f(dt)).append(", DR ").append(Math.round(100 * Kind.at(k.dr_tiers, tier)))
+                .append(" %, health ").append(Math.round(hp));
+        if (k.proof) s.append(" · keeps the copper foxes and lock raccoons out").append(k.power(tier) > 0 ? " while it has power" : "");
+        if (sight > 0) s.append(" · sees ").append(Txt.f(sight)).append(" km");
+        return s.toString();
+    }
 
     private double produced(String what) {
         double s = 0;
         for (Building b : buildings) {
             Kind k = b.kind();
-            if (k != null && k.automatic && b.condition > 0) s += k.produces.getOrDefault(what, 0.0) * efficiency(b);
+            if (k != null && k.automatic && b.condition > 0) s += k.makes(what, b.tier) * efficiency(b);
         }
         return s;
     }
@@ -993,7 +1921,10 @@ final class Production {
     boolean charge(Building b, Base base) {
         if (b.chargedDay == day) return true;
         Kind k = b.kind();
-        double p = k == null ? 0 : k.power, w = k == null ? 0 : k.water + k.water_per_person * Math.max(0, people);
+        int u = Math.max(1, b.units);   // A1b: a wall's lengths draw each their own
+        double p = k == null ? 0 : (jobPower(b) > 0 ? jobPower(b) : k.power(b.tier)) * u, w = k == null ? 0 : k.water(b.tier) * u + k.waterPerPerson(b.tier) * (k.latrine() ? served(b)
+                : k.washes(b.tier) > 0 ? Math.min(Math.max(0, people), k.washes(b.tier) * u) : Math.max(0, people));   // the 138th: a laundry's people
+        w += herdShare(b, base);   // A10: the animals' drink by head
         if (powerUsed + p > powerCap() + 1e-9) return false;
         int tier = drawWater(w, k == null ? "" : k.water_use, base);
         if (tier == 0) return false;
@@ -1002,6 +1933,22 @@ final class Production {
         b.waterTier = tier;
         if (b.job != null) b.job.water = Math.min(b.job.water, tier);
         return true;
+    }
+
+    /** The 119th: the store's clean water for the reactor's deuterium when its stock is spent: what was drawn before, then the store's
+     *  Tier IV and III (whole litres, the rest carried). Returns the litres got. */
+    double drawStore(double litres, Base base) {
+        double got = Math.min(litres, fuelCarry);
+        fuelCarry -= got;
+        for (int t = 4; t >= 3 && base != null && got < litres - 1e-9; t--) {
+            int n = Math.min(base.count("Water", t, 0), (int) Math.ceil(litres - got - 1e-9));
+            if (n <= 0) continue;
+            base.takeUnits("Water", t, 0, n);
+            double use = Math.min(n, litres - got);
+            got += use;
+            fuelCarry += n - use;
+        }
+        return got;
     }
 
     /**
@@ -1016,7 +1963,8 @@ final class Production {
         double clean = Math.max(0, waterCap() - waterUsed), have = clean;
         if (base != null) for (int t = 1; t <= 4; t++) have += base.count("Water", t, 0);
         if (have + 1e-9 < litres) return 0;
-        int[] order = "cooling".equals(use) ? new int[]{1, 2, 0, 3, 4} : new int[]{0, 4, 3, 2, 1};   // 0 = the filtration's clean water
+        int[] order = "cooling".equals(use) || "cleaning".equals(use) ? new int[]{1, 2, 0, 3, 4}   // 0 = the filtration's clean water
+                : "drink".equals(use) ? new int[]{2, 3, 0, 4, 1} : new int[]{0, 4, 3, 2, 1};   // 181: a spring's first, the people's after
         double left = litres;
         int worst = 5;
         for (int src : order) {
@@ -1040,7 +1988,7 @@ final class Production {
      * need. In this case, situation is simple: washing with condensed water is safe, washing with boiled is not due to rads. Washing
      * wounded with condensed water is worse, so boiled is used here instead. Since it is clear which option is better, players do not
      * need to make a choice here - it can be automated."*): the unwounded's washing takes it as filtered water (no harm on whole
-     * skin), the wounded's as boiled water (+4 rads, no germs), by itself.
+     * skin), the wounded's as boiled water (+1 rad, no germs), by itself.
      */
     static final int CONDENSATE = 5, FILTRATION = 0;
 
@@ -1116,7 +2064,15 @@ final class Production {
      *  and the pens while the base holds animals. */
     static boolean everyDay(Building b, Base base) {
         Kind k = b.kind();
-        return k != null && k.daily && (k.automatic || "Kitchen".equals(b.kind) || b.job != null || animalsIn(b, base));
+        if (k != null && b.condition > 0 && jobPower(b) > 0) return true;   // the 145th: a run that draws its power every day (e-fuel)
+        return k != null && k.daily && b.condition > 0   // the 139th: a dead room (the shelter's radio) draws nothing
+                && (k.automatic || "Kitchen".equals(b.kind) || b.job != null || animalsIn(b, base));
+    }
+
+    /** The 145th: the power a day its running job's recipe draws (the e-fuel unit's 4), 0 = none of its own. */
+    static double jobPower(Building b) {
+        Recipe r = b.job == null ? null : recipe(b.job.recipe);
+        return r == null ? 0 : r.power;
     }
 
     /**
@@ -1163,24 +2119,31 @@ final class Production {
         Map<Building, double[]> missed = new LinkedHashMap<>();   // the condition before, the weeks missed (one line each at the end)
         while (t < end - 1e-9) {
             double dt = Math.min(1, end - t);
+            deliverAside(base, t, out);   // 40th: the cured, the seasoned, the fermented
             long d = (long) Math.floor(t / 24);
             if (d != day) newDay(d, people, base, out);
             long week = (long) Math.floor(t / 168);
             if (week != researchWeek) { if (researchWeek != Long.MIN_VALUE) Research.weekRolls(this, byId, out); researchWeek = week; }
             if (week != geneWeek) { if (geneWeek != Long.MIN_VALUE) geneWeek(base, out); geneWeek = week; }   // 12-08 (7)
             for (Building b : new ArrayList<>(buildings)) {
-                if (b.upkeepWeek != week) {
+                if (b.careWeek != week) {   // the animals' care, weekly (12-08 (4))
+                    boolean cares = "Pens".equals(b.kind) || GENE_PENS.equals(b.kind);
+                    if (cares && b.careWeek >= 0) careWeek(b, base, out);
+                    b.careWeek = week;
+                    b.careDone = 0;
+                    b.careNeed = cares ? careDay(base, b.kind) * 7 / Math.max(1, buildings.stream().filter(x -> b.kind.equals(x.kind)).count())
+                            * careFactor(b) : 0;
+                }
+                if (b.upkeepWeek < 0 || week - b.upkeepWeek >= upkeepWeeks(b.tier)) {   // the 118th: a job every few weeks by the tier
                     if (b.upkeepWeek >= 0 && upkeep(b) > 0 && b.upkeepDone < upkeep(b) - 1e-9) {
                         double[] m = missed.computeIfAbsent(b, x -> new double[]{x.condition, 0});
-                        b.condition = Math.max(0, b.condition - weekWear(b));
+                        b.condition = Math.max(0, b.condition - periodWear(b));
                         m[1]++;
                     }
-                    boolean cares = "Pens".equals(b.kind) || GENE_PENS.equals(b.kind);
-                    if (cares && b.upkeepWeek >= 0) careWeek(b, base, out);
                     b.upkeepWeek = week;
                     b.upkeepDone = 0;
                     b.ranHours = 0;
-                    if (cares) b.careNeed = careDay(base, b.kind) * 7 / Math.max(1, buildings.stream().filter(x -> b.kind.equals(x.kind)).count());
+                    dueParts(b);
                 }
                 hour(b, t, dt, base, wf, byId, out);
             }
@@ -1189,8 +2152,8 @@ final class Production {
         for (Map.Entry<Building, double[]> e : missed.entrySet()) {
             Building b = e.getKey();
             double before = e.getValue()[0];
-            int weeks = (int) e.getValue()[1];
-            out.add(b.name + ": upkeep missed " + (weeks == 1 ? "a week" : weeks + " weeks") + ", condition " + pct(before) + " → "
+            int jobs = (int) e.getValue()[1];
+            out.add(b.name + ": upkeep missed " + (jobs == 1 ? "a job" : jobs + " jobs") + " (one every " + weeks(upkeepWeeks(b.tier)) + "), condition " + pct(before) + " → "
                     + pct(b.condition) + " %" + (b.condition <= 0 ? ": IT STOPS" : before >= 75 && b.condition < 75 ? ": it works less from now" : ""));
         }
         Research.check(this, base, out);   // part 8 round 4: the eurekas that ask about the base's state
@@ -1198,13 +2161,17 @@ final class Production {
     }
 
     /**
-     * What a missed week costs (round 6) [EXAMPLE]: its hours of running at the running rate and the rest idle at the idle rate, by the
-     * tier, times the share of the week's upkeep not done.
+     * What a missed upkeep job costs (round 6; the 118th's periods) [the clocks EXAMPLE]: its period's hours of running at the running
+     * rate and the rest idle at the idle rate, by the tier, times the share of the job not done.
      */
-    double weekWear(Building b) {
-        double ran = Math.min(168, b.ranHours), share = upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
-        return (ran * wearPerHour(b.tier, true) + (168 - ran) * wearPerHour(b.tier, false)) * share;
+    double periodWear(Building b) {
+        double hours = upkeepWeeks(b.tier) * 168.0;
+        double ran = Math.min(hours, b.ranHours), share = upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
+        return (ran * wearPerHour(b.tier, true) + (hours - ran) * wearPerHour(b.tier, false)) * share;
     }
+
+    /** "a week", "7 weeks". */
+    static String weeks(int n) { return n == 1 ? "a week" : n + " weeks"; }
 
     /** A condition for the GM: whole above 10 %, else one decimal (a T IV room loses 0.08 a week). */
     static String pct(double c) {
@@ -1253,20 +2220,52 @@ final class Production {
             String sp = Spoil.store(this, base);
             if (sp != null) out.add(sp);
         }
+        double spare = day == Long.MIN_VALUE ? 0 : Math.max(0, waterCap() - waterUsed);   // the 119th: yesterday's spare clean water (below)
+        if (day != Long.MIN_VALUE) burnFuel(base, powerUsed, out);   // 184: yesterday's power beyond the free sources, in fuel
         day = d;
         powerUsed = 0;
+        storeDaily(base, out);   // 184: the wells', the cisterns' and the filters' water
+        airDay(people, out);     // 186: the air below ground
+        heatDay(people, base, out);   // the 138th: the beds' weather, their heating's fuel
+        // the 119th (Marek 12-19: *"For the T4 fusion reactor, it will also need the deuterium prepared."*): the reactor makes its
+        // deuterium for the day at its full output by electrolysis from clean water on its own power (its output is already the base's
+        // share) [`consumption.md` 7]: from the filtration's spare of yesterday (never what the people and the rooms need), else from its
+        // stock of heavy water (`fuel_days`, the pre-war charge); a day with water makes the day's and a day more toward a full stock; the
+        // store's clean water (Tier III or better) only when the stock is spent; then an empty stock cuts the power
+        fuelShort = 0;
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || k.fuel_water <= 0 || !k.automatic || b.condition <= 0) continue;
+            if (b.fuelStock < 0) b.fuelStock = k.fuel_days;
+            double perDay = k.fuel_water * k.makes("power", b.tier) * efficiency(b);
+            if (perDay <= 1e-9) continue;
+            double want = perDay * Math.max(0, Math.min(2, 1 + k.fuel_days - b.fuelStock)), take = Math.min(want, spare);
+            spare -= take;
+            if (b.fuelStock + take / perDay < 1 - 1e-9) take += drawStore(want - take, base);
+            double avail = b.fuelStock + take / perDay;
+            if (avail >= 1 - 1e-9) { b.fuelStock = Math.min(k.fuel_days, Math.max(0, avail - 1)); continue; }
+            b.fuelStock = 0;
+            fuelShort = Math.max(fuelShort, 1 - avail);
+            out.add(b.name + " has no heavy water left and lacks clean water for its deuterium (" + Txt.f(perDay * (1 - avail))
+                    + " l of Tier III or better): power −" + Math.round(fuelShort * 100) + " % today");
+        }
+        coverFuel(base);   // 184: what the generators' fuel in store can promise today
+        lastFree = freePower() * (1 - fuelShort);
         // TODO 77: the copper foxes denned round the base chewed its lines last night, once it stands above ground (12-03)
         PowerLines.Chew chew = aboveGround ? PowerLines.today() : PowerLines.NONE;
         double geese = Taming.guard(base);   // TODO 77 (RULED 12-04 (2)): a flock of 10 geese keeps them off, fewer their share; 12-08 (7): two dogs as well
-        chewed = chew.share() * (1 - geese);
+        double walls = proofed();   // A1b: the proofed share of the perimeter keeps them out
+        chewed = chew.share() * (1 - geese) * (1 - walls);
         if (chewed > 0 && produced("power") > 0)
             out.add("The base's power lines chewed in the night (" + chew.who() + " round the base): power −" + Math.round(chewed * 100)
                     + " % today" + (geese > 0 ? " (the guard kept " + Math.round(geese * 100) + " % of them off)" : "")
+                    + (walls > 0 ? " (the walls keep " + Math.round(walls * 100) + " % of the perimeter)" : "")
                     + "; clearing the area round the base drives them off, a flock of " + Geese.FLOCK + " guard geese or " + Taming.DOG_PAIR
                     + " dogs keep them off");
         if (aboveGround && base != null) {   // TODO 77 (12-04 (1)): the lock raccoons open the store, above ground
             PowerLines.Chew th = PowerLines.food();
-            int took = th.share() * (1 - geese) > 0 ? steal(base, th.share() * (1 - geese)) : 0;
+            double share = th.share() * (1 - geese) * (1 - walls);
+            int took = share > 0 ? steal(base, share) : 0;
             if (took > 0) out.add("The store opened in the night (" + th.who() + " round the base): " + took + " portion" + (took == 1 ? "" : "s")
                     + " of food gone, the cheapest first; clearing the area round the base drives them off");
         }
@@ -1362,17 +2361,19 @@ final class Production {
         if (base != null && condensateLeft >= 1 - 1e-9) base.addUnits("Water", 2, 1, (int) Math.floor(condensateLeft + 1e-9));
         condensateLeft = 0;
         if (dayHook != null && !buildings.isEmpty()) dayHook.accept(base);   // the characters in the base eat and drink
+        if (base != null) feedHerds(base, out);   // A10: the animals eat
         for (Building b : buildings)
             if (everyDay(b, base) && !charge(b, base)) {
                 out.add(b.name + ": no power or water for it today");
-                if (GENE_PENS.equals(b.kind)) b.darkDays++;   // 12-08 (7): its checks undone today
+                if (jobPower(b) > 0 && b.job.startedAt >= 0) b.job.startedAt += 24;   // the 145th: the e-fuel run waits the day
+                if (GENE_PENS.equals(b.kind) || "Pens".equals(b.kind)) b.darkDays++;   // 12-08 (7): its checks undone today; A10: the pens' herd unwatered
             }
     }
 
     /**
      * The harm of the water on the skin (round 9) [the numbers EXAMPLE, mine], for the GM: Tier I a tenth of drinking its rads
      * (+4 a person for dirty water, +10 for irradiated: 04 §3.9's 18 and 48 a litre); the store's Tier II none for the unwounded
-     * (taken as filtered water) and +4 for the wounded (taken as boiled water, round 11); a wounded person washed in water with germs
+     * (taken as filtered water) and +1 for the wounded (taken as boiled water, round 11: a tenth of 2 l at its 5 a litre); a wounded person washed in water with germs
      * gets a wound-infection roll (the condensate at the cut class 2 %, Tier I at the gunshot class 15 %).
      */
     static List<String> washHarm(double[] hurtUsed, double[] used) {
@@ -1380,7 +2381,7 @@ final class Production {
         long t1 = Math.round((hurtUsed[1] + used[1]) / WASH), boiled = Math.round(hurtUsed[2] / WASH);
         long hurtGerm2 = Math.round(hurtUsed[CONDENSATE] / WASH), hurtGerm1 = Math.round(hurtUsed[1] / WASH);
         if (t1 > 0) out.add("Washing: " + t1 + (t1 == 1 ? " person" : " people") + " washed in Tier I water: +4 rads each (dirty) or +10 (irradiated)");
-        if (boiled > 0) out.add("Washing: " + boiled + " wounded washed in the store's Tier II water as boiled water: +4 rads each, no germs");
+        if (boiled > 0) out.add("Washing: " + boiled + " wounded washed in the store's Tier II water as boiled water: +1 rad each, no germs");
         if (hurtGerm2 > 0) out.add("Washing: " + hurtGerm2 + " wounded washed in the scrubbers' condensate: a wound-infection roll at 2 % each");
         if (hurtGerm1 > 0) out.add("Washing: " + hurtGerm1 + " wounded washed in Tier I water: a wound-infection roll at 15 % each");
         return out;
@@ -1401,20 +2402,24 @@ final class Production {
         List<Worker> crew = new ArrayList<>();
         for (String id : b.crew) crew.add(byId.get(id));
         Worker lead = b.job == null || b.job.lead == null || b.job.lead.isEmpty() ? null : byId.get(b.job.lead);   // round 4
-        // upkeep first (a week's hours, with a tool of the tier: round 5), then the job; a broken room or one without a job is
+        // the animals' care first, then the upkeep's job (with a tool of the tier: round 5; its parts: the 118th), then the job; a broken
+        // room or one without a job is
         // repaired by its crew [mine]; without the tool the upkeep waits and the crew works the job
         double free = 0;
         boolean foreman = false;
         int tool = upkeep(b) > 0 || b.condition < 100 ? upkeepTool(b, base) : 0;
         b.noTool = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool == 0;
+        b.noParts = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool > 0 ? partsShort(b, base) : null;
         for (Worker w : crew) {
-            if (b.upkeepDone < upkeep(b) && tool > 0) {
+            if (b.careDone < b.careNeed) { b.careDone = Math.min(b.careNeed, b.careDone + dt); continue; }   // the animals first (12-08 (4))
+            if (b.upkeepDone < upkeep(b) && tool > 0 && b.noParts == null) {
+                if (!b.partsDue.isEmpty()) takeParts(b, base);   // the 118th: the job's parts, drawn at its first hour
                 b.upkeepDone = Math.min(upkeep(b), b.upkeepDone + dt);
-                base.wear(UPKEEP_TOOL, tool, dt);   // 1 % an hour of the work, as a recipe's tool [EXAMPLE]
+                base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool));   // the tool's wear an hour of the work, as a recipe's tool (39th)
                 continue;
             }
             if (r == null || b.condition <= 0) {
-                if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * dt); base.wear(UPKEEP_TOOL, tool, dt); }   // [EXAMPLE]
+                if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * dt); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
                 continue;
             }
             free += dt * Math.min(4, at(w, r, hands0(crew, lead)) / Math.max(1, r.min));
@@ -1444,7 +2449,11 @@ final class Production {
         if (free > 0 && (b.kind() == null || !b.kind().automatic)) b.ranHours += dt;
         if (Research.theory(r)) { Research.theoryHour(this, b, r, crew, free * efficiency(b), dt, wf, out); return; }   // part 8
         b.job.work += free * efficiency(b) * (foreman ? 1.25 : 1) * (b.job.extra ? 1.5 : 1);
-        if (b.job.work >= need(b, r, hands) - 1e-9 && t + dt - b.job.startedAt >= r.days * 24 - 1e-9) finish(b, r, base, wf, hands, out);
+        if (b.job.work >= need(b, r, hands) - 1e-9) {
+            double ready = b.job.startedAt + r.days * 24;
+            if (t + dt >= ready - 1e-9) finish(b, r, base, wf, hands, out);
+            else if (setsAside(b, r)) { asideReady = ready; try { finish(b, r, base, wf, hands, out); } finally { asideReady = -1; } }   // 40th
+        }
     }
 
     /** A recipe that takes found junk apart (Salvager, 02c: *"taking items apart gives +50 % materials"*): Salvage is its only input. */
@@ -1458,13 +2467,133 @@ final class Production {
         return any;
     }
 
-    /** The run's work in hours at the minimum: Perfectionist twice (02c), Assembly Line half from the second piece on (02c). */
+    /**
+     * 105 (RULED 12-14, Marek's 47th: *"Yes, it should very much be possible. And it will make massive difference between workshop
+     * tiers."*): a higher tier's tools run a lower tier's recipe faster, by the hours a rifle took by its tooling (`07b` §10: by hand
+     * ~350, an armoury ~120, today's small shop ~18 [R, inf]); Tier IV (48th: *"fully automated with both 3D printer and lathe. That
+     * should increase productivity to absurd degree"*) a small batch at today's best line's ~1.8 h (Ruger 2021 [R]): each step's
+     * speed-up, I to II, II to III, III to IV.
+     */
+    static final double[] TOOL_STEP = {350.0 / 120, 120.0 / 18, 18.0 / 1.8};
+
+    /** The share of a recipe's work hours a building of this tier needs (1 at the tools its hours assume): metalwork's steps. */
+    static double toolFactor(int recipeTier, int buildingTier) { return toolFactor(TOOL_STEP, recipeTier, buildingTier); }
+
+    /**
+     * Faster above the tools a recipe's hours assume; THE BUILDING ROUND (Marek's 86th: *"every bigger tier building should have an
+     * advantage, but it cannot be gate"*): slower below them by the same steps, so a hearth makes the jerky a Tier III kitchen's slicer
+     * and racks are timed for, only more slowly (a recipe sits at the lowest tier whose process makes its product).
+     */
+    static double toolFactor(double[] step, int recipeTier, int buildingTier) {
+        double f = 1;
+        for (int t = Math.max(1, recipeTier); t < Math.min(4, buildingTier); t++) f /= step[t - 1];
+        for (int t = Math.max(1, buildingTier); t < Math.min(4, recipeTier); t++) f *= step[t - 1];
+        return f;
+    }
+
+    /**
+     * 50th (*"I think you have only measured it for rifles ... I would expect significantly different results"*): the steps BY WHAT IS
+     * MADE (the recipe's first output's type), from measured hours by tooling (`game-mechanics-research` `prices-and-worth.md` round 4:
+     * the US Commissioner of Labor's Hand and Machine Labor 1899, BLS, USDA, FAO, Teagasc, plants' staff and output [R, X, inf]):
+     * woodwork (wheels 8.4, chairs 2.5: 4.6; then 2, 2 [inf]); textiles (a shirt 11.4, then 1.8, a sewing robot ~4); food (bread 3.1,
+     * 1.4, 3.7); bricks and glass (4, 2.6, 1.4); chemicals and spirits (pot stills 4-7: 5.5; a small still today no faster, 1.2; 3
+     * [mine]); medicines (pills 12; quality control eats the press's gain, 1.5; 2 [mine]); livestock (a dairy 1.15, 7.3, 1.6);
+     * electronics (7, 2, an automated line 10); the rifle's ({@link #TOOL_STEP}) only the firearms' parts (81st); the rest the 626
+     * products' mean 7, then 2, 3. 81st-82nd (T4 = the future, not yet at scale; `game-mechanics-research` `ammo-tooling.md`,
+     * `metal-tooling.md`): ammunition (a hand kit ~ a single-stage press, a manual progressive x4, the future plants x2.5), steel (5, 30,
+     * 1), machined parts (7, 5, 1.5), forged tools and heads (5, 12, 1.4), plate (7, 50, 1.5), dismantling (4, 15, 1.8), motors and
+     * batteries (20, 8, 1.75); the hafts and stocks on wood's.
+     */
+    static final Map<String, double[]> TOOL_STEPS = Map.ofEntries(
+            Map.entry("wood", new double[]{4.6, 2, 2}), Map.entry("textile", new double[]{11.4, 1.8, 4}), Map.entry("food", new double[]{3.1, 1.4, 3.7}),
+            Map.entry("ceramic", new double[]{4, 2.6, 1.4}), Map.entry("chemical", new double[]{5.5, 1.2, 3}), Map.entry("medicine", new double[]{12, 1.5, 2}),
+            Map.entry("livestock", new double[]{1.15, 7.3, 1.6}), Map.entry("electronics", new double[]{7, 2, 10}), Map.entry("metal", TOOL_STEP),
+            Map.entry("other", new double[]{7, 2, 3}), Map.entry("ammo", new double[]{1.25, 4, 2.5}), Map.entry("steel", new double[]{5, 30, 1}),
+            Map.entry("machinery", new double[]{7, 5, 1.5}), Map.entry("tools", new double[]{5, 12, 1.4}), Map.entry("plate", new double[]{7, 50, 1.5}),
+            Map.entry("salvage", new double[]{4, 15, 1.8}), Map.entry("power", new double[]{20, 8, 1.75}));
+
+    /** The sector of a type: what its tools speed up. */
+    static String sector(String type) {
+        return switch (type == null ? "" : type) {
+            case "Firearm parts" -> "metal";
+            case "Metal" -> "steel";
+            case "Machinery" -> "machinery";
+            case "Gear and tools", "Hard weapon parts" -> "tools";
+            case "Ammo" -> "ammo";
+            case "Hard armour parts" -> "plate";
+            case "Salvage" -> "salvage";
+            case "Power" -> "power";
+            case "Wood", "Fuel", "Light weapon parts" -> "wood";
+            case "Textile", "Soft armour parts" -> "textile";
+            case "Food", "Water", "Seeds" -> "food";
+            case "Stone and glass" -> "ceramic";
+            case "Chemicals", "Chems", "Explosives" -> "chemical";
+            case "Medicine" -> "medicine";
+            case "Livestock" -> "livestock";
+            case "Electronics" -> "electronics";
+            default -> "other";
+        };
+    }
+
+    /** 105, 50th: this recipe's share in this building by what it makes (a mending or a raising keeps its hours: its work is the thing
+     *  itself). */
+    static double toolFactor(Building b, Recipe r) {
+        if (b == null || r.builds != null || !r.repairs.isEmpty()) return 1;
+        int used = b.job != null && r.id.equals(b.job.recipe) ? b.job.toolTier : 0;
+        for (Ttr i : r.inputs) if (equipment(i)) used = Math.max(used, i.tier);   // its own tool input at least (the run takes one)
+        int room = b.site ? 0 : b.tier;   // a site (Base, Outside) is built at Tier IV to take any job, but holds no tools (12-15)
+        return toolFactor(TOOL_STEPS.get(sector(r.makes.isEmpty() ? null : r.makes.get(0).type)), ownTools(r), Math.max(room, used));
+    }
+
+    /** 52nd (Marek 12-15: *"we have tools as part of building but also as separate equipment, so we should probably do efficiency also
+     *  with the tools, since they also have tiers"*): a recipe's hours assume its building's tools or its Gear and tools input's, the
+     *  higher tier; a run gets its building's or the tool it took, the higher; the steps between by what is made (never both). */
+    static boolean equipment(Ttr i) { return i.tool && UPKEEP_TOOL.equals(i.type); }
+
+    static int ownTools(Recipe r) {
+        int t = Math.max(r.tier, r.tools);   // 12-16: never sped up again below the tools its hours assume
+        for (Ttr i : r.inputs) if (equipment(i)) t = Math.max(t, i.tier);
+        return t;
+    }
+
+    /** The best Gear and tools in the store for this tool input, of at least its tier [the best: mine]; 0 = none. */
+    static int bestTool(Base base, Ttr i) {
+        if (base == null) return 0;
+        for (int t = 4; t >= Math.max(1, i.tier); t--) if (base.count(i.type, t, 0) > 0) return t;
+        return 0;
+    }
+
+    /** The run's work in hours at the minimum: a better building's tools (105), Perfectionist twice (02c), Assembly Line half from
+     *  the second piece on (02c). */
     static double need(Building b, Recipe r, List<Worker> crew) {
         if (Research.isJob(r)) return Research.need(r, crew);
-        double h = r.hours;
+        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r);   // 162 (a)
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) h *= 2;
         if (b.job != null && b.job.done > 0 && crew.stream().anyMatch(w -> w.perk("Assembly Line"))) h *= 0.5;
         return h;
+    }
+
+    /** The least a repair run takes [mine, EXAMPLE]. */
+    static final double REPAIR_MIN_HOURS = 0.1;
+
+    /**
+     * 162 (a), THE REPAIR BY WORTH (Marek 12-17, 96th: *"They buy what it is worth and repair repairs what it is worth as well."*): a run
+     * restores what it costs. Its points (the kit's by the best skill, Mr. Fixit x2) go to as many worn parts as cover its material (at
+     * least {@link RepairRule#parts}); its work = the worth it restores less its material's, over K (a work hour's worth), in hours at
+     * the minimum skill: 15 points on 3 Firearm IV parts ~10 h, on 3 Hard armour II parts the least run (a flat hour returned ~x7 on
+     * the one, ~x0.2 on the other) [the form mine].
+     */
+    static void setRepairRun(Job j, Recipe r, Base base, String material, int tier, List<Worker> crew) {
+        double skill = 0;
+        for (Worker w : crew) skill = Math.max(skill, w.skill(r.skill));
+        j.repairPoints = Combat.kitRepair(0, skill, crew.stream().anyMatch(w -> w.perk("Mr. Fixit")));
+        Base.Pool p = base.pools.get(Base.key(r.repairs, r.tier, j.rarity));
+        double v = Talks.valueD(r.repairs, r.tier, j.rarity), mv = Talks.valueD(material, tier, 1) * Units.k(material, tier);   // A9: an OLD unit
+        double gain = p == null || p.worn() == 0 ? 0 : Math.min(j.repairPoints, 100 - p.average()) / 100.0;
+        int n = REPAIR.parts * Units.k(r.repairs, r.tier);   // A9: the rule's 3 parts are 3 of the OLD units
+        if (gain * v > 0) n = Math.max(n, (int) Math.ceil(mv / (gain * v)));
+        j.repairParts = Math.max(1, Math.min(n, p == null ? 1 : Math.max(1, p.worn())));
+        j.repairNeed = Talks.K > 0 ? Math.max(REPAIR_MIN_HOURS, (j.repairParts * gain * v - mv) / Talks.K) : REPAIR.hours;
     }
 
     /** The run's inputs out of the store (the marked ones at the job's rarity, the rest the lowest first). Null, or what is missing. */
@@ -1474,11 +2603,12 @@ final class Production {
         if (!r.repairs.isEmpty()) {
             // the repair job: one unit of its material at the parts' tier; Jury Rigging any material of that tier (02c)
             Ttr m = r.inputs.get(0);
-            String got = base.count(m.type, m.tier, 0) > 0 ? m.type : null;
+            String got = base.count(m.type, m.tier, 0) >= Units.k(m.type, m.tier) ? m.type : null;   // A9: an OLD unit of it
             if (got == null && crew.stream().anyMatch(w -> w.perk("Jury Rigging")))
-                for (String alt : MATERIALS) if (base.count(alt, m.tier, 0) > 0) { got = alt; break; }
-            if (got == null) return "1 " + m.type + " " + Rules.roman(m.tier);
-            base.takeUnits(got, m.tier, 0, 1);
+                for (String alt : MATERIALS) if (base.count(alt, m.tier, 0) >= Units.k(alt, m.tier)) { got = alt; break; }
+            if (got == null) return Units.k(m.type, m.tier) + " " + m.type + " " + Rules.roman(m.tier);
+            base.takeUnits(got, m.tier, 0, Units.k(got, m.tier));
+            setRepairRun(b.job, r, base, got, m.tier, crew);
             b.job.madeRarity = b.job.rarity;
             b.job.inputsTaken = true;
             b.job.startedAt = t;
@@ -1488,6 +2618,7 @@ final class Production {
         StringJoiner miss = new StringJoiner(", ");
         for (Ttr i : r.inputs) {   // 0.60.0: a named input only while one of its items is unlocked (salt: brought in, later traded)
             if (i.extra) continue;      // 0.61.0: a named EXTRA (the salt lick) is only left out, never a reason to wait
+            if (equipment(i) && bestTool(base, i) > i.tier) continue;   // 52nd: a better tool serves, whatever name the recipe asked
             boolean named = i.items != null && !i.items.isEmpty();
             if (!named) {               // RULED 12-07 (3): a nameless input (a part, a reagent) waits while its row is locked
                 if (base.rowLocked(i.type, i.tier)) miss.add(i.count + " " + Base.rowKey(i.type, i.tier) + " (locked)");
@@ -1499,11 +2630,13 @@ final class Production {
         if (miss.length() > 0) return miss.toString();
         for (Ttr i : r.inputs) {
             if (i.extra) continue;
-            int have = i.tool ? base.count(i.type, i.tier, 0) : 0;
-            if (!i.tool) for (int tt = i.tier; tt <= topTier(r, i); tt++) have += base.count(i.type, tt, wantRarity(b, i));
+            int have = i.tool ? (equipment(i) ? Math.min(1, bestTool(base, i)) : base.count(i.type, i.tier, 0)) : 0;
+            if (!i.tool) for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers); tt++) have += base.count(i.type, tt, wantRarity(b, i));
             if (have < (i.tool ? 1 : need(b, r, i, crew))) miss.add(Research.count(r, i, crew) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
         }
         if (miss.length() > 0) return miss.toString();
+        b.job.toolTier = 0;
+        for (Ttr i : r.inputs) if (equipment(i)) b.job.toolTier = Math.max(b.job.toolTier, bestTool(base, i));
         int rarity = 99;
         for (Ttr i : r.inputs) {
             if (i.tool) continue;
@@ -1515,9 +2648,10 @@ final class Production {
                 continue;
             }
             int used = 99, left = need(b, r, i, crew);
-            for (int tt = i.tier; tt <= topTier(r, i) && left > 0; tt++) {   // the exact tier first, then a better Water (round 8)
+            for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers) && left > 0; tt++) {   // the exact tier first, then a better one
                 int n = Math.min(left, base.count(i.type, tt, wantRarity(b, i)));
                 if (n <= 0) continue;
+                if ("Seeds".equals(i.type)) b.job.seedTier = tt;   // TODO 79
                 used = Math.min(used, base.takeUnits(i.type, tt, wantRarity(b, i), n));
                 left -= n;
             }
@@ -1536,10 +2670,41 @@ final class Production {
      * to recipe making T II water from T I would be idiotic."*): a better Water does, the exact tier first; a recipe that makes Water
      * takes none as good as its own product (Boil water Tier I only, Distil water Tier I or II); everything else its own tier.
      */
-    static int topTier(Recipe r, Ttr i) {
-        if (!"Water".equals(i.type)) return i.tier;
+    static int topTier(Recipe r, Ttr i) { return topTier(r, i, false); }
+
+    /**
+     * TODO 79, the seed potatoes' decline (RULED 11-24; the numbers 11-30, Marek: *"I agree with you idea."*, `09e` §4): replanted
+     * from their own saved seed the potatoes catch the aphids' viruses (PLRV, PVY, PVA), a field's yield -10 % a generation to at least
+     * 60 % of clean seed's [real: up to ~20 % a generation in warm lowlands, cold slows it; here EXAMPLE]; positive selection (the
+     * healthy plants marked, their tubers kept: ~+30 % [real]) a Biology check at the harvest by its crew keeps the generation; clean
+     * seed (Seeds III: the shelter's pre-war stock, the Rebels' and the gene bank's) starts the line again. Kept by the field, not the
+     * items (*"Tracking it with fields probably makes sense."*).
+     */
+    static final double SEED_LOSS = 0.10, SEED_FLOOR = 0.60;
+    static final int SEED_CLEAN = 3, SELECT_NEED = 30;
+
+    /** A potato field's seed input (the saved seed, Seeds II). */
+    static boolean potatoSeed(Recipe r, Ttr i) { return potatoField(r) && "Seeds".equals(i.type); }
+
+    static boolean potatoField(Recipe r) { return r != null && r.harvest && r.id.startsWith("field-potatoes"); }
+
+    /** The yield of a seed line this many generations from clean seed. */
+    static double seedFactor(int gen) { return Math.max(SEED_FLOOR, 1 - SEED_LOSS * gen); }
+
+    /** The tier an input is counted and taken from: a potato field told to use the better plants the clean seed only. */
+    static int fromTier(Recipe r, Ttr i, boolean better) { return better && potatoSeed(r, i) ? SEED_CLEAN : i.tier; }
+
+    /** 183 (the 124th): with the job's {@code better} a better tier of a material or a part stands in the same way (the exact tier first),
+     *  never as good as what the recipe makes of that type; medicines, drugs, implants, genes, animals, seeds, salvage, rounds and the
+     *  weapons' and armour's parts are other things by tier, and a better Gear and tools serves only as a tool (52nd). */
+    static final Set<String> STANDS_IN = Set.of("Metal", "Machinery", "Electronics", "Stone and glass", "Wood", "Textile", "Chemicals",
+            "Power", "Fuel", "Food");
+
+    static int topTier(Recipe r, Ttr i, boolean better) {
+        if (better && potatoSeed(r, i)) return SEED_CLEAN;   // TODO 79: the clean seed potatoes stand in for the saved seed
+        if (!"Water".equals(i.type) && !(better && STANDS_IN.contains(i.type))) return i.tier;
         int top = 4;
-        for (Ttr m : r.makes) if ("Water".equals(m.type)) top = Math.min(top, m.tier - 1);
+        for (Ttr m : r.makes) if (i.type.equals(m.type)) top = Math.min(top, m.tier - 1);
         return Math.max(i.tier, top);
     }
 
@@ -1586,8 +2751,10 @@ final class Production {
             // the repair job (round 5) [mine, EXAMPLE]: the repair kit's points by the best skill (Mr. Fixit x2) to up to REPAIR.parts worn parts
             double skill = 0;
             for (Worker w : crew) skill = Math.max(skill, w.skill(r.skill));
-            double points = Combat.kitRepair(0, skill, crew.stream().anyMatch(w -> w.perk("Mr. Fixit")));
-            int n = base.repair(r.repairs, r.tier, j.rarity, points, REPAIR.parts);
+            double points = j.repairPoints > 0 ? j.repairPoints : Combat.kitRepair(0, skill, crew.stream().anyMatch(w -> w.perk("Mr. Fixit")));
+            int n = base.repair(r.repairs, r.tier, j.rarity, points, j.repairParts > 0 ? j.repairParts : REPAIR.parts);
+            j.repairNeed = j.repairPoints = 0;
+            j.repairParts = 0;
             j.done++;
             out.add(b.name + ": " + r.name + " → " + n + (n == 1 ? " part" : " parts") + " +" + Math.round(points) + " % (" + r.skill + " " + Math.round(skill) + ")"
                     + (j.runs > 0 ? " (" + j.done + " of " + j.runs + ")" : ""));
@@ -1613,15 +2780,23 @@ final class Production {
         rarity = Math.max(1, Math.min(4, rarity));
         StringJoiner made = new StringJoiner(", ");
         if (r.builds != null) {
-            Building nb = build(r.builds.kind, r.builds.tier, r.builds.kind);
-            made.add("a new " + nb.label());
+            Building up = toRaise(r, b);
+            if (up != null) {   // the building round: the standing one raised, its name, crew and condition kept
+                up.tier = r.builds.tier;
+                made.add(up.label() + " raised to Tier " + Rules.roman(r.builds.tier));
+            } else place(r.builds.kind, r.builds.tier, made);
         }
         // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
         // should be fine for any T4 use"*: Tier III water or better caps nothing
         Kind kd = b.kind();
-        int cap = kd != null && "product".equals(kd.water_use) && j.water < 3 ? j.water : 5;
+        int cap = kd != null && "product".equals(kd.water_use) && j.water < 3 ? j.water
+                : kd != null && "drink".equals(kd.water_use) && j.water <= 1 ? 1 : 5;   // 181 (the 124th): *"Only T1 water is issue here."*
+        boolean potatoes = potatoField(r) && "Field".equals(b.kind);   // TODO 79: the field's seed line
+        if (potatoes && j.seedTier >= SEED_CLEAN) b.seedGen = 0;
+        double seedF = potatoes ? seedFactor(b.seedGen) : 1;
         for (Ttr m : r.makes) {
             double n0 = m.count;
+            if (potatoes && "Food".equals(m.type)) n0 *= seedF;
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
             if ("Livestock".equals(m.type) && m.tier == 4) n0 *= 1 - geneShort();   // 12-08 (7): the genetic checks missed, fewer sound young
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]
@@ -1649,15 +2824,35 @@ final class Production {
             j.carry.put(ck, Math.max(0, total - k));
             if (k <= 0) continue;
             List<String> names = hot ? List.of() : m.items;
-            base.addUnits(m.type, tier, rr, k, names);
-            Research.made(this, m.type, tier, k, out);   // part 8: the eurekas count what is made
+            if (asideReady >= 0) {   // 40th: set aside until its days have passed; the room and the crew go on
+                Aside a = new Aside();
+                a.type = m.type; a.tier = tier; a.rarity = rr; a.n = k; a.names = new ArrayList<>(names); a.ready = asideReady; a.from = b.name + ": " + r.name;
+                aside.add(a);
+            } else {
+                base.addUnits(m.type, tier, rr, k, names);
+                Research.made(this, m.type, tier, k, out);   // part 8: the eurekas count what is made
+            }
             made.add(k + " " + m.type + " " + Rules.roman(tier) + " R" + rr + (hot ? " (" + ground + " ground)" : clean ? (tier == 3 ? " (clean ground)" : " (the black rain)")
                     : tier < m.tier ? " (Tier " + Rules.roman(cap) + " water)" : "")
                     + (!hot && rarity > rr ? " (+" + Math.round(STEP_UP * (rarity - rr) * 100) + " %: R" + rarity + " work in an R" + rr + " row)" : ""));
             }
         }
         j.water = 5;
-        for (Ttr i : r.inputs) if (i.tool) base.wear(i.type, i.tier, Math.max(1, r.hours));   // a tool: 1 % a work hour [EXAMPLE]
+        for (Ttr i : r.inputs) if (i.tool) {   // a tool: its tier's wear a work hour (39th); 52nd: the one taken, for the hours it worked
+            int tt = equipment(i) && j.toolTier > 0 ? j.toolTier : i.tier;
+            base.wear(i.type, tt, Math.max(1, r.hours * toolFactor(b, r)) * toolWear(tt));
+        }
+        if (potatoes) {   // TODO 79: positive selection at the harvest keeps the line, else it falls a generation
+            double bio = 0;
+            for (Worker w : crew) bio = Math.max(bio, w.skill("Biology"));
+            boolean kept = Rules.check(bio, SELECT_NEED);
+            if (!kept) b.seedGen++;
+            out.add(b.name + ": its seed potatoes " + (j.seedTier >= SEED_CLEAN ? "clean seed, " : "")
+                    + "at " + Math.round(seedF * 100) + " % of clean seed's yield; "
+                    + (kept ? "the healthy plants selected (Biology " + Math.round(bio) + "): the line kept"
+                            : "no selection (Biology " + SELECT_NEED + " needed): the next planting at " + Math.round(seedFactor(b.seedGen) * 100) + " %"));
+        }
+        j.seedTier = 0;
         j.done++;
         Research.ran(this, r.id, out);   // part 8 round 4: a way used N times
         out.add(b.name + ": " + r.name + " done → " + (made.length() == 0 ? "nothing (the harvest failed)" : made) + (j.runs > 0 ? " (" + j.done + " of " + j.runs + ")" : ""));
@@ -1757,10 +2952,16 @@ final class Production {
         StringBuilder sb = new StringBuilder();
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         sb.append(r == null ? "no job" : r.name + (b.job.runs == 0 ? " (until stopped" : " (" + b.job.done + " of " + b.job.runs) + ", this run "
-                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours))) + " %)");
+                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r)))) + " %)"
+                + (toolFactor(b, r) < 1 ? " · its tools: " + Txt.f(r.hours * toolFactor(b, r)) + " h of the recipe's " + Txt.f(r.hours) : ""));
         sb.append(" · crew ").append(b.crew.size()).append(b.site ? "" : "/" + b.slots());
-        if (upkeep(b) > 0) sb.append(" · upkeep ").append(Txt.f(b.upkeepDone)).append("/").append(Txt.f(upkeep(b))).append(" h this week")
-                .append(b.noTool ? " (WAITS: it needs " + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better)" : "");
+        if (b.kind() != null && b.kind().fuel_water > 0 && b.fuelStock >= 0)   // the 119th
+            sb.append(" · heavy water for ").append(Math.round(b.fuelStock)).append(" days");
+        if (b.careNeed > 0) sb.append(" · the animals' care ").append(Txt.f(b.careDone)).append("/").append(Txt.f(b.careNeed)).append(" h this week");
+        if (upkeep(b) > 0) sb.append(" · upkeep ").append(Txt.f(b.upkeepDone)).append("/").append(Txt.f(upkeep(b))).append(" h, a job every ")
+                .append(weeks(upkeepWeeks(b.tier)))
+                .append(b.noTool ? " (WAITS: it needs " + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better)"
+                        : b.noParts != null ? " (WAITS for its parts: " + b.noParts + ")" : "");
         if (b.condition < 100) sb.append(" · condition ").append(pct(b.condition)).append(" %")
                 .append(efficiency(b) < 1 ? " (works at " + Math.round(100 * efficiency(b)) + " %)" : "")
                 .append(", repair ").append(Txt.f(repairHours(b))).append(" crew h");
@@ -1783,6 +2984,7 @@ final class Production {
         if (f != null) p = Store.read(f, Production.class);
         if (p == null) p = new Production();
         p.file = f;
+        p.upgradeShelter();
         return p;
     }
 

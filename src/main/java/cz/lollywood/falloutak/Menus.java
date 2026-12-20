@@ -249,6 +249,9 @@ final class Menus {
         }
         if (pl.battle.heldWeapon(p) != null)
             b.add(btn("Repair the weapon in hand", "a weapon repair kit: 4 AP", x -> { say(x, pl.battle.repair(x, c)); fightActions(x); }));
+        for (Battle.Landed l : pl.battle.reachable(p, s))   // 98th: a thrown blade where it lies
+            b.add(btn("Pick up the " + l.name(), Battle.PICKUP_AP + " AP: " + (l.in() != null ? "out of the body it struck" : "off the ground"),
+                    x -> { say(x, pl.battle.pickUp(x, c, l)); fightActions(x); }));
         b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
                 + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
                 + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
@@ -524,14 +527,13 @@ final class Menus {
                 if (!pl.battle.spend(x, 4, "the gas mask off")) { actions(x); return; }
                 c.wearing.remove("Gas mask"); c.maskFilters.clear(); actions(x); }));
         else if (carry.containsKey("gear:Gas mask") && !c.wearing.contains("Small gas mask")) {
-            boolean gas = carry.containsKey("gear:Gas filter"), co = carry.containsKey("gear:CO filter");
-            b.add(btn("Put on the gas mask", (gas || co ? "with your " + (gas && co ? "gas and CO filters" : gas ? "gas filter: every gas but bad air and CO" : "CO filter: CO only")
+            boolean gas = carry.containsKey("gear:Gas filter") || carry.containsKey("gear:CO filter");   // the 151st: one filter (an old CO filter counts)
+            b.add(btn("Put on the gas mask", (gas ? "with your gas filter: every gas but bad air"
                     : "no filter: it keeps nothing out") + "; the eyes too (4 AP in rounds)", x -> {
                 if (!pl.battle.spend(x, 4, "the gas mask")) { actions(x); return; }
                 c.wearing.add("Gas mask");
                 c.maskFilters.clear();
                 if (gas) c.maskFilters.add("gas");
-                if (co) c.maskFilters.add("co");
                 actions(x);
             }));
         }
@@ -598,8 +600,7 @@ final class Menus {
         if (!pl.battle.spend(p, 2, "the small gas mask")) return;
         c.wearing.add("Small gas mask");
         c.maskFilters.clear();
-        if (carry.containsKey("gear:Gas filter")) c.maskFilters.add("gas");
-        if (carry.containsKey("gear:CO filter")) c.maskFilters.add("co");
+        if (carry.containsKey("gear:Gas filter") || carry.containsKey("gear:CO filter")) c.maskFilters.add("gas");   // the 151st: one filter
         say(p, "the small gas mask is on: " + (c.maskFilters.isEmpty() ? "no filter, it keeps nothing out" : String.join(" + ", c.maskFilters) + " filter") + "; the eyes stay bare");
     }
 
@@ -608,6 +609,15 @@ final class Menus {
      * as fitted in 05 §5b): the better + 5 + 5 % of the other + 0.15 × the skill; the spare is used up. The skill: Crafting, or
      * Engineering for the powered and electric sets. Not in rounds [mine].
      */
+    /** 162 (a), 96th (*"repair repairs what it is worth as well"*): an armour repair kit's points on a piece, at most the kit's worth of
+     *  the piece's x the repairer's skill (97th, {@link Combat#repairFactor}: a master gets three times an unskilled hand's out of it);
+     *  on leather its full points, on a power armour's piece a sliver: there the workbench's repair job by its parts. */
+    static double kitGain(Character.Worn w, double skill, boolean fixit) {
+        double full = Combat.kitRepair(w.condition(), skill, fixit) - w.condition();
+        int piece = Talks.worth(Items.armourId(w.set(), w.slot()));
+        return piece <= 0 ? full : Math.min(full, 100.0 * Talks.worth("gear:Armour repair kit") * Combat.repairFactor(skill, fixit) / piece);
+    }
+
     static void armourRepair(Player p, Character c, Map<String, Integer> carry, List<Ui.Btn> b, List<String> cannot) {
         for (Character.Worn w : new ArrayList<>(c.armour.values())) {
             if (!c.fits(w) && !pl.battle.inBattle(p))   // 05c §9.5: made for another body, it gives nothing until refitted
@@ -624,11 +634,11 @@ final class Menus {
             double skill = c.skill(a.repair());
             boolean fixit = c.perks.stream().anyMatch(f -> f.name().equals("Mr. Fixit"));
             if (kit) {
-                double gain = Combat.kitRepair(w.condition(), skill, fixit) - w.condition();
+                double gain = kitGain(w, skill, fixit);
                 b.add(btn("Repair the " + piece + " with a kit (" + carry.get("gear:Armour repair kit") + ")", Math.round(w.condition()) + " % +"
                         + Math.round(gain) + ": " + a.repair() + " " + Math.round(skill) + (fixit ? ", Mr. Fixit x2" : "") + " (05c §5; the kit is used up)", x -> {
                     if (!Items.take(x, "gear:Armour repair kit")) { say(x, "! no kit"); actions(x); return; }
-                    double now = Combat.kitRepair(w.condition(), skill, fixit);
+                    double now = w.condition() + kitGain(w, skill, fixit);
                     c.armour.put(w.slot(), w.at(now));
                     Items.writeArmour(x, c);
                     say(x, "the " + piece + ": " + Math.round(w.condition()) + " → " + Math.round(now) + " % (an armour repair kit, " + a.repair() + " " + Math.round(skill) + ")");
@@ -1810,7 +1820,7 @@ final class Menus {
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
                         Captives.Watch cw = Captives.watch(pl.roster.pop.people, pl.roster::statblock);
-                        for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd)) {
+                        for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd, pl.production::cellEscape)) {
                             say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
                             for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
                         }
@@ -1837,6 +1847,7 @@ final class Menus {
                         } finally { pl.production.dayHook = null; }
                         if (min >= 1440 - 1e-9 || pl.production.unwashed > 0)   // round 9: in the base, the base's lot
                             for (Who o : everyone()) if (!o.c().outside) o.c().unwashedDays = pl.production.unwashed;
+                        for (Who o : everyone()) o.c().baseBadAir = pl.production.badAir();   // 186: the base's air below ground
                         pl.production.save();
                         pl.roster.save();
                     }
@@ -2035,6 +2046,12 @@ final class Menus {
             b.add(btn("Remove every zone that counts down", "the clouds; the lasting ones stay", x -> {
                 for (Zones.Zone z : new ArrayList<>(pl.zones.list)) if (z.rounds >= 0) pl.zones.remove(z);
                 zonesMenu(x); }));
+        Location gl = g.getLocation();
+        if (pl.zones.mapAir.containsKey(g.getWorld().getName()))   // 186: the underground's own bad air
+            b.add(btn("Air the map's bad air here (8 blocks)", "the underground's floor beyond 15 m of every way in breathes bad air (09b §4); the players "
+                    + "opened a shaft, ran a fan or propped a door: the cells within 8 blocks, 4 up or down, aired for good", x -> {
+                int n = pl.anomalies.airHere(x.getWorld().getName(), gl.getBlockX(), gl.getBlockY(), gl.getBlockZ(), 8);
+                say(x, n == 0 ? "No bad air of the map's within 8 blocks." : n + " cells aired."); zonesMenu(x); }));
         Zones.Zone here = pl.zones.at(g.getEyeLocation());
         menu(g, "Gas zones", List.of(line(pl.zones.list.size() + " zone(s)" + (here == null ? "; you stand in none" : "; you stand in zone " + here.id + ": " + here.describe()), NamedTextColor.WHITE),
                 line("Whoever's eyes are inside breathes it (a zone wins over a character's own gas). Visible: smoke, riot gas, chlorine, acid fog, pollen. Smoke, the acid fog and the pollen HIDE: a ranged shot into, out of or through them −10 (the pollen is breathed only by the allergic); "

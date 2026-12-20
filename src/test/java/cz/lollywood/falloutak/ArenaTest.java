@@ -24,8 +24,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ArenaTest extends MockGame {
 
+    /** The enemies' outfits come from {@link Arena#OUTFITS}, shared by every test: seeded here so a fight does not change with the
+     *  order the suite runs in (the ambush failed once in a full run, 12-16; Marek 60th: *"seed that random outfit arena test"*). */
     @BeforeEach
-    void map() { Arena.use = world; Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); }
+    void map() { Arena.use = world; Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); Arena.OUTFITS = new Random(7); }
 
     @AfterEach
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Talks.dice = null; Talks.tradingWith = null; }

@@ -420,6 +420,107 @@
     "use": "P",
     "text": "The first achievement of each new game is his to name.",
     "remind": []
+   },
+   {
+    "id": "evgen",
+    "name": "EvGen",
+    "from": "EvGen",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game he designs one creature by the game's own rules (the GM sets the points), and the GM must put it into the world — as an enemy, an ally or a beast to tame.",
+    "remind": []
+   },
+   {
+    "id": "no-rules",
+    "name": "No Rules",
+    "from": "No Rules",
+    "sign": "",
+    "use": "P",
+    "text": "Once a session, an action no rule covers is judged by his description alone, without a roll (the GM judges only whether it is believable).",
+    "remind": []
+   },
+   {
+    "id": "crossed-timelines",
+    "name": "Crossed Timelines",
+    "from": "Crossed Timelines",
+    "sign": "",
+    "use": "P",
+    "text": "When timelines cross and he notices, he may offer another explanation and the GM must make it canon; or instead, for each accepted crossing, he adds a piece of his own backstory and the GM must make it work somehow.",
+    "remind": []
+   },
+   {
+    "id": "power-creep",
+    "name": "Power Creep",
+    "from": "Power Creep",
+    "sign": "",
+    "use": "P",
+    "text": "He may freeze his own XP for three sessions; in exchange he changes one event of the story, and the GM must make it work.",
+    "remind": []
+   },
+   {
+    "id": "narodak-ptsd",
+    "name": "Nároďák PTSD",
+    "from": "Nároďák PTSD",
+    "sign": "",
+    "use": "P",
+    "text": "The players can agree to auto-resolve a battle and will not end defeated, but the GM still picks the costs.",
+    "remind": [
+     "fight"
+    ]
+   },
+   {
+    "id": "upside-down-society",
+    "name": "Upside-Down Society",
+    "from": "Upside-Down Society",
+    "sign": "",
+    "use": "P",
+    "text": "Once per game he picks a status effect, and it has the opposite result for him.",
+    "remind": []
+   },
+   {
+    "id": "the-calculator",
+    "name": "The Calculator",
+    "from": "The Calculator",
+    "sign": "",
+    "use": "P",
+    "text": "Once a session he may take the average result instead of rolling (the calculated expected value).",
+    "remind": []
+   },
+   {
+    "id": "the-quiet-and-the-mad",
+    "name": "The Quiet and the Mad",
+    "from": "The Quiet and the Mad",
+    "sign": "",
+    "use": "P",
+    "text": "During a session he can switch to one of two modes: as Mad Morik +10 to attack, but he cannot defend or take cover and, for RP reasons, does not remember the fight; as Quiet Morik +10 to research and production, but he cannot attack.",
+    "remind": []
+   },
+   {
+    "id": "one-man-qa-team",
+    "name": "One Man QA Team",
+    "from": "One Man QA Team",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game he names a rule or combination he finds broken; if the GM agrees, it works for him for the rest of that session, and then it is fixed.",
+    "remind": []
+   },
+   {
+    "id": "fate-point",
+    "name": "Fate Point",
+    "from": "Fate Point",
+    "sign": "",
+    "use": "P",
+    "text": "1 fate point per level; a point changes a roll or check result by 10%, two points allow a critical re-roll; at most one point changes any one roll.",
+    "remind": []
+   },
+   {
+    "id": "mark-faktor",
+    "name": "MARK faktor",
+    "from": "MARK faktor",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game his character may build one thing an age ahead of the world; it fails once in the most unexpected way (the GM picks when), and he himself takes only minimal harm when it does.",
+    "remind": []
    }
   ],
   "arag": [

@@ -25,6 +25,17 @@ class TradeWalkTest extends MockGame {
         throw new AssertionError("no tier III design");
     }
 
+    /** A made thing that is not money, worth about {@code w} (93: a factory knife is ~8 000 now, more than a pack of rounds). */
+    static String goodNear(int w) {
+        String best = null;
+        for (Production.Design d : Production.DESIGNS.values()) {
+            String id = Items.madeId(d);
+            if (Barter.absolute(id)) continue;
+            if (best == null || Math.abs(Talks.worth(id) - w) < Math.abs(Talks.worth(best) - w)) best = id;
+        }
+        return best;
+    }
+
     static String madeIn(String category, int tier) {
         for (Production.Design d : Production.DESIGNS.values()) if (d.category.equals(category) && d.tier == tier && d.rarity == 1) return Items.madeId(d);
         throw new AssertionError("no " + category);
@@ -35,15 +46,16 @@ class TradeWalkTest extends MockGame {
         PlayerMock p = player();
         Barter.Screen s = open(p);
         String r556 = madeIn("5.56x45 rounds", 1), lr = madeIn(".22 LR rounds", 1), big = madeIn("12.7 mm rounds", 1), arrow = madeIn("Arrows", 1);
-        assertEquals(10, Barter.value(REMAN));
-        assertEquals(20, Barter.value(r556), "29th: a clear ratio, the Ammo it is made of: two 9 mm");
-        assertEquals(5, Barter.value(lr), "two .22 LR from one Ammo: half");
-        assertEquals(50, Barter.value(big), "five");
+        int R = Barter.round();   // 160: the reman's worth by the year
+        assertEquals(R, Barter.value(REMAN));
+        assertEquals(2 * R, Barter.value(r556), "29th: a clear ratio, the Ammo it is made of: two 9 mm");
+        assertEquals(Math.max(1, Math.round(R / 2.0)), Barter.value(lr), "two .22 LR from one Ammo: half");
+        assertEquals(5 * R, Barter.value(big), "five");
         assertTrue(Barter.ammo(r556) && !Barter.currency(r556) && Barter.absolute(r556) && !Barter.ammo(arrow), "an arrow is goods");
-        assertEquals(20, plugin.barter.price(s, r556));
-        assertEquals(20, plugin.barter.worth(s, r556), "at its worth both ways");
+        assertEquals(2 * R, plugin.barter.price(s, r556));
+        assertEquals(2 * R, plugin.barter.worth(s, r556), "at its worth both ways");
         s.mine.put(r556, 30);
-        assertEquals(600, plugin.barter.mineSum(s), "never moving the market");
+        assertEquals(60 * R, plugin.barter.mineSum(s), "never moving the market");
         plugin.barter.moveAll(s, Map.of(r556, 30), Map.of());
         assertEquals(0, plugin.barter.dev(s.town, Barter.typeOf(r556)), 1e-9);
     }
@@ -85,17 +97,17 @@ class TradeWalkTest extends MockGame {
         s.mine.clear();
     }
 
-    /** Buys ten factory rounds, then asks what they would give for the same ten. */
+    /** Buys ten of a thing worth ~100, then asks what they would give for the same ten. */
     private int[] roundTrip(PlayerMock p, boolean road) {
         Barter.Screen s = open(p);
         if (road) s.town = null;
-        String g = good();
+        String g = goodNear(100);
         Talks.wares.put(g, 20);
-        for (int k = 0; k < 6; k++) p.getInventory().addItem(Items.make(REMAN, 64));
+        for (int k = 0; k < 20; k++) p.getInventory().addItem(Items.make(REMAN, 64));
         for (int k = 0; k < 10; k++) plugin.barter.want(s, g);
         int paid = plugin.barter.theirsSum(s);
         assertTrue(plugin.barter.pay(s).contains("9 mm"), "the currency pays the difference");
-        assertTrue(plugin.barter.mineSum(s) >= paid);
+        assertTrue(plugin.barter.mineSum(s) >= paid, "the purse covers it: " + plugin.barter.mineSum(s) + " / " + paid + " for 10 " + g);
         assertFalse(plugin.barter.deal(s).startsWith("!"));
         assertEquals(10, count(p, g));
         s.mine.put(g, 10);
@@ -132,19 +144,21 @@ class TradeWalkTest extends MockGame {
 
     @Test
     void theCurrencyIsTheNineMillimetreRound() {
-        assertEquals(10, Barter.value(REMAN));
-        assertEquals(30, Barter.value(Barter.NINE.get(1)));
-        assertEquals(90, Barter.value(BALL));
-        assertEquals("270 (27x 9mm)", Barter.money(270));
-        assertEquals("45 (4.5x 9mm)", Barter.money(45));
+        int R = Barter.round();   // 160: the reman's worth by the year
+        assertEquals(R, Barter.value(REMAN));
+        assertEquals(Talks.worth(Barter.NINE.get(1)), Barter.value(Barter.NINE.get(1)));   // 93: by the work (its parts)
+        assertEquals(Talks.worth(BALL), Barter.value(BALL), "93: nothing makes a factory round now: three reloads' work (the tier step)");
+        assertTrue(Barter.value(BALL) > Barter.value(Barter.NINE.get(1)) && Barter.value(Barter.NINE.get(1)) >= Barter.value(REMAN));
+        assertEquals(27 * R + " (27x 9mm)", Barter.money(27 * R));
+        assertTrue(Barter.money(3 * R + R / 2).endsWith(" (3.5x 9mm)"), Barter.money(3 * R + R / 2));
         PlayerMock p = player();
         open(p);
         assertTrue(Talks.wares.getOrDefault(REMAN, 0) >= 20, "every trader carries rounds to pay with");
         Barter.Screen s = (Barter.Screen) p.getOpenInventory().getTopInventory().getHolder();
-        assertEquals(90, plugin.barter.price(s, BALL), "money counts at its worth: no difference on it");
-        assertEquals(10, plugin.barter.worth(s, REMAN));
+        assertEquals(Barter.value(BALL), plugin.barter.price(s, BALL), "money counts at its worth: no difference on it");
+        assertEquals(R, plugin.barter.worth(s, REMAN));
         s.mine.put(REMAN, 30);
-        assertEquals(300, plugin.barter.mineSum(s), "and it does not flood the market");
+        assertEquals(30 * R, plugin.barter.mineSum(s), "and it does not flood the market");
         s.mine.clear();
     }
 

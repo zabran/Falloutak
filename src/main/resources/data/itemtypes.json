@@ -12,7 +12,33 @@
     "IV": "kevlar and pre-war synthetic panels"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "1": 0.0521,
+    "1|1": 0.044,
+    "1|2": 0.0599,
+    "1|3": 0.0691,
+    "2": 0.0801,
+    "2|1": 0.0458,
+    "2|2": 0.0952,
+    "2|3": 0.1562,
+    "3": 0.0868,
+    "3|1": 0.1046,
+    "3|2": 0.1042,
+    "3|3": 0.0659,
+    "3|4": 0.0781,
+    "4": 0.0682,
+    "4|1": 0.05,
+    "4|2": 0.0608,
+    "4|3": 0.0789,
+    "4|4": 0.084
+   },
+   "split": {
+    "1": 18,
+    "2": 24,
+    "3": 6,
+    "4": 24
+   }
   },
   {
    "name": "Hard armour parts",
@@ -25,7 +51,33 @@
     "IV": "ceramic and alloy plates, power armour shells"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "1": 0.0855,
+    "1|1": 0.0833,
+    "1|2": 0.098,
+    "1|3": 0.0691,
+    "2": 0.0839,
+    "2|1": 0.0801,
+    "2|2": 0.0762,
+    "2|3": 0.1562,
+    "3": 0.075,
+    "3|1": 0.0627,
+    "3|2": 0.0868,
+    "3|3": 0.0659,
+    "3|4": 0.0781,
+    "4": 0.0689,
+    "4|1": 0.0625,
+    "4|2": 0.0608,
+    "4|3": 0.0815,
+    "4|4": 0.0843
+   },
+   "split": {
+    "1": 6,
+    "2": 2,
+    "3": 18,
+    "4": 6
+   }
   },
   {
    "name": "Hard weapon parts",
@@ -75,7 +127,29 @@
      "rarity": 2,
      "id": ""
     }
-   ]
+   ],
+   "kg": {
+    "1": 0.0268,
+    "1|1": 0.0301,
+    "1|2": 0.0028,
+    "2": 0.0158,
+    "2|1": 0.014,
+    "2|2": 0.061,
+    "3": 0.0356,
+    "3|1": 0.0412,
+    "3|2": 0.0214,
+    "3|3": 0.2759,
+    "4": 0.0187,
+    "4|1": 0.0112,
+    "4|2": 0.0219,
+    "4|3": 0.1683
+   },
+   "split": {
+    "1": 12,
+    "2": 9,
+    "3": 12,
+    "4": 5
+   }
   },
   {
    "name": "Light weapon parts",
@@ -88,7 +162,29 @@
     "IV": "pre-war composites, carbon"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "1": 0.0345,
+    "1|1": 0.0345,
+    "2": 0.0169,
+    "2|1": 0.0171,
+    "2|2": 0.0166,
+    "3": 0.0147,
+    "3|1": 0.0139,
+    "3|2": 0.0153,
+    "3|3": 0.0101,
+    "3|4": 0.0261,
+    "4": 0.0198,
+    "4|1": 0.0133,
+    "4|2": 0.025,
+    "4|3": 0.044
+   },
+   "split": {
+    "1": 12,
+    "2": 36,
+    "3": 24,
+    "4": 48
+   }
   },
   {
    "name": "Firearm parts",
@@ -101,7 +197,30 @@
     "IV": "pre-war military parts"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "1": 0.0257,
+    "1|1": 0.0257,
+    "2": 0.0171,
+    "2|1": 0.0191,
+    "2|2": 0.0166,
+    "3": 0.0106,
+    "3|1": 0.0127,
+    "3|2": 0.0101,
+    "3|3": 0.0082,
+    "3|4": 0.0353,
+    "4": 0.0135,
+    "4|1": 0.0133,
+    "4|2": 0.0105,
+    "4|3": 0.0137,
+    "4|4": 0.0357
+   },
+   "split": {
+    "1": 18,
+    "2": 3,
+    "3": 72,
+    "4": 72
+   }
   },
   {
    "name": "Electronics",
@@ -114,7 +233,17 @@
     "IV": "microelectronics (the EMP: found only, or by research)"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "2": 0.2,
+    "3": 0.0667,
+    "4": 0.0833
+   },
+   "split": {
+    "2": 5,
+    "3": 15,
+    "4": 12
+   }
   },
   {
    "name": "Machinery",
@@ -127,7 +256,34 @@
     "IV": "pre-war servos and turbines"
    },
    "found_only": false,
-   "items": []
+   "items": [
+    {
+     "name": "Mechanical parts",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Hand-made primers",
+     "tier": 2,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.02
+    },
+    {
+     "name": "Precision parts",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Factory primers",
+     "tier": 3,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.02
+    }
+   ]
   },
   {
    "name": "Ammo",
@@ -140,7 +296,18 @@
     "IV": "the 2040s high-pressure loads, guided rounds"
    },
    "found_only": false,
-   "items": []
+   "items": [],
+   "kg": {
+    "1": 0.0146,
+    "1|1": 0.0146,
+    "2": 0.0146,
+    "2|1": 0.0146,
+    "3": 0.0127,
+    "3|1": 0.0127,
+    "3|2": 0.0127,
+    "4": 0.0199,
+    "4|1": 0.0199
+   }
   },
   {
    "name": "Explosives",
@@ -175,8 +342,8 @@
    "tiers": {
     "I": "scrap, rusty iron, cold-hammered",
     "II": "copper, tin, zinc, brass, bronze, recast scrap",
-    "III": "iron, mild steel",
-    "IV": "alloys: titanium, aluminium, tool steel"
+    "III": "iron, mild steel, aluminium",
+    "IV": "alloys: titanium, tool steel"
    },
    "found_only": false,
    "items": [
@@ -196,31 +363,36 @@
      "name": "Copper",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Tin",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Zinc",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Brass",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.25
     },
     {
      "name": "Bronze",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.25
     }
    ]
   },
@@ -238,6 +410,13 @@
    "items": [
     {
      "name": "Sticks and deadwood",
+     "tier": 1,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.5
+    },
+    {
+     "name": "Logs",
      "tier": 1,
      "rarity": 1,
      "id": ""
@@ -278,7 +457,8 @@
      "name": "Nettle fibre",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.003333
     },
     {
      "name": "Sinew",
@@ -308,7 +488,8 @@
      "name": "Woven cloth",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.1
     },
     {
      "name": "Goose down",
@@ -316,7 +497,19 @@
      "rarity": 2,
      "id": ""
     }
-   ]
+   ],
+   "kg": {
+    "1": 0.0333,
+    "2": 0.2,
+    "3": 0.1111,
+    "4": 0.25
+   },
+   "split": {
+    "1": 30,
+    "2": 5,
+    "3": 9,
+    "4": 4
+   }
   },
   {
    "name": "Stone and glass",
@@ -346,7 +539,15 @@
      "name": "Sand",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.2
+    },
+    {
+     "name": "Broken glass",
+     "tier": 1,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Brick",
@@ -358,13 +559,15 @@
      "name": "Lime mortar",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.5
     },
     {
      "name": "Rough glass",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.25
     }
    ]
   },
@@ -390,13 +593,15 @@
      "name": "Vinegar",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.2
     },
     {
      "name": "Potash",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Bones",
@@ -409,6 +614,13 @@
      "tier": 1,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "Soda",
+     "tier": 1,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Salt",
@@ -444,7 +656,8 @@
      "name": "Spirit",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.05
     },
     {
      "name": "Quicklime",
@@ -456,19 +669,22 @@
      "name": "Soap",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.25
     },
     {
      "name": "Powder",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.1
     },
     {
      "name": "Bleach",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.2
     },
     {
      "name": "Radmie venom",
@@ -515,8 +731,8 @@
    "tiers": {
     "I": "wood, dung, peat",
     "II": "charcoal, rendered fat",
-    "III": "alcohol fuel, biodiesel, coke",
-    "IV": "pre-war diesel, petrol, propane"
+    "III": "alcohol fuel, biodiesel, coke; R2 the pre-war diesel, petrol, propane",
+    "IV": "nothing named: the 2040s run on fusion cells (Power IV)"
    },
    "found_only": false,
    "items": [
@@ -542,13 +758,15 @@
      "name": "Rendered fat",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.1
     },
     {
      "name": "Beeswax",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.5
     },
     {
      "name": "Rapeseed oil",
@@ -567,6 +785,30 @@
      "tier": 3,
      "rarity": 1,
      "id": ""
+    },
+    {
+     "name": "E-fuel",
+     "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Pre-war diesel",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Petrol",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Propane",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
     }
    ]
   },
@@ -576,9 +818,9 @@
    "use": "found by scavenging (part 9), taken apart into materials and parts",
    "tiers": {
     "I": "broken junk, rubble, rags",
-    "II": "household goods, appliances, furniture",
-    "III": "vehicles, machines",
-    "IV": "electronics, military hardware"
+    "II": "household goods, furniture, the 20th century's cars",
+    "III": "today's appliances, cars, machines",
+    "IV": "the 2040s' electric cars and smart appliances, military kit"
    },
    "found_only": true,
    "items": [
@@ -589,8 +831,27 @@
      "id": ""
     },
     {
-     "name": "Appliances",
+     "name": "Household goods",
      "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Old car",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Appliances",
+     "tier": 3,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.35
+    },
+    {
+     "name": "Car",
+     "tier": 3,
      "rarity": 1,
      "id": ""
     },
@@ -601,7 +862,33 @@
      "id": ""
     },
     {
+     "name": "Motors and pumps",
+     "tier": 3,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.31
+    },
+    {
+     "name": "Electric car",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Smart appliances",
+     "tier": 4,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.37
+    },
+    {
      "name": "Military wreck",
+     "tier": 4,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Military kit",
      "tier": 4,
      "rarity": 2,
      "id": ""
@@ -615,8 +902,8 @@
    "tiers": {
     "I": "raw or spoiled meat, irradiated food (rads and a disease roll)",
     "II": "one harm: pre-war packaged (+3 rads), cooked wasteland meat, field crops of the autumn's soil",
-    "III": "clean: crops of clean soil, cooked clean food",
-    "IV": "proper meals (a bonus)"
+    "III": "clean: crops of clean soil, cooked clean food; R3 the proper hot meal",
+    "IV": "the 2040s rations: keep indefinitely, a bonus above the hot meal"
    },
    "found_only": false,
    "items": [
@@ -624,183 +911,359 @@
      "name": "Raw meat",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.467
     },
     {
      "name": "Wild greens",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 1.556
     },
     {
      "name": "Raw fat",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.111
     },
     {
      "name": "Whey",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 2.593
     },
     {
      "name": "Eggs",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.49
     },
     {
      "name": "Raw fish",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.551
     },
     {
      "name": "Wild mushrooms",
      "tier": 1,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 2.8
+    },
+    {
+     "name": "Bran",
+     "tier": 1,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.324
+    },
+    {
+     "name": "Hay",
+     "tier": 1,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.4
     },
     {
      "name": "Two-headed venison",
      "tier": 1,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.467
     },
     {
      "name": "Cooked meat",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.318
     },
     {
      "name": "Field potatoes",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.805
     },
     {
      "name": "Goat milk",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 1.014
     },
     {
      "name": "Cow milk",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 1.148
     },
     {
      "name": "Field mushrooms",
      "tier": 2,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 2.8
+    },
+    {
+     "name": "Field grain",
+     "tier": 2,
+     "rarity": 1,
+     "id": "",
+     "kg": 0.198
     },
     {
      "name": "Leached food",
      "tier": 2,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.805
     },
     {
      "name": "Potash-grown crops",
      "tier": 2,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.805
     },
     {
      "name": "Skimmed-field crops",
      "tier": 2,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.805
+    },
+    {
+     "name": "Field flour",
+     "tier": 2,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.192
     },
     {
      "name": "Pre-war tins",
      "tier": 2,
      "rarity": 3,
-     "id": ""
+     "id": "",
+     "kg": 0.583
     },
     {
      "name": "Potatoes",
      "tier": 3,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.805
     },
     {
      "name": "Mushrooms",
      "tier": 3,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 2.8
     },
     {
      "name": "Clean eggs",
      "tier": 3,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.49
     },
     {
      "name": "Clean meat",
      "tier": 3,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.467
     },
     {
      "name": "Clean fat",
      "tier": 3,
      "rarity": 1,
-     "id": ""
+     "id": "",
+     "kg": 0.111
+    },
+    {
+     "name": "Clean milk",
+     "tier": 3,
+     "rarity": 1,
+     "id": "",
+     "kg": 1.148
     },
     {
      "name": "Jerky",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.171
     },
     {
      "name": "Salted meat",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.35
     },
     {
      "name": "Smoked meat",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.28
     },
     {
      "name": "Pemmican",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.108
     },
     {
      "name": "Sauerkraut",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 3.684
     },
     {
      "name": "Dried roots",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.233
     },
     {
      "name": "Cheese and butter",
      "tier": 3,
      "rarity": 2,
-     "id": ""
+     "id": "",
+     "kg": 0.135
     },
     {
      "name": "Honey",
      "tier": 3,
      "rarity": 2,
+     "id": "",
+     "kg": 0.23
+    },
+    {
+     "name": "Preserves",
+     "tier": 3,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.28
+    },
+    {
+     "name": "Home-canned meat",
+     "tier": 3,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.368
+    },
+    {
+     "name": "Milled flour",
+     "tier": 3,
+     "rarity": 2,
+     "id": "",
+     "kg": 0.192
+    },
+    {
+     "name": "Bramboračka",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Vepřo knedlo zelo",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Bramboráky",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Field ration",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Rice",
+     "tier": 3,
+     "rarity": 4,
+     "id": "",
+     "kg": 0.192
+    },
+    {
+     "name": "Flour",
+     "tier": 3,
+     "rarity": 4,
+     "id": "",
+     "kg": 0.192
+    },
+    {
+     "name": "Dried beans",
+     "tier": 3,
+     "rarity": 4,
+     "id": "",
+     "kg": 0.21
+    },
+    {
+     "name": "Grain",
+     "tier": 3,
+     "rarity": 4,
+     "id": "",
+     "kg": 0.198
+    },
+    {
+     "name": "Tinned food",
+     "tier": 3,
+     "rarity": 4,
+     "id": "",
+     "kg": 0.583
+    },
+    {
+     "name": "2040s ration",
+     "tier": 4,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Rad-binding ration",
+     "tier": 4,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Combat ration",
+     "tier": 4,
+     "rarity": 3,
      "id": ""
     }
-   ]
+   ],
+   "kg": {
+    "1": 0.49,
+    "1|1": 0.5205,
+    "1|2": 0.467,
+    "2": 0.805,
+    "2|1": 0.9095,
+    "2|2": 0.805,
+    "2|3": 0.583,
+    "3": 0.2565,
+    "3|1": 0.6475,
+    "3|2": 0.233,
+    "3|4": 0.198
+   }
   },
   {
    "name": "Water",
@@ -808,9 +1271,9 @@
    "use": "litres (04 §3.9, RULED)",
    "tiers": {
     "I": "dirty or irradiated water",
-    "II": "one harm: boiled (the rads stay) or filtered (the roll stays); R2 the folk teas, a litre a dose",
-    "III": "purified, boiled clean water",
-    "IV": "mineral water, tea, coffee"
+    "II": "one harm: boiled (the rads stay) or filtered (the roll stays); R2 the folk teas, ersatz coffee, Kofola: a litre a dose",
+    "III": "purified, boiled clean water; R2 tea, beer; R3 coffee, mineral water",
+    "IV": "the 2040s electrolyte water"
    },
    "found_only": false,
    "items": [
@@ -881,8 +1344,50 @@
      "id": ""
     },
     {
+     "name": "Ersatz coffee",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Kofola",
+     "tier": 2,
+     "rarity": 2,
+     "id": ""
+    },
+    {
      "name": "Purified water",
      "tier": 3,
+     "rarity": 1,
+     "id": ""
+    },
+    {
+     "name": "Tea",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Beer",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Coffee",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Mineral water",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Electrolyte water",
+     "tier": 4,
      "rarity": 1,
      "id": ""
     }
@@ -1087,18 +1592,6 @@
      "id": ""
     },
     {
-     "name": "Antitoxin",
-     "tier": 3,
-     "rarity": 1,
-     "id": ""
-    },
-    {
-     "name": "Antivenom",
-     "tier": 3,
-     "rarity": 1,
-     "id": ""
-    },
-    {
      "name": "Tetanus vaccine",
      "tier": 3,
      "rarity": 1,
@@ -1153,18 +1646,6 @@
      "id": ""
     },
     {
-     "name": "Blood bag",
-     "tier": 3,
-     "rarity": 1,
-     "id": ""
-    },
-    {
-     "name": "Oxygen cylinder",
-     "tier": 3,
-     "rarity": 1,
-     "id": ""
-    },
-    {
      "name": "Hemostatic gauze",
      "tier": 3,
      "rarity": 1,
@@ -1172,6 +1653,30 @@
     },
     {
      "name": "Varespladib",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Antitoxin",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Antivenom",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Blood bag",
+     "tier": 3,
+     "rarity": 2,
+     "id": ""
+    },
+    {
+     "name": "Oxygen cylinder",
      "tier": 3,
      "rarity": 2,
      "id": ""
@@ -1226,7 +1731,7 @@
    "use": "doses: the chems with addiction (data/chems.json)",
    "tiers": {
     "I": "home brew, home-grown tobacco, folk remedies, valerian, hops, herbal bitters, absinthe",
-    "II": "ersatz coffee, opium, willow bark, pervitin",
+    "II": "chicory grounds, opium, willow bark, pervitin",
     "III": "today's pharmacy: morphine, ketamine, codeine, tramadol, metamizole, paracetamol, ibuprofen, aspirin, diazepam, amphetamine, methadone, propranolol, naloxone, activated charcoal, pseudoephedrine (flu tablets); Prussian blue, the immunosuppressants (R2)",
     "IV": "the 2040s: Buffout, Mentats, Psycho, Jet and its antidote, RadAway, Rad-X, Fixer, Hydra, Cateye, Steady, Hydrotab, Torpor, Nightcap, Antidote, Furnace, Coolant, Numb, O-Shot (the Pirates' labs make them too); the dream frog's Dream"
    },
@@ -1303,6 +1808,12 @@
      "tier": 3,
      "rarity": 2,
      "id": "chem:Azathioprine"
+    },
+    {
+     "name": "Tacrolimus",
+     "tier": 3,
+     "rarity": 2,
+     "id": "chem:Tacrolimus"
     },
     {
      "name": "Alcohol",
@@ -1399,12 +1910,6 @@
      "tier": 3,
      "rarity": 1,
      "id": "chem:Amphetamine"
-    },
-    {
-     "name": "Tacrolimus",
-     "tier": 3,
-     "rarity": 1,
-     "id": "chem:Tacrolimus"
     },
     {
      "name": "Propranolol",
@@ -1629,7 +2134,7 @@
    "tiers": {
     "I": "stone tools, rag filters, earplugs",
     "II": "hand tools, gas filters, the armour repair kit, glasses",
-    "III": "power tools, CO filters, small gas masks, air bottles, electronic muffs; R2 the defibrillator",
+    "III": "power tools, small gas masks, air bottles, electronic muffs; R2 the defibrillator",
     "IV": "the 2040s tools: found only (their recipe by research later)"
    },
    "found_only": false,
@@ -1669,12 +2174,6 @@
      "tier": 2,
      "rarity": 1,
      "id": "gear:Glasses"
-    },
-    {
-     "name": "CO filter",
-     "tier": 3,
-     "rarity": 1,
-     "id": "gear:CO filter"
     },
     {
      "name": "Small gas mask",

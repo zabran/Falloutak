@@ -40,12 +40,40 @@ final class Meals {
     static final Map<String, Boost> BOOSTS = Map.of(
             MEAT_MEAL, new Boost("food:meat", "A meat meal: Strength +1", Rules.S),
             VENISON, new Boost("food:venison", "A delicacy: Perception +1", Rules.P));
+    /** A7, TODO 8 (RULED 11-28: *"I would add some temporary attribute boost for them, like with the meat"*, *"The effect may be based
+     *  on the meal."*): the proper hot meal (Food III R3) HP +5, the cold bar -10 % of its max, and its dish's attribute +1 for
+     *  {@link #HOT_HOURS} h (one hot meal's boost at a time) [the dishes' attributes mine, EXAMPLE; an unnamed portion Endurance]. */
+    static final double HOT_HP = 5, HOT_WARM = 0.10, HOT_HOURS = 4;
+    static final Map<String, Boost> DISHES = Map.of(
+            "Bramboračka", new Boost("food:hot", "A hot meal: Endurance +1", Rules.E),
+            "Vepřo knedlo zelo", new Boost("food:hot", "A hot meal: Strength +1", Rules.S),
+            "Bramboráky", new Boost("food:hot", "A hot meal: Agility +1", Rules.A),
+            "Field ration", new Boost("food:hot", "A hot meal: Perception +1", Rules.P));
+    /** A7, TODO 9 (RULED 11-28: *"it keeps indefinitely, the bonuses sound OK ... T4 should be better"*, EXAMPLE numbers): the 2040s
+     *  rations (Food IV) feed x1.5, healing x1.5 and Endurance +1 for 8 h; R2 also rads -20 a portion; R3 also AP +1 and Pain felt -10
+     *  for 4 h. */
+    static final double RATION_FOOD = 1.5, RATION_HEAL = 0.5, RATION_HOURS = 8, RATION_RADS = 20, COMBAT_HOURS = 4;
+    /** A7, TODO 3 (RULED 11-28: *"Basic is right"*): a portion's water in litres = its row's staple's own water less its salt's thirst
+     *  (0.03 l a gram), by tier and rarity (`_tools/fallout_food_numbers.py --items` [R: the food tables]; the staples mine): I raw
+     *  meat; II field potatoes, leached potatoes, the tins; III potatoes, jerky (the kept row), the hot meal, rice (the stores); IV the
+     *  ration bar, the rad-binding ration, the ration bar. The watery foods count as partly dried: their row's (TODO 1). */
+    static final double[][] FOOD_WATER = {{}, {0, 0.30, 0.30}, {0, 0.62, 0.64, 0.03}, {0, 0.62, 0.02, 0.075, 0.02}, {0, -0.03, 0.024, -0.03}};
+
+    static double foodWater(int tier, int rarity) {
+        if (tier < 1 || tier > 4) return 0;
+        double[] r = FOOD_WATER[tier];
+        return rarity >= 1 && rarity < r.length ? r[rarity] : r.length > 1 ? r[1] : 0;
+    }
+
     /** 04b §5 (RULED), % a meal: spoiled food, raw meat or fish (food poisoning), home-preserved food (botulism). */
     static final double SPOILED = 10, RAW = 3, KEPT_BOTULISM = 0.1;
     /** 04b §5's water table (RULED), the germs' roll a day for 2 l: Tier I as a river below a town, Tier II as a spring. */
     static final double GERMS_T1 = 10, GERMS_T2 = 3;
-    /** Rads: Tier I water +18 a litre (New Vegas's dirty water), boiled Tier II as it was; Tier I and II food +3 a portion (04 §3.9). */
-    static final double RADS_WATER = 18, RADS_FOOD = 3;
+    /** Rads: Tier I water +18 a litre (New Vegas's dirty water); Tier I and II food +3 a portion (04 §3.9). Tier II's rads (the 158th:
+     *  *"The T2 should have a lot less"*) as bad as its spring's 3 % roll at the rate below (3 x 1.7 = 5): the water settled with clay
+     *  and decanted before it is boiled or chlorinated (Kearny, NWSS ch. 8: settling takes most fallout particles, under 2 % of their
+     *  radioactivity dissolves; boiling alone takes none) [inf]. */
+    static final double RADS_WATER = 18, RADS_WATER_T2 = 5, RADS_FOOD = 3;
     /** The water's diseases on a failed germs' roll (04b §5: the river's shares; cholera only in an outbreak, the GM's). */
     static final Object[][] WATER_T1 = {{"Food poisoning", 60.0}, {"Dysentery", 20.0}, {"Hepatitis A", 8.0}, {"Typhoid", 7.0}};
     /** A spring's two [the shares mine]. */
@@ -62,7 +90,7 @@ final class Meals {
      * The water sources as names of the water rows, each with its own harms, for the water carried (04b §4, RULED 11-28 to me: in the
      * base a row is one item and the player picks the name he takes out). A row's names form a vector with no name better in every
      * harm than another (THE TTR's condition 1: each taken for the harm its drinker bears best), and each Water I name about as bad
-     * as Dirty water by 1 % a day = 1.7 rads a litre [mine]; hotter water (the first black rain, a reactor's pond) is no drinking
+     * as Dirty water by 1 % a day = 1.7 rads a litre [mine], each Water II name as bad as Filtered water; hotter water (the first black rain, a reactor's pond) is no drinking
      * water: the GM's rads as a hazard [the numbers EXAMPLE].
      */
     static final Map<String, Source> SOURCES = new java.util.LinkedHashMap<>();
@@ -72,9 +100,9 @@ final class Meals {
         SOURCES.put("Cellar water", new Source(8, 20, WATER_CELLAR));                  // a pond or a flooded cellar, the fallout washed in
         SOURCES.put("Black rain water", new Source(2, 36, WATER_T2));                  // the autumn's black rain, caught
         SOURCES.put("Crater-lake water", new Source(1, 40, WATER_T2));                 // a crater's lake
-        SOURCES.put("Boiled water", new Source(0, RADS_WATER, WATER_T2));              // the germs gone, the rads stay
-        SOURCES.put("Chlorinated water", new Source(0, RADS_WATER, WATER_T2));
-        SOURCES.put("River water", new Source(2, 5, WATER_T2));                        // a river above any settlement (Marek: T2)
+        SOURCES.put("Boiled water", new Source(0, RADS_WATER_T2, WATER_T2));           // settled, decanted, boiled: the germs gone, a little of the rads stays
+        SOURCES.put("Chlorinated water", new Source(0, RADS_WATER_T2, WATER_T2));
+        SOURCES.put("River water", new Source(2, 2, WATER_T2));                        // a river above any settlement (Marek: T2)
         SOURCES.put("Filtered water", new Source(GERMS_T2, 0, WATER_T2));              // the rads gone, a spring's roll stays
     }
 
@@ -82,7 +110,29 @@ final class Meals {
      * RULED 12-08 (3) (*"herbal and tannin teas - these seems simple, so do them."*; TODO 4's rule: tea is water, a litre gives its
      * chem's dose): a brew = a water name that is a chem's (the folk teas, Water II R2), brewed in boiling water; null = no brew.
      */
-    static Data.Chem brew(String name) { return name == null || name.isEmpty() ? null : Data.CHEMS.get(name); }
+    /** A7, TODO 4 (RULED 11-28: *"rare water with chem dose"*): a drink's chem when it is not its own name's (the folk teas' and ersatz
+     *  coffee's are): coffee, tea and Kofola a Caffeine dose a litre, beer an Alcohol one. */
+    static final Map<String, String> DRINK_CHEM = Map.of("Coffee", "Caffeine", "Tea", "Caffeine", "Kofola", "Caffeine", "Beer", "Alcohol");
+    static Data.Chem brew(String name) {
+        return name == null || name.isEmpty() ? null : Data.CHEMS.get(DRINK_CHEM.getOrDefault(name, name));
+    }
+
+    /** A7, TODO 10 (RULED 11-28: *"slightly faster healing for the mineral water T3 and T4"*, EXAMPLE numbers): mineral water (Water
+     *  III R3) healing x1.1 for a day a litre and half a dose of rehydration salts; the 2040s electrolyte water (Water IV) x1.2 and the
+     *  salts in full. */
+    static final String MINERAL = "Mineral water";
+    static final double MINERAL_HEAL = 0.1, ELECTROLYTE_HEAL = 0.2, MINERAL_HOURS = 24, ORS_RUNS = -0.5, ORS_HOURS = 6;
+
+    /** A litre's minerals: healing x(1 + heal) for {@link #MINERAL_HOURS}, and {@code ors} doses of the salts; null = none. */
+    static double[] minerals(int tier, String name) {
+        if (tier >= 4) return new double[]{ELECTROLYTE_HEAL, 1};
+        return tier == 3 && MINERAL.equals(name) ? new double[]{MINERAL_HEAL, 0.5} : null;
+    }
+
+    static String mineralText(double[] m) {
+        return "healing x" + Txt.f(1 + m[0]) + " for " + Txt.f(MINERAL_HOURS) + " h, " + (m[1] >= 1 ? "a dose" : "half a dose")
+                + " of rehydration salts (the runs' water loss " + Txt.f(-ORS_RUNS * m[1] * 100) + " % less for " + Txt.f(ORS_HOURS) + " h)";
+    }
 
     /** A litre's harms by its name, or by its tier (I Dirty water, II filtered unless boiled; a brew boiled); null = clean. */
     static Source source(int tier, String name) {
@@ -124,8 +174,16 @@ final class Meals {
         int home = homeTier(type, name);
         if (type.equals("Water")) {
             Source w = tier <= 2 ? source(tier, name) : null;
-            if (w == null) return tier == 3 ? "clean" : "clean (a bonus: the item rounds)";
-            if (brew(name) != null) return "+" + Txt.f(w.rads()) + " rads a litre (brewed: the germs gone); a litre = a dose of " + name;
+            if (w == null) {
+                StringJoiner t = new StringJoiner("; ");
+                t.add("clean");
+                Data.Chem ch = brew(name);
+                if (ch != null) t.add("a litre = a dose of " + ch.name());
+                double[] m = minerals(tier, name);
+                if (m != null) t.add(mineralText(m));
+                return t.toString();
+            }
+            if (brew(name) != null) return "+" + Txt.f(w.rads()) + " rads a litre (brewed: the germs gone); a litre = a dose of " + brew(name).name();
             if (w.germs() <= 0) return "+" + Txt.f(w.rads()) + " rads a litre (" + (name != null && name.startsWith("Chlorinated") ? "chlorinated" : "boiled") + ": the germs gone)";
             return (w.rads() > 0 ? "+" + Txt.f(w.rads()) + " rads a litre and the germs' roll (" : "the germs' roll (") + Txt.f(w.germs()) + " % a day)"
                     + (w.rads() > 0 ? "" : ", no rads") + (w.mix() == WATER_CELLAR ? ", leptospirosis among them" : "");
@@ -133,8 +191,10 @@ final class Meals {
         return switch (tier) {
             case 1 -> "+3 rads and food poisoning " + (raw(home) ? RAW : SPOILED) + " %";
             case 2 -> home >= 3 ? "stale: food poisoning " + SPOILED + " %, no rads" : "+3 rads";
-            case 3 -> rarity >= 2 ? "clean, home-preserved: botulism " + KEPT_BOTULISM + " %" : "clean";
-            default -> "clean (a bonus: the item rounds)";
+            case 3 -> rarity == 3 ? "clean, a hot meal: HP +" + Txt.f(HOT_HP) + ", warms, " + DISHES.getOrDefault(name, DISHES.get("Bramboračka")).what().replace("A hot meal: ", "") + " for " + Txt.f(HOT_HOURS) + " h"
+                    : rarity >= 2 ? "clean, home-preserved: botulism " + KEPT_BOTULISM + " %" : "clean";
+            default -> "clean, keeps indefinitely: Food x" + Txt.f(RATION_FOOD) + ", healing x" + Txt.f(1 + RATION_HEAL) + " and Endurance +1 for "
+                    + Txt.f(RATION_HOURS) + " h" + (rarity == 2 ? ", rads -" + Txt.f(RATION_RADS) : rarity >= 3 ? ", AP +1 and Pain felt -10 for " + Txt.f(COMBAT_HOURS) + " h" : "");
         };
     }
 
@@ -142,13 +202,20 @@ final class Meals {
     private static boolean boiled(String name) { return name != null && (name.startsWith("Boiled") || name.startsWith("Chlorinated")); }
 
     /** He eats one portion from his pack. */
-    static String eat(Character c, int tier, int rarity, String name, Random rnd) {
+    static String eat(Character c, int tier, int rarity, String name, Random rnd) { return eat(c, tier, rarity, name, rnd, true); }
+
+    /** One portion; {@code water}: its water into his bar now (the pack), or not (the base counts the day's against its litres). */
+    static String eat(Character c, int tier, int rarity, String name, Random rnd, boolean water) {
         String no = cannotEat(c);
         if (no != null) return "! " + no;
-        double got = PORTION * (1 + c.skill("Survival") / 100);
+        double surv = 1 + c.skill("Survival") / 100;
+        double got = PORTION * surv * (tier >= 4 ? RATION_FOOD : 1);
         bump(c, Rules.Stat.FOOD, got);
         StringJoiner j = new StringJoiner("; ");
-        j.add("Ate " + (name.isEmpty() ? "Food " + Rules.roman(tier) : name) + ": Food +" + Math.round(got));
+        double wg = water ? foodWater(tier, rarity) * LITRE * surv : 0;   // A7, TODO 3: its own water less its salt's thirst
+        if (wg != 0) bump(c, Rules.Stat.WATER, wg);
+        j.add("Ate " + (name.isEmpty() ? "Food " + Rules.roman(tier) : name) + ": Food +" + Math.round(got)
+                + (Math.abs(wg) >= 0.5 ? ", Water " + (wg > 0 ? "+" : "") + Math.round(wg) : ""));
         int home = homeTier("Food", name);
         boolean named = home > 0;
         if (!named) home = tier;
@@ -159,6 +226,8 @@ final class Meals {
             c.add(new Character.Effect(bo.what(), "food", bo.id(), false, special, new java.util.LinkedHashMap<>(), MEAT_HOURS, null, 100));
             j.add(bo.what().substring(bo.what().indexOf(": ") + 2) + " for " + Txt.f(MEAT_HOURS) + " h");
         }
+        if (tier == 3 && rarity == 3) hotMeal(c, name, j);
+        if (tier >= 4) ration(c, rarity, j);
         switch (tier) {
             case 1 -> { rads(c, RADS_FOOD, j); roll(c, "Food poisoning", named && raw(home) ? RAW : SPOILED, j, rnd); }
             case 2 -> { if (home >= 3) roll(c, "Food poisoning", SPOILED, j, rnd); else rads(c, RADS_FOOD, j); }
@@ -166,6 +235,38 @@ final class Meals {
             default -> { }
         }
         return j.toString();
+    }
+
+    /** A7, TODO 8: a hot meal's HP, warmth and its dish's boost. */
+    static void hotMeal(Character c, String name, StringJoiner j) {
+        int hp0 = c.hp;
+        c.hp = Math.max(c.hp, Math.min(c.hpMax(), c.hp + (int) HOT_HP));
+        double cold = c.survival.getOrDefault(Rules.Stat.HYPOTHERMIA, 0.0);
+        if (cold > 0) c.survival.put(Rules.Stat.HYPOTHERMIA, Math.max(0, cold - HOT_WARM * c.max(Rules.Stat.HYPOTHERMIA)));
+        Boost bo = DISHES.getOrDefault(name, DISHES.get("Bramboračka"));
+        int[] special = new int[7];
+        special[bo.attr()] = 1;
+        c.add(new Character.Effect(bo.what(), "food", bo.id(), false, special, new java.util.LinkedHashMap<>(), HOT_HOURS, null, 100));
+        j.add("a hot meal: HP +" + (c.hp - hp0) + ", warmer, " + bo.what().substring(bo.what().indexOf(": ") + 2) + " for " + Txt.f(HOT_HOURS) + " h");
+    }
+
+    /** A7, TODO 9: a 2040s ration's healing and Endurance, the rad-binding's rads, the combat ration's AP and Pain. */
+    static void ration(Character c, int rarity, StringJoiner j) {
+        int[] special = new int[7];
+        special[Rules.E] = 1;
+        c.add(new Character.Effect("A 2040s ration", "food", "food:ration", false, special,
+                new java.util.LinkedHashMap<>(Map.of("heal_factor", RATION_HEAL)), RATION_HOURS, null, 100));
+        j.add("a 2040s ration: healing x" + Txt.f(1 + RATION_HEAL) + " and Endurance +1 for " + Txt.f(RATION_HOURS) + " h");
+        if (rarity == 2) {
+            double r = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
+            c.survival.put(Rules.Stat.RADS, Math.max(0, r - RATION_RADS));
+            j.add("rads -" + Txt.f(Math.min(r, RATION_RADS)) + " (bound)");
+        }
+        if (rarity >= 3) {
+            c.add(new Character.Effect("A combat ration", "food", "food:combat", false, new int[7],
+                    new java.util.LinkedHashMap<>(Map.of("ap", 1.0, "pain_felt", -10.0)), COMBAT_HOURS, null, 100));
+            j.add("AP +1, Pain felt -10 for " + Txt.f(COMBAT_HOURS) + " h");
+        }
     }
 
     /** 04 §3 (RULED): by mouth at most 1.25 l an hour (the UK MoD's ceiling): a litre every 48 game minutes. */
@@ -196,6 +297,14 @@ final class Meals {
         }
         Data.Chem ch = brew(name);   // 12-08 (3): a brew's litre is its chem's dose
         if (ch != null) j.add(c.dose(ch, rnd));
+        double[] m = minerals(tier, name);
+        if (m != null) {   // A7, TODO 10: the faster healing, and the salts (the runs' water loss)
+            c.add(new Character.Effect(tier >= 4 ? "Electrolyte water" : MINERAL, "food", "water:minerals", false, new int[7],
+                    new java.util.LinkedHashMap<>(Map.of("heal_factor", m[0])), MINERAL_HOURS, null, 100));
+            c.add(new Character.Effect("Minerals: rehydration", "food", "water:ors", false, new int[7],
+                    new java.util.LinkedHashMap<>(Map.of("runs", ORS_RUNS * m[1])), ORS_HOURS, null, 100));
+            j.add(mineralText(m));
+        }
         return j.toString();
     }
 
@@ -219,6 +328,8 @@ final class Meals {
         double rads0 = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
         double surv = 1 + c.skill("Survival") / 100;
         int[] ateTier = new int[5], drankTier = new int[5];
+        int vitaminC = 0;   // the 144th: the portions with vitamin C (Tier III-IV, not the shelter's sealed stores, Food III R4)
+        double foodLitres = 0;   // A7, TODO 3: the day's portions' water, drunk the less
         if (cannotEat(c) == null) {
             double gain = PORTION * surv, need = dayNeed(c, Rules.Stat.FOOD) / gain;
             double lack = Math.max(0, c.max(Rules.Stat.FOOD) - c.survival.getOrDefault(Rules.Stat.FOOD, c.max(Rules.Stat.FOOD))) / gain;
@@ -236,7 +347,9 @@ final class Meals {
                     break;
                 }
                 ateTier[tr[0]]++;
-                String r = eat(c, tr[0], tr[1], "", rnd);
+                if (tr[0] >= 3 && !(tr[0] == 3 && tr[1] == 4)) vitaminC++;
+                foodLitres += foodWater(tr[0], tr[1]);
+                String r = eat(c, tr[0], tr[1], "", rnd, false);
                 if (r.contains("CAUGHT")) j.add(r.substring(r.indexOf("; ") + 2));
             }
         }
@@ -244,7 +357,7 @@ final class Meals {
         if (noDrink == null) {
             double gain = LITRE * surv * plainWaterShare(c), need = dayNeed(c, Rules.Stat.WATER) / Math.max(1e-9, LITRE * surv);
             double lack = Math.max(0, c.max(Rules.Stat.WATER) - c.survival.getOrDefault(Rules.Stat.WATER, c.max(Rules.Stat.WATER))) / Math.max(1e-9, gain);
-            double owed = need + c.drinkCarry;
+            double owed = Math.max(0, need + c.drinkCarry - foodLitres);
             int n = (int) Math.floor(owed + 1e-9), extra = (int) Math.ceil(lack - 1e-9);
             c.drinkCarry = owed - n;
             c.baseShortWater = false;
@@ -265,9 +378,10 @@ final class Meals {
         StringJoiner what = new StringJoiner(", ");
         for (int t = 4; t >= 1; t--) if (ateTier[t] > 0) what.add(ateTier[t] + " Food " + Rules.roman(t));
         for (int t = 4; t >= 1; t--) if (drankTier[t] > 0) what.add(drankTier[t] + " l of Tier " + Rules.roman(t));
-        // 04b §3c (the shelter only, RULED round 10): a portion of Tier III or IV food = a vitamin C day
+        // 04b §3c (the shelter only, RULED round 10): a portion of Tier III or IV food = a vitamin C day; the 144th: not the shelter's
+        // sealed stores (Food III R4: rice, flour, dried beans, grain, tins), round 9's stores having none
         if (pr.prologue) {   // TODO 2: vitamin C only in the shelter prologue (12-PROLOGUE §2)
-            String sc = Conditions.scurvyDay(c, ateTier[3] + ateTier[4] > 0 || c.now() - c.vitaminAt <= 24, rnd);   // 04i: or a vitamin C tablet
+            String sc = Conditions.scurvyDay(c, vitaminC > 0 || c.now() - c.vitaminAt <= 24, rnd);   // 04i: or a vitamin C tablet
             if (sc != null) j.add(sc);
         }
         double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0) - rads0;

@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class PrologueTest extends MockGame {
 
     @Test
-    void theGmStartsItWithTheSevenRoomsAndItCountsTheShelterDays() {
+    void theGmStartsItWithTheEightRoomsAndItCountsTheShelterDays() {
         Production p = plugin.production;
         p.buildings.clear();
         p.prologue = false;
         assertEquals(0, Prologue.day(plugin));
         String r = Prologue.start(plugin);
-        assertTrue(r.startsWith("The prologue starts") && r.contains("7 rooms"), r);
+        assertTrue(r.startsWith("The prologue starts") && r.contains("12 rooms"), r);
         assertTrue(Prologue.running(p));
         assertEquals(Production.SHELTER.size(), p.buildings.size());
         assertEquals(1, Prologue.day(plugin), "the first day");

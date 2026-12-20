@@ -63,6 +63,10 @@ class WaterSourcesTest {
         for (Map.Entry<String, Meals.Source> e : Meals.SOURCES.entrySet())
             if (tierOf(e.getKey()) == 2) worstII = Math.max(worstII, e.getValue().germs() + k * e.getValue().rads());
         assertTrue(worstII < dirty * 0.6, "every Water II name well under Water I's");
+        // the 158th (*"The T2 should have a lot less"*): each Water II name within a quarter of Filtered water's spring roll
+        double filtered = Meals.GERMS_T2;
+        for (Map.Entry<String, Meals.Source> e : Meals.SOURCES.entrySet())
+            if (tierOf(e.getKey()) == 2) assertEquals(filtered, e.getValue().germs() + k * e.getValue().rads(), filtered * 0.25, e.getKey());
     }
 
     @Test
@@ -81,9 +85,9 @@ class WaterSourcesTest {
         assertEquals(18 * kept, d.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9, "an unnamed Water I: Dirty water's");
         Character v = human();
         Meals.drink(v, 2, "River water", new PoisonTest.Dice(99));
-        assertEquals(5 * kept, v.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9);
+        assertEquals(2 * kept, v.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9);
         assertTrue(Meals.harmText("Water", 1, 1, "Cellar water").contains("leptospirosis"));
-        assertEquals("+18 rads a litre (boiled: the germs gone)", Meals.harmText("Water", 2, 1, "Boiled water"));
+        assertEquals("+5 rads a litre (boiled: the germs gone)", Meals.harmText("Water", 2, 1, "Boiled water"));
         assertEquals("the germs' roll (25 % a day), no rads", Meals.harmText("Water", 1, 1, "Sewer water"));
         assertEquals("clean", Meals.harmText("Water", 3, 1, "Purified water"));
     }
@@ -127,19 +131,19 @@ class WaterSourcesTest {
         Character t = human();
         double kept = 1 - t.resistances()[1] / 100;
         String r = Meals.drink(t, 2, "Herbal tea", new PoisonTest.Dice(0));   // a germs' roll at 0 would catch: there is none
-        assertEquals(18 * kept, t.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9, "brewed in boiling water: the rads stay");
+        assertEquals(Meals.RADS_WATER_T2 * kept, t.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9, "brewed in boiled water: its rads (the 158th: 5, not 18)");
         assertTrue(t.diseases.isEmpty(), "the germs gone: " + r);
         assertNotNull(t.inSlot("chem:Herbal tea"), "a litre = a dose: " + r);
         // the control: plain boiled water, the same harm and no dose
         Character b = human();
         Meals.drink(b, 2, "Boiled water", new PoisonTest.Dice(0));
-        assertEquals(18 * kept, b.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9);
+        assertEquals(5 * kept, b.survival.getOrDefault(Rules.Stat.RADS, 0.0), 1e-9);
         assertNull(b.inSlot("chem:Herbal tea"));
         assertTrue(b.effects.stream().noneMatch(e -> e.slot().startsWith("chem:")), "no chem from plain water");
         Character n = human();
         Meals.drink(n, 2, "Tannin tea", new PoisonTest.Dice(0));
         assertNotNull(n.inSlot("chem:Tannin tea"));
-        assertEquals("+18 rads a litre (brewed: the germs gone); a litre = a dose of Herbal tea", Meals.harmText("Water", 2, 2, "Herbal tea"));
+        assertEquals("+5 rads a litre (brewed: the germs gone); a litre = a dose of Herbal tea", Meals.harmText("Water", 2, 2, "Herbal tea"));
     }
 
     /** 12-08 (3): the base's people drink the plain water (R1) first; a brew is kept for its dose, drunk only when nothing else is left. */

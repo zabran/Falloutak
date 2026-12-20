@@ -38,13 +38,15 @@ class ServerSmokeTest extends MockGame {
         mess.addItem(p.getInventory().getHelmet());
         assertEquals(1, Storage.sortMess(mess, plugin.base));
         assertTrue(mess.isEmpty());
-        assertEquals(2, plugin.base.count("Hard armour parts", 2, 1));                // 2 hard + 1 soft, all at 30 %
-        assertEquals(1, plugin.base.count("Soft armour parts", 2, 1));
-        assertEquals(30, plugin.base.pools.get(Base.key("Hard armour parts", 2, 1)).average(), 1e-9);
         Production.Design helmet = Production.piece("Metal Armor", "Head");
+        int hard = helmet.parts.stream().filter(q -> q.type.equals("Hard armour parts")).mapToInt(q -> q.count).sum();
+        int soft = helmet.parts.stream().filter(q -> q.type.equals("Soft armour parts")).mapToInt(q -> q.count).sum();
+        assertEquals(hard, plugin.base.count("Hard armour parts", 2, 1));             // its parts, all at 30 %
+        assertEquals(soft, plugin.base.count("Soft armour parts", 2, 1));
+        assertEquals(30, plugin.base.pools.get(Base.key("Hard armour parts", 2, 1)).average(), 1e-9);
         assertEquals(30, plugin.base.assemble(helmet, 1, false), 1e-9);               // the same parts: the same 30 %
-        plugin.base.addUnits("Hard armour parts", 2, 1, 2);
-        plugin.base.addUnits("Soft armour parts", 2, 1, 1);
+        plugin.base.addUnits("Hard armour parts", 2, 1, hard);
+        if (soft > 0) plugin.base.addUnits("Soft armour parts", 2, 1, soft);
         assertEquals(100, plugin.base.assemble(helmet, 1, true), 1e-9);               // undamaged parts: an undamaged helmet
     }
 

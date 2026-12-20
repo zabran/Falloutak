@@ -27,7 +27,10 @@ final class Works {
         sb.append(r.repairs.isEmpty() ? "makes " + Production.makesText(r) : "mends worn " + r.repairs + " " + Rules.roman(r.tier))
                 .append(" from ").append(Production.inputsText(r)).append(" · ").append(r.building)
                 .append(" ").append(Rules.roman(r.tier)).append("+ · ").append(r.skill).append(" ").append(r.min).append(" · ")
-                .append(Txt.f(r.hours)).append(" h of work at the minimum");
+                .append(Txt.f(r.hours)).append(" h of work at the minimum")
+                .append(r.repairs.isEmpty() && r.builds == null && r.tier < 4 ? " (a Tier " + Rules.roman(r.tier + 1) + " building's tools: "
+                        + Txt.f(r.hours * Production.toolFactor(Production.TOOL_STEPS.get(Production.sector(r.makes.isEmpty() ? null
+                        : r.makes.get(0).type)), r.tier, r.tier + 1)) + " h)" : "");
         if (r.days > 0) sb.append(" · at least ").append(Txt.f(r.days)).append(r.days == 1 ? " day" : " days");
         if (!r.note.isEmpty()) sb.append(" · ").append(r.note);
         if (!r.atStart()) sb.append(" · RESEARCHED: ").append(r.research).append(" (").append(r.better).append(")");
@@ -42,11 +45,14 @@ final class Works {
         lines.add(line(pr.supply() + (pr.harvest != 100 ? " · harvests at " + Math.round(pr.harvest) + " %" : "")
                 + (!"clean".equals(pr.ground) ? " · the fields on " + pr.ground + " ground" : ""), NamedTextColor.WHITE));
         lines.add(line("A job runs when the GM passes time for everyone: its crew works, the store gives the inputs and takes what is made.", NamedTextColor.GRAY));
+        if (pr.aside != null) for (Production.Aside a : pr.aside)   // 40th: tanning, seasoning, fermenting wait outside their room
+            lines.add(line("Set aside: " + a.n + " " + a.type + " " + Rules.roman(a.tier) + " R" + a.rarity + " (" + a.from + "), ready in "
+                    + Txt.f(Math.max(0, Math.ceil((a.ready - pr.clock) / 24.0))) + " days", NamedTextColor.AQUA));
         List<Ui.Btn> b = new ArrayList<>();
         for (Production.Building x : pr.buildings)
             b.add(btn(x.name + (x.job == null ? "" : " · " + Production.recipe(x.job.recipe).name) + (x.job != null && !x.job.waiting.isEmpty() ? " · waits" : ""),
                     x.label() + ": " + pr.status(x), y -> building(y, x.id)));
-        if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's seven rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
+        if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
         b.add(btn("Assemble items to take out", "weapons, armour, rounds, grenades and traps out of the store's parts: instant (round 4)", Works::assemble));
         b.add(btn("Work anywhere in the base", "building projects and hand work that need no room", x -> site(x, "Base")));
         b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
@@ -97,8 +103,10 @@ final class Works {
         Production.Kind k = x.kind();
         lines.add(line(x.label() + (k == null ? "" : " · " + k.makes), NamedTextColor.WHITE));
         lines.add(line(pr.status(x), NamedTextColor.GRAY));
-        if (k != null) lines.add(line("Power " + Math.round(k.power) + ", water " + Math.round(k.water) + " l " + (k.daily ? "every day" : "a working day")
-                + (k.produces.isEmpty() ? "" : " · makes " + k.produces) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
+        if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
+                + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
+        if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
+            lines.add(line("The store's food: " + Spoil.where(pr, pl.base) + " (the coldest room first, the best food first)", NamedTextColor.GRAY));
         Production.Workforce wf = pl.workforce();
         for (String w : x.crew) {
             Production.Worker wk = pr.worker(w, wf);
@@ -123,6 +131,9 @@ final class Works {
         }));
         b.add(btn("Add a worker", "choose one of the free workers (the players may change the pick)", y -> addWorker(y, x.id)));
         if (!x.crew.isEmpty()) b.add(btn("Remove a worker", "back to idling", y -> removeWorker(y, x.id)));
+        if (x.kind() != null && x.kind().radioKm(x.tier) > 0)
+            b.add(btn("Listen to the radio", "the towns short of something and the raiders others warn of, within its reach (your Economy hears the market's news)",
+                    y -> { for (String s : pr.radio(pl.barter, pl.character(y).skill("Economy"))) say(y, s); building(y, x.id); }));
         if (gm(p) && !x.site) b.add(btn("GM: an event damages it", "a burst pipe, a fire, a quake: its condition falls (round 6: the prologue's events)", y -> gmDamage(y, x.id)));
         if (gm(p) && !x.site) b.add(btn("GM: remove the building", "gone, its job stopped", y -> { pr.remove(x, pl.workforce(), pl.base); pr.save(); main(y); }));
         menu(p, x.name, lines, b, Works::main);
@@ -227,12 +238,16 @@ final class Works {
         if (r != null && r.id.equals(Production.GRAFT) && buildingId != null) { graftForm(p, buildingId); return; }
         List<Ui.In> in = List.of(
                 Ui.In.numberRange("n", Component.text("Runs (0 = until stopped)"), 0, 50).step(1f).initial(1f).width(300).build(),
-                Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build());
+                Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build(),
+                Ui.In.bool("t", Component.text("A better tier where short (metal, parts, wood, cloth, fuel, food...): the output unchanged"))
+                        .initial(false).build());
         ask(p, r.name, recipeTip(r), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
             int runs = Math.round(v.getFloat("n")), rar = Math.round(v.getFloat("r"));
+            boolean better = v.getBoolean("t");   // 183: the player's choice
             Production pr = pr();
             if (siteKind != null) {
                 Production.Building s = pr.startAt(siteKind, r, runs, rar, pl.workforce());
+                if (s != null && s.job != null) s.job.betterTiers = better;
                 say(y, s == null ? "! it could not start" : s.name + ": started; " + pr.status(s));
                 pr.save();
                 if (s != null) building(y, s.id); else main(y);
@@ -240,6 +255,7 @@ final class Works {
             }
             Production.Building x = pr.building(buildingId);
             say(y, pr.start(x, r, runs, rar, pl.workforce()));
+            if (x != null && x.job != null) x.job.betterTiers = better;
             pr.save();
             building(y, buildingId);
         }), y -> { if (buildingId != null) recipePick(y, buildingId); else site(y, siteKind); });
@@ -516,8 +532,10 @@ final class Works {
         if (!gm(g)) return;
         Production pr = pr();
         List<Ui.Btn> b = new ArrayList<>();
-        b.add(btn("The shelter's seven rooms", "the reactor, water filtration, air scrubbers, kitchen, infirmary, maintenance workshop, dormitories (once)",
-                x -> { int n = pr.shelter(); say(x, n == 0 ? "The shelter's rooms are there already." : n + " rooms added."); pr.save(); gmPage(x); }));
+        b.add(btn("The shelter's twelve rooms", "the reactor, water filtration, air scrubbers, kitchen, infirmary, maintenance workshop, dormitories, toilets, staff quarters, the radio (broken), laundry, the food store (once)",
+                x -> { int n = pr.shelter(), u = pr.stockShelter(pl.base);   // the 144th: and the base package's stores, once
+                       say(x, (n == 0 ? "The shelter's rooms are there already." : n + " rooms added.")
+                               + (u > 0 ? " The base package's 200 t of food and the vitamin C tablets put in the store." : "")); pr.save(); gmPage(x); }));
         b.add(btn("Build a building", "a kind and its tier (by hand: a recipe of the Base makes one too)", Works::gmBuild));
         b.add(btn("Unlock a recipe", "research (part 8), a found schematic: the researched ways", Works::gmUnlock));
         b.add(btn("Harvest factor: " + Math.round(pr.harvest) + " %", "the fields' yield (the nuclear autumn's failed harvests, part 1)", x -> ask(x, "Harvest factor", "",
@@ -528,10 +546,24 @@ final class Works {
             pr.ground = Production.GROUNDS.get((Production.groundIndex(pr.ground) + 1) % Production.GROUNDS.size());
             pr.save(); gmPage(x); }));
         b.add(btn(aboveGroundLabel(pr), aboveGroundHint(PowerLines.today(), PowerLines.food()), x -> { toggleAboveGround(pr); pr.save(); gmPage(x); }));
+        b.add(btn(perimeterLabel(pr), "A1b: the length the base's walls must enclose; its fox- and raccoon-proof walls (" + Math.round(100 * pr.proofed())
+                + " % now) keep the copper foxes off its lines and the lock raccoons out of its store; click for the next",
+                x -> { nextPerimeter(pr); pr.save(); gmPage(x); }));
         menu(g, "GM · production", List.of(line(pr.buildings.size() + " buildings · " + pr.known.size() + " recipes unlocked beyond the start", NamedTextColor.GRAY)), b, Works::main);
     }
 
     /** TODO 77 (Marek 12-03): the GM's switch, the base still the shelter below or standing above ground (the copper foxes' reach). */
+    /** A1b: the base's perimeter the GM sets, in steps [mine]. */
+    static final double[] PERIMETERS = {100, 200, 400, 800, 1600, 3200};
+
+    static String perimeterLabel(Production pr) { return "The base's perimeter: " + Math.round(pr.perimeter) + " m"; }
+
+    static void nextPerimeter(Production pr) {
+        double next = PERIMETERS[0];
+        for (double v : PERIMETERS) if (v > pr.perimeter + 1e-9) { next = v; break; }
+        pr.perimeter = next;
+    }
+
     static String aboveGroundLabel(Production pr) { return "The base: " + (pr.aboveGround ? "above ground" : "the shelter, below ground"); }
 
     static String aboveGroundHint(PowerLines.Chew now) { return aboveGroundHint(now, PowerLines.NONE); }

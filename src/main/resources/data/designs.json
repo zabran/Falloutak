@@ -933,24 +933,24 @@
      "count": 1
     },
     {
-     "type": "Hard weapon parts",
-     "count": 1
+     "type": "Ammo",
+     "count": 100
     }
    ],
-   "per": 1
+   "per": 100
   },
   "60 mm mortar bombs": {
    "parts": [
     {
      "type": "Explosives",
-     "count": 2
+     "count": 1
     },
     {
-     "type": "Hard weapon parts",
-     "count": 1
+     "type": "Ammo",
+     "count": 60
     }
    ],
-   "per": 1
+   "per": 30
   },
   "Sling stones": {
    "parts": [
@@ -999,11 +999,11 @@
      "count": 1
     },
     {
-     "type": "Firearm parts",
-     "count": 1
+     "type": "Ammo",
+     "count": 50
     }
    ],
-   "per": 1
+   "per": 10
   }
  },
  "renamed": {
@@ -1075,12 +1075,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 7
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Knives",
@@ -1093,12 +1094,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 19
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Knives",
@@ -1111,17 +1113,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 9
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 29
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Knives",
@@ -1134,17 +1137,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 10
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 25
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.3
   },
   {
    "category": "Knives",
@@ -1157,17 +1161,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 27
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.15
   },
   {
    "category": "Knives",
@@ -1180,17 +1185,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.295
   },
   {
    "category": "Knives",
@@ -1203,17 +1209,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Knives",
@@ -1226,17 +1233,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 45
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Knives",
@@ -1249,17 +1257,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.15
   },
   {
    "category": "Swords",
@@ -1272,17 +1281,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 42
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 19
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.8
   },
   {
    "category": "Swords",
@@ -1295,17 +1305,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 44
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 22
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.55
   },
   {
    "category": "Swords",
@@ -1318,17 +1329,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 56
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Swords",
@@ -1341,17 +1353,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 18
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 29
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.4
   },
   {
    "category": "Swords",
@@ -1364,17 +1377,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 14
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 40
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.46
   },
   {
    "category": "Swords",
@@ -1387,17 +1401,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 3
+     "count": 25
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.0
   },
   {
    "category": "Swords",
@@ -1410,17 +1425,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 16
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 26
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.1
   },
   {
    "category": "Swords",
@@ -1433,17 +1449,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 66
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.75
   },
   {
    "category": "Swords",
@@ -1456,17 +1473,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 63
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Swords",
@@ -1479,17 +1497,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 59
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Axes",
@@ -1502,17 +1521,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 67
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 31
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Axes",
@@ -1525,17 +1545,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 39
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.7
   },
   {
    "category": "Axes",
@@ -1548,17 +1569,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 29
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 55
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.3
   },
   {
    "category": "Axes",
@@ -1571,17 +1593,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 23
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Axes",
@@ -1594,17 +1617,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 25
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.4
   },
   {
    "category": "Axes",
@@ -1617,17 +1641,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Axes",
@@ -1640,17 +1665,42 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 9
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 52
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.6
+  },
+  {
+   "category": "Axes",
+   "group": "Melee weapons",
+   "skill": "Axes",
+   "name": "Titanium hatchet",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 4,
+     "count": 6
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 4,
+     "count": 62
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Axes",
@@ -1663,17 +1713,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 11
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 54
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.4
   },
   {
    "category": "Hammers",
@@ -1686,12 +1737,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Hammers",
@@ -1704,17 +1756,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 40
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 22
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Hammers",
@@ -1727,17 +1780,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 57
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 25
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.2
   },
   {
    "category": "Hammers",
@@ -1750,17 +1804,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 43
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.6
   },
   {
    "category": "Hammers",
@@ -1773,17 +1828,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 19
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 40
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.4
   },
   {
    "category": "Hammers",
@@ -1796,17 +1852,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 16
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 17
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.6
   },
   {
    "category": "Hammers",
@@ -1819,17 +1876,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 18
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.1
   },
   {
    "category": "Hammers",
@@ -1842,17 +1900,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 8
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 46
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 10.0
   },
   {
    "category": "Hammers",
@@ -1865,12 +1924,12 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 5
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 18
     },
     {
      "type": "Machinery",
@@ -1885,7 +1944,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 8.0
   },
   {
    "category": "Spears",
@@ -1898,12 +1958,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Spears",
@@ -1916,12 +1977,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 22
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.3
   },
   {
    "category": "Spears",
@@ -1934,17 +1996,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 17
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.2
   },
   {
    "category": "Spears",
@@ -1957,17 +2020,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 33
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.8
   },
   {
    "category": "Spears",
@@ -1980,19 +2044,20 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1,
+     "count": 6,
      "rarity": 2
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2,
+     "count": 35,
      "rarity": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.5
   },
   {
    "category": "Spears",
@@ -2005,17 +2070,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 29
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.8
   },
   {
    "category": "Spears",
@@ -2028,17 +2094,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 26
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.93
   },
   {
    "category": "Spears",
@@ -2056,12 +2123,13 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 47
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Spears",
@@ -2074,17 +2142,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 2
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 42
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.1
   },
   {
    "category": "Unarmed weapons",
@@ -2097,12 +2166,13 @@
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Unarmed weapons",
@@ -2115,19 +2185,20 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1,
+     "count": 23,
      "rarity": 2
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1,
+     "count": 66,
      "rarity": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.25
   },
   {
    "category": "Unarmed weapons",
@@ -2140,12 +2211,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 29
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Unarmed weapons",
@@ -2158,17 +2230,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 20
     },
     {
      "type": "Textile",
      "tier": 2,
-     "count": 1
+     "count": 11
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.3
   },
   {
    "category": "Unarmed weapons",
@@ -2181,12 +2254,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 25
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Unarmed weapons",
@@ -2199,17 +2273,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Textile",
      "tier": 3,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Unarmed weapons",
@@ -2222,12 +2297,12 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Textile",
      "tier": 4,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Machinery",
@@ -2237,7 +2312,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Unarmed weapons",
@@ -2250,7 +2326,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Machinery",
@@ -2265,7 +2341,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Techno weapons",
@@ -2278,7 +2355,7 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Electronics",
@@ -2293,7 +2370,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.7
   },
   {
    "category": "Techno weapons",
@@ -2306,17 +2384,17 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 9
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     },
     {
      "type": "Electronics",
      "tier": 2,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Power",
@@ -2326,7 +2404,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Techno weapons",
@@ -2339,7 +2418,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 28
     },
     {
      "type": "Machinery",
@@ -2354,7 +2433,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.8
   },
   {
    "category": "Techno weapons",
@@ -2367,17 +2447,17 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 10
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 16
     },
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 13
     },
     {
      "type": "Power",
@@ -2387,7 +2467,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.39
   },
   {
    "category": "Techno weapons",
@@ -2400,12 +2481,12 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 2
+     "count": 4
     },
     {
      "type": "Fuel",
@@ -2415,7 +2496,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.3
   },
   {
    "category": "Techno weapons",
@@ -2428,17 +2510,17 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Power",
@@ -2448,7 +2530,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Techno weapons",
@@ -2461,12 +2544,12 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 10
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Power",
@@ -2476,7 +2559,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Techno weapons",
@@ -2489,22 +2573,23 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 9
     },
     {
      "type": "Power",
      "tier": 4,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Pistols",
@@ -2517,17 +2602,18 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 2
+     "count": 41
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 15
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Pistols",
@@ -2540,17 +2626,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 2
+     "count": 66
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 51
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.3
   },
   {
    "category": "Pistols",
@@ -2563,17 +2650,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 226
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 40
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.78
   },
   {
    "category": "Pistols",
@@ -2586,17 +2674,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 162
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 28
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.75
   },
   {
    "category": "Pistols",
@@ -2609,17 +2698,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 58
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.73
   },
   {
    "category": "Pistols",
@@ -2632,17 +2722,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 175
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Pistols",
@@ -2655,17 +2746,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 184
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 31
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.3
   },
   {
    "category": "Pistols",
@@ -2678,17 +2770,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 294
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 50
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.6
   },
   {
    "category": "Pistols",
@@ -2701,17 +2794,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 106
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.9
   },
   {
    "category": "Pistols",
@@ -2724,17 +2818,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.65
   },
   {
    "category": "Rifles",
@@ -2747,17 +2842,18 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 3
+     "count": 38
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.5
   },
   {
    "category": "Rifles",
@@ -2770,7 +2866,7 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 3
+     "count": 8
     },
     {
      "type": "Light weapon parts",
@@ -2780,7 +2876,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.6
   },
   {
    "category": "Rifles",
@@ -2793,17 +2890,18 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 3
+     "count": 54
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.0
   },
   {
    "category": "Rifles",
@@ -2816,17 +2914,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 103
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 72
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.0
   },
   {
    "category": "Rifles",
@@ -2839,17 +2938,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 64
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 47
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.45
   },
   {
    "category": "Rifles",
@@ -2862,17 +2962,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 103
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 72
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Rifles",
@@ -2885,17 +2986,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 103
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 72
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.9
   },
   {
    "category": "Rifles",
@@ -2908,17 +3010,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 221
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.5
   },
   {
    "category": "Rifles",
@@ -2931,17 +3034,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 279
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.5
   },
   {
    "category": "Rifles",
@@ -2954,17 +3058,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 54
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.8
   },
   {
    "category": "Rifles",
@@ -2977,17 +3082,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 307
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 53
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.45
   },
   {
    "category": "Rifles",
@@ -3000,17 +3106,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 173
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 28
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.4
   },
   {
    "category": "Rifles",
@@ -3023,17 +3130,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 348
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 60
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Rifles",
@@ -3046,17 +3154,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 258
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 43
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.2
   },
   {
    "category": "Rifles",
@@ -3069,17 +3178,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 556
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 96
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.35
   },
   {
    "category": "Rifles",
@@ -3092,17 +3202,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 279
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.9
   },
   {
    "category": "Rifles",
@@ -3115,17 +3226,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 279
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.55
   },
   {
    "category": "Rifles",
@@ -3138,17 +3250,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 314
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 54
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 13.0
   },
   {
    "category": "Rifles",
@@ -3161,17 +3274,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 3
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 93
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.8
   },
   {
    "category": "Rifles",
@@ -3184,17 +3298,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 3
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 6
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Rifles",
@@ -3207,17 +3322,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 3
+     "count": 1
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 82
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 10.0
   },
   {
    "category": "Shotguns",
@@ -3230,17 +3346,18 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 3
+     "count": 49
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 21
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.5
   },
   {
    "category": "Shotguns",
@@ -3253,17 +3370,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 73
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 35
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.2
   },
   {
    "category": "Shotguns",
@@ -3276,17 +3394,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 170
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 19
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.6
   },
   {
    "category": "Shotguns",
@@ -3299,17 +3418,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 173
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 21
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.4
   },
   {
    "category": "Shotguns",
@@ -3322,17 +3442,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 189
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 21
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.3
   },
   {
    "category": "Shotguns",
@@ -3345,17 +3466,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 390
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 46
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.57
   },
   {
    "category": "Shotguns",
@@ -3368,17 +3490,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 3
+     "count": 2
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 55
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.3
   },
   {
    "category": "Heavy guns",
@@ -3391,7 +3514,7 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 6
+     "count": 108
     },
     {
      "type": "Machinery",
@@ -3401,7 +3524,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.0
   },
   {
    "category": "Heavy guns",
@@ -3414,17 +3538,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 6
+     "count": 30
     },
     {
      "type": "Machinery",
      "tier": 2,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.0
   },
   {
    "category": "Heavy guns",
@@ -3437,17 +3562,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 6
+     "count": 550
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 7.0
   },
   {
    "category": "Heavy guns",
@@ -3460,7 +3586,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 6
+     "count": 746
     },
     {
      "type": "Machinery",
@@ -3470,7 +3596,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 7.6
   },
   {
    "category": "Heavy guns",
@@ -3483,17 +3610,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 6
+     "count": 891
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 11.5
   },
   {
    "category": "Heavy guns",
@@ -3506,17 +3634,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 6
+     "count": 531
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 34.0
   },
   {
    "category": "Heavy guns",
@@ -3529,17 +3658,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 6
+     "count": 478
     },
     {
      "type": "Machinery",
      "tier": 4,
-     "count": 2
+     "count": 4
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.9
   },
   {
    "category": "Energy weapons",
@@ -3552,7 +3682,7 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 2
+     "count": 62
     },
     {
      "type": "Electronics",
@@ -3562,7 +3692,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Energy weapons",
@@ -3575,17 +3706,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 2
+     "count": 104
     },
     {
      "type": "Electronics",
      "tier": 2,
-     "count": 2
+     "count": 174
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Energy weapons",
@@ -3598,17 +3730,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 200
     },
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 42
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.0
   },
   {
    "category": "Energy weapons",
@@ -3621,17 +3754,42 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 96
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 14
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
+  },
+  {
+   "category": "Energy weapons",
+   "group": "Ranged weapons",
+   "skill": "Energy Weapons",
+   "name": "Arc rifle",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 4,
+     "count": 154
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 24
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 4.5
   },
   {
    "category": "Energy weapons",
@@ -3644,17 +3802,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 144
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Energy weapons",
@@ -3667,17 +3826,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 244
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 41
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Energy weapons",
@@ -3690,17 +3850,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 92
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 16
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Energy weapons",
@@ -3713,17 +3874,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 172
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 27
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.5
   },
   {
    "category": "Energy weapons",
@@ -3736,17 +3898,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 128
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 20
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.0
   },
   {
    "category": "Energy weapons",
@@ -3759,17 +3922,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 176
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 28
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Energy weapons",
@@ -3782,17 +3946,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 144
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.0
   },
   {
    "category": "Bows",
@@ -3805,7 +3970,7 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 11
     },
     {
      "type": "Textile",
@@ -3815,7 +3980,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.55
   },
   {
    "category": "Bows",
@@ -3828,17 +3994,18 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Bows",
@@ -3851,17 +4018,18 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 84
     },
     {
      "type": "Textile",
      "tier": 2,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Bows",
@@ -3874,12 +4042,12 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 15
     },
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 2
     },
     {
      "type": "Machinery",
@@ -3889,7 +4057,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.4
   },
   {
    "category": "Bows",
@@ -3902,17 +4071,18 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 14
     },
     {
      "type": "Textile",
      "tier": 3,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.8
   },
   {
    "category": "Bows",
@@ -3925,12 +4095,12 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 6
     },
     {
      "type": "Machinery",
@@ -3940,7 +4110,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.7
   },
   {
    "category": "Bows",
@@ -3953,7 +4124,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 16
     },
     {
      "type": "Textile",
@@ -3963,7 +4134,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.77
   },
   {
    "category": "Bows",
@@ -3976,12 +4148,12 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Machinery",
@@ -3991,7 +4163,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.9
   },
   {
    "category": "Bows",
@@ -4004,7 +4177,7 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 26
     },
     {
      "type": "Textile",
@@ -4014,7 +4187,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Bows",
@@ -4027,7 +4201,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 2
+     "count": 10
     },
     {
      "type": "Machinery",
@@ -4037,12 +4211,13 @@
     {
      "type": "Textile",
      "tier": 4,
-     "count": 1
+     "count": 4
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Throwing weapons",
@@ -4055,12 +4230,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 8
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.8
   },
   {
    "category": "Throwing weapons",
@@ -4073,12 +4249,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 31
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.05
   },
   {
    "category": "Throwing weapons",
@@ -4091,12 +4268,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Throwing weapons",
@@ -4109,12 +4287,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Throwing weapons",
@@ -4127,12 +4306,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.2
   },
   {
    "category": "Throwing weapons",
@@ -4145,12 +4325,13 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Throwing weapons",
@@ -4163,12 +4344,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 6
     }
    ],
-   "makes": 1,
+   "makes": 12,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.15
   },
   {
    "category": "Throwing weapons",
@@ -4181,12 +4363,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 78
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.25
   },
   {
    "category": "Throwing weapons",
@@ -4199,17 +4382,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 35
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Throwing weapons",
@@ -4222,17 +4406,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 16
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 37
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.75
   },
   {
    "category": "Throwing weapons",
@@ -4245,17 +4430,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 14
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.675
   },
   {
    "category": "Throwing weapons",
@@ -4268,17 +4454,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 53
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Rocket launchers",
@@ -4291,17 +4478,18 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 47
     },
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 1
+     "count": 72
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Rocket launchers",
@@ -4314,12 +4502,13 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 3
+     "count": 167
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.5
   },
   {
    "category": "Rocket launchers",
@@ -4332,12 +4521,13 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 565
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.0
   },
   {
    "category": "Rocket launchers",
@@ -4350,12 +4540,13 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 1052
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.4
   },
   {
    "category": "Rocket launchers",
@@ -4368,12 +4559,13 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 754
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.6
   },
   {
    "category": "Rocket launchers",
@@ -4386,17 +4578,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 3
+     "count": 467
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 25
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.8
   },
   {
    "category": "Sights",
@@ -4409,12 +4602,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.03
   },
   {
    "category": "Sights",
@@ -4427,7 +4621,7 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Stone and glass",
@@ -4437,7 +4631,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Sights",
@@ -4450,7 +4645,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Stone and glass",
@@ -4460,7 +4655,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.41
   },
   {
    "category": "Sights",
@@ -4473,7 +4669,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 9
     },
     {
      "type": "Stone and glass",
@@ -4483,12 +4679,13 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.29
   },
   {
    "category": "Sights",
@@ -4501,7 +4698,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Stone and glass",
@@ -4511,12 +4708,13 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Sights",
@@ -4529,7 +4727,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 14
     },
     {
      "type": "Stone and glass",
@@ -4539,12 +4737,13 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 17
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.19
   },
   {
    "category": "Sights",
@@ -4557,7 +4756,7 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 16
     },
     {
      "type": "Stone and glass",
@@ -4567,12 +4766,13 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 3
+     "count": 4
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Muzzle devices",
@@ -4585,17 +4785,18 @@
     {
      "type": "Salvage",
      "tier": 1,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 1
+     "count": 90
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.4
   },
   {
    "category": "Muzzle devices",
@@ -4608,17 +4809,18 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 1
+     "count": 20
     },
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 74
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Muzzle devices",
@@ -4631,17 +4833,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 1
+     "count": 60
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.6
   },
   {
    "category": "Muzzle devices",
@@ -4654,17 +4857,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 1
+     "count": 58
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 10
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.48
   },
   {
    "category": "Muzzle devices",
@@ -4677,17 +4881,18 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 1
+     "count": 67
     },
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Magazines",
@@ -4700,17 +4905,18 @@
     {
      "type": "Firearm parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.45
   },
   {
    "category": "Magazines",
@@ -4723,12 +4929,13 @@
     {
      "type": "Firearm parts",
      "tier": 2,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.03
   },
   {
    "category": "Magazines",
@@ -4741,12 +4948,13 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 1
+     "count": 10
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.15
   },
   {
    "category": "Magazines",
@@ -4759,12 +4967,13 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.78
   },
   {
    "category": "Magazines",
@@ -4777,7 +4986,7 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Electronics",
@@ -4787,7 +4996,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.2
   },
   {
    "category": "Under-barrel",
@@ -4800,23 +5010,72 @@
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 8
     },
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.25
   },
   {
    "category": "Under-barrel",
    "group": "Accessories",
    "skill": "Crafting",
    "name": "Bipod",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 1,
+     "count": 7
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 1,
+     "count": 4
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 1.5
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Scrap tripod",
+   "tier": 1,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 1,
+     "count": 24
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 1,
+     "count": 36
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 25.0
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Iron bipod",
    "tier": 2,
    "rarity": 1,
    "parts": [
@@ -4828,12 +5087,66 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
+     "count": 7
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.9
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Clamped flashlight",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 2,
+     "count": 36
+    },
+    {
+     "type": "Electronics",
+     "tier": 2,
+     "count": 5
+    },
+    {
+     "type": "Power",
+     "tier": 2,
      "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Iron tripod",
+   "tier": 2,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 2,
+     "count": 36
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 22.8
   },
   {
    "category": "Under-barrel",
@@ -4846,17 +5159,95 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 11
     },
     {
      "type": "Light weapon parts",
+     "tier": 3,
+     "count": 22
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.4
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Factory bipod",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 3
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 5
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.37
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Weapon light",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 24
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 15
+    },
+    {
+     "type": "Power",
      "tier": 3,
      "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.13
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Factory tripod",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 36
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 15.4
   },
   {
    "category": "Under-barrel",
@@ -4869,17 +5260,18 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 451
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 1
+     "count": 3
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Under-barrel",
@@ -4892,22 +5284,52 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 308
     },
     {
      "type": "Machinery",
      "tier": 4,
-     "count": 1
+     "count": 2
     },
     {
      "type": "Electronics",
+     "tier": 4,
+     "count": 26
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 1.8
+  },
+  {
+   "category": "Under-barrel",
+   "group": "Accessories",
+   "skill": "Crafting",
+   "name": "Carbon tripod",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Hard weapon parts",
+     "tier": 4,
+     "count": 10
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 4,
+     "count": 96
+    },
+    {
+     "type": "Machinery",
      "tier": 4,
      "count": 1
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 8.0
   },
   {
    "category": "Armour shells",
@@ -4920,12 +5342,13 @@
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 2
+     "count": 12
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Armour shells",
@@ -4938,12 +5361,13 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Armour linings",
@@ -4956,12 +5380,13 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Armour linings",
@@ -4974,12 +5399,13 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Grenades",
@@ -5002,12 +5428,13 @@
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.8
   },
   {
    "category": "Grenades",
@@ -5020,17 +5447,18 @@
     {
      "type": "Chemicals",
      "tier": 1,
-     "count": 1
+     "count": 4
     },
     {
      "type": "Stone and glass",
      "tier": 2,
-     "count": 1
+     "count": 4
     }
    ],
-   "makes": 1,
+   "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.54
   },
   {
    "category": "Grenades",
@@ -5048,12 +5476,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Grenades",
@@ -5071,12 +5500,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.4
   },
   {
    "category": "Grenades",
@@ -5089,17 +5519,18 @@
     {
      "type": "Chemicals",
      "tier": 3,
-     "count": 1
+     "count": 3
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 26
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.44
   },
   {
    "category": "Grenades",
@@ -5117,12 +5548,13 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 2,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.4
   },
   {
    "category": "Grenades",
@@ -5135,17 +5567,18 @@
     {
      "type": "Explosives",
      "tier": 4,
-     "count": 1
+     "count": 3
     },
     {
      "type": "Power",
      "tier": 4,
-     "count": 1
+     "count": 3
     }
    ],
-   "makes": 2,
+   "makes": 6,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.4
   },
   {
    "category": "Shields",
@@ -5158,17 +5591,18 @@
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 2
+     "count": 8
     },
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 11
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.0
   },
   {
    "category": "Shields",
@@ -5186,12 +5620,13 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 4
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 5.3
   },
   {
    "category": "Shields",
@@ -5204,17 +5639,18 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 7
     },
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.8
   },
   {
    "category": "Shields",
@@ -5227,17 +5663,13 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
-    },
-    {
-     "type": "Soft armour parts",
-     "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.9
   },
   {
    "category": "Shields",
@@ -5250,17 +5682,18 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 9
     },
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 6.0
   },
   {
    "category": "Shields",
@@ -5273,17 +5706,18 @@
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 1
     },
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 4.5
   },
   {
    "category": "Traps",
@@ -5296,17 +5730,18 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.05
   },
   {
    "category": "Traps",
@@ -5319,12 +5754,13 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 3
+     "count": 36
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Traps",
@@ -5337,17 +5773,18 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 3
+     "count": 36
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Traps",
@@ -5360,7 +5797,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 2
+     "count": 18
     },
     {
      "type": "Machinery",
@@ -5370,7 +5807,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 9.0
   },
   {
    "category": "Traps",
@@ -5383,7 +5821,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Machinery",
@@ -5393,7 +5831,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Traps",
@@ -5406,7 +5845,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Machinery",
@@ -5416,7 +5855,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Mines",
@@ -5434,12 +5874,13 @@
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Mines",
@@ -5452,17 +5893,18 @@
     {
      "type": "Explosives",
      "tier": 2,
-     "count": 1
+     "count": 3
     },
     {
      "type": "Machinery",
      "tier": 2,
-     "count": 1
+     "count": 3
     }
    ],
-   "makes": 1,
+   "makes": 3,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Mines",
@@ -5480,17 +5922,18 @@
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.6
   },
   {
    "category": "Mines",
@@ -5513,12 +5956,42 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.9
+  },
+  {
+   "category": "Mines",
+   "group": "Grenades and traps",
+   "skill": "Mines",
+   "name": "Smart anti-tank mine",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 3,
+     "count": 4
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 24
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 30
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 16.0
   },
   {
    "category": "Mines",
@@ -5541,12 +6014,13 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.0
   },
   {
    "category": "Alarms",
@@ -5559,12 +6033,13 @@
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.5
   },
   {
    "category": "Alarms",
@@ -5582,12 +6057,13 @@
     {
      "type": "Textile",
      "tier": 2,
-     "count": 1
+     "count": 5
     }
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Alarms",
@@ -5600,7 +6076,7 @@
     {
      "type": "Electronics",
      "tier": 2,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Machinery",
@@ -5610,7 +6086,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
   },
   {
    "category": "Alarms",
@@ -5623,7 +6100,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Machinery",
@@ -5633,7 +6110,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.1
   },
   {
    "category": "Alarms",
@@ -5646,7 +6124,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Machinery",
@@ -5656,7 +6134,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Alarms",
@@ -5669,7 +6148,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Power",
@@ -5679,7 +6158,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 2.4
   },
   {
    "category": "Alarms",
@@ -5692,7 +6172,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Machinery",
@@ -5702,7 +6182,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.0
   },
   {
    "category": "Alarms",
@@ -5715,7 +6196,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Machinery",
@@ -5730,7 +6211,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 3.0
   },
   {
    "category": "Drones",
@@ -5743,12 +6225,12 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 2
+     "count": 24
     },
     {
      "type": "Textile",
      "tier": 1,
-     "count": 1
+     "count": 30
     }
    ],
    "makes": 1,
@@ -5771,7 +6253,7 @@
     {
      "type": "Electronics",
      "tier": 2,
-     "count": 1
+     "count": 5
     },
     {
      "type": "Machinery",
@@ -5811,7 +6293,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Machinery",
@@ -5850,7 +6332,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -5882,7 +6364,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -5915,7 +6397,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -5925,7 +6407,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 144
     },
     {
      "type": "Power",
@@ -5952,7 +6434,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -5985,7 +6467,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -5995,12 +6477,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 2
+     "count": 144
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     },
     {
      "type": "Power",
@@ -6027,7 +6509,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -6037,12 +6519,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 3
+     "count": 216
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 3
+     "count": 54
     },
     {
      "type": "Power",
@@ -6069,7 +6551,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -6103,7 +6585,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 4
+     "count": 48
     },
     {
      "type": "Machinery",
@@ -6113,7 +6595,7 @@
     {
      "type": "Firearm parts",
      "tier": 4,
-     "count": 2
+     "count": 144
     },
     {
      "type": "Power",
@@ -6150,7 +6632,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0127
   },
   {
    "category": "9x19 rounds",
@@ -6171,7 +6654,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0127
   },
   {
    "category": "9x19 rounds",
@@ -6192,7 +6676,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0127
   },
   {
    "category": "9x19 rounds",
@@ -6213,7 +6698,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0127
   },
   {
    "category": "9x19 rounds",
@@ -6234,7 +6720,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0127
   },
   {
    "category": "9x19 rounds",
@@ -6255,7 +6742,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0127
   },
   {
    "category": "9x18 rounds",
@@ -6276,7 +6764,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0101
   },
   {
    "category": "9x18 rounds",
@@ -6297,7 +6786,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0101
   },
   {
    "category": "9x18 rounds",
@@ -6318,7 +6808,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0101
   },
   {
    "category": "9x18 rounds",
@@ -6339,7 +6830,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0101
   },
   {
    "category": "9x18 rounds",
@@ -6360,7 +6852,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0101
   },
   {
    "category": "10mm rounds",
@@ -6381,7 +6874,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0176
   },
   {
    "category": "10mm rounds",
@@ -6402,7 +6896,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0176
   },
   {
    "category": "10mm rounds",
@@ -6423,7 +6918,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0176
   },
   {
    "category": "10mm rounds",
@@ -6444,7 +6940,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0176
   },
   {
    "category": "10mm rounds",
@@ -6465,7 +6962,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0176
   },
   {
    "category": "10mm rounds",
@@ -6486,7 +6984,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0176
   },
   {
    "category": ".357 rounds",
@@ -6507,7 +7006,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6528,7 +7028,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6549,7 +7050,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6570,7 +7072,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6591,7 +7094,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6613,7 +7117,8 @@
    "dmg": -0.11,
    "pen": -0.2,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.0166
   },
   {
    "category": ".357 rounds",
@@ -6635,7 +7140,8 @@
    "dmg": 0.6,
    "pen": -0.2,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.0166
   },
   {
    "category": ".22 LR rounds",
@@ -6656,7 +7162,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0033
   },
   {
    "category": ".22 LR rounds",
@@ -6677,7 +7184,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0033
   },
   {
    "category": ".22 LR rounds",
@@ -6698,7 +7206,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0033
   },
   {
    "category": ".22 LR rounds",
@@ -6719,7 +7228,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0033
   },
   {
    "category": ".22 LR rounds",
@@ -6740,7 +7250,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0033
   },
   {
    "category": "4.6x30 rounds",
@@ -6761,7 +7272,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0065
   },
   {
    "category": "4.6x30 rounds",
@@ -6782,7 +7294,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0065
   },
   {
    "category": "4.6x30 rounds",
@@ -6803,7 +7316,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0065
   },
   {
    "category": "4.6x30 rounds",
@@ -6824,7 +7338,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0065
   },
   {
    "category": "4.6x30 rounds",
@@ -6845,7 +7360,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0065
   },
   {
    "category": "5.56x45 rounds",
@@ -6866,7 +7382,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0118
   },
   {
    "category": "5.56x45 rounds",
@@ -6887,7 +7404,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0118
   },
   {
    "category": "5.56x45 rounds",
@@ -6908,7 +7426,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0118
   },
   {
    "category": "5.56x45 rounds",
@@ -6929,7 +7448,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0118
   },
   {
    "category": "5.56x45 rounds",
@@ -6950,7 +7470,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0118
   },
   {
    "category": "5.56x45 rounds",
@@ -6971,7 +7492,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0118
   },
   {
    "category": "5.45x39 rounds",
@@ -6992,7 +7514,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0105
   },
   {
    "category": "5.45x39 rounds",
@@ -7013,7 +7536,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0105
   },
   {
    "category": "5.45x39 rounds",
@@ -7034,7 +7558,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0105
   },
   {
    "category": "5.45x39 rounds",
@@ -7055,7 +7580,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0105
   },
   {
    "category": "5.45x39 rounds",
@@ -7076,7 +7602,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0105
   },
   {
    "category": "7.62x39 rounds",
@@ -7097,7 +7624,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0163
   },
   {
    "category": "7.62x39 rounds",
@@ -7118,7 +7646,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0163
   },
   {
    "category": "7.62x39 rounds",
@@ -7139,7 +7668,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0163
   },
   {
    "category": "7.62x39 rounds",
@@ -7160,7 +7690,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0163
   },
   {
    "category": "7.62x39 rounds",
@@ -7181,7 +7712,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0163
   },
   {
    "category": "7.62x39 rounds",
@@ -7202,7 +7734,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0163
   },
   {
    "category": "7.62x51 rounds",
@@ -7223,7 +7756,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7244,7 +7778,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7265,7 +7800,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7286,7 +7822,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7307,7 +7844,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7328,7 +7866,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7350,7 +7889,8 @@
    "dmg": -0.11,
    "pen": -0.2,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7372,7 +7912,8 @@
    "dmg": 0.6,
    "pen": -0.2,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.0254
   },
   {
    "category": "7.62x51 rounds",
@@ -7394,7 +7935,8 @@
    "dmg": -0.25,
    "pen": 0.7,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.0254
   },
   {
    "category": "Hunting rounds",
@@ -7415,7 +7957,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.027
   },
   {
    "category": "Hunting rounds",
@@ -7436,7 +7979,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.027
   },
   {
    "category": "Hunting rounds",
@@ -7457,7 +8001,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.027
   },
   {
    "category": "Hunting rounds",
@@ -7478,7 +8023,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.027
   },
   {
    "category": "Hunting rounds",
@@ -7499,7 +8045,8 @@
    "set": "",
    "dmg": 0.6,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.027
   },
   {
    "category": "7.62x54R rounds",
@@ -7520,7 +8067,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.022
   },
   {
    "category": "7.62x54R rounds",
@@ -7541,7 +8089,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.022
   },
   {
    "category": "7.62x54R rounds",
@@ -7562,7 +8111,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.022
   },
   {
    "category": "7.62x54R rounds",
@@ -7583,7 +8133,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.022
   },
   {
    "category": "7.62x54R rounds",
@@ -7604,7 +8155,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.022
   },
   {
    "category": ".338 rounds",
@@ -7625,7 +8177,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.047
   },
   {
    "category": ".338 rounds",
@@ -7646,7 +8199,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": ".338 rounds",
@@ -7667,7 +8221,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": ".338 rounds",
@@ -7688,7 +8243,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": ".338 rounds",
@@ -7709,7 +8265,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": "12.7 mm rounds",
@@ -7730,7 +8287,8 @@
    "set": "",
    "dmg": -0.4,
    "pen": -0.3,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7751,7 +8309,8 @@
    "set": "",
    "dmg": -0.21,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7772,7 +8331,8 @@
    "set": "",
    "dmg": -0.15,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7793,7 +8353,8 @@
    "set": "",
    "dmg": -0.11,
    "pen": -0.2,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7814,7 +8375,8 @@
    "set": "",
    "dmg": -0.25,
    "pen": 0.5,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7836,7 +8398,8 @@
    "dmg": -0.11,
    "pen": -0.2,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7858,7 +8421,8 @@
    "dmg": -0.25,
    "pen": 0.7,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.116
   },
   {
    "category": "12.7 mm rounds",
@@ -7876,7 +8440,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -7886,7 +8450,8 @@
    "pen": -0.2,
    "foul": 1,
    "needs": "high-pressure chamber",
-   "hit": 20
+   "hit": 20,
+   "kg": 0.125
   },
   {
    "category": "Black-powder charges",
@@ -7907,7 +8472,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.035
   },
   {
    "category": "Black-powder charges",
@@ -7928,7 +8494,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.027
   },
   {
    "category": "Black-powder cartridges",
@@ -7949,7 +8516,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.055
   },
   {
    "category": "Black-powder cartridges",
@@ -7970,7 +8538,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.043
   },
   {
    "category": "12 ga shells",
@@ -7991,7 +8560,8 @@
    "set": "",
    "dmg": -0.35,
    "pen": -0.1,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.047
   },
   {
    "category": "12 ga shells",
@@ -8012,7 +8582,8 @@
    "set": "",
    "dmg": -0.1,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": "12 ga shells",
@@ -8033,7 +8604,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": "12 ga shells",
@@ -8054,7 +8626,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": "12 ga shells",
@@ -8075,7 +8648,8 @@
    "set": "",
    "dmg": 0.3,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.047
   },
   {
    "category": "12 ga shells",
@@ -8097,7 +8671,8 @@
    "dmg": 0,
    "pen": 0,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.067
   },
   {
    "category": "12 ga shells",
@@ -8119,7 +8694,8 @@
    "dmg": 0.3,
    "pen": 0,
    "foul": 1,
-   "needs": "high-pressure chamber"
+   "needs": "high-pressure chamber",
+   "kg": 0.067
   },
   {
    "category": "40 mm grenades",
@@ -8135,17 +8711,18 @@
      "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 1,
-     "count": 1
+     "count": 100
     }
    ],
-   "makes": 1,
+   "makes": 100,
    "slot": "",
    "set": "",
    "dmg": -0.5,
    "pen": 0,
-   "foul": 3
+   "foul": 3,
+   "kg": 0.23
   },
   {
    "category": "40 mm grenades",
@@ -8161,17 +8738,18 @@
      "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 2,
-     "count": 1
+     "count": 100
     }
    ],
-   "makes": 1,
+   "makes": 100,
    "slot": "",
    "set": "",
    "dmg": -0.25,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.23
   },
   {
    "category": "40 mm grenades",
@@ -8187,17 +8765,18 @@
      "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 3,
-     "count": 1
+     "count": 100
     }
    ],
-   "makes": 1,
+   "makes": 100,
    "slot": "",
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.23
   },
   {
    "category": "40 mm grenades",
@@ -8213,17 +8792,17 @@
      "count": 2
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 4,
-     "count": 1
+     "count": 100
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 1200
     }
    ],
-   "makes": 1,
+   "makes": 100,
    "slot": "",
    "set": "",
    "dmg": 0.26,
@@ -8231,7 +8810,8 @@
    "foul": 1,
    "needs": "guided launcher",
    "hit": 20,
-   "range": 60
+   "range": 60,
+   "kg": 0.77
   },
   {
    "category": "60 mm mortar bombs",
@@ -8244,20 +8824,21 @@
     {
      "type": "Explosives",
      "tier": 1,
-     "count": 2
+     "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 1,
-     "count": 1
+     "count": 60
     }
    ],
-   "makes": 1,
+   "makes": 30,
    "slot": "",
    "set": "",
    "dmg": -0.5,
    "pen": 0,
-   "foul": 3
+   "foul": 3,
+   "kg": 1.68
   },
   {
    "category": "60 mm mortar bombs",
@@ -8270,20 +8851,21 @@
     {
      "type": "Explosives",
      "tier": 2,
-     "count": 2
+     "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 2,
-     "count": 1
+     "count": 60
     }
    ],
-   "makes": 1,
+   "makes": 30,
    "slot": "",
    "set": "",
    "dmg": -0.25,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 1.68
   },
   {
    "category": "60 mm mortar bombs",
@@ -8296,20 +8878,21 @@
     {
      "type": "Explosives",
      "tier": 3,
-     "count": 2
+     "count": 1
     },
     {
-     "type": "Hard weapon parts",
+     "type": "Ammo",
      "tier": 3,
-     "count": 1
+     "count": 60
     }
    ],
-   "makes": 1,
+   "makes": 30,
    "slot": "",
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 1.68
   },
   {
    "category": "Sling stones",
@@ -8330,7 +8913,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.08
   },
   {
    "category": "Sling stones",
@@ -8351,7 +8935,8 @@
    "set": "",
    "dmg": 0.2,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.045
   },
   {
    "category": "Darts",
@@ -8364,7 +8949,7 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 3,
@@ -8372,7 +8957,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.004
   },
   {
    "category": "Darts",
@@ -8385,7 +8971,7 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Chemicals",
@@ -8399,7 +8985,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.004
   },
   {
    "category": "Darts",
@@ -8412,7 +8999,7 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     },
     {
      "type": "Chems",
@@ -8426,7 +9013,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.004
   },
   {
    "category": "Darts",
@@ -8439,7 +9027,7 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     },
     {
      "type": "Chemicals",
@@ -8453,7 +9041,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.004
   },
   {
    "category": "Darts",
@@ -8466,7 +9055,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Chems",
@@ -8479,7 +9068,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8492,7 +9082,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Chems",
@@ -8510,7 +9100,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8523,7 +9114,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Chems",
@@ -8541,7 +9132,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8554,7 +9146,7 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Chemicals",
@@ -8568,7 +9160,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8581,7 +9174,7 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     },
     {
      "type": "Chems",
@@ -8594,7 +9187,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8607,7 +9201,7 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     },
     {
      "type": "Chemicals",
@@ -8621,7 +9215,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Darts",
@@ -8634,7 +9229,7 @@
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     },
     {
      "type": "Chems",
@@ -8647,7 +9242,8 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.015
   },
   {
    "category": "Heavy rounds",
@@ -8665,7 +9261,8 @@
    ],
    "makes": 5,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.15
   },
   {
    "category": "Heavy rounds",
@@ -8676,14 +9273,15 @@
    "rarity": 1,
    "parts": [
     {
-     "type": "Ammo",
+     "type": "Metal",
      "tier": 2,
      "count": 1
     }
    ],
-   "makes": 2,
+   "makes": 50,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.015
   },
   {
    "category": "Heavy rounds",
@@ -8701,7 +9299,8 @@
    ],
    "makes": 1,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.012
   },
   {
    "category": "Arrows",
@@ -8714,12 +9313,12 @@
     {
      "type": "Light weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     },
     {
      "type": "Hard weapon parts",
      "tier": 1,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 5,
@@ -8727,7 +9326,8 @@
    "set": "",
    "dmg": -0.3,
    "pen": -0.3,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.035
   },
   {
    "category": "Arrows",
@@ -8740,12 +9340,12 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     },
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 5,
@@ -8753,7 +9353,8 @@
    "set": "",
    "dmg": -0.1,
    "pen": -0.1,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.045
   },
   {
    "category": "Arrows",
@@ -8766,12 +9367,12 @@
     {
      "type": "Light weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 36
     },
     {
      "type": "Hard weapon parts",
      "tier": 2,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 5,
@@ -8779,7 +9380,8 @@
    "set": "",
    "dmg": -0.1,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.05
   },
   {
    "category": "Arrows",
@@ -8792,12 +9394,12 @@
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 5,
@@ -8805,33 +9407,62 @@
    "set": "",
    "dmg": 0,
    "pen": 0,
-   "foul": 1
+   "foul": 1,
+   "kg": 0.029
   },
   {
    "category": "Arrows",
    "group": "Rounds",
    "skill": "Bows",
    "name": "Carbon arrows",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 24
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 12
+    }
+   ],
+   "makes": 4,
+   "slot": "",
+   "set": "",
+   "dmg": 0.1,
+   "pen": 0.3,
+   "foul": 1,
+   "kg": 0.029
+  },
+  {
+   "category": "Arrows",
+   "group": "Rounds",
+   "skill": "Bows",
+   "name": "Diamond-edged arrows",
    "tier": 4,
    "rarity": 1,
    "parts": [
     {
      "type": "Light weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 48
     },
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 1
+     "count": 5
     }
    ],
    "makes": 5,
    "slot": "",
    "set": "",
-   "dmg": 0.1,
-   "pen": 0.3,
-   "foul": 1
+   "dmg": 0.2,
+   "pen": 0.5,
+   "foul": 1,
+   "kg": 0.029
   },
   {
    "category": "Rockets",
@@ -8842,19 +9473,20 @@
    "rarity": 1,
    "parts": [
     {
-     "type": "Chemicals",
-     "tier": 2,
+     "type": "Explosives",
+     "tier": 1,
      "count": 1
     },
     {
-     "type": "Light weapon parts",
+     "type": "Ammo",
      "tier": 1,
-     "count": 1
+     "count": 50
     }
    ],
-   "makes": 1,
+   "makes": 10,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 0.25
   },
   {
    "category": "Rockets",
@@ -8870,14 +9502,42 @@
      "count": 1
     },
     {
-     "type": "Firearm parts",
+     "type": "Ammo",
      "tier": 2,
-     "count": 1
+     "count": 50
     }
    ],
-   "makes": 1,
+   "makes": 10,
    "slot": "",
-   "set": ""
+   "set": "",
+   "kg": 1.5
+  },
+  {
+   "category": "Rockets",
+   "group": "Rounds",
+   "skill": "Rockets",
+   "name": "HE rocket",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Explosives",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "count": 50
+    }
+   ],
+   "makes": 10,
+   "slot": "",
+   "set": "",
+   "dmg": 0,
+   "pen": 0,
+   "foul": 1,
+   "kg": 2.6
   },
   {
    "category": "Rockets",
@@ -8893,17 +9553,17 @@
      "count": 2
     },
     {
-     "type": "Firearm parts",
+     "type": "Ammo",
      "tier": 4,
-     "count": 1
+     "count": 50
     },
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 120
     }
    ],
-   "makes": 1,
+   "makes": 10,
    "slot": "",
    "set": "",
    "dmg": 0.26,
@@ -8911,7 +9571,8 @@
    "foul": 1,
    "needs": "guided launcher",
    "hit": 20,
-   "range": 60
+   "range": 60,
+   "kg": 8.0
   },
   {
    "category": "Body armour",
@@ -8924,7 +9585,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 64
     }
    ],
    "makes": 1,
@@ -8942,7 +9603,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 32
     }
    ],
    "makes": 1,
@@ -8960,7 +9621,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 50
     }
    ],
    "makes": 1,
@@ -8978,7 +9639,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 4
+     "count": 9
     }
    ],
    "makes": 1,
@@ -8996,7 +9657,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 45
     }
    ],
    "makes": 1,
@@ -9014,7 +9675,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 22
     }
    ],
    "makes": 1,
@@ -9032,12 +9693,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 36
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
@@ -9055,12 +9716,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 17
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 9
     }
    ],
    "makes": 1,
@@ -9078,12 +9739,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 27
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 4
     }
    ],
    "makes": 1,
@@ -9101,12 +9762,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 83
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 8
+     "count": 28
     }
    ],
    "makes": 1,
@@ -9124,12 +9785,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 42
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 13
     }
    ],
    "makes": 1,
@@ -9147,12 +9808,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 19
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 5
     }
    ],
    "makes": 1,
@@ -9170,12 +9831,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 61
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 8
+     "count": 21
     }
    ],
    "makes": 1,
@@ -9193,12 +9854,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 30
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9216,12 +9877,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -9239,17 +9900,17 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 8
+     "count": 144
     },
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 2
+     "count": 30
     }
    ],
    "makes": 1,
@@ -9267,12 +9928,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 4
+     "count": 72
     }
    ],
    "makes": 1,
@@ -9290,12 +9951,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 7
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 16
     }
    ],
    "makes": 1,
@@ -9313,12 +9974,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 3
+     "count": 21
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 3
+     "count": 88
     }
    ],
    "makes": 1,
@@ -9336,12 +9997,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 10
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 51
     }
    ],
    "makes": 1,
@@ -9359,12 +10020,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -9382,12 +10043,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 3
+     "count": 18
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 4
+     "count": 89
     }
    ],
    "makes": 1,
@@ -9405,12 +10066,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 8
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 59
     }
    ],
    "makes": 1,
@@ -9428,12 +10089,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 13
     }
    ],
    "makes": 1,
@@ -9451,12 +10112,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 3
+     "count": 18
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 4
+     "count": 72
     }
    ],
    "makes": 1,
@@ -9474,12 +10135,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 7
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 65
     }
    ],
    "makes": 1,
@@ -9497,12 +10158,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9512,7 +10173,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9530,12 +10191,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 3
+     "count": 72
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 8
+     "count": 48
     },
     {
      "type": "Machinery",
@@ -9545,7 +10206,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9563,12 +10224,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 4
+     "count": 24
     },
     {
      "type": "Machinery",
@@ -9578,7 +10239,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9596,7 +10257,7 @@
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9606,7 +10267,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9619,17 +10280,17 @@
    "skill": "",
    "name": "Hardened Power Armor",
    "tier": 4,
-   "rarity": 4,
+   "rarity": 3,
    "parts": [
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 3
+     "count": 18
     },
     {
      "type": "Machinery",
@@ -9639,7 +10300,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9652,17 +10313,17 @@
    "skill": "",
    "name": "Hardened Power Armor",
    "tier": 4,
-   "rarity": 4,
+   "rarity": 3,
    "parts": [
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 3
+     "count": 72
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 10
+     "count": 60
     },
     {
      "type": "Machinery",
@@ -9672,7 +10333,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9685,17 +10346,17 @@
    "skill": "",
    "name": "Hardened Power Armor",
    "tier": 4,
-   "rarity": 4,
+   "rarity": 3,
    "parts": [
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 5
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -9705,7 +10366,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9718,17 +10379,17 @@
    "skill": "",
    "name": "Hardened Power Armor",
    "tier": 4,
-   "rarity": 4,
+   "rarity": 3,
    "parts": [
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9738,7 +10399,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9756,12 +10417,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9771,7 +10432,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9789,12 +10450,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 3
+     "count": 72
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 8
+     "count": 48
     },
     {
      "type": "Machinery",
@@ -9804,7 +10465,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9822,12 +10483,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 5
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -9837,7 +10498,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9855,7 +10516,7 @@
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9865,7 +10526,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9883,12 +10544,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 3
+     "count": 18
     },
     {
      "type": "Machinery",
@@ -9898,7 +10559,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9916,12 +10577,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 3
+     "count": 72
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 10
+     "count": 60
     },
     {
      "type": "Machinery",
@@ -9931,7 +10592,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9949,12 +10610,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 5
+     "count": 30
     },
     {
      "type": "Machinery",
@@ -9964,7 +10625,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -9982,12 +10643,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Machinery",
@@ -9997,7 +10658,7 @@
     {
      "type": "Electronics",
      "tier": 4,
-     "count": 1
+     "count": 12
     }
    ],
    "makes": 1,
@@ -10015,12 +10676,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 33
     }
    ],
    "makes": 1,
@@ -10038,12 +10699,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 4
+     "count": 26
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 23
     }
    ],
    "makes": 1,
@@ -10061,12 +10722,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 26
     }
    ],
    "makes": 1,
@@ -10084,7 +10745,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10102,12 +10763,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 19
     }
    ],
    "makes": 1,
@@ -10125,12 +10786,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 4
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -10148,12 +10809,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10171,7 +10832,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10189,12 +10850,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 5
+     "count": 69
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 2
+     "count": 11
     }
    ],
    "makes": 1,
@@ -10212,12 +10873,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 34
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 8
     }
    ],
    "makes": 1,
@@ -10235,12 +10896,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 4
+     "count": 96
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 8
     }
    ],
    "makes": 1,
@@ -10258,12 +10919,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 48
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 4
     }
    ],
    "makes": 1,
@@ -10281,12 +10942,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 56
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 5
+     "count": 14
     }
    ],
    "makes": 1,
@@ -10304,12 +10965,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 28
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 7
     }
    ],
    "makes": 1,
@@ -10327,12 +10988,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 48
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 8
+     "count": 16
     }
    ],
    "makes": 1,
@@ -10350,12 +11011,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 8
     }
    ],
    "makes": 1,
@@ -10373,7 +11034,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 65
     }
    ],
    "makes": 1,
@@ -10391,7 +11052,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 32
     }
    ],
    "makes": 1,
@@ -10409,7 +11070,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10427,7 +11088,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -10445,7 +11106,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10463,7 +11124,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10481,7 +11142,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
@@ -10499,7 +11160,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 3
+     "count": 72
     }
    ],
    "makes": 1,
@@ -10517,7 +11178,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
@@ -10535,7 +11196,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
@@ -10553,13 +11214,13 @@
     {
      "type": "Textile",
      "tier": 1,
-     "count": 2,
+     "count": 279,
      "rarity": 2
     },
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1,
+     "count": 79,
      "rarity": 1
     }
    ],
@@ -10578,13 +11239,13 @@
     {
      "type": "Textile",
      "tier": 2,
-     "count": 1,
+     "count": 5,
      "rarity": 2
     },
     {
      "type": "Textile",
      "tier": 2,
-     "count": 1,
+     "count": 5,
      "rarity": 1
     }
    ],
@@ -10603,7 +11264,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10621,7 +11282,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10639,7 +11300,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10657,7 +11318,7 @@
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10675,7 +11336,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -10693,7 +11354,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -10711,7 +11372,7 @@
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10729,12 +11390,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 19
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 2
+     "count": 19
     }
    ],
    "makes": 1,
@@ -10752,12 +11413,12 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 10
     },
     {
      "type": "Hard armour parts",
      "tier": 1,
-     "count": 1
+     "count": 7
     }
    ],
    "makes": 1,
@@ -10775,7 +11436,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 48
     }
    ],
    "makes": 1,
@@ -10793,7 +11454,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
@@ -10811,7 +11472,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10829,12 +11490,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 4
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10852,12 +11513,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10875,7 +11536,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10893,7 +11554,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 3
+     "count": 16
     }
    ],
    "makes": 1,
@@ -10911,7 +11572,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     }
    ],
    "makes": 1,
@@ -10929,7 +11590,7 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -10947,12 +11608,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 4
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 3
+     "count": 41
     }
    ],
    "makes": 1,
@@ -10970,12 +11631,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 3
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -10993,7 +11654,7 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 1
+     "count": 18
     }
    ],
    "makes": 1,
@@ -11011,7 +11672,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     }
    ],
    "makes": 1,
@@ -11029,12 +11690,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 3
+     "count": 54
     }
    ],
    "makes": 1,
@@ -11052,12 +11713,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 9
+     "count": 54
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 9
+     "count": 162
     }
    ],
    "makes": 1,
@@ -11075,12 +11736,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 4
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 5
+     "count": 90
     }
    ],
    "makes": 1,
@@ -11098,12 +11759,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -11121,7 +11782,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11139,7 +11800,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 2
+     "count": 12
     }
    ],
    "makes": 1,
@@ -11157,7 +11818,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11175,7 +11836,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11193,7 +11854,7 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11211,7 +11872,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 24
     }
    ],
    "makes": 1,
@@ -11229,7 +11890,7 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -11247,7 +11908,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 82
     }
    ],
    "makes": 1,
@@ -11265,7 +11926,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 8
+     "count": 287
     }
    ],
    "makes": 1,
@@ -11283,7 +11944,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11301,7 +11962,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 23
     }
    ],
    "makes": 1,
@@ -11319,12 +11980,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 15
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 3
     }
    ],
    "makes": 1,
@@ -11342,7 +12003,7 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 3
+     "count": 53
     }
    ],
    "makes": 1,
@@ -11360,7 +12021,7 @@
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 6
+     "count": 36
     }
    ],
    "makes": 1,
@@ -11378,7 +12039,7 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,
@@ -11396,12 +12057,12 @@
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 1
+     "count": 24
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
@@ -11419,12 +12080,12 @@
     {
      "type": "Soft armour parts",
      "tier": 3,
-     "count": 1
+     "count": 6
     },
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 2
+     "count": 36
     }
    ],
    "makes": 1,
@@ -11442,7 +12103,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 3
+     "count": 68
     }
    ],
    "makes": 1,
@@ -11460,7 +12121,7 @@
     {
      "type": "Soft armour parts",
      "tier": 1,
-     "count": 1
+     "count": 34
     }
    ],
    "makes": 1,
@@ -11478,7 +12139,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 8
+     "count": 136
     }
    ],
    "makes": 1,
@@ -11496,7 +12157,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 68
     }
    ],
    "makes": 1,
@@ -11509,17 +12170,17 @@
    "skill": "",
    "name": "Brigandine",
    "tier": 2,
-   "rarity": 1,
+   "rarity": 2,
    "parts": [
     {
      "type": "Soft armour parts",
      "tier": 2,
-     "count": 2
+     "count": 72
     },
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 6
+     "count": 33
     }
    ],
    "makes": 1,
@@ -11537,7 +12198,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 4
+     "count": 76
     }
    ],
    "makes": 1,
@@ -11555,7 +12216,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 13
+     "count": 253
     }
    ],
    "makes": 1,
@@ -11573,7 +12234,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 6
+     "count": 127
     }
    ],
    "makes": 1,
@@ -11591,7 +12252,7 @@
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 3
+     "count": 51
     }
    ],
    "makes": 1,
@@ -11604,12 +12265,12 @@
    "skill": "",
    "name": "Forged helmet",
    "tier": 2,
-   "rarity": 1,
+   "rarity": 2,
    "parts": [
     {
      "type": "Hard armour parts",
      "tier": 2,
-     "count": 2
+     "count": 50
     }
    ],
    "makes": 1,
@@ -11627,173 +12288,173 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 20
     },
     {
      "type": "Hard armour parts",
-     "tier": 4,
-     "count": 1
-    }
-   ],
-   "makes": 1,
-   "slot": "Head",
-   "set": "Combat Armor 2040s"
-  },
-  {
-   "category": "Body armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Combat Armor 2040s",
-   "tier": 4,
-   "rarity": 1,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 2
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 3
-    }
-   ],
-   "makes": 1,
-   "slot": "Chest",
-   "set": "Combat Armor 2040s"
-  },
-  {
-   "category": "Leg armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Combat Armor 2040s",
-   "tier": 4,
-   "rarity": 1,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "Legs",
-   "set": "Combat Armor 2040s"
-  },
-  {
-   "category": "Head armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Combat Armor 2040s Mk II",
-   "tier": 4,
-   "rarity": 2,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 1
-    }
-   ],
-   "makes": 1,
-   "slot": "Head",
-   "set": "Combat Armor 2040s Mk II"
-  },
-  {
-   "category": "Body armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Combat Armor 2040s Mk II",
-   "tier": 4,
-   "rarity": 2,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 3
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 3
-    }
-   ],
-   "makes": 1,
-   "slot": "Chest",
-   "set": "Combat Armor 2040s Mk II"
-  },
-  {
-   "category": "Leg armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Combat Armor 2040s Mk II",
-   "tier": 4,
-   "rarity": 2,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 2
-    }
-   ],
-   "makes": 1,
-   "slot": "Legs",
-   "set": "Combat Armor 2040s Mk II"
-  },
-  {
-   "category": "Head armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Sealed suit 2040s",
-   "tier": 4,
-   "rarity": 1,
-   "parts": [
-    {
-     "type": "Soft armour parts",
-     "tier": 4,
-     "count": 1
-    },
-    {
-     "type": "Hard armour parts",
-     "tier": 4,
-     "count": 1
-    }
-   ],
-   "makes": 1,
-   "slot": "Head",
-   "set": "Sealed suit 2040s"
-  },
-  {
-   "category": "Body armour",
-   "group": "Armour",
-   "skill": "",
-   "name": "Sealed suit 2040s",
-   "tier": 4,
-   "rarity": 1,
-   "parts": [
-    {
-     "type": "Soft armour parts",
      "tier": 4,
      "count": 4
+    }
+   ],
+   "makes": 1,
+   "slot": "Head",
+   "set": "Combat Armor 2040s"
+  },
+  {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Combat Armor 2040s",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 55
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 1
+     "count": 20
+    }
+   ],
+   "makes": 1,
+   "slot": "Chest",
+   "set": "Combat Armor 2040s"
+  },
+  {
+   "category": "Leg armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Combat Armor 2040s",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 24
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 12
+    }
+   ],
+   "makes": 1,
+   "slot": "Legs",
+   "set": "Combat Armor 2040s"
+  },
+  {
+   "category": "Head armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Combat Armor 2040s Mk II",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 24
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 5
+    }
+   ],
+   "makes": 1,
+   "slot": "Head",
+   "set": "Combat Armor 2040s Mk II"
+  },
+  {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Combat Armor 2040s Mk II",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 76
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 19
+    }
+   ],
+   "makes": 1,
+   "slot": "Chest",
+   "set": "Combat Armor 2040s Mk II"
+  },
+  {
+   "category": "Leg armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Combat Armor 2040s Mk II",
+   "tier": 4,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 30
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 14
+    }
+   ],
+   "makes": 1,
+   "slot": "Legs",
+   "set": "Combat Armor 2040s Mk II"
+  },
+  {
+   "category": "Head armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Sealed suit 2040s",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 24
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 6
+    }
+   ],
+   "makes": 1,
+   "slot": "Head",
+   "set": "Sealed suit 2040s"
+  },
+  {
+   "category": "Body armour",
+   "group": "Armour",
+   "skill": "",
+   "name": "Sealed suit 2040s",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Soft armour parts",
+     "tier": 4,
+     "count": 96
+    },
+    {
+     "type": "Hard armour parts",
+     "tier": 4,
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11811,12 +12472,12 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 2
+     "count": 48
     },
     {
      "type": "Hard armour parts",
      "tier": 4,
-     "count": 1
+     "count": 6
     }
    ],
    "makes": 1,
@@ -11834,7 +12495,7 @@
     {
      "type": "Soft armour parts",
      "tier": 4,
-     "count": 1
+     "count": 24
     }
    ],
    "makes": 1,

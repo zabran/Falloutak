@@ -37,7 +37,7 @@ class CaravanSim extends MockGame {
 
     /** A row of the store: type, tier, rarity. */
     record Row(String type, int tier, int rarity) {
-        int worth() { return Talks.value(tier, rarity); }
+        int worth() { return Talks.value(type, tier, rarity); }
         String text() { return Base.genericName(type, tier, rarity) + " (" + type + " " + "I II III IV".split(" ")[tier - 1] + " R" + rarity + ")"; }
     }
 
@@ -727,5 +727,100 @@ class CaravanSim extends MockGame {
             out.append(' ').append(String.join(", ", Barter.produced(l))).append(" |\n");
         }
         Files.writeString(Path.of("build", "caravan-sim-plenty.md"), out.toString());
+    }
+
+    /** The hostile meetings expected on a straight leg, by who makes them (the leg's walk, `Caravans.legHazards`'s sum split by kind). */
+    static Map<String, Double> hostiles(WorldMap m, WorldMap.Place a, WorldMap.Place z) {
+        Map<String, Double> by = new java.util.TreeMap<>();
+        double fi = a.i() + 0.5, fj = a.j() + 0.5, ti = z.i() + 0.5, tj = z.j() + 0.5, km = m.km(fi, fj, ti, tj);
+        int n = Math.max(1, (int) Math.ceil(km));
+        double dt = Crews.walkHours(km / n);
+        for (int k = 0; k < n; k++) {
+            int i = (int) Math.floor(fi + (ti - fi) * (k + 0.5) / n), j = (int) Math.floor(fj + (tj - fj) * (k + 0.5) / n);
+            if (!m.inside(i, j)) continue;
+            for (WorldMap.Row row : m.table(i, j, Travel.season, true)) if (row.fight() > 0) by.merge(row.kind().name(), row.fight() * dt, Double::sum);
+        }
+        return by;
+    }
+
+    /**
+     * 138 (Marek 12-16, 76th: *"depends on what territory would they need to pass through. Every raider or radiation area makes the route
+     * worse and less likely do be do for little markup"*; *"please try to check/simulate it"*): the roads from the Tier III holders' seats
+     * to Jihlava as the game walks them (FALLOUTAK_SIM_REACH set). Each leg's hostile meetings by who makes them, its patrols' tolls and
+     * customs posts; then trips there and back by three crews, summer and autumn, carrying CARGO units of Machinery III that they never
+     * sell (the goods at risk): the units lost to raiders' tolls and overruns, overrun, the dead, the days, the keep, the tolls, the wages
+     * (every sum in worth). Writes build/caravan-sim-reach.md and build/caravan-reach.json (the Lore's
+     * `_tools/fallout_reach.py` reads it).
+     */
+    @Test
+    @EnabledIfEnvironmentVariable(named = "FALLOUTAK_SIM_REACH", matches = ".+")
+    void reach() throws Exception {
+        WorldMap m = load();
+        WorldMap.Place home = Crews.home();
+        String[][] roads = {{"Salt depot: D1 Velký Beranov", "the D1 tribe"}, {"Pelhřimov", "the Pirates; a region town"}, {"Třebíč", "a region town"},
+                {"Žďár nad Sázavou", "the Airmen; a region town"}, {"Světlá nad Sázavou", "a region town"}, {"Dačice", "a region town"}, {"Hlinsko", "a region town"},
+                {"Jindřichův Hradec", "a region town"}, {"Čáslav", "a region town"}, {"Dukovany NPP", "the Dukovanites"}, {"Třešť", "no holder: a control"}};
+        List<Staff> crews = List.of(new Staff("2 own + 2 animals", 2, 2, 0, 0, false), new Staff("4 own + 4 animals", 4, 4, 0, 0, false),
+                new Staff("4 own + 4 animals + 3 escort", 4, 4, 0, 3, false));
+        Row mach = new Row("Machinery", 3, 1);
+        final int CARGO = 40;
+        StringBuilder md = new StringBuilder("# The roads to Jihlava (138, the 76th): " + TRIPS + " trips a row there and back carrying " + CARGO + " Machinery III never sold; escort "
+                + Caravans.escortName(escort) + "; sums in worth (a 9 mm round " + Barter.ROUND + ")\n\n"
+                + "| road | km | season | hostile meetings a leg | by whom (a leg) | patrol tolls a leg | customs posts a leg | crew | units lost of " + CARGO + " | overrun | dead a trip | days | keep | tolls | wages |\n"
+                + "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+        StringBuilder js = new StringBuilder("{\"round\": " + Barter.ROUND + ", \"keepDay\": " + Talks.keepDay() + ", \"foodIII\": " + Talks.value("Food", 3, 1)
+                + ", \"tollHead\": " + Talks.TOLL_A_HEAD + ", \"customs\": " + Caravans.CUSTOMS + ", \"outsiderTax\": " + Caravans.OUTSIDER_TAX
+                + ", \"machIII\": " + mach.worth() + ", \"cargo\": " + CARGO + ", \"trips\": " + TRIPS + ", \"roads\": [");
+        boolean firstRoad = true;
+        for (String[] rd : roads) {
+            WorldMap.Place q = m.place(rd[0]);
+            if (q == null) { md.append("| ").append(rd[0]).append(" | not on the map |\n"); continue; }
+            double km = km(m, home, q);
+            js.append(firstRoad ? "" : ",").append(String.format(Locale.ROOT, "\n {\"to\": \"%s\", \"who\": \"%s\", \"km\": %.2f, \"seasons\": {", rd[0], rd[1], km));
+            firstRoad = false;
+            boolean firstSeason = true;
+            for (int sn : new int[]{2, 3}) {
+                Travel.season = sn;
+                double[] h = Caravans.legHazards(home.i() + 0.5, home.j() + 0.5, q.i() + 0.5, q.j() + 0.5);
+                Map<String, Double> by = hostiles(m, home, q);
+                StringBuilder who = new StringBuilder(), whoJs = new StringBuilder();
+                by.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(4).forEach(e -> {
+                    who.append(who.length() == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%s %.0f %%", e.getKey(), 100 * (1 - Math.exp(-e.getValue()))));
+                    whoJs.append(whoJs.length() == 0 ? "" : ", ").append(String.format(Locale.ROOT, "\"%s\": %.4f", e.getKey().replace("\"", "'"), e.getValue()));
+                });
+                js.append(firstSeason ? "" : ",").append(String.format(Locale.ROOT, "\n  \"%s\": {\"hostile\": %.4f, \"patrols\": %.4f, \"posts\": %.4f, \"by\": {%s}, \"crews\": {",
+                        WorldMap.SEASONS[sn], h[0], h[1], h[2], whoJs));
+                firstSeason = false;
+                boolean firstCrew = true;
+                for (Staff st : crews) {
+                    economy(100);
+                    extra = List.of(new Ord(rd[0], mach, true, 100 * mach.worth(), CARGO));   // carried there and never sold
+                    Out o = new Out();
+                    int n = 0;
+                    double lostUnits = 0;
+                    for (int k = 0; k < TRIPS; k++) {
+                        double[] g = new double[1];
+                        Out one = run(new Plan(List.of(new Stop(rd[0], "outsider", null, null)), List.of(mach), st, 100, sn, purse(st, sn)), 1000L * k + 100, g);
+                        if (one == null) continue;
+                        n++; o.add(one);
+                        lostUnits += 4000 - plugin.base.count("Machinery", 3, 1);
+                    }
+                    extra = List.of();
+                    if (n == 0) { md.append("| ").append(rd[0]).append(" | ").append(st.name()).append(" did not set out |\n"); continue; }
+                    o.div(n);
+                    lostUnits /= n;
+                    md.append(String.format(Locale.ROOT, "| %s (%s) | %.0f | %s | %.0f %% | %s | %.1f | %.2f | %s | %.1f | %.0f %% | %.2f | %.1f | %.0f | %.0f | %.0f |%n", rd[0], rd[1], km,
+                            WorldMap.SEASONS[sn], 100 * (1 - Math.exp(-h[0])), who, h[1], h[2], st.name(), lostUnits, 100 * o.overrun, o.dead, o.days, o.keep, o.tolls, o.wages));
+                    js.append(firstCrew ? "" : ",").append(String.format(Locale.ROOT, "\n   \"%s\": {\"people\": %d, \"animals\": %d, \"escort\": %d, \"lost\": %.3f, \"overrun\": %.4f, \"dead\": %.4f, \"days\": %.3f, \"keep\": %.1f, \"tolls\": %.1f, \"wages\": %.1f, \"hungry\": %.2f}",
+                            st.name(), st.people(), st.animals(), st.soldiers(), lostUnits, o.overrun, o.dead, o.days, o.keep, o.tolls, o.wages, o.hungry));
+                    firstCrew = false;
+                }
+                js.append("}}");
+            }
+            js.append("}}");
+        }
+        js.append("\n]}\n");
+        Files.writeString(Path.of("build", "caravan-sim-reach.md"), md.toString());
+        Files.writeString(Path.of("build", "caravan-reach.json"), js.toString());
     }
 }

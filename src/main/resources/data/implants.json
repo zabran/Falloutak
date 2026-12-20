@@ -406,7 +406,7 @@
    "notes": "nothing like it today",
    "tiers": {
     "3": {
-     "notes": "the gases x0.5 but CO; Oxygen 30 (3 minutes); never bad air (03b §3c)",
+     "notes": "the gases x0.5, CO too (one filter, the 151st); Oxygen 30 (3 minutes); never bad air (03b §3c)",
      "other": {
       "breath": 30,
       "gas_filter": 0.5
@@ -416,8 +416,7 @@
      "notes": "the gases harmless, CO too; Oxygen 50 (5 minutes); never bad air (03b §3c)",
      "other": {
       "breath": 50,
-      "gas_filter": 0.0,
-      "co_filter": 1
+      "gas_filter": 0.0
      }
     }
    }

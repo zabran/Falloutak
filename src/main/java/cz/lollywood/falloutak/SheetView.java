@@ -415,13 +415,14 @@ public final class SheetView {
                 .row(tip("the place's radiation", null), c("Here", WHITE), r(f(c.locationRads), NamedTextColor.YELLOW), c("rads an hour", HOW), NONE, NONE);
         // 03b §3c (RULED 11-18): the air and the gas, the ears, what is worn
         Rules.Gas g = c.gasHere();
-        String airV = c.submerged ? "under water" : !c.air ? "none" : g == null ? "clean" : g.name() + " " + Rules.roman(c.gasPower()) + (c.inZone() ? " (a zone)" : "");
-        String airS = c.noAir() ? "Oxygen −1 a round" : g == null ? "Oxygen +5 a round" : c.shielded(g) ? (c.eyesShielded(g) ? "kept out" : "breath kept out") : "unprotected";
+        boolean baseAir = c.baseBadAir && !c.outside && g == null && c.air && !c.submerged;   // 186: the base below ground
+        String airV = c.submerged ? "under water" : !c.air ? "none" : baseAir ? "the base's bad air" : g == null ? "clean" : g.name() + " " + Rules.roman(c.gasPower()) + (c.inZone() ? " (a zone)" : "");
+        String airS = c.noAir() ? "Oxygen −1 a round" : baseAir ? "P −1, I −1: more people below ground than its air units serve" : g == null ? "Oxygen +5 a round" : c.shielded(g) ? (c.eyesShielded(g) ? "kept out" : "breath kept out") : "unprotected";
         t.row(tip((g == null ? "" : g.name() + ", each round inside: " + g.text() + "\n")
                                 + "Oxygen counts ROUNDS (a round = 6 s of game time): −1 without air or with a held breath, +5 in clean air, only to half in"
                                 + " bad air; the GM sets the place's air and gas (03b §3c)" + (c.coUntil > c.now() ? "\nCO: Poison cures at half speed until "
                                 + SheetView.hours(c.coUntil - c.now()) + " from now (full on bottled oxygen)" : ""), null),
-                        c("Air", WHITE), r(airV, g == null && !c.noAir() ? NamedTextColor.GREEN : NamedTextColor.GOLD), c(airS, HOW), NONE, NONE)
+                        c("Air", WHITE), r(airV, g == null && !c.noAir() && !baseAir ? NamedTextColor.GREEN : NamedTextColor.GOLD), c(airS, HOW), NONE, NONE)
                 .row(tip("ringing −1, one burst eardrum −1, deaf −2, a lasting loss −1, earplugs −1 while worn; the worst counts (03b §3c)", null),
                         c("Ears", WHITE), r(c.hearingLoss() == 0 ? "P ±0" : "P −" + c.hearingLoss(), c.hearingLoss() == 0 ? NamedTextColor.GREEN : NamedTextColor.GOLD),
                         c(c.deafProof() ? "never deafened" : c.deaf() ? "deaf" : c.burstEars() == 1 ? "a burst eardrum" : c.ringing() ? "ringing" : c.lastingEarLoss ? "a lasting loss" : "fine", HOW), NONE, NONE);

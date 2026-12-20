@@ -55,15 +55,15 @@ class SurvivalDraftTwoTest extends MockGame {
         double h = 0, sweat = 0;
         for (int t = 0; t < 200; t++) { double[] d = Rules.thermo(35, 10, 25, h, 0, 0, 0, 0, false); h += d[0]; sweat = d[2]; }
         assertEquals("Minor Hyperthermia", Rules.stage(Rules.Stat.HYPERTHERMIA, h, 72), "resting at 35 °C: Minor (04 §3.1)");
-        // 04 §3.1, fitted to the water guidance: resting at 35 °C needs 5.8 l a day (the 2 an hour plus the sweat, 25 a litre)
-        assertEquals(5.8, (2 + sweat) * 24 / 25, 0.1);
+        // 04 §3.1, fitted to the water guidance: resting at 35 °C needs 6.3 l a day (the 2.6 an hour of the 159th plus the sweat, 25 a litre)
+        assertEquals(6.3, (Rules.WATER_LOSS + sweat) * 24 / 25, 0.1);
         // a dehydrated body sweats less: Critical Dehydration (level 3) half
         assertEquals(0.5 * Rules.thermo(Double.NaN, 10, 25, 20, 0, 0, 0, 0, false)[2], Rules.thermo(Double.NaN, 10, 25, 20, 0, 0, 0, 3, false)[2], 1e-9);
         Character c = body();
         c.survival.put(Rules.Stat.HYPERTHERMIA, 20.0);
         double s = c.thermo()[2];
         assertTrue(s > 1, "a hot body sweats");
-        assertEquals((-2 - s) * c.tpl().waterFactor(), c.hourly(Rules.Stat.WATER), 1e-9, "the sweat comes off the water bar");
+        assertEquals((-Rules.WATER_LOSS - s) * c.tpl().waterFactor(), c.hourly(Rules.Stat.WATER), 1e-9, "the sweat comes off the water bar");
         assertTrue(c.thermo()[0] < 0, "no air set: comfortable, the heat goes");
     }
 
@@ -121,19 +121,24 @@ class SurvivalDraftTwoTest extends MockGame {
         Character c = body();
         int e = c.attrs(true)[Rules.E];
         double sv = c.skills(true)[Rules.skillIndex("Survival")];
-        assertEquals(1.5 * (75 + 5 * e + sv / 2), c.max(Rules.Stat.WATER), 1e-9);
+        assertEquals(1.5 * 1.3 * (75 + 5 * e + sv / 2), c.max(Rules.Stat.WATER), 1e-9);   // the 159th: x 1.3
         assertEquals(10 * (50 + 10 * e + sv / 2), c.max(Rules.Stat.FOOD), 1e-9);
         // a save from before 0.114.0 (no "bars"): its water and food were of the old bars, they keep their share
         at(c, Rules.Stat.FOOD, 0.05);
         at(c, Rules.Stat.WATER, 0.5 / 1.5);
         double food = c.survival.get(Rules.Stat.FOOD), water = c.survival.get(Rules.Stat.WATER);
-        String json = Store.toJson(c).replaceAll("\"bars\":\\s*2,?", "");
+        String json = Store.toJson(c).replaceAll("\"bars\":\\s*\\d,?", "");
         Character old = Store.fromJson(json);
         assertEquals(0, old.bars);
         old.migrate();
-        assertEquals(2, old.bars);
+        assertEquals(3, old.bars);
         assertEquals(10 * food, old.survival.get(Rules.Stat.FOOD), 1e-6);
-        assertEquals(1.5 * water, old.survival.get(Rules.Stat.WATER), 1e-6);
+        assertEquals(1.5 * 1.3 * water, old.survival.get(Rules.Stat.WATER), 1e-6, "x 1.5 (0.114.0), then x 1.3 (the 159th)");
+        // a save of 0.114.0 to the 159th ("bars": 2): its water x 1.3, so its share of the bar stays
+        Character two = Store.fromJson(Store.toJson(c).replaceAll("\"bars\":\\s*\\d", "\"bars\": 2"));
+        two.migrate();
+        assertEquals(3, two.bars);
+        assertEquals(1.3 * water, two.survival.get(Rules.Stat.WATER), 1e-6);
         Character now = Store.fromJson(Store.toJson(c));
         now.migrate();
         assertEquals(food, now.survival.get(Rules.Stat.FOOD), 1e-6, "a new save is not rescaled");

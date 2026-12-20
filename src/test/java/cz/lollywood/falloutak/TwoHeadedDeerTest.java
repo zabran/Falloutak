@@ -34,7 +34,7 @@ class TwoHeadedDeerTest extends MockGame {
         Production.Named v = Production.TYPES.get("Food").items.stream().filter(n -> n.name.equals("Two-headed venison")).findFirst().orElseThrow();
         assertEquals(1, v.tier);
         assertEquals(2, v.rarity, "a delicacy: a lot better to trade, its own row");
-        assertTrue(Talks.value(v.tier, v.rarity) > Talks.value(1, 1));
+        assertTrue(Talks.value("Food", v.tier, v.rarity) > Talks.value("Food", 1, 1));
     }
 
     @Test
@@ -119,7 +119,7 @@ class TwoHeadedDeerTest extends MockGame {
         List<String> row = Production.TYPES.get("Food").items.stream().filter(n -> n.tier == 1 && n.rarity == 2).map(n -> n.name).toList();
         assertFalse(row.isEmpty());
         for (String n : row) assertTrue(Meals.BOOSTS.containsKey(n), n + ": a Food I R2 carries a boost, as the venison");
-        assertEquals(2 * Talks.value(1, 1), Talks.value(1, 2), "the row's worth in trade, whatever its name");
+        assertEquals(2 * Talks.value("Food", 1, 1), Talks.value("Food", 1, 2), 1, "the row's worth in trade, whatever its name");
         assertTrue(Talks.MEAT.contains(Meals.VENISON), "a wolf takes it as meat, at its worth");
     }
 
@@ -156,7 +156,7 @@ class TwoHeadedDeerTest extends MockGame {
         String s = pr.start(k, ProductionTest.recipe("render-fat"), 1, 2, crew);
         assertFalse(s.startsWith("!"), s);
         List<String> out = pr.advance(12, 0, base, crew, 0);
-        assertEquals(1, base.count("Fuel", 2, 1), out + " " + (k.job == null ? "" : k.job.waiting));
+        assertEquals(10, base.count("Fuel", 2, 1), "98: 1 kg of fat in 0.1 kg units: " + out + " " + (k.job == null ? "" : k.job.waiting));
         assertEquals(0, base.count("Fuel", 2, 2), "no R2 fat");
         assertEquals(0, base.count("Food", 1, 2), "the venison went in");
     }

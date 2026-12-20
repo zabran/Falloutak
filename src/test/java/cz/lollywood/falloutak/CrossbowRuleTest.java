@@ -37,7 +37,9 @@ class CrossbowRuleTest {
                 if (!bow || b.get("tier").getAsInt() != c.get("tier").getAsInt() || b.get("rarity").getAsInt() != c.get("rarity").getAsInt()) continue;
                 pairs++;
                 assertTrue(c.get("str").getAsInt() < b.get("str").getAsInt(), name + " needs less Strength than the " + b.get("name").getAsString());
-                assertTrue(c.get("ap").getAsInt() > b.get("ap").getAsInt(), name + " takes more AP a shot than the " + b.get("name").getAsString());
+                // 167 (12-18): a shot WITH its reload (a bow's Fallout 2 one, a crossbow's own, GURPS's Ready 4 to 2)
+                int cc = c.get("ap").getAsInt() + (c.has("reload") ? c.get("reload").getAsInt() : 2), bc = b.get("ap").getAsInt() + (b.has("reload") ? b.get("reload").getAsInt() : 2);
+                assertTrue(cc > bc, name + " takes more AP a shot with its reload than the " + b.get("name").getAsString());
             }
         }
         assertTrue(crossbows >= 4, "the four crossbows");

@@ -186,10 +186,10 @@ final class Wounds {
             String[] t = Items.thing(e.getKey());
             if (t != null && t[3].equals(name) && e.getValue() > 0) return true;
         }
-        return false;
+        return Meds.opened(p, name) > 0;   // TODO 7: an opened bottle's uses left
     }
 
-    static boolean takeOne(Player p, String name) {
-        return Battle.removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[3].equals(name); }, 1) == 1;
+    static boolean takeOne(Player p, String name) {   // TODO 7: a bottle of povidone-iodine is 3 uses (Meds.USES)
+        return Meds.useOne(p, name, id -> { String[] t = Items.thing(id); return t != null && t[3].equals(name); });
     }
 }

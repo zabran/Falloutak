@@ -50,9 +50,9 @@ class RobotSalvageTest extends MockGame {
             assertEquals(tier, r.tier, "the building's tier caps what it makes (07 §5)");
             assertEquals(1, r.inputs.size());
             Production.Ttr in = r.inputs.get(0);
-            assertTrue(in.type.equals("Salvage") && in.tier == tier && in.count == 2 && in.rarity == 2 && !in.sets_rarity, w[0] + ": 2 Salvage R2, the parts R1");
-            assertTrue(r.makes.stream().anyMatch(m -> m.type.equals("Electronics") && m.tier == tier && m.count == 1), w[0]);
-            assertTrue(r.makes.stream().anyMatch(m -> m.type.equals("Machinery") && m.tier == tier && m.count == 1), w[0]);
+            assertTrue(in.type.equals("Salvage") && in.tier == tier && in.count == 4 && in.rarity == 2 && !in.sets_rarity, w[0] + ": 4 Salvage R2 (half the wreck works, 45th), the parts R1");
+            assertTrue(r.makes.stream().anyMatch(m -> m.type.equals("Electronics") && m.tier == tier && m.count == Units.k("Electronics", tier)), w[0]);   // A9: one old unit
+            assertTrue(r.makes.stream().anyMatch(m -> m.type.equals("Machinery") && m.tier == tier && m.count == Units.k("Machinery", tier)), w[0]);
         }
         // the world's fried Salvage IV (R1) is not taken by them: only the rebuild, with Electronics III, at Workshop IV
         assertTrue(Production.recipe("rebuild-pre-war-microelectronics").inputs.get(0).sets_rarity);

@@ -1,6 +1,8 @@
 package cz.lollywood.falloutak;
 
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -83,8 +85,55 @@ final class Meds {
         return n;
     }
 
-    /** Takes up to {@code n} doses of this medicine; how many. */
-    static int take(Player p, String name, int n) { return n <= 0 ? 0 : Battle.removeIds(p, id -> name.equals(name(id)), n); }
+    /**
+     * TODO 7 (RULED 11-28: the found pharmacy by worth, *"OK, seems fine if it gives more per unit."*): the trivial names of Medicine
+     * III R1 give more a unit than one use, so a unit of each is worth about the same (THE TTR); the precious ones are R2 (the blood
+     * bag, the oxygen cylinder, the antivenom, the antitoxin). A bottle of povidone-iodine and a pack of hemostatic gauze: 3 uses
+     * [EXAMPLE]; the vitamin C tablets a bottle of 90 ({@link #VITAMIN_C_DAYS}); potassium iodide a pack for the whole group.
+     */
+    static final Map<String, Integer> USES = Map.of("Povidone-iodine", 3, "Hemostatic gauze", 3);
+    static final int VITAMIN_C_DAYS = 90;
+    private static final NamespacedKey OPENED = new NamespacedKey("falloutak", "opened");
+
+    /** The uses left in his opened unit of this name (its other uses are kept on him, in the player's data). */
+    static int opened(Player p, String name) { return openedMap(p).getOrDefault(name, 0); }
+
+    private static Map<String, Integer> openedMap(Player p) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        String s = p.getPersistentDataContainer().get(OPENED, PersistentDataType.STRING);
+        if (s != null) for (String kv : s.split(";")) {
+            int i = kv.lastIndexOf('=');
+            if (i > 0) m.put(kv.substring(0, i), Integer.parseInt(kv.substring(i + 1)));
+        }
+        return m;
+    }
+
+    private static void openedSet(Player p, String name, int left) {
+        Map<String, Integer> m = openedMap(p);
+        if (left > 0) m.put(name, left); else m.remove(name);
+        StringBuilder b = new StringBuilder();
+        for (Map.Entry<String, Integer> e : m.entrySet()) b.append(b.length() == 0 ? "" : ";").append(e.getKey()).append('=').append(e.getValue());
+        if (b.length() == 0) p.getPersistentDataContainer().remove(OPENED);
+        else p.getPersistentDataContainer().set(OPENED, PersistentDataType.STRING, b.toString());
+    }
+
+    /** One use of this name: the opened unit's first, else a unit taken (its other uses kept open); false if he has none. */
+    static boolean useOne(Player p, String name, java.util.function.Predicate<String> isIt) {
+        int per = USES.getOrDefault(name, 1), left = per > 1 ? opened(p, name) : 0;
+        if (left > 0) { openedSet(p, name, left - 1); return true; }
+        if (Battle.removeIds(p, isIt, 1) != 1) return false;
+        if (per > 1) openedSet(p, name, per - 1);
+        return true;
+    }
+
+    /** Takes up to {@code n} uses of this medicine (a unit is one use but for {@link #USES}); how many. */
+    static int take(Player p, String name, int n) {
+        if (n <= 0) return 0;
+        if (!USES.containsKey(name)) return Battle.removeIds(p, id -> name.equals(name(id)), n);
+        int k = 0;
+        while (k < n && useOne(p, name, id -> name.equals(name(id)))) k++;
+        return k;
+    }
 
     static boolean takeChem(Player p, String chem) { return Items.take(p, "chem:" + chem); }
 
@@ -159,7 +208,11 @@ final class Meds {
             return name + ": " + r;
         }
         switch (name) {
-            case "Vitamin C tablets" -> { c.vitaminAt = c.now(); return "Vitamin C: today is a vitamin C day (scurvy, 04b §3c)"; }
+            case "Vitamin C tablets" -> {   // TODO 7: a bottle of 90, a tablet a day; a second bottle adds to the first
+                c.vitaminAt = Math.max(c.now(), c.vitaminAt + 24) + (VITAMIN_C_DAYS - 1) * 24.0;
+                return "Vitamin C tablets: a bottle of " + VITAMIN_C_DAYS + ", a tablet a day: every day a vitamin C day for "
+                        + Math.round((c.vitaminAt - c.now()) / 24 + 1) + " days (scurvy, 04b §3c)";
+            }
             case "Blood bag" -> {
                 double max = c.max(Rules.Stat.BLOOD), before = c.survival.getOrDefault(Rules.Stat.BLOOD, max);
                 c.survival.put(Rules.Stat.BLOOD, Math.min(max, before + BLOOD_BAG * max));
@@ -185,7 +238,9 @@ final class Meds {
                         new LinkedHashMap<>(Map.of("viral_immunity", 100.0)), VIREX_HOURS, null, 100));
                 return "Virex: a viral disease's immunity grows twice as fast for a week";
             }
-            case "Potassium iodide" -> { return "Potassium iodide: the thyroid is full for a day; it helps only in the days after a new release (none now)"; }
+            case "Potassium iodide" -> {   // TODO 7: a pack of tablets for the whole group
+                return "Potassium iodide: a pack for the whole group, everyone's thyroid full for a day; it helps only in the days after a new release (none now)";
+            }
             default -> { return "! " + name + " is not taken by oneself"; }
         }
     }

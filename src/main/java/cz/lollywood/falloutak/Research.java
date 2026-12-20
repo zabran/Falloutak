@@ -60,7 +60,8 @@ final class Research {
      */
     static final class Eureka {
         String kind = "made", type = "", building = "", part = "", text = "", model = "";
-        int count = 1, tier = 1;
+        /** A stored eureka's rarity (0 = any): the 63rd, an electric car's salvage is no military kit (Salvage IV R2). */
+        int count = 1, tier = 1, rarity;
         double value;
         List<String> recipes = new ArrayList<>();
         boolean auto = true;
@@ -68,7 +69,8 @@ final class Research {
         boolean counted() { return !"gm".equals(kind); }
     }
 
-    static final class Apparatus { int electronics = 1, machinery = 1; }
+    /** The 78th: the Machinery apparatus by the row's own parts' name (Mechanical, Precision parts), never its primers. */
+    static final class Apparatus { int electronics = 1, machinery = 1; List<String> machinery_items = new ArrayList<>(); }
 
     static final class Card {
         String id = "", name = "", science = "", better = "";
@@ -178,7 +180,9 @@ final class Research {
             th.note = "the science ÷ " + c.gate + " points an hour each (at most " + Math.round(RULES.theory_max) + "), until the theory is done";
             Production.Recipe ex = job(c, "experiment", "Experiment: " + c.name, "Laboratory", c.lab, Math.max(1, t.hours));
             ex.inputs.add(ttr("Electronics", c.tier, c.experiment.electronics));
-            ex.inputs.add(ttr("Machinery", c.tier, c.experiment.machinery));
+            Production.Ttr mach = ttr("Machinery", c.tier, c.experiment.machinery);
+            if (c.experiment.machinery_items != null) mach.items.addAll(c.experiment.machinery_items);
+            ex.inputs.add(mach);
             ex.note = "the apparatus is used up; no roll, it gives its share (Lab Rat: 15 % and half the apparatus)";
             Production.Recipe pt = job(c, "prototype", "Prototype: " + c.name, t.building, t.tier, Math.max(1, 2 * t.hours));
             pt.skill = t.skill;   // round 4: the way's own crew builds it, a researcher leads (Production.Job.lead)
@@ -396,7 +400,7 @@ final class Research {
             }
             case "stored": {
                 int n = 0;
-                if (base != null) for (int t = a.tier; t <= 4; t++) n += base.count(a.type, t, 0);
+                if (base != null) for (int t = a.tier; t <= 4; t++) n += base.count(a.type, t, a.rarity);
                 return n;
             }
             case "condition": {
@@ -509,6 +513,7 @@ final class Research {
         for (Production.Worker w : crew) if (!p.researchers.contains(w.id())) p.researchers.add(w.id());
         p.weekHours += dt;
         double left = theoryLeft(pr, c);
+        points *= pr.libraryFactor();   // the 138th: +1 % a book on the shelf while a library stands
         p.theory += Math.min(points, left);
         if (theoryLeft(pr, c) <= 1e-9) {
             out.add(b.name + ": " + c.name + ": the theory is done (" + Math.round(progress(pr, c)) + " %): the prototype next");

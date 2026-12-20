@@ -121,6 +121,26 @@ final class Zones {
     }
 
     /** The same by the world's name (it need not be loaded); not saved yet. */
+    /** 186 (Marek's 127th: *"we should still have it calculated for the large underground areas"*): the map's bad air, its feet cells
+     *  by world ({@link Anomalies#loadFields}: the underground's floor beyond 15 m of every way in); far too many for boxes. */
+    final Map<String, Set<Long>> mapAir = new HashMap<>();
+
+    static long pack(int x, int y, int z) { return ((long) (x & 0x3FFFFFF) << 38) | ((long) (z & 0x3FFFFFF) << 12) | (y & 0xFFF); }
+
+    boolean mapBadAir(String w, int x, int y, int z) { Set<Long> s = mapAir.get(w); return s != null && s.contains(pack(x, y, z)); }
+
+    /** The map's bad-air cells within {@code r} blocks across and 4 up or down of a point taken out (the players aired it). */
+    int airOut(String w, int x, int y, int z, int r) {
+        Set<Long> s = mapAir.get(w);
+        if (s == null) return 0;
+        int n = 0;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++)
+                if (dx * dx + dz * dz <= r * r)
+                    for (int dy = -4; dy <= 4; dy++) if (s.remove(pack(x + dx, y + dy, z + dz))) n++;
+        return n;
+    }
+
     Zone anomalyAt(String world, double x, double y, double z, double r, String kind) {
         Zone a = new Zone();
         a.id = String.valueOf(++seq);
@@ -222,6 +242,10 @@ final class Zones {
         Zone z = eye == null ? null : at(eye);
         c.zoneGas = z == null ? "" : z.gas;
         c.zoneStrength = z == null ? 1 : z.strength;
+        if (z == null && e != null && e.getWorld() != null) {   // 186: the map's bad air at his feet
+            Location f = e.getLocation();
+            if (mapBadAir(e.getWorld().getName(), f.getBlockX(), f.getBlockY(), f.getBlockZ())) { c.zoneGas = "bad air"; c.zoneStrength = 1; return; }
+        }
         if (z == null && eye != null && c.allergic()) {   // the pollen is harmless to breathe, but not to one with allergies
             Zone p = pollenAt(eye);
             if (p != null) { c.zoneGas = "pollen allergy"; c.zoneStrength = p.strength; }

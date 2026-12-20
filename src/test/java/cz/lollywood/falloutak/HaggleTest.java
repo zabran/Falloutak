@@ -51,7 +51,8 @@ class HaggleTest extends MockGame {
     private int offer(Barter.Screen s, double share) {
         s.mine.clear();
         int target = (int) Math.ceil(plugin.barter.theirsSum(s) * share);
-        s.mine.put(TradeWalkTest.REMAN, (target + 9) / 10);
+        int r = Barter.round();   // 160: the reman's worth by the year
+        s.mine.put(TradeWalkTest.REMAN, (target + r - 1) / r);
         return plugin.barter.mineSum(s);
     }
 
@@ -106,7 +107,8 @@ class HaggleTest extends MockGame {
     void hisEconomyJudgesTheirFloorAndAChangeStartsOver() {
         PlayerMock p = player();
         Barter.Screen s = open(p);
-        plugin.barter.want(s, TradeWalkTest.good());
+        String g = TradeWalkTest.good();
+        plugin.barter.want(s, g);
         double[] j = plugin.barter.judged(s);
         assertTrue(j[0] <= 0.8 && 0.8 <= j[1], "the band holds their floor: " + j[0] + "-" + j[1]);
         plugin.character(p).points[Rules.skillIndex("Economy")] = 200;
@@ -115,10 +117,12 @@ class HaggleTest extends MockGame {
         offer(s, 0.5);
         plugin.barter.haggle(s, new Random(1));
         assertTrue(Talks.ask < 1);
-        plugin.barter.want(s, TradeWalkTest.good());
+        plugin.barter.want(s, g);
         assertEquals(1, Talks.ask, 1e-9, "their offer changed: back to their price");
         s.mine.clear();
+        int stacks = (int) Math.ceil(plugin.barter.theirsSum(s) / (64.0 * plugin.barter.worth(s, Barter.NINE.get(2)))) + 1;   // a factory knife
+        for (int n = 0; n < stacks; n++) p.getInventory().addItem(Items.make(Barter.NINE.get(2), 64));   // (12-16, 129 ON: ~13 000)
         assertTrue(plugin.barter.pay(s).contains("9 mm"));
-        assertTrue(plugin.barter.mineSum(s) >= plugin.barter.theirsSum(s), "the rounds pay what they ask now");
+        assertTrue(plugin.barter.mineSum(s) >= plugin.barter.theirsSum(s), "the rounds pay what they ask now: " + plugin.barter.mineSum(s) + " / " + plugin.barter.theirsSum(s));
     }
 }

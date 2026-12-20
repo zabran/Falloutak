@@ -17,7 +17,7 @@
    "id": "flowerpots",
    "name": "Flowerpots and seeds",
    "shop": "the garden shop",
-   "note": "two of them build a Grow room III (Build a grow room: 20 Stone and glass I + 2 Electronics III + 4 Wood II)",
+   "note": "two of them build a Grow room III (Build a grow room: 20 Stone and glass I + 30 Electronics III + 4 Wood II)",
    "books": 0,
    "items": [
     {
@@ -31,7 +31,7 @@
      "type": "Electronics",
      "tier": 3,
      "rarity": 1,
-     "count": 1,
+     "count": 15,
      "what": "a grow lamp"
     },
     {
@@ -100,7 +100,7 @@
      "type": "Electronics",
      "tier": 3,
      "rarity": 1,
-     "count": 3,
+     "count": 45,
      "what": "LED lamps, circuit boards"
     },
     {
@@ -123,14 +123,14 @@
      "type": "Textile",
      "tier": 3,
      "rarity": 1,
-     "count": 4,
+     "count": 36,
      "what": "canvas, nylon"
     },
     {
      "type": "Soft armour parts",
      "tier": 3,
      "rarity": 1,
-     "count": 2,
+     "count": 12,
      "what": "jackets, boots"
     }
    ]
@@ -182,8 +182,8 @@
     },
     {
      "type": "Fuel",
-     "tier": 4,
-     "rarity": 1,
+     "tier": 3,
+     "rarity": 2,
      "count": 4,
      "what": "siphoned petrol"
     }

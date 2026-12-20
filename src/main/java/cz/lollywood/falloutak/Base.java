@@ -334,9 +334,12 @@ final class Base {
     int wornOut(String type) { return wornOut.getOrDefault(type, 0); }
 
     /** A thing into its row through the Mess Chest: undamaged, unlocked. False if the type is unknown. */
-    boolean putThing(String type, int tier, int rarity, String name, int n) {
+    boolean putThing(String type, int tier, int rarity, String name, int n) { return putThing(type, tier, rarity, name, n, 100); }
+
+    /** 161 (a), THE MONEY PUMP: a thing back at the condition it went out at (a worn part's is in its item, {@link Items#wornThing}). */
+    boolean putThing(String type, int tier, int rarity, String name, int n, double condition) {
         if (!Production.TYPES.containsKey(type) || n <= 0) return false;
-        for (int i = 0; i < n; i++) add(type, tier, rarity, 100);
+        for (int i = 0; i < n; i++) add(type, tier, rarity, Math.max(0, Math.min(100, condition)));
         if (name != null && !name.isBlank()) { locked.remove(name); unlocked.add(name); }   // brought in: open again (12-07 (3))
         else openArrived(type, tier, rarity, null);
         save();
@@ -344,14 +347,18 @@ final class Base {
     }
 
     /** One named thing out of a row (a click on its chest): a worn one first. False if none. */
-    boolean takeThing(String key, String name) {
+    boolean takeThing(String key, String name) { return takeOne(key, name) >= 0; }
+
+    /** One named thing out of a row, a worn one first: its condition (100 undamaged; 161 (a): it goes out with it), -1 if none. */
+    double takeOne(String key, String name) {
         Pool p = pools.get(key);
-        if (p == null || p.count <= 0 || !choices(p).contains(name)) return false;
-        if (p.worn() > 0) { double c = p.average(); p.condition = p.worn() == 1 ? 0 : Math.max(0, p.condition - c); }
+        if (p == null || p.count <= 0 || !choices(p).contains(name)) return -1;
+        double c = 100;
+        if (p.worn() > 0) { c = p.average(); p.condition = p.worn() == 1 ? 0 : Math.max(0, p.condition - c); }
         else p.fresh--;
         p.count--;
         save();
-        return true;
+        return c;
     }
 
     // ------------------------------------------------------------------ the assembly (round 4; the condition: round 5)
@@ -548,7 +555,7 @@ final class Base {
         int batches = units / Math.max(1, l.per), back = 0;
         double c = 100 * Math.max(0, Math.min(1, share));
         for (Production.Part p : l.parts) {
-            int k = p.count * batches;
+            int k = p.count * batches * Units.k(p.type, tier);   // A9: the table's old units in today's at the item's tier
             for (int i = 0; i < k; i++) add(p.type, tier, rarity, c);
             if (k > 0) { unlocked.add(key(p.type, tier, rarity)); back += k; }
         }
@@ -665,6 +672,18 @@ final class Base {
 
     /** A gene set's genes into the bank (given here, or banked from the pack: Marek 12-11 on Chlorofil). */
     List<String> bankSet(Data.GeneSet s) { return s == null ? List.of() : addToBank(s.genes()); }
+
+    /** A9 (the 115th): the rows' counts from the units of {@code was} (the split they were saved in, null = before A9) into today's
+     *  ({@link Units}); a worn part keeps its condition (the worn ones' sum scales with them). */
+    void migrateUnits(Map<String, Integer> was) {
+        for (Pool p : pools.values()) {
+            double f = Units.factor(was, p.type + "|" + p.tier);
+            if (f == 1) continue;
+            p.count = Units.scale(p.count, f);
+            p.fresh = Math.min(p.count, Units.scale(p.fresh, f));
+            p.condition *= f;
+        }
+    }
 
     // ------------------------------------------------------------------ the file
     private void load() {

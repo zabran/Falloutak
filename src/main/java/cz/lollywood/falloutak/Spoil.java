@@ -3,6 +3,7 @@ package cz.lollywood.falloutak;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,58 +26,144 @@ import java.util.StringJoiner;
  * quite useless"* · *"Tins spoil when they shouldn't - higher rarity would resolve it."*): **kept food is Tier III R2** (the keeping
  * recipes take clean food): never in a cool store, 180 days warm; **Tier II R2 is only the step between** of `09d` (it spoils as
  * Tier II); **rarity 3 is sealed** (the pre-war tins, Food II R3): it never spoils.
+ * <p>
+ * **The rooms hold so much** (the 142nd, Marek 12-19, verbatim: *"Yes, build the cold and cool capacity + granary as the cool
+ * capacity."*): each place keeps its kg of food ({@link #room}); the food fills the coldest first, the best first ({@link #order}),
+ * and what finds no room lies warm. A row may lie in several places: its day's share is each part over its place's days. The
+ * 143rd's three levels: cool 5 °C (the days above), cold 0 °C (x {@link #COLD_X}), frozen −5 °C (nothing spoils: 11-24's cold).
  */
 final class Spoil {
     private Spoil() {}
 
     static final double SLOW_T2 = 3, ROT_T1 = 3, KEPT = 180;
+    /** The 143rd: cold (0 °C) keeps 2.25x as long as cool (5 °C): the square-root spoilage model of chilled food, its relative rate
+     *  ((T + 10) / 10)^2 with the psychrotrophs' Tmin of -10 °C (FAO, Huss 1995, Eq. 6.c and Table 6.2: 6 days at 0 °C = 2.7 at 5 °C) [R]. */
+    static final double COLD_X = 2.25;
+    /** The 143rd (Marek 12-19, verbatim: *"lets make there 3 levels: cool (5°), cold (0°), frozen (-5°). Only freezer (may be part of
+     *  kitchen III) is frozen."*): the places' levels, the coldest first; what finds no room lies "warm". */
+    static final List<String> LEVELS = List.of("frozen", "cold", "cool");
 
-    /** The keeping days of a Food row in a place ("warm", "cool", "cold"); −1 = it does not spoil there. */
+    static String celsius(String level) { return switch (level) { case "frozen" -> "-5 °C"; case "cold" -> "0 °C"; case "cool" -> "5 °C"; default -> "warm"; }; }
+
+    /** The keeping days of a Food row in a place ("warm", "cool", "cold", "frozen"); −1 = it does not spoil there. Frozen keeps the
+     *  11-24 ruling's cold: nothing spoils; kept food never spoils below warm; the sealed never; A7 (TODO 8-9, RULED 11-28): the hot
+     *  meal (Food III R3) 2 days warm, 4 cool, the 2040s rations (Food IV) never. */
     static double days(int tier, int rarity, String place) {
-        if (place.equals("cold") || rarity >= 3) return -1;   // cold; sealed (the pre-war tins)
+        if (place.equals("frozen") || tier >= 4) return -1;   // frozen; A7: the rations keep indefinitely
+        if (tier == 3 && rarity == 3) {   // A7, TODO 8: the hot meal
+            double d = place.equals("warm") ? 2 : 4;
+            return place.equals("cold") ? d * COLD_X : d;
+        }
+        if (rarity >= 3) return -1;   // sealed (the pre-war tins; the 144th: the shelter's stores, Food III R4)
         boolean warm = place.equals("warm");
         if (kept(tier, rarity)) return warm ? KEPT : -1;
         double d = switch (tier) {
-            case 4 -> warm ? 2 : 4;
             case 3, 2 -> warm ? 21 : 180;
             default -> (warm ? 1 : 4) * ROT_T1;
         };
         if (tier == 2) d *= SLOW_T2;
-        return d;
+        return place.equals("cold") ? d * COLD_X : d;
     }
 
     /** Kept food (round 2): clean food made to keep, Tier III and up at rarity 2. */
-    static boolean kept(int tier, int rarity) { return tier >= 3 && rarity == 2; }
+    static boolean kept(int tier, int rarity) { return tier == 3 && rarity == 2; }
 
-    /** The base store's place: the coldest one built (a freezer only on the day it had its power), the shelter itself cool (its
-     *  own rooms: the reactor, the filtration, the scrubbers, the dormitories; the kitchen is its food store). */
-    static String place(Production pr) {
-        String best = "warm";
+    /**
+     * The 142nd-143rd: the kg of food the base keeps at each level today, in {@link #LEVELS}' order {frozen, cold, cool}: each
+     * standing place its own ({@link Production.Kind#keepsKg}: a freezer frozen; a kitchen from III its reach-in freezer, its
+     * walk-in cooler and its food store; an ice house cold; the shelter's food store, a granary, a root cellar cool), a level of
+     * {@code keeps_power} only on a day it had its power.
+     */
+    static double[] room(Production pr) {
+        double[] r = new double[LEVELS.size()];
         for (Production.Building b : pr.buildings) {
-            if (b.condition <= 0) continue;
-            switch (b.kind) {
-                case "Freezer" -> { if (b.chargedDay == pr.day) return "cold"; }
-                case "Ice house" -> { return "cold"; }
-                case "Root cellar", "Dormitories", "Reactor", "Water filtration", "Air scrubbers" -> best = "cool";
-                default -> { }
+            Production.Kind k = b.kind();
+            if (k == null || b.condition <= 0) continue;
+            for (int i = 0; i < LEVELS.size(); i++) {
+                String l = LEVELS.get(i);
+                double kg = k.keepsKg(l, b.tier);
+                if (kg <= 0 || k.keeps_power.contains(l) && b.chargedDay != pr.day) continue;
+                r[i] += kg * Math.max(1, b.units);
             }
         }
-        return best;
+        return r;
     }
 
-    /** A day of the base's store: each Food row's share steps down. What spoiled, for the GM, or null. */
+    /** The order the rooms take the food [mine]: the highest tier first; in a tier the fresh by rarity, then the kept (it never
+     *  spoils below warm); the sealed take no room. */
+    static List<Base.Pool> order(Base base) {
+        List<Base.Pool> rows = new ArrayList<>();
+        for (Base.Pool p : base.pools.values()) if (p.type.equals("Food") && p.count > 0 && p.rarity < 3) rows.add(p);
+        rows.sort(Comparator.comparingInt((Base.Pool p) -> -p.tier).thenComparing(p -> kept(p.tier, p.rarity))
+                .thenComparingInt(p -> -p.rarity));
+        return rows;
+    }
+
+    /** Where each Food row lies today, its key to the units {frozen, cold, cool, warm}: the rooms fill the coldest first, in
+     *  {@link #order}; the rest lies warm. {@code fill} (4 long) gets the kg laid at each. */
+    static Map<String, double[]> lay(Production pr, Base base, double[] fill) {
+        double[] left = room(pr);
+        int n = LEVELS.size();
+        Map<String, double[]> at = new LinkedHashMap<>();
+        for (Base.Pool p : order(base)) {
+            double kg = Items.unitKg("Food", p.tier, p.rarity), rest = p.count;   // A2: a row's portion
+            double[] u = new double[n + 1];
+            for (int i = 0; i < n; i++) {
+                u[i] = Math.min(rest, left[i] / kg);
+                left[i] -= u[i] * kg;
+                rest -= u[i];
+            }
+            u[n] = rest;
+            at.put(p.key(), u);
+            if (fill != null) for (int i = 0; i <= n; i++) fill[i] += u[i] * kg;
+        }
+        return at;
+    }
+
+    /** "336 kg", "1.6 t". */
+    static String kg(double v) { return v < 999.5 ? Math.round(v) + " kg" : Txt.f(Math.round(v / 100.0) / 10.0) + " t"; }
+
+    /** "200 of 336 kg", "0.9 of 1.6 t": the laid kg in the room's own unit. */
+    static String of(double fill, double room) {
+        return room < 999.5 ? Math.round(fill) + " of " + Math.round(room) + " kg"
+                : Txt.f(Math.round(fill / 100.0) / 10.0) + " of " + Txt.f(Math.round(room / 100.0) / 10.0) + " t";
+    }
+
+    /** The store's food today, for the GM: "frozen 336 of 336 kg, cool 1.6 of 213.6 t, 2 t warm". */
+    static String where(Production pr, Base base) {
+        double[] fill = new double[LEVELS.size() + 1];
+        lay(pr, base, fill);
+        return where(room(pr), fill);
+    }
+
+    static String where(double[] room, double[] fill) {
+        StringJoiner s = new StringJoiner(", ");
+        for (int i = 0; i < LEVELS.size(); i++) if (room[i] > 0) s.add(LEVELS.get(i) + " " + of(fill[i], room[i]));
+        s.add(kg(fill[LEVELS.size()]) + " warm");
+        return s.toString();
+    }
+
+    /** A day of the base's store: each Food row's share steps down by where it lies. What spoiled, for the GM, or null. */
     static String store(Production pr, Base base) {
         if (base == null) return null;
         if (pr.spoilCarry == null) pr.spoilCarry = new LinkedHashMap<>();
-        String place = place(pr);
+        double[] fill = new double[LEVELS.size() + 1];
+        Map<String, double[]> at = lay(pr, base, fill);
+        String w = where(room(pr), fill);
         StringJoiner out = new StringJoiner(", ");
         List<Base.Pool> rows = new ArrayList<>();
         for (Base.Pool p : base.pools.values()) if (p.type.equals("Food") && p.count > 0) rows.add(p);
         for (Base.Pool p : rows) {
-            double d = days(p.tier, p.rarity, place);
-            if (d <= 0) continue;
+            double[] u = at.get(p.key());
+            if (u == null) { u = new double[LEVELS.size() + 1]; u[LEVELS.size()] = p.count; }   // the sealed: warm, never spoiling
+            double share = 0;
+            for (int i = 0; i <= LEVELS.size(); i++) {
+                double d = days(p.tier, p.rarity, i < LEVELS.size() ? LEVELS.get(i) : "warm");
+                if (d > 0) share += u[i] / d;
+            }
+            if (share <= 0) continue;
             String key = p.key();
-            double total = p.count / d + pr.spoilCarry.getOrDefault(key, 0.0);
+            double total = share + pr.spoilCarry.getOrDefault(key, 0.0);
             int k = Math.min(p.count, (int) Math.floor(total + 1e-9));
             pr.spoilCarry.put(key, total - k);
             if (k <= 0) continue;
@@ -85,7 +172,7 @@ final class Spoil {
             if (tier > 1) base.addUnits("Food", tier - 1, 1, k);
             out.add(k + " Food " + Rules.roman(tier) + (rarity > 1 ? " R" + rarity : "") + (tier > 1 ? " → " + Rules.roman(tier - 1) : " rotted away"));
         }
-        return out.length() == 0 ? null : "Spoiling (the store keeps " + place + "): " + out;
+        return out.length() == 0 ? null : "Spoiling (" + w + "): " + out;
     }
 
     /**
@@ -94,7 +181,7 @@ final class Spoil {
      */
     static String carried(Player p, Character c) {
         if (p == null) return null;
-        String place = Travel.season == 0 ? "cold" : "warm";
+        String place = Travel.season == 0 ? "frozen" : "warm";   // 11-24: none in winter (its "cold" is the 143rd's frozen)
         StringJoiner out = new StringJoiner(", ");
         for (Map.Entry<String, Integer> e : new ArrayList<>(Items.carried(p).entrySet())) {
             String[] th = Items.thing(e.getKey());

@@ -296,14 +296,14 @@ class EncounterRoundFiveTest extends MockGame {
         Production.Building k = pr.build("Kitchen", 2, "K");
         Base base = new Base(null);
         base.addUnits("Water", 3, 1, 40);
-        base.addUnits("Food", 2, 1, 3);
-        base.addUnits("Water", 2, 1, 8);
+        base.addUnits("Food", 2, 1, 6);                                                   // the building round: a batch of four at a fire
+        base.addUnits("Water", 2, 1, 16);
         base.addUnits("Fuel", 1, 1, 4);
         base.addUnits("Gear and tools", 2, 1, 2);
         ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("C", "Biology", 40));
         pr.start(k, leach, 1, 1, crew);
         List<String> out = pr.advance(12, 0, base, crew, 0);
-        assertEquals(2, base.count("Food", 2, 2), "two leached portions: " + out + " " + (k.job == null ? "" : k.job.waiting));
+        assertEquals(4, base.count("Food", 2, 2), "four leached portions: " + out + " " + (k.job == null ? "" : k.job.waiting));
         assertEquals(0, base.count("Food", 2, 1));
     }
 }

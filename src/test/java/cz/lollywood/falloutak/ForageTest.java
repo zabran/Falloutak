@@ -398,4 +398,27 @@ class ForageTest extends MockGame {
         Travel.renew(day + 200);
         assertNull(Travel.foraged.get("hunt:" + sector), "renewed in full");
     }
+    /** 72nd (Marek 12-16: Forage's wrecks at placeholder rates): kilos by the find-cost model, a big find only for a party that can move it. */
+    @Test
+    void aBigFindNeedsThePeopleToMoveItHome() {
+        double[] roads = only("oldcars", "cars", "ecars");
+        Forage.Expect alone = Forage.expect(s -> 100, roads, "scavenge", 1, 12, 1, "clear", 1, 1);
+        assertEquals(0, alone.count()[idx("cars")], 1e-9, "one forager cannot push a car home");
+        Forage.Expect five = Forage.expect(s -> 100, roads, "scavenge", 1, 12, 1, "clear", 1, 5);
+        assertEquals(0, five.count()[idx("cars")], 1e-9, "five cannot either: a car needs six");
+        Forage.Expect six = Forage.expect(s -> 100, roads, "scavenge", 1, 12, 1, "clear", 1, 6);
+        assertEquals(0, six.count()[idx("ecars")], 1e-9, "an electric car needs eight");
+        assertTrue(six.count()[idx("cars")] > 0 && six.count()[idx("oldcars")] > 0, "six push today's and old cars home");
+        Forage.Expect eight = Forage.expect(s -> 100, roads, "scavenge", 1, 12, 1, "clear", 1, 8);
+        double cars = eight.count()[idx("oldcars")] + eight.count()[idx("cars")] + eight.count()[idx("ecars")];
+        assertEquals(0.05 * 326.5 + 0.25 * 350.0 + 0.70 * 327.3, cars, 1e-6, "the hour among the ages by what stands, each at its kilos");
+        double[] ruins = only("junk", "whitegoods", "smartgoods");
+        Forage.Expect two = Forage.expect(s -> 100, ruins, "scavenge", 1, 12, 1, "clear", 1, 2);
+        assertEquals(0, two.count()[idx("whitegoods")] + two.count()[idx("smartgoods")], 1e-9, "an appliance needs three to carry");
+        assertEquals(4.0, two.count()[idx("junk")], 1e-9, "junk picked at the waste pickers' 4 kg an hour, the hour its own");
+        Forage.Expect three = Forage.expect(s -> 100, ruins, "scavenge", 1, 12, 1, "clear", 1, 3);
+        assertEquals(4.0 / 2, three.count()[idx("junk")], 1e-9, "the hour shared between junk and the appliances (one kind)");
+        assertEquals(63.5 / Production.nameKg("Salvage", "Smart appliances") / 2 * 0.9, three.count()[idx("smartgoods")], 1e-6,
+                "the appliances' half hour, nine in ten of them the 2040s', in their own unit (129: lighter by its cost a kilo)");
+    }
 }

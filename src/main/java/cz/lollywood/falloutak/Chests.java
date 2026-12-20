@@ -518,7 +518,7 @@ final class Chests implements Listener {
         int d = sure ? 0 : 1 + rnd.nextInt(100);
         if (sure || d <= t.chance()) {
             p.sendActionBar(Component.text("stolen unseen: " + t.what() + (sure ? "" : " (" + Math.round(t.chance()) + " %, d100 " + d + ")"), NamedTextColor.GREEN));
-            if (id != null) store.stolen.computeIfAbsent(p.getUniqueId() + "|" + place, k -> new ArrayList<>()).add(id + "*" + amount);
+            if (id != null) store.stolen.computeIfAbsent(p.getUniqueId() + "|" + place, k -> new ArrayList<>()).add(Barter.key(id, Items.madeCondition(it)) + "*" + amount);   // 162 (a)
             String paid = p.getUniqueId() + "|" + place;
             if (!store.paid.contains(paid) && pl.roster != null) {
                 store.paid.add(paid);
@@ -538,10 +538,7 @@ final class Chests implements Listener {
     }
 
     /** A thing's worth (Talks' value of its tier and rarity), 0 for one with none. */
-    static int worth(String id) {
-        int[] t = Talks.tr(id);
-        return t == null ? 0 : Talks.value(t[0], t[1]);
-    }
+    static int worth(String id) { return Talks.worth(id); }
 
     // ------------------------------------------------------------------ caught (19th)
     /** One caught theft: where (a chest's block or a figurant's pockets), whose, who caught him, the fine and what is paid, given back or not. */
@@ -561,7 +558,7 @@ final class Chests implements Listener {
         c.place = place; c.faction = faction == null ? "" : faction; c.watcher = w.name(); c.watcherId = w.e().getUniqueId();
         c.pockets = pockets; c.chest = chest;
         int took = 0;
-        for (String s : store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of())) took += worth(s.substring(0, s.lastIndexOf('*'))) * Integer.parseInt(s.substring(s.lastIndexOf('*') + 1));
+        for (String s : store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of())) took += Barter.value(s.substring(0, s.lastIndexOf('*'))) * Integer.parseInt(s.substring(s.lastIndexOf('*') + 1));
         c.fine = FINE_BASE + 2 * (took + tried);
         c.returned = store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of()).isEmpty();
         caught.put(p.getUniqueId(), c);
@@ -583,10 +580,11 @@ final class Chests implements Listener {
         if (!c.returned) b.add(Menus.btn("Give back what you took", "what you took from them goes back; what you no longer have adds its worth to the fine",
                 x -> { Menus.say(x, giveBack(x, c)); settleOrAsk(x); }));
         for (Map.Entry<String, int[]> e : Talks.sellable(p).entrySet()) {
-            int v = Talks.takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));   // they ask it: random people's price (20th)
+            int v = Talks.takenAt(e.getKey(), pl.character(p), Talks.firstCond(p, e.getKey()));   // they ask it: random people's price (20th); 162 (a): at its condition
             if (v <= 0) continue;
             b.add(Menus.btn("Pay: " + Talks.name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the fine", x -> {
-                if (Talks.take(x, e.getKey())) c.paid += v;
+                double got = Talks.takeOne(x, e.getKey(), null);
+                if (got >= 0) c.paid += Talks.takenAt(e.getKey(), pl.character(x), got);
                 settleOrAsk(x);
             }));
         }
@@ -626,15 +624,16 @@ final class Chests implements Listener {
         int back = 0, missing = 0;
         Inventory chest = c.chest != null && c.chest.getBlock().getState() instanceof Chest ch ? ch.getInventory() : null;
         for (String s : took) {
-            String id = s.substring(0, s.lastIndexOf('*'));
+            String key = s.substring(0, s.lastIndexOf('*')), id = Barter.idOf(key);
             int n = Integer.parseInt(s.substring(s.lastIndexOf('*') + 1)), k = 0;
-            while (k < n && Talks.take(p, id)) k++;
-            if (k > 0) {
-                back += k;
-                if (chest != null) for (ItemStack rest : chest.addItem(Items.make(id, k)).values()) p.getWorld().dropItem(c.chest, rest);
-                else if (c.pockets != null) store.pockets.computeIfAbsent(c.pockets, q -> new ArrayList<>()).add(id + "*" + k);
+            for (double got; k < n && (got = Talks.takeOne(p, id, null)) >= 0; k++) {   // 162 (a): each back at its own condition; a worse one adds its want
+                String back1 = Barter.key(id, got);
+                if (chest != null) for (ItemStack rest : chest.addItem(Items.atCondition(Items.make(id, 1), got)).values()) p.getWorld().dropItem(c.chest, rest);
+                else if (c.pockets != null) store.pockets.computeIfAbsent(c.pockets, q -> new ArrayList<>()).add(back1 + "*1");
+                c.fine += 2 * Math.max(0, Barter.value(key) - Barter.value(back1));
             }
-            if (k < n) { missing += n - k; c.fine += 2 * worth(id) * (n - k); }
+            back += k;
+            if (k < n) { missing += n - k; c.fine += 2 * Barter.value(key) * (n - k); }
         }
         save();
         return back + " things given back" + (missing > 0 ? "; " + missing + " you no longer have: the fine is now " + c.fine : "") + ".";
@@ -694,7 +693,8 @@ final class Chests implements Listener {
         int k = 0;
         for (String s : pocketsOf(nm, c)) {
             int star = s.lastIndexOf('*');
-            ItemStack it = Items.make(star < 0 ? s : s.substring(0, star), star < 0 ? 1 : Integer.parseInt(s.substring(star + 1)));
+            String key = star < 0 ? s : s.substring(0, star);
+            ItemStack it = Items.atCondition(Items.make(Barter.idOf(key), star < 0 ? 1 : Integer.parseInt(s.substring(star + 1))), Barter.condOf(key));   // 162 (a)
             if (it != null && k < 9) h.inv.setItem(k++, it);
         }
         body(h, x, c);
@@ -730,7 +730,7 @@ final class Chests implements Listener {
         ItemStack[] all = h.inv.getContents();
         for (int k = 0; k < all.length; k++) {   // his pockets, and whatever was put into the row below (still held or worn: his, not pockets)
             ItemStack it = all[k];
-            if (it != null && !it.getType().isAir() && Items.id(it) != null && !h.body.containsKey(k)) l.add(Items.id(it) + "*" + it.getAmount());
+            if (it != null && !it.getType().isAir() && Items.id(it) != null && !h.body.containsKey(k)) l.add(Barter.key(Items.id(it), Items.madeCondition(it)) + "*" + it.getAmount());
         }
         store.pockets.put(h.name, l);
         save();

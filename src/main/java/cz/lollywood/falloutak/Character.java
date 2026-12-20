@@ -113,8 +113,8 @@ public final class Character {
      *  sleep restores only to the maximum minus the debt, every hour beyond the need repays one) and today's hours asleep. */
     public double sleepDebt = 0;
     public int sleptToday = 0;
-    /** The bars' rules the saved values follow: 2 = 04 DRAFT 2 (water × 1.5, food × 10); an older save (without it) is rescaled. */
-    public int bars = 2;
+    /** The bars' rules the saved values follow: 2 = 04 DRAFT 2 (water × 1.5, food × 10), 3 = the 159th (water × 1.3); an older save is rescaled. */
+    public int bars = 3;
     /** This hour's activity, set by whoever passes the time: walking on the world map (Travel), fighting (Battle). */
     public transient boolean walking = false, fighting = false;
     /** The march's speed in km/h while {@link #walking} (Travel sets it): its food by Pandolf (04 §3.3, 0.116.0). */
@@ -150,6 +150,8 @@ public final class Character {
      * count, which a wash ends ({@code outside}: the player's own switch, Actions).
      */
     public double unwashedDays = 0;
+    /** 186: the base's air is bad today (below ground, more people than its air units serve): P −1, I −1 while in the base. */
+    public boolean baseBadAir;
     public boolean outside = false;
     public int brokenLegs = 0;
     /**
@@ -213,7 +215,8 @@ public final class Character {
     public double lyingSince = -1, lastPeck = -1;
     /** Read from the world each second ({@link Ravens#second}): out under the open sky, nobody up near; his note given. */
     public transient boolean ravensSky = false, alone = false, ravensTold = false;
-    /** 04i: the game hour a vitamin C tablet was taken (a vitamin C day for the base's scurvy check, 04b §3c). */
+    /** 04i: the last game hour a vitamin C tablet covers (a vitamin C day for the base's scurvy check, 04b §3c; TODO 7: a bottle covers
+     *  {@link Meds#VITAMIN_C_DAYS} days, so this lies ahead while it lasts). */
     public double vitaminAt = -1e9;
     /** The minutes into the current game hour (the GM passes minutes; a fight's round is 6 s). */
     public double minuteAcc = 0;
@@ -250,7 +253,7 @@ public final class Character {
     /** A held breath (a choice: it spends Oxygen and keeps the gas out); what is worn (Gas mask, Air bottle, Earplugs, Electronic muffs). */
     public boolean holdingBreath = false;
     public final Set<String> wearing = new LinkedHashSet<>();
-    /** The gas mask's filters: "gas" (everything but bad air and CO), "co" (CO); the air bottle's game minutes left (an hour a bottle). */
+    /** The gas mask's filter: "gas" (every gas but bad air, CO too: one filter, Marek's 151st); the air bottle's game minutes left (an hour a bottle). */
     public final Set<String> maskFilters = new LinkedHashSet<>();
     public double bottleMinutes = 0;
     /** Rounds in bad air in a row (an hour = 600: P −1, I −1); the game hour Oxygen reached 0 (-1 = above 0). */
@@ -397,7 +400,7 @@ public final class Character {
     /** The level perks owned (02c §2: one each perk level), not the point shop's. */
     public int levelPerks() {
         int n = 0;
-        for (Feat f : perks) if (Data.PERKS.containsKey(perkBase(f.name())) && !f.gate().startsWith("CoS")) n++;   // a CoS perk is not the level's
+        for (Feat f : perks) if (Data.PERKS.containsKey(perkBase(f.name())) && !f.gate().startsWith("CoS") && !f.gate().startsWith(BOOK_GATE)) n++;   // a CoS perk, a book's: not the level's
         return n;
     }
 
@@ -434,6 +437,16 @@ public final class Character {
         String more = "";
         if (p.name().equals("Here and Now")) more = " " + gainXp(Math.max(1, Rules.xpForLevel(level + 1) - xp));
         return (p.name() + (b.isEmpty() ? "" : ": " + b) + " taken." + more).trim();
+    }
+
+    /** TODO 68: a perk book's perk, taken as an extra (not a level's pick): the gate is checked by the reader ({@code Hauls.learnPerk}). */
+    public static final String BOOK_GATE = "Book: ";
+
+    public String takeBookPerk(Data.Perk p, String title) {
+        perks.add(new Feat(p.name(), BOOK_GATE + title, p.effect()));
+        if (p.hasNumbers())
+            effects.add(new Effect(p.name(), "perk", "perk:" + p.name(), true, p.mods().clone(), new LinkedHashMap<>(p.other()), 0, null, 100));
+        return p.name() + " learnt from the book (an extra perk)";
     }
 
     /** Takes the template's numbers (`data/species.json`, part 3). */
@@ -938,7 +951,7 @@ public final class Character {
             }
             if (i == Rules.P) v += gasPenalty()[0] - hearingLoss();   // 03b §3c: the gas, the ears
             if (i == Rules.P && lightHurts()) v -= 2;   // Cateye (04i §6a): in the sun or after a flash
-            if ((i == Rules.P || i == Rules.I) && badAirRounds >= 600) v -= 1;   // an hour of bad air (03b §3c)
+            if ((i == Rules.P || i == Rules.I) && (badAirRounds >= 600 || (baseBadAir && !outside))) v -= 1;   // an hour of bad air (03b §3c), the base's (186)
         }
         return v;
     }
@@ -1490,8 +1503,9 @@ public final class Character {
         return Rules.SLEEP_NEED * Math.max(0, tpl().sleepFactor() * (1 + other("sleep_need")));
     }
 
-    /** The air this body is in, °C: outside, the GM's air of the party's place ({@code /travel air}); in the base none (comfortable). */
-    public double airTemp() { return outside ? Travel.air : Double.NaN; }
+    /** The air this body is in, °C: outside, the GM's air of the party's place ({@code /travel air}); in the base the warmest bed's
+     *  (the 138th, `07d` §5e: the shelter's below ground none, comfortable; a heated room 18 °C; a tent a few degrees over the outside). */
+    public double airTemp() { return outside ? Travel.air : Diseases.home == null ? Double.NaN : Diseases.home.bedAir; }
 
     /** The hour's body heat (04 §3.1): the air against the outfit's comfort interval moved down by the activity. */
     public double[] thermo() {
@@ -2378,8 +2392,12 @@ public final class Character {
         if (bars < 2) {   // saves before 0.114.0: the bars of 04 DRAFT 2 (water × 1.5, food × 10) keep their share
             for (Rules.Stat st : new Rules.Stat[]{Rules.Stat.WATER, Rules.Stat.FOOD})
                 if (survival.containsKey(st))
-                    survival.put(st, Math.min(max(st), survival.get(st) * (st == Rules.Stat.WATER ? Rules.WATER_SCALE : Rules.FOOD_SCALE)));
+                    survival.put(st, Math.min(max(st), survival.get(st) * (st == Rules.Stat.WATER ? Rules.WATER_SCALE_V2 : Rules.FOOD_SCALE)));
             bars = 2;
+        }
+        if (bars < 3) {   // the 159th: the water bar x 1.3 (its need a day the same), the share kept
+            if (survival.containsKey(Rules.Stat.WATER)) survival.put(Rules.Stat.WATER, Math.min(max(Rules.Stat.WATER), survival.get(Rules.Stat.WATER) * Rules.WATER_NEED));
+            bars = 3;
         }
         if (arrestAt >= 0 && !dead && arrestCause.isEmpty() && hp >= Rules.deathFloor(attrs(false))) arrestAt = -1;
         if (arrestAt < 0) cprFrom = -1;
@@ -2542,10 +2560,9 @@ public final class Character {
             lungs = Math.min(lungs, x.other().getOrDefault("gas_lungs", 1.0));
         }
         double f = (g.blood() ? blood : 1) * lungs;
-        boolean co = g.name().equals("carbon monoxide");
-        for (Effect e : effects) {
+        for (Effect e : effects) {   // the 151st: one filter for every gas, CO too (the Lung Filter's Tier III halves CO as well)
             Double v = e.other().get("gas_filter");
-            if (v == null || (co && e.other().getOrDefault("co_filter", 0.0) <= 0)) continue;
+            if (v == null) continue;
             f *= 1 - (1 - v) * e.strength();
         }
         return f;
@@ -2553,7 +2570,7 @@ public final class Character {
 
     /**
      * The breath kept from a gas (03b §3c): a held breath, an air bottle with air left (everything), a gas mask with a filter
-     * (everything but bad air and CO; a CO filter is its own). Acid fog's burns are on the skin: no mask stops them, a hazard suit
+     * (every gas but bad air, CO too: one filter, the 151st). Acid fog's burns are on the skin: no mask stops them, a hazard suit
      * does (Marek 11-18).
      */
     public boolean shielded(Rules.Gas g) {
@@ -2562,7 +2579,7 @@ public final class Character {
         return filtered(g);
     }
 
-    private boolean filtered(Rules.Gas g) { return g.name().equals("carbon monoxide") ? maskFilters.contains("co") : maskFilters.contains("gas"); }
+    private boolean filtered(Rules.Gas g) { return maskFilters.contains("gas"); }   // the 151st: *"merge the filters into single all gas filter"*
 
     /**
      * The EYES kept from a gas (its P, to hit and AP): the big gas mask (a helmet-like piece, Marek 11-18) with the right filter, or
@@ -3328,7 +3345,8 @@ public final class Character {
      * on the head (with the filters carried), a sealed suit (the hazard suit; Tactics' environmental armour with its own gas filter
      * [mine]) keeping the acid off.
      */
-    public void setArmour(Map<String, Worn> worn, boolean gasFilter, boolean coFilter) {
+    public void setArmour(Map<String, Worn> worn, boolean gasFilter, boolean oldCoFilter) {
+        gasFilter |= oldCoFilter;   // the 151st: one filter; a CO filter carried from before counts as it
         armour.clear();
         armour.putAll(worn);
         boolean small = wearing.contains("Small gas mask");
@@ -3338,14 +3356,13 @@ public final class Character {
         boolean mask = head != null && head.set().equals("Gas mask");
         for (Data.Armour a : completeSets()) {
             if (a.sealed()) wearing.add("Hazard suit");
-            if (a.gasDr() > 0) { mask = true; gasFilter = true; }
+            if (a.sealed() && a.gasDr() > 0) { mask = true; gasFilter = true; }   // 199 (the 150th): a filter only in a sealed suit; a Gas DR elsewhere is Tactics' copy (the bandings)
         }
         if (mask) {
             wearing.add("Gas mask");
             if (!small) {
                 maskFilters.clear();
                 if (gasFilter) maskFilters.add("gas");
-                if (coFilter) maskFilters.add("co");
             }
         }
     }

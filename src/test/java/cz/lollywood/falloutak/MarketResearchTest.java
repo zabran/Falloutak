@@ -118,18 +118,19 @@ class MarketResearchTest extends MockGame {
 
     @Test
     void aTownsMarketIsItsPeopleTimesTheKindsShare() throws Exception {
-        assertEquals(Barter.DEFAULT_PEOPLE * 25, Barter.size("Roadside", "Food"), 1e-6, "a town without its count: " + Barter.DEFAULT_PEOPLE + " people");
+        assertEquals(Barter.DEFAULT_PEOPLE * 25 * Barter.unitScale("Food"), Barter.size("Roadside", "Food"), 1e-6, "a town without its count: " + Barter.DEFAULT_PEOPLE + " people");
         String json;
         try (var in = WorldMapTest.class.getResourceAsStream("/worldmap-test.json")) { json = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
         json = json.replace("{\"name\":\"Roadside\",\"i\":13,\"j\":20}", "{\"name\":\"Roadside\",\"i\":13,\"j\":20,\"people\":1200}");
         Travel.use(WorldMap.read(new java.io.StringReader(json)));
         assertEquals(1200, Travel.map.place("Roadside").people(), "the map's count of the living its market serves");
-        assertEquals(1200 * 25, Barter.size("Roadside", "Food"), 1e-6, "31st: Food, 25 a head");
-        assertEquals(1200 * 0.8, Barter.size("Roadside", "Electronics"), 1e-6, "Electronics 0.8 a head");
+        double food = 1200 * 25 * Barter.unitScale("Food");   // 93: 25 Food I's worth a head, in today's worth
+        assertEquals(food, Barter.size("Roadside", "Food"), 1e-6, "31st: Food, 25 a head");
+        assertEquals(1200 * 0.8 * Barter.unitScale("Electronics"), Barter.size("Roadside", "Electronics"), 1e-6, "Electronics 0.8 a head");
         assertEquals(Barter.ROAD_SIZE, Barter.size(null, "Food"), 1e-6, "the open road: the traders' own stock");
         plugin.barter.store.markets.clear();
-        plugin.barter.move("Roadside", "Food", 3000);
-        assertEquals(0.1, plugin.barter.dev("Roadside", "Food"), 1e-6, "3000 worth into a market of 30 000");
+        plugin.barter.move("Roadside", "Food", food / 10);
+        assertEquals(0.1, plugin.barter.dev("Roadside", "Food"), 1e-6, "a tenth of the market's worth into it");
         plugin.barter.store.markets.clear();
     }
 

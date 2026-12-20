@@ -629,7 +629,8 @@ final class Anomalies {
     static final int GLOW_SEEN = 24, GLOW_SURGE = 3;
     static final Color GLOW = Color.fromRGB(170, 255, 190);
     /** Which of the map's anomalies were made (field:number@world). */
-    static final class FieldsMade { List<String> made = new ArrayList<>(); }
+    static final class FieldsMade { List<String> made = new ArrayList<>(); /** 186: the places aired, "x,y,z,r@world". */ List<String> aired = new ArrayList<>(); }
+    private java.nio.file.Path fieldsFolder;
     /** Each glowing cell's wall faces (lazily, from the world): field id@world → per cell the faces' offsets. */
     private final Map<String, List<double[][]>> faces = new HashMap<>();
 
@@ -637,6 +638,7 @@ final class Anomalies {
     String loadFields(java.nio.file.Path folder) {
         fields.clear();
         faces.clear();
+        fieldsFolder = folder;
         java.nio.file.Path f = folder.resolve(Bats.FILE);
         if (!java.nio.file.Files.exists(f)) return "fields: no " + Bats.FILE + " in the plugin's folder";
         com.google.gson.JsonObject o;
@@ -645,13 +647,46 @@ final class Anomalies {
         } catch (Exception e) {
             return "fields: " + Bats.FILE + " unreadable (" + e.getMessage() + ")";
         }
-        if (!o.has("fields")) return "fields: none in " + Bats.FILE;
+        if (!o.has("fields") && !o.has("bad_air")) return "fields: none in " + Bats.FILE;
         List<String> worlds = new ArrayList<>();
         for (com.google.gson.JsonElement w : o.getAsJsonArray(o.has("fields_worlds") ? "fields_worlds" : "worlds")) worlds.add(w.getAsString());
         FieldsMade done = Store.read(folder.resolve(FIELDS_STATE), FieldsMade.class);
         if (done == null || done.made == null) done = new FieldsMade();
-        int made = 0, i = 0;
-        for (com.google.gson.JsonElement fe : o.getAsJsonArray("fields")) {
+        int made = 0, i = 0, airCells = 0;
+        if (done.aired == null) done.aired = new ArrayList<>();
+        // 186 (Marek's 127th: *"we should still have it calculated for the large underground areas"* · *"we can select the areas that
+        // need it beforhand"*): the map's bad air, the tool's feet cells beyond 15 m of every way in (`mc_underground.py air`), in each
+        // of its worlds; the places the GM aired (the players' work) stay aired
+        pl.zones.mapAir.clear();
+        if (o.has("bad_air")) {
+            List<String> aw = new ArrayList<>();
+            for (com.google.gson.JsonElement w : o.getAsJsonArray(o.has("bad_air_worlds") ? "bad_air_worlds" : "worlds")) aw.add(w.getAsString());
+            // 187 (Marek's 128th: *"look for places where they can air it ... otherwise need to use fans"*): the cellar gang's reopened
+            // chimneys and its fans air its quarters, only where the gang is (`gang_worlds`; on day D the chimneys are still filled)
+            Set<String> gw = new HashSet<>();
+            if (o.has("gang_aired") && o.has("gang_worlds"))
+                for (com.google.gson.JsonElement w : o.getAsJsonArray("gang_worlds")) gw.add(w.getAsString());
+            for (String w : aw) {
+                Set<Long> s = pl.zones.mapAir.computeIfAbsent(w, k -> new HashSet<>());
+                for (com.google.gson.JsonElement be : o.getAsJsonArray("bad_air")) {
+                    com.google.gson.JsonArray b = be.getAsJsonArray();
+                    s.add(Zones.pack(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt()));
+                }
+                if (gw.contains(w))
+                    for (com.google.gson.JsonElement be : o.getAsJsonArray("gang_aired")) {
+                        com.google.gson.JsonArray b = be.getAsJsonArray();
+                        s.remove(Zones.pack(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt()));
+                    }
+                for (String a : done.aired) {
+                    String[] p = a.split("@");
+                    if (p.length != 2 || !p[1].equals(w)) continue;
+                    String[] v = p[0].split(",");
+                    pl.zones.airOut(w, Integer.parseInt(v[0]), Integer.parseInt(v[1]), Integer.parseInt(v[2]), Integer.parseInt(v[3]));
+                }
+                airCells += s.size();
+            }
+        }
+        for (com.google.gson.JsonElement fe : o.has("fields") ? o.getAsJsonArray("fields") : new com.google.gson.JsonArray()) {
             com.google.gson.JsonObject fo = fe.getAsJsonObject();
             String id = fo.has("id") ? fo.get("id").getAsString() : "field" + i;
             i++;
@@ -684,7 +719,21 @@ final class Anomalies {
             pl.zones.save();
             Store.save(folder.resolve(FIELDS_STATE), done);
         }
-        return "fields: " + (fields.size() / Math.max(1, worlds.size())) + " in " + worlds + (made > 0 ? ", " + made + " anomalies made" : "");
+        return "fields: " + (fields.size() / Math.max(1, worlds.size())) + " in " + worlds + (made > 0 ? ", " + made + " anomalies made" : "")
+                + (airCells > 0 ? ", " + airCells + " cells of bad air" : "");
+    }
+
+    /** 186: the GM airs the map's bad air round a point (the players' shafts, a fan, a door propped open): kept across restarts. */
+    int airHere(String w, int x, int y, int z, int r) {
+        int n = pl.zones.airOut(w, x, y, z, r);
+        if (n > 0 && fieldsFolder != null) {
+            FieldsMade done = Store.read(fieldsFolder.resolve(FIELDS_STATE), FieldsMade.class);
+            if (done == null || done.made == null) done = new FieldsMade();
+            if (done.aired == null) done.aired = new ArrayList<>();
+            done.aired.add(x + "," + y + "," + z + "," + r + "@" + w);
+            Store.save(fieldsFolder.resolve(FIELDS_STATE), done);
+        }
+        return n;
     }
 
     /** Particles a wall face a second: more while the Black Rain comes or falls in its world. */

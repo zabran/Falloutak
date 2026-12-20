@@ -21,11 +21,11 @@ class LabsTest extends MockGame {
         pr.build("Laboratory", 2, "Lab");
         pr.build("Still", 2, "Still");
         plugin.base.addUnits("Water", 1, 1, 300);
-        plugin.base.addUnits("Food", 1, 1, 3);
+        plugin.base.addUnits("Food", 1, 1, 40);
         // the PCs in the base eat there (Marek 11-24), the best first; working, 12 portions a day (04 §3.3: hard work 4 an hour),
-        // so enough Food III for the three days that the prototype's 3 Food I stay in the store
+        // so enough Food III for the three days that the prototype's 15 Food I stay in the store (92: a mash of 15)
         plugin.base.addUnits("Food", 3, 1, 120);
-        plugin.base.addUnits("Fuel", 1, 1, 1);
+        plugin.base.addUnits("Fuel", 1, 1, 40);
         Menus.actions(gm);
         click("Production");
         Ui.Page pg = click("Research");
@@ -61,7 +61,7 @@ class LabsTest extends MockGame {
         click("Pass time (everyone)");
         clickAndClose("Pass", "h", 10f, "m", 0f);
         assertTrue(said(gm).contains("its first test passes (Prototype): PASSED"), said(gm));
-        assertTrue(pr.known.contains("reflux-still"));
+        assertTrue(pr.known.contains("reflux-still"), said(gm));
         assertEquals(xp0 + 200 + 10, c.xp);                                                  // 100 x T x R, and his 10 hours of work
         Labs.main(gm);
         assertTrue(page().labels().contains("Reflux still · done"), page().labels().toString());

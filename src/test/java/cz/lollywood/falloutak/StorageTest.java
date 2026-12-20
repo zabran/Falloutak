@@ -31,7 +31,8 @@ class StorageTest extends MockGame {
     @Test
     void theMessChestTakesItemsApartAndSortsThings() {
         Inventory mess = server.createInventory(null, 27);
-        mess.addItem(Items.piece(new Character.Worn("Metal Armor", "Chest", 60)));    // 2 soft + 8 hard, all at 60 % (round 5)
+        mess.addItem(Items.piece(new Character.Worn("Metal Armor", "Chest", 60)));    // its soft and hard, all at 60 % (round 5)
+        int S = BaseTest.count(Production.piece("Metal Armor", "Chest"), "Soft armour parts"), H = BaseTest.count(Production.piece("Metal Armor", "Chest"), "Hard armour parts");
         mess.addItem(Items.piece(new Character.Worn("Leather Armor", "Legs", 70)));   // 1 soft I R2 at 70 %
         mess.addItem(Items.make("gear:Stimpak", 2));
         mess.addItem(Items.made(Production.design("Pistols", "Pipe pistol"), 1, 40)); // assembled from worn parts: its 40 % back
@@ -40,18 +41,66 @@ class StorageTest extends MockGame {
         mess.addItem(new ItemStack(Material.DIRT, 5));
         Set<String> parts = new TreeSet<>();
         assertEquals(1 + 1 + 2 + 1 + 12 + 10, Storage.sortMess(mess, plugin.base, parts));
-        assertEquals(2, plugin.base.count("Soft armour parts", 2, 1));
-        assertEquals(8, plugin.base.count("Hard armour parts", 2, 1));
+        assertEquals(S, plugin.base.count("Soft armour parts", 2, 1));
+        assertEquals(H, plugin.base.count("Hard armour parts", 2, 1));
         assertEquals(60, plugin.base.pools.get(Base.key("Hard armour parts", 2, 1)).average(), 1e-9);
-        assertEquals(1, plugin.base.count("Soft armour parts", 1, 2));
+        assertEquals(BaseTest.count(Production.piece("Leather Armor", "Legs"), "Soft armour parts"), plugin.base.count("Soft armour parts", 1, 2));   // A9: by the data
         assertEquals(40, plugin.base.pools.get(Base.key("Firearm parts", 1, 1)).average(), 1e-9);
         assertTrue(plugin.base.unlocked(Data.ARMOUR.get("Leather Armor"), "Legs"));   // brought in: unlocked
         assertEquals(2, plugin.base.count("Medicine", 4, 1));                          // the catalogue's row (07b)
-        assertEquals(2, plugin.base.count("Firearm parts", 1, 1));
+        assertEquals(Production.design("Pistols", "Pipe pistol").parts.get(0).count, plugin.base.count("Firearm parts", 1, 1));
         assertEquals(24, plugin.base.count("Ammo", 2, 1));                              // 12 rifle rounds x 2 loads
         assertEquals(10, plugin.base.count("Ammo", 1, 1));                              // the old pistol ammo: a load a round
         assertTrue(mess.contains(Material.DIRT));                                      // the rest stays in the chest
         assertTrue(parts.containsAll(List.of("Hard armour parts|2", "Firearm parts|1", "Ammo|2")), parts.toString());
+    }
+
+    @Test
+    void aWornPartKeepsItsConditionOutOfTheStoreAndBack() {
+        // 161 (a), THE MONEY PUMP (12-17): a worn unit taken out and put back through the Mess Chest came back undamaged (a free repair)
+        Production.Design pistol = Production.design("Pistols", "Pipe pistol");
+        plugin.base.disassemble(pistol, 1, 40);
+        String key = Base.key("Firearm parts", 1, 1);
+        Base.Pool pool = plugin.base.pools.get(key);
+        String name = plugin.base.choices(pool).get(0);
+        int before = pool.count;
+        double c = plugin.base.takeOne(key, name);
+        assertEquals(40, c, 1e-9, "the worn one first, at its condition");
+        ItemStack it = Items.wornThing(Items.make(Items.storeId("Firearm parts", 1, 1, name), 1), c);
+        assertEquals(40, Items.madeCondition(it), 1e-9);
+        assertTrue(lore(it).contains("condition 40 %"), lore(it));
+        Inventory mess = server.createInventory(null, 27);
+        mess.addItem(it);
+        assertEquals(1, Storage.sortMess(mess, plugin.base));
+        assertEquals(before, pool.count);
+        assertEquals(0, pool.fresh, "it comes back worn, never undamaged");
+        assertEquals(40, pool.average(), 1e-9);
+        assertEquals(100, Items.madeCondition(Items.make(Items.storeId("Firearm parts", 1, 1, name), 1)), 1e-9, "an undamaged one: no mark");
+    }
+
+    @Test
+    void aPartOfABatchStaysInTheMessChestAndFittedAccessoriesComeApart() {
+        // 161 (a): only whole batches came apart and the rest was lost; a weapon's fitted accessories were lost with it
+        Production.Design batch = Production.DESIGNS.values().stream().filter(d -> d.makes > 1 && d.set.isEmpty() && !d.group.equals("Rounds")
+                && !d.parts.isEmpty()).findFirst().orElseThrow();
+        Production.Part bp = batch.parts.get(0);
+        Inventory mess = server.createInventory(null, 27);
+        mess.addItem(Items.made(batch, batch.makes + 1, 100));
+        assertEquals(batch.makes, Storage.sortMess(mess, plugin.base));
+        assertEquals(bp.count, plugin.base.count(bp.type, bp.tier, bp.rarity(batch)), batch.name + ": one batch");
+        assertEquals(1, java.util.Arrays.stream(mess.getContents()).filter(x -> x != null && Items.madeId(batch).equals(Items.id(x))).mapToInt(ItemStack::getAmount).sum(),
+                "the odd one stays in the chest");
+        Production.Design rifle = Production.design("Rifles", "Pipe rifle");
+        Production.Design sight = Production.design("Sights", "Peep sight");
+        ItemStack gun = Items.made(rifle, 1, 100);
+        Accessories.set(gun, java.util.Map.of("Sights", "Peep sight"));
+        Production.Part sp = sight.parts.get(0);
+        int had = plugin.base.count(sp.type, sp.tier, sp.rarity(sight));
+        int gunHas = rifle.parts.stream().filter(q -> q.type.equals(sp.type) && q.tier == sp.tier).mapToInt(q -> q.count).sum();
+        mess.clear();
+        mess.addItem(gun);
+        assertEquals(1, Storage.sortMess(mess, plugin.base));
+        assertEquals(had + gunHas + sp.count, plugin.base.count(sp.type, sp.tier, sp.rarity(sight)), "the sight's parts come back with the gun's");
     }
 
     @Test

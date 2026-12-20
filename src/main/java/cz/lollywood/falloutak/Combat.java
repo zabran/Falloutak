@@ -62,17 +62,26 @@ public final class Combat {
 
     /**
      * Fallout 2's distance term for the player (`attackDetermineToHit`): the effective distance shrinks by 2 (Long Range 4, Scope
-     * Range 5) x (PE - 2); a scope adds 8 below 8 blocks; never below -2 x PE (the sheet subtracted a further 2 x PE instead: its
-     * bug); x -4 a block (a blind shooter -12, but only on a penalty: the sheet tripled the bonus too). The sheet applies none within
-     * 2 blocks (Marek's).
+     * Range 5) x (PE - 2); never below -2 x PE (the sheet subtracted a further 2 x PE instead: its bug); x -4 a block (a blind shooter
+     * -12, but only on a penalty: the sheet tripled the bonus too). The sheet applies none within 2 blocks (Marek's). Fallout 2's
+     * scope adds 8 below 8 blocks; ours is simply not used there (171, Marek 12-18: *"There is no need to use any scope under 8
+     * meters. Remove the penality."*): the plain term, for every scope (Scope Range x5, a salvaged scope's Scope Long Range x4, both
+     * from 8 blocks); Long Range (a long barrel, a gun's own) everywhere. Several perks ("+"): the best that applies here.
      */
+    /** One of the shot's perks ("+" between several: {@link Accessories#perk}). */
+    static boolean hasPerk(String perks, String p) { return perks != null && java.util.Arrays.asList(perks.split("\\+")).contains(p); }
+
     public static int distanceTerm(int blocks, int perception, String perk, boolean blind) {
         if (blocks <= 2) return 0;
-        int mult = "Long Range".equals(perk) ? 4 : "Scope Range".equals(perk) ? 5 : 2;
-        int minEff = "Scope Range".equals(perk) ? 8 : 0;
-        int d = blocks;
-        if (d >= minEff) d -= mult * (perception - 2);
-        else d += minEff;
+        int mult = 2;
+        for (String p : perk == null ? new String[0] : perk.split("\\+"))
+            mult = Math.max(mult, switch (p) {
+                case "Long Range" -> 4;
+                case "Scope Range" -> blocks >= 8 ? 5 : 2;
+                case "Scope Long Range" -> blocks >= 8 ? 4 : 2;
+                default -> 2;
+            });
+        int d = blocks - mult * (perception - 2);
         if (d < -2 * perception) d = -2 * perception;
         return d >= 0 ? d * (blind ? -12 : -4) : d * -4;
     }
@@ -125,7 +134,7 @@ public final class Combat {
         t.put("target AC", -s.targetAc);
         t.put("aimed " + (s.part == null ? "" : s.part.label), partTerm(s.part, s.aimed, s.blocks));
         t.put("blind", s.blind ? -25 : 0);
-        t.put("Accurate", "Accurate".equals(s.weaponPerk) ? 20 : 0);
+        t.put("Accurate", hasPerk(s.weaponPerk, "Accurate") ? 20 : 0);
         t.put("in the way", -10 * s.obstacles * (s.huge ? 2 : 1));
         t.put("huge target", s.huge ? 15 : 0);
         t.put("Strength", -20 * Math.max(0, s.minStrength - s.strength));
@@ -349,13 +358,20 @@ public final class Combat {
     /**
      * FNV's repair by combining two of the same item (Fallout 3's efficiency, FNV's cap of 100 %): the better one + 5 + 5 % of the
      * other + 0.15 x the repair skill, in % of condition [the wiki writes no formula, only two worked examples: 20 % with 10 % at
-     * skill 10 = 27 %, at skill 50 = 33 %; this fits both]. Mr. Fixit (02c) doubles what is restored.
+     * skill 10 = 27 %, at skill 50 = 33 %; this fits both]. Mr. Fixit (02c) doubles what is restored. 162 (a), 96th (*"repair
+     * repairs what it is worth as well"*) and the 97th (*"high skill being able to repair more from same material/kit"*): never more
+     * than the spare's condition x the repairer's {@link #repairFactor} on the better one (an unskilled hand: the two together).
      */
     public static double combineRepair(double c1, double c2, double skill, boolean mrFixit) {
         double hi = Math.max(c1, c2), lo = Math.min(c1, c2);
         double gain = 5 + 0.05 * lo + 0.15 * skill;
-        return Math.min(100, hi + (mrFixit ? 2 : 1) * gain);
+        return Math.min(100, Math.min(hi + lo * repairFactor(skill, mrFixit), hi + (mrFixit ? 2 : 1) * gain));
     }
+
+    /** 97th (Marek 12-17: *"how much you repair in practice should depend on your skill, with high skill being able to repair more
+     *  from same material/kit"*): what a repairer gets out of a kit or a spare against an unskilled hand's, the kit's points by his
+     *  skill over the unskilled 10 (x1 to x3, Mr. Fixit x2) [the measure mine]. */
+    public static double repairFactor(double skill, boolean mrFixit) { return kitRepair(0, skill, mrFixit) / kitRepair(0, 0, false); }
 
     /**
      * FNV's weapon repair kit: +10, 15, 20, 25 or 30 % condition at the repair skill 0-24, 25-49, 50-74, 75-99, 100+ (the wiki's

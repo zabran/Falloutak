@@ -33,17 +33,94 @@
   },
   {
    "kind": "Dormitories",
-   "tier": 1,
-   "name": "Dormitories"
+   "tier": 3,
+   "name": "Dormitories",
+   "units": 3
+  },
+  {
+   "kind": "Dry toilets",
+   "tier": 3,
+   "name": "Toilets"
+  },
+  {
+   "kind": "Dormitories",
+   "tier": 3,
+   "name": "Staff quarters"
+  },
+  {
+   "kind": "Radio station",
+   "tier": 3,
+   "name": "Radio",
+   "condition": 0
+  },
+  {
+   "kind": "Laundry",
+   "tier": 3,
+   "name": "Laundry"
+  },
+  {
+   "kind": "Food store",
+   "tier": 3,
+   "name": "Food store"
+  }
+ ],
+ "stations": [
+  {
+   "place": "Žďár nad Sázavou",
+   "who": "the Airmen",
+   "airs": "an army set at the ironworks: their posts, the D1, who flies"
+  },
+  {
+   "place": "Pelhřimov",
+   "who": "the Pirates",
+   "airs": "a set got from other pirates: what their lab wants, what they will pay for"
+  },
+  {
+   "place": "Jindřichův Hradec",
+   "who": "the Count of Hradec",
+   "airs": "a set from Austria: the Union's word, the farms' tithe, Vienna's people"
+  }
+ ],
+ "shelter_stores": [
+  {
+   "type": "Food",
+   "tier": 3,
+   "rarity": 1,
+   "count": 5220,
+   "names": [
+    "Potatoes"
+   ]
+  },
+  {
+   "type": "Medicine",
+   "tier": 3,
+   "rarity": 1,
+   "count": 6380,
+   "names": [
+    "Vitamin C tablets"
+   ]
+  },
+  {
+   "type": "Food",
+   "tier": 3,
+   "rarity": 4,
+   "count": 989808,
+   "names": [
+    "Rice",
+    "Flour",
+    "Dried beans",
+    "Grain",
+    "Tinned food"
+   ]
   }
  ],
  "upkeep_tool": "Gear and tools",
  "wear": {
-  "upkeep_hours": [
-   4,
-   3,
-   2,
-   1
+  "upkeep_weeks": [
+   2.08,
+   8.32,
+   20.8,
+   104.0
   ],
   "run_weeks": [
    26,
@@ -78,19 +155,21 @@
    "daily": true,
    "automatic": true,
    "produces": {
-    "power": 200
+    "power": 195
    },
    "upkeep_skill": "Engineering",
-   "note": "the shelter's (T IV); its one slot = the upkeep crew",
+   "note": "the shelter's (T IV, a D-D fusion unit of 200 kWe); its one slot = the upkeep crew; its deuterium from clean water",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0.082,
+   "fuel_days": 2920
   },
   {
    "kind": "Water filtration",
    "makes": "purified water for the base",
    "slots": 1,
-   "power": 20,
+   "power": 0.1,
    "water": 0,
    "daily": true,
    "automatic": true,
@@ -98,70 +177,144 @@
     "water": 400
    },
    "upkeep_skill": "Engineering",
-   "note": "the shelter's (T III); 400 l (round 8: *\"400 l sounds more reasonable\"*)",
+   "note": "the shelter's (T III); 400 l (round 8: *\"400 l sounds more reasonable\"*); ~2.4 kWh a day: a small reverse osmosis unit and a UV lamp at 6-9 Wh a litre [R], ~600x the floor for fresh water (0.012-0.015 kWh a m3 [inf from R]); T IV (184, the 126th: *\"what could be theoretically possible\"*) ultra-permeable membranes: for brackish water 63 % fewer vessels (2.7x the water a membrane) or 46 % less pressure (Cohen-Tanugi & Grossman [R]), sorbents taking caesium and strontium by factors of millions (Fukushima's ALPS [R]), the water remineralised (Ca >= 30, Mg >= 10 mg a litre, Czech law [R]): 1 080 l at 3.2 Wh a litre [inf]",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    0.1,
+    0.15
+   ],
+   "produces_tiers": {
+    "water": [
+     0,
+     0,
+     400,
+     1080
+    ]
+   }
   },
   {
    "kind": "Air scrubbers",
    "makes": "the shelter's air",
    "slots": 1,
-   "power": 20,
+   "power": 0.72,
    "water": 0,
    "daily": true,
    "automatic": true,
-   "produces": {},
+   "produces": {
+    "air": 115.4
+   },
    "upkeep_skill": "Engineering",
-   "note": "the shelter's (T III); draws no water, its cooling condenses the people's breath and sweat: Tier II water (no rads, the roll stays)",
+   "note": "the shelter's (T III): two Swiss shelter units VA 300 through their gas filters (the BABS sizes VA 40/75/150/300 [R]), 600 m3 an hour at the VA 150's 1.2 W a m3/h (180 W, Lunor [R]): 720 W [inf], turned by hand when the power fails (BABS [R]); 5.2 m3 an hour a person holds the CO2 at the mines' 0.5 % (184, the 126th) [inf]: 115.4 people below ground (the 138th: 50-200 expected; the Minecraft build's 116 bunks); draws no water, its cooling condenses the people's breath and sweat: Tier II water",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 1
+   "condensate": 1,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Kitchen",
-   "makes": "food, water, home brew",
+   "makes": "food, water, home brew; from III its food store, walk-in cooler and freezer",
    "slots": 3,
-   "power": 15,
+   "power": 5,
    "water": 0,
    "daily": true,
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Survival",
-   "note": "the shelter's kitchen and food store (T III): draws every day (round 1)",
-   "water_use": "product",
+   "note": "T I a hearth, II a range and bread oven (wood), III today's (the shelter's: 110-150 kWh a day for ~180 meals [inf]); IV (A1c, TODO 154) + a 1 m3 gas fermenter: protein from air, water and power, 7.4 a day more [inf]; draws every day (round 1)",
+   "water_use": "cleaning",
    "water_per_person": 3,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    5,
+    12.4
+   ],
+   "slots_tiers": [
+    2,
+    3,
+    3,
+    3
+   ],
+   "keeps_tiers": {
+    "cool": [
+     0,
+     0,
+     13600,
+     13600
+    ],
+    "cold": [
+     0,
+     0,
+     3050,
+     3050
+    ],
+    "frozen": [
+     0,
+     0,
+     778,
+     778
+    ]
+   },
+   "keeps_power": [
+    "cold",
+    "frozen"
+   ]
   },
   {
    "kind": "Infirmary",
    "makes": "medicine, chems, gene therapy, implants' care",
    "slots": 2,
-   "power": 10,
+   "power": 3,
    "water": 20,
    "daily": false,
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Medicine",
-   "note": "the shelter's (T III); operations: 03b §4",
+   "note": "T II a sickroom, III today's clinic (the shelter's: 40-80 kWh a day, an autoclave's 18 kW an hour or two [inf]); operations: 03b §4",
    "water_use": "product",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    3,
+    6
+   ]
   },
   {
    "kind": "Workshop",
    "makes": "metal, parts, tools, weapons, armour, ammunition",
    "slots": 3,
-   "power": 20,
+   "power": 4,
    "water": 10,
    "daily": false,
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Crafting",
-   "note": "the shelter's maintenance workshop (T II); quenching and washing [the water round 5's]",
+   "note": "the shelter's maintenance workshop (T II); III a machine shop (50-120 kWh a day), IV CNC, a metal printer, robots (200-420) [inf]; quenching",
    "water_use": "cooling",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    1,
+    4,
+    14
+   ]
   },
   {
    "kind": "Workbench",
@@ -176,11 +329,13 @@
    "note": "T I, built anywhere; a Workshop of the tier serves too",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Kiln",
-   "makes": "brick, lime, glass, charcoal",
+   "makes": "brick, lime, glass, charcoal; IV flash sintering",
    "slots": 2,
    "power": 0,
    "water": 5,
@@ -188,14 +343,22 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Crafting",
-   "note": "T II, built (fuel by the recipe); quenching [the water round 5's]",
+   "note": "T II, built (fuel by the recipe); quenching [the water round 5's]; IV (the 145th) a flash-sintering kiln: an electric field across hot ceramic powder sinters it in seconds (lab scale today [X]), its furnace and power supply 2 power a working day [inf]",
    "water_use": "cooling",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    0,
+    2
+   ]
   },
   {
    "kind": "Still",
-   "makes": "spirit, distilled water",
+   "makes": "spirit, distilled water; III e-fuel",
    "slots": 1,
    "power": 0,
    "water": 20,
@@ -203,16 +366,24 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Chemistry",
-   "note": "T III, built of copper: the condenser's cooling water",
+   "note": "T II a copper pot still, III a reflux column; 20 l a working day: the worm tub's water is reused, only ~20-30 l a run evaporates (a run's ~68 MJ of latent heat over 2.26 MJ a litre, at most [inf]); the 300-600 l of running water is a stream's, never consumed",
    "water_use": "cooling",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    1,
+    1
+   ]
   },
   {
    "kind": "Grow room",
-   "makes": "crops under lamps",
+   "makes": "crops under lamps; IV a vertical farm",
    "slots": 2,
-   "power": 30,
+   "power": 1,
    "water": 20,
    "daily": true,
    "automatic": false,
@@ -221,7 +392,21 @@
    "note": "T III built from the start of soil, grow lamps and racks (part 8 round 8: two flowerpots hauls bring the soil and the lamps, 07 §16); it grows the field's ways of its tier indoors too, with no harvest factor (round 7); draws every day while a crop grows",
    "water_use": "product",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    1,
+    2
+   ],
+   "slots_tiers": [
+    2,
+    2,
+    2,
+    4
+   ]
   },
   {
    "kind": "Field",
@@ -236,22 +421,49 @@
    "note": "T II, outside: prepared by a project",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Pens",
-   "makes": "livestock",
+   "makes": "livestock; IV an automated barn (half the care, cultured meat)",
    "slots": 1,
    "power": 0,
-   "water": 10,
+   "water": 0,
    "daily": true,
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Biology",
-   "note": "T II, built: the animals drink it",
-   "water_use": "product",
+   "note": "T II, built: the animals drink it (a spring's first); III stalls; IV the 144th's automated barn: robots feed, push the feed, milk and clean, sensors watch each head (feeding labour 33.2 to 16.4 s a cow a day, WUR [X]: the care x 0.5), a bioreactor wing cultures meat; 1.5 power a day [inf]",
+   "water_use": "drink",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    0,
+    1.5
+   ]
+  },
+  {
+   "kind": "Mill",
+   "makes": "grain into flour, the bran for the animals",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II, built (Build a mill): a horse or water mill with a pair of stones; a watermill grinds 20-30 kg of flour an hour (Winchester City Mill [X]), a rotary quern 3-5 [X]; Kitchen III does its work (its electric mill, 20-70 kg an hour at 1.1-3.6 kW [X])",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Coop",
@@ -266,13 +478,15 @@
    "note": "T II, built (Build a coop): safe from the night's predators",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Gene pens",
    "makes": "the genetically modified animals: their genetic checks and their weekly dose",
    "slots": 1,
-   "power": 5,
+   "power": 8,
    "water": 5,
    "daily": true,
    "automatic": true,
@@ -281,7 +495,9 @@
    "note": "T III, built (Build gene pens): monitors, a sequencer, the dosing; draws its power every day",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Apiary",
@@ -296,22 +512,9 @@
    "note": "T III, built at the fields (Build an apiary): frame hives and a metal extractor, today's beekeeping (Tier III makes the clean food)",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
-  },
-  {
-   "kind": "Dormitories",
-   "makes": "nothing: beds",
-   "slots": 0,
-   "power": 0,
-   "water": 0,
-   "daily": false,
-   "automatic": false,
-   "produces": {},
-   "upkeep_skill": "Crafting",
-   "note": "the shelter's; no production",
-   "water_use": "",
-   "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Base",
@@ -326,7 +529,9 @@
    "note": "no building: building projects and simple hand work [mine]",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Outside",
@@ -341,13 +546,15 @@
    "note": "no building; outside work gives 0 XP until part 9 (06, round 7)",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Laboratory",
    "makes": "research: theory and experiments (part 8)",
    "slots": 3,
-   "power": 15,
+   "power": 3,
    "water": 5,
    "daily": false,
    "automatic": false,
@@ -356,13 +563,21 @@
    "note": "T II built at the start (Build a laboratory); its T III and IV are research projects run in the laboratory below",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    3,
+    5
+   ]
   },
   {
    "kind": "Biochem lab",
    "makes": "Tier IV chemicals, chems, medicines and gene courses",
    "slots": 2,
-   "power": 20,
+   "power": 4,
    "water": 10,
    "daily": false,
    "automatic": false,
@@ -371,26 +586,35 @@
    "note": "T IV, built by research (Build a biochem lab): clean benches, a fume hood, a bioreactor, an analyser",
    "water_use": "product",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0
   },
   {
    "kind": "Root cellar",
-   "makes": "keeps the store cool: fresh food keeps months, kept food never spoils",
-   "slots": 0,
+   "makes": "keeps 1.6 t of the store's food cool (5 °C): fresh food keeps months, kept food never spoils; mushrooms on its shelves",
+   "slots": 1,
    "power": 0,
    "water": 0,
    "daily": false,
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Survival",
-   "note": "T I, dug at the start (Dig a root cellar)",
+   "note": "T I, dug at the start (Dig a root cellar): 2-5 °C, its ~60 bushels x 60 lb [X, inf]",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "keeps_tiers": {
+    "cool": [
+     1630
+    ]
+   }
   },
   {
    "kind": "Ice house",
-   "makes": "keeps the store cold: nothing spoils",
+   "makes": "keeps 5.1 t of the store's food cold (0 °C)",
    "slots": 0,
    "power": 0,
    "water": 0,
@@ -398,25 +622,970 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Survival",
-   "note": "T II, built (Build an ice house); the winter's ice",
+   "note": "T II, built (Build an ice house); the winter's ice over a 12x12x7 ft store room at 34-38 °F (Hiles [R]): 1 008 cu ft x 40 % x 28 lb [inf]",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "keeps_tiers": {
+    "cold": [
+     5100
+    ]
+   }
   },
   {
    "kind": "Freezer",
-   "makes": "keeps the store cold while it has power: nothing spoils",
+   "makes": "keeps the store's food frozen (-5 °C) while it has power: nothing spoils; II 336 kg, III 2.4 t",
    "slots": 0,
-   "power": 1,
+   "power": 0.05,
    "water": 0,
    "daily": true,
    "automatic": true,
    "produces": {},
    "upkeep_skill": "Engineering",
-   "note": "T II, set up from salvage (Set up a freezer); draws power every day",
+   "note": "T II from salvage (Set up a freezer): two 300 l chests, 21.2 cu ft x 35 lb [inf]; T III a walk-in freezer (Set up a walk-in freezer): 8x8x7.5 ft, 480 cu ft x 40 % x 28 lb [inf], 20-75 kWh a day [X]: 2 power; draws power every day",
    "water_use": "",
    "water_per_person": 0,
-   "condensate": 0
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0.05,
+    2,
+    0
+   ],
+   "keeps_tiers": {
+    "frozen": [
+     0,
+     336,
+     2440,
+     0
+    ]
+   },
+   "keeps_power": [
+    "frozen"
+   ]
+  },
+  {
+   "kind": "Granary",
+   "makes": "keeps 13.6 t of the store's food cool (5 °C), dry and from the vermin",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T II, built (Build a granary): bins for 500 bushels, the small end of a farm granary's 500-2 500 [X], x 60 lb [inf]; Kitchen III's food store does its work (the same 13.6 t)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "keeps_tiers": {
+    "cool": [
+     13600
+    ]
+   }
+  },
+  {
+   "kind": "Food store",
+   "makes": "a large food store: 200 t kept cool (4 °C)",
+   "slots": 0,
+   "power": 0.4,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T III: the shelter's (racks for 200 t at 4 °C, the Minecraft build's sign), or built above ground (Build a food store)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "keeps_tiers": {
+    "cool": [
+     200000
+    ]
+   }
+  },
+  {
+   "kind": "Diesel generator",
+   "makes": "power from diesel",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {
+    "power": 50
+   },
+   "upkeep_skill": "Engineering",
+   "note": "T III, a 50 kWe set (Cummins C62.5D5P): 0.31 l a kWh at 3/4 load [R], 0.52 at 1/4 [X]; diesel 0.83 kg a litre (EN 590: 820-845 kg a m3 [X]) = 6.2 kg a unit-day; a liquid-cooled prime engine lasts 20 000-80 000 h [X]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "fuel_type": "Fuel",
+   "fuel_tier": 3,
+   "fuel_per_unit": 6.2
+  },
+  {
+   "kind": "Solar array",
+   "makes": "power from the sun, a battery for the night",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {
+    "power": 1.21
+   },
+   "upkeep_skill": "Engineering",
+   "note": "T III, 10 kWp on a roof with 25.6 kWh of LFP: 1 060 kWh a kWp a year at Jihlava (PVGIS [R]) = 1.21 a day; a day in December 1.05 kWh a kWp, in July 4.25: winter x0.47, summer x1.43 [R by month]; the inverter replaced at 15 years, the modules last 30 [R]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "season": [
+    0.47,
+    1.28,
+    1.43,
+    0.81
+   ]
+  },
+  {
+   "kind": "Water power",
+   "makes": "power from a brook's wheel or a river weir's turbine",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {
+    "power": 1.22
+   },
+   "upkeep_skill": "Engineering",
+   "note": "built where the water is (the GM's map): T II a wooden overshot wheel of 2.18 m on a brook (3 m of head, 0.225 m3/s: 5.5 PS = 4.0 kW, Redtenbacher 1846 [R]) driving a 16 kW generator at 87.5 % [R]: 3.5 kW; T III a 50 kW vortex turbine at a river weir [X]; both at the Czech small hydro's 34.9 % of their rating (ERÚ 2022 [R]); the season by the Czech hydro's months 2021-2023 [R, the big Vltava dams in it]; an oak wheel lasts ~12 years (Hanshagen [R])",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "produces_tiers": {
+    "power": [
+     0,
+     1.22,
+     17.5,
+     0
+    ]
+   },
+   "season": [
+    1.14,
+    1.22,
+    0.84,
+    0.8
+   ]
+  },
+  {
+   "kind": "Wood-gas generator",
+   "makes": "power from firewood: a gasifier and an engine",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {
+    "power": 15
+   },
+   "upkeep_skill": "Engineering",
+   "note": "T II a hand-built gasifier on an old 35-hp engine (FEMA 1989 [R]): -30 % on wood gas (FAO [R]) x 0.85 its generator [R] = ~15 kW; 20 lb of wood replaces a gallon of petrol's 10 hp-h [R] = 1.43 kg a kWh [inf]; T III an automated unit (Power Pallet PP20 [R]): 15 kW at 1.2 kg a kWh; tended daily (the ash, the condensate), its filter every 15 h (FEMA [R]); charcoal serves too",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "fuel_type": "Fuel",
+   "fuel_tier": 1,
+   "fuel_tiers": [
+    0,
+    34.3,
+    28.8,
+    0
+   ]
+  },
+  {
+   "kind": "Wind turbine",
+   "makes": "power from the wind",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {
+    "power": 1.12
+   },
+   "upkeep_skill": "Engineering",
+   "note": "T III, a 10 kW turbine (Bergey Excel 10) on a 24 m guyed mast: ~4.4 m/s at its hub [inf: the upland stations' 3-4 m/s at 10 m (ČHMÚ 1991-2020 [R]), 6-7 at 100 m (ÚFA [R])] gives ~9 800 kWh a year (its tested 7 135 at 4 m/s, 13 842 at 5 [R]); the season by the Czech wind's months 2021-2023 [R]; a car alternator cannot do it (cut-in 6.35 m/s [R])",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "season": [
+    1.35,
+    1.04,
+    0.61,
+    0.99
+   ]
+  },
+  {
+   "kind": "Well",
+   "makes": "spring water from the ground: Water II into the store (a borehole's Water III)",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I, a dug well lined with fieldstone: the water stands 2-3 m deep in it (Abbott's manual [R]), 1.2 m across inside (WaterAid [R]): ~2 830 l [inf]; a dry season's 10 l a minute (14 400 l a day [R]) fills it again; germs only: shallow groundwater carried little caesium after Chernobyl [R]; T III (the 138th: *\"A Tier III well (a drilled borehole with a pump).\" - add it*) a cased borehole 30 m deep [m] in the Jihlava-Trebic syenite: 0.024 l/s a metre of drawdown (the median of 432 boreholes, Geol. vyzk. Mor. Slez. [R]) x 10 m = 0.24 l/s, 20 700 l a day [inf]; a submersible pump of 0.75 kW, 5 m3 an hour (Grundfos SP 5A [X]) running ~4 h a day: 0.13 a day [inf]; a sealed, drilled well has 10-15x fewer coliform finds than a dug one (CDC Midwest survey [X]): Water III [inf]; no power, no water",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    0.13,
+    0
+   ],
+   "stores": {
+    "Water|2": 14400
+   },
+   "tank": 2830,
+   "stores_tiers": {
+    "Water|3": [
+     0,
+     0,
+     20700,
+     0
+    ]
+   },
+   "tank_tiers": [
+    2830,
+    0,
+    20700,
+    0
+   ]
+  },
+  {
+   "kind": "Cistern",
+   "makes": "rain from the roofs: Water II into the store",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T II, a 3 m3 brick cistern under 100 m2 of tiled roof: 675 mm a year in Vysočina (ČHMÚ 1991-2020 [R]) x 0.90 a tiled roof x 0.9 its filter (the OPŽP method [R]) = 54.7 m3 a year, 150 l a day; the tank 20 days of it (the Czech sizing [X]); the season by the region's months [R]; the roofs' germs: Water II",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "stores": {
+    "Water|2": 150
+   },
+   "tank": 3000,
+   "season": [
+    0.73,
+    0.92,
+    1.47,
+    0.88
+   ]
+  },
+  {
+   "kind": "Sand filter",
+   "makes": "turns the store's Water I into Water II",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T II, two slow sand beds of 0.5 m2: 0.15 m3 a m2 an hour (NESC [R]); 1-3 logs of the germs, and over 90 % of a river's caesium rides on particles [R]: the germs' roll stays (Water II); scraped every few weeks to a year, 1-2 days to ripen",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "turns_from": "Water|1",
+   "turns_to": "Water|2",
+   "turns_per_day": 3600
+  },
+  {
+   "kind": "Latrine",
+   "makes": "the people's toilets: the gut diseases spread less in the base",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I a plain pit with a hole in a log floor, no slab (JMP's unimproved [X]); T II a Blair VIP: a slab, a vent, a fly screen (UNHCR's bill [X]); T III a block of 3 flush toilets on a sewer, 20 l a user a day (Sphere's 20-40 [R]); 20 people a seat (Sphere [R])",
+   "water_use": "cleaning",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "serves_tiers": [
+    20,
+    20,
+    60,
+    0
+   ],
+   "sanitation_tiers": [
+    0.9,
+    0.76,
+    0.48,
+    0
+   ],
+   "water_per_person_tiers": [
+    0,
+    0,
+    20,
+    0
+   ]
+  },
+  {
+   "kind": "Dry toilets",
+   "makes": "toilets on bags emptied by hand, no water: the shelter's, or set up anywhere",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "the shelter's (T III): Swiss shelters have had dry toilets and bunk beds by law since 1987, a toilet for 30 occupants, emptied at most every 2 days, ~1.5 l a person a day (BABS [R/X]): 2 toilets for the scrubbers' 57.7 [inf]; on-site sanitation, nothing to a sewer: x 0.76 as an improved latrine [inf]; flush toilets would want 20-40 l a user a day against the filtration's 400 (the 137th: *\"Toilets - use both options ... the shelter cannot work with such water use. But outside shelter, they are usable.\"*)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "serves_tiers": [
+    0,
+    0,
+    60,
+    0
+   ],
+   "sanitation_tiers": [
+    0,
+    0,
+    0.76,
+    0
+   ]
+  },
+  {
+   "kind": "Tent",
+   "makes": "beds you can carry: sleeping room in the base or on the road",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I a hide tipi: ~13 hides, 12-17 poles of 6-9 m (NPS [R], BBCW [X]): ~20 m2 of floor [inf]; T II a canvas tent, the US GP Medium: 47.6 m2, 288 kg (TM 10-8340 [R]); T III a UNHCR family tent: 16.6 m2, 5 people, 55 kg, a year or more (E4C [X]); a cover lasts 2-3 years (NPS [R]); heated by a fire or a stove (the 138th: *\"tent can be heated as well\"*): ~4 degrees over the outside without",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "area_tiers": [
+    20,
+    47.6,
+    16.6,
+    0
+   ],
+   "loss_tiers": [
+    5.5,
+    5.5,
+    5.5,
+    0
+   ],
+   "stove_tiers": [
+    0.1,
+    0.3,
+    0.55,
+    0
+   ],
+   "rise_tiers": [
+    4,
+    4,
+    4,
+    0
+   ]
+  },
+  {
+   "kind": "Dormitories",
+   "makes": "nothing: beds",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a log hall (Biskupin's ~80 m2 for 10-12 [X]), II a brick barracks with bunks, III a concrete or container dormitory (IFC: 4-5.5 m2 a person, 2-8 a room [R]); a unit 80 m2 [m]; the shelter's: III, three units (the scrubbers' 57.7 at IFC's 4 m2 [inf])",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "area_tiers": [
+    80,
+    80,
+    80,
+    0
+   ],
+   "loss_tiers": [
+    3.44,
+    3.93,
+    0.84,
+    0
+   ],
+   "stove_tiers": [
+    0.3,
+    0.3,
+    0.75,
+    0
+   ],
+   "rise_tiers": [
+    1.5,
+    1.5,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "Villa",
+   "makes": "a rich family's house: room and comfort",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II brick, III today's: 49.1 m2 a person (CZ 2022, the top income fifth [R]) x a family of four [m]; its comfort waits for the mood (TODO 73)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "area_tiers": [
+    0,
+    196,
+    196,
+    0
+   ],
+   "loss_tiers": [
+    0,
+    3.93,
+    0.84,
+    0
+   ],
+   "stove_tiers": [
+    0,
+    0.3,
+    0.75,
+    0
+   ],
+   "rise_tiers": [
+    0,
+    1.5,
+    3,
+    0
+   ]
+  },
+  {
+   "kind": "Holding cell",
+   "makes": "cells for the captives: fewer escape",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a timber lockup, II a brick cell with a barred iron door, III a steel-doored concrete cell with a camera; 4 a unit (CPT's 4 m2 a person shared, 6 alone [X]); the captives the guards do not hold go into the cells first (a jail's 4 inmates an officer, BJS 2019 [R]: the guard's 1 + Survival / 25 stays)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "cells_tiers": [
+    4,
+    4,
+    4,
+    0
+   ],
+   "escape_tiers": [
+    0.5,
+    0.1,
+    0.01,
+    0
+   ],
+   "power_tiers": [
+    0,
+    0,
+    0.05,
+    0
+   ]
+  },
+  {
+   "kind": "Laundry",
+   "makes": "clean clothes: a wound's infection and the louse-borne typhus kept down",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I tubs and a cauldron boiled over a fire, II a wash house: a copper and a mangle (a load 4 h before electrification, after it 41 min: Rochester's 1945 farm study [X]; a load a family of five's week, two a day [inf]: 70), III a washing machine of 6 kg eight cycles a day: 48 kg a day for 112 people [inf], 0.08 kWh a kg and ~6.7 l a kg (EU label's 40 l a 6 kg cycle [X]): 1.5 l a person a day at 1.5 kg of washing a week [inf], by hand twice that [m]; the shelter's (the Minecraft build's)",
+   "water_use": "cleaning",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "washes_tiers": [
+    35,
+    70,
+    112,
+    0
+   ],
+   "lice_tiers": [
+    0.2,
+    0.2,
+    0.2,
+    0
+   ],
+   "wound_tiers": [
+    0.8,
+    0.8,
+    0.8,
+    0
+   ],
+   "power_tiers": [
+    0,
+    0,
+    0.16,
+    0
+   ],
+   "water_per_person_tiers": [
+    3,
+    2,
+    1.5,
+    0
+   ]
+  },
+  {
+   "kind": "Library",
+   "makes": "the base's books shelved: research +1 % a book",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II, shelves and a reading table fitted in a room; the bonus on every hour of theory (part 8), a book on the base's shelf (the hauls' XP books; the skill books when they are built, TODO 68)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "per_book": 0.01
+  },
+  {
+   "kind": "Radio station",
+   "makes": "the news on the air: the few who also hold a set",
+   "slots": 1,
+   "power": 0.026,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Engineering",
+   "note": "T III a 100 W HF set (Icom IC-7300: 4.2 kg; receiving 0.9-1.25 A, sending 21 A at 13.8 V [R]): listening all day and an hour on the air ~0.62 kWh [inf]; near-vertical skywave 0-650 km (NVIS [X]) on a dipole and a 10 m mast; the shelter's stands in the command post, broken (the 138th): mended by its crew with Tier III tools; it hears the three sets of the region alone, never the towns at large: their news, their warnings and the quests they put out (the GM's)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "radio_km_tiers": [
+    0,
+    0,
+    650,
+    0
+   ]
+  },
+  {
+   "kind": "Palisade",
+   "makes": "a ditch and bank under a log palisade: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I, logs of ~25 cm on a bank (Fort Vancouver [inf]): the bank is the cover (26/50), the logs only slow; posts rot in 4-6 years untreated [R]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    7,
+    0,
+    0,
+    0
+   ],
+   "dr_tiers": [
+    0.3,
+    0,
+    0,
+    0
+   ],
+   "health_tiers": [
+    312505,
+    0,
+    0,
+    0
+   ],
+   "length": true
+  },
+  {
+   "kind": "Hedge",
+   "makes": "a hawthorn hedge: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I, 5 hawthorn a metre (2 man-days a 100 m [R]): stock-proof after 5 years [R]; it hides, stops nothing",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "length": true
+  },
+  {
+   "kind": "Brick wall",
+   "makes": "a brick wall 2.5 m with a wire skirt: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II, one brick (21.5 cm: 12 of a 7.62's 26 [R/inf]) with a firing step; its netting skirt 1.8 m, buried 450 mm or an apron, keeps the copper foxes and lock raccoons out [R]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    0,
+    12,
+    0,
+    0
+   ],
+   "dr_tiers": [
+    0,
+    0.5,
+    0,
+    0
+   ],
+   "health_tiers": [
+    0,
+    356090,
+    0,
+    0
+   ],
+   "length": true,
+   "proof": true
+  },
+  {
+   "kind": "Stone wall",
+   "makes": "a stone wall 50 cm with a wire skirt: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II, 50 cm of stone stops a 7.62 burst (FM 5-103 [R]); the skirt as the brick wall's",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    0,
+    26,
+    0,
+    0
+   ],
+   "dr_tiers": [
+    0,
+    0.5,
+    0,
+    0
+   ],
+   "health_tiers": [
+    0,
+    930669,
+    0,
+    0
+   ],
+   "length": true,
+   "proof": true
+  },
+  {
+   "kind": "Fence",
+   "makes": "chain-link 2.13 m with barbed wire: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T III, cheap: no cover, no height (129th); crossed in 7-15 s [R]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "health_tiers": [
+    0,
+    0,
+    9458,
+    0
+   ],
+   "length": true
+  },
+  {
+   "kind": "Electric fence",
+   "makes": "7 wires at 4-5 kV against animals: 10 m",
+   "slots": 0,
+   "power": 0.0036,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Engineering",
+   "note": "T III, 7 wires 10-81 cm high at 4-5 kV keep the foxes and raccoons out only while powered (\"predators got in mainly at low voltage\" [R]); a 1-2 J energizer guards miles (the makers [X]); its draw ~0.15 W a 10 m [m]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "health_tiers": [
+    0,
+    0,
+    529,
+    0
+   ],
+   "length": true,
+   "proof": true
+  },
+  {
+   "kind": "Concrete wall",
+   "makes": "reinforced concrete 20 cm on a footing: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Engineering",
+   "note": "T III, 20 cm stops a 7.62 burst (FM 5-103's 15 [R]); its footing 0.45 m deep as a skirt [inf]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    0,
+    0,
+    26,
+    0
+   ],
+   "dr_tiers": [
+    0,
+    0,
+    0.5,
+    0
+   ],
+   "health_tiers": [
+    0,
+    0,
+    627655,
+    0
+   ],
+   "length": true,
+   "proof": true
+  },
+  {
+   "kind": "Gabion wall",
+   "makes": "earth-filled wire cages 2.2 m: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T III, HESCO-type units 1.37-2.21 m tall [X]: stops 20 mm, the biggest 37 mm [inf]; filled by hand here",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    0,
+    0,
+    26,
+    0
+   ],
+   "dr_tiers": [
+    0,
+    0,
+    0.5,
+    0
+   ],
+   "health_tiers": [
+    0,
+    0,
+    1791364,
+    0
+   ],
+   "length": true
+  },
+  {
+   "kind": "Trench",
+   "makes": "a trench: 10 m",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Survival",
+   "note": "T I a crawl trench 0.6-0.76 m, II a fighting trench 1.68 m with a firing step and revetment, III roofed (>= 46 cm of soil) with nets against drones (4 m poles, ~50 mm mesh [X]) [R]: 0.9 m of earth in front stops a 7.62 [R]; half the hits without frontal cover, x10 safer from shells under a roof [R]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    26,
+    26,
+    26,
+    0
+   ],
+   "dr_tiers": [
+    0.5,
+    0.5,
+    0.5,
+    0
+   ],
+   "health_tiers": [
+    222226,
+    709006,
+    723358,
+    0
+   ],
+   "length": true
+  },
+  {
+   "kind": "Watchtower",
+   "makes": "a lookout: sees far, a high place to shoot from",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a timber blockhouse 6.1 m, 3 storeys (Fort Vancouver's bastion [R]), II a stone tower 13 m, walls 1 m [inf], III a steel lookout 24-30 m, its cab of rated glass (UL 752 L8, 53 mm, 5 x 7.62 [X]); a person seen at ~860 m by eye, ~6 km with 7x binoculars, ~86 m at night [inf]",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "dt_tiers": [
+    9,
+    26,
+    26,
+    0
+   ],
+   "dr_tiers": [
+    0.3,
+    0.5,
+    0.45,
+    0
+   ],
+   "health_tiers": [
+    744059,
+    15476432,
+    167397,
+    0
+   ],
+   "sight_tiers": [
+    9.5,
+    13.9,
+    20.0,
+    0
+   ]
+  },
+  {
+   "kind": "Lights and alarms",
+   "makes": "floodlights, motion sensors and cameras: 10 m",
+   "slots": 0,
+   "power": 0.0036,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Engineering",
+   "note": "T III: >= 0.18 W a metre for 2 lux over 9 m [R/inf], a sensor 12 m at 90 deg (<= 0.4 W) [X], an IR camera 40 m (6-7 W) [X]: ~3.6 W a 10 m; darkness gone in the lit strip, an alert (the raids, I4)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "length": true
   }
  ]
 }

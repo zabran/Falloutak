@@ -160,6 +160,8 @@ final class WorldMap {
         Place(String name, int i, int j) { this(name, i, j, "town", "", 0); }
         Place(String name, int i, int j, String kind, String note) { this(name, i, j, kind, note, 0); }
         boolean depot() { return kind.equals("depot"); }
+        /** The 158th: a real mineral spring (`fallout_springs.py`, OpenStreetMap's), where mineral water is filled. */
+        boolean spring() { return kind.equals("spring"); }
     }
 
     /**
@@ -565,7 +567,7 @@ final class WorldMap {
     Place nearest(double i, double j) {
         Place best = null;
         double bd = Double.MAX_VALUE;
-        for (Place p : places) { double d = km(i, j, p.i(), p.j()) + (p.depot() ? 1e6 : 0); if (d < bd) { bd = d; best = p; } }
+        for (Place p : places) { double d = km(i, j, p.i(), p.j()) + (p.depot() || p.spring() ? 1e6 : 0); if (d < bd) { bd = d; best = p; } }
         return best;
     }
 

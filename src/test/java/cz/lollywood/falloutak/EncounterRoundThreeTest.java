@@ -108,17 +108,17 @@ class EncounterRoundThreeTest extends MockGame {
     @Test
     void aTollIsPaidInGoods() {
         PlayerMock a = player();
-        a.getInventory().addItem(Items.make(Items.storeId("Food", 1, 1, "Raw meat"), 20));
+        a.getInventory().addItem(Items.make(Items.storeId("Food", 3, 1, "Clean meat"), 20));   // 92nd: the clean food a traveller carries
         Travel.Met m = scene("raiders:pond", "talk", 6, true);
         Talks.talkMenu(plugin, a, m);
         assertTrue(page().text().contains("toll"), page().text());
         int toll = Talks.toll(a);
-        int each = Talks.takenAt(1, 1, plugin.character(a));   // they ask goods of some value: at worth (21st)
+        int each = Talks.takenAt(Items.storeId("Food", 3, 1, "Clean meat"), plugin.character(a));   // they ask goods of some value: at worth (21st)
         assertTrue(each > 0);
-        for (int k = 0; k < 30 && !Travel.scene.isEmpty(); k++) click(page().buttons().stream().filter(b -> b.label().startsWith("Give: Raw meat")).findFirst().orElseThrow().label());
+        for (int k = 0; k < 30 && !Travel.scene.isEmpty(); k++) click(page().buttons().stream().filter(b -> b.label().startsWith("Give: Clean meat")).findFirst().orElseThrow().label());
         assertTrue(Travel.scene.isEmpty(), "paid: they step aside");
         int left = 0;
-        for (ItemStack it : a.getInventory().getContents()) if (it != null && String.valueOf(Items.id(it)).contains("Raw meat")) left += it.getAmount();
+        for (ItemStack it : a.getInventory().getContents()) if (it != null && String.valueOf(Items.id(it)).contains("Clean meat")) left += it.getAmount();
         assertEquals(20 - (int) Math.ceil(toll / (double) each), left, "the toll's worth of meat is gone (toll " + toll + ", each " + each + ", Economy " + plugin.character(a).skill("Economy") + ", pages " + pages.size() + ")");
     }
 
@@ -165,9 +165,10 @@ class EncounterRoundThreeTest extends MockGame {
         assertEquals(1.5, Talks.buyFactor(Talks.diff(100, 100, true, 0)), 1e-9, "Economy 100 at a base: dearer by the start");
         assertEquals(1, Talks.buyFactor(Talks.diff(150, 100, true, 0)), 1e-9, "Economy 150 at a base: worth");
         Character c = plugin.character(player());
-        assertEquals(Talks.value(1, 1), Talks.takenAt(1, 1, c), "a toll or a fine is no trade: his goods count at their worth (21st)");
-        assertEquals(10, Talks.value(1, 1));
-        assertEquals(60, Talks.value(2, 2));
+        String meat = Items.storeId("Food", 1, 1, "Raw meat");
+        assertEquals(Talks.worth(meat), Talks.takenAt(meat, c), "a toll or a fine is no trade: his goods count at their worth (21st)");
+        assertEquals(Talks.value("Food", 1, 1), Talks.worth(meat), "93: a row's worth by the work");
+        assertEquals(10, Talks.value(1, 1), "the old example stays for rows the worths lack");
     }
 
     @Test
@@ -254,7 +255,7 @@ class EncounterRoundThreeTest extends MockGame {
         }
         double kg = Arena.FOES.get("boar").meatKg();
         assertEquals(2 * (int) Math.round(kg * 2), meat, "two boars of " + kg + " kg, a portion 0.5 kg");
-        assertEquals(2 * Arena.FOES.get("boar").hides(), hides);
+        assertEquals(2 * Arena.FOES.get("boar").hides() * Units.k("Textile", 1), hides);   // A9: a hide in today's units of Textile I
     }
 
     @Test

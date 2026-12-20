@@ -91,8 +91,8 @@ class SensesTest extends MockGame {
         double w = Senses.reach(10, sneak), c = Senses.reach(10 * 7.0 / 9, sneak);
         assertTrue(Senses.perceives(5, false, (w + c) / 2, true, walk), "walking: heard at " + (w + c) / 2);
         assertFalse(Senses.perceives(5, false, (w + c) / 2, true, crawl), "crawling: not (JA2: two ninths quieter)");
-        assertTrue(Senses.perceives(5, false, 9.9, true, Senses.Seen.of(5, 180, 15, 2, 0, Senses.LOUD, 300.0)), "a gunshot: heard whatever his Sneak");
-        assertFalse(Senses.perceives(5, false, 10.5, true, Senses.Seen.of(5, 180, 15, 0, 0, Senses.LOUD, 0.0)), "beyond hearing even a gunshot");
+        assertTrue(Senses.perceives(5, false, 59.9, true, Senses.Seen.of(5, 180, 15, 2, 0, Senses.LOUD, 300.0)), "a gunshot: heard whatever his Sneak (the 114th: JA2's 60)");
+        assertFalse(Senses.perceives(5, false, 60.5, true, Senses.Seen.of(5, 180, 15, 0, 0, Senses.LOUD, 0.0)), "beyond hearing even a gunshot");
     }
 
     /** Places a figure in clear air facing +z (yaw 0). */

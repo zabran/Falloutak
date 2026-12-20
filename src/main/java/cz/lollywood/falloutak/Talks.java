@@ -45,7 +45,21 @@ import static cz.lollywood.falloutak.Menus.tellGm;
 final class Talks {
     private Talks() {}
 
-    static final int SEEN_FIRST = 20, HOSTILE = -20, TOLL_TALK = -10, TOLL_A_HEAD = 10, NEWS_KM = 15, NEWS_PRICE = 20, NEWS_TALK = -10;
+    /** 93's worths by the work (`data/worths.json`, see {@link #value(String, int, int)}): declared first, the constants below read them. */
+    static final Map<String, Double> WORTHS = new java.util.HashMap<>();   // A9: decimals (a split row's finer unit, ~1.5-20)
+    /** The rows the few holders sell as an oligopoly (75th) and their price over cost (`worths.json` "markups"); declared before any
+     *  static field whose initialiser loads the worths ({@link #TOLL_A_HEAD}). */
+    static final Map<String, Double> MARKUPS = new java.util.HashMap<>();
+    static double K = 0;
+    /** 160 (Marek 12-17: *"the price should be dynamic"*): the rounds' worths by the years since day D (`data/money.json`, written by
+     *  `_tools/fallout_resources_sim.py --json`: the raiders mint the reman from year 1, so it buys ~4 x its worth at the start and its
+     *  worth by year 5; the better rounds by their kills and the gun's wear); a row it holds overrides `worths.json`'s. */
+    static double[] MONEY_YEARS = new double[0];
+    static final Map<String, int[]> MONEY = new java.util.HashMap<>();
+
+    static final int SEEN_FIRST = 20, HOSTILE = -20, TOLL_TALK = -10, NEWS_KM = 15, NEWS_TALK = -10;
+    /** A toll a head, the price of news: an hour's work each (93's scale) [mine]. */
+    static final int TOLL_A_HEAD = hours(1), NEWS_PRICE = hours(1);
 
     /** Who can talk: the people (raiders, bands, patrols, traders), not the creatures nor the robots (TODO 28); a kind of the dens met
      *  in peace as people (TODO 77, the Mývalové: round 8 *"an NPC people"*, *"negotiable"*; their peace a trade, not a sight) talks too. */
@@ -137,9 +151,10 @@ final class Talks {
             int toll = toll(p);
             lines.add(line("They block the way and want a toll: goods worth " + toll + " (" + TOLL_A_HEAD + " a head), at what they would pay. Paid so far: " + paid + ".", NamedTextColor.YELLOW));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-                int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
+                int v = takenAt(e.getKey(), pl.character(p), firstCond(p, e.getKey()));   // 162 (a): the one he would give, at its condition
                 b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the toll", x -> {
-                    if (take(x, e.getKey())) paid += v;
+                    double got = takeOne(x, e.getKey(), null);
+                    if (got >= 0) paid += takenAt(e.getKey(), pl.character(x), got);
                     if (paid >= toll(x)) { say(x, "The toll is paid (" + paid + "): they step aside."); tellGm("travel: " + x.getName() + " paid the toll to " + m.e.kind().name()); Travel.scene.remove(m); paid = 0; Travel.menu(pl, x); }
                     else talkMenu(pl, x, m);
                 }));
@@ -167,10 +182,11 @@ final class Talks {
                 Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x);
             }));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-                int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
+                int v = takenAt(e.getKey(), pl.character(p), firstCond(p, e.getKey()));   // 162 (a): the one he would give, at its condition
                 if (v <= 0) continue;
                 b.add(btn("Pay: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward their price for the hidden camps", x -> {
-                    if (take(x, e.getKey())) newsPaid += v;
+                    double got = takeOne(x, e.getKey(), null);
+                    if (got >= 0) newsPaid += takenAt(e.getKey(), pl.character(x), got);
                     if (newsPaid >= NEWS_PRICE) { say(x, "Paid (" + newsPaid + "): " + news(true)); Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x); }
                     else talkMenu(pl, x, m);
                 }));
@@ -193,22 +209,25 @@ final class Talks {
     static String news() { return news(false); }
 
     /** The nearest raider base within {@link #NEWS_KM} km of the party; a hidden camp only when {@code hidden} (paid, talked out, bartered). */
-    static String news(boolean hidden) {
+    static String news(boolean hidden) { return news(hidden, Travel.pi, Travel.pj, NEWS_KM, true); }
+
+    /** The same from a place and within {@code km} (the 138th: the base's radio hears the farther news); {@code gm} tells the GM. */
+    static String news(boolean hidden, double pi, double pj, double km, boolean gm) {
         WorldMap m = Travel.map;
         if (m == null) return "They know nothing.";
         WorldMap.Src best = null;
         double bd = Double.MAX_VALUE;
         for (WorldMap.Src b : m.bases) {
             if (b.cleared || !b.type.equals("raiders") || (b.hidden && !hidden)) continue;
-            double d = m.km(Travel.pi, Travel.pj, b.i + 0.5, b.j + 0.5);
+            double d = m.km(pi, pj, b.i + 0.5, b.j + 0.5);
             if (d < bd) { bd = d; best = b; }
         }
-        if (best == null || bd > NEWS_KM) return "\"The roads round here have been quiet.\"";
-        double di = best.i + 0.5 - Travel.pi, dj = best.j + 0.5 - Travel.pj;   // south and east
+        if (best == null || bd > km) return "\"The roads round here have been quiet.\"";
+        double di = best.i + 0.5 - pi, dj = best.j + 0.5 - pj;   // south and east
         String way = compass(-di * m.ey, dj * m.ex);
         WorldMap.Kind k = m.kinds.get("raiders:" + best.group);
         String who = best.kind.equals("band") ? "a small band" : k != null ? k.name() : "raiders";
-        tellGm("travel: the news told the party of " + best.key + " (" + best.kind + ", " + Math.round(best.fighters) + ")");
+        if (gm) tellGm("travel: the news told the party of " + best.key + " (" + best.kind + ", " + Math.round(best.fighters) + ")");
         return String.format(Locale.ROOT, "\"Watch out: %s, about %.0f km %s of here%s.\"", who, bd, way, best.hidden ? ", hidden in a camp" : "");
     }
 
@@ -221,6 +240,154 @@ final class Talks {
     // ------------------------------------------------------------------ the barter
     /** An item's worth [EXAMPLE]: 10 x 3^(tier − 1) x rarity. */
     static int value(int tier, int rarity) { return (int) Math.round(10 * Math.pow(3, Math.max(0, tier - 1)) * Math.max(1, rarity)); }
+
+    /**
+     * WHAT A THING IS WORTH BY THE WORK THAT MAKES IT (93-94; Marek 12-14, 39th: *"needed work + the needed resources to get it + the
+     * danger + needed skill, that all times some constant"*; 40th: K realistic, *"Your cartidge cost seems to make sense"*): each row's worth
+     * from `data/worths.json` (generated by `_tools/fallout_worths.py`: the cheapest way known from the start, else the best known; K =
+     * the 9x19 round's work, so a round stays 10); a row it lacks: an R1's worth x the rarity, else the old example by tier and rarity.
+     */
+    static synchronized void loadWorths() {
+        if (!WORTHS.isEmpty()) return;
+        try (java.io.InputStream in = Talks.class.getResourceAsStream("/data/worths.json")) {
+            if (in == null) { WORTHS.put("", 0.0); return; }
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            K = o.has("k") ? o.get("k").getAsDouble() : 0;
+            for (var e : o.getAsJsonObject("rows").entrySet()) WORTHS.put(e.getKey(), e.getValue().getAsDouble());
+            if (o.has("markups")) for (var e : o.getAsJsonObject("markups").entrySet()) MARKUPS.put(e.getKey(), e.getValue().getAsDouble());
+        } catch (Exception e) { WORTHS.put("", 0.0); }
+        try (java.io.InputStream in = Talks.class.getResourceAsStream("/data/money.json")) {
+            if (in == null) return;
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            var ys = o.getAsJsonArray("years");
+            MONEY_YEARS = new double[ys.size()];
+            for (int i = 0; i < ys.size(); i++) MONEY_YEARS[i] = ys.get(i).getAsDouble();
+            for (var e : o.getAsJsonObject("rows").entrySet()) {
+                var a = e.getValue().getAsJsonArray();
+                int[] v = new int[a.size()];
+                for (int i = 0; i < a.size(); i++) v[i] = a.get(i).getAsInt();
+                MONEY.put(e.getKey(), v);
+            }
+        } catch (Exception e) { MONEY.clear(); }
+    }
+
+    /** A round's worth at the years since day D (linear between the table's years, its ends beyond), or null when the table lacks the row. */
+    static Integer moneyWorth(String row, double years) {
+        int[] v = MONEY.get(row);
+        if (v == null || MONEY_YEARS.length != v.length || v.length == 0) return null;
+        if (years <= MONEY_YEARS[0]) return v[0];
+        for (int i = 1; i < v.length; i++)
+            if (years <= MONEY_YEARS[i]) {
+                double f = (years - MONEY_YEARS[i - 1]) / (MONEY_YEARS[i] - MONEY_YEARS[i - 1]);
+                return (int) Math.round(v[i - 1] + f * (v[i] - v[i - 1]));
+            }
+        return v[v.length - 1];
+    }
+
+    /** Sold as an oligopoly (75th): its row, else its R1's. */
+    static boolean oligopoly(String type, int tier, int rarity) {
+        if (WORTHS.isEmpty()) loadWorths();
+        return type != null && (MARKUPS.containsKey(type + "|" + tier + "|" + Math.max(1, rarity)) || MARKUPS.containsKey(type + "|" + tier + "|1"));
+    }
+
+    /** A thing sold as an oligopoly: its row's (a made thing, a weapon or a piece, is not a row). */
+    static boolean oligopoly(String id) {
+        if (id == null) return false;
+        String[] t = Items.thing(id);
+        if (t == null) t = Items.ttrOf(id);
+        return t != null && oligopoly(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2]));
+    }
+
+    static int value(String type, int tier, int rarity) {
+        return (int) Math.max(1, Math.round(valueD(type, tier, rarity)));   // a unit's worth as the screens show it, whole
+    }
+
+    /** A9 (the 115th): a unit's worth EXACT (a split row's finer unit ~1.5-20: a Shiv's 7 Hard weapon parts I are 10.5, not 14); sums of
+     *  many units (an item's parts, a cargo, a market's size) take this, a single unit on a screen {@link #value(String, int, int)}. */
+    static double valueD(String type, int tier, int rarity) {
+        if (WORTHS.isEmpty()) loadWorths();
+        int r = Math.max(1, rarity);
+        Integer m = "Ammo".equals(type) ? moneyWorth(type + "|" + tier + "|" + r, Travel.years()) : null;   // 160: by the world's clock
+        if (m != null) return m;
+        Double w = type == null ? null : WORTHS.get(type + "|" + tier + "|" + r);
+        if (w == null && type != null && r > 1) { Double w1 = WORTHS.get(type + "|" + tier + "|1"); if (w1 != null) w = w1 * r; }
+        return w != null ? w : value(tier, rarity);
+    }
+
+    /** A thing's worth: its row's; a made thing's (a weapon, a piece, a round) the sum of its parts over what one assembly makes,
+     *  ALWAYS (161 (a), THE MONEY PUMP, 12-17: the buyers' cap sold a design under its parts, so a capped one bought and taken apart at
+     *  the base sold dearer as parts; its parts now go by its fighting worth, `07b` §4, so none is worth less than they are). */
+    static int worth(String id) {
+        double w = worthD(id);
+        return w <= 0 ? 0 : (int) Math.max(1, Math.round(w));
+    }
+
+    /** A9 (the 115th): a thing's worth EXACT (a split row's unit ~1.5-20, a made thing its parts' exact sum over its batch): the barter
+     *  prices a unit from it (floored when he sells, ceiled when he buys), so a thing taken apart never sells above itself whole. */
+    static double worthD(String id) {
+        if (id == null) return 0;
+        String[] t = Items.thing(id);
+        if (t == null) t = Items.ttrOf(id);
+        if (t != null) return valueD(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2]));
+        Production.Design d = Items.design(id);   // 162 (a): an armour piece its piece's parts
+        if (d == null) return 0;
+        double s = 0;
+        for (Production.Part p : d.parts) s += p.count * valueD(p.type, p.tier, p.rarity(d));
+        return s / Math.max(1, d.makes);
+    }
+
+    /** 162 (a), WORN ITEMS IN TRADE (Marek 12-17, 96th: *"They buy what it is worth"*): a thing's worth at its condition, linearly
+     *  (a gun at half its condition is worth half its parts, as the Mess Chest gives them: the only way it stays its parts' worth). */
+    static int worthAt(String id, double cond) {
+        int w = worth(id);
+        return cond >= Base.UNDAMAGED ? w : (int) Math.round(w * Math.max(0, cond) / 100.0);
+    }
+
+    /** The same, exact (A9). */
+    static double worthAtD(String id, double cond) {
+        double w = worthD(id);
+        return cond >= Base.UNDAMAGED ? w : w * Math.max(0, cond) / 100.0;
+    }
+
+    /** A hired hand's day (95; 40th: *"the inexpirienced hired hand working for day's food+water and +15% top"*): his clean keep's worth. */
+    static int keepDay() { return (int) Math.round(Caravans.KEEP_FOOD * value("Food", 3, 1) + Caravans.KEEP_WATER * value("Water", 3, 1)); }
+
+    /** A local's day's wage where nobody feeds him (a keeper, a builder, a boatman): his keep and 15 % [95, mine]. */
+    static int wageDay() { return (int) Math.round(1.15 * keepDay()); }
+
+    /**
+     * THE WAGE BY THE TOWN (Marek 12-15, 50th: *"just like in normal market, the price should by dynamic. If there is extreme famine,
+     * people may work for just T2 food. If the area is rich, people here may want more ... flat pay of T3 when there can be serious
+     * famine in the location sounded seriously wrong"*): the town's food now, its land's plenty, its market's and the season's on the
+     * market's own scale (−1.5 want .. 1.5 plenty, {@link Barter#plenty}); in FAMINE ({@value #FAMINE} or less) a hand works for Food II's
+     * keep, else Food III's; his premium 15 % and 15 % more a point of plenty (a rich land: up to 37.5 %) [the thresholds mine, EXAMPLE].
+     * No town (or no market yet): the region's flat keep and wage.
+     */
+    static final double FAMINE = -1, PREMIUM = 0.15;
+
+    static double foodPlenty(String town) {
+        Barter b = Menus.pl == null ? null : Menus.pl.barter;
+        if (b == null || town == null) return 0;
+        Map<String, Double> land = Barter.landOf(town);
+        double p = (land == null ? 0 : Barter.plenty("Food", land)) + b.dev(town, "Food") + Barter.season("Food", Travel.season);
+        return Math.max(-1.5, Math.min(1.5, p));
+    }
+
+    /** A town's day's keep: the food its hands settle for (Food II in famine) and clean water. */
+    static int keepDay(String town) {
+        if (town == null) return keepDay();
+        int tier = foodPlenty(town) <= FAMINE ? 2 : 3;
+        return (int) Math.round(Caravans.KEEP_FOOD * value("Food", tier, 1) + Caravans.KEEP_WATER * value("Water", 3, 1));
+    }
+
+    /** A town's premium over the keep: 15 %, 15 % more a point of plenty. */
+    static double premium(String town) { return PREMIUM * (1 + Math.max(0, town == null ? 0 : foodPlenty(town))); }
+
+    /** A town's day's wage where nobody feeds him: its keep and its premium. */
+    static int wageDay(String town) { return town == null ? wageDay() : (int) Math.round((1 + premium(town)) * keepDay(town)); }
+
+    /** Hours of plain work in worth (K an hour). */
+    static int hours(double h) { if (WORTHS.isEmpty()) loadWorths(); return (int) Math.max(1, Math.round(h * (K > 0 ? K : 10))); }
 
     /**
      * THE PRICES (Marek 12-13, 20th: *"I would say this depends on Economy difference between them (random people will have it low, traders
@@ -255,13 +422,13 @@ final class Talks {
     static double diff(double his, double theirs, boolean heStarts, int reputation) { return his - theirs + (heStarts ? -INITIATOR : INITIATOR) + reputation; }
 
     /** What a base's traders ask (he starts it, neutral, the area not counted): the bee queen's price. */
-    static int buyPrice(int tier, int rarity, Character c) {
-        return (int) Math.ceil(value(tier, rarity) * buyFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
+    static int buyPrice(String type, int tier, int rarity, Character c) {
+        return (int) Math.ceil(value(type, tier, rarity) * buyFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
     }
 
     /** What a base's traders pay (he starts it, neutral, the area not counted). */
-    static int sellPrice(int tier, int rarity, Character c) {
-        return (int) Math.floor(value(tier, rarity) * sellFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
+    static int sellPrice(String type, int tier, int rarity, Character c) {
+        return (int) Math.floor(value(type, tier, rarity) * sellFactor(diff(c.skill("Economy"), TRADERS, true, 0)));
     }
 
     /**
@@ -269,7 +436,10 @@ final class Talks {
      * (Marek 12-13, 21st: *"they do not trade, they only want goods of some value, so players cannot get their goods when paying
      * fine/toll."*), so each thing counts at its worth.
      */
-    static int takenAt(int tier, int rarity, Character c) { return value(tier, rarity); }
+    static int takenAt(String id, Character c) { return worth(id); }
+
+    /** 162 (a): the one he gives at its condition. */
+    static int takenAt(String id, Character c, double cond) { return worthAt(id, cond); }
 
     /** An item id's tier and rarity, or null (what has none cannot be traded). */
     static int[] tr(String id) {
@@ -277,7 +447,7 @@ final class Talks {
         String[] t = Items.thing(id);
         if (t == null) t = Items.ttrOf(id);
         if (t != null) return new int[]{Integer.parseInt(t[1]), Integer.parseInt(t[2])};
-        Production.Design d = Items.made(id);
+        Production.Design d = Items.design(id);
         return d == null ? null : new int[]{d.tier, d.rarity};
     }
 
@@ -285,7 +455,7 @@ final class Talks {
         String[] t = Items.thing(id);
         if (t == null) t = Items.ttrOf(id);
         if (t != null) return t[3];
-        Production.Design d = Items.made(id);
+        Production.Design d = Items.design(id);
         return d != null ? d.name : id;
     }
 
@@ -303,14 +473,25 @@ final class Talks {
     }
 
     /** Takes one of the item from the player. */
-    static boolean take(Player p, String id) {
-        for (ItemStack it : p.getInventory().getContents()) {
-            if (it == null || !id.equals(Items.id(it))) continue;
-            ItemStack one = it.clone();
-            one.setAmount(1);
-            return p.getInventory().removeItem(one).isEmpty();
-        }
-        return false;
+    static boolean take(Player p, String id) { return takeOne(p, id, null) >= 0; }
+
+    /** 162 (a), 96th: takes one of the item (one like {@code prefer} when he holds such, else the first) and gives its condition
+     *  (100 undamaged); -1 when he has none. */
+    static double takeOne(Player p, String id, ItemStack prefer) {
+        ItemStack hit = null;
+        if (prefer != null && id.equals(Items.id(prefer))) for (ItemStack it : p.getInventory().getContents()) if (it != null && it.isSimilar(prefer)) { hit = it; break; }
+        if (hit == null) for (ItemStack it : p.getInventory().getContents()) if (it != null && id.equals(Items.id(it))) { hit = it; break; }
+        if (hit == null) return -1;
+        ItemStack one = hit.clone();
+        one.setAmount(1);
+        double c = Items.madeCondition(hit);
+        return p.getInventory().removeItem(one).isEmpty() ? c : -1;
+    }
+
+    /** The condition of the one {@link #take} would take (100 undamaged; -1 none). */
+    static double firstCond(Player p, String id) {
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && id.equals(Items.id(it))) return Items.madeCondition(it);
+        return -1;
     }
 
     /** The traders' wares of this scene: item id -> stock; and the party's credit with them. */
@@ -354,7 +535,7 @@ final class Talks {
         for (int k = 0; k < Math.min(4, goods.size()); k++) wares.put(goods.get(k), 15 + rnd.nextInt(26));
         wares.merge(Barter.NINE.get(0), 20 + rnd.nextInt(41), Integer::sum);
         stockWorth = 0;
-        for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
+        for (Map.Entry<String, Integer> w : wares.entrySet()) stockWorth += worth(w.getKey()) * w.getValue();
         producer = kind;
     }
 
@@ -387,7 +568,7 @@ final class Talks {
         patience = 2 + rnd.nextInt(3);
         hagglePos = rnd.nextDouble();
         ask = 1; haggles = 0; angry = 0;
-        for (Map.Entry<String, Integer> w : wares.entrySet()) { int[] t = tr(w.getKey()); if (t != null) stockWorth += value(t[0], t[1]) * w.getValue(); }
+        for (Map.Entry<String, Integer> w : wares.entrySet()) stockWorth += worth(w.getKey()) * w.getValue();
     }
 
     // ------------------------------------------------------------------ the creatures that talk (TODO 77)
@@ -395,6 +576,13 @@ final class Talks {
     static final Set<String> MEAT = Set.of("Raw meat", "Cooked meat", "Raw fat", Meals.VENISON);
     /** The meat given toward the alpha's price for the old ones' dens (by value, as a patrol's {@link #NEWS_PRICE}). */
     static int meatPaid;
+
+    /** 92nd (Marek 12-17: *"T1/2 Food is only used in famine, as fodder and by ghouls"*): to the pack a portion of meat is a meal, its rads
+     *  nothing to it: a meal's worth (Food III's), the venison twice by its rarity. */
+    static int meatWorth(String id) {
+        String[] t = Items.ttrOf(id);
+        return value("Food", 3, 1) * (t == null ? 1 : Math.max(1, Integer.parseInt(t[2])));
+    }
 
     /** A talking creature met in peace: the alpha's parley, or a lucid Jóžin's bargain. */
     static void beastMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
@@ -422,7 +610,7 @@ final class Talks {
         }));
         for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
             if (!MEAT.contains(name(e.getKey()))) continue;
-            int v = takenAt(e.getValue()[0], e.getValue()[1], pl.character(p));
+            int v = meatWorth(e.getKey());
             if (v <= 0) continue;
             b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward its price for the old ones' dens", x -> {
                 if (take(x, e.getKey())) meatPaid += v;

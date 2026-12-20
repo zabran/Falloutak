@@ -353,7 +353,7 @@ class TamingTest extends MockGame {
         assertEquals(2.0, Production.careDay(base, "Gene pens"), 1e-9, "an hour for 10 heads");
         assertEquals(2.0, Production.careDay(base, "Pens"), 1e-9, "the goats only");
         g.careNeed = 14;
-        g.upkeepDone = pr.upkeep(g);
+        g.careDone = g.careNeed;
         List<String> out = new ArrayList<>();
         g.darkDays = 7;
         pr.careWeek(g, base, out);

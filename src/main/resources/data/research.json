@@ -49,8 +49,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "a third less scrap, half the fuel, a kiln instead of the workshop's power",
    "parked": false,
@@ -72,8 +75,7 @@
     "metalworking"
    ],
    "needs": [
-    "bellows-furnace",
-    "kiln-iii"
+    "bellows-furnace"
    ],
    "eureka": {
     "kind": "gm",
@@ -86,10 +88,13 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 4
+    "electronics": 15,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
-   "better": "the first Tier III metal: iron from bog ore (Tier III is research, 05c §7)",
+   "better": "the first Tier III metal: steel straight from bog ore, slowly, as Japan's tatara made its tamahagane [real] (52nd: a Kiln II; a Kiln III runs it faster)",
    "parked": false,
    "basic": true
   },
@@ -120,8 +125,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "two planks from three logs without the workshop",
    "parked": false,
@@ -154,8 +162,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "three days instead of fourteen",
    "parked": false,
@@ -188,8 +199,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "half again as many bricks from the same clay and fuel",
    "parked": false,
@@ -222,8 +236,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 10,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "twice the spirit from the same mash",
    "parked": false,
@@ -259,8 +276,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "half again as much charcoal",
    "parked": false,
@@ -270,6 +290,7 @@
    "id": "rad-scrubbing",
    "name": "Rad scrubbing",
    "recipes": [
+    "field-grain-on-potash",
     "field-potatoes-on-potash",
     "brine-and-soak",
     "brine-and-cure"
@@ -301,10 +322,13 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
-   "better": "potash on the field: the crop takes up a third of the caesium (potash cut it 2-14 times after Chernobyl): Food II R2",
+   "better": "potash on the field: the grain takes up a third of the caesium: Food II R2, the mill makes it clean flour",
    "parked": false,
    "basic": false
   },
@@ -337,8 +361,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "food without lamps' power, half the time; in-house, so all Tier III",
    "parked": false,
@@ -376,8 +403,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "clean water with no fuel",
    "parked": false,
@@ -408,7 +438,8 @@
    "notes": [],
    "experiment": {
     "electronics": 1,
-    "machinery": 1
+    "machinery": 1,
+    "machinery_items": []
    },
    "better": "",
    "parked": false,
@@ -438,8 +469,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -474,8 +508,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 10,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -508,8 +545,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 10,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -526,8 +566,8 @@
    ],
    "science": "Biology",
    "tier": 3,
-   "rarity": 1,
-   "points": 900,
+   "rarity": 2,
+   "points": 1800,
    "gate": 100,
    "lab": 2,
    "lines": [
@@ -549,8 +589,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the region's own antibiotics: deep tanks, air and a good strain (Roztoky, 1949)",
    "parked": false,
@@ -589,8 +632,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "penicillin's core rebuilt into a broader drug (amoxicillin, 1972)",
    "parked": false,
@@ -630,8 +676,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "antibiotics from reagents alone, no tanks (chloramphenicol, 1949)",
    "parked": false,
@@ -664,8 +713,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -683,8 +735,8 @@
    ],
    "science": "Medicine",
    "tier": 3,
-   "rarity": 1,
-   "points": 900,
+   "rarity": 2,
+   "points": 1800,
    "gate": 100,
    "lab": 2,
    "lines": [
@@ -709,8 +761,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 15,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the antitoxin refined: fewer reactions than the crude serum (04d §1)",
    "parked": false,
@@ -751,8 +806,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 15,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the old vaccines made again: killed germs or an inactivated toxin (04b §2)",
    "parked": false,
@@ -791,8 +849,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the vaccines grown in cell cultures (hepatitis A, TBE)",
    "parked": false,
@@ -836,8 +897,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "today's small drugs made by chemistry (adrenaline since 1904)",
    "parked": false,
@@ -852,8 +916,8 @@
    ],
    "science": "Medicine",
    "tier": 3,
-   "rarity": 1,
-   "points": 900,
+   "rarity": 2,
+   "points": 1800,
    "gate": 100,
    "lab": 2,
    "lines": [
@@ -874,8 +938,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 15,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the base's own blood: a donor's ~0.45 l in a bag that keeps it (at most every 3 months a donor)",
    "parked": false,
@@ -918,8 +985,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the venom pill of the 2020s (04d §1) made from its papers",
    "parked": false,
@@ -961,8 +1031,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the poppy's painkillers drawn from opium (morphine since 1804, codeine)",
    "parked": false,
@@ -1003,8 +1076,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the common painkillers by chemistry: aspirin from the willow's salicin (1897), the rest from reagents",
    "parked": false,
@@ -1043,8 +1119,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "opioids without the poppy (methadone 1937, tramadol)",
    "parked": false,
@@ -1085,8 +1164,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "today's sedatives and anaesthetics (diazepam, ketamine)",
    "parked": false,
@@ -1127,8 +1209,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "charcoal opened by steam at heat into a fine powder that binds poisons in the gut",
    "parked": false,
@@ -1167,8 +1252,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "the pre-war laboratories' reagents made again, pure enough for the 2040s' drugs",
    "parked": false,
@@ -1215,8 +1301,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 3
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the 2040s' healing: plasma with grown clotting and growth factors in an autoinjector (04c)",
    "parked": false,
@@ -1261,8 +1348,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 3
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "a phage's enzyme that splits any bacterium, grown in a culture; broad antivirals beside it",
    "parked": false,
@@ -1303,8 +1391,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "the 2040s' soldiers' chems made again (Buffout, Mentats, Psycho, Jet, Steady, Cateye)",
    "parked": false,
@@ -1345,8 +1434,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "a 2040s drug for each survival need (water, food, sleep, cold, heat, pain, air)",
    "parked": false,
@@ -1391,8 +1481,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "RadAway and Rad-X from today's chelators and protectors",
    "parked": false,
@@ -1436,8 +1527,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "the antidote, Fixer and Jet's antidote from today's blockers (naloxone)",
    "parked": false,
@@ -1470,8 +1562,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1506,8 +1601,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1538,8 +1636,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1577,8 +1678,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 15,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1616,8 +1720,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "",
    "parked": false,
@@ -1649,9 +1754,53 @@
    "notes": [],
    "experiment": {
     "electronics": 1,
-    "machinery": 1
+    "machinery": 1,
+    "machinery_items": []
    },
    "better": "",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "plantation",
+   "name": "Plantation",
+   "recipes": [
+    "ephedra-field",
+    "tobacco-plantation",
+    "hemp-field",
+    "poppy-field",
+    "chicory-beds-in-full"
+   ],
+   "science": "Biology",
+   "tier": 2,
+   "rarity": 3,
+   "points": 1200,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "food",
+    "chems",
+    "medicine"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Chems",
+    "tier": 1,
+    "count": 20,
+    "text": "20 Chems I grown in the base's own fields",
+    "model": "Build 4 Plantations → Triangular Trade",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the whole field off the mother plant, not a row of it",
    "parked": false,
    "basic": false
   },
@@ -1682,8 +1831,11 @@
     "1 Chems III: found (the pharmacies' flu tablets; the ephedra way needs no card)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1693,7 +1845,9 @@
    "id": "prussian-blue",
    "name": "Prussian blue",
    "recipes": [
-    "make-prussian-blue"
+    "make-prussian-blue",
+    "feed-a-goat-prussian-blue",
+    "feed-big-stock-prussian-blue"
    ],
    "science": "Chemistry",
    "tier": 3,
@@ -1723,8 +1877,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the lower RadAway, from potash: (50 + Medicine) / 2 rads out over three days, no addiction; in the herds' feed the meat and milk carry 3-10 times less caesium",
    "parked": false,
@@ -1760,8 +1917,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 45,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the made anti-rejection drug: a graft kept a month on it, at the made drug's worse rejection rate (5 % an organ, 10 % a limb)",
    "parked": false,
@@ -1795,8 +1955,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "ersatz coffee grown, not foraged",
    "parked": false,
@@ -1832,8 +1995,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 1
+    "electronics": 45,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the T3 genes' courses",
    "parked": false,
@@ -1875,8 +2041,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "the T4 genes' courses",
    "parked": false,
@@ -1909,8 +2076,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "",
    "parked": false,
@@ -1920,7 +2090,6 @@
    "id": "respirators",
    "name": "Respirators",
    "recipes": [
-    "pack-co-filters",
     "mould-small-gas-masks"
    ],
    "science": "Chemistry",
@@ -1950,10 +2119,13 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
-   "better": "the CO filter: a catalyst layer in a gas filter's can turns the carbon monoxide to CO2 (03c §7)",
+   "better": "",
    "parked": false,
    "basic": true
   },
@@ -1966,8 +2138,8 @@
    ],
    "science": "Engineering",
    "tier": 3,
-   "rarity": 1,
-   "points": 900,
+   "rarity": 2,
+   "points": 1800,
    "gate": 100,
    "lab": 2,
    "lines": [
@@ -1993,8 +2165,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "an hour of air: a steel bottle filled by a compressor (03c §7)",
    "parked": false,
@@ -2025,8 +2200,8 @@
     "kind": "made",
     "type": "Electronics",
     "tier": 3,
-    "count": 4,
-    "text": "4 Electronics III made in the base",
+    "count": 60,
+    "text": "60 Electronics III made in the base",
     "model": "—",
     "auto": true
    },
@@ -2036,8 +2211,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 60,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "a heart restarted by a shock: a charged capacitor and its paddles (03c §6)",
    "parked": false,
@@ -2070,8 +2248,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "two tools from the metal of one and a half",
    "parked": false,
@@ -2106,8 +2287,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "bleach and lye from salt water and the base's power",
    "parked": false,
@@ -2147,8 +2331,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 60,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the first Tier III power: a cell that outlives its owner",
    "parked": false,
@@ -2188,8 +2375,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "a car's starter battery: thin pasted plates, more current than a lead battery",
    "parked": false,
@@ -2230,8 +2420,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "new Tier IV power: fusion microcells filled again (09f §3)",
    "parked": false,
@@ -2271,8 +2462,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "rapeseed oil turned into a diesel fuel, as Czechia makes its own from rapeseed [real]",
    "parked": false,
@@ -2305,8 +2499,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 2
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "a third less leather a part, a lower skill",
    "parked": false,
@@ -2337,8 +2534,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 4
+    "electronics": 5,
+    "machinery": 4,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "a quarter less metal and half the fuel a plate, a lower skill",
    "parked": false,
@@ -2369,8 +2569,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "ground from the bar on the workshop's grinder: no fuel, fewer hours, a lower skill",
    "parked": false,
@@ -2406,8 +2609,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "two parts from one plank, a workbench's work",
    "parked": false,
@@ -2439,8 +2645,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 4
+    "electronics": 5,
+    "machinery": 4,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "simple machinery instead of gears, fewer hours, a lower skill",
    "parked": false,
@@ -2474,8 +2683,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 20,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "from the copper alone, a lower skill",
    "parked": false,
@@ -2509,8 +2721,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 4
+    "electronics": 5,
+    "machinery": 4,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "a third more parts from the metal, a lower skill",
    "parked": false,
@@ -2539,8 +2754,8 @@
     "kind": "stored",
     "type": "Electronics",
     "tier": 2,
-    "count": 12,
-    "text": "12 Electronics II (relays, switches) in the store at once",
+    "count": 60,
+    "text": "60 Electronics II (relays, switches) in the store at once",
     "model": "Own 2 Crossbowmen → Metal Casting",
     "auto": true
    },
@@ -2549,8 +2764,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 1
+    "electronics": 60,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the first Tier III electronics: boards etched from copper sheet, tubes from glass",
    "parked": false,
@@ -2591,8 +2809,11 @@
     "the experiments' Machinery III: its own way's (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 4
+    "electronics": 15,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the first Tier III machinery: steel turned and ground to fit",
    "parked": false,
@@ -2633,8 +2854,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "Tier IV electronics: pre-war chips rebuilt onto new boards",
    "parked": false,
@@ -2675,12 +2897,978 @@
     "the experiments' Machinery IV: its own way's (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 4
+    "electronics": 24,
+    "machinery": 4,
+    "machinery_items": []
    },
    "better": "Tier IV machinery: pre-war servos and turbines rebuilt",
    "parked": false,
    "basic": true
+  },
+  {
+   "id": "workshop-iii",
+   "name": "Workshop III",
+   "recipes": [
+    "cut-steel-from-wrecks",
+    "cut-steel-from-an-old-car",
+    "cut-steel-from-an-electric-car",
+    "raise-a-workshop-to-iii"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "machinery",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Metal",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Metal III in the store at once",
+    "model": "Build a Coal Mine and an Ironclad → Steel",
+    "auto": true
+   },
+   "notes": [
+    "750 Machinery III: found, since Precision parts itself needs Workshop III",
+    "1500 Electronics III: found, since Circuit boards itself needs Workshop III",
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "rifled-barrels",
+   "name": "Rifled barrels",
+   "recipes": [
+    "machine-rifled-barrels-and-actions"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "firearms",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "precision-parts",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Firearm parts",
+    "tier": 2,
+    "count": 60,
+    "text": "60 Firearm parts II made in the base",
+    "model": "Own 3 Musketmen → Rifling",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III gun parts: steel barrels rifled, actions milled",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "military-gun-parts",
+   "name": "Military gun parts",
+   "recipes": [
+    "rebuild-pre-war-military-gun-parts"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "firearms"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "rifled-barrels",
+    "alloy-steels",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Salvage",
+    "tier": 4,
+    "rarity": 2,
+    "count": 3,
+    "text": "3 Salvage IV R2 (military kit, a robot's wreck) in the store at once",
+    "model": "Extract an Artifact → Combustion",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "Tier IV gun parts: the pre-war military's rebuilt",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "armour-steel",
+   "name": "Armour steel",
+   "recipes": [
+    "cut-and-harden-steel-plates",
+    "grind-and-harden-steel-blades"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "armour",
+    "weapons",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Metal",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Metal III in the store at once",
+    "model": "Build a Coal Mine and an Ironclad → Steel",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III plates: steel sheet cut, bent and hardened in the oven",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "ceramic-plates",
+   "name": "Ceramic plates",
+   "recipes": [
+    "sinter-ceramic-and-alloy-plates"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "armour",
+    "ceramics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "optical-glass",
+    "alloy-steels",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Hard armour parts",
+    "tier": 3,
+    "count": 360,
+    "text": "360 Hard armour parts III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "Stone and glass IV: from Optical glass (or Flash sintering)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "Tier IV plates: ceramic strike faces on alloy backs",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "ballistic-weave",
+   "name": "Ballistic weave",
+   "recipes": [
+    "sew-ballistic-weave-panels"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "armour",
+    "textiles"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Textile",
+    "tier": 3,
+    "count": 90,
+    "text": "90 Textile III (nylon) in the store at once",
+    "model": "Own 3 Musketmen → Rifling",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III panels: layered nylon weave",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "aramid-panels",
+   "name": "Aramid panels",
+   "recipes": [
+    "lay-up-aramid-panels",
+    "reclaim-aramid-cloth"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "armour",
+    "textiles"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Salvage",
+    "tier": 4,
+    "rarity": 2,
+    "count": 3,
+    "text": "3 Salvage IV R2 (military kit) in the store at once",
+    "model": "Extract an Artifact → Combustion",
+    "auto": true
+   },
+   "notes": [
+    "8 Textile IV: found only (no way makes it)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV panels: pre-war aramid cloth laid up and pressed",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "alloy-steels",
+   "name": "Alloy steels",
+   "recipes": [
+    "machine-alloy-blades",
+    "alloy-steel-from-pre-war-scrap"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "metalworking"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iv",
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Metal",
+    "tier": 3,
+    "count": 40,
+    "text": "40 Metal III in the store at once",
+    "model": "Build a Coal Mine and an Ironclad → Steel",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "Tier IV blades: alloy and tool steel",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "composite-layup",
+   "name": "Composite layup",
+   "recipes": [
+    "lay-up-laminated-and-fibreglass-stocks",
+    "glue-plywood-and-beams"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "weapons",
+    "wood"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Light weapon parts",
+    "tier": 2,
+    "count": 720,
+    "text": "720 Light weapon parts II made in the base",
+    "model": "Own 3 Musketmen → Rifling",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III stocks and hafts: plywood and glass cloth in resin",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "carbon-composites",
+   "name": "Carbon composites",
+   "recipes": [
+    "lay-up-carbon-composites"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "weapons"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "lab-grade-reagents",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Light weapon parts",
+    "tier": 3,
+    "count": 480,
+    "text": "480 Light weapon parts III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "8 Textile IV: found only (no way makes it)",
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV stocks and hafts: composites in resin",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "portland-cement",
+   "name": "Portland cement",
+   "recipes": [
+    "burn-cement-and-cast-concrete"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ceramics",
+    "buildings"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "kiln-iii"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Kiln",
+    "tier": 3,
+    "count": 1,
+    "text": "Raise a kiln to III",
+    "model": "Build 2 Shipyards → Steam Power",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III stone: concrete from a kiln's cement",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "clear-glass",
+   "name": "Clear glass",
+   "recipes": [
+    "melt-clear-glass"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "ceramics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "kiln-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 2,
+    "count": 40,
+    "text": "40 Stone and glass II made in the base",
+    "model": "Mine a resource → Wheel",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III glass: the melt fined clear at the hotter kiln",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "optical-glass",
+   "name": "Optical glass",
+   "recipes": [
+    "grind-optical-glass"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "ceramics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 3,
+    "count": 40,
+    "text": "40 Stone and glass III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 24,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "Tier IV glass: lenses and armour ceramics ground true",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "cartridge-works",
+   "name": "Cartridge works",
+   "recipes": [
+    "load-factory-grade-rounds"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "factory-primers",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Ammo",
+    "tier": 2,
+    "count": 2000,
+    "text": "2 000 Ammo II loaded in the base",
+    "model": "Own 3 Musketmen → Rifling",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III loads: new drawn cases, factory powder and primers",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "2040s-loads",
+   "name": "2040s loads",
+   "recipes": [
+    "load-high-pressure-rounds"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "ammunition"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "alloy-steels",
+    "lab-grade-reagents",
+    "circuit-boards",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Ammo",
+    "tier": 3,
+    "count": 2000,
+    "text": "2 000 Ammo III loaded in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV loads for the 2040s chambers",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "factory-primers",
+   "name": "Factory primers",
+   "recipes": [
+    "make-factory-primers"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 2,
+   "points": 1800,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "ammunition",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Machinery",
+    "tier": 2,
+    "count": 100,
+    "text": "100 Machinery II made in the base (the home-made primers)",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "factory primers made new when the found ones run out: Tier III loads again",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "plastic-charges",
+   "name": "Plastic charges",
+   "recipes": [
+    "mix-plastic-charges"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Explosives",
+    "tier": 2,
+    "count": 10,
+    "text": "10 Explosives II made in the base",
+    "model": "Own 3 Musketmen → Rifling",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III charges: moulded, safe to carry",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "breaching-charges",
+   "name": "Breaching charges",
+   "recipes": [
+    "rebuild-pre-war-breaching-charges"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "explosives"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "plastic-charges",
+    "circuit-boards",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Explosives",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Explosives III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV charges: shaped and fused, the pre-war design",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "electronic-implants",
+   "name": "Electronic implants",
+   "recipes": [
+    "build-electronic-implants"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "implants",
+    "electronics"
+   ],
+   "needs": [
+    "circuit-boards",
+    "iron-from-ore",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Implants",
+    "tier": 2,
+    "count": 3,
+    "text": "3 Implants II made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "Tier III implants: sealed electronics for the body",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "cybernetics",
+   "name": "Cybernetics",
+   "recipes": [
+    "rebuild-pre-war-cybernetics"
+   ],
+   "science": "Computer Science",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "implants"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "microelectronics",
+    "electronic-implants",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Implants",
+    "tier": 3,
+    "count": 3,
+    "text": "3 Implants III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV implants: pre-war cybernetics rebuilt",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "2040s-tools",
+   "name": "2040s tools",
+   "recipes": [
+    "build-2040s-tools"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "tools"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "alloy-steels",
+    "microelectronics",
+    "edison-cell",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Gear and tools",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Gear and tools III made in the base",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "Tier IV tools: the 2040s' powered and smart tools",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "primers",
+   "name": "Primers",
+   "recipes": [
+    "make-primers",
+    "reload-with-hand-made-primers"
+   ],
+   "science": "Chemistry",
+   "tier": 2,
+   "rarity": 2,
+   "points": 800,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "ammunition",
+    "metalworking"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Ammo",
+    "tier": 2,
+    "count": 300,
+    "text": "300 Ammo II reloaded in the base (the found primers running out)",
+    "model": "Build 2 Arsenals → Gunpowder",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 10,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "primers made by hand: about 40 an hour, enough to keep reloading when the found ones run out",
+   "parked": false,
+   "basic": false
   },
   {
    "id": "reloading-press",
@@ -2698,7 +3886,9 @@
     "ammunition",
     "firearms"
    ],
-   "needs": [],
+   "needs": [
+    "factory-primers"
+   ],
    "eureka": {
     "kind": "made",
     "type": "Ammo",
@@ -2710,8 +3900,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "twice the loads in the same hours",
    "parked": false,
@@ -2732,7 +3925,9 @@
    "lines": [
     "ammunition"
    ],
-   "needs": [],
+   "needs": [
+    "factory-primers"
+   ],
    "eureka": {
     "kind": "gm",
     "text": "The base's first gunfight (its people shoot in a fight)",
@@ -2742,7 +3937,8 @@
    "notes": [],
    "experiment": {
     "electronics": 1,
-    "machinery": 2
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "half again as many loads",
    "parked": false,
@@ -2772,12 +3968,2233 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 10,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "two charges for less than twice the powder",
    "parked": false,
    "basic": false
+  },
+  {
+   "id": "e-fuel",
+   "name": "E-fuel",
+   "recipes": [
+    "make-e-fuel"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "fuel",
+    "power"
+   ],
+   "needs": [
+    "laboratory-iii"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Solar array",
+    "tier": 3,
+    "count": 1,
+    "text": "Build a solar array",
+    "model": "— (Fischer and Tropsch's synthetic fuel, 1925)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "synthetic diesel from water, the air's CO2 and power: fuel stored from a summer's surplus",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "vertical-farming",
+   "name": "Vertical farming",
+   "recipes": [
+    "raise-a-grow-room-to-iv",
+    "vertical-farm-crops"
+   ],
+   "science": "Biology",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "food",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards",
+    "microelectronics"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Grow room",
+    "tier": 3,
+    "count": 2,
+    "text": "Build two grow rooms",
+    "model": "Build 2 Farms → Irrigation",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "a vertical farm: stacked LED layers, a closed climate, robots: every grow-room crop faster, four slots",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "automated-barns",
+   "name": "Automated barns",
+   "recipes": [
+    "raise-stalls-to-iv"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "livestock",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards",
+    "microelectronics"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Pens",
+    "tier": 3,
+    "count": 1,
+    "text": "Build stalls",
+    "model": "Build a Pasture → Animal Husbandry",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "an automated barn: robots feed, milk and clean, sensors watch each head: half the keepers' hours",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "cultured-meat",
+   "name": "Cultured meat",
+   "recipes": [
+    "culture-meat"
+   ],
+   "science": "Biology",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "food",
+    "livestock"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "automated-barns"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Livestock",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Livestock III bred in the base",
+    "model": "Build 2 Pastures → Horseback Riding",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 60,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "diesel-generator",
+   "name": "Diesel generator",
+   "recipes": [
+    "set-up-a-diesel-generator"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power",
+    "fuel"
+   ],
+   "needs": [
+    "precision-parts",
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Fuel",
+    "tier": 3,
+    "count": 20,
+    "text": "20 Fuel III (diesel, biodiesel) in the store at once",
+    "model": "Extract an Artifact → Combustion",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "50 power a day from diesel, 6.2 Fuel III a unit-day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "solar-array",
+   "name": "Solar array",
+   "recipes": [
+    "build-a-solar-array"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power",
+    "electronics"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "circuit-boards",
+    "edison-cell"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Power",
+    "tier": 3,
+    "count": 10,
+    "text": "10 Power III (batteries) in the store at once",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "power from the sun with no fuel: 1.21 a day, x0.47 in winter",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "water-wheel",
+   "name": "Water wheel",
+   "recipes": [
+    "build-a-water-wheel"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "power",
+    "water"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "Find an old mill's weir and race on a brook (the local map)",
+    "model": "Build a Water Mill → Construction",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "power from a brook with no fuel: 1.22 a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "small-hydro",
+   "name": "Small hydro",
+   "recipes": [
+    "set-up-a-small-hydro-turbine"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power",
+    "water"
+   ],
+   "needs": [
+    "water-wheel",
+    "precision-parts",
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Water power",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a water wheel",
+    "model": "Build a Water Mill → Construction",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "a river weir's 50 kW turbine: 17.5 a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "wood-gas",
+   "name": "Wood gas",
+   "recipes": [
+    "build-a-wood-gas-generator"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "power",
+    "fuel"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Fuel",
+    "tier": 2,
+    "count": 50,
+    "text": "50 Fuel II (charcoal) made in the base",
+    "model": "Build 2 Shipyards → Steam Power",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "15 power a day from firewood, 34.3 a unit-day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "automated-gasifier",
+   "name": "Automated gasifier",
+   "recipes": [
+    "set-up-an-automated-gasifier"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power",
+    "fuel"
+   ],
+   "needs": [
+    "wood-gas",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Wood-gas generator",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a wood-gas generator",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "15 power a day at 16 % less wood",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "wind-turbine",
+   "name": "Wind turbine",
+   "recipes": [
+    "erect-a-wind-turbine"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "power"
+   ],
+   "needs": [
+    "precision-parts",
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "Climb a dead wind turbine's tower (one of the Vysočina's seven)",
+    "model": "Extract an Artifact → Combustion",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "power from the wind, most in winter: 1.12 a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "dug-well",
+   "name": "Dug well",
+   "recipes": [
+    "dig-a-well"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "water"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Root cellar",
+    "tier": 1,
+    "count": 1,
+    "text": "Dig a root cellar (the ground water seen)",
+    "model": "Build a Quarry → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "Water II into the store every day, ~2 830 l standing",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "rain-cistern",
+   "name": "Rain cistern",
+   "recipes": [
+    "build-a-cistern"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "water"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Water",
+    "tier": 1,
+    "count": 200,
+    "text": "200 Water I gathered in the base (the carrying)",
+    "model": "Build a Water Mill → Construction",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the roofs' rain kept: 150 l a day, 3 m3 standing",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "slow-sand-filter",
+   "name": "Slow sand filter",
+   "recipes": [
+    "build-a-sand-filter"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "water",
+    "filters"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "sand-and-charcoal-filter"
+    ],
+    "count": 3,
+    "text": "Filter water through sand and charcoal 3 times",
+    "model": "Build a Water Mill → Construction",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the store's Water I made Water II, 3 600 l a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "ultra-permeable-membranes",
+   "name": "Ultra-permeable membranes",
+   "recipes": [
+    "raise-a-water-filtration-to-iv"
+   ],
+   "science": "Chemistry",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "water",
+    "filters"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "reverse-osmosis",
+    "servos-and-turbines",
+    "microelectronics",
+    "lab-grade-reagents"
+   ],
+   "eureka": {
+    "kind": "stored",
+    "type": "Water",
+    "tier": 4,
+    "count": 20,
+    "text": "20 Water IV (electrolyte water) in the store at once",
+    "model": "Own 3 Tanks → Composites",
+    "auto": true
+   },
+   "notes": [
+    "Chemicals IV: from Lab-grade reagents (or Toxin purification)",
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
+   },
+   "better": "2.7x the water a membrane at half the power a litre: 1 080 l a day, remineralised",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "fusion-reactor",
+   "name": "Fusion reactor",
+   "recipes": [
+    "build-a-fusion-reactor"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "power"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "heavy-water",
+    "alloy-steels",
+    "microelectronics",
+    "servos-and-turbines",
+    "iron-from-ore",
+    "precision-parts"
+   ],
+   "eureka": {
+    "kind": "condition",
+    "building": "Reactor",
+    "value": 25,
+    "text": "The reactor falls below 25 % (its insides seen)",
+    "model": "Nuclear Fission ← a Great Scientist",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "a 200 kWe fusion unit: 195 power a day for 8 years on its deuterium",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "reverse-osmosis",
+   "name": "Reverse osmosis",
+   "recipes": [
+    "set-up-a-water-filtration"
+   ],
+   "science": "Chemistry",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "water",
+    "filters"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "distil-water"
+    ],
+    "count": 3,
+    "text": "Distil water 3 times",
+    "model": "Build an Armory → Gunpowder",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "clean Water III from any water: 400 l a day",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "pit-latrines",
+   "name": "Pit latrines",
+   "recipes": [
+    "dig-a-pit-latrine"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "sanitation"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "A gut disease (dysentery, cholera) breaks out in the base",
+    "model": "Build 2 Neighborhoods → Sanitation",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "a hole for 20 people: the household's gut diseases x 0.90",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "ventilated-pit-latrine",
+   "name": "Ventilated pit latrine",
+   "recipes": [
+    "build-a-vip-latrine"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "sanitation"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Latrine",
+    "tier": 1,
+    "count": 1,
+    "text": "Dig a pit latrine (its flies and smell)",
+    "model": "Build 2 Neighborhoods → Sanitation",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "a fly-free, odour-free seat for 20 people: x 0.76 (an improved latrine)",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "modern-toilets",
+   "name": "Modern toilets",
+   "recipes": [
+    "build-flush-toilets",
+    "set-up-dry-toilets"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "sanitation",
+    "water"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "composite-layup"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Latrine",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a VIP latrine",
+    "model": "Build 2 Neighborhoods → Sanitation",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "3 flush toilets on a sewer for 60 people, 20 l a user a day: x 0.48",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "hide-tents",
+   "name": "Hide tents",
+   "recipes": [
+    "make-a-hide-tent"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "beds",
+    "textiles"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Textile",
+    "tier": 1,
+    "count": 390,
+    "text": "390 Textile I (hides) gathered in the base",
+    "model": "Build a Camp → Animal Husbandry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "~20 m2 of floor that travels",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "canvas-tents",
+   "name": "Canvas tents",
+   "recipes": [
+    "make-a-canvas-tent"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "beds",
+    "textiles"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Tent",
+    "tier": 1,
+    "count": 1,
+    "text": "Make a hide tent",
+    "model": "Build a Camp → Animal Husbandry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "47.6 m2 of floor, 13-14 people",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "modern-tents",
+   "name": "Modern tents",
+   "recipes": [
+    "make-a-family-tent"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "beds",
+    "textiles"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Tent",
+    "tier": 2,
+    "count": 1,
+    "text": "Make a canvas tent",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "16.6 m2 for 5 people, up in half an hour",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "log-halls",
+   "name": "Log halls",
+   "recipes": [
+    "build-a-log-hall"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "beds",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Wood",
+    "tier": 2,
+    "count": 500,
+    "text": "500 Wood II made in the base",
+    "model": "Build a Quarry → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "80 m2 of beds and a stove",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "brick-barracks",
+   "name": "Brick barracks",
+   "recipes": [
+    "build-a-brick-barracks"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "beds",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 2,
+    "count": 1000,
+    "text": "1 000 Stone and glass II (bricks) made in the base",
+    "model": "Build a Quarry → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "80 m2 of bunks, heated",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "concrete-dormitories",
+   "name": "Concrete dormitories",
+   "recipes": [
+    "build-a-concrete-dormitory"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "beds",
+    "buildings"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 3,
+    "count": 1000,
+    "text": "1 000 Stone and glass III made in the base",
+    "model": "Build an Aqueduct → Engineering",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "80 m2 of bunks, insulated",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "brick-villas",
+   "name": "Brick villas",
+   "recipes": [
+    "build-a-brick-villa"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "beds",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 2,
+    "count": 5000,
+    "text": "5 000 Stone and glass II (bricks) made in the base",
+    "model": "Build a Quarry → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "196 m2 for a family",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "modern-houses",
+   "name": "Modern houses",
+   "recipes": [
+    "build-a-modern-house"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "beds",
+    "buildings"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "composite-layup"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Latrine",
+    "tier": 3,
+    "count": 1,
+    "text": "Build flush toilets (the plumbing)",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "196 m2 for a family, insulated",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "palisades",
+   "name": "Palisades",
+   "recipes": [
+    "raise-a-palisade"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "defences",
+    "wood"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Wood",
+    "tier": 1,
+    "count": 500,
+    "text": "500 Wood I cut in the base",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "10 m of logs on a bank: DT 7, the bank 26",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "hedgerows",
+   "name": "Hedgerows",
+   "recipes": [
+    "plant-a-hedge"
+   ],
+   "science": "Biology",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "defences",
+    "plants"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "Livestock strays or a fox gets in among it",
+    "model": "Build a Pasture → Animal Husbandry",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "10 m of hawthorn: stock-proof in 5 years",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "brick-walls",
+   "name": "Brick walls",
+   "recipes": [
+    "build-a-brick-wall"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Palisade",
+    "tier": 1,
+    "count": 1,
+    "text": "Raise a palisade",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "10 m, 2.5 m tall: DT 12, foxes and raccoons kept out",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "stone-walls",
+   "name": "Stone walls",
+   "recipes": [
+    "build-a-stone-wall"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Palisade",
+    "tier": 1,
+    "count": 1,
+    "text": "Raise a palisade",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "10 m, 50 cm thick: DT 26, foxes and raccoons kept out",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "chain-link-fences",
+   "name": "Chain-link fences",
+   "recipes": [
+    "put-up-a-fence"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Metal",
+    "tier": 3,
+    "count": 200,
+    "text": "200 Metal III made in the base",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m of chain-link and barbed wire: cheap, no cover",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "electric-fences",
+   "name": "Electric fences",
+   "recipes": [
+    "put-up-an-electric-fence"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "power"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "The copper foxes chew the base's lines",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m, 7 wires: foxes and raccoons kept out while it has power",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "concrete-walls",
+   "name": "Concrete walls",
+   "recipes": [
+    "cast-a-concrete-wall"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "buildings"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 3,
+    "count": 2000,
+    "text": "2 000 Stone and glass III made in the base",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m, 20 cm reinforced: DT 26, foxes and raccoons kept out",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "gabion-walls",
+   "name": "Gabion walls",
+   "recipes": [
+    "fill-a-gabion-wall"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences"
+   ],
+   "needs": [
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Trench",
+    "tier": 2,
+    "count": 1,
+    "text": "Dig a fighting trench",
+    "model": "Build an Encampment → Bronze Working",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m of earth-filled cages: DT 26, stops a 20 mm",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "field-fortification",
+   "name": "Field fortification",
+   "recipes": [
+    "dig-a-crawl-trench"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "defences"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "The base is fired on",
+    "model": "Build an Encampment → Bronze Working",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "10 m of cover in the earth: DT 26",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "fighting-trenches",
+   "name": "Fighting trenches",
+   "recipes": [
+    "dig-a-fighting-trench"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "defences"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Trench",
+    "tier": 1,
+    "count": 1,
+    "text": "Dig a crawl trench",
+    "model": "Build an Encampment → Bronze Working",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "10 m, 1.68 m deep with a firing step",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "covered-trenches",
+   "name": "Covered trenches",
+   "recipes": [
+    "roof-a-trench"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences"
+   ],
+   "needs": [
+    "composite-layup",
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "A drone or a shell strikes the base",
+    "model": "Kill a unit with a Ballista → Military Engineering",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m under >= 46 cm of soil, nets against drones: x10 safer from shells",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "timber-towers",
+   "name": "Timber towers",
+   "recipes": [
+    "build-a-timber-watchtower"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "defences",
+    "wood"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "Raiders reach the base unseen",
+    "model": "Build an Encampment → Bronze Working",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "6 m, 3 storeys: sees 9.5 km",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "stone-towers",
+   "name": "Stone towers",
+   "recipes": [
+    "build-a-stone-watchtower"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Watchtower",
+    "tier": 1,
+    "count": 1,
+    "text": "Build a timber watchtower",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "13 m: sees 14 km, stops a 75 mm gun",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "steel-towers",
+   "name": "Steel towers",
+   "recipes": [
+    "erect-a-steel-watchtower"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Watchtower",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a stone watchtower",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "24-30 m, a glass cab: sees 20 km",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "floodlights-and-sensors",
+   "name": "Floodlights and sensors",
+   "recipes": [
+    "put-up-lights-and-alarms"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "defences",
+    "electronics"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "Something gets into the base by night",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "10 m lit, sensed and watched",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "filter-ventilation",
+   "name": "Filter ventilation",
+   "recipes": [
+    "set-up-air-scrubbers"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "air",
+    "filters"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "The base's air goes bad below ground",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": false
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "air for 115 people below ground",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "drilled-wells",
+   "name": "Drilled wells",
+   "recipes": [
+    "drill-a-borehole"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "water"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Well",
+    "tier": 1,
+    "count": 1,
+    "text": "Dig a well",
+    "model": "Build a Water Mill → Construction",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "clean Water III pumped from 30 m: 20 700 l a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "lockups",
+   "name": "Lockups",
+   "recipes": [
+    "build-a-timber-lockup"
+   ],
+   "science": "Engineering",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "captives",
+    "wood"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "A captive gets away",
+    "model": "Build an Encampment → Bronze Working",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "4 captives behind logs: half of them try in vain",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "prison-cells",
+   "name": "Prison cells",
+   "recipes": [
+    "build-a-brick-cell"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "captives",
+    "buildings"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "building",
+    "building": "Holding cell",
+    "tier": 1,
+    "count": 1,
+    "text": "Build a timber lockup",
+    "model": "Build Walls → Masonry",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "4 captives behind brick and an iron door: escapes x 0.1",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "secure-cells",
+   "name": "Secure cells",
+   "recipes": [
+    "build-secure-cells"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "captives",
+    "buildings"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Holding cell",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a brick cell",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "4 captives in steel-doored concrete: escapes x 0.01",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "laundering",
+   "name": "Laundering",
+   "recipes": [
+    "set-up-washtubs"
+   ],
+   "science": "Biology",
+   "tier": 1,
+   "rarity": 1,
+   "points": 100,
+   "gate": 25,
+   "lab": 1,
+   "lines": [
+    "hygiene"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "Lice are found on someone in the base",
+    "model": "Build 2 Neighborhoods → Sanitation",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 1,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "the clothes boiled clean for 35 people: the typhus x 0.2",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "wash-houses",
+   "name": "Wash houses",
+   "recipes": [
+    "build-a-wash-house"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "hygiene"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 2,
+    "count": 500,
+    "text": "500 Stone and glass II (bricks) made in the base",
+    "model": "Build 2 Neighborhoods → Sanitation",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "a copper and a mangle: clean clothes for 70",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "washing-machines",
+   "name": "Washing machines",
+   "recipes": [
+    "set-up-a-laundry"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "hygiene",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "precision-parts",
+    "circuit-boards",
+    "iron-from-ore"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Machinery",
+    "tier": 3,
+    "count": 50,
+    "text": "50 Machinery III made in the base",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "a washing machine: clean clothes for 112, 0.16 power a day",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "libraries",
+   "name": "Libraries",
+   "recipes": [
+    "fit-out-a-library"
+   ],
+   "science": "Computer Science",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "research"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "gm",
+    "text": "Someone in the base reads a whole book",
+    "model": "Build a Library → Education",
+    "auto": false
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the shelf's books in one room: research +1 % a book",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "radio",
+   "name": "Radio",
+   "recipes": [
+    "set-up-a-radio-station"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "communications",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "circuit-boards",
+    "iron-from-ore",
+    "edison-cell"
+   ],
+   "eureka": {
+    "kind": "gm",
+    "text": "A voice is heard on the radio (the prologue's event 39)",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": false
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "the towns and the raiders heard from 650 km",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "gas-fermentation",
+   "name": "Gas fermentation",
+   "recipes": [
+    "raise-a-kitchen-to-iv",
+    "grow-protein-from-air"
+   ],
+   "science": "Biology",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "food"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore",
+    "servos-and-turbines",
+    "microelectronics"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Food",
+    "tier": 3,
+    "count": 2000,
+    "text": "2 000 Food III made in the base",
+    "model": "Build a Granary → Pottery",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "protein from air, water and power: 56 portions a day",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "fortified-rations",
+   "name": "Fortified rations",
+   "recipes": [
+    "pack-2040s-rations",
+    "pack-rad-binding-rations",
+    "pack-combat-rations"
+   ],
+   "science": "Biology",
+   "tier": 4,
+   "rarity": 3,
+   "points": 4800,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "food"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "gas-fermentation",
+    "prussian-blue"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "cook-a-hot-meal",
+     "cook-with-sauerkraut",
+     "fry-on-lard"
+    ],
+    "count": 20,
+    "text": "Cook 20 hot meals",
+    "model": "—",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "",
+   "parked": false,
+   "basic": true
   },
   {
    "id": "laboratory-iii",
@@ -2795,7 +6212,9 @@
     "laboratory"
    ],
    "needs": [
-    "iron-from-ore"
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
    ],
    "eureka": {
     "kind": "cards",
@@ -2809,8 +6228,11 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "projects of Tier III",
    "parked": false,
@@ -2834,7 +6256,9 @@
    "needs": [
     "laboratory-iii",
     "iron-from-ore",
-    "edison-cell"
+    "servos-and-turbines",
+    "microelectronics",
+    "optical-glass"
    ],
    "eureka": {
     "kind": "cards",
@@ -2844,13 +6268,14 @@
     "auto": true
    },
    "notes": [
-    "Power III: from Edison cell (or Pasted plates)",
+    "Stone and glass IV: from Optical glass (or Flash sintering)",
     "the experiments' Electronics IV: from Microelectronics (or found)",
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "projects of Tier IV",
    "parked": false,
@@ -2872,7 +6297,11 @@
     "ceramics",
     "metalworking"
    ],
-   "needs": [],
+   "needs": [
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
+   ],
    "eureka": {
     "kind": "building",
     "building": "Kiln",
@@ -2887,50 +6316,59 @@
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
    "experiment": {
-    "electronics": 1,
-    "machinery": 3
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
-   "better": "a kiln of Tier III: the bloomery's heat",
+   "better": "a kiln of Tier III: an electric furnace and blower (every Kiln II way faster, the bloomery's steel x6.7)",
    "parked": false,
    "basic": true
   },
   {
-   "id": "workshop-iii",
-   "name": "Workshop III",
+   "id": "flash-sintering",
+   "name": "Flash sintering",
    "recipes": [
-    "raise-a-workshop-to-iii"
+    "raise-a-kiln-to-iv",
+    "flash-sinter-ceramics"
    ],
    "science": "Engineering",
-   "tier": 3,
+   "tier": 4,
    "rarity": 1,
-   "points": 900,
-   "gate": 100,
-   "lab": 2,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
    "lines": [
-    "machinery",
-    "metalworking"
+    "ceramics",
+    "armour"
    ],
    "needs": [
-    "iron-from-ore"
+    "laboratory-iii",
+    "kiln-iii",
+    "iron-from-ore",
+    "precision-parts",
+    "microelectronics"
    ],
    "eureka": {
-    "kind": "stored",
-    "type": "Metal",
-    "tier": 3,
-    "count": 20,
-    "text": "20 Metal III in the store at once",
-    "model": "Build a Coal Mine and an Ironclad → Steel",
+    "kind": "made",
+    "type": "Stone and glass",
+    "tier": 4,
+    "count": 10,
+    "text": "10 Stone and glass IV made in the base",
+    "model": "— (Cologna, Raj and Conrad's flash sintering, 2010)",
     "auto": true
    },
    "notes": [
-    "the experiments' Electronics III: from Circuit boards (or found)",
-    "the experiments' Machinery III: from Precision parts (or found)"
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
-   "better": "a workshop of Tier III: steel, precision parts, cells",
+   "better": "a flash-sintering kiln: Tier IV ceramics in seconds, every Kiln way faster",
    "parked": false,
    "basic": true
   },
@@ -2954,9 +6392,7 @@
     "laboratory-iii",
     "workshop-iii",
     "iron-from-ore",
-    "precision-parts",
-    "circuit-boards",
-    "edison-cell"
+    "precision-parts"
    ],
    "eureka": {
     "kind": "stored",
@@ -2968,13 +6404,15 @@
     "auto": true
    },
    "notes": [
-    "Power III: from Edison cell (or Pasted plates)",
+    "300 Machinery IV: found, since Servos and turbines itself needs Workshop IV",
+    "4800 Electronics IV: found, since Microelectronics itself needs Workshop IV",
     "the experiments' Electronics IV: from Microelectronics (or found)",
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "a workshop of Tier IV: pre-war parts rebuilt",
    "parked": false,
@@ -2999,9 +6437,9 @@
    ],
    "needs": [
     "laboratory-iii",
-    "circuit-boards",
-    "precision-parts",
-    "edison-cell"
+    "iron-from-ore",
+    "servos-and-turbines",
+    "microelectronics"
    ],
    "eureka": {
     "kind": "made",
@@ -3013,13 +6451,13 @@
     "auto": true
    },
    "notes": [
-    "Power III: from Edison cell (or Pasted plates)",
     "the experiments' Electronics IV: from Microelectronics (or found)",
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "a lab of Tier IV for chemicals, chems, medicines, gene courses",
    "parked": false,
@@ -3043,8 +6481,9 @@
    ],
    "needs": [
     "laboratory-iii",
-    "circuit-boards",
-    "precision-parts",
+    "iron-from-ore",
+    "servos-and-turbines",
+    "microelectronics",
     "edison-cell"
    ],
    "eureka": {
@@ -3062,8 +6501,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 3,
-    "machinery": 2
+    "electronics": 36,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "an infirmary of Tier IV: the grown grafts",
    "parked": false,
@@ -3107,8 +6547,9 @@
     "the experiments' Machinery IV: from Servos and turbines (or found)"
    ],
    "experiment": {
-    "electronics": 4,
-    "machinery": 2
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
    },
    "better": "an organ gene for an adult",
    "parked": false,
@@ -3139,8 +6580,11 @@
    },
    "notes": [],
    "experiment": {
-    "electronics": 4,
-    "machinery": 1
+    "electronics": 20,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "half the work, no battery",
    "parked": false,
@@ -3172,8 +6616,11 @@
     "1 Medicine IV: found (a vector, never made)"
    ],
    "experiment": {
-    "electronics": 2,
-    "machinery": 1
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "a quarter of the hours from a pre-war kit",
    "parked": false,
@@ -3207,7 +6654,8 @@
    "notes": [],
    "experiment": {
     "electronics": 2,
-    "machinery": 1
+    "machinery": 1,
+    "machinery_items": []
    },
    "better": "half the reagents and hours",
    "parked": false,
@@ -3221,7 +6669,10 @@
     "Magazines|Extended magazine",
     "Muzzle devices|Suppressor",
     "Sights|Telescopic sight",
-    "Under-barrel|Bayonet"
+    "Under-barrel|Bayonet",
+    "Under-barrel|Factory bipod",
+    "Under-barrel|Factory tripod",
+    "Under-barrel|Weapon light"
    ],
    "science": "Engineering",
    "tier": 3,
@@ -3234,21 +6685,30 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iii"
+    "workshop-iii",
+    "composite-layup",
+    "rifled-barrels",
+    "armour-steel",
+    "circuit-boards",
+    "edison-cell",
+    "precision-parts"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Light weapon parts",
+    "part": "Firearm parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Light weapon parts of Tier II or better",
+    "text": "10 items assembled from Firearm parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the accessories of Tier III",
    "parked": false,
@@ -3259,12 +6719,18 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Magazines|Extended magazine",
+    "lead": "Under-barrel|Factory bipod",
     "inputs": [
      {
-      "type": "Firearm parts",
+      "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 3,
+      "rarity": 1
+     },
+     {
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 5,
       "rarity": 1
      }
     ]
@@ -3309,21 +6775,26 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iii"
+    "workshop-iii",
+    "ballistic-weave",
+    "armour-steel"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Soft armour parts",
+    "part": "Hard armour parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Soft armour parts of Tier II or better",
+    "text": "10 items assembled from Hard armour parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the armour of Tier III",
    "parked": false,
@@ -3339,7 +6810,7 @@
      {
       "type": "Soft armour parts",
       "tier": 3,
-      "count": 1,
+      "count": 6,
       "rarity": 1
      }
     ]
@@ -3367,6 +6838,7 @@
     "workshop-iii",
     "circuit-boards",
     "precision-parts",
+    "plastic-charges",
     "edison-cell"
    ],
    "notes": [],
@@ -3380,8 +6852,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the drones of Tier III",
    "parked": false,
@@ -3397,7 +6872,7 @@
      {
       "type": "Electronics",
       "tier": 3,
-      "count": 1,
+      "count": 15,
       "rarity": 1
      },
      {
@@ -3443,6 +6918,8 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "plastic-charges",
+    "armour-steel",
     "precision-parts",
     "circuit-boards"
    ],
@@ -3457,8 +6934,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the grenades and traps of Tier III",
    "parked": false,
@@ -3480,7 +6960,7 @@
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 12,
       "rarity": 1
      }
     ]
@@ -3515,21 +6995,26 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iii"
+    "workshop-iii",
+    "armour-steel",
+    "composite-layup"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Light weapon parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "text": "10 items assembled from Light weapon parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the melee weapons of Tier III",
    "parked": false,
@@ -3545,7 +7030,7 @@
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 25,
       "rarity": 1
      }
     ]
@@ -3576,21 +7061,27 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "rifled-barrels",
+    "composite-layup",
+    "armour-steel",
     "precision-parts"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Light weapon parts",
+    "part": "Firearm parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Light weapon parts of Tier II or better",
+    "text": "10 items assembled from Firearm parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the ranged weapons of Tier III",
    "parked": false,
@@ -3601,16 +7092,22 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Throwing weapons|Throwing axe",
+    "lead": "Bows|Steel crossbow",
     "inputs": [
      {
-      "type": "Hard weapon parts",
+      "type": "Light weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 4,
       "rarity": 1
      },
      {
-      "type": "Light weapon parts",
+      "type": "Hard weapon parts",
+      "tier": 3,
+      "count": 6,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
       "tier": 3,
       "count": 1,
       "rarity": 1
@@ -3658,7 +7155,8 @@
     "Darts|Tranquilliser darts, double dose",
     "Heavy rounds|Belted rounds",
     "Hunting rounds|hunting ball",
-    "Hunting rounds|hunting works ball"
+    "Hunting rounds|hunting works ball",
+    "Rockets|HE rocket"
    ],
    "science": "Engineering",
    "tier": 3,
@@ -3671,21 +7169,28 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iii"
+    "workshop-iii",
+    "cartridge-works",
+    "composite-layup",
+    "armour-steel",
+    "plastic-charges"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Ammo",
+    "part": "Light weapon parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Ammo of Tier II or better",
+    "text": "10 items assembled from Light weapon parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the rounds of Tier III",
    "parked": false,
@@ -3725,7 +7230,8 @@
    ],
    "needs": [
     "laboratory-iii",
-    "workshop-iii"
+    "workshop-iii",
+    "armour-steel"
    ],
    "notes": [],
    "eureka": {
@@ -3738,8 +7244,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the shields of Tier III",
    "parked": false,
@@ -3755,13 +7264,7 @@
      {
       "type": "Hard armour parts",
       "tier": 3,
-      "count": 2,
-      "rarity": 1
-     },
-     {
-      "type": "Soft armour parts",
-      "tier": 3,
-      "count": 1,
+      "count": 6,
       "rarity": 1
      }
     ]
@@ -3786,21 +7289,26 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "plastic-charges",
+    "cartridge-works",
     "designs-rounds-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Ammo",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "text": "10 items assembled from Ammo of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the grenade rounds of Tier III",
    "parked": false,
@@ -3820,9 +7328,9 @@
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Ammo",
       "tier": 3,
-      "count": 1,
+      "count": 100,
       "rarity": 1
      }
     ]
@@ -3847,21 +7355,26 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "plastic-charges",
+    "cartridge-works",
     "designs-rounds-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Explosives",
+    "part": "Ammo",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Explosives of Tier II or better",
+    "text": "10 items assembled from Ammo of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the mortar rounds of Tier III",
    "parked": false,
@@ -3877,13 +7390,13 @@
      {
       "type": "Explosives",
       "tier": 3,
-      "count": 2,
+      "count": 1,
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Ammo",
       "tier": 3,
-      "count": 1,
+      "count": 60,
       "rarity": 1
      }
     ]
@@ -3908,6 +7421,7 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "rifled-barrels",
     "circuit-boards",
     "designs-ranged-weapons-iii"
    ],
@@ -3922,8 +7436,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the lasers of Tier III",
    "parked": false,
@@ -3939,13 +7456,13 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 2,
+      "count": 200,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 3,
-      "count": 2,
+      "count": 42,
       "rarity": 1
      }
     ]
@@ -3970,6 +7487,7 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "rifled-barrels",
     "precision-parts",
     "designs-ranged-weapons-iii"
    ],
@@ -3984,8 +7502,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the machine guns of Tier III",
    "parked": false,
@@ -4001,13 +7522,13 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 6,
+      "count": 550,
       "rarity": 1
      },
      {
       "type": "Machinery",
       "tier": 3,
-      "count": 2,
+      "count": 1,
       "rarity": 1
      }
     ]
@@ -4032,22 +7553,27 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "plastic-charges",
+    "armour-steel",
     "circuit-boards",
     "designs-grenades-and-traps-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Electronics",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier II or better",
+    "text": "10 items assembled from Electronics of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the triggered charges of Tier III",
    "parked": false,
@@ -4069,13 +7595,13 @@
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 12,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 3,
-      "count": 1,
+      "count": 15,
       "rarity": 1
      }
     ]
@@ -4100,6 +7626,7 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "rifled-barrels",
     "designs-ranged-weapons-iii"
    ],
    "notes": [],
@@ -4113,8 +7640,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the launch tubes of Tier III",
    "parked": false,
@@ -4130,7 +7660,7 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 3,
+      "count": 565,
       "rarity": 1
      }
     ]
@@ -4157,8 +7687,10 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "armour-steel",
     "precision-parts",
     "edison-cell",
+    "composite-layup",
     "circuit-boards",
     "designs-melee-weapons-iii"
    ],
@@ -4173,8 +7705,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the powered blades and batons of Tier III",
    "parked": false,
@@ -4185,24 +7720,18 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Techno weapons|Police stun baton",
+    "lead": "Techno weapons|Ripper",
     "inputs": [
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 28,
       "rarity": 1
      },
      {
-      "type": "Light weapon parts",
+      "type": "Machinery",
       "tier": 3,
-      "count": 1,
-      "rarity": 1
-     },
-     {
-      "type": "Electronics",
-      "tier": 3,
-      "count": 1,
+      "count": 2,
       "rarity": 1
      },
      {
@@ -4222,6 +7751,7 @@
     "Magazines|Quad-stack smart magazine",
     "Muzzle devices|Flow-through suppressor",
     "Sights|Fire-control sight",
+    "Under-barrel|Carbon tripod",
     "Under-barrel|Guided under-barrel grenade"
    ],
    "science": "Engineering",
@@ -4236,23 +7766,28 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "carbon-composites",
+    "flash-sintering",
     "microelectronics",
+    "military-gun-parts",
+    "alloy-steels",
     "servos-and-turbines",
     "designs-accessories-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Electronics",
+    "part": "Firearm parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Electronics of Tier III or better",
+    "text": "10 items assembled from Firearm parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the accessories of Tier IV",
    "parked": false,
@@ -4263,16 +7798,16 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Muzzle devices|Flow-through suppressor",
+    "lead": "Magazines|Quad-stack smart magazine",
     "inputs": [
      {
       "type": "Firearm parts",
       "tier": 4,
-      "count": 1,
+      "count": 6,
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Electronics",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4306,21 +7841,24 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "ceramic-plates",
+    "aramid-panels",
     "designs-armour-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard armour parts",
+    "part": "Soft armour parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard armour parts of Tier III or better",
+    "text": "10 items assembled from Soft armour parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the armour of Tier IV",
    "parked": false,
@@ -4331,12 +7869,18 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Footwear|Sealed suit 2040s",
+    "lead": "Head armour|Combat Armor 2040s",
     "inputs": [
      {
       "type": "Soft armour parts",
       "tier": 4,
-      "count": 1,
+      "count": 20,
+      "rarity": 1
+     },
+     {
+      "type": "Hard armour parts",
+      "tier": 4,
+      "count": 4,
       "rarity": 1
      }
     ]
@@ -4377,8 +7921,9 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the grenades and traps of Tier IV",
    "parked": false,
@@ -4394,7 +7939,7 @@
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 2,
+      "count": 24,
       "rarity": 1
      },
      {
@@ -4418,6 +7963,7 @@
    "recipes": [],
    "designs": [
     "Axes|Titanium axe",
+    "Axes|Titanium hatchet",
     "Hammers|Tungsten maul",
     "Knives|Titanium knife",
     "Spears|Carbon spear",
@@ -4436,22 +7982,26 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "alloy-steels",
+    "carbon-composites",
+    "aramid-panels",
     "servos-and-turbines",
     "designs-melee-weapons-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard weapon parts",
+    "part": "Light weapon parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard weapon parts of Tier III or better",
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the melee weapons of Tier IV",
    "parked": false,
@@ -4462,16 +8012,22 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Knives|Titanium knife",
+    "lead": "Unarmed weapons|Servo gloves",
     "inputs": [
      {
       "type": "Hard weapon parts",
       "tier": 4,
-      "count": 1,
+      "count": 5,
       "rarity": 1
      },
      {
-      "type": "Light weapon parts",
+      "type": "Textile",
+      "tier": 4,
+      "count": 4,
+      "rarity": 1
+     },
+     {
+      "type": "Machinery",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4504,22 +8060,27 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "military-gun-parts",
+    "carbon-composites",
+    "aramid-panels",
+    "alloy-steels",
     "precision-parts",
     "designs-ranged-weapons-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Firearm parts",
+    "part": "Light weapon parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Firearm parts of Tier III or better",
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the ranged weapons of Tier IV",
    "parked": false,
@@ -4530,10 +8091,10 @@
     "skill": "Crafting",
     "min": 80,
     "hours": 8,
-    "lead": "Throwing weapons|Titanium tomahawk",
+    "lead": "Rifles|Smart dart rifle",
     "inputs": [
      {
-      "type": "Hard weapon parts",
+      "type": "Firearm parts",
       "tier": 4,
       "count": 1,
       "rarity": 1
@@ -4541,7 +8102,7 @@
      {
       "type": "Light weapon parts",
       "tier": 4,
-      "count": 1,
+      "count": 6,
       "rarity": 1
      }
     ]
@@ -4562,7 +8123,7 @@
     "7.62x51 rounds|7.62x51 high-pressure ball",
     "7.62x51 rounds|7.62x51 high-pressure soft point",
     "7.62x51 rounds|7.62x51 tungsten AP",
-    "Arrows|Carbon arrows",
+    "Arrows|Diamond-edged arrows",
     "Darts|Dream darts",
     "Darts|Knockout darts",
     "Darts|Toxin darts",
@@ -4580,22 +8141,27 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "2040s-loads",
     "microelectronics",
+    "carbon-composites",
+    "alloy-steels",
+    "breaching-charges",
     "designs-rounds-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Ammo",
+    "part": "Light weapon parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Ammo of Tier III or better",
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the rounds of Tier IV",
    "parked": false,
@@ -4636,22 +8202,25 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "breaching-charges",
+    "2040s-loads",
     "microelectronics",
     "designs-rounds-iv"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Explosives",
+    "part": "Electronics",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Explosives of Tier III or better",
+    "text": "10 items assembled from Electronics of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the grenade rounds of Tier IV",
    "parked": false,
@@ -4671,15 +8240,15 @@
       "rarity": 1
      },
      {
-      "type": "Hard weapon parts",
+      "type": "Ammo",
       "tier": 4,
-      "count": 1,
+      "count": 100,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 1,
+      "count": 1200,
       "rarity": 1
      }
     ]
@@ -4690,6 +8259,7 @@
    "name": "Energy weapons IV",
    "recipes": [],
    "designs": [
+    "Energy weapons|Arc rifle",
     "Energy weapons|Civilian laser pistol"
    ],
    "science": "Engineering",
@@ -4704,6 +8274,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "military-gun-parts",
     "microelectronics",
     "designs-ranged-weapons-iv"
    ],
@@ -4718,8 +8289,9 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the lasers of Tier IV",
    "parked": false,
@@ -4735,13 +8307,13 @@
      {
       "type": "Firearm parts",
       "tier": 4,
-      "count": 2,
+      "count": 96,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 2,
+      "count": 14,
       "rarity": 1
      }
     ]
@@ -4766,6 +8338,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "military-gun-parts",
     "servos-and-turbines",
     "designs-ranged-weapons-iv"
    ],
@@ -4780,8 +8353,9 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the machine guns of Tier IV",
    "parked": false,
@@ -4797,13 +8371,13 @@
      {
       "type": "Firearm parts",
       "tier": 4,
-      "count": 6,
+      "count": 478,
       "rarity": 1
      },
      {
       "type": "Machinery",
       "tier": 4,
-      "count": 2,
+      "count": 4,
       "rarity": 1
      }
     ]
@@ -4828,6 +8402,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "breaching-charges",
     "servos-and-turbines",
     "microelectronics",
     "designs-grenades-and-traps-iv"
@@ -4835,16 +8410,17 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Machinery",
+    "part": "Electronics",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Machinery of Tier III or better",
+    "text": "10 items assembled from Electronics of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the triggered charges of Tier IV",
    "parked": false,
@@ -4872,7 +8448,7 @@
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 1,
+      "count": 12,
       "rarity": 1
      }
     ]
@@ -4897,6 +8473,7 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "military-gun-parts",
     "microelectronics",
     "designs-ranged-weapons-iv"
    ],
@@ -4911,8 +8488,9 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the launch tubes of Tier IV",
    "parked": false,
@@ -4928,13 +8506,13 @@
      {
       "type": "Firearm parts",
       "tier": 4,
-      "count": 3,
+      "count": 467,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 1,
+      "count": 25,
       "rarity": 1
      }
     ]
@@ -4959,6 +8537,8 @@
    "needs": [
     "laboratory-iv",
     "workshop-iv",
+    "alloy-steels",
+    "carbon-composites",
     "microelectronics",
     "heavy-water",
     "designs-melee-weapons-iv"
@@ -4966,16 +8546,17 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Power",
+    "part": "Light weapon parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Power of Tier III or better",
+    "text": "10 items assembled from Light weapon parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 3,
-    "machinery": 3
+    "electronics": 36,
+    "machinery": 3,
+    "machinery_items": []
    },
    "better": "the powered blades and batons of Tier IV",
    "parked": false,
@@ -4991,19 +8572,19 @@
      {
       "type": "Hard weapon parts",
       "tier": 4,
-      "count": 1,
+      "count": 4,
       "rarity": 1
      },
      {
       "type": "Light weapon parts",
       "tier": 4,
-      "count": 1,
+      "count": 48,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 4,
-      "count": 1,
+      "count": 11,
       "rarity": 1
      },
      {
@@ -5042,16 +8623,17 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Soft armour parts",
+    "part": "Textile",
     "tier": 1,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Soft armour parts of Tier I or better",
+    "text": "10 items assembled from Textile of Tier I or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
     "electronics": 1,
-    "machinery": 1
+    "machinery": 1,
+    "machinery_items": []
    },
    "better": "the armour of Tier I at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5067,7 +8649,7 @@
      {
       "type": "Hard armour parts",
       "tier": 1,
-      "count": 1,
+      "count": 6,
       "rarity": 2
      }
     ]
@@ -5102,7 +8684,8 @@
    },
    "experiment": {
     "electronics": 1,
-    "machinery": 1
+    "machinery": 1,
+    "machinery_items": []
    },
    "better": "the melee weapons of Tier I at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5118,13 +8701,13 @@
      {
       "type": "Hard weapon parts",
       "tier": 1,
-      "count": 1,
+      "count": 23,
       "rarity": 2
      },
      {
       "type": "Textile",
       "tier": 1,
-      "count": 1,
+      "count": 66,
       "rarity": 1
      }
     ]
@@ -5135,6 +8718,7 @@
    "name": "Armour II R2",
    "recipes": [],
    "designs": [
+    "Body armour|Brigandine",
     "Body armour|Down jacket",
     "Body armour|Forged plate harness",
     "Body armour|Metal Armor Mk II",
@@ -5142,6 +8726,7 @@
     "Body armour|Workshop steel plates",
     "Footwear|Forged plate harness",
     "Footwear|Safety boots",
+    "Head armour|Forged helmet",
     "Head armour|Forged plate harness",
     "Head armour|Metal Armor Mk II",
     "Leg armour|Forged plate harness",
@@ -5170,8 +8755,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "the armour of Tier II at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5187,13 +8775,13 @@
      {
       "type": "Textile",
       "tier": 2,
-      "count": 1,
+      "count": 5,
       "rarity": 2
      },
      {
       "type": "Textile",
       "tier": 2,
-      "count": 1,
+      "count": 5,
       "rarity": 1
      }
     ]
@@ -5219,16 +8807,19 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Machinery",
+    "part": "Electronics",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Machinery of Tier II or better",
+    "text": "10 items assembled from Electronics of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "the grenades and traps of Tier II at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5244,7 +8835,7 @@
      {
       "type": "Electronics",
       "tier": 2,
-      "count": 1,
+      "count": 5,
       "rarity": 2
      },
      {
@@ -5284,8 +8875,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "the melee weapons of Tier II at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5301,13 +8895,13 @@
      {
       "type": "Hard weapon parts",
       "tier": 2,
-      "count": 1,
+      "count": 6,
       "rarity": 2
      },
      {
       "type": "Light weapon parts",
       "tier": 2,
-      "count": 2,
+      "count": 35,
       "rarity": 1
      }
     ]
@@ -5341,8 +8935,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "the ranged weapons of Tier II at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5358,13 +8955,13 @@
      {
       "type": "Firearm parts",
       "tier": 2,
-      "count": 3,
+      "count": 103,
       "rarity": 2
      },
      {
       "type": "Light weapon parts",
       "tier": 2,
-      "count": 2,
+      "count": 72,
       "rarity": 2
      }
     ]
@@ -5390,16 +8987,19 @@
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Hard armour parts",
+    "part": "Soft armour parts",
     "tier": 2,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Hard armour parts of Tier II or better",
+    "text": "10 items assembled from Soft armour parts of Tier II or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 1,
-    "machinery": 1
+    "electronics": 5,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
    },
    "better": "the shields of Tier II at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5415,13 +9015,13 @@
      {
       "type": "Hard armour parts",
       "tier": 2,
-      "count": 2,
+      "count": 7,
       "rarity": 2
      },
      {
       "type": "Soft armour parts",
       "tier": 2,
-      "count": 1,
+      "count": 36,
       "rarity": 2
      }
     ]
@@ -5450,7 +9050,10 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "composite-layup",
     "circuit-boards",
+    "rifled-barrels",
+    "armour-steel",
     "precision-parts",
     "designs-accessories-iii"
    ],
@@ -5465,8 +9068,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the accessories of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5477,12 +9083,24 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Magazines|Drum magazine",
+    "lead": "Sights|Night sight",
     "inputs": [
      {
-      "type": "Firearm parts",
+      "type": "Light weapon parts",
+      "tier": 3,
+      "count": 4,
+      "rarity": 2
+     },
+     {
+      "type": "Stone and glass",
       "tier": 3,
       "count": 1,
+      "rarity": 2
+     },
+     {
+      "type": "Electronics",
+      "tier": 3,
+      "count": 2,
       "rarity": 2
      }
     ]
@@ -5518,21 +9136,26 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "ballistic-weave",
+    "armour-steel",
     "designs-armour-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Soft armour parts",
+    "part": "Hard armour parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Soft armour parts of Tier III or better",
+    "text": "10 items assembled from Hard armour parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the armour of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5548,7 +9171,7 @@
      {
       "type": "Soft armour parts",
       "tier": 3,
-      "count": 1,
+      "count": 6,
       "rarity": 2
      }
     ]
@@ -5577,21 +9200,25 @@
     "circuit-boards",
     "precision-parts",
     "edison-cell",
+    "rifled-barrels",
     "designs-drones-iii"
    ],
    "notes": [],
    "eureka": {
     "kind": "assembled",
-    "part": "Machinery",
+    "part": "Firearm parts",
     "tier": 3,
     "count": 10,
     "auto": true,
-    "text": "10 items assembled from Machinery of Tier III or better",
+    "text": "10 items assembled from Firearm parts of Tier III or better",
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the drones of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5607,7 +9234,7 @@
      {
       "type": "Electronics",
       "tier": 3,
-      "count": 2,
+      "count": 30,
       "rarity": 2
      },
      {
@@ -5646,6 +9273,8 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "plastic-charges",
+    "armour-steel",
     "circuit-boards",
     "precision-parts",
     "edison-cell",
@@ -5662,8 +9291,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the grenades and traps of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5685,7 +9317,7 @@
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 12,
       "rarity": 2
      }
     ]
@@ -5712,6 +9344,8 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "armour-steel",
+    "composite-layup",
     "designs-melee-weapons-iii"
    ],
    "notes": [],
@@ -5725,8 +9359,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the melee weapons of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5737,18 +9374,18 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Knives|Survival knife",
+    "lead": "Unarmed weapons|Tactical gloves",
     "inputs": [
      {
       "type": "Hard weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 12,
       "rarity": 2
      },
      {
-      "type": "Light weapon parts",
+      "type": "Textile",
       "tier": 3,
-      "count": 1,
+      "count": 9,
       "rarity": 2
      }
     ]
@@ -5788,6 +9425,9 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "rifled-barrels",
+    "composite-layup",
+    "armour-steel",
     "precision-parts",
     "designs-ranged-weapons-iii"
    ],
@@ -5802,8 +9442,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the ranged weapons of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5814,16 +9457,16 @@
     "skill": "Crafting",
     "min": 60,
     "hours": 6,
-    "lead": "Throwing weapons|Tactical tomahawk",
+    "lead": "Bows|Compound bow",
     "inputs": [
      {
-      "type": "Hard weapon parts",
+      "type": "Light weapon parts",
       "tier": 3,
-      "count": 1,
+      "count": 16,
       "rarity": 2
      },
      {
-      "type": "Light weapon parts",
+      "type": "Textile",
       "tier": 3,
       "count": 1,
       "rarity": 2
@@ -5855,6 +9498,7 @@
     "9x18 rounds|9x18 AP",
     "9x19 rounds|9x19 AP",
     "9x19 rounds|9x19 JHP",
+    "Arrows|Carbon arrows",
     "Hunting rounds|hunting soft point"
    ],
    "science": "Engineering",
@@ -5869,6 +9513,9 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "cartridge-works",
+    "composite-layup",
+    "armour-steel",
     "designs-rounds-iii"
    ],
    "notes": [],
@@ -5882,8 +9529,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the rounds of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5924,6 +9574,8 @@
    "needs": [
     "laboratory-iii",
     "workshop-iii",
+    "armour-steel",
+    "ballistic-weave",
     "designs-shields-iii"
    ],
    "notes": [],
@@ -5937,8 +9589,11 @@
     "model": "Own 3 units of the line before → its next technology (Civ6's unit boosts)"
    },
    "experiment": {
-    "electronics": 2,
-    "machinery": 2
+    "electronics": 30,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
    },
    "better": "the shields of Tier III at rarity 2 (the better-made, not the unique)",
    "parked": false,
@@ -5954,13 +9609,13 @@
      {
       "type": "Hard armour parts",
       "tier": 3,
-      "count": 2,
+      "count": 9,
       "rarity": 2
      },
      {
       "type": "Soft armour parts",
       "tier": 3,
-      "count": 1,
+      "count": 2,
       "rarity": 2
      }
     ]

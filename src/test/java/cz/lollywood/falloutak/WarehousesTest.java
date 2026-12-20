@@ -96,7 +96,7 @@ class WarehousesTest extends MockGame {
         w.purse = 1000;
         w.goods.put("Food|3|1", 100);
         w.goods.put("Metal|1|1", 30);
-        int[] f = CaravansTest.tr("Food");
+        int[] f = CaravansTest.CLEAN_FOOD;
         plugin.base.addUnits("Wood", 1, 1, 20);
         Caravans.create(plugin, "Depot", "Traders", List.of("Roadside", "Deep Wood"), 2, 2, 1);
         Caravans.Route r = Caravans.route("Depot");
@@ -148,16 +148,17 @@ class WarehousesTest extends MockGame {
     @Test
     void aRaftAndABargeAreBuiltOnHistorysNumbers() {   // 37th-38th, 91: `game-mechanics-research` `reference/river-craft.md`
         Warehouses.Warehouse w = onTheDanube();
-        w.purse = 2000;
+        int wage = Talks.wageDay();
+        w.purse = 12 * wage + 2000;
         assertTrue(Warehouses.build(w, "raft").contains("Gear and tools I or better needed"), "no tools");
         w.goods.put("Gear and tools|1|1", 1);
         assertTrue(Warehouses.build(w, "raft").contains("kg of Wood I needed"), "no logs");
         w.goods.put("Wood|1|1", Warehouses.RAFT_WOOD);
         assertTrue(Warehouses.build(w, "raft").startsWith("A raft is being built at Linz"));
-        assertEquals(2000 - 4 * 3 * Caravans.HAND_DAY, w.purse, "4 hands x 3 days at a hand's wage");
+        assertEquals(2000, w.purse, "4 hands x 3 days at a local's wage (93's scale)");
         assertFalse(w.goods.containsKey("Wood|1|1"), "its 12 t of logs");
-        assertEquals(1, w.goods.get("Gear and tools|1|1"), "96 work hours: the tool 96 % worn, still there");
-        assertEquals(0.96, w.wear.get("1"), 1e-9);
+        assertEquals(1, w.goods.get("Gear and tools|1|1"), "96 work hours at 0.4 %: the tool 38 % worn, still there");
+        assertEquals(0.384, w.wear.get("1"), 1e-9);
         Warehouses.tick(plugin, 1);
         assertTrue(w.rafts.isEmpty(), "3 days to bind it");
         w.builds.get(0).ready = Barter.week();
@@ -165,18 +166,16 @@ class WarehousesTest extends MockGame {
         assertEquals(Warehouses.RAFT_WOOD, w.rafts.get(0).get("Wood|1|1"), "its timber, to be sold where it lands");
         w.goods.put("Wood|2|1", Warehouses.BARGE_WOOD);
         w.goods.put("Metal|1|1", Warehouses.BARGE_METAL);
-        w.goods.put("Gear and tools|2|1", 4);
-        assertTrue(Warehouses.build(w, "barge").startsWith("! 5 Gear and tools II"), "432 work hours wear 4.32 tools");
-        w.goods.put("Gear and tools|3|1", 1);   // a better tool makes up the fifth
-        w.purse = 1000;
-        assertTrue(Warehouses.build(w, "barge").contains("wages"), "3 boatbuilders x 18 days: 1080");
-        w.purse = 1080;
+        assertTrue(Warehouses.build(w, "barge").startsWith("! 1 Gear and tools II"), "no tools of Tier II or better");
+        w.goods.put("Gear and tools|3|1", 1);   // a better tool will do
+        w.purse = 54 * wage - 1;
+        assertTrue(Warehouses.build(w, "barge").contains("wages"), "3 boatbuilders x 18 days");
+        w.purse = 54 * wage;
         assertTrue(Warehouses.build(w, "barge").startsWith("A barge is being built at Linz"));
         assertEquals(0, w.purse);
         assertFalse(w.goods.containsKey("Wood|2|1") || w.goods.containsKey("Metal|1|1"), "its planks and clamps");
-        assertFalse(w.goods.containsKey("Gear and tools|2|1"), "the lower tools worn first");
-        assertEquals(1, w.goods.get("Gear and tools|3|1"), "the better one 32 % worn");
-        assertEquals(0.32, w.wear.get("2"), 1e-9);
+        assertEquals(1, w.goods.get("Gear and tools|3|1"), "432 work hours at 0.1 %: the tool 43 % worn, still there");
+        assertEquals(0.432, w.wear.get("2"), 1e-9);
         assertEquals(Barter.week() + 18 / 7.0, w.builds.get(0).ready, 1e-9);
         w.builds.get(0).ready = Barter.week();
         Warehouses.tick(plugin, 1);
@@ -196,7 +195,7 @@ class WarehousesTest extends MockGame {
         w.rafts.add(new java.util.LinkedHashMap<>(java.util.Map.of("Wood|1|1", Warehouses.RAFT_WOOD)));
         Caravans.create(plugin, "Raft", "Traders", List.of("Linz", "Krems an der Donau"), 2, 0, 1);
         Caravans.Route r = Caravans.route("Raft");
-        r.purse = 5000;
+        r.purse = 40 * Talks.wageDay();
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(r);
         for (int h = 0; h < 3000 && t.leg < 2 && Caravans.tripOf(r) != null; h++) Caravans.advance(plugin, 1, new Random(1));
@@ -214,7 +213,7 @@ class WarehousesTest extends MockGame {
         Caravans.create(plugin, "Barge", "Traders", List.of("Krems an der Donau"), 2, 2, 1);
         Caravans.Route r = Caravans.route("Barge");
         r.from = "Linz";
-        r.purse = 5000;
+        r.purse = 40 * Talks.wageDay();   // 93: boatmen at a day's keep and 15 %, the caravan's keep
         Caravans.advance(plugin, 1, new Random(1));
         for (int h = 0; h < 5000 && Caravans.tripOf(r) != null; h++) Caravans.advance(plugin, 1, new Random(1));
         String l = r.ledger.get(0);
@@ -227,7 +226,7 @@ class WarehousesTest extends MockGame {
         Caravans.create(plugin, "No beasts", "Traders", List.of("Krems an der Donau"), 2, 0, 1);
         Caravans.Route r2 = Caravans.route("No beasts");
         r2.from = "Linz";
-        r2.purse = 5000;
+        r2.purse = 40 * Talks.wageDay();
         Caravans.setOut(plugin, r2);
         for (int h = 0; h < 5000 && Caravans.tripOf(r2) != null; h++) Caravans.advance(plugin, 1, new Random(1));
         assertTrue(r2.ledger.get(0).contains("your barge broken up, its firewood sold for"), "nothing to tow it up, no warehouse at Krems: " + r2.ledger.get(0));
@@ -248,7 +247,8 @@ class WarehousesTest extends MockGame {
         assertTrue(shop > before, "+50: the customers start it");
         Warehouses.tick(plugin, 24);
         int sold = 500 - w.goods.getOrDefault("Metal|1|1", 0);
-        assertTrue(sold > 0 && sold * 10 <= Caravans.STALL_DAY * Barter.size("Roadside", "Metal") + 10, "at most a tenth of the town's market a day: " + sold);
+        int each = Talks.value("Metal", 1, 1);   // the row's worth (it was 10 when the test was written)
+        assertTrue(sold > 0 && sold * each <= Caravans.STALL_DAY * Barter.size("Roadside", "Metal") + each, "at most a tenth of the town's market a day: " + sold);
         assertTrue(w.purse > 0 && w.takings == w.purse, "the takings into its purse, the keeper paid: " + w.purse);
         w.purse = 0;
         Warehouses.tick(plugin, 24);

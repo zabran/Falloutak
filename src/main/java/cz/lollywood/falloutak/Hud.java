@@ -343,7 +343,7 @@ public final class Hud {
         c.restHours += c.other("rest_double") > 0 ? 2 : 1;   // Nightcap (04j §7c): 4 hours of unbroken sleep count as 8
         if (c.restHours < 8) return;
         c.restHours = 0;
-        double f = c.tpl().healFactor() * Math.max(0, 1 + c.other("heal_factor", true));
+        double f = c.tpl().healFactor() * Math.max(0, 1 + c.other("heal_factor"));   // A7: a drink's or a ration's timed share too
         if (rate == 0 || c.other("no_healing") > 0) return;   // radiation's healing rate can take it all (04 §3.8); scurvy (04b §3c)
         int up = c.doubleHealing(Math.max(1, (int) Math.round(rate * f)), rnd());   // 04d §4
         c.healRest(up);   // TODO 98: rest heals the rest-only wounds too

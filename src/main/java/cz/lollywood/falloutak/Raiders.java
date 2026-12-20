@@ -335,7 +335,7 @@ final class Raiders {
         sh.perception = t.a[Rules.P];
         sh.strength = t.a[Rules.S];
         sh.part = Rules.Part.TORSO;
-        sh.lightLevel = ol.getEyeLocation().getBlock().getLightLevel();
+        sh.lightLevel = Battle.lit(ol.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, o.beam > 0);   // the 114th: lamps
         sh.targetAc = o.ac + (o.stance == 1 ? 2 : 0);
         sh.targetDown = o.lying();
         Combat.ToHit th = Combat.toHit(sh);
@@ -464,11 +464,12 @@ final class Raiders {
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(ol.getEyeLocation())));
         sh.above = at.getY() - ol.getLocation().getY();   // the high ground (Marek 11-30)
         sh.spotted = f != null && t.owner != null && f.spotted.contains(ol.getUniqueId());   // spotting (Marek 11-30)
-        int[] gas = b.pl.zones.penaltyAt(eye);
+        int[] gas = gasOn(le, t);
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
         sh.minStrength = t.machine ? 0 : w.minStrength;   // OPEN 41
         sh.weaponPerk = w.perk;
+        Battle.steady(sh, w);
         sh.blind = t.blind;
         if (gas[1] != 0) { Zones.Zone z = b.pl.zones.at(eye); sh.extra.put(z != null ? z.gas : "gas", gas[1]); }
         Zones.Zone az = b.pl.anomalies.at(at.clone().add(0, 0.5, 0));
@@ -481,7 +482,7 @@ final class Raiders {
         if (m.ammo() > 1 && Battle.recoilBonus(t.a[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", Battle.recoilBonus(t.a[Rules.S], w));
         Battle.veil(b.pl.zones, eye, ol.getEyeLocation(), sh, false);
         sh.part = Rules.Part.TORSO;
-        sh.lightLevel = ol.getEyeLocation().getBlock().getLightLevel();
+        sh.lightLevel = Battle.lit(ol.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, o.beam > 0);   // the 114th: lamps
         sh.targetAc = o.ac + (o.stance == 1 ? 2 : 0);
         sh.targetDown = o.lying();
         sh.obstacles = inTheWay(eye, ol, le);
@@ -557,7 +558,9 @@ final class Raiders {
             Location boom = ol.getLocation().toBlockLocation();
             if (!r.hit()) boom.add(b.rnd.nextInt(5) - 2, 0, b.rnd.nextInt(5) - 2);
             log.append(r.hit() ? (r.crit() ? "CRITICAL HIT" : "HIT") + ": it bursts on " + o.name + "." : "MISS: it bursts beside " + o.name + ".");
-            b.explode(null, s, null, boom, r.hit() ? ol : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true);
+            b.spare = Battle.smartName(w.name) ? (t.ally ? Battle.PARTY : Battle.FOES) : 0;   // the 147th: a smart rocket spares its side
+            try { b.explode(null, s, null, boom, r.hit() ? ol : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true); }
+            finally { b.spare = 0; }
         } else {
             int hits;
             String spray = "";
@@ -656,6 +659,75 @@ final class Raiders {
         return true;
     }
 
+    /** 172 (Marek 12-18, the 112th: *"the tear gas is quite bad, it should have the effect for at least turn after"*): the riot gas a
+     *  figure breathed burns as long after as the player's (`03c` §5's gases: 10 minutes; real CS 15-30 minutes after leaving the cloud
+     *  and washing: CDC, UK CS guidance), here {@value #RIOT_AFTER_ROUNDS} rounds of 6 s. */
+    static final int RIOT_AFTER_ROUNDS = 100;
+
+    /** A figure's gas terms {P, to hit, AP}: the cloud it stands in, or the riot gas it breathed (172), whichever is worse; a machine none. */
+    int[] gasOn(LivingEntity le, Battle.Target t) {
+        int[] here = b.pl.zones.penaltyAt(le.getEyeLocation());
+        if (t == null || t.machine) return t != null && t.machine ? new int[3] : here;
+        Zones.Zone z = b.pl.zones.at(le.getEyeLocation());
+        return gasTerms(here, t, z != null && "riot gas".equals(z.gas) ? z.strength : 0, b.pl.zones.round);
+    }
+
+    /** The same by its parts: in a riot gas cloud of this strength (0: none) it breathes it until {@value #RIOT_AFTER_ROUNDS} rounds on. */
+    static int[] gasTerms(int[] here, Battle.Target t, int riotHere, long round) {
+        if (riotHere > 0) { t.riotUntil = round + RIOT_AFTER_ROUNDS; t.riotStrength = Math.max(t.riotStrength, riotHere); }
+        if (t.riotUntil <= round) return here;
+        Rules.Gas g = Rules.GASES.get("riot gas");
+        int k = t.riotStrength;
+        return new int[]{Math.min(here[0], g.p() * k), Math.min(here[1], g.toHit() * k), Math.min(here[2], g.ap() * k)};
+    }
+
+    /** 172 (a): whether a figure walks out of the cloud it stands in: a gas that harms him (smoke and pollen only hide: he stays), flesh
+     *  (a machine breathes nothing), no swarm (it is its own cloud), able to move; no foe wears a mask [mine]. */
+    static boolean leavesGas(Battle.Target t, Zones.Zone z) {
+        return t != null && z != null && z.gas != null && !z.gas.isEmpty() && !z.gas.equals("smoke") && !z.gas.equals("pollen")
+                && !t.machine && t.swarm <= 0 && !t.out && !t.held && !t.inPit && t.entangled == 0;
+    }
+
+    /**
+     * 172 (a) (Marek 12-18, the 111th: *"the reason for riot gas is to make them move. Without gas, at makes no sense to stay there."*): a
+     * figure in a gas cloud walks out of it first, the shortest way to a place clear of it, on its own AP (standing up if crouched); a
+     * gunman then fires from there if he has a shot, else the turn ends there [the rest of the turn mine]. False when there is no way out
+     * (the turn goes on as usual).
+     */
+    private boolean leaveGas(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, UUID u) {
+        Zones.Zone gz = b.pl.zones.at(le.getEyeLocation());
+        World w = le.getWorld();
+        Location at = le.getLocation();
+        Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+        Set<Path.P> taken = taken(s, u, p);
+        double eyeH = le.getEyeHeight();
+        Path.World world = new Path.World() {
+            public boolean canStand(int x, int y, int z) {
+                Block f = w.getBlockAt(x, y, z);
+                return f.isPassable() && f.getRelative(0, 1, 0).isPassable() && f.getRelative(0, -1, 0).getType().isSolid()
+                        && !taken.contains(new Path.P(x, y, z));
+            }
+            public boolean free(int x, int y, int z) { return w.getBlockAt(x, y, z).isPassable(); }
+        };
+        List<Path.P> path = Path.find(world, start, (x, y, z) -> !gz.contains(w.getName(), x + 0.5, y + eyeH, z + 0.5), SEARCH);
+        if (path == null || path.isEmpty()) return false;
+        Deque<Runnable> q = s.pending;
+        if (t.stance == 1) { t.ap -= 2; t.stance = 0; }
+        double per = Rules.stepAp(t.stance, t.legCrippled ? 1 : 0, false);
+        int steps = Math.max(0, Math.min(path.size(), (int) Math.floor(t.ap / per + 1e-9)));
+        for (int i = 0; i < steps; i++) { Path.P to = path.get(i); q.add(() -> moveTo(le, to, p)); }
+        t.ap -= (int) Math.ceil(steps * per - 1e-9);
+        t.moved = steps > 0;
+        boolean clear = steps == path.size();
+        final int n = steps;
+        q.add(() -> say(p, t.name + (clear ? " steps out of the " + gz.gas + " (" + n + " block(s))."
+                : " stumbles " + n + " block(s) through the " + gz.gas + ", still in it.")));
+        Path.P end = steps > 0 ? path.get(steps - 1) : start;
+        if (clear && !t.melee && !t.flees && t.gun != null && t.ammo > 0 && t.ap >= shotAp(t) && canShoot(w, end, eyeH, p, t.gun.range))
+            q.add(() -> volley(p, s, c, le, t, 0));
+        return true;
+    }
+
     /** Works out one raider's turn and queues its steps. */
     private void plan(Player p, Battle.State s, Character c, UUID u) {
         Battle.Target t = s.targets.get(u);
@@ -668,7 +740,7 @@ final class Raiders {
             q.add(() -> { say(p, t.name + " stops breathing for good: the double dose, and no naloxone. Dead."); b.label(le, t); });
             return;
         }
-        t.ap = Rules.ap(t.a) + b.pl.zones.penaltyAt(le.getEyeLocation())[2];   // riot gas AP −2 (03b §3c; a raider has no mask)
+        t.ap = Rules.ap(t.a) + gasOn(le, t)[2];   // riot gas AP −2 (03b §3c; a raider has no mask), inside and after (172)
         t.ap -= t.apLoss;   // the lightning's or the cold's AP lost last round (09c §2)
         if (t.drowsy) t.ap -= 1;   // `04j` §7h: a dart's dose too small for him
         t.apLoss = 0;
@@ -730,6 +802,7 @@ final class Raiders {
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
         if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler
+        if (leavesGas(t, b.pl.zones.at(le.getEyeLocation())) && leaveGas(p, s, c, le, t, u)) return;   // 172 (a): out of the gas first
         if (t.swarm > 0) { swarm(p, s, c, le, t); return; }   // TODO 77: the hornet swarm, a cloud
         if (t.flying() && t.melee) { flyer(p, s, c, le, t); return; }   // TODO 28: the FPV, the bomber, the recon (no gun)
         if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
@@ -1084,7 +1157,7 @@ final class Raiders {
         sh.strength = t.a[Rules.S];
         sh.blind = t.blind;
         sh.part = Rules.Part.TORSO;
-        sh.lightLevel = p.getEyeLocation().getBlock().getLightLevel();
+        sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
         sh.targetAc = Rules.ac(c.attrs(false)) + Rules.STANCE_AC[s.stance()] + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
         sh.targetProne = s.stance() == 2;
         sh.range = range;
@@ -1557,11 +1630,12 @@ final class Raiders {
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(p.getEyeLocation())));
         sh.above = at.getY() - p.getLocation().getY();   // the high ground (Marek 11-30)
         sh.spotted = spotted(s.fight, t, p, true);   // his side's recon sees the player (Marek 11-30)
-        int[] gas = b.pl.zones.penaltyAt(eye);   // a gas zone around the raider (03b §3c): P and to hit
+        int[] gas = gasOn(le, t);   // a gas zone around the raider (03b §3c): P and to hit; riot gas 10 minutes after (172)
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
         sh.minStrength = t.machine ? 0 : w.minStrength;   // OPEN 41 (RULED 11-30: *"robot's built-in weapon - yes, minimum is removed"*)
         sh.weaponPerk = w.perk;
+        Battle.steady(sh, w);
         sh.blind = t.blind;
         if (gas[1] != 0) { Zones.Zone z = b.pl.zones.at(eye); sh.extra.put(z != null ? z.gas : "gas", gas[1]); }
         Zones.Zone az = b.pl.anomalies.at(at.clone().add(0, 0.5, 0));   // the anomaly he shoots from (09c §2, round 10)
@@ -1574,7 +1648,7 @@ final class Raiders {
         if (m.ammo() > 1 && Battle.recoilBonus(t.a[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", Battle.recoilBonus(t.a[Rules.S], w));
         Battle.veil(b.pl.zones, eye, p.getEyeLocation(), sh, false);   // the Trhač's pollen hides the player from him too
         sh.part = Rules.Part.TORSO;
-        sh.lightLevel = p.getEyeLocation().getBlock().getLightLevel();
+        sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
         sh.targetAc = Rules.ac(c.attrs(false)) + Rules.STANCE_AC[s.stance()] + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held   // + the armour's AC (05c)
         sh.targetProne = s.stance() == 2;
         sh.obstacles = inTheWay(eye, p, le) + (s.smokeRound == s.round ? 1 : 0)   // 05d round 7: his black-powder smoke hides him
@@ -1655,7 +1729,9 @@ final class Raiders {
             result = r.hit() ? "his rocket hit you" : "his rocket missed you";
             Map<Battle.Target, boolean[]> was = new HashMap<>();   // his own side caught in it: not the party's doing
             for (Battle.Target o : s.targets.values()) was.put(o, new boolean[]{o.touched, o.byParty});
-            b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true);
+            b.spare = Battle.smartName(w.name) ? Battle.FOES : 0;   // the 147th: a smart rocket spares his own side
+            try { b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true); }
+            finally { b.spare = 0; }
             was.forEach((o, f) -> { o.touched = f[0]; o.byParty = f[1]; });
             if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
         } else {
@@ -1854,13 +1930,13 @@ final class Raiders {
         sh.skill = t.skill;
         sh.blocks = 1;
         sh.range = t.reach + 1;
-        int[] gas = b.pl.zones.penaltyAt(le.getEyeLocation());
+        int[] gas = gasOn(le, t);
         sh.perception = t.a[Rules.P] + gas[0];
         sh.strength = t.a[Rules.S];
         sh.blind = t.blind;
         if (gas[1] != 0) sh.extra.put("gas", gas[1]);
         sh.part = Rules.Part.TORSO;
-        sh.lightLevel = p.getEyeLocation().getBlock().getLightLevel();
+        sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
         sh.targetAc = Rules.ac(c.attrs(false)) + Rules.STANCE_AC[s.stance()] + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
         sh.targetProne = s.stance() == 2;
         sh.huge = c.tpl().huge();

@@ -13,15 +13,16 @@ class HaulsTest extends MockGame {
     @Test
     void theEightHaulsAreTheRuledTable() {
         assertEquals(8, Hauls.HAULS.size());
-        assertEquals("10 Stone and glass I (potting soil and pots) + 1 Electronics III (a grow lamp) + 2 Seeds III (seed potatoes, packets)",
+        // A9 (the 115th): the split rows in today's finer units (Electronics III x15, Textile III x9, Soft armour parts III x6)
+        assertEquals("10 Stone and glass I (potting soil and pots) + 15 Electronics III (a grow lamp) + 2 Seeds III (seed potatoes, packets)",
                 Hauls.HAULS.get("flowerpots").contents());
         assertEquals("4 Medicine III (sterile kits, IV fluids) + 7 Medicine III (a course of pre-war antibiotics (7 doses))", Hauls.HAULS.get("pharmacy").contents());   // 04i: a course 7 doses, Tier III
         assertEquals("2 Gear and tools III (power tools) + 2 Machinery III (precision parts, small motors)", Hauls.HAULS.get("hardware").contents());
-        assertEquals("3 Electronics III (LED lamps, circuit boards) + 2 Power III (batteries)", Hauls.HAULS.get("electronics").contents());
-        assertEquals("4 Textile III (canvas, nylon) + 2 Soft armour parts III (jackets, boots)", Hauls.HAULS.get("outdoor").contents());
+        assertEquals("45 Electronics III (LED lamps, circuit boards) + 2 Power III (batteries)", Hauls.HAULS.get("electronics").contents());
+        assertEquals("36 Textile III (canvas, nylon) + 12 Soft armour parts III (jackets, boots)", Hauls.HAULS.get("outdoor").contents());
         assertEquals("2 XP books of Tier III (300 XP to each reader, once a title)", Hauls.HAULS.get("bookshop").contents());
         assertEquals("6 Stone and glass III (concrete, clear glass) + 4 Metal III (mild steel)", Hauls.HAULS.get("builders").contents());
-        assertEquals("1 Salvage III (a car to strip) + 4 Fuel IV (siphoned petrol)", Hauls.HAULS.get("carpark").contents());
+        assertEquals("1 Salvage III (a car to strip) + 4 Fuel III R2 (siphoned petrol)", Hauls.HAULS.get("carpark").contents());
         // every type is one of the store's
         for (Hauls.Haul h : Hauls.HAULS.values()) for (Hauls.Item i : h.items()) assertTrue(Production.TYPES.containsKey(i.type()), i.type());
     }
@@ -39,7 +40,7 @@ class HaulsTest extends MockGame {
         assertTrue(said(a).contains("You grab Flowerpots and seeds in the garden shop on the way down: 10 Stone and glass I"), "the pick told");
         assertTrue(page().text().contains("You grabbed: Flowerpots and seeds."), page().text());
         assertEquals(10, base.count("Stone and glass", 1, 1));
-        assertEquals(1, base.count("Electronics", 3, 1));
+        assertEquals(15, base.count("Electronics", 3, 1));
         assertEquals(2, base.count("Seeds", 3, 1));
         // once a player: the Actions page drops the button, a second pick is refused
         Menus.actions(a);
@@ -104,12 +105,12 @@ class HaulsTest extends MockGame {
         Base base = plugin.base;
         PlayerMock a = player();
         Hauls.pick(pr, base, a, "carpark");
-        assertEquals(4, base.count("Fuel", 4, 1));
-        base.takeUnits("Fuel", 4, 1, 1);                                                  // a can of petrol used
-        assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).startsWith("! the store no longer holds 4 Fuel IV"));
-        base.addUnits("Fuel", 4, 1, 1);
+        assertEquals(4, base.count("Fuel", 3, 2));   // A6 (TODO 70): the pre-war petrol is Fuel III R2
+        base.takeUnits("Fuel", 3, 2, 1);                                                  // a can of petrol used
+        assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).startsWith("! the store no longer holds 4 Fuel III R2"));
+        base.addUnits("Fuel", 3, 2, 1);
         assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).contains("taken back"));
-        assertEquals(0, base.count("Fuel", 4, 1));
+        assertEquals(0, base.count("Fuel", 3, 2));
         assertEquals(0, base.count("Salvage", 3, 1));
         assertTrue(pr.hauls.isEmpty());
         // saved with the base's production state and read back

@@ -54,11 +54,11 @@ class MealsTest {
         c.vaccinesSet = true;
         c.survival.put(Rules.Stat.WATER, 20.0);
         Meals.drink(c, 2, "Boiled water", always(0.0));
-        assertEquals(18 * rr(c), rads(c), 1e-6, "boiled: the rads stay, the germs gone");
+        assertEquals(5 * rr(c), rads(c), 1e-6, "boiled: settled first, a little of the rads stays, the germs gone");
         assertTrue(c.diseases.isEmpty(), "no roll for boiled water");
         c.clock += 1;   // 04 §3 (0.119.0): by mouth a litre every 48 minutes
         Meals.drink(c, 2, "Filtered water", always(0.0));
-        assertEquals(18 * rr(c), rads(c), 1e-6, "filtered: no rads");
+        assertEquals(5 * rr(c), rads(c), 1e-6, "filtered: no rads");
         assertFalse(c.diseases.isEmpty(), "the germs' roll, failed at 0: a disease of the spring's two");
         Character d = human();
         d.vaccinesSet = true;
@@ -74,6 +74,105 @@ class MealsTest {
         f.add(new Character.Effect("Cholera: test", "disease", "disease:Cholera", false, new int[7], Map.of("no_drink", 1.0), 1e6, null, 100));
         assertNotNull(Meals.cannotDrink(f));
         assertTrue(Meals.drink(f, 3, "Purified water", always(0.5)).startsWith("!"));
+    }
+
+    /** A7, TODO 4 and 10 (RULED 11-28): the drinks are rarer water, a litre a dose of their chem; mineral and electrolyte water heal faster. */
+    @Test
+    void theDrinksAreRarerWaterALitreADoseAndTheMineralsHealFaster() {
+        assertEquals("Caffeine", Meals.brew("Coffee").name());
+        assertEquals("Caffeine", Meals.brew("Tea").name());
+        assertEquals("Caffeine", Meals.brew("Kofola").name());
+        assertEquals("Alcohol", Meals.brew("Beer").name());
+        assertEquals("Ersatz coffee", Meals.brew("Ersatz coffee").name(), "its own: a hot drink");
+        assertEquals(-0.25, Meals.brew("Ersatz coffee").effect().other().get("cold_gain"), 1e-9);
+        assertNull(Meals.brew("Purified water"));
+        assertTrue(Meals.harmText("Water", 3, 3, "Coffee").contains("a dose of Caffeine"));
+        assertTrue(Meals.harmText("Water", 2, 2, "Kofola").contains("a dose of Caffeine"), "Water II R2: boiled, the rads stay");
+        assertTrue(Meals.harmText("Water", 3, 3, "Mineral water").contains("healing x1.1"));
+        assertTrue(Meals.harmText("Water", 4, 1, "Electrolyte water").contains("healing x1.2"));
+        Character c = human();
+        c.survival.put(Rules.Stat.WATER, 20.0);
+        String r = Meals.drink(c, 3, "Mineral water", always(0.5));
+        assertTrue(r.contains("half a dose of rehydration salts"), r);
+        assertEquals(0.1, c.other("heal_factor"), 1e-9);
+        assertEquals(-0.25, c.other("runs"), 1e-9);
+        c.clock += 1;
+        Meals.drink(c, 4, "Electrolyte water", always(0.5));
+        assertEquals(0.2, c.other("heal_factor"), 1e-9, "a litre refreshes, never stacks");
+        assertEquals(-0.5, c.other("runs"), 1e-9);
+        Character d = human();
+        d.survival.put(Rules.Stat.WATER, 20.0);
+        Meals.drink(d, 3, "Purified water", always(0.5));
+        assertEquals(0.0, d.other("heal_factor"), 1e-9, "plain clean water: nothing more");
+        // the rest heals faster while it lasts (Hud.heal counts a timed share since A7)
+        Character e = human();
+        e.survival.put(Rules.Stat.WATER, 20.0);
+        Meals.drink(e, 4, "Electrolyte water", always(0.5));
+        int rate = e.healingRate();
+        e.hp = 10;
+        e.sleeping = true;
+        for (int h = 0; h < 8; h++) Hud.heal(e);
+        assertEquals(10 + Math.max(1, Math.round(rate * 1.2)), e.hp, "rate " + rate + " x1.2");
+    }
+
+    /** A7, TODO 8-9 (RULED 11-28): the hot meal's HP, warmth and dish boost; the 2040s rations' bonuses. */
+    @Test
+    void theHotMealWarmsAndBoostsByItsDishAndTheRationsDoMore() {
+        Character c = human();
+        c.survival.put(Rules.Stat.FOOD, 10.0);
+        c.hp = 10;
+        c.survival.put(Rules.Stat.HYPOTHERMIA, 0.05 * c.max(Rules.Stat.HYPOTHERMIA));   // a little cold, no stage
+        int s0 = c.attr(Rules.S, false);
+        String r = Meals.eat(c, 3, 3, "Vepřo knedlo zelo", always(0.99));
+        assertEquals(15, c.hp, r);
+        assertEquals(0.0, c.survival.get(Rules.Stat.HYPOTHERMIA), 1e-6, "the cold bar -10 % of its max, never below 0");
+        Character w = human();
+        w.survival.put(Rules.Stat.HYPOTHERMIA, 0.5 * w.max(Rules.Stat.HYPOTHERMIA));
+        Meals.eat(w, 3, 3, "Bramboráky", always(0.99));
+        assertEquals(0.4 * w.max(Rules.Stat.HYPOTHERMIA), w.survival.get(Rules.Stat.HYPOTHERMIA), 1e-6, "warmer by a tenth of the bar");
+        assertEquals(s0 + 1, c.attr(Rules.S, false), "the dish's own: Strength");
+        int e0 = c.attr(Rules.E, false);
+        Meals.eat(c, 3, 3, "Bramboračka", always(0.99));
+        assertEquals(s0, c.attr(Rules.S, false), "one hot meal's boost at a time");
+        assertEquals(e0 + 1, c.attr(Rules.E, false));
+        assertTrue(Meals.harmText("Food", 3, 3, "Bramboráky").contains("Agility +1"));
+        Character d = human();
+        d.survival.put(Rules.Stat.FOOD, 10.0);
+        d.survival.put(Rules.Stat.RADS, 50.0);
+        double f0 = d.survival.get(Rules.Stat.FOOD), surv = d.skill("Survival");   // before the ration's Endurance raises it
+        Meals.eat(d, 4, 2, "Rad-binding ration", always(0.99));
+        assertEquals(f0 + Meals.PORTION * 1.5 * (1 + surv / 100), d.survival.get(Rules.Stat.FOOD), 1e-6, "Food x1.5");
+        assertEquals(30.0, d.survival.get(Rules.Stat.RADS), 1e-6, "rads -20");
+        assertEquals(0.5, d.other("heal_factor"), 1e-9);
+        Character e = human();
+        int ap0 = e.apMax();
+        Meals.eat(e, 4, 3, "Combat ration", always(0.99));
+        assertEquals(ap0 + 1, e.apMax(), "AP +1");
+        assertEquals(-10.0, e.other("pain_felt"), 1e-9);
+        assertTrue(Meals.harmText("Food", 4, 1, "2040s ration").contains("keeps indefinitely"));
+    }
+
+    /** A7, TODO 3 (RULED 11-28): a portion's water, its row's staple's less its salt's thirst; the base drinks the less. */
+    @Test
+    void aPortionBringsItsRowsWater() {
+        Character c = human();
+        c.survival.put(Rules.Stat.WATER, 20.0);
+        double surv = 1 + c.skill("Survival") / 100;
+        String r = Meals.eat(c, 3, 1, "Potatoes", always(0.99));
+        assertEquals(20 + 0.62 * Meals.LITRE * surv, c.survival.get(Rules.Stat.WATER), 1e-6, r);
+        assertTrue(r.contains("Water +"), r);
+        Meals.eat(c, 3, 2, "Salted meat", always(0.99));
+        assertEquals(20 + 0.64 * Meals.LITRE * surv, c.survival.get(Rules.Stat.WATER), 0.05, "the kept row: the jerky's 0.02 l (eating trains Survival a little)");
+        Meals.eat(c, 3, 3, "Bramboráky", always(0.99));
+        assertTrue(Meals.foodWater(4, 1) < 0, "a ration bar's salt costs more than its water");
+        assertEquals(Meals.foodWater(1, 1), Meals.foodWater(1, 2), 1e-9, "the venison is raw meat");
+        assertEquals(0.62, Meals.foodWater(2, 1), 1e-9, "Food II's staple: the field potatoes");
+        // TODO 1: the watery foods made at their energy rate (a portion = 1.56 kg of fresh greens), the forage at the base's rate
+        Production.Recipe g = ProductionTest.recipe("gather-wild-greens");
+        assertEquals(2, g.makes.get(0).count);
+        assertEquals(6, g.hours, 1e-9, "2 portions in 6 h (was 2 h: a portion a kilo)");
+        Forage.Catch greens = Forage.CATCHES.stream().filter(x -> x.key().equals("greens")).findFirst().orElseThrow();
+        assertEquals(2.0 / 6, greens.perHour(), 0.01);
     }
 
     @Test
@@ -100,6 +199,7 @@ class MealsTest {
         assertEquals(needA - Math.floor(needA + 1e-9), avg.mealCarry, 1e-9, "the part carried to tomorrow");
         // hungry when he came in: he eats more until his bar is full
         avg.survival.put(Rules.Stat.FOOD, avg.max(Rules.Stat.FOOD) - 40);
+        avg.survival.put(Rules.Stat.WATER, avg.max(Rules.Stat.WATER) - 40);   // A7: thirsty too (the potatoes' water covers a day's loss)
         before = base.count("Food", 3, 1);
         Meals.baseDay(avg, pr, base, always(0.99));
         assertTrue(before - base.count("Food", 3, 1) >= 5, "40 points lacking: at least 5 more portions");

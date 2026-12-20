@@ -58,6 +58,7 @@ final class Saves {
         ItemStack[] items = new ItemStack[p.getInventory().getSize()];
         for (int i = 0; i < Math.min(items.length, inv.size()); i++) items[i] = inv.get(i) instanceof ItemStack it ? it : null;
         p.getInventory().setContents(items);
+        for (ItemStack it : Units.convert(p.getInventory())) p.getWorld().dropItem(p.getLocation(), it);   // A9: an older save's things
         String json = y.getString("character");
         if (json != null) {
             Character c = Store.fromJson(json);

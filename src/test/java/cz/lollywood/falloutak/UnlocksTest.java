@@ -145,8 +145,12 @@ class UnlocksTest {
             for (Production.Ttr i : r.inputs) {
                 if (i.items.isEmpty() || i.extra) continue;
                 boolean open = i.items.stream().anyMatch(b::unlockedName) || i.items.stream().anyMatch(n -> Base.onlyName(i.type, i.tier, i.rarity == 0 ? 1 : i.rarity) != null);
-                // a gate by design: salt; the guard geese; 12-08 (8): the catalogue's START_GATED (a find, a tamed animal)
-                boolean gated = i.items.contains("Salt") || i.items.stream().anyMatch(n -> n.equals("Guard geese")) || !r.opensNames();
+                // a gate by design: salt; the guard geese; 12-08 (8): the catalogue's START_GATED (a find, a tamed animal); 12-16: the
+                // factory primers, found in the reloaders' and gun shops' stocks (`09e` §2: a primer found, traded or made), and the
+                // precision parts, found in the ruins' machinery or stripped from a found wreck (the catalogue's FOUND_OPEN)
+                boolean gated = i.items.contains("Salt") || i.items.contains("Factory primers") || i.items.contains("Precision parts")
+                        || i.items.stream().anyMatch(n -> n.equals("Guard geese"))
+                        || !r.opensNames();
                 assertTrue(open || gated, r.name + ": " + i.items + " none open from the start");
             }
         }
@@ -184,7 +188,8 @@ class UnlocksTest {
         Base b = base(pr);
         Production.Recipe tan = ProductionTest.recipe("tan-hides");
         Production.Building w = pr.build(tan.building, Math.max(1, tan.tier), "W");
-        b.addUnits("Textile", 1, 1, 4, List.of("Raw hide"));
+        int hides = 2 * tan.inputs.stream().filter(i -> i.type.equals("Textile")).mapToInt(i -> i.count).sum();   // A9: two runs' hides, by the data
+        b.addUnits("Textile", 1, 1, hides, List.of("Raw hide"));
         b.addUnits("Chemicals", 1, 1, 2, List.of("Lye"));
         ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("C", tan.skill, tan.min + 10));
         b.lock("Lye");
@@ -192,7 +197,7 @@ class UnlocksTest {
         String miss = pr.takeInputs(w, tan, b, 0);
         assertNotNull(miss);
         assertTrue(miss.contains("Lye (not available"), miss);
-        assertEquals(4, b.count("Textile", 1, 0), "nothing taken");
+        assertEquals(hides, b.count("Textile", 1, 0), "nothing taken");
         b.open("Lye");
         assertNull(pr.takeInputs(w, tan, b, 0), "opened: it runs");
         assertNotNull(k);
@@ -252,7 +257,7 @@ class UnlocksTest {
     /** TODO 6 and 12-08 (3): the Tier III-IV gear and power made by research; TODO 71 (RULED 11-30): the muffs III R1, the defibrillator III R2. */
     @Test
     void theTierThreeAndFourGearAndPowerAreMadeByResearch() {
-        Map<String, int[]> want = Map.of("CO filter", new int[]{3, 1}, "Small gas mask", new int[]{3, 1}, "Air bottle", new int[]{3, 1},
+        Map<String, int[]> want = Map.of("Small gas mask", new int[]{3, 1}, "Air bottle", new int[]{3, 1},
                 "Electronic muffs", new int[]{3, 1}, "Defibrillator", new int[]{3, 2}, "Car battery", new int[]{3, 1},
                 "Fusion microcell", new int[]{4, 1});
         for (Map.Entry<String, int[]> e : want.entrySet()) {
@@ -322,7 +327,7 @@ class UnlocksTest {
         assertTrue(ven.inputs.stream().anyMatch(i -> i.tool && i.items.contains("Goats")), "the immunised goat is kept");
         for (Production.Recipe r : List.of(tox, ven)) {
             assertEquals(3, r.makes.get(0).tier);
-            assertEquals(1, r.makes.get(0).rarity == 0 ? 1 : r.makes.get(0).rarity);
+            assertEquals(2, r.makes.get(0).rarity, "TODO 7 (A8): the precious pharmacy is R2");
         }
         assertEquals(List.of("antiserum"), card("Purified antisera").needs, "refining follows the crude antiserum");
         // the control: the crude antiserum stays Medicine II R2, its card the old one

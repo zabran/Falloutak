@@ -70,15 +70,17 @@ class CaravansTest extends MockGame {
         Caravans.Trip t = new Caravans.Trip();
         t.members.addAll(List.of("a", "b", "c"));
         t.animals = 2;
-        assertEquals(90, Caravans.tollOf(3, 2), "10 a person, 30 an animal");
-        t.purse = 100;
-        assertTrue(Caravans.toll(t, "The Union's patrol").contains("90"));
+        int toll = Caravans.tollOf(3, 2), food = Talks.value("Food", 1, 1);
+        assertEquals(9 * Talks.TOLL_A_HEAD, toll, "93: an hour's work a person, three an animal");
+        t.purse = toll + 10;
+        assertTrue(Caravans.toll(t, "The Union's patrol").contains(String.valueOf(toll)));
         assertEquals(10, t.purse);
-        t.cargo.put("Food|1|1", 10);
+        int taken = (int) Math.ceil((toll - 10) / (double) food);
+        t.cargo.put("Food|1|1", taken + 20);   // enough goods for the rest, whatever a portion is worth
         Caravans.toll(t, "The Union's patrol");
         assertEquals(0, t.purse);
-        assertEquals(2, t.cargo.get("Food|1|1"), "the rest in goods at their worth (8 x 10)");
-        assertEquals(180, t.tolls);
+        assertEquals(20, t.cargo.get("Food|1|1"), "the rest in goods at their worth");
+        assertEquals(toll + 10 + taken * food, t.tolls);
     }
 
     static WorldMap.Kind kind(String key, String name) { return new WorldMap.Kind(key, name, 1, 1, 0, new double[]{1, 1, 1, 1}, "talk", 5, 1, 10, 0); }
@@ -87,24 +89,27 @@ class CaravansTest extends MockGame {
     void customsTakeAShareAndRaidersAFlatTollFromFriends() {
         Caravans.Trip t = new Caravans.Trip();
         t.members.addAll(List.of("a", "b"));
-        t.cargo.put("Food|1|1", 100);   // worth 1000
-        t.purse = 1000;
-        assertEquals(20, Caravans.customs(t.cargo), "2 % of the goods' worth");
+        t.cargo.put("Food|1|1", 100);
+        int flat = Caravans.tollOf(2, 0), customs = (int) Math.ceil(100 * Talks.value("Food", 1, 1) * 0.02 - 1e-9);
+        t.purse = 10 * flat;
+        assertEquals(customs, Caravans.customs(t.cargo), "2 % of the goods' worth");
         String s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5));
-        assertTrue(s.contains("customs") && t.purse == 980, s);
+        int purse = 10 * flat - customs;
+        assertTrue(s.contains("customs") && t.purse == purse, s);
         s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-front", "The Union's front"), "talk", 5));
-        assertEquals(960, t.purse, "a front's army charges the carriers: " + s);
+        assertEquals(purse -= flat, t.purse, "a front's army charges the carriers: " + s);
         WorldMap.Kind pond = kind("raiders:pond", "Pond raiders");
         s = Caravans.raiders(t, pond, 9, 1);
         assertEquals(75, t.cargo.get("Food|1|1"), "strangers more than twice as strong: a quarter of the goods: " + s);
         s = Caravans.raiders(t, pond, 1.5, 1);
-        assertTrue(s.contains("no fight worth it") && t.purse == 940 && t.cargo.get("Food|1|1") == 75, "31st: up to twice as strong, a flat toll: " + s);
+        purse -= flat;
+        assertTrue(s.contains("no fight worth it") && t.purse == purse && t.cargo.get("Food|1|1") == 75, "31st: up to twice as strong, a flat toll: " + s);
         s = Caravans.raiders(t, pond, 1, 2);
-        assertTrue(s.contains("let it pass") && t.purse == 940, "31st: a caravan stronger than they are passes: " + s);
+        assertTrue(s.contains("let it pass") && t.purse == purse, "31st: a caravan stronger than they are passes: " + s);
         Reputation.values.put("raiders:pond", Reputation.FRIENDLY);
         try {
             s = Caravans.raiders(t, pond, 9, 1);
-            assertTrue(s.contains("(friends)") && t.purse == 920 && t.cargo.get("Food|1|1") == 75, "29th: friends never more than a flat toll: " + s);
+            assertTrue(s.contains("(friends)") && t.purse == purse - flat && t.cargo.get("Food|1|1") == 75, "29th: friends never more than a flat toll: " + s);
         } finally { Reputation.values.remove("raiders:pond"); }
         assertNull(Caravans.peaceful(t, new WorldMap.Encounter(kind("traders", "Traders"), "trade", 3)));
     }
@@ -116,8 +121,8 @@ class CaravansTest extends MockGame {
         Caravans.Route rt = Caravans.route("Guarded");
         rt.hands = 2;
         assertTrue(Caravans.escort(rt, Travel.map.kinds.get("patrol:union").name(), 3).startsWith("3 of "));
-        int days = Caravans.days(rt), due = Caravans.wages(2, 3, days);
-        assertEquals(days * (2 * Caravans.HAND_DAY + 3 * Caravans.ESCORT_DAY), due);
+        int days = Caravans.days(rt), due = Caravans.wages(rt.from, 2, 3, days);   // 50th: at the wage where it sets out
+        assertEquals(days * (2 * Caravans.handDay(rt.from) + 3 * Caravans.escortDay(rt.from)), due);
         rt.purse = due + 7;
         assertTrue(Caravans.who(rt).contains("2 hired hands") && Caravans.who(rt).contains("as escort"), Caravans.who(rt));
         Caravans.advance(plugin, 1, new Random(1));
@@ -127,13 +132,13 @@ class CaravansTest extends MockGame {
         assertEquals(7, t.purse, "the wages paid when it sets out");
         assertEquals(4, Caravans.carriers(t), "two of the group and two hired carry");
         assertTrue(Caravans.escortHarm(t, new Random(1)) > 0, "the escort fights");
-        t.purse = 1000;
+        t.purse = 10_000;
         assertTrue(Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5)).contains("own power's escort"));
-        assertEquals(1000, t.purse, "its own power's customs let it pass");
+        assertEquals(10_000, t.purse, "its own power's customs let it pass");
         Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:count", "The count's men"), "talk", 5));
-        assertEquals(1000 - Caravans.tollOf(4, 0), t.purse, "another's patrol charges every carrier");
+        assertEquals(10_000 - Caravans.tollOf(4, 0), t.purse, "another's patrol charges every carrier");
         Caravans.trips.clear();
-        rt.purse = Caravans.wages(1, 0, days);
+        rt.purse = Caravans.wages(rt.from, 1, 0, days);
         assertTrue(Caravans.setOut(plugin, rt).contains("the purse paid no more"));
         Caravans.Trip lean = Caravans.tripOf(rt);
         assertEquals(1, lean.hired);
@@ -147,11 +152,11 @@ class CaravansTest extends MockGame {
         Travel.season = 3;
         Caravans.create(plugin, "Fed", "Traders", List.of("Roadside"), 2, 3, 1);
         Caravans.Route rt = Caravans.route("Fed");
-        rt.purse = 5000;
+        rt.purse = 50 * Talks.keepDay();
         assertTrue(Caravans.who(rt).contains("their keep ~"), Caravans.who(rt));
-        assertEquals(Caravans.days(rt) * 2 * 4 * 90, Caravans.keepOf(2, 3, Caravans.days(rt)), "37th: 4 portions of clean Food III a head a day; the animals graze in autumn");
+        assertEquals(Caravans.days(rt) * 2 * 4 * Talks.value("Food", 3, 1), Caravans.keepOf(2, 3, Caravans.days(rt)), "37th: 4 portions of clean Food III a head a day; the animals graze in autumn");
         Travel.season = 0;
-        assertEquals(Caravans.days(rt) * (2 * 4 * 90 + 3 * Caravans.FODDER), Caravans.keepOf(2, 3, Caravans.days(rt)), "hay in winter");
+        assertEquals(Caravans.days(rt) * (2 * 4 * Talks.value("Food", 3, 1) + 3 * Caravans.FODDER), Caravans.keepOf(2, 3, Caravans.days(rt)), "hay in winter");
         Travel.season = 3;
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
@@ -195,7 +200,7 @@ class CaravansTest extends MockGame {
         assertEquals(Caravans.DAY_KM, Caravans.legKmDay("Linz", "Roadside"), 1e-9);
         Caravans.create(plugin, "Down", "Traders", List.of("Linz", "Krems an der Donau"), 2, 2, 1);
         Caravans.Route rt = Caravans.route("Down");
-        rt.purse = 5000;
+        rt.purse = 2 * Caravans.BARGE_DAY;   // two barge-days: the leg is under one (12-16: by the keep, no fixed sum)
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
         for (int h = 0; h < 2000 && t.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
@@ -277,11 +282,14 @@ class CaravansTest extends MockGame {
         Caravans.create(plugin, "Scouted", "Traders", List.of("Roadside"), 3, 1, 1);
         Caravans.Route rt = Caravans.route("Scouted");
         List<String> l = Caravans.scout(plugin, rt);
-        assertTrue(l.stream().anyMatch(x -> x.startsWith("Westtown - Roadside (") && x.contains("patrol tolls of 60")), l.toString());
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("Westtown - Roadside (") && x.contains("patrol tolls of " + Caravans.tollOf(3, 1))), l.toString());
         assertTrue(l.stream().anyMatch(x -> x.startsWith("at Roadside: an outsider's tax, 10 %")), l.toString());
         assertEquals("quiet", Caravans.dangerWord(0.01));
         assertEquals("deadly", Caravans.dangerWord(1));
     }
+
+    /** 92nd (Marek 12-17: *"Every caravan was from the beginning in T3 food"*): the food the caravans carry, Food III R1. */
+    static final int[] CLEAN_FOOD = {3, 1};
 
     static int[] tr(String type) {
         Production.Named best = null;
@@ -292,7 +300,7 @@ class CaravansTest extends MockGame {
     @Test
     void aCaravanSellsWhereItIsDearAndBuysWhatIsCheap() {
         Travel.map.kinds.clear();   // a quiet land
-        int[] f = tr("Food"), w = tr("Wood");
+        int[] f = CLEAN_FOOD, w = tr("Wood");
         plugin.base.addUnits("Food", f[0], f[1], 20);
         int food0 = plugin.base.count("Food", f[0], f[1]), wood0 = plugin.base.count("Wood", w[0], w[1]);
         String r = Caravans.create(plugin, "The salt road", "Traders", List.of("Roadside"), 3, 0, 1);
@@ -321,7 +329,7 @@ class CaravansTest extends MockGame {
     /** One trip to Roadside selling 10 Food I at any price; returns what it got. */
     int sellTen(String name) {
         Travel.map.kinds.clear();
-        int[] f = tr("Food");
+        int[] f = CLEAN_FOOD;
         plugin.base.addUnits("Food", f[0], f[1], 20);
         Caravans.create(plugin, name, "Traders", List.of("Roadside"), 2, 0, 1);
         Caravans.Route rt = Caravans.route(name);
@@ -350,7 +358,7 @@ class CaravansTest extends MockGame {
         Caravans.deals.clear();
         Caravans.routes.clear();
         Travel.map.kinds.clear();
-        int[] f = tr("Food");
+        int[] f = CLEAN_FOOD;
         plugin.base.addUnits("Food", f[0], f[1], 20);
         Caravans.create(plugin, "Stall", "Traders", List.of("Roadside"), 2, 0, 1);
         Caravans.Route rt = Caravans.route("Stall");
@@ -374,7 +382,7 @@ class CaravansTest extends MockGame {
         Caravans.create(plugin, "Works", "Traders", List.of("Roadside"), 2, 2, 1);
         Caravans.Route rt = Caravans.route("Works");
         rt.purse = 5000;
-        Caravans.order(rt, "Roadside", "Chemicals", 1, 2, false, 20, 30);
+        Caravans.order(rt, "Roadside", "Chemicals", 1, 2, false, 20, 100000);   // 93: salt at its work's worth
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
         for (int h = 0; h < 500 && t.leg < 1 && Caravans.tripOf(rt) != null; h++) Caravans.advance(plugin, 1, new Random(1));
@@ -393,8 +401,9 @@ class CaravansTest extends MockGame {
         assertNotNull(top, "a Food III in the catalogue");
         Caravans.create(plugin, "Cold", "Traders", List.of(town), 2, 2, 1);
         Caravans.Route rt = Caravans.route("Cold");
-        rt.purse = 5000;
-        Caravans.order(rt, town, kind, 3, top.rarity, false, 2, 2000);   // two, at up to 2000 each
+        int each = 2 * Talks.value(kind, 3, top.rarity);   // twice its worth (12-16: by the prices, no fixed sum)
+        rt.purse = 3 * each;
+        Caravans.order(rt, town, kind, 3, top.rarity, false, 2, each);   // two, at up to twice its worth each
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
         assertNotNull(t, rt.ledger.toString());
@@ -408,7 +417,7 @@ class CaravansTest extends MockGame {
     @Test
     void aStallTurnsOverATenthOfTheTownsMarketADay() {
         Travel.map.kinds.clear();
-        int[] f = tr("Food");
+        int[] f = CLEAN_FOOD;
         plugin.base.addUnits("Food", f[0], f[1], 400);
         Caravans.create(plugin, "Small", "Traders", List.of("Roadside"), 4, 0, 1);
         Caravans.Route rt = Caravans.route("Small");
@@ -417,9 +426,9 @@ class CaravansTest extends MockGame {
         double before = Barter.MARKET_SCALE;
         Barter.MARKET_SCALE = 0.08;   // a small town: 500 people x 25 a head x 0.08 = a Food market of 1000, a stall's day 100
         try {
-            assertEquals(1000, Barter.size("Roadside", "Food"), 1e-6);
+            assertEquals(1000 * Barter.unitScale("Food"), Barter.size("Roadside", "Food"), 1e-6);
             run(rt);
-            int each = (int) Math.floor(Caravans.STALL_DAY * Barter.size("Roadside", "Food") / Talks.value(f[0], f[1]));
+            int each = (int) Math.floor(Caravans.STALL_DAY * Barter.size("Roadside", "Food") / Talks.value("Food", f[0], f[1]));
             assertEquals(2 * each, soldOf(rt.ledger.get(0)), "two days, a tenth of the town's market each: " + rt.ledger.get(0));
         } finally { Barter.MARKET_SCALE = before; }
     }
@@ -434,7 +443,7 @@ class CaravansTest extends MockGame {
     @Test
     void theyCarryWhatTheyCanAndKeepToYourPrices() {
         Travel.map.kinds.clear();
-        int[] f = tr("Food");
+        int[] f = CLEAN_FOOD;
         plugin.base.addUnits("Food", f[0], f[1], 200);
         Caravans.create(plugin, "Short", "Traders", List.of("Roadside"), 1, 0, 1);
         Caravans.Route rt = Caravans.route("Short");
@@ -508,5 +517,30 @@ class CaravansTest extends MockGame {
         int share = t.tolls - tolls;
         assertTrue(t.income > 0 && share > 0, "sold, and the power's share taken: " + t.income + " / " + share);
         assertEquals(t.income * Caravans.PASS_SHARE / (1 - Caravans.OUTSIDER_TAX - Caravans.PASS_SHARE), share, 1.5, "3 % of the sales");
+    }
+
+    @Test
+    void theWageFollowsTheTownsFood() {
+        // 50th: a famine works for Food II's keep, a rich land wants more; no town (or no market yet) = the region's flat wage
+        String town = "Wagetown";
+        int season = Travel.season;
+        Travel.season = 2;                                                             // summer: the food's season adds nothing
+        plugin.barter.store.markets.clear();
+        try {
+            assertEquals(Talks.keepDay(), Talks.keepDay(town));
+            assertEquals(Talks.wageDay(), Talks.wageDay(town));
+            plugin.barter.store.markets.computeIfAbsent(town, k -> new java.util.LinkedHashMap<>()).put("Food", new double[]{-1, Barter.week(), 0});
+            assertTrue(Talks.foodPlenty(town) <= Talks.FAMINE);                       // drained: famine
+            assertEquals(Math.round(Caravans.KEEP_FOOD * Talks.value("Food", 2, 1) + Caravans.KEEP_WATER * Talks.value("Water", 3, 1)), Talks.keepDay(town));
+            assertTrue(Talks.wageDay(town) < Talks.wageDay());
+            plugin.barter.store.markets.get(town).put("Food", new double[]{1, Barter.week(), 0});
+            assertEquals(0.30, Talks.premium(town), 1e-9);                             // a point of plenty: 15 % more
+            assertTrue(Talks.wageDay(town) > Talks.wageDay());
+            assertTrue(Caravans.handDay(town) > Caravans.HAND_DAY);
+            assertEquals(Caravans.wages(null, 2, 1, 3), Caravans.wages(2, 1, 3));
+        } finally {
+            plugin.barter.store.markets.clear();
+            Travel.season = season;
+        }
     }
 }

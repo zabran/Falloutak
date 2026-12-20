@@ -70,14 +70,45 @@ final class Forage {
             new Catch("hens", "feral hens", "hunt", "village", "Survival", 25, 0.3, YEAR, 1.0, "Food", 1, 1, "Raw meat"),
             new Catch("eggs", "portions of eggs", "hunt", "village", "Survival", 15, 0.5, new double[]{0.2, 1, 0.8, 0.4}, 0, "Food", 1, 1, "Eggs"),
             new Catch("fish", "carp and pike", "hunt", "water", "Survival", 20, 0.5, new double[]{0.3, 1, 1, 1}, 0.75, "Food", 1, 1, "Raw fish"),
-            new Catch("greens", "portions of wild greens", "gather", "field", "Survival", 15, 1, new double[]{0.1, 1, 1, 0.6}, 0, "Food", 1, 1, "Wild greens"),
+            // A7, TODO 1: the greens at their energy rate, as the base's Gather wild greens (2 portions in 6 h; 1.56 kg fresh a portion)
+            new Catch("greens", "portions of wild greens", "gather", "field", "Survival", 15, 0.33, new double[]{0.1, 1, 1, 0.6}, 0, "Food", 1, 1, "Wild greens"),
             new Catch("herbs", "doses of herbs", "gather", "wild", "Survival", 20, 0.67, new double[]{0.1, 0.8, 1, 0.6}, 0, "Medicine", 1, 1, "Herbs"),
             new Catch("seeds", "lots of wild seeds", "gather", "field", "Biology", 15, 1, new double[]{0.2, 0.2, 0.8, 1}, 0, "Seeds", 1, 1, "Wild seeds"),
             new Catch("mushrooms", "portions of mushrooms", "gather", "forest", "Survival", 25, 0.5, new double[]{0, 0.2, 0.8, 1}, 0, "Food", 1, 1, "Wild mushrooms"),
             new Catch("aconite", "aconite", "gather", "forest", "Biology", 40, 0.05, new double[]{0, 0.5, 1, 0.5}, 0, "Chemicals", 1, 2, "Aconite"),
-            new Catch("junk", "junk", "scavenge", "urban", "Survival", 10, 1, YEAR, 0, "Salvage", 1, 1, "Junk"),
-            new Catch("appliances", "household goods", "scavenge", "urban", "Survival", 25, 0.3, YEAR, 0, "Salvage", 2, 1, "Appliances"),
-            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 0.1, YEAR, 0, "Salvage", 3, 2, "Machine wreck"));
+            // 72nd (Marek 12-16: *"The plugin's Forage hands out wrecks at placeholder rates - another fix here plese."*): the scavenging
+            // in KILOS an hour on full ground, one forager on foot, the danger apart (the encounters and the mishaps are it), by Lore
+            // `_tools/fallout_find_costs.py`: junk and household goods picked at ~4 kg an hour [real: waste pickers, Morais et al. 2022];
+            // a big find freed and carried (a car pushed) ~0.5 km home, its share of the party's hours; {@link #PARTY} the people it needs
+            new Catch("junk", "junk", "scavenge", "urban", "Survival", 10, 4.0, YEAR, 0, "Salvage", 1, 1, "Junk"),
+            new Catch("household", "household goods", "scavenge", "urban", "Survival", 25, 4.0, YEAR, 0, "Salvage", 2, 1, "Household goods"),
+            // question 118 (Marek 12-16, 61st: *"make them into categories of not just tier, but also type"*): the wrecks by kind, each
+            // stripped by its bill of materials (07-ITEMS §8); white goods in the ruins, cars on the roads, motors and pumps in industry
+            // [the rates mine, EXAMPLE]
+            // the 62nd (Marek 12-16): the cars and appliances by age, the 20th century's Tier II, today's III, 2026-2046's IV; each
+            // kind's rate split by what stands in 2046 (Lore `_tools/fallout_wreck_ages.py`: cars 5 / 25 / 70 %, appliances
+            // 10 / 90 %, the 20th century's appliances gone: {@link #SHARE}); the old car R2, the prize (it can run again)
+            new Catch("whitegoods", "white goods", "scavenge", "urban", "Survival", 25, 63.5, YEAR, 0, "Salvage", 3, 1, "Appliances"),
+            new Catch("smartgoods", "smart appliances", "scavenge", "urban", "Survival", 25, 63.5, YEAR, 0, "Salvage", 4, 1, "Smart appliances"),
+            new Catch("oldcars", "old cars to strip", "scavenge", "wrecks", "Survival", 25, 326.5, YEAR, 0, "Salvage", 2, 2, "Old car"),
+            new Catch("cars", "cars to strip", "scavenge", "wrecks", "Survival", 25, 350.0, YEAR, 0, "Salvage", 3, 1, "Car"),
+            new Catch("ecars", "electric cars to strip", "scavenge", "wrecks", "Survival", 25, 327.3, YEAR, 0, "Salvage", 4, 1, "Electric car"),
+            new Catch("motors", "motors and pumps", "scavenge", "wrecks", "Survival", 40, 30.5, YEAR, 0, "Salvage", 3, 2, "Motors and pumps"),
+            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 64.8, YEAR, 0, "Salvage", 3, 2, "Machine wreck"));
+
+    /** 72nd: a kind's finds by age, the hour shared among the KINDS (Lore `_tools/fallout_wreck_ages.py`: what stands in 2046). */
+    static final Map<String, Double> SHARE = Map.of("whitegoods", 0.10, "smartgoods", 0.90, "oldcars", 0.05, "cars", 0.25, "ecars", 0.70);
+    /** 72nd: the people a find needs, its kilos over a person's carry of 25 kg (a car's over 250 kg each pushing it): a smaller party
+     *  finds none of it (Lore `_tools/fallout_find_costs.py`: an appliance 68 kg, a car 1 400, an electric car 1 800, a motor 50, a
+     *  robot's wreck 190). */
+    static final Map<String, Integer> PARTY = Map.of("whitegoods", 3, "smartgoods", 3, "oldcars", 6, "cars", 6, "ecars", 8, "motors", 2, "wrecks", 8);
+
+    /** A find's units an hour on full ground: the scavenged kilos in its name's own unit (98: an appliance's may be lighter). */
+    static double perHourUnits(Catch c) {
+        if (!c.activity().equals("scavenge")) return c.perHour();
+        double own = Production.nameKg(c.type(), c.item());
+        return c.perHour() / (own > 0 ? own : Items.unitKg(c.type(), c.tier()));
+    }
 
     static int idx(String key) {
         for (int k = 0; k < CATCHES.size(); k++) if (CATCHES.get(k).key().equals(key)) return k;
@@ -160,6 +191,12 @@ final class Forage {
      * scavenging at {@code stock}: each hour's checks (a comparison), the hour shared among the finds he passed by their ground.
      */
     static Expect expect(ToDoubleFunction<String> skill, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock) {
+        return expect(skill, ground, activity, season, hour0, hours, weather, stock, 1);
+    }
+
+    /** As above for a forager in a party of {@code party} (the finds that need more people are out of reach). */
+    static Expect expect(ToDoubleFunction<String> skill, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock,
+                         int party) {
         double[] e = new double[CATCHES.size()];
         int hardest = 0;
         int s = Math.max(0, Math.min(3, season));
@@ -169,16 +206,16 @@ final class Forage {
             double sum = 0;
             for (int k = 0; k < e.length; k++) {
                 Catch c = CATCHES.get(k);
-                if (!c.activity().equals(activity) || ground[k] <= 0 || c.season()[s] <= 0) continue;
+                if (!c.activity().equals(activity) || ground[k] <= 0 || c.season()[s] <= 0 || party < PARTY.getOrDefault(c.key(), 1)) continue;
                 int need = c.need() + cond;
                 if (skill.applyAsDouble(c.skill()) < need) continue;   // the check: a comparison, no roll
                 passed.add(k);
-                sum += ground[k];
+                sum += ground[k] * SHARE.getOrDefault(c.key(), 1.0);
                 hardest = Math.max(hardest, need);
             }
             for (int k : passed) {
                 Catch c = CATCHES.get(k);
-                e[k] += c.perHour() * ground[k] / Math.max(1, sum) * c.season()[s] * stock;
+                e[k] += perHourUnits(c) * ground[k] * SHARE.getOrDefault(c.key(), 1.0) / Math.max(1, sum) * c.season()[s] * stock;
             }
         }
         return new Expect(e, hardest);
@@ -242,8 +279,14 @@ final class Forage {
      */
     static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd,
                      boolean expose) {
+        return haul(c, ground, activity, season, hour0, hours, weather, stock, rnd, expose, 1);
+    }
+
+    /** As above, a forager in a party of {@code party} (the people with him or the crew's members). */
+    static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd,
+                     boolean expose, int party) {
         double sv = c.skill("Survival");
-        Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock);
+        Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock, party);
         int[] n = new int[CATCHES.size()];
         for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k], rnd);
         Map<String, Integer> items = items(n, sv, c.hasPerk("Hunter"));
@@ -299,13 +342,13 @@ final class Forage {
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%s, %d h %s (%s, %s):", activityName(activity), spent, Travel.where(),
                 WorldMap.SEASONS[Travel.season], Travel.weather));
         List<String> gm = new ArrayList<>();
-        int foragers = 0;
+        int foragers = 0, party = (int) cs.stream().filter(x -> !x.dead).count();   // 72nd: the people who can carry or push a find home
         for (int x = 0; x < ps.size(); x++) {
             Player q = ps.get(x);
             Character c = cs.get(x);
             if (c.dead) continue;
             foragers++;
-            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true);
+            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true, party);
             int[] got = h.n();
             Map<String, Integer> its = h.items();
             List<String> odd = new ArrayList<>();

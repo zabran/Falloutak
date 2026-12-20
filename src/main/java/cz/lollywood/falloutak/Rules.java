@@ -320,7 +320,7 @@ public final class Rules {
      */
     public static double max(Stat st, int[] a, double survival, double survivalPoints, int hpMax, int speciesHp) {
         return switch (st) {
-            case WATER -> WATER_SCALE * (75 + 5 * a[E] + survival / 2);   // 04 §3.2 (RULED 11-15): the bar × 1.5
+            case WATER -> WATER_SCALE * (75 + 5 * a[E] + survival / 2);   // 04 §3.2 (RULED 11-15): the bar × 1.5 × the 159th's 1.3
             case FOOD -> FOOD_SCALE * (50 + 10 * a[E] + survival / 2);    // 04 §3.3 (RULED 11-15): the reserve × 10
             case SLEEP -> 50 + 10 * a[E];
             case POISON -> 40 + 3 * speciesHp;
@@ -404,7 +404,14 @@ public final class Rules {
      */
     // ------------------------------------------------------------------ 04 §3 DRAFT 2 (RULED 11-15), the survival sim's "draft2"
     /** 04 §3.2-§3.3 (RULED 11-15): the water bar × 1.5 (3.6 days without water at rest), the food reserve × 10 (64 days with water). */
-    public static final double WATER_SCALE = 1.5, FOOD_SCALE = 10;
+    /**
+     * The water bar's scale and its loss an hour at rest (the sweat on top). The 159th (Marek 12-20: *"I think we could increase the
+     * need a little, since most people does not start at Survival 0 and 1.92 is less than 2"*): both x {@link #WATER_NEED} = 1.3, so a
+     * resting day needs 2.5 l at Survival 0 (EFSA's adequate total water, men; women 2.0), 2.17 l at an average start (P + A + E = 15),
+     * and the bar still lasts 3.6 days without water (04 §3.2's fit). {@link #WATER_SCALE_V2}: the 0.114.0 scale old saves migrate by.
+     */
+    public static final double WATER_NEED = 1.3, WATER_SCALE_V2 = 1.5, WATER_SCALE = WATER_SCALE_V2 * WATER_NEED, WATER_LOSS = 2 * WATER_NEED,
+            FOOD_SCALE = 10;
     /** 04 §3.3: a slowing metabolism, the hourly food × by the Starvation stage (fine, Minor .. Deadly). */
     public static final double[] FOOD_ADAPT = {1, .9, .8, .7, .6};
     /**
@@ -461,7 +468,7 @@ public final class Rules {
 
     public static double hourly(Stat st, double hyperthermia, boolean sleeping, double locationRads) {
         return switch (st) {
-            case WATER -> -2;   // the sweat on top: Character.hourly (04 §3.1, the workbook's −0.1 × Heat was its first try)
+            case WATER -> -WATER_LOSS;   // the sweat on top: Character.hourly (04 §3.1, the workbook's −0.1 × Heat was its first try); 2 × 1.3 (159th)
             case FOOD -> -1;
             case SLEEP -> sleeping ? 4 : -1;
             case POISON -> 0;

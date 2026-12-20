@@ -34,7 +34,7 @@ final class Items {
     }
 
     /** 03b §3c: the gas mask and its filters, the air bottle, ear protection (worn from the Actions). */
-    static final List<String> GEAR = List.of("Stimpak", "Adrenaline", "Defibrillator", "Gas filter", "CO filter", "Air bottle",
+    static final List<String> GEAR = List.of("Stimpak", "Adrenaline", "Defibrillator", "Gas filter", "Air bottle",
             "Earplugs", "Electronic muffs", "Small gas mask", "Armour repair kit", "Nut", "Anomaly detector I", "Anomaly detector II",
             "Anomaly detector III", "Anomaly detector IV", "Glasses");   // 09c §1.3-§1.4 (round 9); the glasses (22nd)   // the big gas mask and the hazard suit are armour now (05c)
     static final List<String> SUPPLIES = List.of("improvised", "tier3", "tier4");
@@ -51,7 +51,6 @@ final class Items {
                 case "Stimpak" -> Material.HONEY_BOTTLE;
                 case "Gas mask" -> Material.PHANTOM_MEMBRANE;
                 case "Gas filter" -> Material.CHARCOAL;
-                case "CO filter" -> Material.FLINT;
                 case "Air bottle" -> Material.NAUTILUS_SHELL;
                 case "Earplugs" -> Material.RABBIT_HIDE;
                 case "Glasses" -> Material.GLASS_PANE;
@@ -103,6 +102,7 @@ final class Items {
         Icons.model(im, Icons.slug(id), k[0]);   // our own picture with the resource pack, the vanilla one without it
         it.setItemMeta(im);
         if (k[0].equals("armour")) draw(it, k[1].replaceAll("\\|.*", ""));   // TODO 93: our own drawing on the body
+        if (k[0].equals("thing")) Units.tag(it, id);   // A9: the split it is made in
         return it;
     }
 
@@ -235,6 +235,19 @@ final class Items {
         return q > 1 + 1e-9 ? withQuality(it, q) : it;
     }
 
+    /** 161 (a), THE MONEY PUMP (12-17): a worn part taken out of the store keeps its condition in the item (a worn unit came back
+     *  through the Mess Chest undamaged: a free repair); none = undamaged. */
+    static ItemStack wornThing(ItemStack it, double cond) {
+        if (COND == null || it == null || cond >= Base.UNDAMAGED) return it;
+        ItemMeta im = it.getItemMeta();
+        im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, Math.max(0, Math.min(100, cond)));
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.add(0, Component.text("condition " + Math.round(cond) + " % (worn)", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        im.lore(lore);
+        it.setItemMeta(im);
+        return it;
+    }
+
     static ItemStack withQuality(ItemStack it, double q) {
         if (QUALITY == null || it == null || q <= 1 + 1e-9) return it;
         ItemMeta im = it.getItemMeta();
@@ -281,6 +294,28 @@ final class Items {
         if (COND == null || it == null || !it.hasItemMeta()) return 100;
         Double c = it.getItemMeta().getPersistentDataContainer().get(COND, PersistentDataType.DOUBLE);
         return c == null ? 100 : c;
+    }
+
+    /** 162 (a), 96th: an assembled item's or an armour piece's design (the piece by its set and slot), or null. */
+    static Production.Design design(String id) {
+        Production.Design d = made(id);
+        if (d != null || id == null || !id.startsWith("armour:") || !id.contains("|")) return d;
+        return Production.piece(id.substring(7, id.indexOf('|')), id.substring(id.indexOf('|') + 1));
+    }
+
+    /** 162 (a), 96th: an item at a condition (undamaged: as it is): in the item, on an assembled item's or a piece's bar, in its lore. */
+    static ItemStack atCondition(ItemStack it, double cond) {
+        if (COND == null || it == null || cond >= Base.UNDAMAGED) return it;
+        String id = id(it);
+        if (id == null || !(id.startsWith("made:") || id.startsWith("armour:"))) return wornThing(it, cond);
+        ItemMeta im = it.getItemMeta();
+        im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, Math.max(0, Math.min(100, cond)));
+        bar(im, cond);
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.add(0, Component.text("condition " + Math.round(cond) + " % (worn)", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        im.lore(lore);
+        it.setItemMeta(im);
+        return it;
     }
 
     // ------------------------------------------------------------------ TODO 28: a drone's battery (05d §2, OPEN 51: *"Power - agreed."*)
@@ -421,11 +456,10 @@ final class Items {
                 case "Stimpak" -> "a sealant and a growth factor (04i): every bleeding stopped, +10 to +20 HP, the healing rate +1 for 3 days,\n"
                         + "Pain −10 for an hour; healing costs food and water (+25 % for a day) (used up)";
                 case "Adrenaline" -> "a revival: the chance × 0.4 instead of 0.2 (used up)";
-                case "Gas mask" -> "the big one, like a helmet (a Head piece): worn from your Actions with the filters you carry,\nthe breath and the eyes; a gas filter keeps out every gas but bad air and CO, a CO filter CO (03b §3c)";
+                case "Gas mask" -> "the big one, like a helmet (a Head piece): worn from your Actions with the filters you carry,\nthe breath and the eyes; a gas filter keeps out every gas but bad air (03b §3c)";
                 case "Small gas mask" -> "an active item: right click it in hand to put it on or off (2 AP in rounds);\nmouth and nose only, the eyes stay bare; your filters as the big one's";
-                case "Gas filter" -> "for the gas mask: every gas of 03b §3c but bad air and CO";
+                case "Gas filter" -> "for the gas mask: every gas of 03b §3c but bad air, CO too";
                 case "Armour repair kit" -> "the worn piece +10 to +30 % condition by the repair skill (Crafting, Engineering for powered sets);\nfrom your Actions, not in rounds; Mr. Fixit doubles it (05c §5; used up)";
-                case "CO filter" -> "for the gas mask: carbon monoxide (a filter of its own)";
                 case "Air bottle" -> "worn from your Actions: an hour of air, every gas and no air at all (under water too);\nbottled oxygen against CO (used up)";
                 case "Earplugs" -> "worn from your Actions: the eardrum roll halved, no ringing; P −1 while worn";
                 case "Glasses" -> "worn from your Actions: short sight sees far again (no −10 to hit beyond " + Character.MYOPIA_RANGE + " blocks);\nground at a Workbench II (Grind glasses)";
@@ -614,14 +648,15 @@ final class Items {
 
     // ------------------------------------------------------------------ weights (`09b` round 11: "It should work with inventory.")
     /**
-     * An item's weight in kg [what is not ruled mine, EXAMPLE]: part 7's units of a material or of parts 1 kg (RULED: *"one part per kg"*,
-     * Metal *"1 = about a kg"*), water a litre = 1 kg, food a portion 0.5, a dose (medicine, chem, gene therapy, implant) 0.1, gear and
-     * tools 1, power cells 0.5, seeds 0.1, ammo loads 0.02, explosives 0.5, livestock by its tier (0.5, 2, 50, 500); an assembled item =
-     * its parts' kg over its batch; an armour piece = its set's kg × the piece's share (05c); the gear by the table; an artifact 0.5; the
-     * Pip-Boy and anything of Minecraft's own nothing.
+     * An item's weight in kg [what is not ruled mine, EXAMPLE]: part 7's units of a material 1 kg (RULED: Metal *"1 = about a kg"*),
+     * water a litre = 1 kg, a dose (medicine, chem, gene therapy, implant) 0.1, gear and tools 1, power cells 0.5, seeds 0.1, explosives
+     * 0.5, livestock by its tier (0.5, 2, 50, 500); A2 (the 145th: *"the parts weight are supposed to be median of what the assembled
+     * items weight"*): an assembled item its REAL mass (designs.json's kg), a weapons', armour's or rounds' parts row the median of a unit
+     * in its designs, a food name its portion's kilos and a food row its names' median (itemtypes.json's kg); an armour piece = its
+     * set's kg × the piece's share (05c); the gear by the table; an artifact 0.5; the Pip-Boy and anything of Minecraft's own nothing.
      */
     static final Map<String, Double> GEAR_KG = Map.ofEntries(Map.entry("Stimpak", 0.1), Map.entry("Adrenaline", 0.1),
-            Map.entry("Defibrillator", 2.5), Map.entry("Gas filter", 0.3), Map.entry("CO filter", 0.4), Map.entry("Air bottle", 3.0),
+            Map.entry("Defibrillator", 2.5), Map.entry("Gas filter", 0.3), Map.entry("Air bottle", 3.0),
             Map.entry("Earplugs", 0.0), Map.entry("Glasses", 0.05), Map.entry("Electronic muffs", 0.3), Map.entry("Small gas mask", 0.3), Map.entry("Armour repair kit", 0.9),
             Map.entry("Nut", 0.01), Map.entry("Anomaly detector I", 0.3), Map.entry("Anomaly detector II", 0.4),
             Map.entry("Anomaly detector III", 0.5), Map.entry("Anomaly detector IV", 0.6), Map.entry("Gas mask", 1.2), Map.entry("Hazard suit", 3.0));
@@ -634,12 +669,14 @@ final class Items {
             case "thing" -> {
                 String[] t = thing(id);
                 if (t != null && t[0].equals(Meds.TYPE) && Meds.BULKY.containsKey(t[3])) return Meds.BULKY.get(t[3]);   // 04i: a blood bag, a cylinder
-                return t == null ? 0 : unitKg(t[0], parse(t[1]));
+                double own = t == null ? 0 : Production.nameKg(t[0], t[3]);   // 98: a name's own unit
+                return t == null ? 0 : own > 0 ? own : unitKg(t[0], parse(t[1]), parse(t[2]));
             }
             case "made" -> {
                 Production.Design d = made(id);
                 if (d == null) return 0;
                 if (d.drone != null) return PlayerDrones.carryKg(d);   // TODO 28 (Marek 11-30: *"it has its full weight"*)
+                if (d.kg > 0) return d.kg;   // 99: its own weight, not its parts' (161 (a): the parts by its fighting worth)
                 double s = 0;
                 for (Production.Part p : d.parts) s += p.count * unitKg(p.type, p.tier);
                 return s / Math.max(1, d.makes);
@@ -659,8 +696,19 @@ final class Items {
 
     private static int parse(String s) { try { return Integer.parseInt(s); } catch (NumberFormatException e) { return 1; } }
 
-    /** A unit of a part-7 type (07b §1) [the non-ruled ones mine, EXAMPLE]. */
+    /** A2 (the 145th): a row's unit in kg, its own where the data gives one (a parts row's median in its designs, a food row's
+     *  portion), else its tier's. */
+    static double unitKg(String type, int tier, int rarity) {
+        Production.ItemType t = Production.TYPES.get(type);
+        Double own = t == null ? null : t.kg.get(tier + "|" + rarity);
+        return own != null ? own : unitKg(type, tier);
+    }
+
+    /** A unit of a part-7 type (07b §1) [the non-ruled ones mine, EXAMPLE]; A2: a tier's kilos from the data first. */
     static double unitKg(String type, int tier) {
+        Production.ItemType ty = Production.TYPES.get(type);
+        Double own = ty == null ? null : ty.kg.get(String.valueOf(tier));
+        if (own != null) return own;
         return switch (type) {
             case "Water" -> 1;
             case "Food" -> 0.5;

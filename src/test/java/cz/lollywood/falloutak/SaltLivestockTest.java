@@ -23,7 +23,7 @@ class SaltLivestockTest {
         Production.Building pens = pr.build("Pens", 2, "P");
         Base base = new Base(null);
         base.addUnits("Livestock", 2, 1, 2);
-        base.addUnits("Food", 1, 1, 5);
+        base.addUnits("Food", 1, 1, 50);   // 88th: the young's fodder (152 (a))
         base.addUnits("Chemicals", 1, 1, 4, List.of("Lye"));        // lye is no salt lick
         Production.Recipe breed = ProductionTest.recipe("breed-rabbits");
         assertTrue(Production.inputsText(breed).contains("extra: 1 Salt"), Production.inputsText(breed));
@@ -33,7 +33,7 @@ class SaltLivestockTest {
         assertEquals(4, base.count("Chemicals", 1, 1), "the lye untouched");
         // with a sack of salt brought in, the next run takes one unit of the R2 row as its lick
         base.addUnits("Livestock", 2, 1, 2);
-        base.addUnits("Food", 1, 1, 5);
+        base.addUnits("Food", 1, 1, 50);   // 88th: the young's fodder (152 (a))
         base.putThing("Chemicals", 1, 2, "Salt", 2);
         Production.Building pens2 = pr.build("Pens", 2, "P2");
         pr.start(pens2, breed, 1, 1, crew("Biology"));
@@ -50,7 +50,7 @@ class SaltLivestockTest {
         Base base = new Base(null);
         base.unlocked.add("Salt");
         base.addUnits("Livestock", 2, 1, 2);
-        base.addUnits("Food", 1, 1, 5);
+        base.addUnits("Food", 1, 1, 50);   // 88th: the young's fodder (152 (a))
         Production.Recipe breed = ProductionTest.recipe("breed-rabbits");
         pr.start(pens, breed, 1, 1, crew("Biology"));
         assertNull(pr.takeInputs(pens, breed, base, 0));
@@ -66,7 +66,10 @@ class SaltLivestockTest {
         assertEquals(List.of("Goats"), goats.makes.get(0).items);
         assertEquals(3, goats.makes.get(0).tier);
         Production.Recipe big = ProductionTest.recipe("breed-the-big-stock");
-        assertEquals(3, big.tier);
+        assertEquals(2, big.tier, "the building round (86th): pigs and cattle in pens too, never gated by the stalls");
+        Production pr = new Production();
+        assertTrue(Production.toolFactor(pr.build("Pens", 3, "Stalls"), big) < 1.0 / 7, "the stalls care for them ~7x faster (a barn's machines)");
+        assertEquals(1.0, Production.toolFactor(pr.build("Pens", 2, "Pens"), big), 1e-9);
         assertEquals(List.of("Pigs", "Cattle"), big.makes.get(0).items);
         assertTrue(big.inputs.stream().anyMatch(t -> t.type.equals("Livestock") && t.tier == 3 && t.rarity == 2), "the big stock's row, R2");
         Production.Recipe stalls = ProductionTest.recipe("build-stalls");
@@ -105,13 +108,13 @@ class SaltLivestockTest {
         Production.Building pens = pr.build("Pens", 2, "Shed");
         pens.careNeed = 14;
         // the care done: nothing short (the control)
-        pens.upkeepDone = pr.upkeep(pens);
+        pens.careDone = pens.careNeed;
         List<String> out = new java.util.ArrayList<>();
         pr.careWeek(pens, base, out);
         assertEquals(0, pens.careShort, 1e-9);
         assertTrue(out.isEmpty());
         // none done: fewer young, nobody dies yet
-        pens.upkeepDone = 0;
+        pens.careDone = 0;
         pr.careWeek(pens, base, out);
         assertEquals(1, pens.careShort, 1e-9);
         assertEquals(10, base.count("Livestock", 3, 1), "a first week: fewer young only");
@@ -149,11 +152,11 @@ class SaltLivestockTest {
         Production.Recipe chl = ProductionTest.recipe("chlorinate-water");
         pr.known.add(chl.id);
         pr.known.add(ProductionTest.recipe("split-brine").id);
-        base.addUnits("Water", 1, 1, 8);
+        base.addUnits("Water", 1, 1, 500);
         pr.start(k, chl, 1, 1, crew("Chemistry"));
         String miss = pr.takeInputs(k, chl, base, 0);
         assertNotNull(miss, "no bleach in the store");
-        base.addUnits("Chemicals", 2, 1, 1, List.of("Bleach"));
+        base.addUnits("Chemicals", 2, 1, 5, List.of("Bleach"));   // 98: 1 kg in 0.2 kg units
         assertNull(pr.takeInputs(k, chl, base, 0));
         assertEquals(0, base.count("Water", 1, 0));
         assertEquals(0, base.count("Chemicals", 2, 0));

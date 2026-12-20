@@ -359,6 +359,17 @@
    "source": "04c §5 (oak bark, dried blueberries, black tea: the runs' water loss -0.5 an hour; weak, traditional)"
   },
   {
+   "name": "Ersatz coffee",
+   "chance": 0,
+   "effect": {
+    "hours": 2,
+    "other": {
+     "cold_gain": -0.25
+    }
+   },
+   "source": "A7, TODO 4 (RULED 11-28: rare water with a chem dose): roasted chicory or acorns, no caffeine: a hot drink, the cold bar's gain -25 % for 2 h [mine, EXAMPLE]"
+  },
+  {
    "name": "Placebo",
    "chance": 0,
    "effect": {

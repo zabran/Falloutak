@@ -94,7 +94,10 @@ final class Casino {
         return w;
     }
 
-    /** Takes rounds worth at least {@code worth}, the cheapest first, and gives the change; false (nothing taken) if he has too few. */
+    /**
+     * Takes rounds worth at least {@code worth}, the cheapest first, and gives the change; false (nothing taken) if he has too few. Change
+     * the grades cannot make exactly (93: they are worth 10, 13 and 38 now) stays with the taker: less than a round.
+     */
     static boolean takeRounds(Player p, int worth) {
         if (roundsWorth(p) < worth) return false;
         List<String> ids = new ArrayList<>();
@@ -109,14 +112,30 @@ final class Casino {
         return true;
     }
 
-    /** Pays out rounds, the biggest grade first. */
-    static void giveRounds(Player p, int worth) {
-        for (int k = Barter.NINE.size() - 1; k >= 0 && worth > 0; k--) {
-            String id = Barter.NINE.get(k);
-            int n = worth / Barter.value(id);
-            if (n > 0) Barter.give(p, id, n);
-            worth -= n * Barter.value(id);
+    /** Pays out rounds, the biggest grades first, exactly where the grades can; returns what is left unpaid (less than a round). */
+    static int giveRounds(Player p, int worth) {
+        if (worth <= 0) return 0;
+        int[] n = new int[Barter.NINE.size()];
+        int left = change(worth, n.length - 1, n);
+        for (int k = 0; k < n.length; k++) if (n[k] > 0) Barter.give(p, Barter.NINE.get(k), n[k]);
+        return left;
+    }
+
+    /** Fills {@code n[0..k]} to pay as much of {@code w} as grades 0..k can, the biggest first; returns what is left unpaid. */
+    static int change(int w, int k, int[] n) {
+        int v = Math.max(1, Barter.value(Barter.NINE.get(k)));
+        if (k == 0) { n[0] = w / v; return w - n[0] * v; }
+        int best = Integer.MAX_VALUE, max = w / v;
+        int[] keep = null;
+        for (int c = max; c >= Math.max(0, max - 12); c--) {   // a dozen fewer of this grade reach every remainder of the smaller ones
+            int[] m = new int[n.length];
+            m[k] = c;
+            int left = change(w - c * v, k - 1, m);
+            if (left < best) { best = left; keep = m; }
+            if (left == 0) break;
         }
+        System.arraycopy(keep, 0, n, 0, k + 1);
+        return best;
     }
 
     // ------------------------------------------------------------------ the play
@@ -130,7 +149,7 @@ final class Casino {
     static String play(FalloutakPlugin pl, Player p, int game, int rounds, Random rnd) {
         Character c = pl.character(p);
         if (wonThisWeek(pl.barter, p) >= LIMIT) return "! the casino's men show you to the door: you have won enough here this week";
-        int worth = rounds * Barter.ROUND;
+        int r1 = Barter.round(), worth = rounds * r1;   // 160: a round's worth by the year
         if (!takeRounds(p, worth)) return "! you carry too few 9 mm rounds for a bet of " + rounds + " (" + Barter.money(roundsWorth(p)) + ")";
         Game g = GAMES.get(game);
         int back;
@@ -148,10 +167,10 @@ final class Casino {
         giveRounds(p, back);
         String key = p.getUniqueId().toString();
         double wk = Math.floor(Barter.week());
-        pl.barter.store.casinoWon.put(key, new double[]{wonThisWeek(pl.barter, p) + (back - worth) / (double) Barter.ROUND, wk});
+        pl.barter.store.casinoWon.put(key, new double[]{wonThisWeek(pl.barter, p) + (back - worth) / (double) r1, wk});
         pl.barter.save();
-        Menus.tellGm("casino: " + p.getName() + " bet " + rounds + " rounds on " + g.name() + ": " + (back - worth >= 0 ? "won " : "lost ") + Math.abs(back - worth) / Barter.ROUND);
-        return g.name() + " (" + rounds + " rounds): " + how + (back > 0 ? "; paid " + back / Barter.ROUND + " rounds" : "");
+        Menus.tellGm("casino: " + p.getName() + " bet " + rounds + " rounds on " + g.name() + ": " + (back - worth >= 0 ? "won " : "lost ") + Math.abs(back - worth) / r1);
+        return g.name() + " (" + rounds + " rounds): " + how + (back > 0 ? "; paid " + back / r1 + " rounds" : "");
     }
 
     static void menu(FalloutakPlugin pl, Player p) { menu(pl, p, ""); }

@@ -58,14 +58,17 @@ class EconomyUsesTest extends MockGame {
         plugin.barter.store.markets.clear();
         plugin.barter.move("Roadside", "Textile", plugin.barter.room("Roadside", "Textile") * Barter.size("Roadside", "Textile"));   // 36th: a stock-up fills first
         int before = plugin.barter.worth(s, BarterTest.LEATHER);
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w)).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        double eco0 = plugin.character(p).skill("Economy"), rep0 = Reputation.of("traders");
+        // the ware bought from another market than the leather sold (Rags would share the Textile market the sale floods)
+        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w) && !"Textile".equals(Barter.typeOf(w))).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         plugin.barter.want(s, ware);
         while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));
         assertFalse(plugin.barter.deal(s).startsWith("!"));
         double flooded = plugin.barter.dev("Roadside", "Textile");
         assertTrue(flooded > 0, "what he sold floods it: " + flooded);
-        assertTrue(plugin.barter.dev("Roadside", Barter.typeOf(ware)) < 0, "what he bought drains it");
-        assertTrue(plugin.barter.worth(s, BarterTest.LEATHER) <= before, "leather fetches less there now");
+        assertTrue(plugin.barter.dev("Roadside", Barter.typeOf(ware)) < 0, "what he bought drains it: " + ware + " " + Barter.typeOf(ware) + " " + plugin.barter.dev("Roadside", Barter.typeOf(ware)) + " stock " + plugin.barter.store.markets.get("Roadside"));
+        if (rep0 == 0) Reputation.values.remove("traders");   // a fair deal raised his name with them (+5): the market alone here
+        assertTrue(plugin.barter.worth(s, BarterTest.LEATHER) <= before, "leather fetches less there now: " + before + " -> " + plugin.barter.worth(s, BarterTest.LEATHER) + ", flooded " + flooded + ", Economy " + eco0 + " -> " + plugin.character(p).skill("Economy") + ", rep " + rep0 + " -> " + Reputation.of("traders"));
         plugin.barter.store.markets.get("Roadside").get("Textile")[1] -= 0.05;   // a third of a day ago
         assertEquals(Math.max(0, flooded - Barter.EAT * 0.05), plugin.barter.dev("Roadside", "Textile"), 1e-9, "35th: the people eat a flood at a week's volume a week");
         assertEquals(3, Barter.daysBack(0.8), "0.8 -> 0.2 at 1.89 a week: 3 days");
@@ -123,7 +126,8 @@ class EconomyUsesTest extends MockGame {
                 .min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         Talks.gambler = null;
         assertTrue(plugin.barter.gamble(s, new Random(1)).contains("none of them gambles"));
-        Talks.gambler = new Barter.Gambler(Barter.GAMES.get(1), 50, 1, 1000, 5000);   // cards
+        int most = Math.max(1000, 10 * plugin.barter.price(s, ware));   // the cheapest ware is the trader's draw: the bet covers it
+        Talks.gambler = new Barter.Gambler(Barter.GAMES.get(1), 50, 1, most, 5 * most);   // cards
         assertTrue(plugin.barter.gamble(s, new Random(1)).startsWith("!"), "nothing staked");
         plugin.barter.want(s, ware);
         while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));

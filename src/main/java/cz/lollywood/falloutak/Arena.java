@@ -852,6 +852,7 @@ final class Arena {
                 WorldMap.Look look = Travel.map == null ? null : Travel.map.looks.get(g.kind().key());   // TODO 93: the kind's look
                 LivingEntity e = spawn(w, foe, at, name);
                 Battle.Target t = target(foe, name, r, foe.skill(), look);
+                if (f.ambush) t.beam = 0;   // the 119th (Marek 12-19: *"they should not do so in ambush"*): caught unready, no lamp lit
                 dress(e, t, look, g.kind().name());
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
@@ -996,9 +997,18 @@ final class Arena {
     static Battle.Target target(Foe foe, String name, Random r, int skill) { return target(foe, name, r, skill, null); }
 
     /** The same in a kind's look (TODO 93): its own outfits, if it has them, in place of the statblock's. */
+    /** The same with its outfits drawn from {@code outfits} (the worth sim's workers: each its own stream). */
+    static Battle.Target target(Foe foe, String name, Random r, Random outfits) {
+        return target(foe, name, r, foe.skill(), null, outfits);
+    }
+
     static Battle.Target target(Foe foe, String name, Random r, int skill, WorldMap.Look look) {
+        return target(foe, name, r, skill, look, OUTFITS);
+    }
+
+    static Battle.Target target(Foe foe, String name, Random r, int skill, WorldMap.Look look, Random outfits) {
         List<List<String>> wears = look != null && !look.wears().isEmpty() && !foe.wears().isEmpty() ? look.wears() : foe.wears();
-        Armour ar = armour(foe, wears, OUTFITS);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
+        Armour ar = armour(foe, wears, outfits);   // TODO 34: its armour by part (its own stream: the kits' and spots' draws stay as they were)
         Battle.Target t = new Battle.Target(name, foe.hp(), foe.ac(), ar == null ? foe.dt() : ar.dt(), ar == null ? foe.dr() : ar.dr(), foe.a(), skill);
         if (ar != null) { t.partDt = ar.partDt(); t.partDr = ar.partDr(); t.worn = ar.worn(); }
         if (ar != null && ar.fireDt() != null) { t.fireDt = ar.fireDt(); t.fireDr = ar.fireDr(); }   // TODO 77: his pieces' Fire
@@ -1011,6 +1021,7 @@ final class Arena {
         }
         t.flare = foe.flare();   // TODO 77: its fat flares the first time fire reaches it
         t.humanoid = humanoid(foe);
+        t.beam = Loot.PEOPLE.contains(foe.key()) ? Battle.FOE_BEAM : 0;   // the 114th: a person carries a lamp (Marek: *"standard accessory"*)
         t.tremor = foe.tremor();   // TODO 77: it feels the ground, it sees nothing
         t.melee = !foe.gun();
         t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();

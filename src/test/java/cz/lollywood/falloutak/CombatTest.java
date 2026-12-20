@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,10 +29,20 @@ class CombatTest {
         assertEquals(20, Combat.distanceTerm(3, 6, "", false));      // 5 closer: +20
         assertEquals(0, Combat.distanceTerm(2, 6, "", false));       // none within 2 blocks (the sheet)
         assertEquals(80, Combat.distanceTerm(3, 10, "Long Range", false));   // clamped at -2 x PE: +8 x PE (the sheet's bug gave more)
-        assertEquals(-52, Combat.distanceTerm(5, 6, "Scope Range", false));  // a scope closer than 8: as if 8 further
+        assertEquals(12, Combat.distanceTerm(5, 6, "Scope Range", false));   // 171: under 8 the scope is not used: the plain term (F2 had -52)
+        assertEquals(Combat.distanceTerm(7, 6, "", false), Combat.distanceTerm(7, 6, "Scope Range", false));
         assertEquals(40, Combat.distanceTerm(10, 6, "Scope Range", false));
         assertEquals(-144, Combat.distanceTerm(20, 6, "", true));    // blind: x -12 on a penalty
         assertEquals(20, Combat.distanceTerm(3, 6, "", true));       // ... but not on the bonus (the sheet tripled it)
+        // 171 for every scope: the salvaged scope's x4 from 8 blocks only; a long barrel's Long Range everywhere; several kept, the best here
+        assertEquals(12, Combat.distanceTerm(5, 6, "Scope Long Range", false));
+        assertEquals(24, Combat.distanceTerm(10, 6, "Scope Long Range", false));   // 10 - 4 x 4 = -6: +24
+        assertTrue(Combat.distanceTerm(10, 6, "Scope Range", false) > Combat.distanceTerm(10, 6, "Scope Long Range", false), "the telescopic past the salvaged");
+        assertEquals(Combat.distanceTerm(5, 6, "Long Range", false), Combat.distanceTerm(5, 6, "Long Range+Scope Range", false), "the barrel under 8");
+        assertEquals(40, Combat.distanceTerm(10, 6, "Long Range+Scope Range", false), "the scope from 8");
+        assertEquals("Long Range+Scope Range", Accessories.perk("Long Range", Map.of("Sights", "Telescopic sight")), "a gun's own perk stays");
+        assertEquals("Accurate+Scope Long Range", Accessories.perk("Accurate", Map.of("Sights", "Salvaged scope")));
+        assertTrue(Combat.hasPerk("Accurate+Scope Long Range", "Accurate") && !Combat.hasPerk("Scope Long Range", "Long Range"));
     }
 
     @Test
@@ -153,11 +164,17 @@ class CombatTest {
         int rounds = 0;
         while (!Combat.broken(h)) { h -= Combat.WEAR_PER_ROUND; rounds++; }
         assertEquals(395, rounds);
-        // repair by combining: the wiki's two worked examples (20 % with 10 %, Repair 10 and 50), capped at 100; Mr. Fixit x2
+        // repair by combining: the wiki's two worked examples (20 % with 10 %, Repair 10 and 50), capped at 100; Mr. Fixit x2; 162 (a),
+        // 96th and 97th: never more than the spare x the repairer's factor (an unskilled hand: the two together)
         assertEquals(27, Combat.combineRepair(20, 10, 10, false), 1e-9);
         assertEquals(33, Combat.combineRepair(10, 20, 50, false), 1e-9);
         assertEquals(100, Combat.combineRepair(95, 90, 100, false), 1e-9);
         assertEquals(20 + 2 * 7, Combat.combineRepair(20, 10, 10, true), 1e-9);
+        assertEquals(60 + 2 * (5 + 2 + 7.5), Combat.combineRepair(60, 40, 50, true), 1e-9);
+        assertEquals(10, Combat.combineRepair(5, 5, 0, false), 1e-9, "an unskilled hand: the two together, no more");
+        assertEquals(1, Combat.repairFactor(0, false), 1e-9);
+        assertEquals(3, Combat.repairFactor(100, false), 1e-9);
+        assertEquals(6, Combat.repairFactor(100, true), 1e-9);
         // the repair kit: +10 / 15 / 20 / 25 / 30 by the skill bands
         assertEquals(60, Combat.kitRepair(50, 24, false), 1e-9);
         assertEquals(65, Combat.kitRepair(50, 25, false), 1e-9);

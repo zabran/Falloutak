@@ -417,9 +417,10 @@ final class Loot {
         if (fat > 0) all.addAll(Arena.stacks(fatId(x), fat));
         if (x.hides > 0) {
             int hn = need(HIDE_NEED, Focus.HIDE, focus), sn = need(SINEW_NEED, Focus.HIDE, focus);
-            if (sv >= hn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Raw hide"), x.hides * hunter)); hardest = Math.max(hardest, hn); }
+            int tk = Units.k("Textile", 1);   // A9: a hide and its sinew were written in the old units
+            if (sv >= hn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Raw hide"), x.hides * hunter * tk)); hardest = Math.max(hardest, hn); }
             else lost.add("the hide (Survival " + hn + ")");
-            if (sv >= sn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Sinew"), Math.max(1, x.hides * hunter))); hardest = Math.max(hardest, sn); }
+            if (sv >= sn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Sinew"), Math.max(1, x.hides * hunter) * tk)); hardest = Math.max(hardest, sn); }
         }
         if (x.meatKg > 0) {
             int bn = need(BONES_NEED, Focus.PARTS, focus);

@@ -37,8 +37,8 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>threat in trade</b> (34th: *"the same system as for tribute, just used here for Economy points bonus"*): the same tiers as
  *   Economy for this meeting, +25, +50, +100, at the same costs; under 1 they stop dealing;</li>
  *   <li><b>protection</b> (34th: *"With the tax being adjustable - bigger tax bringing less reputation and having bigger obligation"*): a
- *   town at r ≥ 2 over its armed (2.4 % of its people, `01b` §4) pays a tax of its produce each week into the base (a head's produce 14
- *   Food I a week, what it eats); its reputation a week kept safe +3 at 5 % down to −1 at 25 %; a raid on it must be answered (the party
+ *   town at r ≥ 2 over its armed (2.4 % of its people, `01b` §4) pays a tax of its produce each week into the base (a head's produce 21
+ *   Food III a week, what it eats: 92nd, Tier I-II food only in famine, as fodder and by ghouls); its reputation a week kept safe +3 at 5 % down to −1 at 25 %; a raid on it must be answered (the party
  *   at the town) within 28 days at 5 %, 14 at 10 %, 7 at 20 %: unanswered, the protection ends and −10.</li>
  * </ul>
  * A faction turning raider (agreed 34th) comes with the society run (TODO 118).
@@ -47,7 +47,7 @@ final class Tribute {
     private Tribute() {}
 
     static final String FILE = "tribute.json";
-    static final double TOLL_SHARE = 0.05, QUARTER = 0.25, PROTECT_RATIO = 2, ARMED = 0.024, FOOD_HEAD_WEEK = 14;
+    static final double TOLL_SHARE = 0.05, QUARTER = 0.25, PROTECT_RATIO = 2, ARMED = 0.024, FOOD_HEAD_WEEK = 21;
     static final int CARRY_HEAD = 30, WINDOW_DAYS_AT_5 = 28;
     static final int[] TAXES = {5, 10, 15, 20, 25};
 
@@ -255,9 +255,9 @@ final class Tribute {
                 for (Object[] e : Barter.eventsOf(w, towns))
                     if (e[0].equals(x.town) && Barter.CAUSES.get((int) e[1]).name().equals("a raid") && x.raid < 0) { x.raid = w; out.add(x.town + " was raided: answer it within " + Txt.f(Math.round(window(x.tax) * 10) / 10.0) + " days"); }
                 int food = (int) Math.round(Barter.people(x.town) * FOOD_HEAD_WEEK * x.tax / 100.0);
-                if (pl != null && pl.base != null) pl.base.addUnits("Food", 1, 1, food);
+                if (pl != null && pl.base != null) pl.base.addUnits("Food", 3, 1, food);
                 if (x.raid < 0 && repWeek(x.tax) != 0) Reputation.change(townKey(x.town), repWeek(x.tax), "a week under your protection at " + x.tax + " %", "the world");
-                out.add(x.town + " paid " + food + " Food I (" + x.tax + " %)");
+                out.add(x.town + " paid " + food + " Food III (" + x.tax + " %)");
                 x.paidTo = w;
             }
         }

@@ -2,6 +2,7 @@ package cz.lollywood.falloutak;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -99,7 +100,7 @@ class AirTest {
         assertTrue(c.coUntil > c.now());
         assertEquals(-1, c.gasPenalty()[0]);
         assertEquals(-10, c.gasPenalty()[1]);
-        // a gas mask with a gas filter keeps the smoke out but not its CO; the CO filter does
+        // a gas mask with the gas filter keeps the smoke out and its CO too (Marek's 151st: one filter for every gas)
         Character m = human();
         m.gas = "smoke";
         m.wearing.add("Gas mask");
@@ -107,11 +108,8 @@ class AirTest {
         m.survival.put(Rules.Stat.OXYGEN, 5.0);
         Hud.round(m, new Random(1));
         assertEquals(10, oxygen(m), 1e-9);                                      // breathes: +5
-        assertEquals(3 * (1 - res), m.survival.get(Rules.Stat.POISON), 1e-9);
+        assertEquals(0, m.survival.getOrDefault(Rules.Stat.POISON, 0.0), 1e-9);
         assertEquals(0, m.gasPenalty()[1]);
-        m.maskFilters.add("co");
-        Hud.round(m, new Random(1));
-        assertEquals(3 * (1 - res), m.survival.get(Rules.Stat.POISON), 1e-9);
         // strength III triples the row
         Character s = human();
         s.gas = "chlorine";
@@ -124,7 +122,7 @@ class AirTest {
         Character t3 = human();
         assertNull(t3.fit(Data.IMPLANTS.get("Lung Filter"), 3, null));
         Rules.Gas co = Rules.GASES.get("carbon monoxide"), cl = Rules.GASES.get("chlorine");
-        assertEquals(1, t3.gasFactor(co), 1e-9);                               // T III: not CO
+        assertEquals(0.5, t3.gasFactor(co), 1e-9);                             // T III: CO too (one filter, the 151st)
         assertEquals(0.5, t3.gasFactor(cl), 1e-9);
         Character t4 = human();
         assertNull(t4.fit(Data.IMPLANTS.get("Lung Filter"), 4, null));
@@ -279,9 +277,10 @@ class AirTest {
         assertEquals(0, big.gasPenalty()[0]);
         assertFalse(big.envHarm());                                             // nothing gets through: no rounds
         big.zoneGas = "smoke";
-        assertTrue(big.envHarm());                                              // the smoke's CO needs its own filter
-        big.maskFilters.add("co");
-        assertFalse(big.envHarm());
+        assertFalse(big.envHarm());                                             // the 151st: the one filter keeps the smoke's CO out too
+        Character old = human();
+        old.setArmour(Map.of("Head", new Character.Worn("Gas mask", "Head", 100)), false, true);   // a CO filter carried from before
+        assertTrue(old.maskFilters.contains("gas"));
         // the rounds run while the environment hurts: no air, a held breath, a gas that acts each round; not methane, bad air, mercury
         Character c = human();
         assertFalse(c.envHarm());

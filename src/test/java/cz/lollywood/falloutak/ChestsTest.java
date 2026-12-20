@@ -156,6 +156,32 @@ class ChestsTest extends MockGame {
     }
 
     @Test
+    void aWornThingGivenBackForANewOneAddsWhatItLacksToTheFine() {
+        // 162 (a): he stole a new gun and gives back his worn one of the same name: the chest gets it at its condition (made new, the
+        // worn one laundered a gun), and twice the worth it lacks goes onto the fine
+        Talks.loadWorths();
+        PlayerMock p = player();
+        Block b = world.getBlockAt(22, 4, 22);
+        b.setType(Material.CHEST);
+        plugin.chests.own(b, "home", 2, "the mushroom pickers");
+        Chests.Owned o = plugin.chests.store.chests.get(Chests.key(b.getLocation()));
+        String place = Chests.key(o.world, o.x, o.y, o.z);
+        Production.Design d = Production.design("Rifles", "Hunting rifle");
+        String gun = Items.madeId(d);
+        p.getInventory().addItem(Items.made(d, 1, 40));
+        plugin.chests.store.stolen.put(p.getUniqueId() + "|" + place, new java.util.ArrayList<>(List.of(gun + "*1")));
+        org.bukkit.entity.Zombie z = world.spawn(new Location(world, 23, 4, 23), org.bukkit.entity.Zombie.class);
+        Chests.Caught c = plugin.chests.caught(p, new Chests.Watcher(z, "Old Bára", Character.sample("Old Bára")), place, o.faction, null,
+                b.getLocation(), 0, "a test");
+        int fine = c.fine;
+        plugin.chests.giveBack(p, c);
+        assertEquals(fine + 2 * (Talks.worth(gun) - Talks.worthAt(gun, 40)), c.fine);
+        double in = -1;
+        for (ItemStack it : ((org.bukkit.block.Chest) b.getState()).getInventory().getContents()) if (it != null && gun.equals(Items.id(it))) in = Items.madeCondition(it);
+        assertEquals(40, in, 1e-9, "into the chest at its condition");
+    }
+
+    @Test
     void hisHandAndHisPiecesAreTheRowBelowAndCanBeTaken() {   // 18th: the held thing and the worn pieces
         Character bob = Character.sample("Bob");
         bob.armour.clear();

@@ -73,18 +73,32 @@ class CasinoTest extends MockGame {
         Casino.PLACES.add("Roadside");
         PlayerMock p = player();
         assertTrue(Casino.play(plugin, p, 0, 5, new Random(1)).startsWith("! you carry too few"), "no rounds, no bet");
-        p.getInventory().addItem(Items.make(Barter.NINE.get(2), 3));   // three factory rounds: 27 rounds' worth
-        assertEquals(270, Casino.roundsWorth(p));
-        assertTrue(Casino.takeRounds(p, 50));
-        assertEquals(220, Casino.roundsWorth(p), "a ball broken, the change in smaller rounds");
-        Casino.giveRounds(p, 50);
-        assertEquals(270, Casino.roundsWorth(p));
+        int ball = Barter.value(Barter.NINE.get(2));
+        int R = Barter.round(), bet = 5 * R;   // 160: a round's worth by the year
+        int nb = Math.max(3, (int) Math.ceil(4.0 * bet / ball));   // enough factory rounds for a lost bet and the next (12-16: the ball's worth moves)
+        p.getInventory().addItem(Items.make(Barter.NINE.get(2), nb));
+        assertEquals(nb * ball, Casino.roundsWorth(p));
+        assertTrue(Casino.takeRounds(p, bet));
+        int kept = nb * ball - bet - Casino.roundsWorth(p);
+        assertTrue(kept >= 0 && kept < R, "balls broken, the change in smaller rounds; what the grades cannot make (under a round) the house keeps: " + kept);
+        assertEquals(0, Casino.giveRounds(p, bet), "paid out exactly");
+        assertEquals(nb * ball - kept, Casino.roundsWorth(p));
+        for (int w : new int[]{20, 26, 36, 108, 2899, 10001}) {
+            int[] n = new int[Barter.NINE.size()];
+            int left = Casino.change(w, n.length - 1, n), paid = 0;
+            for (int k = 0; k < n.length; k++) paid += n[k] * Barter.value(Barter.NINE.get(k));
+            assertEquals(w, paid + left);
+            assertTrue(left < R, w + ": less than a round unpaid, " + left);
+        }
+        int[] n = new int[Barter.NINE.size()];
+        int purse = 100 * ball + Barter.value(Barter.NINE.get(1)) + R;   // one the grades can make, whatever their worths (72nd: the
+        assertEquals(0, Casino.change(purse, n.length - 1, n), "a purse of " + purse + " pays out whole");   // reload's worth moved)
         int before = Casino.roundsWorth(p);
         String r = Casino.play(plugin, p, 3, 5, new Random(7));
         assertTrue(r.startsWith("Craps (5 rounds): "), r);
         int after = Casino.roundsWorth(p);
-        assertTrue(after == before - 50 || after == before + 50, "even money: " + before + " -> " + after);
-        assertEquals((after - before) / 10.0, Casino.wonThisWeek(plugin.barter, p), 1e-9);
+        assertTrue(after == before - bet || after == before + bet, "even money: " + before + " -> " + after);
+        assertEquals((after - before) / (double) R, Casino.wonThisWeek(plugin.barter, p), 1e-9);
         plugin.barter.store.casinoWon.put(p.getUniqueId().toString(), new double[]{Casino.LIMIT, Math.floor(Barter.week())});
         assertTrue(Casino.play(plugin, p, 3, 5, new Random(7)).contains("show you to the door"), "won enough this week");
         plugin.barter.store.casinoWon.put(p.getUniqueId().toString(), new double[]{Casino.LIMIT, Math.floor(Barter.week()) - 1});

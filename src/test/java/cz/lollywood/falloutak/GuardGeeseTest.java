@@ -91,19 +91,24 @@ class GuardGeeseTest extends MockGame {
         pr.build("Ice house", 2, "Ice house");
         base.addUnits("Food", 1, 1, 6);
         ProductionTest.Crew crew = new ProductionTest.Crew();
-        pr.advance(2, 0, base, crew, 0);
+        int season = Travel.season;
+        Travel.season = 2;   // A10: summer, the geese graze (their winter share would come off the same store)
+        try { pr.advance(2, 0, base, crew, 0); } finally { Travel.season = season; }
         WorldMap.Place h = Crews.home();
         Travel.map.lairs.add(new WorldMap.Src("creature:lockraccoon", "lockraccoon", "", "creature", h.i(), h.j(), 0, 4, 2, 2, true, true));
         Travel.map.lairs.add(new WorldMap.Src("creature:copperfox", "copperfox", "", "creature", h.i(), h.j(), 0, 2, 2, 2, true, true));
         assertEquals(2.0, PowerLines.food().share(), 1e-9, "4 raccoons: 2 portions a night");
         assertEquals(0.2, PowerLines.today().share(), 1e-9, "2 foxes: 20 % of the power");
         Works.toggleAboveGround(pr);
-        List<String> out = pr.advance(24, 2, base, crew, 0);
+        Travel.season = 2;
+        List<String> out;
+        try { out = pr.advance(24, 2, base, crew, 0); } finally { Travel.season = season; }
         assertEquals(5, base.count("Food", 1, 1), "five geese: one portion of two taken: " + out);
         assertEquals(0.1, pr.chewed, 1e-9, "and half the chewing");
         base.addUnits("Livestock", Geese.TIER, Geese.RARITY, 5, List.of(Geese.NAME));
         assertEquals(1, Geese.guard(base), 1e-9);
-        out = pr.advance(24, 26, base, crew, 0);
+        Travel.season = 2;
+        try { out = pr.advance(24, 26, base, crew, 0); } finally { Travel.season = season; }
         assertEquals(5, base.count("Food", 1, 1), "a flock of ten: nothing taken " + out);
         assertEquals(0, pr.chewed, 1e-9, "no line chewed");
         base.addUnits("Livestock", Geese.TIER, Geese.RARITY, 10, List.of(Geese.NAME));

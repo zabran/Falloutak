@@ -62,13 +62,35 @@ class GoodsSourcesTest extends MockGame {
         Travel.map.places.add(new WorldMap.Place("Bad Ischl", 13, 21));
         int near = Caravans.unit(plugin.barter, "Roadside", "Chemicals", 1, 2, true, 100, 0);
         assertTrue(far > near, "dearer far from the works: " + far + " vs " + near);
-        assertTrue(far > 2 * lye, "salt (R2, lacking) against the row's middling R1: " + far + " vs " + lye);
+        assertTrue(far > Talks.value("Chemicals", 1, 2), "salt lacking: dearer than its worth (93: by the work): " + far + " vs " + Talks.value("Chemicals", 1, 2) + ", the R1 " + lye);
         int sellFar = Caravans.unit(plugin.barter, "Westtown", "Chemicals", 1, 2, false, 100, 0);
         Travel.map.places.removeIf(q -> q.name().equals("Bad Ischl"));
         assertTrue(Caravans.unit(plugin.barter, "Westtown", "Chemicals", 1, 2, false, 100, 0) > sellFar, "it sells for more where none is near");
         Caravans.Order o = new Caravans.Order();
         o.type = "Chemicals"; o.tier = 1; o.rarity = 2;
         assertEquals("Salt", o.kind());
+    }
+
+    /** 77th (Marek 12-16, on the plugin's market selling a holder's kind at x0.5 at its seat): *"yes, oligopoly exception"*. */
+    @Test
+    void theFewNeverSellTheirOligopolyCheaperForTheirPlenty() {
+        assertTrue(Talks.oligopoly("Machinery", 3, 1), "Machinery III: the few holders' (75th)");
+        assertFalse(Talks.oligopoly("Machinery", 1, 1), "Machinery I: anyone's");
+        assertFalse(Talks.oligopoly("Food", 3, 1), "what people need to survive: none");
+        assertEquals(0, Barter.asking(true, 0.8), 1e-9, "their plenty: never cheaper");
+        assertEquals(-0.5, Barter.asking(true, -0.5), 1e-9, "a lack: dearer still");
+        assertEquals(0.8, Barter.asking(false, 0.8), 1e-9, "anyone's goods: as the plenty says");
+        assertTrue(Barter.plenty("Machinery", Barter.landAt(Travel.map, 13, 20)) >= 0, "the fixture's land: no lack of machinery");
+        int m3 = Caravans.unit(plugin.barter, "Roadside", "Machinery", 3, 1, true, 100, 0);
+        int m1 = Caravans.unit(plugin.barter, "Roadside", "Machinery", 1, 1, true, 100, 0);
+        Travel.map.places.add(new WorldMap.Place("Žďár nad Sázavou", 13, 21));   // Žďár's ironworks: machinery abounds at the seat
+        try {
+            assertTrue(Barter.plenty("Machinery", Barter.landAt(Travel.map, 13, 20)) > 0.9, "at the ironworks' seat");
+            assertTrue(Caravans.unit(plugin.barter, "Roadside", "Machinery", 1, 1, true, 100, 0) < m1, "Machinery I cheaper where it abounds");
+            assertEquals(m3, Caravans.unit(plugin.barter, "Roadside", "Machinery", 3, 1, true, 100, 0), "Machinery III at the holders' price");
+        } finally {
+            Travel.map.places.removeIf(q -> q.name().equals("Žďár nad Sázavou"));
+        }
     }
 
     @Test

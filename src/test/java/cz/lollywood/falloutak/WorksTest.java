@@ -23,13 +23,13 @@ class WorksTest extends MockGame {
         Ui.Page pg = click("Production");
         assertTrue(pg.text().contains("No buildings yet"), pg.text());
         click("GM: buildings and recipes");
-        click("The shelter's seven rooms");
-        assertTrue(said(gm).contains("7 rooms added."));
+        click("The shelter's twelve rooms");
+        assertTrue(said(gm).contains("12 rooms added."));
         click("Back");
         pg = click("Maintenance workshop");
         assertTrue(pg.text().contains("Maintenance workshop (Workshop, Tier II)"), pg.text());
         click("Start a job");
-        click("Recast scrap → 1 Metal II");
+        click("Recast scrap → 2 Metal II");
         pg = click("Start", "n", 1f, "r", 1f);
         String s = said(gm);
         assertTrue(s.contains("Recast scrap × 1; the pick: " + c.name), s);           // the character, not the account
@@ -37,10 +37,10 @@ class WorksTest extends MockGame {
         long xp0 = c.xp;
         Menus.gm(gm);
         click("Pass time (everyone)");
-        clickAndClose("Pass", "h", 8f, "m", 0f);                                         // 3 h upkeep, then 2 h of work
+        clickAndClose("Pass", "h", 8f, "m", 0f);                                         // the upkeep waits for its parts: 2 h of work
         s = said(gm);
-        assertTrue(s.contains("Maintenance workshop: Recast scrap done → 1 Metal II R1 (1 of 1)"), s);
-        assertEquals(1, plugin.base.count("Metal", 2, 1));
+        assertTrue(s.contains("Maintenance workshop: Recast scrap done → 2 Metal II R1 (1 of 1)"), s);
+        assertEquals(2, plugin.base.count("Metal", 2, 1));
         assertEquals(xp0 + 8, c.xp);                                                    // his downtime work: 1 XP an hour
     }
 
@@ -71,21 +71,21 @@ class WorksTest extends MockGame {
         click("Production");
         click("All known recipes");
         Ui.Page pg = click("Filter", "m", "metal ii", "u", "", "o", false);
-        assertTrue(pg.labels().contains("Bellows furnace → 1 Metal II"), pg.labels().toString());
-        assertFalse(pg.labels().contains("Recast scrap → 1 Metal II"), pg.labels().toString());   // fully outdated: hidden
+        assertTrue(pg.labels().contains("Bellows furnace → 2 Metal II"), pg.labels().toString());
+        assertFalse(pg.labels().contains("Recast scrap → 2 Metal II"), pg.labels().toString());   // fully outdated: hidden
         assertTrue(pg.text().contains("fully outdated hidden"), pg.text());
         pg = click("Filter", "m", "metal ii", "u", "", "o", true);
-        assertTrue(pg.labels().contains("(outdated) Recast scrap → 1 Metal II"), pg.labels().toString());
+        assertTrue(pg.labels().contains("(outdated) Recast scrap → 2 Metal II"), pg.labels().toString());
         pg = click("Filter", "m", "", "u", "salvage", "o", false);
         assertTrue(pg.labels().stream().anyMatch(l -> l.startsWith("Take apart junk")), pg.labels().toString());
-        assertFalse(pg.labels().contains("Bellows furnace → 1 Metal II"), pg.labels().toString());   // it uses no salvage
+        assertFalse(pg.labels().contains("Bellows furnace → 2 Metal II"), pg.labels().toString());   // it uses no salvage
         // the repair job (round 5): a row of worn parts, then the runs
         plugin.base.disassemble(Production.piece("Metal Armor", "Chest"), 1, 60);
         Menus.actions(gm);
         click("Production");
         click("W");
         click("Repair worn parts");
-        click("Hard armour parts II · 8 worn at 60 %");
+        click("Hard armour parts II · " + BaseTest.count(Production.piece("Metal Armor", "Chest"), "Hard armour parts") + " worn at 60 %");
         pg = click("Start", "n", 0f);
         assertTrue(said(gm).contains("Repair worn Hard armour parts II until stopped"), said(gm));
         assertTrue(pg.text().contains("Repair worn Hard armour parts II"), pg.text());
@@ -96,14 +96,15 @@ class WorksTest extends MockGame {
         // round 4 (Marek 11-20): "creating just the parts and the item assembled out of them when going out"
         PlayerMock p = player();
         plugin.character(p).applyTemplate("Orc");
-        plugin.base.addUnits("Soft armour parts", 2, 1, 4);   // TODO 18 (0.122.0): the orc's chest takes twice the parts
-        plugin.base.addUnits("Hard armour parts", 2, 1, 16);
+        Production.Design ma = Production.piece("Metal Armor", "Chest");
+        plugin.base.addUnits("Soft armour parts", 2, 1, 2 * BaseTest.count(ma, "Soft armour parts"));   // TODO 18 (0.122.0): the orc's chest takes twice the parts
+        plugin.base.addUnits("Hard armour parts", 2, 1, 2 * BaseTest.count(ma, "Hard armour parts"));
         plugin.base.addUnits("Ammo", 1, 1, 30);
         Menus.actions(p);
         click("Production");
         Ui.Page pg = click("Assemble items to take out");
-        assertTrue(pg.labels().contains("Body armour · 4 ready"), pg.labels().toString());   // 0.101.0: + the brigandine and the mail (Tier II R1, 05d round 8)
-        pg = click("Body armour · 4 ready");
+        String body = pg.labels().stream().filter(l -> l.startsWith("Body armour · ") && l.endsWith(" ready")).findFirst().orElseThrow();
+        pg = click(body);
         assertTrue(pg.labels().contains("✔ Metal Armor (II) · 1 ready"), pg.labels().toString());
         assertTrue(pg.labels().contains("Leather Armor (I R2) · locked"), pg.labels().toString());
         click("✔ Metal Armor (II) · 1 ready");

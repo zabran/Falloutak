@@ -65,7 +65,7 @@ class BarterTest extends MockGame {
         Character c = plugin.character(p);
         int each = plugin.barter.worth(s, LEATHER);
         double d = Talks.diff(c.skill("Economy"), Talks.TRADERS, true, 0) - Barter.PLENTY * Barter.plenty("Textile", s.land);
-        assertEquals((int) Math.floor(Talks.value(2, 1) * Talks.sellFactor(d)), each, "his Economy against a base's 100, -50 he starts it (21st), the land's leather (20th)");
+        assertEquals((int) Math.floor(Talks.value("Textile", 2, 1) * Talks.sellFactor(d)), each, "his Economy against a base's 100, -50 he starts it (21st), the land's leather (20th)");
         // one leather onto the offer from his inventory, then the stack
         ItemStack stack = java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && LEATHER.equals(Items.id(x))).findFirst().orElseThrow();
         plugin.barter.click(s, p.getInventory(), 0, stack, false);
@@ -147,7 +147,7 @@ class BarterTest extends MockGame {
     void theirBandSetsThePricesAndAHostileBandWillNotTrade() {
         PlayerMock p = player();
         Barter.Screen s = open(p);
-        String ware = Talks.wares.keySet().iterator().next();
+        String ware = Talks.wares.keySet().stream().max(java.util.Comparator.comparingInt(Barter::value)).orElseThrow();   // a dear one: rounding hides nothing
         int neutral = plugin.barter.price(s, ware);
         Reputation.change("traders", 50, "saved a caravan", "GM");
         assertTrue(plugin.barter.price(s, ware) < neutral, "an ally (+50 in the difference): cheaper");
@@ -157,5 +157,112 @@ class BarterTest extends MockGame {
         assertTrue(page().text().contains("will not trade with you"), page().text());
         var top = p.getOpenInventory().getTopInventory();
         assertFalse(top != null && top.getHolder() instanceof Barter.Screen, "no screen");
+    }
+
+    @Test
+    void aTownPricesAMadeThingAsItsParts() {
+        // 161 (a), THE MONEY PUMP (12-17): as "Gear" a weapon sold at the middling x1 where its parts sold at x0.5 (a land rich in
+        // parts): buy the parts, assemble at the base, sell the weapon. Its market is now its parts' kinds by their worth's share.
+        Talks.loadWorths();
+        PlayerMock p = player();
+        Barter.Screen s = open(p);
+        String id = Items.madeId(Production.design("Rifles", "Hunting rifle"));
+        java.util.Map<String, Double> k = Barter.kindsOf(id);
+        assertEquals(1.0, k.values().stream().mapToDouble(Double::doubleValue).sum(), 1e-9);
+        assertTrue(k.containsKey("Firearm parts") && !k.containsKey("Gear"), k.toString());
+        int before = plugin.barter.price(s, id);
+        plugin.barter.move(s.town, "Gear", 50 * Barter.size(s.town, "Gear"));
+        assertEquals(before, plugin.barter.price(s, id), "the old Gear kind no longer moves it");
+        plugin.barter.move(s.town, "Firearm parts", 50 * Barter.size(s.town, "Firearm parts"));
+        assertTrue(plugin.barter.price(s, id) < before, "a town flooded with gun parts sells the gun cheaper: " + before + " -> " + plugin.barter.price(s, id));
+        assertEquals(java.util.Map.of("Rounds", 1.0), Barter.kindsOf(Items.madeId(Production.design("Rifle rounds", "Rifle reloads"))));
+    }
+
+    @Test
+    void everyMadeThingIsWorthExactlyItsParts() {
+        // 161 (a), THE MONEY PUMP (12-17): the buyers' cap is gone; a weapon or a piece is always its parts' worth over its batch, so
+        // nothing bought whole and taken apart at the base sells dearer as parts (or the other way)
+        Talks.loadWorths();
+        int n = 0;
+        for (Production.Design d : Production.DESIGNS.values()) {
+            if (d.parts.isEmpty()) continue;
+            double s = 0;
+            for (Production.Part p : d.parts) s += p.count * Talks.valueD(p.type, p.tier, p.rarity(d));   // A9: exact
+            assertEquals(Math.max(1, Math.round(s / Math.max(1, d.makes))), Talks.worth(Items.madeId(d)), d.name);
+            n++;
+        }
+        assertTrue(n > 300, "every design: " + n);
+    }
+
+    @Test
+    void aWornThingSellsAtItsConditionAndComesBackWorn() {
+        // 162 (a), 96th (*"They buy what it is worth"*): a worn gun at its condition's share of its parts, linearly; offered and taken
+        // back it keeps its condition (given back new, the offer was a free repair)
+        Talks.loadWorths();
+        PlayerMock p = player();
+        Production.Design d = Production.design("Rifles", "Hunting rifle");
+        String id = Items.madeId(d);
+        p.getInventory().addItem(Items.made(d, 1, 100));
+        p.getInventory().addItem(Items.made(d, 1, 40));
+        Barter.Screen s = open(p);
+        ItemStack worn = null;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && id.equals(Items.id(it)) && Items.madeCondition(it) < 50) worn = it;
+        assertNotNull(worn);
+        assertEquals(100, Talks.firstCond(p, id), 1e-9, "the undamaged one first in his pack");
+        assertTrue(plugin.barter.offer(s, id, 1, worn), "the clicked one, not the first");
+        String key = Barter.key(id, 40);
+        assertEquals(1, s.mine.get(key), s.mine.toString());
+        assertEquals(id, Barter.idOf(key));
+        assertEquals(40, Barter.condOf(key), 1e-9);
+        assertEquals(Math.round(Talks.worth(id) * 0.4), Barter.value(key));
+        assertEquals(0.4, plugin.barter.worth(s, key) / (double) plugin.barter.worth(s, id), 0.001, "they pay for it 40 % of an undamaged one");
+        plugin.barter.unoffer(s, key);
+        assertTrue(s.mine.isEmpty());
+        double back = -1;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && id.equals(Items.id(it)) && Items.madeCondition(it) < 100) back = Items.madeCondition(it);
+        assertEquals(40, back, 1e-9, "back at its condition, not new");
+        assertEquals(2, count(p, id));
+        assertEquals(id, Barter.key(id, 99.7), "undamaged (the store's 99.5) is its id alone");
+        assertEquals(id + Barter.AT + "33.3", Barter.key(id, 33.38), "rounded down: never back better");
+    }
+
+    @Test
+    void anArmourPieceIsWorthItsPiecesPartsAtItsCondition() {
+        // 162 (a): a piece sold for nothing (no worth for an "armour:" item); it is its piece's design, at its condition
+        Talks.loadWorths();
+        Production.Design d = Production.piece("Metal Armor", "Chest");
+        String id = Items.armourId("Metal Armor", "Chest");
+        assertEquals(Talks.worth(Items.madeId(d)), Talks.worth(id));
+        assertNotNull(Talks.tr(id));
+        assertEquals(d.name, Talks.name(id));
+        PlayerMock p = player();
+        p.getInventory().addItem(Items.atCondition(Items.make(id, 1), 30));
+        Barter.Screen s = open(p);
+        assertTrue(plugin.barter.offer(s, id, 1));
+        assertEquals(Talks.worthAt(id, 30), Barter.value(Barter.key(id, 30)));
+        assertEquals(Barter.kindsOf(Items.madeId(d)), Barter.kindsOf(Barter.key(id, 30)), "priced as its parts");
+        double c = Talks.takeOne(p, id, null);
+        assertEquals(-1, c, 1e-9, "the offer holds it");
+        plugin.barter.giveBack(s);
+        assertEquals(30, Talks.takeOne(p, id, null), 1e-9, "given back at its condition");
+    }
+
+    @Test
+    void aRepairKitMendsAtMostItsOwnWorthAndATollTakesAWornThingAtItsCondition() {
+        // 162 (a), 96th (*"repair repairs what it is worth as well"*): the armour kit's points, at most its worth of the piece's
+        Talks.loadWorths();
+        int kit = Talks.worth("gear:Armour repair kit");
+        for (String set : new String[]{"Leather Armor", "Power Armor"}) {
+            Character.Worn w = new Character.Worn(set, "Chest", 50, Character.STANDARD, "", 1);
+            double full = Combat.kitRepair(50, 100, false) - 50, cap = 100.0 * kit * 3 / Talks.worth(Items.armourId(set, "Chest"));
+            assertEquals(Math.min(full, cap), Menus.kitGain(w, 100, false), 1e-9, set + ": a master gets three times an unskilled hand's");
+        }
+        Character.Worn pa = new Character.Worn("Power Armor", "Chest", 50, Character.STANDARD, "", 1);
+        assertTrue(Menus.kitGain(pa, 100, false) < 3, "a sliver on power armour");
+        assertEquals(3 * Menus.kitGain(pa, 0, false), Menus.kitGain(pa, 100, false), 1e-9, "97th: the skill gets more from the same kit");
+        // a toll or a fine: the one he gives at its condition
+        String gun = Items.madeId(Production.design("Rifles", "Hunting rifle"));
+        assertEquals(Talks.worthAt(gun, 25), Talks.takenAt(gun, null, 25));
+        assertEquals(Talks.worth(gun), Talks.takenAt(gun, null, 100));
     }
 }

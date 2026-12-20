@@ -128,7 +128,7 @@ class SaltTest {
         Base base = new Base(null);
         base.addUnits("Chemicals", 1, 1, 2, List.of("Lye"));
         List<Base.Row> rows = base.rows("Chemicals");
-        assertEquals(List.of("Lye", "Vinegar", "Potash"), rows.get(0).sets());
+        assertEquals(List.of("Lye", "Vinegar", "Potash", "Soda"), rows.get(0).sets(), "42nd: the ruins' soda, made from the start");
         base.putThing("Chemicals", 1, 2, "Salt", 1);
         Base.Row r2 = base.rows("Chemicals").stream().filter(r -> r.pool().rarity == 2).findFirst().orElseThrow();
         assertEquals(List.of("Salt"), r2.sets());

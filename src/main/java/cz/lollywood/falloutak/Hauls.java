@@ -46,13 +46,25 @@ final class Hauls {
         final List<String> books = new ArrayList<>();
     }
 
-    /** A book on the base's shelf: its title, tier and rarity, who brought it, who has read it ("pc:<uuid>:<name>", "group:<name>"). */
+    /** A book on the base's shelf: its title, tier and rarity, who brought it, who has read it ("pc:<uuid>:<name>", "group:<name>");
+     *  TODO 68 (`07b` §7, RULED rounds 1-3): its kind (an XP book, a skill book of {@code skill}, a perk book of {@code perk}) and
+     *  whether it is a file on a working device ({@code digital}: copied, so a group reads it at once). */
     static final class Book {
         String title = "";
         int tier = 3, rarity = 1;
         String from = "";
+        String kind = XP, skill = "", perk = "";
+        boolean digital;
         final Set<String> readBy = new TreeSet<>();
+
+        String kind() { return kind == null || kind.isEmpty() ? XP : kind; }
     }
+
+    static final String XP = "xp", SKILL = "skill", PERK = "perk";
+    /** A skill book teaches only below its tier's cap (`07b` §7: I 25 %, II 50 %, III 75 %, IV 100 %). */
+    static final int[] SKILL_CAP = {0, 25, 50, 75, 100};
+    /** A skill book's points: +5 to its skill, +10 with Comprehension (`07b` §7). */
+    static final int SKILL_BOOK = 5, SKILL_BOOK_COMPREHENSION = 10;
 
     static final Map<String, Haul> HAULS = new LinkedHashMap<>();
     static final List<String> TITLES = new ArrayList<>();
@@ -150,19 +162,50 @@ final class Hauls {
         return k.player + "'s " + name(k.haul) + " taken back: " + (h == null ? "" : h.contents()) + " out of the store; " + k.player + " may pick again.";
     }
 
-    /** A character reads a book: once a title a person, 100 × tier × rarity XP (into his group's pool too, part 6). */
+    /** A character reads a book: once a title a person; an XP book 100 × tier × rarity XP (into his group's pool too, part 6), a skill
+     *  book its points, a perk book its perk. */
     static String read(Production pr, Player p, Character c, String title) {
         Book b = book(pr, title);
         if (b == null) return "! no such book on the shelf: " + title;
         String key = reader(p, c);
         if (b.readBy.contains(key)) return "! " + c.name + " has read " + title + " already (once a title)";
+        String h = Achievements.readingHours(c, hours(b)) + " h of reading";   // TODO 114: Photographic Memory
+        if (!b.kind().equals(XP)) {
+            String got = b.kind().equals(SKILL) ? learnSkill(c, b) : learnPerk(c, b);
+            if (got.startsWith("!")) return got;
+            b.readBy.add(key);
+            pr.save();
+            return c.name + " reads " + title + " (" + h + "): " + got;
+        }
         b.readBy.add(key);
         pr.save();
         String got = pl.roster.award(p, xp(b), title);
-        return c.name + " reads " + title + " (" + Achievements.readingHours(c, hours(b)) + " h of reading): " + got;   // TODO 114: Photographic Memory
+        return c.name + " reads " + title + " (" + h + "): " + got;
     }
 
-    /** A group reads a book: each member adds the book's XP to the pool, once a title a group (07 §4.11). */
+    /** A skill book's points into a sheet (a PC's or a group's statblock): only below the tier's cap; "!" when it teaches nothing. */
+    static String learnSkill(Character c, Book b) {
+        int i = Rules.skillIndex(b.skill);
+        if (i < 0 || Rules.DERIVED.containsKey(b.skill)) return "! " + b.title + " teaches no skill a sheet keeps (" + b.skill + ")";
+        int cap = SKILL_CAP[Math.max(1, Math.min(4, b.tier))];
+        double now = c.skills(true)[i];
+        if (now >= cap) return "! " + c.name + "'s " + b.skill + " " + Math.round(now) + " is past what a Tier " + Rules.roman(b.tier) + " book teaches (" + cap + ")";
+        int pts = c.hasPerk("Comprehension") ? SKILL_BOOK_COMPREHENSION : SKILL_BOOK;
+        c.points[i] += pts;
+        return b.skill + " +" + pts + (pts == SKILL_BOOK_COMPREHENSION ? " (Comprehension)" : "");
+    }
+
+    /** A perk book's perk as an extra (not a level's pick), its gate still met; "!" when refused. */
+    static String learnPerk(Character c, Book b) {
+        Data.Perk k = Data.PERKS.get(b.perk);
+        if (k == null) return "! " + b.title + " names no perk we have (" + b.perk + ")";
+        if (c.hasPerk(k.name())) return "! " + c.name + " has " + k.name() + " already";
+        if (!Rules.gateMet(c.skills(true), k)) return "! " + c.name + " cannot take it in yet: " + k.gate();
+        return c.takeBookPerk(k, b.title);
+    }
+
+    /** A group reads a book: each member adds the book's XP to the pool, once a title a group (07 §4.11); a skill book's points go to
+     *  its statblock once every member has read it (`07b` §7); a perk book is a person's. */
     static String groupRead(Production pr, String group, String title) {
         Book b = book(pr, title);
         if (b == null) return "! no such book on the shelf: " + title;
@@ -172,11 +215,58 @@ final class Hauls {
         if (n <= 0) return "! " + g.name + " has nobody to read";
         String key = "group:" + g.name;
         if (b.readBy.contains(key)) return "! " + g.name + " has read " + title + " already";
+        if (b.kind().equals(PERK)) return "! " + title + " is a perk book: a person reads it, not a group";
+        String time = b.digital ? hours(b) + " h, every member at once (a file, copied)"
+                : hours(b) + " h each, " + n * hours(b) + " reading hours; one copy, so one reader at a time";
+        if (b.kind().equals(SKILL)) {
+            Character sb = pl.roster.statblock(g.name);
+            if (sb == null) return "! " + g.name + " has no statblock";
+            String got = learnSkill(sb, b);
+            if (got.startsWith("!")) return got;
+            b.readBy.add(key);
+            pl.roster.putStatblock(g.name, sb);
+            pr.save();
+            return g.name + ": all " + n + " read " + title + " (" + time + "): the statblock's " + got;
+        }
         b.readBy.add(key);
         pr.save();
         String r = pl.roster.pool(g.name, (double) n * xp(b));
-        return g.name + ": " + n + (n == 1 ? " member reads " : " members read ") + title + " (" + hours(b) + " h each, " + n * hours(b)
-                + " reading hours; one copy, so one reader at a time): +" + n * xp(b) + " XP into the pool" + (r.isEmpty() ? "" : "; " + r);
+        return g.name + ": " + n + (n == 1 ? " member reads " : " members read ") + title + " (" + time + "): +" + n * xp(b) + " XP into the pool"
+                + (r.isEmpty() ? "" : "; " + r);
+    }
+
+    /**
+     * The GM puts a found book on the shelf (TODO 68: the skill and perk books are found, never made; a perk book Tier IV R3-4, 1-3 in
+     * the whole game, *"the perks should not be strong from them"*: the GM picks a weak one). Returns what to tell him.
+     */
+    static String found(Production pr, String title, String kind, String what, int tier, int rarity, boolean digital) {
+        String t = title == null ? "" : title.trim();
+        if (t.isEmpty()) return "! a book needs a title";
+        if (book(pr, t) != null) return "! " + t + " is on the shelf already";
+        if (kind.equals(SKILL) && Rules.skillIndex(what) < 0) return "! no skill " + what;
+        if (kind.equals(PERK) && !Data.PERKS.containsKey(what)) return "! no perk " + what;
+        Book b = new Book();
+        b.title = t;
+        b.kind = kind;
+        if (kind.equals(SKILL)) b.skill = what;
+        if (kind.equals(PERK)) b.perk = what;
+        b.tier = kind.equals(PERK) ? 4 : Math.max(1, Math.min(4, tier));
+        b.rarity = kind.equals(PERK) ? Math.max(3, Math.min(4, rarity)) : Math.max(1, Math.min(4, rarity));
+        b.digital = digital;
+        b.from = "found";
+        pr.library.add(b);
+        pr.save();
+        return t + " on the base's shelf: " + describe(b);
+    }
+
+    /** What a book teaches, for its button. */
+    static String describe(Book b) {
+        String what = switch (b.kind()) {
+            case SKILL -> "a skill book: " + b.skill + " +" + SKILL_BOOK + " (+" + SKILL_BOOK_COMPREHENSION + " with Comprehension) below " + SKILL_CAP[Math.max(1, Math.min(4, b.tier))];
+            case PERK -> "a perk book: " + b.perk + " as an extra, its gate met";
+            default -> "an XP book: " + xp(b) + " XP to each reader";
+        };
+        return what + " · Tier " + Rules.roman(b.tier) + (b.rarity > 1 ? " R" + b.rarity : "") + " · " + hours(b) + " h of reading" + (b.digital ? " · a file (a group at once)" : "");
     }
 
     // ------------------------------------------------------------------ the pages
@@ -217,13 +307,15 @@ final class Hauls {
         Character c = pl.character(p);
         List<Component> lines = new ArrayList<>();
         lines.add(line("Books are knowledge, not items (07 §2): an XP book gives 100 × tier × rarity XP to each reader, once a title a person; "
-                + "a group's members each add that much to its pool. Reading takes 12 h × the tier.", NamedTextColor.GRAY));
+                + "a group's members each add that much to its pool. A skill book: +5 to its skill (+10 with Comprehension) below its tier's "
+                + "cap (I 25, II 50, III 75, IV 100), a group's statblock once all have read it; a perk book: its perk as an extra. "
+                + "Reading takes 12 h × the tier.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         for (Book k : pr.library) {
             boolean read = k.readBy.contains(reader(p, c));
-            b.add(btn(k.title + (read ? " · read" : " · " + xp(k) + " XP"), "Tier " + Rules.roman(k.tier) + (k.rarity > 1 ? " R" + k.rarity : "")
-                    + ", brought by " + k.from + " · " + hours(k) + " h of reading · read by " + (k.readBy.isEmpty() ? "nobody yet" : readers(k)),
-                    x -> book(x, k.title)));
+            String gives = switch (k.kind()) { case SKILL -> k.skill + " +" + SKILL_BOOK; case PERK -> k.perk; default -> xp(k) + " XP"; };
+            b.add(btn(k.title + (read ? " · read" : " · " + gives), describe(k) + " · brought by " + k.from + " · read by "
+                    + (k.readBy.isEmpty() ? "nobody yet" : readers(k)), x -> book(x, k.title)));
         }
         if (pr.library.isEmpty()) lines.add(line("No books yet.", NamedTextColor.RED));
         menu(p, "The base's books", lines, b, Works::main);
@@ -241,11 +333,11 @@ final class Hauls {
         if (k == null) { library(p); return; }
         Character c = pl.character(p);
         List<Component> lines = new ArrayList<>();
-        lines.add(line(title + ": an XP book of Tier " + Rules.roman(k.tier) + ", " + xp(k) + " XP to each reader, " + hours(k) + " h of reading.", NamedTextColor.WHITE));
+        lines.add(line(title + ": " + describe(k) + ".", NamedTextColor.WHITE));
         lines.add(line("Read by " + (k.readBy.isEmpty() ? "nobody yet" : readers(k)) + ".", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
-        if (!k.readBy.contains(reader(p, c))) b.add(btn("Read it (" + c.name + ")", "+" + xp(k) + " XP, " + hours(k) + " h", x -> { say(x, read(pr(), x, pl.character(x), title)); library(x); }));
-        for (Population.Group g : pl.roster.pop.groups)
+        if (!k.readBy.contains(reader(p, c))) b.add(btn("Read it (" + c.name + ")", describe(k), x -> { say(x, read(pr(), x, pl.character(x), title)); library(x); }));
+        if (!k.kind().equals(PERK)) for (Population.Group g : pl.roster.pop.groups)
             if (!k.readBy.contains("group:" + g.name) && pl.roster.pop.members(g.name) > 0)
                 b.add(btn(g.name + " reads it", pl.roster.pop.members(g.name) + " members × " + xp(k) + " XP into the pool", x -> { say(x, groupRead(pr(), g.name, title)); library(x); }));
         menu(p, title, lines, b, Hauls::library);
@@ -261,6 +353,35 @@ final class Hauls {
             b.add(btn("Take back: " + e.getValue().player + " · " + name(e.getValue().haul), "only while every item is still in the store and every book unread",
                     x -> { say(x, undo(pr(), pl.base, e.getKey())); gmPage(x); }));
         if (pr.hauls.isEmpty()) lines.add(line("Nobody has grabbed a haul yet (each player: Actions → The last-minute haul).", NamedTextColor.GRAY));
+        b.add(btn("A found book onto the shelf", "TODO 68: a skill or perk book the players found (never made), or an XP book", Hauls::foundKind));
         menu(p, "GM · the last-minute hauls", lines, b, Menus::gm);
+    }
+
+    /** The GM's found book, step 1: its kind; 2: its skill or perk; 3: its title, tier, rarity and form. */
+    static void foundKind(Player p) {
+        List<Ui.Btn> b = new ArrayList<>();
+        b.add(btn("A skill book", "+5 to one skill below its tier's cap", x -> Menus.pick(x, "The skill book's skill", "Which skill does it teach?",
+                Rules.SKILLS.stream().map(Rules.Skill::name).filter(s -> !Rules.DERIVED.containsKey(s)).toList(), s -> s, s -> s,
+                (y, s) -> foundForm(y, SKILL, s), Hauls::foundKind)));
+        b.add(btn("A perk book", "Tier IV R3-4, 1-3 in the whole game: a weak perk as an extra", x -> Menus.pick(x, "The perk book's perk",
+                "A weak one (the perks should not be strong from books)", new ArrayList<>(Data.PERKS.keySet()), s -> s,
+                s -> Data.PERKS.get(s).gate(), (y, s) -> foundForm(y, PERK, s), Hauls::foundKind)));
+        b.add(btn("An XP book", "100 × tier × rarity XP to each reader", x -> foundForm(x, XP, "")));
+        menu(p, "GM · a found book", List.of(line("What kind of book did they find?", NamedTextColor.GRAY)), b, Hauls::gmPage);
+    }
+
+    static void foundForm(Player p, String kind, String what) {
+        boolean perk = kind.equals(PERK);
+        List<Ui.In> in = new ArrayList<>();
+        in.add(Ui.In.text("title", Component.text("Title")).maxLength(60).build());
+        if (!perk) in.add(Ui.In.numberRange("tier", Component.text("Tier"), 1, 4).step(1).initial(3).build());
+        in.add(Ui.In.numberRange("rarity", Component.text("Rarity"), perk ? 3 : 1, 4).step(1).initial(perk ? 3 : 1).build());
+        in.add(Ui.In.bool("digital", Component.text("A file on a working device (copied: a group reads it at once)")).initial(false).build());
+        ask(p, "GM · a found book" + (what.isEmpty() ? "" : ": " + what), "Its title, tier and rarity" + (perk ? " (a perk book is Tier IV)" : ""), in,
+                form("Put it on the shelf", "the base's books", (v, x) -> {
+                    int tier = perk ? 4 : Math.round(v.getFloat("tier"));
+                    say(x, found(pr(), v.getText("title"), kind, what, tier, Math.round(v.getFloat("rarity")), Boolean.TRUE.equals(v.getBoolean("digital"))));
+                    gmPage(x);
+                }), Hauls::foundKind);
     }
 }

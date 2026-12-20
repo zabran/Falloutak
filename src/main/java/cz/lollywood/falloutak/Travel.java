@@ -7,6 +7,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
@@ -1077,6 +1079,7 @@ final class Travel {
             case "dig" -> { return dig(pl, p, a.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)) : ""); }
             case "map", "look" -> { return MapView.viewing(p) ? MapView.back(p) : MapView.look(pl, p); }
             case "depots" -> { return depots(); }
+            case "springs" -> { return springs(); }
             case "forage" -> {   // TODO 94 (its buttons: the Travel menu's Forage here)
                 String act = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "hunt";
                 if (!Forage.ACTIVITIES.contains(act)) return "! /travel forage [hunt|gather|scavenge] [hours 1-" + Forage.MAX_HOURS + "]";
@@ -1086,7 +1089,7 @@ final class Travel {
             }
             default -> { }
         }
-        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hunt|gather|scavenge] [hours]]";
+        if (!gm) return "/travel [where|to <place>|push <place>|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|springs|forage [hunt|gather|scavenge] [hours]]";
         switch (arg) {
             case "table" -> { return String.join("\n", table()); }
             case "attack" -> { return gmAttack(pl); }
@@ -1135,7 +1138,7 @@ final class Travel {
                 if (tickFile != null) tick.save(tickFile);
                 return tick.summary();
             }
-            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|forage [hunt|gather|scavenge] [hours]] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
+            default -> { return "/travel [where|to|push|round|ambush|hunt|dig [pit|deadfall]|on|map|depots|springs|forage [hunt|gather|scavenge] [hours]] · GM: table|season <s>|weather <w>|air <°C>|wild on|off|attack|feud [kind|clear]|here <place>|clear [km]|hold [km]|tick [weeks]"; }
         }
     }
 
@@ -1154,6 +1157,69 @@ final class Travel {
                     + (anyHostile() ? "half-way to them (where they charge)" : "past the animals (where they run)"),
                     x -> { say(x, dig(pl, x, name)); menu(pl, x); }));
         }
+    }
+
+    // ------------------------------------------------------------------ the mineral springs (the 158th)
+    /**
+     * The 158th (Marek 12-20: *""Mineral water is filled at a spring the GM puts on the map" - please add them based on existing
+     * springs."*): the real mineral springs on the world map (`fallout_springs.py`: OpenStreetMap's, a spa's springs one place; none in
+     * Vysočina, the Ministry of Health's register lists none there either: the nearest ~80 km from Jihlava). The party fills mineral
+     * water (Water III R3) at one it stands by; the base's {@link #FILL_RECIPE} runs only with one within an hour's walk of its home
+     * [the distances mine, EXAMPLE].
+     */
+    static final double SPRING_REACH_KM = 5, SPRING_AT_KM = 0.5;
+    static final int FILL_MAX = 20;
+    static final String FILL_RECIPE = "fill-at-a-mineral-spring";
+
+    /** The springs, nearest to the sector first. */
+    static List<WorldMap.Place> springsBy(double i, double j) {
+        List<WorldMap.Place> l = new ArrayList<>();
+        if (map == null) return l;
+        for (WorldMap.Place q : map.places) if (q.spring()) l.add(q);
+        l.sort(Comparator.comparingDouble(q -> map.km(i, j, q.i() + 0.5, q.j() + 0.5)));
+        return l;
+    }
+
+    /** Why the base cannot fill mineral water (no spring near its home), or null; null for any other recipe. */
+    static String springRefusal(Production.Recipe r) {
+        if (r == null || !FILL_RECIPE.equals(r.id)) return null;
+        WorldMap.Place h = Crews.home();
+        if (h == null) return r.name + ": no world map, so no mineral spring is known";
+        List<WorldMap.Place> s = springsBy(h.i() + 0.5, h.j() + 0.5);
+        if (s.isEmpty()) return r.name + ": no mineral spring on this map";
+        double d = map.km(h.i() + 0.5, h.j() + 0.5, s.get(0).i() + 0.5, s.get(0).j() + 0.5);
+        if (d <= SPRING_REACH_KM) return null;
+        return String.format(Locale.ROOT, "%s: no mineral spring within %.0f km of the base; the nearest is %s, %.0f km (fill it there: Travel)",
+                r.name, SPRING_REACH_KM, s.get(0).name(), d);
+    }
+
+    /** The spring the party stands by, or null. */
+    static WorldMap.Place springHere() {
+        if (map == null || Double.isNaN(pi)) return null;
+        List<WorldMap.Place> s = springsBy(pi, pj);
+        return !s.isEmpty() && map.km(pi, pj, s.get(0).i() + 0.5, s.get(0).j() + 0.5) <= SPRING_AT_KM ? s.get(0) : null;
+    }
+
+    /** He fills litres of mineral water at the spring the party stands by (into his pack, what fits). */
+    static String fill(Player p, int litres) {
+        WorldMap.Place s = springHere();
+        if (s == null) return "! no mineral spring here";
+        int n = Math.max(1, Math.min(FILL_MAX, litres));
+        Map<Integer, ItemStack> left = p.getInventory().addItem(Items.make(Items.storeId("Water", 3, 3, "Mineral water"), n));
+        int lost = 0;
+        for (ItemStack x : left.values()) lost += x.getAmount();
+        return "At " + s.name() + ": " + (n - lost) + " l of mineral water filled (Water III R3)" + (lost > 0 ? "; no room for " + lost + " l" : "") + ".";
+    }
+
+    /** The springs the players know of, nearest first. */
+    static String springs() {
+        if (map == null || Double.isNaN(pi)) return "! no world map";
+        List<String> l = new ArrayList<>();
+        for (WorldMap.Place q : springsBy(pi, pj)) {
+            if (l.size() >= 10) break;
+            l.add(String.format(Locale.ROOT, "%s, %.0f km", q.name(), map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
+        }
+        return l.isEmpty() ? "No mineral spring is marked on this map." : "The mineral springs (mineral water, Water III R3), nearest first:\n" + String.join("\n", l);
     }
 
     /** The salt depots the players know of (09d round 5, Marek: *"mark the depots"*): the road maintenance depots, nearest first. */
@@ -1274,14 +1340,21 @@ final class Travel {
                 b.add(btn("Take down the raven nests", "the nests within " + Txt.f(Ravens.REACH_KM) + " km (" + NESTS_HOURS + " hours): no raven "
                         + "circles over or pecks the lone ones here for " + NESTS_DAYS + " days", x -> { say(x, takeDownNests(pl, x)); menu(pl, x); }));
             else lines.add(line("No ravens nest within " + Txt.f(Ravens.REACH_KM) + " km: their nests were taken down.", NamedTextColor.GRAY));
+            WorldMap.Place spring = springHere();   // the 158th
+            if (spring != null)
+                b.add(btn("Fill mineral water at " + spring.name(), "Water III R3 into your pack, up to " + FILL_MAX + " l", x -> Menus.ask(x,
+                        "Mineral water", "At " + spring.name() + ": how many litres?",
+                        List.of(Ui.In.numberRange("l", Component.text("Litres"), 1, FILL_MAX).step(1).initial(10).build()),
+                        Menus.form("Fill", "into your pack", (v, y) -> { say(y, fill(y, Math.round(v.getFloat("l")))); menu(pl, y); }), y -> menu(pl, y))));
             List<WorldMap.Place> near = new ArrayList<>(map.places);
             near.sort(Comparator.comparingDouble(q -> map.km(pi, pj, q.i() + 0.5, q.j() + 0.5)));
-            int shown = 0, depots = 0;
+            int shown = 0, depots = 0, springs = 0;
             for (WorldMap.Place q : near) {
                 double d = map.km(pi, pj, q.i() + 0.5, q.j() + 0.5);
                 if (d < 0.5) continue;
-                if (q.depot() ? ++depots > 3 : ++shown > 14) continue;
+                if (q.depot() ? ++depots > 3 : q.spring() ? ++springs > 3 : ++shown > 14) continue;
                 b.add(btn(String.format(Locale.ROOT, "To %s (%.1f km)", q.name(), d), q.depot() ? "a road maintenance depot: its winter salt (a scavenging target); a roll every 4 hours"
+                        : q.spring() ? "a mineral spring: fill mineral water there (Water III R3); a roll every 4 hours"
                         : "set out: a roll every 4 hours; at most 8 hours a day", x -> { say(x, go(pl, x, q.name(), false, pl.rnd)); menu(pl, x); }));
             }
             if (marched >= MARCH_H - 1e-9 && !dest.isEmpty())

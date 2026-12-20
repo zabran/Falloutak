@@ -28,13 +28,15 @@ import static cz.lollywood.falloutak.Menus.say;
 final class Warehouses {
     private Warehouses() {}
 
-    static final int RENT = 50, LAND_WEEKS = 100, BEHIND = 4, KEEPER_DAY = 20;
+    static final int LAND_WEEKS = 100, BEHIND = 4;
+    /** A storehouse's week a local's day's wage, its keeper's day the same (93's scale) [mine]. */
+    static final int RENT = Talks.wageDay(), KEEPER_DAY = Talks.wageDay();
 
     /**
      * OWN RAFTS AND BARGES (Marek 12-14, 37th: *"you can build raft from T1 wood+tools, or barge from T2. For numbers, check how much
      * work and resources these took historically."*; 38th: *"91 - that sounds great, thank you, accepted."*; the history read:
      * `game-mechanics-research` `reference/river-craft.md`): built at a warehouse of yours on a river from its goods, by local hands at
-     * {@value Caravans#HAND_DAY} a day each from its purse, its Gear and tools wearing 1 % a work hour (`07b` §1) of {@value #WORK_H}-hour
+     * a local's wage a day each from its purse (`Talks.wageDay`), its Gear and tools wearing by their tier a work hour (`Production.toolWear`) of {@value #WORK_H}-hour
      * days [mine]. A RAFT [real: a Vltava section of 15-26 logs, ~25-30 m³, bound in 2-3 days]: {@value #RAFT_WOOD} kg of Wood I by
      * {@value #RAFT_HANDS} in {@value #RAFT_DAYS} days with Gear and tools I; {@value #RAFT_LOAD} kg on top, a crew of {@value #RAFT_CREW};
      * downstream only, and where it leaves the river its timber is sold at the town's market (the crew walks on). A BARGE [real: an Inn
@@ -167,7 +169,7 @@ final class Warehouses {
         int got = 0, taxed = 0, n = 0;
         for (var e : w.goods.entrySet()) {
             String[] k = e.getKey().split("\\|");
-            int tier = Integer.parseInt(k[1]), rar = Integer.parseInt(k[2]), v = Talks.value(tier, rar);
+            int tier = Integer.parseInt(k[1]), rar = Integer.parseInt(k[2]), v = Talks.value(k[0], tier, rar);
             String kind = Barter.kindOf(k[0], tier, rar);
             double cap = Caravans.STALL_DAY * Barter.size(w.town, kind), used = 0, gotX = 0, taxX = 0;
             while (e.getValue() > 0 && used + v <= cap) {
@@ -273,14 +275,14 @@ final class Warehouses {
         if (w.shut) return "! the warehouse at " + w.town + " is shut";
         if (riverOf(w.town) == null) return "! " + w.town + " lies on no river the boats use";
         int tier = raft ? 1 : 2, hands = raft ? RAFT_HANDS : BARGE_HANDS, days = raft ? RAFT_DAYS : BARGE_DAYS, wood = raft ? RAFT_WOOD : BARGE_WOOD;
-        int wages = hands * days * Caravans.HAND_DAY, hours = hands * days * WORK_H;
-        double x = w.wear.getOrDefault("" + tier, 0.0) + hours / 100.0;   // 1 % a work hour, with the wear carried
+        int wages = hands * days * Talks.wageDay(), hours = hands * days * WORK_H;
+        double x = w.wear.getOrDefault("" + tier, 0.0) + hours * Production.toolWear(tier) / 100.0;   // the tier's wear a work hour (39th), the wear carried
         int need = Math.max(1, (int) Math.ceil(x - 1e-9)), worn = (int) Math.floor(x + 1e-9);
         List<String> tools = toolRows(w, tier);
         int have = 0;
         for (String k : tools) have += w.goods.get(k);
         String tt = tier == 1 ? "I" : "II";
-        if (have < need) return "! " + need + " Gear and tools " + tt + " or better needed in its store (" + hours + " work hours wear " + Txt.f(hours / 100.0) + "), it holds " + have;
+        if (have < need) return "! " + need + " Gear and tools " + tt + " or better needed in its store (" + hours + " work hours wear " + Txt.f(hours * Production.toolWear(tier) / 100.0) + "), it holds " + have;
         if (units(w, "Wood", tier) < wood) return "! " + wood + " kg of Wood " + tt + " needed in its store, it holds " + units(w, "Wood", tier);
         if (!raft && units(w, "Metal", 1) < BARGE_METAL) return "! " + BARGE_METAL + " kg of Metal I needed in its store (the clamps), it holds " + units(w, "Metal", 1);
         if (w.purse < wages) return "! the " + hands + " hands' wages, " + Barter.money(wages) + ", are more than its purse";
@@ -394,17 +396,17 @@ final class Warehouses {
         if (rv != null) {
             lines.add(line("On " + rv + ": " + w.rafts.size() + " rafts, " + w.barges.size() + " barges" + (w.builds.isEmpty() ? "" : ", " + w.builds.size() + " being built")
                     + "; a caravan going down from here takes a barge, else a raft.", NamedTextColor.AQUA));
-            b.add(btn("Build a raft", RAFT_WOOD + " kg of Wood I, Gear and tools I, " + RAFT_HANDS + " hands x " + RAFT_DAYS + " days (" + Barter.money(RAFT_HANDS * RAFT_DAYS * Caravans.HAND_DAY)
+            b.add(btn("Build a raft", RAFT_WOOD + " kg of Wood I, Gear and tools I, " + RAFT_HANDS + " hands x " + RAFT_DAYS + " days (" + Barter.money(RAFT_HANDS * RAFT_DAYS * Talks.wageDay())
                     + "); " + RAFT_LOAD + " kg on top, downstream only, its timber sold where it lands", x -> { say(x, build(w, "raft")); page(pl, x, w); }));
             b.add(btn("Build a barge", BARGE_WOOD + " kg of Wood II, " + BARGE_METAL + " kg of Metal I, Gear and tools II, " + BARGE_HANDS + " hands x " + BARGE_DAYS + " days ("
-                    + Barter.money(BARGE_HANDS * BARGE_DAYS * Caravans.HAND_DAY) + "); " + BARGE_LOAD + " kg, towed up by your animals, " + BARGE_YEARS + " years", x -> { say(x, build(w, "barge")); page(pl, x, w); }));
+                    + Barter.money(BARGE_HANDS * BARGE_DAYS * Talks.wageDay()) + "); " + BARGE_LOAD + " kg, towed up by your animals, " + BARGE_YEARS + " years", x -> { say(x, build(w, "barge")); page(pl, x, w); }));
         }
         b.add(btn("Put 9 mm rounds in its purse", "all the 9x19 rounds you carry", x -> {
             int v = Casino.roundsWorth(x);
             if (v > 0 && Casino.takeRounds(x, v)) { w.purse += v; Caravans.save(); }
             page(pl, x, w);
         }));
-        if (w.purse > 0) b.add(btn("Take its purse", Barter.money(w.purse), x -> { Casino.giveRounds(x, w.purse); w.purse = 0; Caravans.save(); page(pl, x, w); }));
+        if (w.purse > 0) b.add(btn("Take its purse", Barter.money(w.purse), x -> { w.purse = Casino.giveRounds(x, w.purse); Caravans.save(); page(pl, x, w); }));
         if (!w.owned) b.add(btn("Buy its land", Barter.money(landPrice()) + " where a power's law holds", x -> { say(x, buy(w.town, v -> Casino.takeRounds(x, v))); page(pl, x, w); }));
         if (w.goods.isEmpty()) b.add(btn("Give it up", "its purse to you first", x -> { Casino.giveRounds(x, w.purse); list.remove(w); Caravans.save(); menu(pl, x); }));
         Menus.menu(p, "Warehouse: " + w.town, lines, b, x -> menu(pl, x));

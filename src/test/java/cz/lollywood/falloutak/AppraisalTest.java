@@ -74,11 +74,11 @@ class AppraisalTest extends MockGame {
     void aMissedAppraisalPaysForTheBetterAndGetsTheWorse() {
         PlayerMock p = player();
         Barter.Screen s = open(p);
-        String real = MarketResearchTest.first("Food");
+        String[] f = foodWithBetter();
+        String real = f[0], shown = f[1];
         Talks.wares.put(real, 4);
-        String shown = Appraisal.better(real, new Random(3));
-        assertNotNull(shown, "a better food");
         assertTrue(Barter.value(shown) > Barter.value(real));
+        Talks.wares.remove(shown);   // the trader's random stock may carry the better one already (then nothing is passed off)
         assertTrue(Appraisal.passOff(real, shown));
         assertTrue(Talks.wares.containsKey(shown) && !Talks.wares.containsKey(real), "shown as the better");
         assertTrue(plugin.barter.price(s, shown) > plugin.barter.price(s, real), "at the better one's price");
@@ -86,7 +86,8 @@ class AppraisalTest extends MockGame {
         plugin.character(p).points[Rules.skillIndex("Survival")] = -100;
         assertTrue(Appraisal.appraise(s, plugin.character(p), rolls(0.5)).isEmpty(), "5 %: missed");
         assertTrue(Talks.passedOff.containsKey(shown));
-        for (int k = 0; k < 4; k++) p.getInventory().addItem(Items.make(TradeWalkTest.REMAN, 64));
+        int stacks = plugin.barter.price(s, shown) / (64 * Barter.value(TradeWalkTest.REMAN)) + 2;   // a purse for whatever better one it shows
+        for (int k = 0; k < stacks; k++) p.getInventory().addItem(Items.make(TradeWalkTest.REMAN, 64));
         plugin.barter.want(s, shown);
         plugin.barter.pay(s);
         int lostBefore = Talks.lost, paid = 0;
@@ -101,14 +102,28 @@ class AppraisalTest extends MockGame {
         assertTrue(r.startsWith("They look it over: your " + Talks.name(shown) + " is only a " + Talks.name(real)), r);
     }
 
+    /** 92nd: a food a market trades that has a dearer one of its type to be passed off as (which one moves with the prices: Food III
+     *  R1 and R2 cost about the same while the preserving's work is small); {the real one, the better one shown}. */
+    static String[] foodWithBetter() {
+        String[] best = null;
+        for (Production.Named n : Production.TYPES.get("Food").items) {   // the dearest such (a cheap one sells back for nothing)
+            String id = Items.storeId("Food", n.tier, n.rarity, n.name);
+            String shown = Appraisal.better(id, new Random(3));
+            if (shown != null && (best == null || Barter.value(id) > Barter.value(best[0]))) best = new String[]{id, shown};
+        }
+        assertNotNull(best, "a food with a better one to be passed off as");
+        return best;
+    }
+
     @Test
     void aGoodAppraisalSeesThroughForEveryone() {
         PlayerMock p = player();
         Barter.Screen s = open(p);
-        String real = MarketResearchTest.first("Food");
+        String[] f = foodWithBetter();
+        String real = f[0], shown = f[1];
         Talks.wares.put(real, 4);
-        String shown = Appraisal.better(real, new Random(3));
-        Appraisal.passOff(real, shown);
+        Talks.wares.remove(shown);   // as above: not already on the counter
+        assertTrue(Appraisal.passOff(real, shown));
         plugin.character(p).points[Rules.skillIndex("Economy")] = 300;
         var seen = Appraisal.appraise(s, plugin.character(p), rolls(0.5));
         assertEquals(1, seen.size(), "95 %: seen through");

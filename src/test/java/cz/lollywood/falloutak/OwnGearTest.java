@@ -319,6 +319,36 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
+    void crossbowsCockByStrengthAimSteadilyAndAMasterSwingsTheGreatswordReady() {   // 167, 169 (b) (Marek 12-18, the 104th)
+        Battle.Weapon cb = Battle.GEAR.get("Steel crossbow");
+        assertEquals(2, cb.minStrength, "aimed at Strength 2 (GURPS's ST 7)");
+        assertEquals(7, cb.cockSt, "its draw");
+        assertEquals(5, Battle.reloadAp(null, 7, cb, false, false), "cocked by hand at its draw");
+        assertEquals(5, Battle.reloadAp(null, 9, cb, false, false));
+        assertEquals(10, Battle.reloadAp(null, 6, cb, false, false), "1-2 under: twice");
+        assertEquals(10, Battle.reloadAp(null, 5, cb, false, false));
+        assertEquals(Battle.CRANK_AP, Battle.reloadAp(null, 4, cb, false, false), "3-4 under: the crank");
+        assertEquals(Battle.CRANK_AP, Battle.reloadAp(null, 3, cb, false, false));
+        assertTrue(Battle.canCock(3, cb));
+        assertFalse(Battle.canCock(2, cb), "5 under: never");
+        assertEquals(5, Battle.reloadAp(null, 2, Battle.GEAR.get("Carbon crossbow"), false, false), "its motor cocks it for anyone");
+        Combat.Shot sh = new Combat.Shot();
+        Battle.steady(sh, cb);
+        assertEquals(10, sh.extra.get("a crossbow's steady aim"), "GURPS's Acc 4 to a bow's 2-3");
+        Combat.Shot bow = new Combat.Shot();
+        Battle.steady(bow, Battle.GEAR.get("Compound bow"));
+        assertTrue(bow.extra.isEmpty(), "a bow holds its draw: no bonus");
+        Battle.Weapon gs = Battle.GEAR.get("Two-handed sword");
+        Battle.Mode swing = gs.modes.get(0);
+        Character c = new Character();
+        assertEquals(swing.ap(), Battle.apOf(c, gs, swing), "its AP below Swords 100");
+        for (int i = 0; i < c.points.length; i++) c.points[i] += 200;   // Swords combines the base skills
+        assertTrue(Battle.weaponSkill(c, "Swords") >= 100);
+        assertEquals(swing.ap() - 1, Battle.apOf(c, gs, swing), "from Swords 100 it swings ready (GURPS's greatsword)");
+        assertEquals(100, Battle.GEAR.get("War flail").skilledAt, "the two-handed flail too, from Hammers 100");
+    }
+
+    @Test
     void round5TheGuardTheRecoilTheReloadTheUnaware() {   // 05d round 5
         assertEquals(25, Battle.guardAc(300), "300 = a power armour's AC against blows");
         assertEquals(5, Battle.guardAc(100));
@@ -473,8 +503,32 @@ class OwnGearTest extends MockGame {
     }
 
     @Test
+    void aThrowingBladeFightsInHandABitWorseThanItsTwin() {
+        // 97th (Marek 12-17: *"throwing weapons should be a bit worse for melee than the equivalent that cannot be thrown. But the
+        // difference can be negligable."*): its twin's modes, reach and slope at 0.9 of its damage; melee, never worn, never spent
+        java.util.Map<String, String> twins = java.util.Map.of("Tomahawk", "Hatchet", "Throwing axe", "Bearded axe", "Throwing knife", "Forged knife",
+                "Javelin", "Sharpened stick", "Tactical tomahawk", "Bearded axe", "Titanium tomahawk", "Titanium hatchet");   // 98th: its own Tier IV twin
+        for (java.util.Map.Entry<String, String> e : twins.entrySet()) {
+            Battle.Weapon t = Battle.GEAR.get(e.getKey()), twin = Battle.GEAR.get(e.getValue()), h = t.swing;
+            assertNotNull(h, e.getKey());
+            assertTrue(t.thrown && h.melee() && !h.thrown && !h.wears, e.getKey());
+            assertEquals(Math.max(1, Math.round(twin.minDmg * Battle.IN_HAND)), h.minDmg, e.getKey());
+            assertEquals(Math.round(twin.maxDmg * Battle.IN_HAND), h.maxDmg, e.getKey());
+            assertTrue(h.maxDmg < twin.maxDmg || twin.maxDmg < 5, e.getKey() + ": a bit worse than its twin");
+            assertEquals(twin.range, h.range);
+            assertEquals(twin.strDmg, h.strDmg, 1e-9);
+            assertEquals(twin.modes, h.modes);
+            assertEquals(t.name, h.name, "it is the same blade");
+            assertEquals(t.minStrength, h.minStrength, "the blade's own weight");
+            assertFalse(h.twoHanded, "held in one hand");
+        }
+        assertEquals(0.2, Battle.GEAR.get("Titanium tomahawk").swing.pen, 1e-9, "its titanium edge");
+        for (String n : java.util.List.of("Boomerang", "Bolas", "Net", "Lasso", "Spear-thrower", "Sling")) assertNull(Battle.GEAR.get(n).swing, n);
+    }
+
+    @Test
     void traps() {   // 05d §7c (RULED rounds 7-8, 11-27)
-        assertEquals(18, Data.TRAPS.size());   // TODO 108: the networked directional mine, the autonomous sentry net (Tier IV)
+        assertEquals(19, Data.TRAPS.size());   // the 146th: the smart anti-tank mine; TODO 108: the networked directional mine, the autonomous sentry net (Tier IV)
         assertEquals("Traps", Data.TRAPS.get("Snare").kind());
         assertEquals("Mines", Data.TRAPS.get("Fused mine").kind());
         assertEquals("Alarms", Data.TRAPS.get("Tin-can line").kind());
@@ -561,6 +615,40 @@ class OwnGearTest extends MockGame {
         s2.used.put("thrown:Javelin", 2);
         plugin.battle.leaveAtEdge(p);
         assertEquals(1, count(p, "Javelin"), "fled: two left lying there");
+    }
+
+    @Test
+    void aThrownBladeLiesWhereItFellAndIsPickedUpInTheFight() {
+        // 98th (Marek 12-17: *"the weapon should not be "spend" after throw, just on ground or stuck in a body"*)
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        p.getInventory().addItem(made("Throwing weapons", "Javelin", 3, 100));
+        Battle.State s = fight(p);
+        Battle.Weapon j = Battle.GEAR.get("Javelin");
+        s.enemyTurn = false;
+        s.ap = 10;
+        s.ammo.put(j.tag, 2);                                                          // one thrown
+        s.used.put("thrown:Javelin", 1);
+        Battle.Landed ground = new Battle.Landed("Javelin", p.getLocation().clone().add(1, 0, 0), null);
+        s.landed.add(ground);
+
+        java.util.UUID id = null;
+        for (java.util.Map.Entry<java.util.UUID, Battle.Target> t : s.fight.targets.entrySet()) { id = t.getKey(); break; }
+        Battle.Landed body = new Battle.Landed("Javelin", p.getLocation(), id);
+        s.landed.add(body);
+        assertEquals(java.util.List.of(ground), plugin.battle.reachable(p, s), "the one in a standing enemy is in him");
+        assertTrue(plugin.battle.pickUp(p, c, ground).startsWith("Picked"));
+        assertEquals(3, Battle.ammoOf(s, j), "back to throw");
+        assertNull(s.used.get("thrown:Javelin"), "not lost after the fight");
+        assertEquals(10 - Battle.PICKUP_AP, s.ap);
+        assertTrue(plugin.battle.pickUp(p, c, body).startsWith("!"), "still in him");
+        s.fight.targets.get(id).dead = true;
+        org.bukkit.entity.Entity en = org.bukkit.Bukkit.getEntity(id);
+        if (en != null) p.teleport(en.getLocation());
+        assertTrue(plugin.battle.reachable(p, s).contains(body), "down: out of the body");
+        Battle.Landed far = new Battle.Landed("Javelin", p.getLocation().clone().add(10, 0, 0), null);
+        s.landed.add(far);
+        assertTrue(plugin.battle.pickUp(p, c, far).startsWith("! it lies out of reach"));
     }
 
     @Test

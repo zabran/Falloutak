@@ -111,10 +111,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         getLogger().info(Cos.load(getDataFolder().toPath()));   // TODO 97: the CoS shop's options (the private cos.json)
         production = Production.load(getDataFolder().toPath());
+        Diseases.home = production;   // A1b: the latrines and beds in the household chances
         base.knownMaker = production::makesNamed;   // 0.60.0: a named item is open when a recipe the base knows makes it
         base.researched = k -> Research.opensDesign(production, k);   // OPEN 78 (RULED 12-07 (3)): a design card done opens its designs
         Quests.base = base;                                            // 12-07 (3): a quest's stage locks or opens the base's items
         Items.KEY = new org.bukkit.NamespacedKey(this, "fo_thing");
+        Units.KEY = new org.bukkit.NamespacedKey(this, "fo_units");   // A9: the split a carried thing was made in
+        migrateUnits();   // A9: the base, the production, the caravans, the warehouses and the crews, once into today's units
         Items.NPC = new org.bukkit.NamespacedKey(this, "fo_npc");
         Npcs.SIDE = new org.bukkit.NamespacedKey(this, "fo_side");     // the GM's NPC tools (Marek 11-24)
         Npcs.FOLLOW = new org.bukkit.NamespacedKey(this, "fo_follow");
@@ -470,7 +473,34 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     // ------------------------------------------------------------------ the menus' ways in (Marek 11-16: no commands to remember)
     @EventHandler
-    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); }
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); unitsOf(e.getPlayer()); }
+
+    /** A9 (the 115th): a player's things made before a split into today's units (the pack and the ender chest; what overflows at his feet). */
+    void unitsOf(org.bukkit.entity.Player p) {
+        for (org.bukkit.inventory.ItemStack it : Units.convert(p.getInventory())) p.getWorld().dropItem(p.getLocation(), it);
+        for (org.bukkit.inventory.ItemStack it : Units.convert(p.getEnderChest())) p.getWorld().dropItem(p.getLocation(), it);
+    }
+
+    /** A9 (the 115th): the saved state into today's finer units, ONCE (units.json beside it holds the split it was last saved in; none:
+     *  before A9, every row at 1). */
+    void migrateUnits() {
+        java.nio.file.Path dir = getDataFolder().toPath();
+        java.util.Map<String, Integer> was = Units.readMarker(dir);
+        if (!Units.differs(was) && was != null) return;
+        if (Units.differs(was)) {
+            base.migrateUnits(was);
+            production.migrateUnits(was);
+            Caravans.migrateUnits(was);
+            Crews.migrateUnits(was);
+            base.save();
+            production.save();
+            Caravans.save();
+            Crews.save();
+            getLogger().info("A9: the saved state moved into the finer units of " + Units.now().size() + " split rows");
+        }
+        Units.writeMarker(dir);
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) unitsOf(p);
+    }
 
     /** The Pip-Boy: right click = your actions, sneak + right click = your sheet; a chem in hand: right click takes it. Not in battle. */
     @EventHandler(priority = org.bukkit.event.EventPriority.LOW)

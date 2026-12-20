@@ -50,6 +50,10 @@ final class Diseases {
 
     static final double[] FOOD_IMM = {1, .9, .8, .6, .4, .3}, WATER_IMM = {1, .9, .8, .6, .4}, RAD_IMM = {1, .8, .6, .4, .2, .1};
     static final double TEND = 0.7, ABX_DAYS = 7, SOAP = 0.7, YEAR = 365 * 24;
+    /** A1b (`07d` §5b): handwashing keeps colds and flu down less than the gut diseases: x 0.83 (respiratory) against 0.70 [R]. */
+    static final double SOAP_AIR = 0.83;
+    /** A1b: the base's rooms (its latrines and beds) for the household chances; set by the plugin, null in a bare test. */
+    static Production home;
     /** A bar of soap lasts a person washing with it this many days [mine, EXAMPLE: a 100 g bar at ~7 g a day]; its item. */
     static final double SOAP_DAYS = 14;
     static final String SOAP_ID = "thing:Chemicals|2|1|Soap";
@@ -152,7 +156,11 @@ final class Diseases {
         if (kept > 0) { ch *= 1 - kept; why.add("protected " + Math.round(100 * kept) + " %"); }
         double res = resistance(c);
         if (d.resist() && res > 0) { ch *= 1 - res; why.add("resistance " + Math.round(100 * res) + " %"); }
-        if (fromPerson && d.person() && soap) { ch *= SOAP; why.add("soap × " + SOAP); }
+        if (fromPerson && d.person() && soap) {
+            double s = Production.AIRBORNE.contains(d.name()) ? SOAP_AIR : SOAP;
+            ch *= s;
+            why.add("soap × " + s);
+        }
         double roll = 100 * rnd.nextDouble();
         String num = f(roll) + " of " + f(ch) + " %" + (why.length() == 0 ? "" : " (" + pct + " %, " + why + ")");
         if (roll >= ch) return d.name() + ": not caught, " + num;
@@ -322,7 +330,8 @@ final class Diseases {
     /**
      * The sick nearby (04b §5, RULED round 7): an hour beside someone whose disease has shown is that day's household chance spread over
      * the day's hours (dysentery 4 %, cholera 2 %, hepatitis A 3 %, a cold 3 %, the flu 2 % a day; measles 90 % for the unvaccinated);
-     * soap × 0.7. The neighbours are the HUD's (within 8 blocks).
+     * soap × 0.7 (colds and flu 0.83). The neighbours are the HUD's (within 8 blocks). A1b (`07d` §5b-5c): in the base the day's chance
+     * × its latrines' factor on the gut diseases and × 1.96 on colds and flu when it is crowded ({@link Production#household}).
      */
     static void nearby(Character c, Random rnd) {
         if (c.nearby == null || c.nearby.isEmpty()) return;
@@ -331,10 +340,21 @@ final class Diseases {
             for (Case kx : new ArrayList<>(x.diseases)) {
                 Disease d = ALL.get(kx.name);
                 if (d == null || d.contagion() <= 0 || kx.incubation > 0 || active(c, d.name()) != null) continue;
-                double hourly = 100 * (1 - Math.pow(1 - d.contagion() / 100, 1.0 / 24));
+                double daily = Math.min(100, d.contagion() * household(d.name()));
+                double hourly = 100 * (1 - Math.pow(1 - daily / 100, 1.0 / 24));
                 expose(c, d.name(), hourly, true, c.soap, rnd);
             }
         }
+    }
+
+    /** The 139th: the base's laundry on a wound's infection roll (1 away from the base, or with none). */
+    static double laundry() {
+        return home == null || Achievements.awayFromBase() ? 1 : home.laundry(false);
+    }
+
+    /** A1b: the base's factor on a disease's household chance while the party is at home (1 away, or with no base known). */
+    static double household(String disease) {
+        return home == null || Achievements.awayFromBase() ? 1 : home.household(disease);
     }
 
     /**
@@ -353,7 +373,7 @@ final class Diseases {
     /** 04b §5: a wound through the skin rolls its infection by its class, and tetanus at 1 % (the vaccine keeps it off); null if none. */
     static String wound(Character c, String cls, Random rnd) {
         // round 9 (Marek 11-21: *"it should make infections and wounds/healing worse"*): Filthy (7 days unwashed) doubles the roll
-        return woundRoll(c, cls, WOUND.getOrDefault(cls, 15.0) * (c.unwashedDays >= 7 ? 2 : 1), true, rnd);
+        return woundRoll(c, cls, WOUND.getOrDefault(cls, 15.0) * (c.unwashedDays >= 7 ? 2 : 1) * laundry(), true, rnd);
     }
 
     /** A wound's infection roll at {@code pct} (its class after the care, {@link Wounds}), and tetanus at 1 % ({@code tetanus}: not for

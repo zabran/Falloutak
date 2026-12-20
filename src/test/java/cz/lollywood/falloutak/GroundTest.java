@@ -29,6 +29,7 @@ class GroundTest {
     private static Production fieldOn(String ground) {
         Production pr = new Production();
         pr.build("Reactor", 4, "Reactor");
+        pr.build("Root cellar", 1, "Cellar");   // the 142nd: the food kept cool, as the shelter's rooms kept it before
         pr.ground = ground;
         return pr;
     }
@@ -43,12 +44,12 @@ class GroundTest {
             assertFalse(pr.start(field, recipe("field-potatoes"), 1, 1, farmer).startsWith("!"));
             List<String> out = pr.advance(121 * 24, 14 * 24, base, farmer, 0);
             boolean hot = g.equals("medium") || g.equals("heavy"), clean = g.equals("clean");
-            assertEquals(hot ? 0 : clean ? 5 : 10, base.count("Food", 2, 1), g + " " + out);
-            assertEquals(clean ? 5 : 0, base.count("Food", 3, 1), g + " " + out);   // round 5: half clean, half the black rain's
-            assertEquals(hot ? 10 : 0, base.count("Food", 1, 1), g + " " + out);
-            if (clean) assertTrue(out.stream().anyMatch(s -> s.contains("5 Food III R1 (clean ground)") && s.contains("5 Food II R1 (the black rain)")), out.toString());
+            assertEquals(hot ? 0 : clean ? 150 : 300, base.count("Food", 2, 1), g + " " + out);
+            assertEquals(clean ? 150 : 0, base.count("Food", 3, 1), g + " " + out);   // round 5: half clean, half the black rain's
+            assertEquals(hot, base.count("Food", 1, 1) > 250, g + " " + out);   // Food I rots a little in the 14 days after
+            if (clean) assertTrue(out.stream().anyMatch(s -> s.contains("150 Food III R1 (clean ground)") && s.contains("150 Food II R1 (the black rain)")), out.toString());
             assertEquals(1, base.count("Seeds", 2, 1), g);                             // the seed is not food: it comes back as it was
-            if (hot) assertTrue(out.stream().anyMatch(s -> s.contains("10 Food I R1 (" + g + " ground)")), out.toString());
+            if (hot) assertTrue(out.stream().anyMatch(s -> s.contains("300 Food I R1 (" + g + " ground)")), out.toString());
         }
     }
 
@@ -60,13 +61,13 @@ class GroundTest {
         base.addUnits("Water", 3, 1, 100);
         pr.advance(48, 0, base, new Crew(), 0);
         assertEquals(100, base.count("Water", 3, 0), "no animals, no job: the empty pens drink nothing");
-        base.addUnits("Livestock", 2, 1, 2);
+        base.addUnits("Livestock", 3, 1, 2);   // A10: two goats, 7 l a head a day
         List<String> out = pr.advance(48, 48, base, new Crew(), 0);
         assertNull(pens.job);
-        assertEquals(80, base.count("Water", 3, 0), "two days, 10 l each, with no job running: " + out);
-        base.takeUnits("Livestock", 2, 0, 2);
+        assertEquals(72, base.count("Water", 3, 0), "two days, 14 l each, with no job running: " + out);
+        base.takeUnits("Livestock", 3, 0, 2);
         pr.advance(48, 96, base, new Crew(), 0);
-        assertEquals(80, base.count("Water", 3, 0), "the animals gone: the pens stop drinking");
+        assertEquals(72, base.count("Water", 3, 0), "the animals gone: the pens stop drinking");
     }
 
     @Test
@@ -99,7 +100,7 @@ class GroundTest {
         Crew farmer = new Crew(worker("F", "Biology", 15));
         pr.start(field, skim, 1, 1, farmer);
         pr.advance(121 * 24, 14 * 24, base, farmer, 0);
-        assertEquals(10, base.count("Food", 2, 2));
+        assertEquals(300, base.count("Food", 2, 2));
     }
 
     @Test
@@ -121,6 +122,7 @@ class GroundTest {
             assertTrue(recipe(id).inputs.stream().noneMatch(i -> "Water".equals(i.type)), id);
         Production pr = new Production();
         pr.build("Reactor", 4, "Reactor");
+        pr.build("Root cellar", 1, "Cellar");   // the 142nd: the food kept cool, as the shelter's rooms kept it before
         Production.Building room = pr.build("Grow room", 3, "Grow room");
         Base base = new Base(null);
         base.addUnits("Water", 3, 1, 1900);                                             // 90 days x 20 l = 1 800
@@ -129,7 +131,7 @@ class GroundTest {
         Crew gardener = new Crew(worker("G", "Biology", 25));
         assertFalse(pr.start(room, recipe("potatoes-under-lamps"), 1, 1, gardener).startsWith("!"));
         pr.advance(91 * 24, 13 * 24, base, gardener, 0);
-        assertEquals(15, base.count("Food", 3, 1));
+        assertEquals(60, base.count("Food", 3, 1));
         int left = base.count("Water", 3, 1);
         assertTrue(left >= 1900 - 20 * 92 && left <= 1900 - 20 * 89, "the room drew " + (1900 - left) + " l");
         // and its product is no better than the room's water: with Tier II water the potatoes come out Tier II
@@ -142,6 +144,6 @@ class GroundTest {
         b2.addUnits("Gear and tools", 3, 1, 1);
         pr2.start(room2, recipe("potatoes-under-lamps"), 1, 1, gardener);
         pr2.advance(91 * 24, 13 * 24, b2, gardener, 0);
-        assertEquals(15, b2.count("Food", 2, 1));
+        assertEquals(60, b2.count("Food", 2, 1));
     }
 }

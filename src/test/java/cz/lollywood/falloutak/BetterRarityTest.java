@@ -25,8 +25,8 @@ class BetterRarityTest extends MockGame {
         Base base = new Base(null);
         Production.Recipe leach = ProductionTest.recipe("leach-lye");
         ProductionTest.Crew crew = SaltLivestockTest.crew("Chemistry");
-        base.addUnits("Fuel", 1, 2, 20);   // R2 fuel (Ropák oil) and R2 water: the lye cannot be R2 (Chemicals I R2 is the salt's)
-        base.addUnits("Water", 1, 2, 10);
+        base.addUnits("Fuel", 1, 2, 1000);   // R2 fuel (Ropák oil) and R2 water: the lye cannot be R2 (Chemicals I R2 is the salt's)
+        base.addUnits("Water", 1, 2, 50);
         base.addUnits("Gear and tools", 3, 1, 2);
         assertTrue(Production.reserved("Chemicals", 1, 2, List.of("Lye")));
         String said = pr.start(wb, leach, 10, 2, crew);
@@ -42,8 +42,10 @@ class BetterRarityTest extends MockGame {
     void anAssemblyMayTakeTheBetterPartsOnlyWhenAsked() {
         Base base = new Base(null);
         Production.Design spear = Production.DESIGNS.values().stream().filter(d -> d.name.equals("Metal spear")).findFirst().orElseThrow();
-        base.addUnits("Hard weapon parts", 2, 2, 1);   // a better blade (R2) and plain shafts
-        base.addUnits("Light weapon parts", 2, 1, 2);
+        int h = spear.parts.get(0).count, l = spear.parts.get(1).count;   // its blade's and shaft's parts (161 (a): by its fighting worth)
+        assertEquals("Hard weapon parts", spear.parts.get(0).type);
+        base.addUnits("Hard weapon parts", 2, 2, h);   // a better blade (R2) and plain shafts
+        base.addUnits("Light weapon parts", 2, 1, l);
         assertEquals(0, base.canAssemble(spear), "its own R1 blade is missing");
         assertTrue(base.betterParts(spear));
         assertEquals(1, base.canAssemble(spear, true), "the R2 blade stands in");
@@ -51,16 +53,16 @@ class BetterRarityTest extends MockGame {
         double[] got = base.assembleBetter(spear, 1, false);
         assertNotNull(got);
         assertEquals(100, got[0], 1e-9);
-        assertEquals(1.0 / 3, got[1], 1e-9, "one part of three a step up");
+        assertEquals(h / (double) (h + l), got[1], 1e-9, "the blade's parts a step up");
         assertEquals(0, base.count("Hard weapon parts", 2, 2));
         assertEquals(0, base.count("Light weapon parts", 2, 1));
         assertNull(base.assembleBetter(spear, 1, false), "nothing left");
-        base.addUnits("Hard weapon parts", 2, 1, 1);
-        base.addUnits("Hard weapon parts", 2, 3, 1);
-        base.addUnits("Light weapon parts", 2, 1, 2);
+        base.addUnits("Hard weapon parts", 2, 1, h);
+        base.addUnits("Hard weapon parts", 2, 3, h);
+        base.addUnits("Light weapon parts", 2, 1, l);
         got = base.assembleBetter(spear, 1, false);
-        assertEquals(2.0 / 3, got[1], 1e-9, "the best first: the R3 blade (two steps), the R1 one stays");
-        assertEquals(1, base.count("Hard weapon parts", 2, 1));
+        assertEquals(2.0 * h / (h + l), got[1], 1e-9, "the best first: the R3 blade (two steps), the R1 one stays");
+        assertEquals(h, base.count("Hard weapon parts", 2, 1));
         assertTrue(Works.betterItem(spear), "a weapon: itself better");
     }
 
@@ -102,7 +104,7 @@ class BetterRarityTest extends MockGame {
         Production.Design darts = Production.DESIGNS.values().stream().filter(d -> d.name.equals("Plain darts")).findFirst().orElseThrow();
         assertFalse(Works.betterItem(darts), "darts: more of them, not better ones");
         var p = player();
-        plugin.base.addUnits("Light weapon parts", 1, 2, 11);
+        plugin.base.addUnits("Light weapon parts", 1, 2, 10 * darts.parts.get(0).count + 1);   // ten batches' parts and one (A9: by the data)
         String r = Works.giveBetter(p, darts, 5, false);   // 5 batches of 3 from R2 parts: 15 × 1.1 = 16.5
         assertEquals(16, Items.carried(p).getOrDefault(Items.madeId(darts), 0), r);
         assertEquals(0.5, plugin.base.extraCarry.get(darts.key()), 1e-9, "the half carried");

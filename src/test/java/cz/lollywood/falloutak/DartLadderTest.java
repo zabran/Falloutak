@@ -210,7 +210,7 @@ class DartLadderTest extends MockGame {
         assertEquals(2, chem.rarity(op), "opium's row");
         assertEquals(1, op.parts.stream().filter(x -> x.type.equals("Light weapon parts")).findFirst().orElseThrow().rarity(op), "the rest at the design's");
         Base b = plugin.base;
-        b.addUnits("Light weapon parts", 2, 1, 1);
+        b.addUnits("Light weapon parts", 2, 1, op.parts.stream().filter(x -> x.type.equals("Light weapon parts")).mapToInt(x -> x.count).sum());   // A9: by the data
         b.addUnits("Chems", 2, 1, 3);
         assertEquals(0, b.canAssemble(op), "caffeine and willow bark do not make an opium dart");
         assertTrue(b.missing(op).contains("Chems II R2"), b.missing(op));

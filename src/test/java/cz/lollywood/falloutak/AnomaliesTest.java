@@ -260,6 +260,31 @@ class AnomaliesTest extends MockGame {
         assertEquals("a-test-field:0@" + w, echo.place);
         assertTrue(echo.describe().contains("the map's own"), echo.describe());
         assertEquals("fields: 1 in [" + w + "]", plugin.anomalies.loadFields(dir), "made once: a restart makes none again");
+        // 186: the map's bad air, its feet cells; whoever stands on one breathes the game's bad air; the GM airs a place for good
+        Path air = Files.createTempDirectory("air");
+        Files.writeString(air.resolve(Bats.FILE), "{\"worlds\": [\"" + w + "\"], \"bad_air\": [[60, 4, 0], [61, 4, 0], [90, 4, 0]]}");
+        assertEquals("fields: 0 in [" + w + "], 3 cells of bad air", plugin.anomalies.loadFields(air));
+        assertTrue(plugin.zones.mapBadAir(w, 61, 4, 0));
+        assertFalse(plugin.zones.mapBadAir(w, 61, 5, 0));
+        PlayerMock down = player(61.5, 0.5, false);
+        down.teleport(new org.bukkit.Location(world, 61.5, 4, 0.5));
+        Character dc = plugin.character(down);
+        plugin.zones.apply(dc, down);
+        assertEquals("bad air", dc.gasHere().name());
+        assertEquals(2, plugin.anomalies.airHere(w, 60, 4, 0, 8), "the two near cells aired, the far one stays");
+        assertEquals("fields: 0 in [" + w + "], 1 cells of bad air", plugin.anomalies.loadFields(air), "aired for good: a restart keeps it");
+        plugin.zones.apply(dc, down);
+        assertNull(dc.gasHere());
+        // 187: the cellar gang's chimneys and fans air its quarters, only in the gang's world (on day D the chimneys are filled)
+        Path gang = Files.createTempDirectory("gangair");
+        Files.writeString(gang.resolve(Bats.FILE), "{\"worlds\": [\"" + w + "\"], \"bad_air\": [[60, 4, 0], [61, 4, 0], [90, 4, 0]],"
+                + " \"bad_air_worlds\": [\"" + w + "\", \"dayD\"], \"gang_worlds\": [\"" + w + "\"], \"gang_aired\": [[90, 4, 0]]}");
+        assertEquals("fields: 0 in [" + w + "], 5 cells of bad air", plugin.anomalies.loadFields(gang), "2 in the gang's world, 3 on day D");
+        assertFalse(plugin.zones.mapBadAir(w, 90, 4, 0), "aired by the gang");
+        assertTrue(plugin.zones.mapBadAir(w, 60, 4, 0), "a corner the gang left bad");
+        assertTrue(plugin.zones.mapBadAir("dayD", 90, 4, 0), "no gang on day D");
+        plugin.zones.mapAir.clear();
+        plugin.anomalies.loadFields(dir);   // the test's own field back
         plugin.zones.list.remove(echo);                                        // the GM removes one: it stays removed
         assertEquals("fields: 1 in [" + w + "]", plugin.anomalies.loadFields(dir));
         assertEquals(before + 1, plugin.zones.list.size());

@@ -28,35 +28,57 @@ final class Accessories {
     static final List<String> SLOTS = List.of("Sights", "Muzzle devices", "Magazines", "Under-barrel", "Grip");
     static final int FIT_CRAFTING = 20;
 
-    /** What it does: the range perk, to hit, night vision, quiet, a 1-AP reload, the magazine x, a bipod, its own attack, and where it fits. */
-    record Effect(String perk, int toHit, boolean night, boolean quiet, boolean fastReload, int magazine, boolean bipod, String attack, String fits) {}
+    /** What it does: the range perk, to hit, night vision, quiet, a 1-AP reload, the magazine x, a bipod's to hit on a burst unmoved,
+     *  its own attack, and where it fits. */
+    record Effect(String perk, int toHit, boolean night, boolean quiet, boolean fastReload, int magazine, int bipod, String attack, String fits) {}
 
     static final Map<String, Effect> EFFECTS = new LinkedHashMap<>();
     static {
-        e("Peep sight", "", 10, false, false, false, 1, false, "", "sight");                    // a drilled aperture [mine]
-        e("Salvaged scope", "Long Range", 0, false, false, false, 1, false, "", "scope");       // a found scope remounted
-        e("Telescopic sight", "Scope Range", 0, false, false, false, 1, false, "", "scope");    // F2: Perception x5, a penalty within 8
-        e("Red-dot sight", "", 20, false, false, false, 1, false, "", "sight");                 // F2's Accurate +20
-        e("Night sight", "", 0, true, false, false, 1, false, "", "sight");                     // F2's Night Sight
-        e("Smart scope", "Scope Range", 10, false, false, false, 1, false, "", "scope");        // today's ballistic computer (T III R3 since TODO 108) [mine]
-        e("Fire-control sight", "Scope Range", 20, true, false, false, 1, false, "", "scope");  // TODO 108: the XM157 (2022) grown up: rangefinder, computer, thermal [mine]
-        e("Oil-filter suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
-        e("Long barrel", "Long Range", 0, false, false, false, 1, false, "", "barrel");          // F2's Long Range: Perception x4
-        e("Suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
-        e("Factory suppressor", "", 0, false, true, false, 1, false, "", "suppressor");
-        e("Flow-through suppressor", "", 5, false, true, false, 1, false, "", "suppressor");     // TODO 108: quiet, less recoil and flash [mine]
-        e("Taped magazines", "", 0, false, false, true, 1, false, "", "magazine");             // two taped together: F2's Fast Reload
-        e("Speed loader", "", 0, false, false, true, 1, false, "", "loader");                  // revolvers: Fast Reload
-        e("Extended magazine", "", 0, false, false, false, 2, false, "", "magazine");          // F2's expanded magazine (x2, round 3)
-        e("Drum magazine", "", 0, false, false, false, 3, false, "", "magazine");              // [mine]
-        e("Quad-stack smart magazine", "", 0, false, false, true, 2, false, "", "magazine");   // TODO 108: x2 and a counter that times the reload [mine]
-        e("Spike bayonet", "", 0, false, false, false, 1, false, "Spike bayonet", "bayonet");   // a spear on the rifle (GURPS)
-        e("Bipod", "", 0, false, false, false, 1, true, "", "bipod");                          // +10 on a burst, unmoved [mine]
-        e("Bayonet", "", 0, false, false, false, 1, false, "Bayonet", "bayonet");
-        e("Under-barrel launcher", "", 0, false, false, false, 1, false, "Under-barrel launcher", "launcher");
+        e("Peep sight", "", 10, false, false, false, 1, 0, "", "sight");                    // a drilled aperture [mine]
+        e("Salvaged scope", "Scope Long Range", 0, false, false, false, 1, 0, "", "scope"); // a found scope remounted: Long Range from 8 blocks (171: no scope under 8)
+        e("Telescopic sight", "Scope Range", 0, false, false, false, 1, 0, "", "scope");    // F2: Perception x5 (not used within 8: 171)
+        e("Red-dot sight", "", 20, false, false, false, 1, 0, "", "sight");                 // F2's Accurate +20
+        e("Night sight", "", 0, true, false, false, 1, 0, "", "sight");                     // F2's Night Sight
+        e("Smart scope", "Scope Range", 10, false, false, false, 1, 0, "", "scope");        // today's ballistic computer (T III R3 since TODO 108) [mine]
+        e("Fire-control sight", "Scope Range", 20, true, false, false, 1, 0, "", "scope");  // TODO 108: the XM157 (2022) grown up: rangefinder, computer, thermal [mine]
+        e("Oil-filter suppressor", "", 0, false, true, false, 1, 0, "", "suppressor");
+        e("Long barrel", "Long Range", 0, false, false, false, 1, 0, "", "barrel");          // F2's Long Range: Perception x4
+        e("Suppressor", "", 0, false, true, false, 1, 0, "", "suppressor");
+        e("Factory suppressor", "", 0, false, true, false, 1, 0, "", "suppressor");
+        e("Flow-through suppressor", "", 5, false, true, false, 1, 0, "", "suppressor");     // TODO 108: quiet, less recoil and flash [mine]
+        e("Taped magazines", "", 0, false, false, true, 1, 0, "", "magazine");             // two taped together: F2's Fast Reload
+        e("Speed loader", "", 0, false, false, true, 1, 0, "", "loader");                  // revolvers: Fast Reload
+        e("Extended magazine", "", 0, false, false, false, 2, 0, "", "magazine");          // F2's expanded magazine (x2, round 3)
+        e("Drum magazine", "", 0, false, false, false, 3, 0, "", "magazine");              // [mine]
+        e("Quad-stack smart magazine", "", 0, false, false, true, 2, 0, "", "magazine");   // TODO 108: x2 and a counter that times the reload [mine]
+        e("Spike bayonet", "", 0, false, false, false, 1, 0, "Spike bayonet", "bayonet");   // a spear on the rifle (GURPS)
+        e("Bipod", "", 0, false, false, false, 1, 10, "", "bipod");                            // T I: wood and scrap, 1.5 kg, +10 on a burst, unmoved [mine]
+        e("Iron bipod", "", 0, false, false, false, 1, 15, "", "bipod");                       // T II: welded iron (the 113th), 0.9 kg, +15 (the 112th: higher tiers lighter, steadier) [mine]
+        e("Factory bipod", "", 0, false, false, false, 1, 20, "", "bipod");
+        // the 146th (*"We made bipods into accessory, so that could work with tripods as well. Also, higher tier version should probably be
+        // lighter"*): a heavy gun's tripod, a bipod's +5 a tier steadier, lighter by tier (25, 22.8, 15.4, 8 kg) [the bonuses mine]
+        e("Scrap tripod", "", 0, false, false, false, 1, 15, "", "tripod");
+        e("Iron tripod", "", 0, false, false, false, 1, 20, "", "tripod");
+        e("Factory tripod", "", 0, false, false, false, 1, 25, "", "tripod");
+        e("Carbon tripod", "", 0, false, false, false, 1, 30, "", "tripod");                    // T III: a Harris-type, 0.37 kg, +20 [the bonus mine]                          // +10 on a burst, unmoved [mine]
+        e("Bayonet", "", 0, false, false, false, 1, 0, "Bayonet", "bayonet");
+        e("Under-barrel launcher", "", 0, false, false, false, 1, 0, "Under-barrel launcher", "launcher");
+        e("Clamped flashlight", "", 0, false, false, false, 1, 0, "", "light");             // the 114th: T II, an old torch clamped on
+        e("Weapon light", "", 0, false, false, false, 1, 0, "", "light");                   // the 114th: T III, today's LED weapon light
     }
 
-    private static void e(String n, String perk, int hit, boolean night, boolean quiet, boolean fast, int mag, boolean bipod, String attack, String fits) {
+    /** The 114th (Marek 12-18: *"give enemies flashlights - that should be standard accessory"*): a lamp's beam, blocks: what it lights
+     *  ({@link Battle#lit}); it shows its holder at any distance [the reaches mine, EXAMPLE: a ~100 lm incandescent torch lights a man at
+     *  ~15 m, a ~1000 lm LED weapon light at ~50]. */
+    static final Map<String, Integer> BEAM = Map.of("Clamped flashlight", 15, "Weapon light", 50);
+
+    static int beam(Map<String, String> acc) {
+        int b = 0;
+        for (String n : acc == null ? List.<String>of() : acc.values()) b = Math.max(b, BEAM.getOrDefault(n, 0));
+        return b;
+    }
+
+    private static void e(String n, String perk, int hit, boolean night, boolean quiet, boolean fast, int mag, int bipod, String attack, String fits) {
         EFFECTS.put(n, new Effect(perk, hit, night, quiet, fast, mag, bipod, attack, fits));
     }
 
@@ -80,10 +102,12 @@ final class Accessories {
             case "scope" -> cat.equals("Rifles") || cat.equals("Heavy guns") || bow;
             case "suppressor" -> (cat.equals("Pistols") && !revolver) || cat.equals("Rifles");
             case "barrel" -> cat.equals("Pistols") || cat.equals("Rifles");
-            case "magazine" -> gunCat && !cat.equals("Energy weapons") && !revolver && w.magazine >= 5;
+            case "magazine" -> gunCat && !cat.equals("Energy weapons") && !Battle.byRound(w) && w.magazine >= 5;   // 174: no magazine on a tube
             case "loader" -> revolver;
             case "bayonet" -> cat.equals("Rifles") || cat.equals("Shotguns");
             case "bipod" -> cat.equals("Rifles") || cat.equals("Heavy guns");
+            case "tripod" -> cat.equals("Heavy guns");   // the 146th: the machine guns
+            case "light" -> gunCat;   // the 114th: any gun
             case "launcher" -> cat.equals("Rifles") && w.modes.stream().anyMatch(m -> m.name().startsWith("Burst"));
             default -> false;
         };
@@ -117,17 +141,17 @@ final class Accessories {
     }
 
     // ------------------------------------------------------------------ the effects, for the battle
+    /** The weapon's own perk and its accessories' perks, all kept ("+" between them): the distance term takes the best that applies at
+     *  the distance ({@link Combat#distanceTerm}; a long barrel's Long Range under 8 blocks, a scope's from 8: 171), Accurate stays. */
     static String perk(String own, Map<String, String> acc) {
-        String best = own == null ? "" : own;
+        Set<String> all = new LinkedHashSet<>();
+        if (own != null && !own.isEmpty()) all.add(own);
         for (String n : acc == null ? List.<String>of() : acc.values()) {
             Effect e = EFFECTS.get(n);
-            if (e == null || e.perk().isEmpty()) continue;
-            if (rank(e.perk()) > rank(best)) best = e.perk();
+            if (e != null && !e.perk().isEmpty()) all.add(e.perk());
         }
-        return best;
+        return String.join("+", all);
     }
-
-    private static int rank(String perk) { return switch (perk) { case "Scope Range" -> 3; case "Long Range" -> 2; case "Accurate" -> 1; default -> 0; }; }
 
     /** To hit from the sights (and only those: a sight a slot, so they never add up). */
     static int toHit(Map<String, String> acc) { int t = 0; for (Effect e : effects(acc)) t += e.toHit(); return t; }
@@ -140,7 +164,8 @@ final class Accessories {
 
     static int magazine(Map<String, String> acc) { int m = 1; for (Effect e : effects(acc)) m = Math.max(m, e.magazine()); return m; }
 
-    static boolean bipod(Map<String, String> acc) { return effects(acc).stream().anyMatch(Effect::bipod); }
+    /** A bipod's to hit on a burst when he has not moved (the steadiest fitted; 0 none). */
+    static int bipod(Map<String, String> acc) { int b = 0; for (Effect e : effects(acc)) b = Math.max(b, e.bipod()); return b; }
 
     /** The accessories' own attacks (a bayonet, the launcher): their rows in data/weapons.json. */
     static List<String> attacks(Map<String, String> acc) {
@@ -293,7 +318,7 @@ final class Accessories {
         if (n > 1) { rest.setAmount(n - 1); give(p, rest); }
     }
 
-    private static ItemStack back(String name) {
+    static ItemStack back(String name) {
         if (Cos.ACC_OF.containsKey(name)) return Cos.accessoryItem(Cos.ACC_OF.get(name));   // TODO 98: a CoS accessory keeps its name
         for (Production.Design d : Production.DESIGNS.values()) if (d.group.equals("Accessories") && d.name.equals(name)) return Items.made(d, 1, 100);
         return null;

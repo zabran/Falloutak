@@ -306,7 +306,7 @@ final class Cos {
                     WEAPON_OF.put(str(o, "id"), w);
                     if (w.accessory() != null) {   // an accessory of the fight's: its to hit by its slot, what it fits
                         ACC_OF.put(w.accessory().name(), w.accessory());
-                        Accessories.EFFECTS.put(w.accessory().name(), new Accessories.Effect("", w.accessory().toHit(), false, false, false, 1, false, "", w.accessory().fits()));
+                        Accessories.EFFECTS.put(w.accessory().name(), new Accessories.Effect("", w.accessory().toHit(), false, false, false, 1, 0, "", w.accessory().fits()));
                     }
                 }
             }

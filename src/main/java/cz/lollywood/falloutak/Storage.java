@@ -260,9 +260,12 @@ final class Storage implements Listener {
         Base.Pool pool = pl.base.pools.get(t[0]);
         if (pool == null) { fill(h, p); return "! none left in the store"; }
         int want = shift ? 16 : 1, got = 0;
-        while (got < want && pl.base.takeThing(t[0], t[1])) got++;
+        String sid = Items.storeId(pool.type, pool.tier, pool.rarity, t[1]);
+        for (double c; got < want && (c = pl.base.takeOne(t[0], t[1])) >= 0; got++) {   // 161 (a): a worn one keeps its condition
+            if (c >= Base.UNDAMAGED) Items.giveStack(p, Items.make(sid, 1));
+            else Items.giveStack(p, Items.wornThing(Items.make(sid, 1), c));
+        }
         if (got == 0) { fill(h, p); return "! none left in the store"; }
-        Items.giveStack(p, Items.make(Items.storeId(pool.type, pool.tier, pool.rarity, t[1]), got));
         Sfx.to(p, "store.take");
         fill(h, p);
         return "You take " + got + " × " + t[1] + ".";
@@ -305,13 +308,41 @@ final class Storage implements Listener {
      */
     static int sortMess(Inventory inv, Base base, Set<String> parts) {
         int n = 0;
+        List<ItemStack> left = new ArrayList<>();
+        // 161 (a): a design made in batches counts its units over every stack in the chest (a weapon is one to a stack, so two
+        // throwing knives never made a batch and were destroyed): whole batches come apart at their units' mean condition, the rest stays
+        Map<String, List<Integer>> batched = new LinkedHashMap<>();
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            Production.Design d = it == null ? null : Items.made(Items.id(it));
+            if (d != null && d.makes > 1 && !d.armour()) batched.computeIfAbsent(Items.id(it), x -> new ArrayList<>()).add(i);
+        }
+        for (Map.Entry<String, List<Integer>> e : batched.entrySet()) {
+            Production.Design d = Items.made(e.getKey());
+            int total = 0;
+            double cs = 0;
+            for (int i : e.getValue()) { ItemStack it = inv.getItem(i); total += it.getAmount(); cs += it.getAmount() * Items.madeCondition(it); }
+            int whole = total / d.makes * d.makes;
+            if (whole == 0) continue;
+            base.disassemble(d, whole, cs / total);
+            for (Production.Part p : d.parts) parts.add(p.type + "|" + p.tier);
+            int take = whole;
+            for (int i : e.getValue()) {
+                if (take == 0) break;
+                ItemStack it = inv.getItem(i);
+                int t = Math.min(take, it.getAmount());
+                take -= t;
+                if (t == it.getAmount()) inv.setItem(i, null); else it.setAmount(it.getAmount() - t);
+            }
+            n += whole;
+        }
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
             if (it == null) continue;
-            int k = Math.max(1, it.getAmount());
+            int k = Math.max(1, Units.unitsOf(it));   // A9: a thing made before a split counts in today's units
             String id = Items.id(it);
             String[] th = Items.ttrOf(id);
-            if (th != null && base.putThing(th[0], Integer.parseInt(th[1]), Integer.parseInt(th[2]), th[3], k)) {
+            if (th != null && base.putThing(th[0], Integer.parseInt(th[1]), Integer.parseInt(th[2]), th[3], k, Items.madeCondition(it))) {
                 n += k;   // a thing, a chem or a gear item the catalogue knows (part 7)
                 inv.setItem(i, null);
                 continue;
@@ -324,13 +355,20 @@ final class Storage implements Listener {
             Production.Design d = Items.made(id);
             Character.Worn w = d == null ? Items.worn(it) : null;
             if (w != null) d = Production.piece(w.set(), w.slot());
-            if (d == null) continue;   // nothing the store knows: it stays in the chest
+            if (d == null || w == null && d.makes > 1) continue;   // nothing the store knows, or a batch's odd units: they stay in the chest
+            for (String acc : Accessories.fitted(it).values()) {   // 161 (a): its accessories and upgrades come apart too (they were lost)
+                ItemStack b = Accessories.back(acc);
+                Production.Design ad = b == null ? null : Items.made(Items.id(b));
+                if (ad != null) { base.disassemble(ad, 1, 100); for (Production.Part p : ad.parts) parts.add(p.type + "|" + p.tier); }
+                else if (b != null) left.add(b);   // a CoS accessory is no design: back into the chest
+            }
             if (w != null) for (int j = 0; j < k; j++) base.disassemble(w);
             else base.disassemble(d, k, Items.madeCondition(it));
             for (Production.Part p : d.parts) parts.add(p.type + "|" + p.tier);
             inv.setItem(i, null);
             n += k;
         }
+        for (ItemStack b : left) inv.addItem(b);
         return n;
     }
 }

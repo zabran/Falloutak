@@ -93,10 +93,10 @@ class TributeTest extends MockGame {
         Tribute.Protection x = Tribute.protection("Roadside");
         x.paidTo -= 2;   // two weeks owed
         x.raid = -1;
-        int food = plugin.base.count("Food", 1, 1);
+        int food = plugin.base.count("Food", 3, 1);
         java.util.List<String> out = Tribute.tick(plugin);
         int week = (int) Math.round(Barter.people("Roadside") * Tribute.FOOD_HEAD_WEEK * 0.10);
-        assertTrue(plugin.base.count("Food", 1, 1) - food >= week, "its tax in Food I into the base: " + out);
+        assertTrue(plugin.base.count("Food", 3, 1) - food >= week, "92nd: its tax in Food III, what it eats, into the base: " + out);
         assertTrue(Tribute.release("Roadside").startsWith("Roadside is no longer"));
         assertNull(Tribute.protection("Roadside"));
     }
@@ -113,9 +113,12 @@ class TributeTest extends MockGame {
         assertEquals(-10, Reputation.of(Tribute.townKey("Roadside")));
     }
 
+    /** The 9 mm the player holds, and what did not fit dropped at their feet (`Barter.give`: a rich trader's quarter can outweigh a pack). */
     int rounds(PlayerMock p) {
         int w = 0;
-        for (org.bukkit.inventory.ItemStack it : p.getInventory().getContents()) {
+        java.util.List<org.bukkit.inventory.ItemStack> all = new java.util.ArrayList<>(java.util.Arrays.asList(p.getInventory().getContents()));
+        for (org.bukkit.entity.Item d : p.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class)) all.add(d.getItemStack());
+        for (org.bukkit.inventory.ItemStack it : all) {
             if (it == null) continue;
             String id = Items.id(it);
             if (id != null && Barter.currency(id)) w += Barter.value(id) * it.getAmount();

@@ -146,7 +146,14 @@ final class Captives {
      * The week's escapes: the captives beyond what the guards hold (the last taken first: the newest are the least watched [mine]) each
      * roll, his Sneak against the best guard's Survival. Returns the ones who got away (already out of the base's people).
      */
-    static List<Population.Person> week(Population pop, Watch w, Random rnd) {
+    static List<Population.Person> week(Population pop, Watch w, Random rnd) { return week(pop, w, rnd, i -> 1); }
+
+    /**
+     * The same with the base's holding cells (the 138th: *"a holding cell - yes, add that option. At least T1-3."*): the captives the
+     * guards do not hold go into the cells first, the best cell first; in a cell his roll is x its factor ({@code cell} of his place
+     * among them, 1 beyond the cells), and with no guard at all he must still break out of it (the factor alone) [the order mine].
+     */
+    static List<Population.Person> week(Population pop, Watch w, Random rnd, java.util.function.IntToDoubleFunction cell) {
         List<Population.Person> caps = of(pop);
         List<Population.Person> out = new ArrayList<>();
         int free = caps.size() - w.holds();
@@ -155,7 +162,7 @@ final class Captives {
         for (int i = 0; i < free; i++) {
             Population.Person p = caps.get(i);
             double sneak = sheet(p).skill("Sneak");
-            double chance = w.guards() == 0 ? 1 : escape(sneak, w.survival());
+            double chance = (w.guards() == 0 ? 1 : escape(sneak, w.survival())) * cell.applyAsDouble(i);
             if (rnd.nextDouble() < chance) out.add(p);
         }
         pop.people.removeAll(out);

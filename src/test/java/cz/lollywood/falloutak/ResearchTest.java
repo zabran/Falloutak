@@ -29,6 +29,19 @@ class ResearchTest {
         return c;
     }
 
+    @Test
+    void aStoredEurekaOfOneRarityCountsOnlyItAnElectricCarIsNoMilitaryKit() {
+        Base store = new Base(null);
+        Production pr = base(store);
+        store.addUnits("Salvage", 4, 1, 5);   // the 2040s' electric cars and smart appliances (Salvage IV R1)
+        assertEquals(0, Research.eurekaNow(pr, card("military-gun-parts"), store), "63rd: nothing military in a car");
+        assertEquals(0, Research.eurekaNow(pr, card("aramid-panels"), store));
+        assertEquals(5, Research.eurekaNow(pr, card("microelectronics"), store), "their fried electronics count for the chips' card");
+        store.addUnits("Salvage", 4, 2, 3);   // the military kit and a robot's wreck (Salvage IV R2)
+        assertEquals(3, Research.eurekaNow(pr, card("military-gun-parts"), store));
+        assertEquals(8, Research.eurekaNow(pr, card("microelectronics"), store), "any rarity");
+    }
+
     /** A base with power, a laboratory and the water its days take. */
     static Production base(Base store) {
         Production pr = new Production();
@@ -57,8 +70,8 @@ class ResearchTest {
 
     @Test
     void theCardsAreTheCataloguesResearchedWays() {
-        assertEquals(125, Research.CARDS.size());   // 25th: + Biochem lab; 23rd: + Grown grafts; 24th: + the T3 and T4 courses' cards, Infirmary IV; TODO 99: + Gene extraction; TODO 108: today's goods researched at III (R2-R4 cards), the 2040s at IV;                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics), + 1 (the antisera), + 2 (the vaccines), + 3 (the pharmacy); 12-08 (7) + 12 (the chems III and IV), 12-08 (8) + Biodiesel
-        assertEquals(83, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());   // 24th: + 3; TODO 99: + Gene extraction;                                          // TODO 6: 12-08 (7) + the 12 chems' cards; + the 3 antibiotics' cards, the antisera's, the 2 vaccines', the 3 pharmacy's; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
+        assertEquals(203, Research.CARDS.size());   // the 158th: + Fortified rations; the 145th: + 2 (flash sintering, e-fuel); the 144th: + 3 (vertical farming, automated barns, cultured meat); the 138th-139th (the building review): + 11 (the air units, the borehole, the cells, the laundries, the library, the radio, Kitchen IV); A1b defences (the 137th): + 15; A1b (the 129th): + 11 (latrines, tents, dormitories, villas); 184 (the 124th, 126th): + 13 (power, water, the fusion reactor, the filtration IV); the 78th: + Factory primers; 112: + Plantation (the full fields); 78: + Primers; 45th: + 19 (the Tier III-IV making ways); 25th: + Biochem lab; 23rd: + Grown grafts; 24th: + the T3 and T4 courses' cards, Infirmary IV; TODO 99: + Gene extraction; TODO 108: today's goods researched at III (R2-R4 cards), the 2040s at IV;                                            // 12-07 (3), OPEN 78: + 36 design cards; 12-08 (3) + 5 (the Tier III-IV gear and power); + 3 (the antibiotics), + 1 (the antisera), + 2 (the vaccines), + 3 (the pharmacy); 12-08 (7) + 12 (the chems III and IV), 12-08 (8) + Biodiesel
+        assertEquals(161, Research.CARDS.values().stream().filter(c -> !c.recipes.isEmpty()).count());   // the 158th: + 1; the 145th: + 2; the 144th: + 3; 184: + 13; the 78th: + Factory primers; 112: + Plantation, 78: + Primers; 45th: + 19; 24th: + 3; TODO 99: + Gene extraction;                                          // TODO 6: 12-08 (7) + the 12 chems' cards; + the 3 antibiotics' cards, the antisera's, the 2 vaccines', the 3 pharmacy's; 12-08 (3) + Respirators, Pressure vessels, Pasted plates, Defibrillator, Heavy water; 0.127.0 + Poison plants, Toxin purification (07-ITEMS §4); 0.112.0 - Tranquilliser (the darts an assembly, the TTR); 0.107.0 + Pervitin kitchen, Ephedra (04j §7e); 0.106.0 + the 7 of the medicines ladder (04i); round 8: the grow room built from the start; 0.61.0 + Chlor-alkali; 0.81.0 + Prussian blue; 0.84.0 + Immunosuppressants
         assertEquals(0, Research.CARDS.values().stream().filter(c -> c.parked).count());     // 12-13, 24th: the gene research open
         int[] gate = {0, 25, 50, 100, 150};
         for (Research.Card c : Research.CARDS.values()) {
@@ -97,8 +110,8 @@ class ResearchTest {
         assertTrue(Research.eureka(pr, c).endsWith("→ 50 %"));
         assertTrue(Research.eureka(pr, c).startsWith("!"));                           // once
         // two experiments in the laboratory: the apparatus used up, no roll, 10 % each (round 1: "I would not roll here.")
-        store.addUnits("Electronics", 2, 1, 4);
-        store.addUnits("Machinery", 2, 1, 4);
+        store.addUnits("Electronics", 2, 1, 2 * c.experiment.electronics);   // A9: two experiments' apparatus, by the data
+        store.addUnits("Machinery", 2, 1, 2 * c.experiment.machinery);
         Production.Recipe ex = Research.jobFor(c, "experiment");
         List<String> out = new ArrayList<>();
         for (int i = 0; i < 2; i++) {
@@ -122,15 +135,15 @@ class ResearchTest {
         assertTrue(Research.ready(pr, c, crew));
         // the prototype in a still, twice the hours, then the test: Prototype's first test passes; Chem leads it and works it (Chemistry 30)
         Production.Building still = pr.build("Still", 2, "Still");
-        store.addUnits("Food", 1, 1, 3);
-        store.addUnits("Fuel", 1, 1, 1);
+        store.addUnits("Food", 1, 1, 15);   // 92: a mash of 15
+        store.addUnits("Fuel", 1, 1, 5);
         String m = pr.start(still, Research.jobFor(c, "prototype"), 1, 1, crew);
         assertTrue(m.contains("led by Chem"), m);
         out = pr.advance(12, 92, store, crew, 1, 0);
         assertTrue(out.stream().anyMatch(s -> s.startsWith("Still: Prototype: Reflux still: its first test passes (Prototype): PASSED. The base knows Reflux still now")), out.toString());
         assertTrue(pr.known.contains("reflux-still"));
         assertTrue(Research.done(pr, c));
-        assertEquals(2, store.count("Chemicals", 2, 1));                                    // the prototype works: its 2 Chemicals II
+        assertEquals(40, store.count("Chemicals", 2, 1));                                   // the prototype works: 2 kg of spirit (98: 50 g a unit)
         assertEquals(200L, crew.xp.get(chem.id()));                                         // 100 x T x R to each researcher (06b)
         // related research (round 2): a finished card of the line gives 5 % to the others of it
         assertEquals(5, Research.progress(pr, card("solar-still")), 1e-9);                  // water, distilling
@@ -196,9 +209,10 @@ class ResearchTest {
         p.find = 50; p.eureka = 20; p.experiments = 20; p.inspiration = 10;           // 100 % without theory (no floor, round 2)
         assertEquals(0, Research.theoryLeft(pr, c), 1e-9);
         Production.Building still = pr.build("Still", 2, "Still");
-        store.addUnits("Food", 1, 1, 6);
+        pr.build("Root cellar", 1, "Cellar");   // the 142nd: the food kept cool, as the shelter's rooms kept it before
+        store.addUnits("Food", 1, 1, 35);   // two prototypes of 15, a little rots
         store.addUnits("Food", 3, 1, 6);                                                  // the person's meals (Marek 11-24), the best first
-        store.addUnits("Fuel", 1, 1, 2);
+        store.addUnits("Fuel", 1, 1, 10);
         pr.seed(seedFor(51, 99));                                                         // a roll over 50: failed
         pr.start(still, Research.jobFor(c, "prototype"), 1, 1, crew);
         List<String> out = pr.advance(24, 0, store, crew, 1, 0);
@@ -208,9 +222,9 @@ class ResearchTest {
         assertEquals(0, store.count("Chemicals", 2, 0));
         assertFalse(pr.known.contains("reflux-still"));
         // the GM rules it (round 2: "I would rule each on case by case basis when it happens...")
-        assertEquals("Prototype: Reflux still (2 Chemicals II): comes out as 2 Chemicals I R1",
+        assertEquals("Prototype: Reflux still (40 Chemicals II): comes out as 40 Chemicals I R1",
                 Research.rule(pr, store, pr.pending.get(0), 1, 1, false));
-        assertEquals(2, store.count("Chemicals", 1, 1));
+        assertEquals(40, store.count("Chemicals", 1, 1));
         assertTrue(pr.pending.isEmpty());
         // a new prototype: the test is 60 % now, so a 55 passes
         pr.seed(seedFor(55, 55));
@@ -228,8 +242,8 @@ class ResearchTest {
         Production pr = base(store);
         Production.Worker rat = ProductionTest.worker("Rat", "Chemistry", 100, "Lab Rat");
         Crew crew = new Crew(rat);
-        store.addUnits("Electronics", 2, 1, 1);
-        store.addUnits("Machinery", 2, 1, 1);
+        store.addUnits("Electronics", 2, 1, (c.experiment.electronics + 1) / 2);   // half the apparatus, rounded up (A9: by the data)
+        store.addUnits("Machinery", 2, 1, (c.experiment.machinery + 1) / 2);
         pr.start(pr.buildings.get(1), Research.jobFor(c, "experiment"), 1, 1, crew);
         List<String> out = pr.advance(6, 0, store, crew, 1, 0);
         assertTrue(out.contains("Lab: Experiment: Reflux still done (1 of 2) +15 % → 15 %"), out.toString());
@@ -270,7 +284,7 @@ class ResearchTest {
             if (!c.eureka.counted()) gm++;
             if (c.eureka.model.contains("a way used N times")) sameWay++;
         }
-        assertEquals(16, gm);                                                                  // 0.250.0: + Pre-war vectors (a find); 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
+        assertEquals(30, gm);   // the 138th: + 5 (bad air, a captive away, lice found, a book read, a voice on the radio); A1b defences: + 6 (a fox, the lines chewed, fired on, a shell, raiders unseen, a night intruder); A1b: + Pit latrines (a gut disease breaks out)                                                                  // 0.250.0: + Pre-war vectors (a find); 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
         assertEquals(4, sameWay);                                                           // the rare kind (0.81.0: Prussian blue by boiling potash)
         Production pr = new Production();
         pr.shelter();
@@ -350,7 +364,7 @@ class ResearchTest {
         pr.build("Reactor", 4, "Reactor");
         Production.Building k = pr.build("Kitchen", 1, "Kitchen");
         Base b = new Base(null);
-        b.addUnits("Livestock", 1, 1, 2);
+        b.addUnits("Livestock", 1, 1, 20);   // 92: ten small animals a run
         b.addUnits("Water", 3, 1, 50);
         Production.Worker cook = ProductionTest.worker("Cook", "Survival", 40);
         ProductionTest.Crew cw = new ProductionTest.Crew(cook);
@@ -359,6 +373,21 @@ class ResearchTest {
         assertEquals(2, pr.research.get("hide-glue").eurekaCount);                            // 2 of the 5 animals butchered or skinned
         assertEquals("The eureka (counted): Five animals butchered or skinned (the hides, hooves and bones), 2 of 5",
                 Research.eurekaLine(pr, card("hide-glue"), b));
+    }
+
+    @Test
+    void theFactoryPrimersAreMadeAndNoExperimentTakesPrimers() {
+        // the 78th ("with right technology, skill, resources and equipment, it should be possible to create anything"): the factory
+        // primers made new in a Workshop IV by research; an experiment's Machinery is the row's parts by name, never its primers
+        Production.Recipe way = card("factory-primers").target();
+        assertEquals("Workshop", way.building);
+        assertEquals(4, way.tier);
+        assertEquals(List.of("Factory primers"), way.makes.get(0).items);
+        for (String[] c : new String[][] {{"factory-primers", "Precision parts"}, {"primers", "Mechanical parts"}}) {
+            Production.Ttr m = Research.jobFor(card(c[0]), "experiment").inputs.stream().filter(t -> t.type.equals("Machinery"))
+                    .findFirst().orElseThrow();
+            assertEquals(List.of(c[1]), m.items, c[0]);
+        }
     }
 
     @Test
@@ -395,12 +424,17 @@ class ResearchTest {
         assertTrue(card("chicory").needs.isEmpty());
         assertEquals(List.of("laboratory-iii"), card("mushrooms-on-straw").needs);
         // round 5 ("buildings should be researched as well"): the way's building raised by research comes first
-        assertEquals(List.of("bellows-furnace", "kiln-iii"), iron.needs);
+        assertEquals(List.of("bellows-furnace"), iron.needs);                          // 52nd: the bloomery in a Kiln II
+        assertTrue(card("portland-cement").needs.contains("kiln-iii"), "the cement's Kiln III comes first");
         assertEquals(List.of("iron-from-ore", "workshop-iii"), edison.needs);
-        assertEquals(List.of("iron-from-ore"), lab3.needs);                                  // no steel to find any more
-        assertEquals(List.of("laboratory-iii", "iron-from-ore", "edison-cell"), lab4.needs);
-        assertEquals(List.of("laboratory-iii", "workshop-iii", "iron-from-ore", "precision-parts", "circuit-boards", "edison-cell"), ws4.needs);
-        assertTrue(kiln3.needs.isEmpty());
+        // 45th: the buildings at their real equipment: a modern lab's machinery, electronics and glass are Tier III, their ways first
+        // the 118th: the ruins' salvage gives Stone and glass III from the start, so the cement card is no longer the lab's way to it
+        assertEquals(List.of("iron-from-ore", "precision-parts", "circuit-boards"), lab3.needs);
+        assertEquals(List.of("laboratory-iii", "iron-from-ore", "servos-and-turbines", "microelectronics", "optical-glass"), lab4.needs);
+        assertEquals(List.of("laboratory-iii", "workshop-iii", "iron-from-ore", "precision-parts"), ws4.needs);
+        // 52nd: its 300 Metal III from the Kiln II bloomery first; the 118th: its Machinery III and Electronics III by their own cards
+        // (no longer "found": the ruins' Stone and glass III frees those cards from the Kiln III)
+        assertEquals(List.of("iron-from-ore", "precision-parts", "circuit-boards"), kiln3.needs);
         assertTrue(iron.notes.stream().noneMatch(n -> n.contains("no way builds")), iron.notes.toString());
         // round 5 ("there should be research for that"): Electronics and Machinery III-IV made by research
         assertEquals("Electronics", card("circuit-boards").target().makes.get(0).type);
@@ -411,14 +445,32 @@ class ResearchTest {
         Production pr = new Production();
         for (Research.Card c : Research.CARDS.values())
             if (!c.parked) assertEquals(c.needs.isEmpty(), Research.open(pr, c), c.name);   // what needs nothing is open from the start
-        assertTrue(Research.open(pr, kiln3));
-        assertEquals("needs Bellows furnace, Kiln III", Research.state(pr, iron, new Crew()));
-        Research.project(pr, kiln3).status = "done";
+        assertFalse(Research.open(pr, kiln3));                                         // 52nd: its steel first
+        assertEquals("needs Bellows furnace", Research.state(pr, iron, new Crew()));
         assertFalse(Research.open(pr, iron));
         Research.project(pr, card("bellows-furnace")).status = "done";
         assertTrue(Research.open(pr, iron));
+        Research.project(pr, iron).status = "done";
+        assertFalse(Research.open(pr, kiln3), "the 118th: its machinery and electronics cards too");
+        for (String id : List.of("precision-parts", "circuit-boards")) Research.project(pr, card(id)).status = "done";
+        assertTrue(Research.open(pr, kiln3));
         assertTrue(Research.opens(lab3).containsAll(List.of(card("rad-scrubbing"), card("mushrooms-on-straw"), card("solar-still"), lab4)));
-        assertEquals(List.of(card("pressure-vessels"), edison, card("precision-parts"), lab3, lab4, ws3, ws4), Research.opens(iron));   // 12-08 (3): the air bottle's steel
+        // 12-08 (3): the air bottle's steel; 45th: the Tier III-IV steel ways and the buildings at their real steel
+        List<Research.Card> needIron = new java.util.ArrayList<>(List.of(card("pressure-vessels"), edison, card("precision-parts"), lab3, lab4, ws3, ws4,
+                card("rifled-barrels"), card("armour-steel"), card("alloy-steels"), card("cartridge-works"), card("electronic-implants"),
+                card("biochem-lab"), card("infirmary-iv"), kiln3, card("factory-primers"),   // the 78th
+                card("diesel-generator"), card("solar-array"), card("small-hydro"), card("automated-gasifier"), card("wind-turbine"),
+                card("fusion-reactor"),   // 184: their steel
+                card("modern-toilets"), card("concrete-dormitories"), card("modern-houses"), card("modern-tents"),   // A1b: their steel
+                card("chain-link-fences"), card("electric-fences"), card("concrete-walls"), card("gabion-walls"), card("covered-trenches"),
+                card("steel-towers"), card("floodlights-and-sensors"),   // A1b defences: theirs
+                card("filter-ventilation"), card("drilled-wells"), card("secure-cells"), card("washing-machines"), card("radio"),
+                card("gas-fermentation"),   // the 138th-139th: their steel
+                card("vertical-farming"), card("automated-barns"),   // the 144th: the farm's racks, the barn's robots (cultured meat: none)
+                card("flash-sintering")));   // the 145th: the flash kiln's furnace (e-fuel: water alone)
+        List<Research.Card> opened = Research.opens(iron);
+        assertTrue(opened.containsAll(needIron) && needIron.containsAll(opened), opened.size() + " cards; extra "
+                + opened.stream().filter(c -> !needIron.contains(c)).map(c -> c.id).toList() + ", missing " + needIron.stream().filter(c -> !opened.contains(c)).map(c -> c.id).toList());
         // a Laboratory III the GM placed stands: the cards that need Laboratory III open without it [mine, round 6]
         Production pkg = new Production();
         assertFalse(Research.open(pkg, card("mushrooms-on-straw")));

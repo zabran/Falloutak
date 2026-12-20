@@ -33,8 +33,15 @@ final class Senses {
     static final int[] LIGHT = {80, 86, 93, 100, 94, 88, 82, 76, 70, 64, 58, 51, 43, 30, 17, 9};
     /** JA2's movement noise against its maximum 9: standing, crouched (−1), prone crawling (−2). */
     static final double[] NOISE = {1, 8.0 / 9, 7.0 / 9};
-    /** His sound since his turn began: none, a walk or a quiet attack, a gunshot. */
-    static final int SILENT = 0, MOVED = 1, LOUD = 2;
+    /** His sound since his turn began: none, a walk or a quiet attack, a gunshot, a shot through a suppressor. */
+    static final int SILENT = 0, MOVED = 1, LOUD = 2, MUFFLED = 3;
+    /** A suppressed shot is heard at a third of a gunshot's range (`05c` §5, the muzzle devices) [the third mine, EXAMPLE]. */
+    static final double MUFFLED_REACH = 1.0 / 3;
+    /** The 114th (Marek 12-18: *"They should be far from the gun"*): a gunshot is heard within its gun's own reach in blocks, JA2's
+     *  {@code ubAttackVolume} in tiles (a pistol 60, an SMG 75, a rifle or a shotgun 80, a machine gun 82: `data/weapons.json`'s
+     *  {@code heard}), the hearer's Perception − 5 added (JA2's {@code DecideHearing}, +0 to +5) [the Perception term mine]; this one
+     *  when the gun is not known (JA2's quietest). */
+    static final double GUNSHOT = 60;
 
     /** JA2's facing share for the other's bearing from the watcher's facing (degrees, 0 = straight ahead). */
     static double facing(double phi) { return FACING[(int) Math.min(4, Math.round(Math.abs(Rules.octant(phi)) / 45))]; }
@@ -60,13 +67,19 @@ final class Senses {
         return Math.max(0, HALVING * Math.log(2 * range / (3 * d)) / Math.log(2));
     }
 
-    /** What a watcher meets in him: his sight and hearing ranges for that watcher, a gunshot, his Sneak (null = not sneaking). */
-    record Seen(double sight, double hear, boolean loud, Double sneak) {
+    /** What a watcher meets in him: his sight and hearing ranges for that watcher, how far his gunshot carries in blocks (its gun's
+     *  reach, {@link #GUNSHOT} unknown, a third through a suppressor, 0 none), his Sneak (null = not sneaking). */
+    record Seen(double sight, double hear, double loud, Double sneak) {
         static Seen of(int perception, double phiFromWatcher, int mcLight, int stance, double phiFromHim, int sound, Double sneak) {
+            return of(perception, phiFromWatcher, mcLight, stance, phiFromHim, sound, sneak, GUNSHOT);
+        }
+
+        /** The same with the shot's own reach (blocks, a suppressor's third already in it for LOUD; MUFFLED takes a third of it). */
+        static Seen of(int perception, double phiFromWatcher, int mcLight, int stance, double phiFromHim, int sound, Double sneak, double reach) {
             int st = Math.max(0, Math.min(2, stance));
             double sight = perception * SEE * facing(phiFromWatcher) * light(mcLight) * size(st, phiFromHim);
             double hear = sneak != null && sound == SILENT ? 0 : perception * HEAR * NOISE[st];
-            return new Seen(sight, hear, sound == LOUD, sneak);
+            return new Seen(sight, hear, sound == LOUD ? reach : sound == MUFFLED ? reach * MUFFLED_REACH : 0, sneak);
         }
     }
 
@@ -96,10 +109,13 @@ final class Senses {
         return tremor > 0 && d <= reach(tremor, s.sneak()) + 1e-9;
     }
 
+    /** The 114th: a shot of this reach (blocks) is heard at d by a hearer of this Perception (JA2's volume less the distance). */
+    static boolean hearsShot(int perception, double d, double reach) { return reach > 0 && d <= reach + (perception - 5) + 1e-9; }
+
     /** F2's {@code isWithinPerception} on our ranges: seen (not blind, the line clear, within his sight reach) or heard. */
     static boolean perceives(int perception, boolean blind, double d, boolean clear, Seen s) {
         if (!blind && clear && s.sight() > 0 && d <= reach(s.sight(), s.sneak()) + 1e-9) return true;
-        if (s.loud() && d <= perception * HEAR + 1e-9) return true;
+        if (hearsShot(perception, d, s.loud())) return true;
         return s.hear() > 0 && d <= reach(s.hear(), s.sneak()) + 1e-9;
     }
 }

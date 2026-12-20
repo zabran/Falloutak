@@ -115,7 +115,7 @@ class CosTest extends MockGame {
 
     @Test
     void aGripFitsABladeAndAScopeDoesNot() {   // TODO 98: a CoS grip on a melee weapon [mine]
-        Accessories.EFFECTS.put("x grip", new Accessories.Effect("", 2, false, false, false, 1, false, "", "grip"));
+        Accessories.EFFECTS.put("x grip", new Accessories.Effect("", 2, false, false, false, 1, 0, "", "grip"));
         try {
             Production.Design axe = Production.DESIGNS.values().stream().filter(d -> d.name.equals("Felling axe")).findFirst().orElseThrow();
             assertTrue(Accessories.fits("x grip", Battle.GEAR.get("Felling axe"), axe));

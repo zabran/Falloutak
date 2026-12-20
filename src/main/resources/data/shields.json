@@ -49,9 +49,9 @@
    "weight_kg": 5,
    "health": 162,
    "min_str": 3,
-   "bullets_pass": true,
+   "bullets_pass": false,
    "stands": false,
-   "models": "the police's polycarbonate: blows and throws; a bullet goes through"
+   "models": "the police's polycarbonate: blows and throws; its thin DT lets a bullet through"
   },
   {
    "name": "Ballistic shield",

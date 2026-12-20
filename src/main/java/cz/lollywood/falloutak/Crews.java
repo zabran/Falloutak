@@ -81,6 +81,11 @@ final class Crews {
         } catch (Exception e) { /* a broken file: no crews out */ }
     }
 
+    /** A9 (the 115th): what the crews carry home into today's units ({@link Units}). */
+    static void migrateUnits(Map<String, Integer> was) {
+        for (Crew c : crews) Units.scaleDoubles(c.carried, was);
+    }
+
     static void save() {
         if (file == null) return;
         JsonObject o = new JsonObject();
@@ -224,7 +229,8 @@ final class Crews {
         int sector = c.i * Travel.map.w + c.j;
         double[] ground = Forage.ground(Travel.map, c.i, c.j);
         for (String name : new ArrayList<>(c.members)) {
-            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false);
+            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false,
+                    c.members.size());   // 72nd: the crew carries and pushes its finds home together
             for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
             if (!h.harms().isEmpty()) {

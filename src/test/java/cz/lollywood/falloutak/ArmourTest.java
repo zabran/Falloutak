@@ -44,7 +44,7 @@ class ArmourTest {
         assertEquals(1012, steel.health(), "what a 6 mm Hardox plate holds: ~150 pistol rounds");
         assertTrue(comp.health() > steel.health(), "the better shield is not weaker for being lighter");
         assertEquals(7, steel.minStr(), "1 + kg / 3");
-        assertTrue(riot.bulletsPass());
+        assertFalse(riot.bulletsPass(), "the 104th: its thin DT lets a bullet through, no flag");
         assertTrue(Data.SHIELDS.get("Pavise").stands());
         assertEquals(4, comp.tier());
         assertEquals(3, Data.SHIELDS.get("Ballistic shield").tier(), "today's police shield: Tier III");
@@ -156,8 +156,15 @@ class ArmourTest {
         double sneak = e.skill("Sneak");
         e.setArmour(set("Environmental Armor", 100, "Head", "Chest", "Legs", "Feet"), false, false);
         assertTrue(e.shielded(Rules.GASES.get("chlorine")));
-        assertFalse(e.shielded(Rules.GASES.get("carbon monoxide")));
+        assertTrue(e.shielded(Rules.GASES.get("carbon monoxide")));            // the 151st: one filter, CO too
         assertEquals(sneak - 10, e.skill("Sneak"), 1e-9);
+        // 199 (Marek's 150th: *"I do not remember there being any Gas DR, so this is likely FT copy. So (a)."*): a banding's Gas DR
+        // (Tactics' number) is no gas mask: only a sealed suit carries a filter of its own
+        Character b = human();
+        b.setArmour(set("Greater Banding", 100, "Chest", "Legs"), false, false);
+        assertTrue(Data.ARMOUR.get("Greater Banding").gasDr() > 0);
+        assertFalse(b.wearing.contains("Gas mask"));
+        assertFalse(b.shielded(Rules.GASES.get("chlorine")));
     }
 
     @Test
