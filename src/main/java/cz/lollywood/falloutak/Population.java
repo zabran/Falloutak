@@ -74,6 +74,12 @@ final class Population {
         /** Stage 3 (`06b` §3, §6): its interest ("" = from what most of it does, {@link Society#interest}) and its laws' pace (the common store's −10 %). */
         String interest = "";
         transient double lawPace = 1;
+        /** Stage 4 (`06b` §7, the ladder): its open demand and its end, a strike, last week's loyalty (the jump), the plot it is in. */
+        String demand = "";
+        double demandUntil = -1;
+        boolean striking;
+        double lastLoyalty = Double.NaN;
+        String plot = "";
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
@@ -104,6 +110,8 @@ final class Population {
     boolean appointerGone;
     final java.util.Map<String, String> offices = new java.util.LinkedHashMap<>(), laws = new java.util.LinkedHashMap<>();
     final java.util.Map<String, Integer> shifts = new java.util.LinkedHashMap<>();
+    /** Stage 4: the plots against the leader (`06b` §7). */
+    final List<Society.Plot> plots = new ArrayList<>();
 
     /** A group's shift: the hours a day its people work (06b §6, TODO 73), 8 unset. */
     int shift(String group) {

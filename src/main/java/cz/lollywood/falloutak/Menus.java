@@ -1632,6 +1632,33 @@ final class Menus {
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
+        if (n > 0 && rules(p)) {   // stage 4 (06b §7): the leader's answers to its demand, its strike, its promise
+            double now = pop.worldHours;
+            java.util.function.Consumer<List<String>> done = msgs -> { for (String m : msgs) { say(p, m); tellGm("society: " + m); } pl.roster.save(); };
+            if (!g.demand.isEmpty()) {
+                String speaker = pop.offices.getOrDefault("Speaker", pop.leader);
+                double rh = pl.skillOf(speaker, "Rhetorics");
+                b.add(btn("Grant its demand: " + g.demand, "+10 loyalty for 30 days (then do it: a law, a building)", x -> { done.accept(Society.grant(g, now)); group(x, g.name); }));
+                b.add(btn("Promise it", "+10 now; kept +10 for 60 days, broken −20 for 120 (the GM marks it)", x -> { done.accept(Society.promise(g, now)); group(x, g.name); }));
+                b.add(btn("Refuse it", "−10 loyalty for 30 days", x -> { done.accept(Society.refuse(g, now)); group(x, g.name); }));
+                b.add(btn("The Speaker talks it down", (speaker == null || speaker.isEmpty() ? "nobody speaks" : speaker) + "'s Rhetorics " + Math.round(rh)
+                        + " against " + Math.round(50 + Math.abs(Society.loyalty(g, now))) + "; a failure −5", x -> { done.accept(Society.talkDown(g, rh, now, pl.rnd)); group(x, g.name); }));
+            }
+            if (g.striking) {
+                b.add(btn("Concede the strike", "+10 loyalty for 30 days; it goes back to work", x -> { done.accept(Society.concede(g, now)); group(x, g.name); }));
+                List<String> others = new ArrayList<>();
+                for (Population.Group o : pop.groups) if (o != g && o.faction.isEmpty() && pop.members(o.name) > 0) others.add(o.name);
+                b.add(btn("Break the strike by force", "another group at +20 or more; on it −20 for a year, every group −10 (a strongman −5)",
+                        x -> pick(x, "Break the strike", "Who goes in.", others, s -> s, s -> "loyalty " + Math.round(Society.loyalty(pop.group(s), now)),
+                                (y, s) -> { String why = Society.breakStrike(pop, g, pop.group(s), now); say(y, why == null ? g.name + "'s strike broken by " + s : "! " + why); pl.roster.save(); group(y, g.name); },
+                                y -> group(y, g.name))));
+            }
+            if (Works.gm(p) && g.loyaltyLines.stream().anyMatch(l -> l.key.equals("promise") && l.reason.equals("a promise made"))) {
+                double c = pl.cloutNow().getOrDefault(g.name, 0.0);
+                b.add(btn("GM: the promise kept", "+10 for 60 days", x -> { Society.keep(g, c, true, now); pl.roster.save(); group(x, g.name); }));
+                b.add(btn("GM: the promise broken", c >= 0.2 ? "a powerful group: −30 for 120 days" : "−20 for 120 days", x -> { Society.keep(g, c, false, now); pl.roster.save(); group(x, g.name); }));
+            }
+        }
         if (Works.gm(p) && n > 0)   // the society: the GM's lines (a promise, a gift, a feast, a grievance)
             b.add(btn("GM: a mood or loyalty line", "a reason, a value and its days (0 days: until removed by a new one of its reason)",
                     x -> ask(x, "A line for " + g.name, "A dated line on its mood or its loyalty (06b §2-§3).",
@@ -1696,6 +1723,10 @@ final class Menus {
         StringBuilder lw = new StringBuilder("Laws:");
         for (String law : Society.LAWS.keySet()) lw.append(" ").append(law).append(" ").append(Society.law(pop, law)).append(";");
         lines.add(line(lw.toString(), NamedTextColor.GRAY));
+        for (Society.Plot pt : pop.plots)   // stage 4: the plots against the leader
+            lines.add(line("PLOT for " + Society.goalText(pt) + ": " + String.join(", ", pt.groups) + " · " + Math.round(Society.clout(pt, clout) * 100) + " % of the clout"
+                    + (pt.ultimatum >= 0 ? " · ULTIMATUM: answer within " + Math.max(0, Math.round((pt.ultimatum - pop.worldHours) / 24)) + " d"
+                    : pt.countdown >= 0 ? " · its ultimatum in " + Math.max(0, Math.round((pt.countdown - pop.worldHours) / 24)) + " d" : ""), NamedTextColor.RED));
         StringBuilder sh = new StringBuilder("Shifts:");
         for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) sh.append(" ").append(g.name).append(" ").append(pop.shift(g.name)).append(" h;");
         lines.add(line(sh.toString(), NamedTextColor.GRAY));
@@ -1712,6 +1743,18 @@ final class Menus {
                     x -> pick(x, "Leader", "Who leads the faction.", leaders, s -> s, s -> "", (y, s) -> { pop.leader = s.equals("nobody") ? "" : s; pl.roster.save(); faction(y); }, Menus::faction)));
             b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the shelter's AI hacked)",
                     x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
+        }
+        if (rules(p)) for (Society.Plot pt : pop.plots) {   // stage 4: the answers to a plot
+            double now = pop.worldHours;
+            b.add(btn("Arrest the plot's ringleaders (" + pt.goal + ")", "it starts over; force on its groups (−20 for a year) and every group (−10)",
+                    x -> { for (String m : Society.arrest(pop, pt, now)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
+            if (pt.ultimatum >= 0) {
+                b.add(btn("Accept the ultimatum", Society.goalText(pt) + " (" + (pt.goal.equals("leader") ? "their choice: " + (pl.plotLeader(pt).isEmpty() ? "the GM names him" : pl.plotLeader(pt))
+                        : pt.goal.equals("government") ? "the " + pl.plotGovernment(pt) : "their demands") + "); every other group −5 for 60 days",
+                        x -> { for (String m : Society.accept(pop, pt, pl.plotLeader(pt), pl.plotGovernment(pt), now)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
+                b.add(btn("Refuse it: the coup", "their clout against the loyal groups'; a tenth of each side falls",
+                        x -> { for (String m : pl.coup(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
+            }
         }
         if (rules(p)) {
             List<String> holders = new ArrayList<>(people);

@@ -579,6 +579,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             for (Population.Group g : ours) { Society.liveMood(g, s); Society.spread(g, ours); }
             for (Population.Group g : ours) out.addAll(Society.day(g, Math.min(now, at), week, rnd));
+            for (Population.Group g : ours) out.addAll(Society.ladderDay(roster.pop, g, Math.min(now, at), rnd));   // stage 4: the ladder
+            if (week) out.addAll(Society.ladder(roster.pop, ours, cloutNow(), this::interest, this::armed, Math.min(now, at), rnd));
+            out.addAll(Society.ultimatums(roster.pop, Math.min(now, at)));
+            for (Society.Plot p : new ArrayList<>(roster.pop.plots))   // an ultimatum unanswered in 3 days is refused: the coup
+                if (p.ultimatum >= 0 && Math.min(now, at) >= p.ultimatum) out.addAll(coup(p));
         }
         roster.save();
         return out;
@@ -594,6 +599,41 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         boolean short_ = production != null && production.dayFoodShort > 0.1;
         for (Population.Group g : ours)
             Society.politics(pop, g, lead, clout.getOrDefault(g.name, 0.0), seats.containsKey(g.name), interest(g), short_);
+    }
+
+    /** Today's clout of the players' faction's groups (06b §4). */
+    Map<String, Double> cloutNow() {
+        Map<String, Integer> seats = new HashMap<>();
+        for (String holder : roster.pop.offices.values()) { String g = groupOf(holder); if (!g.isEmpty()) seats.merge(g, 1, Integer::sum); }
+        return Society.clout(roster.pop, this::armed, seats);
+    }
+
+    /** A plot's choice if it wins (06b §7) [mine]: its best named leader; the government a strongman when armed groups lead it, else an assembly. */
+    String plotLeader(Society.Plot p) {
+        String best = "";
+        double top = -1;
+        for (String n : p.groups) for (Population.Person m : roster.pop.membersOf(n)) { double s = skillOf(m.name, "Leadership"); if (s > top) { top = s; best = m.name; } }
+        return best;
+    }
+
+    String plotGovernment(Society.Plot p) {
+        for (String n : p.groups) { Population.Group g = roster.pop.group(n); if (g != null && armed(g)) return "strongman"; }
+        return "assembly";
+    }
+
+    /** The coup (06b §7): the roll, its dead off the counts (mourned), saved. */
+    List<String> coup(Society.Plot p) {
+        double now = roster.pop.worldHours;
+        List<String> out = Society.coup(roster.pop, p, cloutNow(), plotLeader(p), plotGovernment(p), now, rnd, (group, n) -> {
+            Population.Group g = roster.pop.group(group);
+            if (g == null) return;
+            List<String> ids = new ArrayList<>();
+            for (int k = g.heads; k > g.heads - n && k >= 1; k--) ids.add(Population.headId(g.name, k));
+            removeHeads(ids);
+            for (int k = 0; k < ids.size(); k++) Society.death(roster.pop, group, now);
+        });
+        roster.save();
+        return out;
     }
 
     /** A holder's group: a character's own group, a named row's, "" else. */

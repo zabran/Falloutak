@@ -91,7 +91,7 @@ final class Society {
     /** A group's pace at work: 0 in a break, else the mood's factor × its dues. */
     static double pace(Population.Group g, double now) {
         if (g == null) return 1;
-        if (now < g.idleUntil) return 0;
+        if (now < g.idleUntil || g.striking) return 0;
         return output(g.mood) * dues(loyalty(g, now)) * g.lawPace;
     }
 
@@ -306,6 +306,263 @@ final class Society {
         String r = law(pop, "rations");
         live(g.moodLines, "rations", r + " rations", r.equals("reduced") ? -6 : r.equals("hunger") ? -12 : 0);
         g.lawPace = law(pop, "pay").equals("common store") && interest.equals("hours") ? 0.9 : 1;   // Plymouth's equal shares [R]
+    }
+
+
+    // ------------------------------------------------------------------ stage 4: the ladder (06b §7)
+    /** A plot (06b §7): its goal, its groups, the countdown's end (−1 not running) and the ultimatum's (−1 none yet). */
+    static final class Plot {
+        String id = "", goal = "leader";
+        List<String> groups = new ArrayList<>();
+        double countdown = -1, ultimatum = -1;
+    }
+
+    /** The plots' goals: a new leader, the plotters' demand, a new government (06b §7; leaving waits for the door, `06c` §5). */
+    static final List<String> GOALS = List.of("leader", "demand", "government");
+
+    /** The weekly ladder's chances [mine, EXAMPLE]: a restive group demands, a disloyal one strikes half the weeks and joins a plot. */
+    static final double STRIKE = 0.5, JOIN = 0.5, STRIKE_END = 0.08, JUMP = 30, THIRD = 1 / 3.0;
+
+    /** What a demand asks by the interest (06b §3) [mine]. */
+    static String demandOf(String interest) {
+        return switch (interest) {
+            case "food" -> "better food"; case "safety" -> "more guards and arms"; case "research" -> "the lab's tools";
+            case "families" -> "the children fed first"; case "faith" -> "a place to pray"; case "trade" -> "free trade";
+            default -> "shorter shifts";
+        };
+    }
+
+    /** The plot a group is in, or null. */
+    static Plot plotOf(Population pop, Population.Group g) {
+        for (Plot p : pop.plots) if (p.id.equals(g.plot)) return p;
+        return null;
+    }
+
+    /** The plot of this goal, made if none. */
+    static Plot plotFor(Population pop, String goal) {
+        for (Plot p : pop.plots) if (p.goal.equals(goal)) return p;
+        Plot p = new Plot();
+        p.id = "plot" + (pop.plots.size() + 1) + "-" + goal;
+        p.goal = goal;
+        pop.plots.add(p);
+        return p;
+    }
+
+    static void join(Population pop, Population.Group g, String goal) {
+        if (!g.plot.isEmpty()) return;
+        Plot p = plotFor(pop, goal);
+        if (!p.groups.contains(g.name)) p.groups.add(g.name);
+        g.plot = p.id;
+    }
+
+    /** A plot's clout: its groups' shares. */
+    static double clout(Plot p, java.util.Map<String, Double> clout) {
+        double s = 0;
+        for (String n : p.groups) s += clout.getOrDefault(n, 0.0);
+        return s;
+    }
+
+    /** The goal a group plots for [mine]: the armed a new leader, the restless poor a new government, else their demand. */
+    static String goalOf(Population.Group g, String interest, boolean armed) {
+        return armed ? "leader" : interest.equals("families") ? "government" : "demand";
+    }
+
+    /**
+     * The week's ladder (06b §7) for the faction's groups: a demand, a strike, a plot, the jump; a plot at a third of the clout starts its
+     * countdown (4 weeks, a week after a jump); its end the ultimatum. {@code interest} and {@code armed} by group. Returns the news.
+     */
+    static List<String> ladder(Population pop, List<Population.Group> ours, java.util.Map<String, Double> clout,
+                               java.util.function.Function<Population.Group, String> interest, java.util.function.Predicate<Population.Group> armed,
+                               double now, Random rnd) {
+        List<String> out = new ArrayList<>();
+        java.util.Set<String> jumped = new java.util.HashSet<>();
+        for (Population.Group g : ours) {
+            double l = loyalty(g, now), drop = Double.isNaN(g.lastLoyalty) ? 0 : g.lastLoyalty - l;
+            boolean jump = drop >= JUMP;
+            g.lastLoyalty = l;
+            String in = interest.apply(g);
+            if (jump || l <= -50 || l <= -20 && rnd.nextDouble() < JOIN) {
+                if (g.plot.isEmpty()) {   // it joins the strongest plot there is, else starts one for its own goal (CK's factions)
+                    Plot best = null;
+                    for (Plot q : pop.plots) if (best == null || clout(q, clout) > clout(best, clout)) best = q;
+                    join(pop, g, best != null ? best.goal : goalOf(g, in, armed.test(g)));
+                    out.add(g.name + " plots for " + plotOf(pop, g).goal + (jump ? " (its loyalty fell " + Math.round(drop) + " in a week)" : ""));
+                }
+                if (jump) jumped.add(g.plot);
+            }
+            if (l <= -20 && !g.striking && (l <= -50 || rnd.nextDouble() < STRIKE)) { g.striking = true; out.add(g.name + " strikes: its people stop work"); }
+            else if (l > -20 && l < 20 && g.demand.isEmpty() && !g.striking) {
+                g.demand = demandOf(in);
+                g.demandUntil = now + 7 * HOURS_A_DAY;
+                out.add(g.name + " demands " + g.demand + " within 7 days");
+            }
+            if (l > -20 && !jump && !g.plot.isEmpty()) {   // won back: it leaves its plot
+                Plot p = plotOf(pop, g);
+                if (p != null) p.groups.remove(g.name);
+                g.plot = "";
+                out.add(g.name + " leaves the plot");
+            }
+        }
+        pop.plots.removeIf(p -> p.groups.isEmpty());
+        for (Plot p : pop.plots) {   // a plot wants what its strongest group wants
+            Population.Group lead = null;
+            for (String n : p.groups) { Population.Group x = pop.group(n); if (x != null && (lead == null || clout.getOrDefault(n, 0.0) > clout.getOrDefault(lead.name, 0.0))) lead = x; }
+            if (lead != null) p.goal = goalOf(lead, interest.apply(lead), armed.test(lead));
+        }
+        for (Plot p : pop.plots) {
+            if (p.countdown < 0 && clout(p, clout) >= THIRD) {
+                p.countdown = now + (jumped.contains(p.id) ? 7 : 28) * HOURS_A_DAY;
+                out.add("! The plot for " + p.goal + " (" + String.join(", ", p.groups) + ") holds " + Math.round(clout(p, clout) * 100)
+                        + " % of the clout: its ultimatum in " + (jumped.contains(p.id) ? "a week" : "4 weeks"));
+            }
+        }
+        return out;
+    }
+
+    /** A day of the ladder: a demand's end (ignored −10 for 30 days), a strike ending on its own (8 % a day, back with nothing −10), a countdown's end (the ultimatum). */
+    static List<String> ladderDay(Population pop, Population.Group g, double now, Random rnd) {
+        List<String> out = new ArrayList<>();
+        if (!g.demand.isEmpty() && now >= g.demandUntil) {
+            add(g.loyaltyLines, "demand", "its demand ignored", -10, 30, now);
+            out.add(g.name + "'s demand (" + g.demand + ") went unanswered");
+            g.demand = "";
+        }
+        if (g.striking && rnd.nextDouble() < STRIKE_END) {
+            g.striking = false;
+            add(g.loyaltyLines, "strike", "its strike gave nothing", -10, 30, now);
+            out.add(g.name + " goes back to work with nothing (its strike broke)");
+        }
+        return out;
+    }
+
+    /** The countdowns ended today: the plot's ultimatum to the leader (3 days to answer, then refused). */
+    static List<String> ultimatums(Population pop, double now) {
+        List<String> out = new ArrayList<>();
+        for (Plot p : pop.plots) if (p.countdown >= 0 && now >= p.countdown && p.ultimatum < 0) {
+            p.ultimatum = now + 3 * HOURS_A_DAY;
+            out.add("! ULTIMATUM: " + String.join(", ", p.groups) + " demand " + goalText(p) + ": accept or refuse within 3 days (The faction)");
+        }
+        return out;
+    }
+
+    static String goalText(Plot p) { return switch (p.goal) { case "leader" -> "a new leader"; case "government" -> "a new government"; default -> "their demands met"; }; }
+
+    // ------------------------------------------------------------------ the answers
+    static List<String> grant(Population.Group g, double now) {
+        add(g.loyaltyLines, "demand", "its demand granted", 10, 30, now);
+        String d = g.demand;
+        g.demand = "";
+        return List.of(g.name + "'s demand granted: " + d);
+    }
+
+    static List<String> promise(Population.Group g, double now) {
+        add(g.loyaltyLines, "promise", "a promise made", 10, 60, now);
+        g.demand = "";
+        return List.of(g.name + " was promised it (keep it: +10 for 60 days, break it: −20 for 120)");
+    }
+
+    static void keep(Population.Group g, double clout, boolean kept, double now) {
+        g.loyaltyLines.removeIf(l -> l.key.equals("promise"));
+        if (kept) add(g.loyaltyLines, "promise", "a promise kept", 10, 60, now);
+        else add(g.loyaltyLines, "promise", "a promise broken", clout >= 0.2 ? -30 : -20, 120, now);
+    }
+
+    static List<String> refuse(Population.Group g, double now) {
+        add(g.loyaltyLines, "demand", "its demand refused", -10, 30, now);
+        g.demand = "";
+        return List.of(g.name + "'s demand refused");
+    }
+
+    /** The Speaker talks a demand down: Rhetorics against its difficulty (50 + |loyalty| [EXAMPLE]), a roll below the need (TODO 61-62). */
+    static List<String> talkDown(Population.Group g, double rhetorics, double now, Random rnd) {
+        double need = 50 + Math.abs(loyalty(g, now)), p = Math.min(1, rhetorics / need);
+        boolean ok = rnd.nextDouble() < p;
+        if (ok) g.demand = "";
+        else add(g.loyaltyLines, "talk", "talked at, not heard", -5, 14, now);
+        return List.of(ok ? g.name + " is talked round (" + Math.round(p * 100) + " %)" : g.name + " will not be talked round (" + Math.round(p * 100) + " %)");
+    }
+
+    static List<String> concede(Population.Group g, double now) {
+        g.striking = false;
+        add(g.loyaltyLines, "strike", "its strike won", 10, 30, now);
+        g.demand = "";
+        return List.of(g.name + " won its strike and goes back to work");
+    }
+
+    /** Force (06b §3, §7): on the group −20 for a year, on every group of the faction −10 (a strongman −5). */
+    static void force(Population pop, Population.Group g, String why, double now) {
+        add(g.loyaltyLines, "", why, -20, 365, now);
+        for (Population.Group o : pop.groups)
+            if (o.faction.isEmpty()) add(o.loyaltyLines, "", "the leader's force (" + why + ")", pop.government.equals("strongman") || pop.government.equals("prince") ? -5 : -10, 365, now);
+    }
+
+    /** Break a strike with a group of guards at +20 or more (06b §7); null when done, else why not. */
+    static String breakStrike(Population pop, Population.Group g, Population.Group guards, double now) {
+        if (guards == null || guards == g) return "no other group to send";
+        if (loyalty(guards, now) < 20) return guards.name + " will not (loyalty " + Math.round(loyalty(guards, now)) + ", needs +20)";
+        g.striking = false;
+        force(pop, g, "its strike broken", now);
+        return null;
+    }
+
+    /** Arrest a plot's ringleaders: its countdown starts over (4 weeks), force on its groups. */
+    static List<String> arrest(Population pop, Plot p, double now) {
+        p.countdown = -1;
+        p.ultimatum = -1;
+        for (String n : p.groups) { Population.Group g = pop.group(n); if (g != null) force(pop, g, "its ringleaders arrested", now); }
+        return List.of("The plot's ringleaders arrested: it starts over");
+    }
+
+    /** The ultimatum accepted: its goal happens (CK3: the leader pays: every group −5 for 60 days [mine]). */
+    static List<String> accept(Population pop, Plot p, String newLeader, String newGovernment, double now) {
+        List<String> out = new ArrayList<>();
+        switch (p.goal) {
+            case "leader" -> { pop.leader = newLeader == null ? "" : newLeader; out.add("The leader steps down: " + (pop.leader.isEmpty() ? "nobody yet (the GM names one)" : pop.leader)); }
+            case "government" -> { pop.government = newGovernment; out.add("The government becomes the " + newGovernment); }
+            default -> out.add("The plotters' demands are met");
+        }
+        for (String n : p.groups) {
+            Population.Group g = pop.group(n);
+            if (g == null) continue;
+            add(g.loyaltyLines, "plot", "the plot won", 20, 60, now);
+            g.plot = "";
+            g.striking = false;
+            g.demand = "";
+        }
+        for (Population.Group o : pop.groups) if (o.faction.isEmpty() && !p.groups.contains(o.name)) add(o.loyaltyLines, "", "the leader gave way", -5, 60, now);
+        pop.plots.remove(p);
+        return out;
+    }
+
+    /**
+     * The ultimatum refused: A COUP (06b §7): the plot wins with its clout ÷ (its + the loyal groups' at +20) [the record: 227 of 457
+     * succeeded], else it is crushed (force on its groups). A tenth of each side's heads fall [EXAMPLE]; {@code dead} gets (group, how many).
+     */
+    static List<String> coup(Population pop, Plot p, java.util.Map<String, Double> clout, String newLeader, String newGovernment, double now, Random rnd,
+                             java.util.function.BiConsumer<String, Integer> dead) {
+        double mine = clout(p, clout), loyal = 0;
+        for (Population.Group o : pop.groups) if (o.faction.isEmpty() && !p.groups.contains(o.name) && loyalty(o, now) >= 20) loyal += clout.getOrDefault(o.name, 0.0);
+        double win = mine + loyal <= 0 ? 0.5 : mine / (mine + loyal);
+        boolean won = rnd.nextDouble() < win;
+        List<String> out = new ArrayList<>();
+        out.add("! COUP: " + String.join(", ", p.groups) + " rise (" + Math.round(win * 100) + " % to win): " + (won ? "they WIN" : "they are crushed"));
+        for (Population.Group o : pop.groups) {
+            if (!o.faction.isEmpty() || o.heads <= 0) continue;
+            boolean fought = p.groups.contains(o.name) || loyalty(o, now) >= 20;
+            if (fought) { int n = Math.max(0, (int) Math.round(o.heads * 0.1)); if (n > 0) dead.accept(o.name, n); }
+        }
+        if (won) out.addAll(accept(pop, p, newLeader, newGovernment, now));
+        else {
+            for (String n : p.groups) {
+                Population.Group g = pop.group(n);
+                if (g == null) continue;
+                force(pop, g, "its coup crushed", now);
+                g.plot = "";
+                g.striking = false;
+            }
+            pop.plots.remove(p);
+        }
+        return out;
     }
 
     /** One line a sum for a page: its value and its lines, the biggest first. */

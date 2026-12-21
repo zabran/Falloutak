@@ -234,6 +234,116 @@ class SocietyTest {
         assertEquals(-12 - 6, Society.sum(g.moodLines, 0), 1e-9, "hunger rations −12 beside the 12-hour day");
     }
 
+    // ------------------------------------------------------------------ stage 4: the ladder
+    private static Population faction(String... names) {
+        Population pop = new Population();
+        for (String n : names) pop.groupOrNew(n).heads = 10;
+        return pop;
+    }
+
+    private static void loyalty(Population.Group g, double v) { Society.live(g.loyaltyLines, "test", "test", v); g.mood = Society.BASE; }
+
+    @Test
+    void theRestiveDemandTheDisloyalStrikeTheHostilePlot() {
+        Population pop = faction("Cooks", "Workers", "Guards");
+        loyalty(pop.group("Cooks"), 0);
+        loyalty(pop.group("Workers"), -30);
+        loyalty(pop.group("Guards"), -60);
+        java.util.Map<String, Double> clout = java.util.Map.of("Cooks", 0.2, "Workers", 0.3, "Guards", 0.5);
+        List<String> m = Society.ladder(pop, pop.groups, clout, g -> g.name.equals("Cooks") ? "food" : "hours", g -> g.name.equals("Guards"), 0, always(0.1));
+        assertEquals("better food", pop.group("Cooks").demand);
+        assertEquals(7 * 24, pop.group("Cooks").demandUntil, 1e-9);
+        assertTrue(pop.group("Workers").striking);
+        assertEquals(0, Society.pace(pop.group("Workers"), 0), 1e-9, "a strike: no work");
+        assertFalse(pop.group("Guards").plot.isEmpty());
+        Society.Plot p = Society.plotOf(pop, pop.group("Guards"));
+        assertEquals("leader", p.goal, "the armed plot for a new leader");
+        assertTrue(p.groups.contains("Workers"), "the disloyal join half the weeks (rolled 0.1)");
+        assertEquals(28 * 24, p.countdown, 1e-9, "80 % of the clout: past a third, 4 weeks");
+        assertTrue(m.stream().anyMatch(s -> s.contains("ultimatum in 4 weeks")), m.toString());
+    }
+
+    @Test
+    void aFallOfThirtyInAWeekJumpsToAPlotOfAWeek() {
+        Population pop = faction("Workers", "Cooks");
+        Population.Group w = pop.group("Workers");
+        w.lastLoyalty = 25;
+        loyalty(w, -10);                                                          // −35 in a week, still restive
+        loyalty(pop.group("Cooks"), 30);
+        Society.ladder(pop, pop.groups, java.util.Map.of("Workers", 0.5, "Cooks", 0.5), g -> "hours", g -> false, 0, always(0.9));
+        Society.Plot p = Society.plotOf(pop, w);
+        assertNotNull(p, "the jump (164th)");
+        assertEquals(7 * 24, p.countdown, 1e-9, "a week");
+    }
+
+    @Test
+    void aDemandIgnoredAndAStrikeBrokenByItself() {
+        Population pop = faction("Cooks");
+        Population.Group g = pop.group("Cooks");
+        g.demand = "better food";
+        g.demandUntil = 24;
+        g.striking = true;
+        Society.ladderDay(pop, g, 24, always(0.05));
+        assertEquals("", g.demand);
+        assertFalse(g.striking, "8 % a day (rolled 0.05)");
+        assertEquals(-20, Society.sum(g.loyaltyLines, 24), 1e-9, "ignored −10, the strike gave nothing −10");
+    }
+
+    @Test
+    void theLeadersAnswers() {
+        Population pop = faction("Cooks", "Guards");
+        Population.Group g = pop.group("Cooks");
+        g.demand = "better food";
+        Society.grant(g, 0);
+        assertEquals(10, Society.sum(g.loyaltyLines, 0), 1e-9);
+        g.demand = "x";
+        Society.promise(g, 0);
+        Society.keep(g, 0.1, false, 0);
+        assertEquals(10 - 20, Society.sum(g.loyaltyLines, 0), 1e-9, "a promise broken −20");
+        Society.keep(g, 0.3, false, 0);
+        assertEquals(10 - 30, Society.sum(g.loyaltyLines, 0), 1e-9, "a powerful group's −30");
+        g.demand = "x";
+        Society.talkDown(g, 200, 0, always(0.99));
+        assertEquals("", g.demand, "Rhetorics 200 against 50 + |loyalty|: sure");
+        g.striking = true;
+        loyalty(pop.group("Guards"), 10);
+        assertNotNull(Society.breakStrike(pop, g, pop.group("Guards"), 0), "guards below +20 will not");
+        loyalty(pop.group("Guards"), 40);
+        assertNull(Society.breakStrike(pop, g, pop.group("Guards"), 0));
+        assertFalse(g.striking);
+        assertEquals(-10, Society.sum(pop.group("Guards").loyaltyLines, 0) - 40, 1e-9, "every group −10 for the force");
+        pop.government = "strongman";
+        Society.force(pop, g, "x", 0);
+        assertEquals(-10 - 5, Society.sum(pop.group("Guards").loyaltyLines, 0) - 40, 1e-9, "a strongman's force −5");
+    }
+
+    @Test
+    void theUltimatumAndTheCoup() {
+        Population pop = faction("Guards", "Cooks");
+        pop.leader = "Old";
+        Society.Plot p = Society.plotFor(pop, "leader");
+        p.groups.add("Guards");
+        pop.group("Guards").plot = p.id;
+        p.countdown = 24;
+        assertTrue(Society.ultimatums(pop, 24).get(0).contains("ULTIMATUM"));
+        assertEquals(4 * 24, p.ultimatum, 1e-9, "3 days to answer");
+        loyalty(pop.group("Cooks"), 30);
+        int[] fell = {0};
+        java.util.Map<String, Double> clout = java.util.Map.of("Guards", 0.75, "Cooks", 0.25);
+        List<String> m = Society.coup(pop, p, clout, "Ota", "strongman", 24, always(0.5), (gr, n) -> fell[0] += n);
+        assertTrue(m.get(0).contains("75 % to win") && m.get(0).contains("WIN"), m.toString());
+        assertEquals("Ota", pop.leader);
+        assertEquals(2, fell[0], "a tenth of each side's heads");
+        assertTrue(pop.plots.isEmpty());
+        Society.Plot q = Society.plotFor(pop, "government");
+        q.groups.add("Cooks");
+        pop.group("Cooks").plot = q.id;
+        loyalty(pop.group("Guards"), 40);
+        Society.coup(pop, q, java.util.Map.of("Guards", 0.75, "Cooks", 0.25), "", "assembly", 24, always(0.5), (gr, n) -> { });
+        assertEquals("appointed", pop.government, "25 % to win, rolled 0.5: crushed");
+        assertTrue(Society.sum(pop.group("Cooks").loyaltyLines, 24) < 30 - 19, "crushed: force on it");
+    }
+
     @Test
     void aHalfPacedCrewWorksHalfAsFast() {
         // the society on production: the same Tier II workshop's recast run, at pace 1 and 0.5
