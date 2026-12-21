@@ -1575,6 +1575,7 @@ final class Menus {
                     + Math.round(g.xp) + (n > 0 ? " (" + Math.round(g.xp / n) + " a member; level " + (whole + 1) + " at " + Rules.xpForLevel(whole + 1) + ")" : "")
                     + (sb == null ? "; no statblock yet (the GM: /npc edit " + g.name + ")" : ""), x -> group(x, g.name)));
         }
+        b.add(btn("The faction", "its government, leader, offices, laws, shifts and each group's clout (06b)", Menus::faction));
         b.add(btn("Lessons", "a teacher of a higher level (a character or an NPC) teaches a group: 1 + Leadership / 25 XP a student-hour instead of work's 1, 8 hours a week", Menus::lessonsForm));
         menu(p, "Groups", List.of(line("A group's level = its pool / its people, on the characters' table. Work in the base adds 1 XP a "
                 + "member-hour when the GM passes time, and every character's XP goes into his group's pool too.", NamedTextColor.GRAY)), b, Menus::actions);
@@ -1667,6 +1668,72 @@ final class Menus {
         if (sb != null && sb.perksDue() > 0)
             b.add(btn("Pick a perk (" + sb.perksDue() + ")", "the group's perk: the gates read its statblock", x -> perkPick(x, sb, y -> { pl.roster.putStatblock(g.name, sb); if (sb.perksDue() == 0) group(y, g.name); })));
         menu(p, "Group " + g.name, lines, b, Menus::groups);
+    }
+
+    // ------------------------------------------------------------------ the society's stage 3: the faction (06b §4-§6)
+    /** May this player set the faction's offices, laws and shifts: the GM, or the faction's leader's own character. */
+    static boolean rules(Player p) {
+        if (Works.gm(p)) return true;
+        String lead = pl.roster.pop.leader;
+        return !lead.isEmpty() && lead.equalsIgnoreCase(pl.character(p).name);
+    }
+
+    static void faction(Player p) {
+        Population pop = pl.roster.pop;
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("Government: " + pop.government + (pop.appointerGone ? " (its appointer gone)" : "") + " · leader: "
+                + (pop.leader.isEmpty() ? "nobody" : pop.leader + " (Leadership " + Math.round(pl.skillOf(pop.leader, "Leadership")) + ")"), NamedTextColor.WHITE));
+        Map<String, Integer> seats = new java.util.HashMap<>();
+        for (String h : pop.offices.values()) { String g = pl.groupOf(h); if (!g.isEmpty()) seats.merge(g, 1, Integer::sum); }
+        Map<String, Double> clout = Society.clout(pop, pl::armed, seats);
+        StringBuilder cl = new StringBuilder("Clout:");
+        for (var e : clout.entrySet()) cl.append(" ").append(e.getKey()).append(" ").append(Math.round(e.getValue() * 100)).append(" %")
+                .append(e.getValue() >= 0.2 ? " (powerful)" : e.getValue() < 0.04 ? " (marginal)" : "").append(";");
+        lines.add(line(cl.toString(), NamedTextColor.GRAY));
+        StringBuilder of = new StringBuilder("Offices:");
+        for (String o : Society.OFFICES.keySet()) if (pop.offices.containsKey(o)) of.append(" ").append(o).append(" ").append(pop.offices.get(o)).append(";");
+        lines.add(line(of.length() > 9 ? of.toString() : "Offices: none filled", NamedTextColor.GRAY));
+        StringBuilder lw = new StringBuilder("Laws:");
+        for (String law : Society.LAWS.keySet()) lw.append(" ").append(law).append(" ").append(Society.law(pop, law)).append(";");
+        lines.add(line(lw.toString(), NamedTextColor.GRAY));
+        StringBuilder sh = new StringBuilder("Shifts:");
+        for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) sh.append(" ").append(g.name).append(" ").append(pop.shift(g.name)).append(" h;");
+        lines.add(line(sh.toString(), NamedTextColor.GRAY));
+        List<Ui.Btn> b = new ArrayList<>();
+        List<String> people = new ArrayList<>();
+        for (Player o : Bukkit.getOnlinePlayers()) { String n = pl.character(o).name; if (n != null && !n.isBlank()) people.add(n); }
+        for (Population.Person m : pop.people) if (!m.captive && !m.machine && !m.group.isBlank()) people.add(m.name);
+        if (Works.gm(p)) {
+            b.add(btn("GM: the government (" + pop.government + ")", "appointed, council, assembly, strongman, prince, monarchy, theocracy, chiefdom, command, cyberocracy, company, households (06b §5)",
+                    x -> pick(x, "Government", "The faction's government.", Society.GOVERNMENTS, s -> s, s -> "", (y, s) -> { pop.government = s; pl.roster.save(); faction(y); }, Menus::faction)));
+            List<String> leaders = new ArrayList<>(people);
+            leaders.add("nobody");
+            b.add(btn("GM: the leader (" + (pop.leader.isEmpty() ? "nobody" : pop.leader) + ")", "a character or a named row; his Leadership ÷ 10 on every group's loyalty",
+                    x -> pick(x, "Leader", "Who leads the faction.", leaders, s -> s, s -> "", (y, s) -> { pop.leader = s.equals("nobody") ? "" : s; pl.roster.save(); faction(y); }, Menus::faction)));
+            b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the shelter's AI hacked)",
+                    x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
+        }
+        if (rules(p)) {
+            List<String> holders = new ArrayList<>(people);
+            holders.add("nobody");
+            for (var o : Society.OFFICES.entrySet())
+                b.add(btn(o.getKey() + ": " + pop.offices.getOrDefault(o.getKey(), "nobody"), "by " + o.getValue() + (o.getKey().equals("Spymaster") ? " and Rhetorics (spycraft)" : "") + "; its group +15, a powerful group with none −40",
+                        x -> pick(x, o.getKey(), "Who holds it.", holders, s -> s, s -> s.equals("nobody") ? "" : Math.round(pl.skillOf(s, o.getValue())) + " " + o.getValue(),
+                                (y, s) -> { if (s.equals("nobody")) pop.offices.remove(o.getKey()); else pop.offices.put(o.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
+            for (var law : Society.LAWS.entrySet())
+                b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
+                        x -> pick(x, "Law: " + law.getKey(), "The faction's law on " + law.getKey() + ".", law.getValue(), s -> s, s -> "",
+                                (y, s) -> { pop.laws.put(law.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
+            for (Population.Group g : pop.groups) {
+                if (!g.faction.isEmpty() || pop.members(g.name) <= 0) continue;
+                List<String> hs = new ArrayList<>();
+                for (int h : Society.SHIFTS) hs.add(String.valueOf(h));
+                b.add(btn("Shift of " + g.name + ": " + pop.shift(g.name) + " h", "its day's work on Pencavel's curve, its mood ±3 a 2 hours from 8 (06b §6)",
+                        x -> pick(x, "Shift of " + g.name, "The hours a day its people work.", hs, s -> s + " h", s -> "",
+                                (y, s) -> { pop.shifts.put(g.name, Integer.parseInt(s)); pl.roster.save(); faction(y); }, Menus::faction)));
+            }
+        }
+        menu(p, "The faction", lines, b, Menus::groups);
     }
 
     static void lessonsForm(Player p) {
@@ -1910,6 +1977,7 @@ final class Menus {
                             Character sb = pl.roster.statblock(grp);
                             return sb == null ? 0 : sb.skill("Survival");
                         }, onTrips);
+                        pl.production.mealFactor *= Society.rations(pl.roster.pop);   // stage 3: the rations law (06b §6)
                         pl.production.soapPeople = inBase.size();
                         pl.production.dayHook = b -> {
                             for (Who o : inBase) {

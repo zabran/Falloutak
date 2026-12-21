@@ -154,6 +154,86 @@ class SocietyTest {
         assertTrue(Society.day(i, 168, true, always(0.5)).isEmpty());
     }
 
+    // ------------------------------------------------------------------ stage 3
+    @Test
+    void aShiftsDayFollowsPencavel() {
+        assertEquals(8 / 24.0, Production.dayWork(8), 1e-9, "in full to 8 h");
+        assertEquals(9 / 24.0, Production.dayWork(10), 1e-9, "half for the 9th and 10th");
+        assertEquals(9.25 / 24.0, Production.dayWork(12), 1e-9, "flat to 12: 70 h a week no better than ~56 (Pencavel)");
+        assertEquals(8.25 / 24.0, Production.dayWork(14), 1e-9, "less past 12");
+        assertEquals(1, Production.dayWork(24), 1e-9, "no shift: the whole slot as before");
+        assertEquals(1 / 3.0, Production.presence(8), 1e-9, "three 8-hour heads fill a slot");
+    }
+
+    @Test
+    void threeShiftsOfHeadsFillASlotAndWorkAsOneWholeDay() {
+        // a Tier II workshop's recast run (4 h at x2 = 2 h): one worker of no shift, or three of 8 hours, or one of 8 hours
+        double[] metal = new double[3];
+        int[][] crews = {{1, 24}, {3, 8}, {1, 8}};
+        for (int k = 0; k < 3; k++) {
+            Production pr = new Production();
+            pr.shelter();
+            Production.Building ws = pr.buildings.stream().filter(b -> b.kind.equals("Workshop")).findFirst().orElseThrow();
+            Base base = new Base(null);
+            base.addUnits("Metal", 1, 1, 60);
+            base.addUnits("Fuel", 2, 1, 40);
+            base.addUnits("Gear and tools", 2, 1, 1);
+            ws.upkeepWeek = 0;
+            ws.upkeepDone = ws.upkeepNeed() + 1;
+            final int hours = crews[k][1];
+            List<Production.Worker> ws_ = new ArrayList<>();
+            for (int i = 0; i < crews[k][0]; i++) ws_.add(ProductionTest.worker("H" + i, "Crafting", 60));
+            ProductionTest.Crew crew = new ProductionTest.Crew(ws_.toArray(new Production.Worker[0])) {
+                @Override public double hours(String id) { return hours; }
+            };
+            pr.start(ws, ProductionTest.recipe("recast-scrap"), 20, 1, crew);
+            if (crews[k][0] > 1) assertEquals(3, ws.crew.size(), "three 8-hour heads in one slot");
+            pr.advance(6, 0, base, crew, 0);
+            metal[k] = base.count("Metal", 2, 1);
+        }
+        assertEquals(metal[0], metal[1], 1e-9, "three shifts of 8 hours = a slot's whole day");
+        assertEquals(metal[0] / 3, metal[2], 2.01, "one 8-hour head: a third of it");
+    }
+
+    @Test
+    void cloutIsHeadsTimesTheRootOfLevelArmsAndSeats() {
+        Population pop = new Population();
+        pop.groupOrNew("Guards").heads = 10;
+        pop.groupOrNew("Cooks").heads = 10;
+        var c = Society.clout(pop, g -> g.name.equals("Guards"), java.util.Map.of());
+        assertEquals(2 / 3.0, c.get("Guards"), 1e-9, "armed: × 2");
+        var s = Society.clout(pop, g -> false, java.util.Map.of("Cooks", 2));
+        assertEquals((1 + 0.1 * 2) / (2 + 0.2), s.get("Cooks"), 1e-9, "+5 % of the faction a seat");
+        pop.group("Cooks").xp = 10 * Rules.xpForLevel(4);                       // level 4: √4 = 2
+        var l = Society.clout(pop, g -> false, java.util.Map.of());
+        assertEquals(2 / 3.0, l.get("Cooks"), 1e-6, "√level (RULED 211)");
+    }
+
+    @Test
+    void thePoliticsLines() {
+        Population pop = new Population();
+        Population.Group g = group("Diggers");
+        pop.groups.add(g);
+        pop.leader = "Ota";
+        Society.politics(pop, g, 60, 0.3, false, "hours", false);
+        double appointed = -10, leader = 6, noSeat = -40, eightHours = 10;
+        assertEquals(appointed + leader + noSeat + eightHours, Society.sum(g.loyaltyLines, 0), 1e-9);
+        pop.government = "assembly";
+        pop.laws.put("pay", "common store");
+        pop.shifts.put("Diggers", 12);
+        Society.politics(pop, g, 60, 0.1, true, "hours", false);
+        assertEquals(10 + 6 + 15 - 10 - 10, Society.sum(g.loyaltyLines, 0), 1e-9, "assembly, seated, the common store and 12 h against hours");
+        assertEquals(-6, Society.sum(g.moodLines, 0), 1e-9, "a 12-hour day: −3 a 2 hours past 8");
+        assertEquals(0.9, g.lawPace, 1e-9, "the common store: −10 % (Plymouth)");
+        pop.laws.put("food", "fighters first");
+        Society.politics(pop, g, 60, 0.1, true, "hours", true);
+        assertEquals(10 + 6 + 15 - 10 - 10 - 10, Society.sum(g.loyaltyLines, 0), 1e-9, "fed last when short: −10");
+        pop.laws.put("rations", "hunger");
+        assertEquals(0.5, Society.rations(pop), 1e-9);
+        Society.politics(pop, g, 60, 0.1, true, "families", false);
+        assertEquals(-12 - 6, Society.sum(g.moodLines, 0), 1e-9, "hunger rations −12 beside the 12-hour day");
+    }
+
     @Test
     void aHalfPacedCrewWorksHalfAsFast() {
         // the society on production: the same Tier II workshop's recast run, at pace 1 and 0.5

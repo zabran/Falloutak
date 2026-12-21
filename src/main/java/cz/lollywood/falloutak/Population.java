@@ -71,6 +71,9 @@ final class Population {
         List<Society.Line> moodLines = new ArrayList<>(), loyaltyLines = new ArrayList<>();
         double idleUntil = -1;
         boolean catharsisDue;
+        /** Stage 3 (`06b` §3, §6): its interest ("" = from what most of it does, {@link Society#interest}) and its laws' pace (the common store's −10 %). */
+        String interest = "";
+        transient double lawPace = 1;
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
@@ -92,6 +95,21 @@ final class Population {
 
     /** A worker's name to show: a head as one of his group. */
     static String label(String id) { return isHead(id) ? "one of " + headGroup(id) + " (#" + headIndex(id) + ")" : id; }
+
+    /**
+     * THE SOCIETY'S STAGE 3 (`06b` §5-§6): the players' faction's government, its leader (a character's or a named row's name), its
+     * offices (office → holder), its laws (law → option; the rights a comma list) and each group's shift (hours a day, 8 when unset).
+     */
+    String government = "appointed", leader = "";
+    boolean appointerGone;
+    final java.util.Map<String, String> offices = new java.util.LinkedHashMap<>(), laws = new java.util.LinkedHashMap<>();
+    final java.util.Map<String, Integer> shifts = new java.util.LinkedHashMap<>();
+
+    /** A group's shift: the hours a day its people work (06b §6, TODO 73), 8 unset. */
+    int shift(String group) {
+        Group g = group(group);
+        return g == null ? 8 : shifts.getOrDefault(g.name, 8);
+    }
 
     /** The save's version: 0 before TODO 65 (every member a row), 1 with the heads ({@link #foldHeads}). */
     int version;
@@ -167,9 +185,12 @@ final class Population {
     java.util.Map<String, Double> work(double hours, java.util.Map<String, Integer> producing) {
         java.util.Map<String, Double> got = new java.util.LinkedHashMap<>();
         if (hours <= 0) return got;
+        // stage 3 (TODO 73, RULED 11-30): the work XP only for the hours worked, the group's shift ÷ 24 (8 h unset)
+        java.util.function.ToDoubleFunction<String> part = gr -> shift(gr) / 24.0;
         for (Group g : groups) {
             double x = workXp("production") * producing.getOrDefault(g.name, 0);
             for (var e : g.doing.entrySet()) x += workXp(e.getKey()) * Math.max(0, e.getValue());
+            x *= part.applyAsDouble(g.name);
             if (x <= 0) continue;
             g.xp += x * hours;
             got.merge(g.name, x * hours, Double::sum);
@@ -178,8 +199,9 @@ final class Population {
             int x = workXp(p.activity);
             Group g = group(p.group);
             if (x == 0 || g == null) continue;
-            g.xp += x * hours;
-            got.merge(g.name, x * hours, Double::sum);
+            double y = x * hours * part.applyAsDouble(g.name);
+            g.xp += y;
+            got.merge(g.name, y, Double::sum);
         }
         return got;
     }

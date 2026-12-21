@@ -92,7 +92,7 @@ final class Society {
     static double pace(Population.Group g, double now) {
         if (g == null) return 1;
         if (now < g.idleUntil) return 0;
-        return output(g.mood) * dues(loyalty(g, now));
+        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace;
     }
 
     // ------------------------------------------------------------------ the live thoughts of the players' base
@@ -186,6 +186,126 @@ final class Society {
             out.add(g.name + " is inspired: the next craft one rarity up, or a room's repair doubled (the GM's, event #47; mood " + Math.round(m) + ")");
         }
         return out;
+    }
+
+
+    // ------------------------------------------------------------------ stage 3: clout, offices, governments, laws (06b §4-§6)
+    /** The governments (06b §5; RULED 164th-166th) [the lines mine, from the games]. */
+    static final List<String> GOVERNMENTS = List.of("appointed", "council", "assembly", "strongman", "prince", "monarchy", "theocracy",
+            "chiefdom", "command", "cyberocracy", "company", "households");
+
+    /** The offices and their skills (RULED 164th, 166th; the skills mine). */
+    static final java.util.Map<String, String> OFFICES = new java.util.LinkedHashMap<>();
+    static {
+        OFFICES.put("Quartermaster", "Economy");
+        OFFICES.put("Guard Captain", "Leadership");
+        OFFICES.put("Foreman", "Engineering");
+        OFFICES.put("Doctor", "Medicine");
+        OFFICES.put("Speaker", "Rhetorics");
+        OFFICES.put("Main Researcher", "Computer Science");
+        OFFICES.put("Spymaster", "Sneak");
+        OFFICES.put("Bishop", "Rhetorics");
+        OFFICES.put("AI Steward", "Computer Science");
+    }
+
+    /** The laws and their options, the first the default (RULED 164th: shifts, food, territory, trade, pay, group rights, others). */
+    static final java.util.Map<String, List<String>> LAWS = new java.util.LinkedHashMap<>();
+    static {
+        LAWS.put("food", List.of("equal", "workers first", "fighters first", "children first", "leaders first"));
+        LAWS.put("rations", List.of("full", "reduced", "hunger"));
+        LAWS.put("pay", List.of("shares", "common store", "wages"));
+        LAWS.put("rights", List.of("none", "a vote", "arms", "own stores", "own trade", "leave"));
+        LAWS.put("territory", List.of("open", "tolls", "closed"));
+        LAWS.put("trade", List.of("free", "licensed", "the faction only"));
+        LAWS.put("justice", List.of("fines", "work", "prison", "exile", "death"));
+        LAWS.put("service", List.of("volunteers", "one in ten", "all able"));
+        LAWS.put("faith", List.of("free", "one faith", "banned"));
+    }
+
+    /** The shift law's choices (06b §6). */
+    static final List<Integer> SHIFTS = List.of(6, 8, 10, 12, 14);
+
+    /** The interests a group may hold (06b §3), the first what most of its people do decides [mine]. */
+    static final List<String> INTERESTS = List.of("hours", "food", "safety", "research", "families", "faith", "trade");
+
+    static String law(Population pop, String law) { return pop.laws.getOrDefault(law, LAWS.get(law).get(0)); }
+
+    /** The rations' share of a full day's food (06b §6): reduced × 0.8, hunger × 0.5. */
+    static double rations(Population pop) { return switch (law(pop, "rations")) { case "reduced" -> 0.8; case "hunger" -> 0.5; default -> 1; }; }
+
+    /**
+     * Each group's clout (06b §4): its people × √level (RULED 164th, 211), × 2 while armed, + 5 % of the faction's a seat held; the sum
+     * 100 %. {@code armed}: its guards or its rows' weapons; {@code seats}: the offices each group holds.
+     */
+    static java.util.Map<String, Double> clout(Population pop, java.util.function.Predicate<Population.Group> armed, java.util.Map<String, Integer> seats) {
+        java.util.Map<String, Double> raw = new java.util.LinkedHashMap<>();
+        double sum = 0;
+        for (Population.Group g : pop.groups) {
+            if (!g.faction.isEmpty()) continue;
+            int n = pop.members(g.name);
+            if (n <= 0) continue;
+            double r = n * Math.sqrt(Math.max(1, Population.level(g.xp, n))) * (armed.test(g) ? 2 : 1);
+            raw.put(g.name, r);
+            sum += r;
+        }
+        double base = sum;
+        for (var e : raw.entrySet()) e.setValue(e.getValue() + 0.05 * base * seats.getOrDefault(e.getKey(), 0));
+        double total = 0;
+        for (double v : raw.values()) total += v;
+        java.util.Map<String, Double> out = new java.util.LinkedHashMap<>();
+        for (var e : raw.entrySet()) out.put(e.getKey(), total <= 0 ? 0 : e.getValue() / total);
+        return out;
+    }
+
+    /**
+     * The political lines of a group, recomputed each day (06b §3, §5, §6; the values mine from the games): the leader, the government,
+     * an office or none, the laws for or against its interest, its shift; and the laws' pace (the common store).
+     */
+    static void politics(Population pop, Population.Group g, double leaderLeadership, double clout, boolean seated, String interest, boolean short_) {
+        List<Line> l = g.loyaltyLines;
+        live(l, "leader", "the leader's Leadership", pop.leader.isEmpty() ? 0 : leaderLeadership / 10);
+        double gov = switch (pop.government) {
+            case "appointed" -> pop.appointerGone ? -30 : -10;
+            case "assembly" -> 10;
+            case "council" -> clout < 0.04 ? -10 : 0;
+            case "theocracy" -> interest.equals("faith") ? 15 : -20;
+            case "cyberocracy" -> -10;
+            default -> 0;
+        };
+        live(l, "government", "the " + pop.government + (pop.government.equals("appointed") && pop.appointerGone ? " (its appointer gone)" : ""), gov);
+        live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
+        double fav = 0;
+        String food = law(pop, "food");
+        boolean first = food.equals("workers first") && interest.equals("hours") || food.equals("fighters first") && interest.equals("safety")
+                || food.equals("children first") && interest.equals("families") || food.equals("leaders first") && seated;
+        if (!food.equals("equal")) fav += (first ? 5 : -5) * (short_ ? 2 : 1);
+        if (!law(pop, "rations").equals("full") && (interest.equals("food") || interest.equals("families"))) fav -= 10;
+        switch (law(pop, "pay")) {
+            case "common store" -> fav += interest.equals("families") ? 10 : interest.equals("hours") ? -10 : 0;
+            default -> { }
+        }
+        String rights = law(pop, "rights");
+        if (!rights.equals("none")) fav += Math.min(20, 10 * rights.split(",").length);
+        String justice = law(pop, "justice");
+        if (justice.equals("death") || justice.equals("prison")) fav += interest.equals("safety") ? 5 : -5;
+        switch (law(pop, "service")) {
+            case "all able" -> fav += interest.equals("safety") ? 5 : interest.equals("hours") ? -5 : 0;
+            case "volunteers" -> fav += interest.equals("safety") ? -5 : 0;
+            default -> { }
+        }
+        switch (law(pop, "faith")) {
+            case "one faith" -> fav += interest.equals("faith") ? 10 : -10;
+            case "banned" -> fav += interest.equals("faith") ? -20 : 0;
+            default -> { }
+        }
+        if (law(pop, "trade").equals("the faction only") && interest.equals("trade")) fav -= 10;
+        int shift = pop.shift(g.name);
+        if (interest.equals("hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;
+        live(l, "laws", "the laws for or against its " + interest, fav);
+        live(g.moodLines, "shift", "a " + shift + "-hour day", -1.5 * (shift - 8));   // 8 h 0; each 2 h −3 (06b §2)
+        String r = law(pop, "rations");
+        live(g.moodLines, "rations", r + " rations", r.equals("reduced") ? -6 : r.equals("hunger") ? -12 : 0);
+        g.lawPace = law(pop, "pay").equals("common store") && interest.equals("hours") ? 0.9 : 1;   // Plymouth's equal shares [R]
     }
 
     /** One line a sum for a page: its value and its lines, the biggest first. */

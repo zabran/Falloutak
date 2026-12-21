@@ -99,6 +99,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 }
             }
 
+            @Override public double hours(String id) {   // the society's stage 3: his group's shift (06b §6); a PC or a slave the whole day
+                String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
+                        : Population.isHead(id) ? Population.headGroup(id) : "";
+                if (group == null || group.isBlank() || roster.pop.group(group) == null) return 24;
+                return roster.pop.shift(group);
+            }
+
             @Override public double pace(String id) {   // the society's stage 2: his group's mood and dues
                 String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
                         : Population.isHead(id) ? Population.headGroup(id) : "";
@@ -569,11 +576,64 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (long d = 1; d <= days; d++) {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
+            politics(ours);   // stage 3: the leader, the government, the offices, the laws
             for (Population.Group g : ours) { Society.liveMood(g, s); Society.spread(g, ours); }
             for (Population.Group g : ours) out.addAll(Society.day(g, Math.min(now, at), week, rnd));
         }
         roster.save();
         return out;
+    }
+
+    /** Stage 3 (`06b` §3-§6): every group's political lines today: its clout, its seat, its interest, the leader's Leadership. */
+    void politics(List<Population.Group> ours) {
+        Population pop = roster.pop;
+        Map<String, Integer> seats = new HashMap<>();
+        for (String holder : pop.offices.values()) { String g = groupOf(holder); if (!g.isEmpty()) seats.merge(g, 1, Integer::sum); }
+        Map<String, Double> clout = Society.clout(pop, this::armed, seats);
+        double lead = skillOf(pop.leader, "Leadership");
+        boolean short_ = production != null && production.dayFoodShort > 0.1;
+        for (Population.Group g : ours)
+            Society.politics(pop, g, lead, clout.getOrDefault(g.name, 0.0), seats.containsKey(g.name), interest(g), short_);
+    }
+
+    /** A holder's group: a character's own group, a named row's, "" else. */
+    String groupOf(String name) {
+        if (name == null || name.isBlank()) return "";
+        for (Character c : characters.values()) if (name.equalsIgnoreCase(c.name)) return c.group == null ? "" : c.group;
+        Population.Person p = roster.pop.person(name);
+        return p == null || p.group == null ? "" : p.group;
+    }
+
+    /** A holder's skill: a character's own, a named row's group's statblock's; 0 for nobody. */
+    double skillOf(String name, String skill) {
+        if (name == null || name.isBlank()) return 0;
+        for (Character c : characters.values()) if (name.equalsIgnoreCase(c.name)) return skill.equals("Sneak") ? (c.skill("Sneak") + c.skill("Rhetorics")) / 2 : c.skill(skill);
+        Population.Person p = roster.pop.person(name);
+        Character sb = p == null || p.group.isBlank() ? null : roster.statblock(p.group);
+        return sb == null ? 0 : skill.equals("Sneak") ? (sb.skill("Sneak") + sb.skill("Rhetorics")) / 2 : sb.skill(skill);
+    }
+
+    /** A group's arms (06b §4: clout × 2): its guards, or a row of it carrying a weapon (its kit: TODO 65). */
+    boolean armed(Population.Group g) {
+        for (var e : g.doing.entrySet()) if (Population.guardActivity(e.getKey()) && e.getValue() > 0) return true;
+        for (Population.Person p : roster.pop.membersOf(g.name)) if (p.weapon1 != null && !p.weapon1.isBlank() || p.weapon2 != null && !p.weapon2.isBlank()) return true;
+        return false;
+    }
+
+    /** A group's interest (06b §3): the GM's, else what most of its heads do: guarding safety, the fields and the kitchen food, a lab research, the children families, else hours [mine]. */
+    String interest(Population.Group g) {
+        if (g.interest != null && !g.interest.isBlank()) return g.interest;
+        Map<String, Integer> by = new HashMap<>();
+        for (var e : g.doing.entrySet()) {
+            String a = e.getKey().toLowerCase(java.util.Locale.ROOT);
+            by.merge(Population.guardActivity(a) ? "safety" : a.contains("child") || a.contains("old") ? "families" : "hours", e.getValue(), Integer::sum);
+        }
+        if (production != null) for (Production.Building b : production.buildings) for (String id : b.crew) {
+            if (!(Population.isHead(id) && Population.headGroup(id).equalsIgnoreCase(g.name))) continue;
+            String k = b.kind == null ? "" : b.kind;
+            by.merge(k.contains("Field") || k.contains("Kitchen") || k.contains("Pens") || k.contains("Grow") ? "food" : k.contains("Lab") ? "research" : "hours", 1, Integer::sum);
+        }
+        return by.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("hours");
     }
 
     /** The base's state for the live thoughts: today's meals, the best beds, the floor a head, below ground, darkness, washing, the days in. */

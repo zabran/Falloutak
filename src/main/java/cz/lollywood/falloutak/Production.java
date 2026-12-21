@@ -748,6 +748,35 @@ final class Production {
 
         /** The society's stage 2 (`06b` §2-§3): a worker's pace, his group's mood × its dues (0 in a break); a PC's 1. */
         default double pace(String workerId) { return 1; }
+
+        /** The society's stage 3 (`06b` §6, the shift law; TODO 73): the hours a day he works, 24 for one without a shift (a PC). */
+        default double hours(String workerId) { return 24; }
+    }
+
+    /** His share of a slot's day: his hours ÷ 24 (three 8-hour shifts fill a slot). */
+    static double presence(double hours) { return Math.max(1, Math.min(24, hours)) / 24; }
+
+    /**
+     * The work his day gives, as a share of a full slot's (06b §6; Pencavel 2014: output in full to 49 h a week, half for the next
+     * hours, flat to ~63, falling past it [R]): in full to 8 h, half for the 9th and 10th, a quarter to 10.5, flat to 12, −0.5 an hour
+     * past 12 [the knots on his weekly ones ÷ 6]; one without a shift (24) the full slot as before.
+     */
+    static double dayWork(double hours) {
+        if (hours >= 24 - 1e-9) return 1;
+        double h = Math.max(0, hours), e;
+        if (h <= 8) e = h;
+        else if (h <= 10) e = 8 + 0.5 * (h - 8);
+        else if (h <= 10.5) e = 9 + 0.5 * (h - 10);
+        else if (h <= 12) e = 9.25;
+        else e = Math.max(0, 9.25 - 0.5 * (h - 12));
+        return e / 24;
+    }
+
+    /** The share of its slots a building's crew fills (each by his presence). */
+    double filled(Building b, Workforce wf) {
+        double s = 0;
+        for (String id : b.crew) s += presence(wf.hours(id));
+        return s;
     }
 
     final List<Building> buildings = new ArrayList<>();
@@ -1038,11 +1067,14 @@ final class Production {
         List<Worker> c = r != null ? candidates(r, wf, team(b, wf)) : upkeepCandidates(b, wf);
         int room = (b.site ? Math.max(1, Math.min(99, c.size())) : b.slots()) - b.crew.size();
         if (b.site && r != null) room = Math.max(0, Math.min(c.size(), 4 - b.crew.size()));   // a site job: up to 4 by itself [mine]
+        double free = b.slots() - filled(b, wf);   // the shift law: the slots' hours, three 8-hour heads a slot (06b §6)
         for (Worker w : c) {
-            if (room <= 0) break;
-            add(b, w, wf);
+            if (b.site ? room <= 0 : free < 1e-9) break;
+            if (!b.site && presence(wf.hours(w.id())) > free + 1e-9) continue;
+            if (add(b, w, wf) != null) continue;
             got.add(w.label());
             room--;
+            free -= presence(wf.hours(w.id()));
         }
         return got;
     }
@@ -1052,7 +1084,7 @@ final class Production {
     /** One worker into the crew (the players' override). Null when done, else why not. */
     String add(Building b, Worker w, Workforce wf) {
         if (busyAt(w.id()) != null) return w.label() + " already works elsewhere";
-        if (!b.site && b.crew.size() >= b.slots()) return b.name + " has no free slot (" + b.slots() + ")";
+        if (!b.site && filled(b, wf) + presence(wf.hours(w.id())) > b.slots() + 1e-9) return b.name + " has no free slot (" + b.slots() + ")";
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         if (r != null && at(w, r, team(b, wf)) < r.min) return w.label() + " is below the minimum: " + r.skill + " " + r.min;
         b.crew.add(w.id());
@@ -2423,7 +2455,8 @@ final class Production {
         b.noTool = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool == 0;
         b.noParts = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool > 0 ? partsShort(b, base) : null;
         for (Worker w : crew) {
-            double wd = dt * wf.pace(w.id());   // the society: his group's mood and dues on his hour's work
+            double wd = dt * wf.pace(w.id()) * dayWork(wf.hours(w.id())) * Math.min(1, b.slots() / Math.max(1e-9, filled(b, wf)));
+            // the society: his group's mood and dues; his shift's day on Pencavel's curve spread over the hours; never past the slots at once
             if (b.careDone < b.careNeed) { b.careDone = Math.min(b.careNeed, b.careDone + wd); continue; }   // the animals first (12-08 (4))
             if (b.upkeepDone < upkeep(b) && tool > 0 && b.noParts == null) {
                 if (!b.partsDue.isEmpty()) takeParts(b, base);   // the 118th: the job's parts, drawn at its first hour
@@ -2443,7 +2476,7 @@ final class Production {
         List<Worker> hands = new ArrayList<>(crew);
         if (lead != null) {
             hands.add(lead);
-            if (b.condition > 0 && at(lead, r, hands) >= r.min) free += dt * wf.pace(lead.id()) * Math.min(4, at(lead, r, hands) / Math.max(1, r.min));
+            if (b.condition > 0 && at(lead, r, hands) >= r.min) free += dt * wf.pace(lead.id()) * dayWork(wf.hours(lead.id())) * Math.min(4, at(lead, r, hands) / Math.max(1, r.min));
             if (lead.perk("Foreman")) foreman = true;
         }
         if (b.condition <= 0) { b.job.waiting = "broken: the crew repairs it" + (tool == 0 ? " (it needs " + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better)" : ""); return; }

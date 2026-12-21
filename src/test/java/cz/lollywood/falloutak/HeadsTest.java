@@ -141,8 +141,8 @@ class HeadsTest {
         Map<String, Double> got = p.work(8, Map.of("Diggers", 4));
         assertEquals(0, Population.workXp("Children"), "the children and the old eat, no work");
         double perHour = 4 * Population.workXp("production") + 2 * Population.workXp("Guarding");
-        assertEquals(perHour * 8, got.get("Diggers"), 1e-9);
-        assertEquals(perHour * 8, p.group("Diggers").xp, 1e-9);
+        assertEquals(perHour * 8 * 8 / 24, got.get("Diggers"), 1e-9, "an 8-hour shift: the hours worked (TODO 73)");
+        assertEquals(perHour * 8 * 8 / 24, p.group("Diggers").xp, 1e-9);
         assertTrue(pop(5).work(8, Map.of()).isEmpty(), "idle heads earn nothing");
     }
 

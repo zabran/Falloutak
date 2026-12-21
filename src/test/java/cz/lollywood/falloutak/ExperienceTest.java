@@ -171,8 +171,8 @@ class ExperienceTest extends MockGame {
         clickAndClose("Pass", "h", 8f, "m", 0f);
         assertEquals(cx + 8, c.xp);                                      // his downtime work, 1 XP an hour
         assertEquals(0, c.workedHours);
-        assertEquals(xp + 8 + 8, pop.group("Smugler").xp, 1e-9);          // Honza's work + his 8 into the pool
-        assertTrue(said(gm).contains("Smugler +8 XP from work"));
+        assertEquals(xp + 8 * 8 / 24.0 + 8, pop.group("Smugler").xp, 1e-9);   // Honza's 8-hour shift's share (TODO 73) + his 8 into the pool
+        assertTrue(said(gm).contains("Smugler +3 XP from work"));
         Menus.actions(p);
         click("Rest / sleep");                                            // resting stops the work
         assertFalse(c.working);
