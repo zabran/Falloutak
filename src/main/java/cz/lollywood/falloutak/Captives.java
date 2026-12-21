@@ -58,6 +58,26 @@ final class Captives {
         return !p.captive && p.activity != null && p.activity.trim().equalsIgnoreCase(GUARDING) && !p.group.isBlank();
     }
 
+    /** TODO 65: the watch of the rows guarding and of every group's heads set to guard ({@link Population.Group#doing}). */
+    static Watch watch(Population pop, Function<String, Character> statblock) {
+        Watch w = watch(pop.people, statblock);
+        int g = w.guards(), h = w.holds();
+        double sv = w.survival(), ld = w.leadership();
+        for (Population.Group gr : pop.groups) {
+            int n = 0;
+            for (var e : gr.doing.entrySet()) if (Population.guardActivity(e.getKey())) n += Math.max(0, e.getValue());
+            n = Math.min(n, gr.heads);
+            if (n <= 0) continue;
+            Character sb = statblock.apply(gr.name);
+            double s = sb == null ? 0 : sb.skill("Survival"), l = sb == null ? 0 : sb.skill("Leadership");
+            g += n;
+            h += n * holds(s);
+            sv = Math.max(sv, s);
+            ld = Math.max(ld, l);
+        }
+        return new Watch(g, h, sv, ld);
+    }
+
     static Watch watch(List<Population.Person> people, Function<String, Character> statblock) {
         int g = 0, h = 0;
         double sv = 0, ld = 0;

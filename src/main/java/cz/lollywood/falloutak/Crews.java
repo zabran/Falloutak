@@ -131,6 +131,14 @@ final class Crews {
         return l;
     }
 
+    /** TODO 65: a group's idle people as ids: its idle rows by name, then its idle heads ({@link Population#idleHeads}). */
+    static List<String> idleIds(Population pop, String group, java.util.Set<String> taken) {
+        List<String> l = new ArrayList<>();
+        for (Population.Person p : idle(pop, group)) l.add(p.name);
+        l.addAll(pop.idleHeads(group, taken));
+        return l;
+    }
+
     // ------------------------------------------------------------------ sending and calling back
     static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days) {
         if (Travel.map == null || home() == null) return "! no world map is loaded";
@@ -139,7 +147,7 @@ final class Crews {
         if (q == null || km(q) > RANGE_KM) return "! no such place within " + Math.round(RANGE_KM) + " km of the base";
         if (days < 1 || days > MAX_DAYS) return "! 1 to " + MAX_DAYS + " days";
         if (pl.roster.statblock(group) == null) return "! " + group + " has no statblock (the GM's /npc)";
-        List<Population.Person> free = idle(pl.roster.pop, group);
+        List<String> free = idleIds(pl.roster.pop, group, pl.takenWorkers());
         if (n < 1 || n > free.size()) return "! " + group + " has " + free.size() + " idle " + (free.size() == 1 ? "person" : "people");
         Crew c = new Crew();
         c.id = "crew" + next++;
@@ -150,7 +158,11 @@ final class Crews {
         c.out = walkHours(km(q));
         c.work = days * 24.0;
         c.back = walkHours(km(q));
-        for (int k = 0; k < n; k++) { Population.Person p = free.get(k); p.activity = ACTIVITY; c.members.add(p.name); }
+        for (int k = 0; k < n; k++) {
+            Population.Person p = pl.roster.pop.person(free.get(k));
+            if (p != null) p.activity = ACTIVITY;   // a head goes by his id alone (TODO 65)
+            c.members.add(free.get(k));
+        }
         crews.add(c);
         save();
         pl.roster.save();
@@ -241,8 +253,8 @@ final class Crews {
                     p.state = what;
                     if (p.hpMax > 0) p.hp = Math.max(1, p.hp - (int) Math.ceil(p.hpMax * MISHAP_HP));
                 }
-                c.log.add(name + ": " + what);
-                tellGm("crew " + c.group + " at " + c.place + ": " + name + ": " + what + " (" + Forage.GM_CALL + ")");
+                c.log.add(Population.label(name) + ": " + what);
+                tellGm("crew " + c.group + " at " + c.place + ": " + Population.label(name) + ": " + what + " (" + Forage.GM_CALL + ")");
             }
             Forage.spend(c.activity, sector, 1);
         }
@@ -324,19 +336,21 @@ final class Crews {
         double theirs = harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = casualties(r);
-        List<String> dead = new ArrayList<>(), hurt = new ArrayList<>();
+        List<String> dead = new ArrayList<>(), hurt = new ArrayList<>(), deadHeads = new ArrayList<>();
         for (String name : new ArrayList<>(c.members)) {
             if (rnd.nextDouble() >= share) continue;
             Population.Person p = pl.roster.pop.person(name);
             if (rnd.nextDouble() < DEAD_SHARE) {
-                dead.add(name);
+                dead.add(Population.label(name));
                 c.members.remove(name);
                 if (p != null) pl.roster.pop.people.remove(p);
+                else if (Population.isHead(name)) deadHeads.add(name);
             } else {
-                hurt.add(name);
+                hurt.add(Population.label(name));   // a head acts as a normal member (`06` §7.1, RULED 11-29)
                 if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
             }
         }
+        pl.removeHeads(deadHeads);
         String losses = (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt));
         String what = String.format(Locale.ROOT, "fallen on by %s (their strength %.1f against yours %.1f)", e.text(), theirs, mine)
                 + (holds ? ": beaten off" + losses : losses + "; overrun, they fled home with half the haul");

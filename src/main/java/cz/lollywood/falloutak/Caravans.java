@@ -566,9 +566,9 @@ final class Caravans {
             t.hired = r.people;
             t.leader = r.leader;
         } else {
-            List<Population.Person> free = Crews.idle(pl.roster.pop, r.group);
+            List<String> free = Crews.idleIds(pl.roster.pop, r.group, pl.takenWorkers());   // TODO 65: rows and heads
             if (free.size() < r.people) { r.since = r.every * WEEK_H - 24; return r.name + ": " + r.group + " has " + free.size() + " idle of " + r.people + " needed: a day's wait"; }
-            for (int k = 0; k < r.people; k++) { Population.Person p = free.get(k); p.activity = ACTIVITY; t.members.add(p.name); }
+            for (int k = 0; k < r.people; k++) { Population.Person p = pl.roster.pop.person(free.get(k)); if (p != null) p.activity = ACTIVITY; t.members.add(free.get(k)); }
         }
         t.route = r.id;
         t.group = r.group;
@@ -845,7 +845,7 @@ final class Caravans {
         double gain = 1 + Math.max(0, sb == null ? 0 : sb.skill("Survival")) / 100, clean = 0, low = 0, water = 0;
         for (String name : t.members) {
             Population.Person p = pl.roster.pop.person(name);
-            Data.Template tp = Data.TEMPLATES.getOrDefault(p == null ? "Human" : p.species, Data.TEMPLATES.get("Human"));
+            Data.Template tp = Data.TEMPLATES.getOrDefault(p == null ? (sb == null ? "Human" : sb.tpl().name()) : p.species, Data.TEMPLATES.get("Human"));   // a head: his group's
             if (tp != null && "power".equals(tp.needs())) continue;
             double f = (tp == null ? 1 : tp.foodFactor()) / gain, w = (tp == null ? 1 : tp.waterFactor()) / gain;
             if (ghoul(p)) low += KEEP_FOOD * f; else { clean += KEEP_FOOD * f; water += KEEP_WATER * w; }
@@ -995,13 +995,14 @@ final class Caravans {
         double theirs = Crews.harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = Crews.casualties(r);
-        List<String> dead = new ArrayList<>(), hurt = new ArrayList<>();
+        List<String> dead = new ArrayList<>(), hurt = new ArrayList<>(), deadHeads = new ArrayList<>();
         for (String name : new ArrayList<>(t.members)) {
             if (rnd.nextDouble() >= share) continue;
             Population.Person p = pl.roster.pop.person(name);
-            if (rnd.nextDouble() < Crews.DEAD_SHARE) { dead.add(name); t.members.remove(name); if (p != null) pl.roster.pop.people.remove(p); }
-            else { hurt.add(name); if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); } }
+            if (rnd.nextDouble() < Crews.DEAD_SHARE) { dead.add(Population.label(name)); t.members.remove(name); if (p != null) pl.roster.pop.people.remove(p); else if (Population.isHead(name)) deadHeads.add(name); }
+            else { hurt.add(Population.label(name)); if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); } }
         }
+        pl.removeHeads(deadHeads);   // TODO 65: the dead heads leave the count, the highest first
         int hiredLost = 0, soldiersLost = 0;   // the hired and the escort: a casualty leaves the caravan
         for (int k = t.hired; k > 0; k--) if (rnd.nextDouble() < share) hiredLost++;
         for (int k = t.soldiers; k > 0; k--) if (rnd.nextDouble() < share) soldiersLost++;

@@ -66,11 +66,16 @@ public final class Forms {
     public static void fromGroup(Player p, FalloutakPlugin pl, String member) {
         Population.Person m = pl.roster.pop.person(member);
         Character dead = pl.character(p);
+        if (m == null && Population.isHead(member) && pl.roster.pop.group(Population.headGroup(member)) != null) {   // TODO 65: one of the count
+            m = new Population.Person();
+            m.group = pl.roster.pop.group(Population.headGroup(member)).name;
+            m.name = member;
+        }
         if (m == null || !dead.dead || !m.group.equalsIgnoreCase(dead.group)) { Menus.say(p, "! only a member of your own group, when your character is dead"); return; }
         Character sb = pl.roster.statblock(m.group);
         if (sb == null) { Menus.say(p, "! " + m.group + " has no statblock yet (the GM: /npc edit " + m.group + ")"); return; }
         Character d = Store.fromJson(Store.toJson(sb));
-        d.name = m.name;
+        d.name = Population.isHead(m.name) ? "" : m.name;   // a head is named in the next step
         d.player = dead.player.isEmpty() ? p.getName() : dead.player;
         d.group = m.group;
         d.fromGroup = m.group;

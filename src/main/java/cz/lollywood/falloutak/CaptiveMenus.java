@@ -25,7 +25,7 @@ final class CaptiveMenus {
     static void captives(Player p) {
         Population pop = pl().roster.pop;
         List<Population.Person> caps = Captives.of(pop);
-        Captives.Watch w = Captives.watch(pop.people, pl().roster::statblock);
+        Captives.Watch w = Captives.watch(pop, pl().roster::statblock);
         double now = pop.worldHours;
         List<Component> lines = new ArrayList<>();
         int free = caps.size() - w.holds();

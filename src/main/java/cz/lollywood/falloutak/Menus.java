@@ -1589,9 +1589,54 @@ final class Menus {
         int n = pop.members(g.name);
         lines.add(line(n + (n == 1 ? " person" : " people") + " · XP " + Math.round(g.xp) + " · level " + Txt.f(Math.round(Population.level(g.xp, n) * 100) / 100.0)
                 + (sb == null ? " · no statblock yet" : " · statblock level " + g.statLevel + ", " + sb.template), NamedTextColor.WHITE));
+        if (g.heads > 0) {   // TODO 65: the count, by what they do (`06` §7.1)
+            java.util.Set<String> taken = pl.takenWorkers();
+            int atWork = 0, away = 0;
+            for (int k = 1; k <= g.heads; k++) {
+                String id = Population.headId(g.name, k);
+                if (!taken.contains(id)) continue;
+                boolean inBuilding = pl.production.buildings.stream().anyMatch(bd -> bd.crew.contains(id));
+                if (inBuilding) atWork++; else away++;
+            }
+            StringBuilder sbd = new StringBuilder(" " + g.heads + " in the count: " + atWork + " at the buildings, " + away + " out (crews, caravans)");
+            for (var e : g.doing.entrySet()) sbd.append(", ").append(e.getValue()).append(" ").append(e.getKey().toLowerCase(java.util.Locale.ROOT));
+            sbd.append(", ").append(pop.idleHeads(g.name, taken).size()).append(" idle");
+            lines.add(line(sbd.toString(), NamedTextColor.GRAY));
+        }
         for (Population.Person m : pop.membersOf(g.name))
             lines.add(line(" " + m.name + " · " + m.activity + " (" + Population.workXp(m.activity) + " XP an hour)" + (m.traits.isEmpty() ? "" : " · " + String.join(", ", m.traits)), NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
+        if (g.heads > 0) {   // TODO 67 (RULED 11-29): the players set how many guard; the buildings, the labs, the crews and the lessons have their own pages
+            int guards = 0;
+            for (var e : g.doing.entrySet()) if (Population.guardActivity(e.getKey())) guards += e.getValue();
+            int most = guards + pop.idleHeads(g.name, pl.takenWorkers()).size();
+            final int now = guards;
+            b.add(btn("Guards: " + guards, "how many of its count stand guard (the captives' watch, the base's sight); up to " + most + " (the idle and the guards)",
+                    x -> ask(x, "Guards of " + g.name, "How many of " + g.name + "'s count guard the base.",
+                            List.of(Ui.In.numberRange("n", Component.text("Guards"), 0, Math.max(1, most)).step(1f).initial(now).width(300).build()),
+                            form("Set", "set the guards", (v, y) -> {
+                                int gs = Math.max(0, Math.min(most, Math.round(v.getFloat("n"))));
+                                g.doing.keySet().removeIf(Population::guardActivity);
+                                if (gs > 0) g.doing.put("Guarding", gs);
+                                pl.roster.save();
+                                group(y, g.name);
+                            }), y -> group(y, g.name))));
+        }
+        if (Works.gm(p)) {   // TODO 65: the GM sets the count (the recruits who join, `06` §3); never the players (RULED 11-29)
+            int inUse = 0;
+            java.util.Set<String> taken = pl.takenWorkers();
+            for (int k = 1; k <= g.heads; k++) if (taken.contains(Population.headId(g.name, k))) inUse++;
+            final int floor = inUse + g.busy();
+            b.add(btn("GM: the count " + g.heads, "its unnamed members (at least " + floor + ": those at work, out or busy)",
+                    x -> ask(x, "The count of " + g.name, "Its unnamed members, one statblock for all.",
+                            List.of(Ui.In.numberRange("n", Component.text("Heads"), 0, 1000).step(1f).initial(g.heads).width(300).build()),
+                            form("Set", "set the count", (v, y) -> {
+                                int hn = Math.round(v.getFloat("n"));
+                                if (hn < floor) { say(y, "! " + floor + " of them are at work, out or busy: free them first"); }
+                                else { g.heads = hn; pl.roster.save(); }
+                                group(y, g.name);
+                            }), y -> group(y, g.name))));
+        }
         if (sb != null && sb.unspentSkillPoints > 0)
             b.add(btn("Spend " + sb.unspentSkillPoints + " skill points", "the group's level-up: one statblock for all its people",
                     x -> Forms.spend(x, pl, sb, y -> { pl.roster.putStatblock(g.name, sb); group(y, g.name); })));
@@ -1621,9 +1666,14 @@ final class Menus {
     static void takeOverPick(Player p, Character dead) {
         List<String> who = new ArrayList<>();
         for (Population.Person m : pl.roster.pop.membersOf(dead.group)) who.add(m.name);
+        Population.Group dg = pl.roster.pop.group(dead.group);   // TODO 65: or one of the count (an idle one if any)
+        if (dg != null && dg.heads > 0) {
+            List<String> idle = pl.roster.pop.idleHeads(dg.name, pl.takenWorkers());
+            who.add(idle.isEmpty() ? Population.headId(dg.name, dg.heads) : idle.get(0));
+        }
         pick(p, "Who you become", "Your character is dead. Pick who of " + dead.group + " you become (he leaves the group's count with his share); "
                         + "then set his attributes and traits, his perks and the last 2 levels' skill points.",
-                who, m -> m, m -> { Population.Person q = pl.roster.pop.person(m); return q == null ? "" : q.activity + (q.traits.isEmpty() ? "" : " · " + String.join(", ", q.traits)); },
+                who, m -> Population.isHead(m) ? "one of the count" : m, m -> { Population.Person q = pl.roster.pop.person(m); return q == null ? (Population.isHead(m) ? "an unnamed member: you name him" : "") : q.activity + (q.traits.isEmpty() ? "" : " · " + String.join(", ", q.traits)); },
                 (x, m) -> Forms.fromGroup(x, pl, m), Menus::actions);
     }
 
@@ -1819,7 +1869,7 @@ final class Menus {
                     if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
-                        Captives.Watch cw = Captives.watch(pl.roster.pop.people, pl.roster::statblock);
+                        Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock);
                         for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd, pl.production::cellEscape)) {
                             say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
                             for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
@@ -1829,10 +1879,12 @@ final class Menus {
                         int hurt = (int) pl.roster.pop.people.stream().filter(p -> p.hpMax > 0 && p.hp < p.hpMax).count();
                         List<Who> inBase = pl.production.buildings.isEmpty() ? List.of()
                                 : everyone().stream().filter(o -> !o.c().outside && !o.c().dead).toList();   // they eat and drink there too
-                        Meals.npcFactors(pl.production, pl.roster.pop.people, grp -> {   // by their species and their group's Survival
+                        java.util.Set<String> onTrips = new java.util.HashSet<>();   // TODO 65: the heads away with a caravan eat on the road
+                        for (Caravans.Trip t : Caravans.trips) onTrips.addAll(t.members);
+                        Meals.npcFactors(pl.production, pl.roster.pop, pl.roster::statblock, grp -> {   // by their species and their group's Survival
                             Character sb = pl.roster.statblock(grp);
                             return sb == null ? 0 : sb.skill("Survival");
-                        });
+                        }, onTrips);
                         pl.production.soapPeople = inBase.size();
                         pl.production.dayHook = b -> {
                             for (Who o : inBase) {
@@ -1843,7 +1895,8 @@ final class Menus {
                             }
                         };
                         try {
-                            for (String w : pl.production.advance(min / 60, before, pl.base, pl.workforce(), (int) pl.roster.pop.people.stream().filter(q -> !Caravans.ACTIVITY.equals(q.activity)).count(), hurt)) say(x, w);
+                            for (String w : pl.production.advance(min / 60, before, pl.base, pl.workforce(), (int) pl.roster.pop.people.stream().filter(q -> !Caravans.ACTIVITY.equals(q.activity)).count()
+                                    + pl.roster.pop.total() - pl.roster.pop.people.size() - (int) onTrips.stream().filter(Population::isHead).count(), hurt)) say(x, w);
                         } finally { pl.production.dayHook = null; }
                         if (min >= 1440 - 1e-9 || pl.production.unwashed > 0)   // round 9: in the base, the base's lot
                             for (Who o : everyone()) if (!o.c().outside) o.c().unwashedDays = pl.production.unwashed;

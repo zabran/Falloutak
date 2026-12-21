@@ -63,12 +63,22 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb, 1, p.group));
                 }
                 // TODO 14: a slave works as the base's people do, still guarded, at 25 % + the best guard's Leadership / 4 % of his skill
-                double share = Captives.slaveShare(Captives.watch(roster.pop.people, roster::statblock).leadership());
+                double share = Captives.slaveShare(Captives.watch(roster.pop, roster::statblock).leadership());
                 for (Population.Person p : roster.pop.people) {
                     if (!p.captive || !p.slave) continue;
                     String a = p.activity == null ? "" : p.activity.trim().toLowerCase(java.util.Locale.ROOT);
                     if (!(a.isEmpty() || a.equals("idling") || a.equals("bound") || a.equals("production") || a.equals("gathering"))) continue;
                     l.add(new Production.Worker("person:" + p.name, p.name + " (a slave, " + Math.round(share * 100) + " %)", Captives.sheet(p), share));
+                }
+                // TODO 65: the groups' heads, each a worker of his group's statblock: those in a building's crew and the idle
+                java.util.Set<String> taken = takenWorkers();
+                for (Population.Group g : roster.pop.groups) {
+                    if (g.heads <= 0) continue;
+                    Character sb = sheets.computeIfAbsent(g.name.toLowerCase(java.util.Locale.ROOT), x -> roster.statblock(g.name));
+                    List<String> ids = new ArrayList<>();
+                    for (Production.Building b : production.buildings) for (String id : b.crew) if (Population.isHead(id) && Population.headGroup(id).equalsIgnoreCase(g.name)) ids.add(id);
+                    ids.addAll(roster.pop.idleHeads(g.name, taken));
+                    for (String id : ids) l.add(new Production.Worker(id, Population.label(id), sb, 1, g.name));
                 }
                 for (Player pl : getServer().getOnlinePlayers()) {
                     Character c = character(pl);
@@ -84,6 +94,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 } else if (id.startsWith("person:")) {
                     Population.Person p = roster.pop.person(id.substring(7));
                     if (p != null && !p.group.isBlank()) roster.pool(p.group, xp);
+                } else if (Population.isHead(id) && roster.pop.group(Population.headGroup(id)) != null) {
+                    roster.pool(Population.headGroup(id), xp);   // TODO 65: a head's XP into his group's pool
                 }
             }
 
@@ -142,6 +154,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
+        foldHeads();   // TODO 65: the groups as one row each, once
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
         var cosCmd = getCommand("cos");   // TODO 97: the GM grants the CoS shop's options
         if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Cos.command(this, s, a)); return true; });
@@ -483,6 +496,66 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     /** A9 (the 115th): the saved state into today's finer units, ONCE (units.json beside it holds the split it was last saved in; none:
      *  before A9, every row at 1). */
+    /** TODO 65: the workers' ids in use: in a building's crew (or leading its job), a crew out, a caravan. */
+    java.util.Set<String> takenWorkers() {
+        java.util.Set<String> s = new java.util.HashSet<>();
+        if (production != null) for (Production.Building b : production.buildings) {
+            s.addAll(b.crew);
+            if (b.job != null && b.job.lead != null && !b.job.lead.isEmpty()) s.add(b.job.lead);
+        }
+        for (Crews.Crew c : Crews.crews) s.addAll(c.members);
+        for (Caravans.Trip t : Caravans.trips) s.addAll(t.members);
+        return s;
+    }
+
+    /** TODO 65: each group's heads in the buildings' crews (their work XP, `06` §2.1). */
+    Map<String, Integer> producingHeads() {
+        Map<String, Integer> m = new HashMap<>();
+        if (production == null) return m;
+        for (Production.Building b : production.buildings) for (String id : b.crew) if (Population.isHead(id)) {
+            Population.Group g = roster.pop.group(Population.headGroup(id));
+            if (g != null) m.merge(g.name, 1, Integer::sum);
+        }
+        return m;
+    }
+
+    /** TODO 65: a worker's id moved (old, new) or dropped (new "") in every list that holds it: the crews, the job leads, the trips. */
+    void renameWorker(String old, String neu) {
+        java.util.function.UnaryOperator<List<String>> swap = l -> {
+            for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).equals(old)) { if (neu.isEmpty()) l.remove(i); else l.set(i, neu); }
+            return l;
+        };
+        if (production != null) for (Production.Building b : production.buildings) {
+            swap.apply(b.crew);
+            if (b.job != null && old.equals(b.job.lead)) b.job.lead = neu;
+        }
+        for (Crews.Crew c : Crews.crews) swap.apply(c.members);
+        for (Caravans.Trip t : Caravans.trips) swap.apply(t.members);
+    }
+
+    /** TODO 65: a head leaves the count (dead, made a PC): the ids stay 1 … heads, the lists follow. */
+    boolean removeHead(String id) {
+        boolean ok = roster.pop.removeHead(id, this::renameWorker);
+        if (ok) { roster.save(); production.save(); Crews.save(); Caravans.save(); }
+        return ok;
+    }
+
+    /** TODO 65: several heads leave at once (a fight's dead): the highest ids first, so each rename moves a living head. */
+    void removeHeads(java.util.Collection<String> ids) {
+        List<String> l = new ArrayList<>(ids);
+        l.sort(java.util.Comparator.comparing(Population::headGroup).thenComparing(Population::headIndex, java.util.Comparator.reverseOrder()));
+        for (String id : l) removeHead(id);
+    }
+
+    /** TODO 65's save, once: the plain rows folded into their groups' counts, the named kept (`06` §7.4). */
+    void foldHeads() {
+        if (roster.pop.version >= 1) return;
+        int n = roster.pop.foldHeads(this::renameWorker);
+        roster.save();
+        if (n > 0) { production.save(); Crews.save(); Caravans.save(); }
+        getLogger().info("TODO 65: " + n + " plain rows folded into their groups' heads");
+    }
+
     void migrateUnits() {
         java.nio.file.Path dir = getDataFolder().toPath();
         java.util.Map<String, Integer> was = Units.readMarker(dir);

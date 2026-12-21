@@ -199,7 +199,7 @@ final class Roster implements CommandExecutor {
     List<String> work(double hours) {
         List<String> out = new ArrayList<>();
         if (hours > 0) pop.worldHours += hours;   // the world's clock (the lesson week)
-        for (Map.Entry<String, Double> e : pop.work(hours).entrySet()) {
+        for (Map.Entry<String, Double> e : pop.work(hours, pl.producingHeads()).entrySet()) {   // TODO 65: the heads at work too
             Population.Group g = pop.group(e.getKey());
             String up = levelUp(g);
             out.add(g.name + " +" + Math.round(e.getValue()) + " XP from work" + (up.isEmpty() ? "" : "; " + up));
@@ -323,7 +323,11 @@ final class Roster implements CommandExecutor {
     void finishFromGroup(Player p, Character d) {
         Population.Group g = pop.group(d.fromGroup);
         Population.Person m = pop.person(d.fromMember);
+        String memberId = d.fromMember;
         Character dead = pl.character(p);
+        boolean head = m == null && g != null && Population.isHead(d.fromMember) && Population.headGroup(d.fromMember).equalsIgnoreCase(g.name)
+                && Population.headIndex(d.fromMember) <= g.heads;   // TODO 65: one of the count
+        if (head) { m = new Population.Person(); m.group = g.name; m.name = d.fromMember; }
         if (g == null || m == null || !m.group.equalsIgnoreCase(g.name) || !dead.dead) {
             say(p, "! the new character cannot be made: " + (dead.dead ? "the member or the group is gone" : "your character is not dead"), NamedTextColor.RED);
             return;
@@ -344,7 +348,7 @@ final class Roster implements CommandExecutor {
         d.fromMember = null;
         try { pl.store.saveFallen(p.getUniqueId(), dead); } catch (Exception e) { pl.getLogger().warning("could not keep the fallen " + dead.name + ": " + e); }
         g.xp = Math.max(0, g.xp - share);
-        pop.people.remove(m);
+        if (head) pl.removeHead(memberId); else pop.people.remove(m);
         save();
         pl.characters.put(p.getUniqueId(), d);
         try { pl.store.save(p.getUniqueId(), d); } catch (Exception e) { pl.getLogger().warning("could not save " + d.name + ": " + e); }
@@ -408,7 +412,8 @@ final class Roster implements CommandExecutor {
     private void pop(CommandSender s, String sub, String[] a) {
         switch (sub) {
             case "list" -> {
-                say(s, "Population (" + pop.people.size() + "):", NamedTextColor.AQUA);
+                say(s, "Population (" + pop.total() + ": " + pop.people.size() + " with a row of their own):", NamedTextColor.AQUA);
+                for (Population.Group g : pop.groups) if (g.heads > 0) say(s, " " + g.name + ": " + g.heads + " in the count" + (g.doing.isEmpty() ? "" : " " + g.doing), NamedTextColor.GRAY);   // TODO 65
                 for (Population.Person p : pop.people)
                     say(s, " " + p.name + " · " + p.hp + "/" + p.hpMax + " HP" + (p.state.isEmpty() ? "" : " · " + p.state) + " · " + p.species
                             + " · " + (p.group.isEmpty() ? "no group" : p.group) + (p.armor.isEmpty() ? "" : " · " + p.armor)

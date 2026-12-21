@@ -54,7 +54,41 @@ final class Population {
          * the group keeps the points of all but his last 2 levels and spends those again (Marek 11-20).
          */
         java.util.Map<Integer, double[]> pointsAt = new java.util.TreeMap<>();
+        /**
+         * TODO 65, THE GROUP AS ONE ROW (`06` §7, RULED 11-29: *"groups are thre exactly so that every member can be resolved with one
+         * row"*): its unnamed members, one statblock for all; a row of his own ({@link Person}) only for who matters. Each head is a
+         * worker {@link #headId} to the buildings' crews, the crews out and the caravans, which hold the place's count (*"write what
+         * group members and how many works what buildings"*); the rest of its heads by activity in {@link #doing}.
+         */
+        int heads;
+        /** Its heads at what is not a building or a trip (guarding, lessons, the children, the old): the count by activity. */
+        java.util.Map<String, Integer> doing = new java.util.LinkedHashMap<>();
+        /** Whose group (`06` §7.1): "" the players' faction, else a world faction's name (the society, `06b`). */
+        String faction = "";
+
+        /** Its heads busy at {@link #doing}, at most its heads. */
+        int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
     }
+
+    // ------------------------------------------------------------------ TODO 65: the heads
+    static final String HEAD = "head:";
+
+    /** The k-th unnamed head of a group as a worker's id (k from 1). */
+    static String headId(String group, int k) { return HEAD + group + ":" + k; }
+
+    static boolean isHead(String id) { return id != null && id.startsWith(HEAD) && id.lastIndexOf(':') > HEAD.length(); }
+
+    static String headGroup(String id) { return id.substring(HEAD.length(), id.lastIndexOf(':')); }
+
+    static int headIndex(String id) {
+        try { return Integer.parseInt(id.substring(id.lastIndexOf(':') + 1)); } catch (NumberFormatException e) { return -1; }
+    }
+
+    /** A worker's name to show: a head as one of his group. */
+    static String label(String id) { return isHead(id) ? "one of " + headGroup(id) + " (#" + headIndex(id) + ")" : id; }
+
+    /** The save's version: 0 before TODO 65 (every member a row), 1 with the heads ({@link #foldHeads}). */
+    int version;
 
     /** The world's clock: the game hours the GM has passed for everyone (the lesson week counts on it). */
     double worldHours;
@@ -93,7 +127,8 @@ final class Population {
     static double xpForLevel(int n) { return Rules.xpForLevel(n); }
 
     /** Activities that are not work (06 §2.1: *"Idling, sleep, sickness add nothing"*). [the list mine] */
-    static final java.util.Set<String> RESTING = java.util.Set.of("", "idling", "idle", "healing", "sleeping", "sleep", "sick", "resting", "rest");
+    static final java.util.Set<String> RESTING = java.util.Set.of("", "idling", "idle", "healing", "sleeping", "sleep", "sick", "resting", "rest",
+            "children", "old", "the old", "elderly", "dependants");   // TODO 65: the children and the old eat, no work (`06` §7.1)
     /**
      * Work OUTSIDE the base (Marek 11-20: *"these are all outside of base and most likely on local map. We still have no rules for
      * that at all."*): nothing from the base's clock until the local map has its rules (part 9). [the list mine]
@@ -117,9 +152,22 @@ final class Population {
      * Hours of work pass (the GM's *Pass time* for everyone): each member adds his activity's XP an hour to his group's pool.
      * Returns the XP each group gained (only those that gained).
      */
-    java.util.Map<String, Double> work(double hours) {
+    java.util.Map<String, Double> work(double hours) { return work(hours, java.util.Map.of()); }
+
+    /**
+     * The same with the heads (TODO 65): {@code producing} = each group's heads in the buildings' crews (1 XP an hour each, as a
+     * row at production), and its heads at {@link Group#doing} by their activity's XP.
+     */
+    java.util.Map<String, Double> work(double hours, java.util.Map<String, Integer> producing) {
         java.util.Map<String, Double> got = new java.util.LinkedHashMap<>();
         if (hours <= 0) return got;
+        for (Group g : groups) {
+            double x = workXp("production") * producing.getOrDefault(g.name, 0);
+            for (var e : g.doing.entrySet()) x += workXp(e.getKey()) * Math.max(0, e.getValue());
+            if (x <= 0) continue;
+            g.xp += x * hours;
+            got.merge(g.name, x * hours, Double::sum);
+        }
         for (Person p : people) {
             int x = workXp(p.activity);
             Group g = group(p.group);
@@ -147,9 +195,94 @@ final class Population {
         return f;
     }
 
+    /** A group's people: its rows of their own and its heads (TODO 65). */
     int members(String group) {
         int n = 0;
         for (Person p : people) if (p.group.equalsIgnoreCase(group)) n++;
+        Group g = group(group);
+        return n + (g == null ? 0 : Math.max(0, g.heads));
+    }
+
+    /** Everyone of the base: every row (captives and stopped robots too) and every group's heads. */
+    int total() {
+        int n = people.size();
+        for (Group g : groups) n += Math.max(0, g.heads);
+        return n;
+    }
+
+    /**
+     * A group's idle heads as workers' ids: of its heads, those at {@link Group#doing} are busy, and {@code taken} holds the ids already
+     * in a building's crew, a crew out or a caravan; the lowest free ids are the idle.
+     */
+    List<String> idleHeads(String group, java.util.Set<String> taken) {
+        List<String> l = new ArrayList<>();
+        Group g = group(group);
+        if (g == null || g.heads <= 0) return l;
+        int inUse = 0;
+        for (int k = 1; k <= g.heads; k++) if (taken.contains(headId(g.name, k))) inUse++;
+        int free = g.heads - g.busy() - inUse;
+        for (int k = 1; k <= g.heads && l.size() < free; k++) { String id = headId(g.name, k); if (!taken.contains(id)) l.add(id); }
+        return l;
+    }
+
+    /**
+     * A head leaves the count (killed, made a PC, given a row of his own): the group's last head takes his id, so the ids stay 1 … heads;
+     * {@code rename} moves the last id to his wherever it is held (old, new). False if no such head.
+     */
+    boolean removeHead(String id, java.util.function.BiConsumer<String, String> rename) {
+        if (!isHead(id)) return false;
+        Group g = group(headGroup(id));
+        int k = headIndex(id);
+        if (g == null || k < 1 || k > g.heads) return false;
+        String last = headId(g.name, g.heads);
+        if (!last.equals(id)) { rename.accept(id, ""); rename.accept(last, id); } else rename.accept(id, "");
+        g.heads--;
+        int sum = 0;
+        for (int v : g.doing.values()) sum += Math.max(0, v);
+        int over = sum - g.heads;   // fewer heads than its activities hold: the activities lose them, the first first
+        if (over > 0) for (String a : new ArrayList<>(g.doing.keySet())) {
+            int v = g.doing.get(a), cut = Math.min(v, over);
+            g.doing.put(a, v - cut);
+            over -= cut;
+            if (over <= 0) break;
+        }
+        g.doing.values().removeIf(v -> v <= 0);
+        return true;
+    }
+
+    /** The activities a head may be set to besides a building or a trip (`06` §7.2), and the guards' (the captives' watch). */
+    static boolean guardActivity(String a) { return a != null && (a.equalsIgnoreCase("guarding") || a.equalsIgnoreCase("guard")); }
+
+    private static boolean has(String s) { return s != null && !s.isBlank(); }
+
+    /** A plain row: one of a group with nothing of his own (no gear, unhurt, no state, no traits): he folds into the count. */
+    static boolean plain(Person p) {
+        if (p.group == null || p.group.isBlank() || p.captive || p.slave || p.machine) return false;
+        if (has(p.armor) || has(p.weapon1) || has(p.weapon2) || p.traits != null && !p.traits.isEmpty()) return false;
+        if (p.hpMax > 0 && p.hp < p.hpMax) return false;
+        String s = p.state == null ? "" : p.state.trim().toLowerCase(Locale.ROOT);
+        return s.isEmpty() || s.equals("ok") || s.equals("healthy") || s.equals("fine");
+    }
+
+    /**
+     * TODO 65's save: today's rows folded into counts once, the named kept (`06` §7.4): every plain row ({@link #plain}) becomes a head
+     * of its group; {@code rename} moves his ids ("person:" + name in the buildings' crews, the bare name in a crew out or a caravan) to
+     * his head's; a guard stays a guard (in {@link Group#doing}). Returns how many folded; the version becomes 1.
+     */
+    int foldHeads(java.util.function.BiConsumer<String, String> rename) {
+        int n = 0;
+        for (Person p : new ArrayList<>(people)) {
+            if (!plain(p)) continue;
+            Group g = groupOrNew(p.group);
+            g.heads++;
+            String id = headId(g.name, g.heads);
+            rename.accept("person:" + p.name, id);
+            rename.accept(p.name, id);
+            if (guardActivity(p.activity)) g.doing.merge("Guarding", 1, Integer::sum);
+            people.remove(p);
+            n++;
+        }
+        version = 1;
         return n;
     }
 

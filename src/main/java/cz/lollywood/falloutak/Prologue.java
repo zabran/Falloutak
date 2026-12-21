@@ -70,7 +70,7 @@ final class Prologue {
     static List<String> page(FalloutakPlugin pl) {
         Production p = pl.production;
         List<String> l = new ArrayList<>();
-        l.add("Day " + day(pl) + " in the shelter under Jihlava; " + pl.roster.pop.people.size() + " people besides you.");
+        l.add("Day " + day(pl) + " in the shelter under Jihlava; " + pl.roster.pop.total() + " people besides you.");
         for (Production.Room r : Production.SHELTER) {
             Production.Building b = null;
             for (Production.Building x : p.buildings) if (x.name.equals(r.name)) b = x;

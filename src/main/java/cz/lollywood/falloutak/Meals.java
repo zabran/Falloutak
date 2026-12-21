@@ -421,6 +421,25 @@ final class Meals {
         pr.drinkFactor = n == 0 ? 1 : w / n;
     }
 
+    /**
+     * TODO 65: the same over the rows and every group's heads (a head of his group's statblock's template), less those away on a trip.
+     */
+    static void npcFactors(Production pr, Population pop, java.util.function.Function<String, Character> statblock,
+                           java.util.function.ToDoubleFunction<String> survivalOf, java.util.Set<String> away) {
+        java.util.List<Population.Person> all = new java.util.ArrayList<>(pop.people);
+        for (Population.Group g : pop.groups) {
+            int n = g.heads;
+            for (int k = 1; k <= g.heads; k++) if (away.contains(Population.headId(g.name, k))) n--;
+            if (n <= 0) continue;
+            Character sb = statblock.apply(g.name);
+            Population.Person like = new Population.Person();
+            like.group = g.name;
+            like.species = sb == null ? "Human" : sb.tpl().name();
+            for (int k = 0; k < n; k++) all.add(like);
+        }
+        npcFactors(pr, all, survivalOf);
+    }
+
     /** The chance of at least one hit in q meals of p % each. */
     static double chance(double pct, double q) { return 100 * (1 - Math.pow(1 - pct / 100, q)); }
 
