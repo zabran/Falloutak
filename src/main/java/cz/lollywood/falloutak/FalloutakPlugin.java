@@ -99,6 +99,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 }
             }
 
+            @Override public double pace(String id) {   // the society's stage 2: his group's mood and dues
+                String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
+                        : Population.isHead(id) ? Population.headGroup(id) : "";
+                if (group == null || group.isBlank()) return 1;
+                return Society.pace(roster.pop.group(group), roster.pop.worldHours);
+            }
+
             @Override public void assign(String id, String activity) {
                 if (!id.startsWith("person:")) return;
                 Population.Person p = roster.pop.person(id.substring(7));
@@ -546,6 +553,46 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         l.sort(java.util.Comparator.comparing(Population::headGroup).thenComparing(Population::headIndex, java.util.Comparator.reverseOrder()));
         for (String id : l) removeHead(id);
     }
+
+    /**
+     * The society's stage 2 (`06b` §2-§3): the world's hours {@code before} to now passed: every group of the players' faction with
+     * people gets the base's live thoughts and the others' spreading, then a step a day crossed and its weekly roll on a week crossed.
+     */
+    List<String> societyDays(double before) {
+        List<String> out = new ArrayList<>();
+        double now = roster.pop.worldHours;
+        long days = (long) Math.floor(now / 24) - (long) Math.floor(before / 24);
+        if (days <= 0 || production == null || production.buildings.isEmpty()) return out;
+        Society.State s = societyState();
+        List<Population.Group> ours = new ArrayList<>();
+        for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty() && roster.pop.members(g.name) > 0) ours.add(g);
+        for (long d = 1; d <= days; d++) {
+            double at = (Math.floor(before / 24) + d) * 24;
+            boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
+            for (Population.Group g : ours) { Society.liveMood(g, s); Society.spread(g, ours); }
+            for (Population.Group g : ours) out.addAll(Society.day(g, Math.min(now, at), week, rnd));
+        }
+        roster.save();
+        return out;
+    }
+
+    /** The base's state for the live thoughts: today's meals, the best beds, the floor a head, below ground, darkness, washing, the days in. */
+    Society.State societyState() {
+        int bedTier = 0, recreation = 0;
+        for (Production.Building b : production.buildings) {
+            Production.Kind k = b.kind();
+            if (k != null && b.condition > 0 && k.area(b.tier) > 0) bedTier = Math.max(bedTier, b.tier);
+            if (k != null && b.condition > 0 && RECREATION.containsKey(b.kind)) recreation = Math.max(recreation, RECREATION.get(b.kind));
+        }
+        int people = Math.max(1, roster.pop.total());
+        double floorShare = production.bedArea() / people / (Production.heatingSeason() ? Production.CROWD_M2_HEATING : Production.CROWD_M2);
+        double daysIn = production.prologueStart > 0 ? (roster.pop.worldHours - production.prologueStart) / 24 : -1;
+        return new Society.State(production.dayFoodTier, production.dayFoodShort, bedTier, floorShare, !production.aboveGround,
+                production.dayDark, production.unwashed, recreation, daysIn, production.buildings.size());
+    }
+
+    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8): the kinds come with the buildings' round (`07e` §1g). */
+    static final Map<String, Integer> RECREATION = Map.of("Common room", 5, "Pub", 8, "Chapel", 8);
 
     /** TODO 65's save, once: the plain rows folded into their groups' counts, the named kept (`06` §7.4). */
     void foldHeads() {

@@ -145,6 +145,8 @@ class BarterTest extends MockGame {
 
     @Test
     void theirBandSetsThePricesAndAHostileBandWillNotTrade() {
+        Reputation.values.clear();   // the static numbers start neutral, whatever another test in this JVM left (seen at 0.283.0)
+        Reputation.ledger.clear();
         PlayerMock p = player();
         Barter.Screen s = open(p);
         String ware = Talks.wares.keySet().stream().max(java.util.Comparator.comparingInt(Barter::value)).orElseThrow();   // a dear one: rounding hides nothing

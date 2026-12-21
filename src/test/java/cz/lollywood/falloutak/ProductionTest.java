@@ -27,7 +27,7 @@ class ProductionTest {
     }
 
     /** A workforce of these workers, remembering their activities. */
-    static final class Crew implements Production.Workforce {
+    static class Crew implements Production.Workforce {
         final List<Production.Worker> list = new ArrayList<>();
         final Map<String, String> activity = new HashMap<>();
 

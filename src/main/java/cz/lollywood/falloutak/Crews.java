@@ -350,6 +350,7 @@ final class Crews {
                 if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
             }
         }
+        for (int k = 0; k < dead.size(); k++) Society.death(pl.roster.pop, c.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);
         String losses = (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt));
         String what = String.format(Locale.ROOT, "fallen on by %s (their strength %.1f against yours %.1f)", e.text(), theirs, mine)

@@ -745,6 +745,9 @@ final class Production {
 
         /** XP to a worker: a PC's own, a group member's into his group's pool (part 8: a passed test, 06b). */
         default void award(String workerId, long xp, String why) { }
+
+        /** The society's stage 2 (`06b` §2-§3): a worker's pace, his group's mood × its dues (0 in a break); a PC's 1. */
+        default double pace(String workerId) { return 1; }
     }
 
     final List<Building> buildings = new ArrayList<>();
@@ -837,6 +840,9 @@ final class Production {
     /** The last day (the world's day number) the base's people went short of food: a captive is talked round only after a
      *  whole week fed (TODO 14). */
     long shortDay = -1_000_000;
+    /** The society's stage 2: today's meals (their average tier, 0 none; the share short) and a building without power. */
+    transient double dayFoodTier, dayFoodShort;
+    transient boolean dayDark;
     int nextId = 1;
     /** Part 8: the research projects by card id, and the failed rarity-1 prototypes for the GM to rule. */
     final Map<String, Research.Project> research = new LinkedHashMap<>();
@@ -2317,6 +2323,7 @@ final class Production {
             StringJoiner what = new StringJoiner(", ");
             int left = (int) Math.ceil(eat - 1e-9);
             boolean harm = false;
+            double tiers = 0;
             for (int t : new int[]{4, 3, 2, 1})
                 for (int r = 1; r <= 4 && left > 0; r++) {
                     int n = Math.min(base.count("Food", t, r), left);
@@ -2324,10 +2331,13 @@ final class Production {
                     base.takeUnits("Food", t, r, n);
                     left -= n;
                     ate += n;
+                    tiers += (double) t * n;
                     what.add(n + " Food " + Rules.roman(t) + (r > 1 ? " R" + r : ""));
                     if (t <= 2) harm = true;
                 }
             if (left > 0) shortDay = d;   // TODO 14: a captive is talked round only after a whole week fed
+            dayFoodTier = ate > 0 ? tiers / ate : 0;
+            dayFoodShort = Math.max(0, left) / eat;
             int sick = kitchenSick(kitchenTier(), (int) Math.round(ate / MEALS / Math.max(1e-9, mealFactor)), sickRng());
             if (sick > 0) out.add("Food poisoning: " + sick + (sick == 1 ? " person" : " people") + " (the Kitchen " + Rules.roman(Math.max(1, kitchenTier()))
                     + "'s hygiene, 88th: the GM's to apply)");
@@ -2362,8 +2372,10 @@ final class Production {
         condensateLeft = 0;
         if (dayHook != null && !buildings.isEmpty()) dayHook.accept(base);   // the characters in the base eat and drink
         if (base != null) feedHerds(base, out);   // A10: the animals eat
+        dayDark = false;
         for (Building b : buildings)
             if (everyDay(b, base) && !charge(b, base)) {
+                dayDark = true;   // the society: a day of darkness
                 out.add(b.name + ": no power or water for it today");
                 if (jobPower(b) > 0 && b.job.startedAt >= 0) b.job.startedAt += 24;   // the 145th: the e-fuel run waits the day
                 if (GENE_PENS.equals(b.kind) || "Pens".equals(b.kind)) b.darkDays++;   // 12-08 (7): its checks undone today; A10: the pens' herd unwatered
@@ -2411,18 +2423,19 @@ final class Production {
         b.noTool = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool == 0;
         b.noParts = upkeep(b) > 0 && b.upkeepDone < upkeep(b) && tool > 0 ? partsShort(b, base) : null;
         for (Worker w : crew) {
-            if (b.careDone < b.careNeed) { b.careDone = Math.min(b.careNeed, b.careDone + dt); continue; }   // the animals first (12-08 (4))
+            double wd = dt * wf.pace(w.id());   // the society: his group's mood and dues on his hour's work
+            if (b.careDone < b.careNeed) { b.careDone = Math.min(b.careNeed, b.careDone + wd); continue; }   // the animals first (12-08 (4))
             if (b.upkeepDone < upkeep(b) && tool > 0 && b.noParts == null) {
                 if (!b.partsDue.isEmpty()) takeParts(b, base);   // the 118th: the job's parts, drawn at its first hour
-                b.upkeepDone = Math.min(upkeep(b), b.upkeepDone + dt);
+                b.upkeepDone = Math.min(upkeep(b), b.upkeepDone + wd);
                 base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool));   // the tool's wear an hour of the work, as a recipe's tool (39th)
                 continue;
             }
             if (r == null || b.condition <= 0) {
-                if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * dt); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
+                if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * wd); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
                 continue;
             }
-            free += dt * Math.min(4, at(w, r, hands0(crew, lead)) / Math.max(1, r.min));
+            free += wd * Math.min(4, at(w, r, hands0(crew, lead)) / Math.max(1, r.min));
             if (w.perk("Foreman")) foreman = true;
         }
         if (r == null) return;
@@ -2430,7 +2443,7 @@ final class Production {
         List<Worker> hands = new ArrayList<>(crew);
         if (lead != null) {
             hands.add(lead);
-            if (b.condition > 0 && at(lead, r, hands) >= r.min) free += dt * Math.min(4, at(lead, r, hands) / Math.max(1, r.min));
+            if (b.condition > 0 && at(lead, r, hands) >= r.min) free += dt * wf.pace(lead.id()) * Math.min(4, at(lead, r, hands) / Math.max(1, r.min));
             if (lead.perk("Foreman")) foreman = true;
         }
         if (b.condition <= 0) { b.job.waiting = "broken: the crew repairs it" + (tool == 0 ? " (it needs " + UPKEEP_TOOL + " of Tier " + Rules.roman(b.tier) + " or better)" : ""); return; }

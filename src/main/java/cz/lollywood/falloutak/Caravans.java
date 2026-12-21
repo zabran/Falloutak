@@ -1002,6 +1002,7 @@ final class Caravans {
             if (rnd.nextDouble() < Crews.DEAD_SHARE) { dead.add(Population.label(name)); t.members.remove(name); if (p != null) pl.roster.pop.people.remove(p); else if (Population.isHead(name)) deadHeads.add(name); }
             else { hurt.add(Population.label(name)); if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); } }
         }
+        for (int k = 0; k < dead.size(); k++) Society.death(pl.roster.pop, t.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);   // TODO 65: the dead heads leave the count, the highest first
         int hiredLost = 0, soldiersLost = 0;   // the hired and the escort: a casualty leaves the caravan
         for (int k = t.hired; k > 0; k--) if (rnd.nextDouble() < share) hiredLost++;

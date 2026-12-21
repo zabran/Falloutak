@@ -66,6 +66,12 @@ final class Population {
         /** Whose group (`06` §7.1): "" the players' faction, else a world faction's name (the society, `06b`). */
         String faction = "";
 
+        /** The society (`06b` §2-§3, {@link Society}): its mood's bar and lines, its loyalty's lines, a break's end and its catharsis due. */
+        double mood = Society.BASE;
+        List<Society.Line> moodLines = new ArrayList<>(), loyaltyLines = new ArrayList<>();
+        double idleUntil = -1;
+        boolean catharsisDue;
+
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
     }

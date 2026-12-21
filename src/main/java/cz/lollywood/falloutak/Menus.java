@@ -1589,6 +1589,15 @@ final class Menus {
         int n = pop.members(g.name);
         lines.add(line(n + (n == 1 ? " person" : " people") + " · XP " + Math.round(g.xp) + " · level " + Txt.f(Math.round(Population.level(g.xp, n) * 100) / 100.0)
                 + (sb == null ? " · no statblock yet" : " · statblock level " + g.statLevel + ", " + sb.template), NamedTextColor.WHITE));
+        if (n > 0) {   // the society's stage 2 (`06b` §2-§3): its mood and loyalty, each with its lines
+            double now = pop.worldHours, loy = Society.loyalty(g, now);
+            lines.add(line("Mood " + Math.round(g.mood) + " (heading to " + Math.round(Society.target(g, now)) + ") · work " + Society.pct(Society.output(g.mood))
+                    + " · loyalty " + Math.round(loy) + " (" + Society.band(loy) + "), its dues " + Math.round(Society.dues(loy) * 100) + " %"
+                    + (now < g.idleUntil ? " · IN A BREAK" : ""), g.mood < 35 || loy <= -20 ? NamedTextColor.RED : NamedTextColor.WHITE));
+            String ml = Society.describe(g.moodLines, now), ll = Society.describe(g.loyaltyLines, now);
+            if (!ml.isEmpty()) lines.add(line(" mood: " + ml, NamedTextColor.GRAY));
+            lines.add(line(" loyalty: its mood " + Txt.f(Math.round((g.mood - Society.BASE) / 2 * 10) / 10.0) + (ll.isEmpty() ? "" : ", " + ll), NamedTextColor.GRAY));
+        }
         if (g.heads > 0) {   // TODO 65: the count, by what they do (`06` §7.1)
             java.util.Set<String> taken = pl.takenWorkers();
             int atWork = 0, away = 0;
@@ -1622,6 +1631,21 @@ final class Menus {
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
+        if (Works.gm(p) && n > 0)   // the society: the GM's lines (a promise, a gift, a feast, a grievance)
+            b.add(btn("GM: a mood or loyalty line", "a reason, a value and its days (0 days: until removed by a new one of its reason)",
+                    x -> ask(x, "A line for " + g.name, "A dated line on its mood or its loyalty (06b §2-§3).",
+                            List.of(choice("s", "Sum", List.of("loyalty", "mood")), Ui.In.text("r", Component.text("Reason")).maxLength(60).build(),
+                                    Ui.In.numberRange("v", Component.text("Value"), -100, 100).step(1f).initial(0).width(300).build(),
+                                    Ui.In.numberRange("d", Component.text("Days"), 0, 365).step(1f).initial(30).width(300).build()),
+                            form("Add", "add the line", (v, y) -> {
+                                String r = v.getText("r").trim();
+                                double val = Math.round(v.getFloat("v")), days = Math.round(v.getFloat("d"));
+                                if (r.isEmpty() || val == 0) { say(y, "! a reason and a value"); group(y, g.name); return; }
+                                List<Society.Line> to = v.getText("s").equals("mood") ? g.moodLines : g.loyaltyLines;
+                                if (days <= 0) Society.live(to, "gm:" + r, r, val); else Society.add(to, "gm:" + r, r, val, days, pl.roster.pop.worldHours);
+                                pl.roster.save();
+                                group(y, g.name);
+                            }), y -> group(y, g.name))));
         if (Works.gm(p)) {   // TODO 65: the GM sets the count (the recruits who join, `06` §3); never the players (RULED 11-29)
             int inUse = 0;
             java.util.Set<String> taken = pl.takenWorkers();
@@ -1867,6 +1891,7 @@ final class Menus {
                     double before = pl.roster.pop.worldHours;
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
                     if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
+                    if (all) for (String w : pl.societyDays(before)) { say(x, w); tellGm("society: " + w); }   // the society's stage 2: the groups' mood
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
                         Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock);
