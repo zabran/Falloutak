@@ -32,6 +32,9 @@ final class Abroad {
 
     static final double PLOT = -30, THIRD = 1 / 3.0, SWAY = 20, LINE_DAYS = 90, TURMOIL = -10, TURMOIL_DAYS = 30, HEIRLESS = -30,
             FORCE = -20, FORCE_DAYS = 365, NEW_REGIME = 10, BACKER = 30, TAKEN_REP = -20, LEAN = 50, WIN = 50, FALLEN = 0.1;
+    /** The 180th (*"after leader is removed, if strongman - the reputation and loyalty changes with temp. bonuses should get mitigated
+     *  slightly (the source is removed), the same should happen after coup"*): the passing lines his rule left keep three quarters [m, EXAMPLE]. */
+    static final double SOFTEN = 0.75;
     static final String LEADER = "its leader";
     /** Which of our groups' interests a job's deed reaches [m]. */
     static final Map<String, String> JOB_INTEREST = new TreeMap<>(Map.ofEntries(Map.entry("farmers", "food"), Map.entry("gatherers", "food"),
@@ -127,6 +130,7 @@ final class Abroad {
         double s = Society.clamp(share(p), 0, 1);
         String f = p.faction;
         boolean won = rnd.nextDouble() < s;
+        String gone = won ? leaderGone(f, population.get(), now()) : null;   // the 180th: the old rule's passing lines soften first
         for (String job : p.jobs) {
             if (won) Society.add(loyaltyLines(f, job), "", "their own new leader", NEW_REGIME, FORCE_DAYS, now());
             else Society.add(loyaltyLines(f, job), "", "a coup crushed", FORCE, FORCE_DAYS, now());
@@ -134,6 +138,7 @@ final class Abroad {
         if (won) {
             out.add("! A COUP in " + name(f) + ": " + String.join(", ", p.jobs) + " won (" + Math.round(100 * s) + " %): a new leader (the GM names him)"
                     + (!p.backed ? "" : ", backed by " + name(p.backer)));
+            out.add(gone);
             if (p.backed) out.add(Diplomacy.relate(p.backer, f, (int) BACKER, "backed the coup that won", "the game"));
         } else {
             Double h = Diplomacy.st.heads.get(f);
@@ -145,6 +150,45 @@ final class Abroad {
         }
         Diplomacy.save();
         return out;
+    }
+
+    // ------------------------------------------------------------------ a leader gone (the 180th)
+    /** Its leader dies (murdered, or the GM's word): a successor by its government (the GM names him), its groups −10 for a month; a
+     *  strongman's or a prince's (06b §5: his rule rides on his person) also softens the passing lines he left, and with no named heir
+     *  every subject of his −30. */
+    static List<String> leaderDies(String f, String how) {
+        List<String> out = new ArrayList<>();
+        Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
+        String gov = sy == null ? "" : sy.government;
+        boolean personal = gov.equals("strongman") || gov.equals("prince");
+        if (personal) out.add(leaderGone(f, population.get(), now()));
+        double t = now();
+        for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) Society.add(loyaltyLines(f, g.job()), "turmoil", "its leader " + how, TURMOIL, TURMOIL_DAYS, t);
+        out.add(0, "! " + name(f) + "'s leader is " + how + ": a successor by its " + (gov.isEmpty() ? "rule" : gov) + " (the GM names him); its groups " + (int) TURMOIL + " for a month");
+        if (personal)   // 06b §5: no named heir, a realm of mixed loyalties falls apart
+            for (Diplomacy.Subject x : Diplomacy.st.subjects) if (x.overlord.equals(f)) out.add(Diplomacy.relate(x.subject, f, (int) HEIRLESS, "its strongman gone, no heir", "the game"));
+        Diplomacy.save();
+        return out;
+    }
+
+    /**
+     * The 180th: a faction's leader gone (a strongman's or a prince's death, any coup won; ours too): the passing (dated) lines his rule
+     * left keep {@link #SOFTEN} of their value: its groups' loyalty, every group's standing toward it (the world's and ours), and the
+     * danger every faction sees in it (its fading part of the reputation). The deeds' ledger stays: it is the faction's history.
+     * {@code pop} our population (null: only the world's lines); {@code now} the world hour.
+     */
+    static String leaderGone(String f, Population pop, double now) {
+        int n = 0;
+        if (f.equals(US)) { if (pop != null) for (Population.Group g : pop.groups) if (g.faction.isEmpty()) n += Society.soften(g.loyaltyLines, now, SOFTEN); }
+        else for (var e : Diplomacy.st.wloyal.entrySet()) if (e.getKey().startsWith(f + "|")) n += Society.soften(e.getValue(), now, SOFTEN);
+        for (Map<String, List<Society.Line>> m : Diplomacy.st.wtoward.values()) { List<Society.Line> l = m.get(f); if (l != null) n += Society.soften(l, now, SOFTEN); }
+        if (pop != null) for (Population.Group g : pop.groups) { List<Society.Line> l = g.toward.get(f); if (l != null) n += Society.soften(l, now, SOFTEN); }
+        int seen = 0;
+        String pre = f + ">";
+        for (var e : Diplomacy.st.danger.entrySet()) if (e.getKey().startsWith(pre)) { e.setValue(e.getValue() * SOFTEN); seen++; }
+        Diplomacy.save();
+        return name(f) + "'s leader gone: " + n + " passing line" + (n == 1 ? "" : "s") + " of loyalty and standing and the danger " + seen
+                + " faction" + (seen == 1 ? "" : "s") + " see in it keep " + Math.round(SOFTEN * 100) + " % (the source is removed)";
     }
 
     // ------------------------------------------------------------------ our schemes on them
@@ -168,13 +212,7 @@ final class Abroad {
         String f = s.against, side = s.side.isEmpty() ? US : s.side;
         double t = now();
         switch (s.kind) {
-            case "murder" -> {
-                Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
-                for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) Society.add(loyaltyLines(f, g.job()), "turmoil", "its leader murdered", TURMOIL, TURMOIL_DAYS, t);
-                out.add("! " + name(f) + "'s leader is murdered (" + Society.who(s) + "): a successor by its " + sy.government + " (the GM names him); its groups " + (int) TURMOIL + " for a month");
-                if (sy.government.equals("strongman") || sy.government.equals("prince"))   // 06b §5: no named heir, a realm of mixed loyalties falls apart
-                    for (Diplomacy.Subject x : Diplomacy.st.subjects) if (x.overlord.equals(f)) out.add(Diplomacy.relate(x.subject, f, (int) HEIRLESS, "its strongman murdered, no heir", "the game"));
-            }
+            case "murder" -> out.addAll(leaderDies(f, "murdered (" + Society.who(s) + ")"));
             case "incite" -> { Society.add(loyaltyLines(f, s.target), "", "incited by " + Society.who(s), -SWAY, LINE_DAYS, t); out.add(name(f) + "'s " + s.target + " are incited against its leader (−20 for 3 months)"); }
             case "sway" -> { Society.add(towardLines(f, s.target, side), "", "swayed by " + name(side) + "'s agents", SWAY, LINE_DAYS, t); out.add(name(f) + "'s " + s.target + " warm to " + name(side) + " (+20 for 3 months)"); }
             case "back" -> {

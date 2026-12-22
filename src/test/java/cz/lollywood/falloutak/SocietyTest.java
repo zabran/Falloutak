@@ -344,6 +344,29 @@ class SocietyTest {
         assertTrue(Society.sum(pop.group("Cooks").loyaltyLines, 24) < 30 - 19, "crushed: force on it");
     }
 
+    @Test
+    void ourLeaderGoneByACoupOrAStrongmanSteppingDownSoftensHisPassingLines() {   // the 180th
+        Diplomacy.st = new Diplomacy.State();
+        Population pop = faction("Guards", "Cooks");
+        pop.leader = "Old";
+        Society.force(pop, pop.group("Cooks"), "a strike broken", 0);   // −20 a year on the cooks, −10 on everyone
+        Society.live(pop.group("Cooks").loyaltyLines, "test", "test", 10);
+        Diplomacy.st.danger.put(Diplomacy.dk(Diplomacy.US, "community:villages"), 20.0);
+        Society.Plot p = Society.plotFor(pop, "leader");
+        p.groups.add("Guards");
+        List<String> m = Society.coup(pop, p, java.util.Map.of("Guards", 1.0), "Ota", "council", 24, always(0.1), (gr, n) -> { });
+        assertTrue(String.join(" ", m).contains("keep 75 %"), m.toString());
+        assertEquals(10 - 30 * 0.75 - 5, Society.sum(pop.group("Cooks").loyaltyLines, 24), 1e-9, "the force softened; the leader gave way −5 new");
+        assertEquals(15, Diplomacy.st.danger.get(Diplomacy.dk(Diplomacy.US, "community:villages")), 1e-9, "the danger others see in us");
+        pop.government = "strongman";
+        Society.Plot q = Society.plotFor(pop, "leader");
+        q.groups.add("Cooks");
+        double before = Society.sum(pop.group("Guards").loyaltyLines, 24);
+        Society.accept(pop, q, "Krutor", "", 24);
+        assertEquals(before * 0.75 - 5, Society.sum(pop.group("Guards").loyaltyLines, 24), 1e-9,
+                "a strongman stepping down: all its passing lines soften (the last plot's +20 too); 'the leader gave way' new");
+    }
+
     // ------------------------------------------------------------------ stage 4b: schemes (06b §8)
     /** A scheme put straight on the list (start's checks tested apart). */
     private static Society.Scheme scheme(Population pop, String kind, String schemer, String side, String target) {

@@ -44,6 +44,19 @@ final class Society {
     /** The dated lines ended by {@code now} leave. */
     static void expire(List<Line> lines, double now) { lines.removeIf(l -> !l.live() && l.until <= now); }
 
+    /** The 180th: the dated lines standing at {@code now} keep {@code keep} of their value (a leader gone); how many there were. */
+    static int soften(List<Line> lines, double now, double keep) {
+        int n = 0;
+        for (Line l : lines) if (!l.live() && l.until > now) { l.value *= keep; n++; }
+        return n;
+    }
+
+    /** A share as a signed whole percent: +12 %, −3 %, 0 %. */
+    static String signPct(double share) { long v = Math.round(share * 100); return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " %"; }
+
+    /** A government whose rule rides on the leader's person (06b §5): a strongman's, a prince's. */
+    static boolean personal(String government) { return government.equals("strongman") || government.equals("prince"); }
+
     /** A live line by its key: set, or gone at 0. */
     static void live(List<Line> lines, String key, String reason, double value) {
         lines.removeIf(l -> l.live() && l.key.equals(key));
@@ -92,7 +105,7 @@ final class Society {
     static double pace(Population.Group g, double now) {
         if (g == null) return 1;
         if (now < g.idleUntil || g.striking) return 0;
-        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace;
+        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace * Shifts.work(g);   // TODO 73: a deep sleep debt slows it
     }
 
     // ------------------------------------------------------------------ the live thoughts of the players' base
@@ -498,7 +511,7 @@ final class Society {
     static void force(Population pop, Population.Group g, String why, double now) {
         add(g.loyaltyLines, "", why, -20, 365, now);
         for (Population.Group o : pop.groups)
-            if (o.faction.isEmpty()) add(o.loyaltyLines, "", "the leader's force (" + why + ")", pop.government.equals("strongman") || pop.government.equals("prince") ? -5 : -10, 365, now);
+            if (o.faction.isEmpty()) add(o.loyaltyLines, "", "the leader's force (" + why + ")", personal(pop.government) ? -5 : -10, 365, now);
     }
 
     /** Break a strike with a group of guards at +20 or more (06b §7); null when done, else why not. */
@@ -518,9 +531,13 @@ final class Society {
         return List.of("The plot's ringleaders arrested: it starts over");
     }
 
-    /** The ultimatum accepted: its goal happens (CK3: the leader pays: every group −5 for 60 days [mine]). */
-    static List<String> accept(Population pop, Plot p, String newLeader, String newGovernment, double now) {
+    /** The ultimatum accepted: its goal happens (CK3: the leader pays: every group −5 for 60 days [mine]); a strongman or a prince who
+     *  steps down leaves his passing lines softened (the 180th, {@link Abroad#leaderGone}). */
+    static List<String> accept(Population pop, Plot p, String newLeader, String newGovernment, double now) { return accept(pop, p, newLeader, newGovernment, now, false); }
+
+    private static List<String> accept(Population pop, Plot p, String newLeader, String newGovernment, double now, boolean coup) {
         List<String> out = new ArrayList<>();
+        if (!coup && p.goal.equals("leader") && personal(pop.government)) out.add(Abroad.leaderGone(Diplomacy.US, pop, now));
         switch (p.goal) {
             case "leader" -> { pop.leader = newLeader == null ? "" : newLeader; out.add("The leader steps down: " + (pop.leader.isEmpty() ? "nobody yet (the GM names one)" : pop.leader)); }
             case "government" -> { pop.government = newGovernment; out.add("The government becomes the " + newGovernment); }
@@ -564,7 +581,7 @@ final class Society {
             boolean fought = p.groups.contains(o.name) || loyalty(o, now) >= 20;
             if (fought) { int n = Math.max(0, (int) Math.round(o.heads * 0.1)); if (n > 0) dead.accept(o.name, n); }
         }
-        if (won) out.addAll(accept(pop, p, newLeader, newGovernment, now));
+        if (won) { out.add(Abroad.leaderGone(Diplomacy.US, pop, now)); out.addAll(accept(pop, p, newLeader, newGovernment, now, true)); }   // the 180th
         else {
             for (String n : p.groups) {
                 Population.Group g = pop.group(n);

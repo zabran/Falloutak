@@ -326,6 +326,8 @@ final class Production {
     static double DRINK = 2, WASH = 2;
     /** 04 §3.3: a person eats 3 portions a day (a resting day's 24 points = three light meals). */
     static double MEALS = 3;
+    /** TODO 73's rest ({@link Shifts}): the portions a day the crews' shifts cost beyond the 8-hour day (less on shorter ones). */
+    transient double shiftFood;
 
     /**
      * The base's people by their species (Marek 11-24: *"technically, we should simulate how each person eats in there, because Survival
@@ -2153,6 +2155,10 @@ final class Production {
         Map<String, Worker> byId = new HashMap<>();
         quartermaster = false;
         for (Worker w : wf.all()) { byId.put(w.id(), w); if (w.perk("Quartermaster")) quartermaster = true; }
+        Map<String, Double> rateOf = new HashMap<>();   // TODO 73's rest: each worker once, at the hardest of his buildings
+        for (Building b : buildings) for (String id : b.crew) rateOf.merge(id, Shifts.rate(b), Math::max);
+        shiftFood = 0;
+        for (var e : rateOf.entrySet()) { double h = wf.hours(e.getKey()); if (h < 24 - 1e-9) shiftFood += Shifts.portions(h, e.getValue()); }
         double t = worldHours, end = worldHours + hours;
         Map<Building, double[]> missed = new LinkedHashMap<>();   // the condition before, the weeks missed (one line each at the end)
         while (t < end - 1e-9) {
@@ -2350,7 +2356,8 @@ final class Production {
         // 04 §3.3 (Marek 11-24, above): then they eat, 3 portions a day each from the store: the best tier first (as the water, round 5),
         // the fresh before the kept and the sealed within a tier, Tier I last (raw or spoiled: eaten only when nothing else is left)
         // [the order mine]
-        double eat = MEALS * mealFactor * Math.max(0, people), ate = 0;
+        double shifts = people > 0 ? shiftFood * mealFactor : 0;   // TODO 73's rest: longer shifts eat more, shorter less
+        double eat = Math.max(0, MEALS * mealFactor * Math.max(0, people) + shifts), ate = 0;
         if (eat > 1e-9 && !buildings.isEmpty() && base != null) {
             StringJoiner what = new StringJoiner(", ");
             int left = (int) Math.ceil(eat - 1e-9);
@@ -2374,7 +2381,8 @@ final class Production {
             if (sick > 0) out.add("Food poisoning: " + sick + (sick == 1 ? " person" : " people") + " (the Kitchen " + Rules.roman(Math.max(1, kitchenTier()))
                     + "'s hygiene, 88th: the GM's to apply)");
             out.add("Food: the people ate " + (what.length() == 0 ? "nothing" : what) + " (" + Math.round(eat) + " portions for " + people
-                    + (people == 1 ? " person" : " people") + ")" + (left > 0 ? ", " + left + " portions short" : "")
+                    + (people == 1 ? " person" : " people") + (Math.abs(shifts) >= 0.5 ? ", the shifts " + (shifts > 0 ? "+" : "") + Math.round(shifts) : "") + ")"
+                    + (left > 0 ? ", " + left + " portions short" : "")
                     + (harm ? " (Tier II = one harm, Tier I both: 04 §3.9)" : ""));
         }
         // the soap (Marek 11-24, above): a bar a person every 14 days from the store's Soap, while the base knows it

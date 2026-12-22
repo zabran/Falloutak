@@ -590,6 +590,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
+            for (Population.Group g : ours) {   // TODO 73's rest: its shift's nights, the sleep debt and its mood line
+                Character sb = roster.statblock(g.name);
+                String m = Shifts.day(g, roster.pop.shift(g.name), sb == null ? 100 : sb.max(Rules.Stat.SLEEP));
+                if (m != null) out.add(m);
+            }
             for (Population.Group g : ours) { Society.liveMood(g, s); Society.spread(g, ours); }
             for (Population.Group g : ours) out.addAll(Society.day(g, Math.min(now, at), week, rnd));
             for (Population.Group g : ours) out.addAll(Society.ladderDay(roster.pop, g, Math.min(now, at), rnd));   // stage 4: the ladder

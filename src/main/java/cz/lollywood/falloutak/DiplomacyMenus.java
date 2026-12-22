@@ -182,6 +182,8 @@ final class DiplomacyMenus {
             lines.add(line(gl.toString(), NamedTextColor.GRAY));
             b.add(btn("Its government (" + sy.government + ")", "after a coup or a change (06b §5)", x -> Menus.ask(x, "A government: " + name(f), "", List.of(Menus.choice("g", "The government", Society.GOVERNMENTS)),
                     form("Keep it", "", (v, y) -> { sy.government = v.getText("g"); Diplomacy.save(); gmFaction(y, f); }), y -> gmFaction(y, f))));
+            b.add(btn("Its leader dies", "a successor by its government (you name him), its groups −10 for a month; a strongman's or a prince's: "
+                    + "his passing lines keep 75 % and his subjects −30 (06b §5, the 180th)", x -> { tell(x, Abroad.leaderDies(f, "dead")); gmFaction(x, f); }));
         }
         StringBuilder rel = new StringBuilder("Reputations (its with them / the danger it sees in them):");
         for (String o : Diplomacy.all()) if (!o.equals(f)) {

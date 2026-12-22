@@ -85,6 +85,9 @@ final class Population {
         /** Stage 5 (`06c` §5): the faction it leans to (its standing 50 over its loyalty) and the hour the lean ends in a defection or a plot. */
         String defectTo = "";
         double defectAt = -1;
+        /** TODO 73's rest ({@link Shifts}): the hours of sleep it owes, and its Sleep bar the day step last read (50 + 10 E). */
+        double sleepDebt;
+        transient double sleepBar = 100;
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }

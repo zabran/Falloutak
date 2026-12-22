@@ -1757,8 +1757,16 @@ final class Menus {
                     x -> pick(x, "Government", "The faction's government.", Society.GOVERNMENTS, s -> s, s -> "", (y, s) -> { pop.government = s; pl.roster.save(); faction(y); }, Menus::faction)));
             List<String> leaders = new ArrayList<>(people);
             leaders.add("nobody");
-            b.add(btn("GM: the leader (" + (pop.leader.isEmpty() ? "nobody" : pop.leader) + ")", "a character or a named row; his Leadership ÷ 10 on every group's loyalty",
-                    x -> pick(x, "Leader", "Who leads the faction.", leaders, s -> s, s -> "", (y, s) -> { pop.leader = s.equals("nobody") ? "" : s; pl.roster.save(); faction(y); }, Menus::faction)));
+            b.add(btn("GM: the leader (" + (pop.leader.isEmpty() ? "nobody" : pop.leader) + ")", "a character or a named row; his Leadership ÷ 10 on every group's loyalty; "
+                            + "a strongman's or a prince's replaced: his passing lines keep 75 % (the 180th)",
+                    x -> pick(x, "Leader", "Who leads the faction.", leaders, s -> s, s -> "", (y, s) -> {
+                        String was = pop.leader;
+                        pop.leader = s.equals("nobody") ? "" : s;
+                        if (!was.isEmpty() && !was.equals(pop.leader) && Society.personal(pop.government))   // the 180th: the leader removed
+                            y.sendMessage(Component.text(Abroad.leaderGone(Diplomacy.US, pop, pop.worldHours), NamedTextColor.YELLOW));
+                        pl.roster.save();
+                        faction(y);
+                    }, Menus::faction)));
             b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the shelter's AI hacked)",
                     x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
         }
@@ -1810,8 +1818,11 @@ final class Menus {
                 if (!g.faction.isEmpty() || pop.members(g.name) <= 0) continue;
                 List<String> hs = new ArrayList<>();
                 for (int h : Society.SHIFTS) hs.add(String.valueOf(h));
-                b.add(btn("Shift of " + g.name + ": " + pop.shift(g.name) + " h", "its day's work on Pencavel's curve, its mood ±3 a 2 hours from 8 (06b §6)",
-                        x -> pick(x, "Shift of " + g.name, "The hours a day its people work.", hs, s -> s + " h", s -> "",
+                b.add(btn("Shift of " + g.name + ": " + pop.shift(g.name) + " h", "its day's work on Pencavel's curve, its mood ±3 a 2 hours from 8 (06b §6); its nights "
+                                + Txt.f(Shifts.night(pop.shift(g.name), 0)) + " h, its sleep debt " + Math.round(g.sleepDebt) + " h (TODO 73)",
+                        x -> pick(x, "Shift of " + g.name, "The hours a day its people work: longer days eat more and sleep less (TODO 73).", hs, s -> s + " h",
+                                s -> { int h = Integer.parseInt(s); return Txt.f(Shifts.night(h, 0)) + " h nights; food " + Society.signPct(Shifts.points(h, Shifts.LIGHT) / 24)
+                                        + " at light work, " + Society.signPct(Shifts.points(h, Shifts.HARD) / 24) + " in the fields"; },
                                 (y, s) -> { pop.shifts.put(g.name, Integer.parseInt(s)); pl.roster.save(); faction(y); }, Menus::faction)));
             }
         }

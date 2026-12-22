@@ -62,7 +62,7 @@ class AbroadTest extends MockGame {
         String all = String.join(" ", out);
         assertTrue(all.contains("plot against its leader") && all.contains("A COUP in"), all);
         assertNull(Abroad.plot(V), "risen: the plot is over");
-        assertEquals(-40 + Abroad.NEW_REGIME, Abroad.loyalty(V, "farmers"), 1e-9, "their own new leader");
+        assertEquals(-40 * Abroad.SOFTEN + Abroad.NEW_REGIME, Abroad.loyalty(V, "farmers"), 1e-9, "the old rule's lines softened (the 180th), then their own new leader");
     }
 
     @Test
@@ -86,6 +86,37 @@ class AbroadTest extends MockGame {
         assertTrue(String.join(" ", out).contains("murdered"), out.toString());
         assertEquals(Abroad.TURMOIL, Abroad.loyalty(V, "farmers"), 1e-9);
         assertEquals(-30, Reputation.pair(P, V), "a strongman with no heir: his realm falls apart");
+    }
+
+    @Test
+    void aStrongmanGoneSoftensThePassingLinesHisRuleLeftNotItsHistory() {   // the 180th
+        Population.Group ours = plugin.roster.pop.groupOrNew("Scouts");
+        ours.heads = 5;
+        Society.add(ours.toward.computeIfAbsent(V, k -> new java.util.ArrayList<>()), "", "raided us", -20, 90, 0);
+        Society.live(ours.toward.get(V), "old", "an old grudge", -8);
+        Diplomacy.st.danger.put(Diplomacy.dk(V, P), 40.0);
+        Diplomacy.st.danger.put(Diplomacy.dk(P, V), 40.0);
+        Reputation.changePair(P, V, -25, "a war", "the game");
+        Abroad.succeed(scheme("incite", "farmers"));
+        List<String> out = Abroad.succeed(scheme("murder", Abroad.LEADER));
+        assertTrue(String.join(" ", out).contains("keep 75 %"), out.toString());
+        assertEquals(-20 * Abroad.SOFTEN + Abroad.TURMOIL, Abroad.loyalty(V, "farmers"), 1e-9, "the incitement softened, the turmoil new");
+        assertEquals(-20 * Abroad.SOFTEN - 8, Society.sum(ours.toward.get(V), 0), 1e-9, "our scouts' passing grudge softened, the live one kept");
+        assertEquals(30, Diplomacy.st.danger.get(Diplomacy.dk(V, P)), 1e-9, "the danger seen in it");
+        assertEquals(40, Diplomacy.st.danger.get(Diplomacy.dk(P, V)), 1e-9, "the danger it sees in others stays");
+        assertEquals(-25, Reputation.pair(P, V), "the deeds' ledger stays");
+    }
+
+    @Test
+    void aCouncilsLeaderMurderedSoftensNothingTheGmsWordAsTheMurder() {
+        Diplomacy.st.systems.get(V).government = "council";
+        Abroad.succeed(scheme("incite", "farmers"));
+        Abroad.succeed(scheme("murder", Abroad.LEADER));
+        assertEquals(-20 + Abroad.TURMOIL, Abroad.loyalty(V, "farmers"), 1e-9, "not his person's rule: nothing softens");
+        Diplomacy.st.systems.get(V).government = "prince";
+        List<String> out = Abroad.leaderDies(V, "dead");
+        assertTrue(out.get(0).contains("leader is dead"), out.toString());
+        assertEquals(-20 * Abroad.SOFTEN + Abroad.TURMOIL, Abroad.loyalty(V, "farmers"), 1e-9, "a prince's: softened (the new turmoil replaces the old)");
     }
 
     @Test
