@@ -20709,7 +20709,7 @@
     {
      "type": "Wood",
      "tier": 1,
-     "count": 600,
+     "count": 540,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20720,7 +20720,7 @@
     }
    ],
    "better": "pews for 40: the believers' leisure x 1-1.5",
-   "note": "pews ~15 kg a seat and an altar [m]",
+   "note": "pews ~12 kg a seat (salvaged oak: 10-14 [X/inf]) and an altar [m]",
    "builds": {
     "kind": "Chapel",
     "tier": 1
@@ -20741,7 +20741,7 @@
     {
      "type": "Wood",
      "tier": 2,
-     "count": 600,
+     "count": 540,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20859,7 +20859,7 @@
     {
      "type": "Stone and glass",
      "tier": 2,
-     "count": 400,
+     "count": 160,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20870,7 +20870,7 @@
     }
    ],
    "better": "a tavern for 30: +8 while it pours",
-   "note": "a counter, tables and chairs, glasses and bottles [m]",
+   "note": "a counter, tables and chairs [m]; 90 glasses, 3 a seat at 0.34 kg [X], and jugs",
    "builds": {
     "kind": "Pub",
     "tier": 2
@@ -20898,9 +20898,27 @@
      "extra": false
     },
     {
+     "type": "Stone and glass",
+     "tier": 3,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
      "type": "Machinery",
      "tier": 3,
-     "count": 2,
+     "count": 10,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20912,7 +20930,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 15,
+     "count": 45,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20920,7 +20938,7 @@
     }
    ],
    "better": "a pub with a cold store and music for 30: +9 while it pours, 0.1 power a day",
-   "note": "a bar fridge and taps, a sound system [m]",
+   "note": "a bar fridge (a chest freezer's 25 kg of steel, 10 of compressor [X]) and taps, 90 glasses, a sound system [m]",
    "builds": {
     "kind": "Pub",
     "tier": 3
@@ -20941,7 +20959,7 @@
     {
      "type": "Wood",
      "tier": 2,
-     "count": 150,
+     "count": 280,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -20973,7 +20991,7 @@
     }
    ],
    "better": "two tables (cards, a wheel), a dealer each: the gamblers' leisure x 1.5, +8",
-   "note": "tables, felt, a wheel, tokens [m]",
+   "note": "a gaming table 90 kg (TCS John Huxley [X]), 14 stools, felt, a wheel, tokens [m]",
    "builds": {
     "kind": "Casino",
     "tier": 2
@@ -20994,7 +21012,25 @@
     {
      "type": "Wood",
      "tier": 3,
-     "count": 200,
+     "count": 560,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "count": 360,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 400,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -21003,7 +21039,7 @@
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 4,
+     "count": 20,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -21015,7 +21051,7 @@
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 60,
+     "count": 300,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -21023,7 +21059,7 @@
     }
    ],
    "better": "four tables and machines: +9, 0.1 power a day",
-   "note": "slot machines from the salvage, ~100 kg each [m]",
+   "note": "four tables of 90 kg, 28 stools, four machines of ~113-125 kg a cabinet (Suzohapp [X])",
    "builds": {
     "kind": "Casino",
     "tier": 3
@@ -21101,7 +21137,7 @@
     {
      "type": "Textile",
      "tier": 2,
-     "count": 600,
+     "count": 1000,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,
@@ -21121,7 +21157,7 @@
     }
    ],
    "better": "four furnished rooms and a washstand: +8",
-   "note": "beds, linen, a washstand [m]",
+   "note": "mattresses ~16 kg [X], linen, towels, blankets, curtains ~9 a room, beds, a washstand [m]",
    "builds": {
     "kind": "Brothel",
     "tier": 2
@@ -21151,7 +21187,16 @@
     {
      "type": "Textile",
      "tier": 3,
-     "count": 540,
+     "count": 900,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 40,
      "rarity": 0,
      "sets_rarity": true,
      "tool": false,

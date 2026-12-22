@@ -1413,6 +1413,139 @@
    "catch": "a tick on the skin over a day (daily checks prevent most)"
   },
   {
+   "name": "Gonorrhoea",
+   "cz": "kapavka",
+   "kind": "bacteria (sexual contact)",
+   "bacterial": true,
+   "lethal": false,
+   "max": 100,
+   "inc": [
+    1,
+    14
+   ],
+   "r_s": 0.005,
+   "r_i": 0.011363636363636364,
+   "r_rec": 0.14285714285714285,
+   "dose": [
+    0.8,
+    1.2
+   ],
+   "abx_stage": 0,
+   "support": 0,
+   "support_saves": false,
+   "absorb_days": 0,
+   "acts": {},
+   "debride": 0,
+   "amputable": false,
+   "immune_days": 0,
+   "immune_share": 0,
+   "resist": true,
+   "person": false,
+   "families": [
+    "ciprofloxacin",
+    "penicillins",
+    "tetracyclines"
+   ],
+   "contagion": 0,
+   "course": 1,
+   "drug": 0.5,
+   "stages": [
+    {
+     "from": 0,
+     "name": "Discharge",
+     "mods": {},
+     "pain": 5
+    },
+    {
+     "from": 0.4,
+     "name": "Inflamed",
+     "mods": {
+      "A": -1
+     },
+     "pain": 15
+    },
+    {
+     "from": 0.8,
+     "name": "In the joints",
+     "mods": {
+      "A": -2
+     },
+     "pain": 25
+    }
+   ],
+   "real": "1-14 days to show; a discharge and burning, 6 women in 10 and 1 man in 10 feel nothing; untreated it lasts ~15 weeks and can leave man or woman infertile; one dose of the right antibiotic cures it, but two strains in three resist ciprofloxacin and more than half tetracycline (Europe 2022-23)",
+   "catch": "a night with someone who carries it"
+  },
+  {
+   "name": "Syphilis",
+   "cz": "příjice, syfilis",
+   "kind": "bacteria (sexual contact)",
+   "bacterial": true,
+   "lethal": false,
+   "max": 100,
+   "inc": [
+    10,
+    40
+   ],
+   "r_s": 0.000273972602739726,
+   "r_i": 0.000689655172413793,
+   "r_rec": 0.2,
+   "dose": [
+    0.8,
+    1.2
+   ],
+   "abx_stage": 0,
+   "support": 0,
+   "support_saves": false,
+   "absorb_days": 0,
+   "acts": {},
+   "debride": 0,
+   "amputable": false,
+   "immune_days": 0,
+   "immune_share": 0,
+   "resist": true,
+   "person": false,
+   "families": [
+    "penicillins",
+    "tetracyclines"
+   ],
+   "contagion": 0,
+   "course": 3,
+   "drug": 0.3,
+   "stages": [
+    {
+     "from": 0,
+     "name": "Chancre",
+     "mods": {}
+    },
+    {
+     "from": 0.01,
+     "name": "Secondary rash",
+     "mods": {
+      "C": -2,
+      "E": -1
+     }
+    },
+    {
+     "from": 0.0422,
+     "name": "Latent",
+     "mods": {}
+    },
+    {
+     "from": 0.5,
+     "name": "Late syphilis",
+     "mods": {
+      "I": -2,
+      "P": -1,
+      "A": -1
+     },
+     "pain": 20
+    }
+   ],
+   "real": "~3 weeks to a painless sore that heals by itself, then a rash, then years of nothing; catching for ~5 months; untreated, 28 % came to its late stage (heart, brain, bones: the Oslo study); penicillin cures it",
+   "catch": "a night with someone who carries it in its first months"
+  },
+  {
    "name": "Cancer",
    "cz": "rakovina",
    "kind": "the body's own cells (the lifetime's rads)",

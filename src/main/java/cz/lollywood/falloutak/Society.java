@@ -105,7 +105,7 @@ final class Society {
     static double pace(Population.Group g, double now) {
         if (g == null) return 1;
         if (now < g.idleUntil || g.striking) return 0;
-        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace * Shifts.work(g);   // TODO 73: a deep sleep debt slows it
+        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace * Shifts.work(g) * Venereal.work(g);   // TODO 73: a deep sleep debt slows it
     }
 
     // ------------------------------------------------------------------ the live thoughts of the players' base
@@ -241,6 +241,8 @@ final class Society {
         LAWS.put("justice", List.of("fines", "work", "prison", "exile", "death"));
         LAWS.put("service", List.of("volunteers", "one in ten", "all able"));
         LAWS.put("faith", List.of("free", "one faith", "banned"));
+        LAWS.put("brothel", List.of("free", "licensed", "banned"));                                  // the 186th ({@link Venereal})
+        LAWS.put("disease", List.of("voluntary", "duty to be treated", "duty and tracing"));
     }
 
     /** The shift law's choices (06b §6). */
@@ -321,6 +323,14 @@ final class Society {
             case "banned" -> fav += has(interest, "faith") ? -20 : 0;
             default -> { }
         }
+        Population.Group own = pop.group(group);   // the 186th's two laws [the values mine]: the families for them, the faith for a ban
+        boolean fond = own != null && Shifts.leaning(own, "brothel") == 2;
+        switch (law(pop, "brothel")) {
+            case "licensed" -> fav += has(interest, "families") ? 5 : 0;
+            case "banned" -> fav += (has(interest, "faith") ? 10 : has(interest, "families") ? 5 : 0) - (fond ? 10 : 0);
+            default -> { }
+        }
+        if (!law(pop, "disease").equals("voluntary")) fav += (has(interest, "families") ? 5 : 0) - (fond && law(pop, "disease").equals("duty and tracing") ? 5 : 0);
         if (law(pop, "trade").equals("the faction only") && has(interest, "trade")) fav -= 10;
         int shift = pop.shift(group);
         if (has(interest, "hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;

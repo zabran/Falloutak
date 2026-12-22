@@ -87,6 +87,9 @@ final class Population {
         double defectAt = -1;
         /** TODO 73's rest ({@link Shifts}): the hours of sleep it owes, and its Sleep bar the day step last read (50 + 10 E). */
         double sleepDebt;
+        /** The 186th ({@link Venereal}): its ill by germ {unknowing, felt}; the share of it that feels ill today. */
+        java.util.Map<String, int[]> ill = new java.util.LinkedHashMap<>();
+        transient double illShare;
         transient double sleepBar = 100;
         /** The 182nd: its leisure today, the day model's ({@link Shifts#leisure}). */
         transient double leisure;

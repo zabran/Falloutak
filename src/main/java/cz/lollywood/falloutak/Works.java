@@ -107,6 +107,9 @@ final class Works {
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
         if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
             lines.add(line("The store's food: " + Spoil.where(pr, pl.base) + " (the coldest room first, the best food first)", NamedTextColor.GRAY));
+        boolean house = Venereal.HOUSE.equals(x.kind);
+        if (house) lines.add(line("The house's rules: condoms " + (Venereal.condoms(x, pl.roster.pop) ? "always (a box of 100 a Medicine III)" : "not asked for") + ", a check every week "
+                + (Venereal.checks(x, pl.roster.pop) ? "yes" : "no") + " · the law: " + Society.law(pl.roster.pop, "brothel") + (x.shut ? " · SHUT" : "") + " · off duty " + Venereal.off(x), NamedTextColor.GRAY));
         Production.Workforce wf = pl.workforce();
         for (String w : x.crew) {
             Production.Worker wk = pr.worker(w, wf);
@@ -131,12 +134,32 @@ final class Works {
         }));
         b.add(btn("Add a worker", "choose one of the free workers (the players may change the pick)", y -> addWorker(y, x.id)));
         if (!x.crew.isEmpty()) b.add(btn("Remove a worker", "back to idling", y -> removeWorker(y, x.id)));
+        if (house) {   // the 186th: the house's rules, a character's evening there (what passed is the GM's to know)
+            b.add(btn("Rule: condoms " + (x.condoms ? "always" : "not asked for"), "always: no condom, no service; a night's risk × 0.2, a box of 100 (a Medicine III) from the store; with none it is shut",
+                    y -> { x.condoms = !x.condoms; pr.save(); building(y, x.id); }));
+            b.add(btn("Rule: a check every week " + (x.checks ? "yes" : "no"), "the doctor sees the workers: an Infirmary III's laboratory finds the unknowing too, a II only what shows; the ill are cured (a Medicine III) or stay off duty",
+                    y -> { x.checks = !x.checks; pr.save(); building(y, x.id); }));
+            if (!x.shut && Venereal.serving(x) > 0) {
+                b.add(btn("Spend the evening here", "as the house's rules have it", y -> evening(y, x, Venereal.condoms(x, pl.roster.pop))));
+                if (!Venereal.condoms(x, pl.roster.pop) && (Meds.opened(p, "Condoms") > 0 || Meds.count(p, "Condoms") > 0))
+                    b.add(btn("Spend the evening here, with a condom of your own", "one of the box", y -> evening(y, x, Meds.take(y, "Condoms", 1) == 1)));
+            }
+        }
         if (x.kind() != null && x.kind().radioKm(x.tier) > 0)
             b.add(btn("Listen to the radio", "the towns short of something and the raiders others warn of, within its reach (your Economy hears the market's news)",
                     y -> { for (String s : pr.radio(pl.barter, pl.character(y).skill("Economy"))) say(y, s); building(y, x.id); }));
         if (gm(p) && !x.site) b.add(btn("GM: an event damages it", "a burst pipe, a fire, a quake: its condition falls (round 6: the prologue's events)", y -> gmDamage(y, x.id)));
         if (gm(p) && !x.site) b.add(btn("GM: remove the building", "gone, its job stopped", y -> { pr.remove(x, pl.workforce(), pl.base); pr.save(); main(y); }));
         menu(p, x.name, lines, b, Works::main);
+    }
+
+    /** A character's evening at a brothel (the 186th): he hears nothing of what passed, the GM all of it. */
+    private static void evening(Player p, Production.Building x, boolean safe) {
+        String r = Venereal.visit(x, pl.character(p), safe, java.util.concurrent.ThreadLocalRandom.current());
+        pr().save();
+        say(p, "You spend the evening at " + x.name + ".");
+        Menus.tellGm(p.getName() + " at " + x.name + (safe ? " (a condom)" : " (no condom)") + ": " + r);
+        building(p, x.id);
     }
 
     /** The GM's event on a building: its condition falls by the points chosen (round 6) [mine]. */

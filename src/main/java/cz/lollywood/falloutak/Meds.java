@@ -91,7 +91,7 @@ final class Meds {
      * bag, the oxygen cylinder, the antivenom, the antitoxin). A bottle of povidone-iodine and a pack of hemostatic gauze: 3 uses
      * [EXAMPLE]; the vitamin C tablets a bottle of 90 ({@link #VITAMIN_C_DAYS}); potassium iodide a pack for the whole group.
      */
-    static final Map<String, Integer> USES = Map.of("Povidone-iodine", 3, "Hemostatic gauze", 3);
+    static final Map<String, Integer> USES = Map.of("Povidone-iodine", 3, "Hemostatic gauze", 3, "Condoms", (int) Venereal.BOX);   // a box (the 186th)
     static final int VITAMIN_C_DAYS = 90;
     private static final NamespacedKey OPENED = new NamespacedKey("falloutak", "opened");
 

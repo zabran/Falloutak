@@ -1363,7 +1363,7 @@
    "automatic": true,
    "produces": {},
    "upkeep_skill": "Crafting",
-   "note": "T I four curtained rooms, II furnished rooms and a washstand, III with a shower and heating; its workers its crew, 14 regulars each [X/inf]; its diseases wait for the disease round (no sexually transmitted disease yet, TODO)",
+   "note": "T I four curtained rooms, II furnished rooms and a washstand, III with a shower and heating; its workers its crew, adults, 14 regulars each [X/inf]; a sheet and a towel a client: 2.1 kg a worker a day, ~10 people's washing [inf]; its diseases, its rules and the laws on it: `04b` §7 (the 186th)",
    "water_use": "",
    "water_per_person": 0,
    "condensate": 0,
@@ -1375,7 +1375,8 @@
     0.05,
     0
    ],
-   "guests_per_crew": 14
+   "guests_per_crew": 14,
+   "linen_per_crew": 9.8
   },
   {
    "kind": "Nursery",

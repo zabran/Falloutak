@@ -172,7 +172,7 @@ final class Production {
         /** The mood run (Lore `07e` §1h): the people a unit serves by its tier (its seats × 2 sittings); a crew member's (a dealer's
          *  table, a brothel's worker); a nursery's carer's children [m, the sources in the catalogue]. */
         double[] guests_tiers = {};
-        double guests_per_crew, children_per_crew;
+        double guests_per_crew, children_per_crew, linen_per_crew;   // the 186th: a crew member's sheets and towels as people's washing
         double guests(int tier) { return at(guests_tiers, tier); }
         /** The 142nd-143rd (Marek 12-19: *"Yes, build the cold and cool capacity + granary as the cool capacity."* · *"lets make there
          *  3 levels: cool (5°), cold (0°), frozen (-5°). Only freezer (may be part of kitchen III) is frozen."*): the kg of food it
@@ -396,7 +396,8 @@ final class Production {
      * THE 118th (Marek 12-18, 177: *"As long as "higher tiers fix rarely but in longer jobs" still works (needed for the reactor!) then
      * it is fine."*): a building's researched upkeep a year, by its kind and tier (upkeep.json, `fallout_lp.write_upkeep`): the crew's
      * hours (the structure's 1.4 %, the equipment's 1.5 % of its value: the NRC's 2-4 % a year less its parts) and the parts worn
-     * ({@code "Type|tier|rarity"}: the structure's 0.6 %, the equipment's 11.5 % of its build's inputs) [R/inf: `consumption.md` 6].
+     * ({@code "Type|tier|rarity"}: the structure's 0.6 %, the equipment's 11.5 % of its build's inputs) [R/inf: `consumption.md` 6];
+     * a mood room's by the lives of what wears in it, the 186th (`leisure-rooms.md`).
      */
     record Upkeep(double hours, Map<String, Double> parts) {}
     static final Map<String, Map<Integer, Upkeep>> UPKEEP = new HashMap<>();
@@ -699,6 +700,13 @@ final class Production {
         double condensateCarry;
         /** The workers (their ids), at most the kind's slots. */
         List<String> crew = new ArrayList<>();
+        /** The 186th, a brothel ({@link Venereal}): its house rules, its ill by germ {unknowing, felt, off duty}, the days its cured come
+         *  back, the condoms left in its open box; shut today (the law, or no condoms by its rule). */
+        boolean condoms, checks;
+        Map<String, int[]> ill = new LinkedHashMap<>();
+        List<Long> rest = new ArrayList<>();
+        double condomsLeft;
+        transient boolean shut;
         Job job;
         /** A site for one job (Base, Outside): gone when the job ends. */
         boolean site;
@@ -1710,6 +1718,7 @@ final class Production {
         double n = Math.max(1, people), s = 0;
         for (Building b : buildings) {
             Kind k = b.kind();
+            if (k != null && b.condition > 0 && !b.shut) n += k.linen_per_crew * Venereal.serving(b);   // the 186th: a brothel's sheets
             if (k != null && k.washes(b.tier) > 0 && b.condition > 0 && chargedLately(b)) s += k.washes(b.tier) * Math.max(1, b.units);
         }
         return Math.min(1, s / n);
@@ -1733,7 +1742,8 @@ final class Production {
     double guests(Building b) {
         Kind k = b.kind();
         if (k == null || b.condition <= 0) return 0;
-        return k.guests(b.tier) * Math.max(1, b.units) + k.guests_per_crew * b.crew.size();
+        if (b.shut) return 0;   // the 186th: banned, or no condoms by its rule
+        return k.guests(b.tier) * Math.max(1, b.units) + k.guests_per_crew * Venereal.serving(b);
     }
 
     /** The base's mood rooms today, a kind's guests summed at its best tier, each the share of the base's people it serves: a chapel's

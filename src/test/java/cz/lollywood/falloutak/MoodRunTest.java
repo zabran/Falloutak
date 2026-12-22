@@ -112,6 +112,16 @@ class MoodRunTest {
     }
 
     @Test
+    void theirUpkeepIsWhatWearsInThem() {   // the 186th (Lore `leisure-rooms.md`): lives by trade, never the building's 0.6 %
+        assertEquals(40, Production.UPKEEP.get("Pub").get(2).parts().get("Stone and glass|2|1"), 1e-3, "its 90 glasses a year");
+        assertEquals(20 / 4.0, Production.UPKEEP.get("Pub").get(1).parts().get("Metal|1|1"), 1e-3, "tin mugs");
+        assertEquals(27, Production.UPKEEP.get("Chapel").get(1).parts().get("Wood|1|1"), 1e-3, "540 kg of pews over 20 years");
+        assertEquals(3.65, Production.UPKEEP.get("Chapel").get(1).parts().get("Fuel|2|1"), 1e-3, "two candles an hour a day");
+        assertTrue(Production.UPKEEP.get("Common room").get(1).hours() > 130, "nobody runs it: its cleaning");
+        assertTrue(Production.UPKEEP.get("Brothel").get(2).parts().get("Textile|2|1") > 5 * Production.UPKEEP.get("Nursery").get(2).parts().get("Textile|2|1"), "a sheet and a towel a client");
+    }
+
+    @Test
     void cleanClothesAndAVillaRaiseTheMoodForTheShareTheyServe() {   // the 138th's laundry, the villa's own house
         Production pr = base(100);
         pr.build("Villa", 2, "Villa");

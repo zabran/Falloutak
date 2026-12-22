@@ -546,6 +546,21 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return m;
     }
 
+    /** The 186th: each group's people out of the base today, with the crews and the caravans. */
+    Map<String, Integer> awayHeads() {
+        Map<String, Integer> m = new HashMap<>();
+        List<String> ids = new ArrayList<>();
+        for (Crews.Crew c : Crews.crews) ids.addAll(c.members);
+        for (Caravans.Trip t : Caravans.trips) ids.addAll(t.members);
+        for (String id : ids) {
+            Population.Person q = Population.isHead(id) ? null : roster.pop.person(id);
+            String g = Population.isHead(id) ? Population.headGroup(id) : q == null ? "" : q.group;
+            Population.Group gr = roster.pop.group(g);
+            if (gr != null) m.merge(gr.name, 1, Integer::sum);
+        }
+        return m;
+    }
+
     /** TODO 65: a worker's id moved (old, new) or dropped (new "") in every list that holds it: the crews, the job leads, the trips. */
     void renameWorker(String old, String neu) {
         java.util.function.UnaryOperator<List<String>> swap = l -> {
@@ -591,6 +606,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
+            out.addAll(Venereal.day(production, roster.pop, ours, base, awayHeads(), (long) Math.floor(at / 24), rnd));   // the 186th
             Shifts.Services sv = dayServices(s);
             for (Population.Group g : ours) {   // the day (the 182nd): its leisure's line, its nights, the sleep debt
                 Character sb = roster.statblock(g.name);

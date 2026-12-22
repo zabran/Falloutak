@@ -79,6 +79,8 @@ final class Diseases {
         public double abxDays = -1;
         public Map<String, Double> acts = new LinkedHashMap<>();   // an action → until this hour (−1 = while the disease lasts)
         public int stage = -1;
+        /** The 186th: the strain (0-1), which antibiotics it resists ({@link #resists}). */
+        public double strain;
         /** The worst stage it reached: its last one survived is an evolution point (`GMd-BODIES` §8). */
         public int worst = -1;
     }
@@ -180,8 +182,14 @@ final class Diseases {
         double u = rnd.nextDouble();
         k.dose = d.dose().equals("sq") ? 1.5 * u * u : d.doseLo() + (d.doseHi() - d.doseLo()) * u;   // "sq": most cases mild
         k.luck = 0.8 + 0.4 * rnd.nextDouble();
+        if (d.name().equals("Gonorrhoea")) k.strain = rnd.nextDouble();
         c.diseases.add(k);
         return k;
+    }
+
+    /** The 186th: gonorrhoea's strains resist ciprofloxacin in 65.8 % and tetracyclines in 58.4 % (Euro-GASP 2022-23 [R/X]). */
+    static boolean resists(Case k, String family) {
+        return k.name.equals("Gonorrhoea") && (family.equals("ciprofloxacin") ? k.strain < 0.658 : family.equals("tetracyclines") && k.strain >= 1 - 0.584);
     }
 
     /** The share of the catching roll a vaccine or the last bout keeps off now (pairs of until-hour and share; −1 = for life). */
@@ -268,9 +276,14 @@ final class Diseases {
             double courseEnd = k.abxStart + days * 24;
             boolean abx = k.abxStart >= 0 && now < courseEnd && (d.bacterial() || si >= d.abxStage());
             if (k.abxStart >= 0 && now >= courseEnd) {
+                boolean shrugged = resists(k, k.abxFamily);
                 k.abxStart = -1;
                 k.abxFamily = "";
                 k.abxDays = -1;
+                if (shrugged) {
+                    out.add(d.name() + ": the strain resists that antibiotic; try another family");
+                    continue;
+                }
                 if (d.course() > 0 && !shortCourse) {   // a long course run to its end cures (the simulation's rule); a short one does not
                     it.remove();
                     out.add(d.name() + ": the full course is done, cured" + cured(c, d));
@@ -279,6 +292,7 @@ final class Diseases {
                 }
                 out.add(d.name() + ": the antibiotic course is over");
             }
+            if (abx && resists(k, k.abxFamily)) abx = false;
             if (abx && d.drug() > 0) k.sev = Math.max(0.02, k.sev - d.drug() * k.abxRate / 24);   // a few germs live until the course ends
             else if (k.immune || abx) k.sev -= d.rRec() * (k.immune ? 1 : k.abxRate) / 24;
             else {
