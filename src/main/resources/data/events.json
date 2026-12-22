@@ -288,11 +288,11 @@
    "hit": [
     "room -15",
     "expose Dysentery 10",
-    "sick 2 7"
+    "catch 2 7"
    ],
    "later": [
     "expose Dysentery 10",
-    "sick 2 7"
+    "catch 2 7"
    ],
    "every": 7,
    "rounds": 0,
@@ -373,7 +373,7 @@
    "cost": [],
    "hit": [
     "food -0.5",
-    "sick 1 7"
+    "catch 1 7"
    ],
    "later": [
     "food -0.5"
@@ -515,7 +515,7 @@
    ],
    "later": [
     "expose Dysentery 5",
-    "sick 2 7"
+    "catch 2 7"
    ],
    "every": 7,
    "rounds": 0,
@@ -557,7 +557,7 @@
    "weight": 5,
    "winter": 2,
    "once": false,
-   "when": "",
+   "when": "contact",
    "says": "Coughs in the dormitory.",
    "room": "",
    "tag": "",
@@ -566,11 +566,11 @@
    "need": 20,
    "cost": [],
    "hit": [
-    "sick 3 5",
+    "catch 3 5",
     "expose Common cold 10"
    ],
    "later": [
-    "sick 2 5",
+    "catch 2 5",
     "expose Common cold 10"
    ],
    "every": 5,
@@ -581,12 +581,12 @@
    "n": 21,
    "name": "Influenza",
    "tier": "M",
-   "day": 45,
+   "day": 15,
    "until": 0,
    "weight": 2,
    "winter": 2,
    "once": false,
-   "when": "",
+   "when": "contact",
    "says": "One is down with fever.",
    "room": "",
    "tag": "",
@@ -595,11 +595,11 @@
    "need": 40,
    "cost": [],
    "hit": [
-    "sick 1 10",
+    "catch 1 10",
     "expose Influenza 5"
    ],
    "later": [
-    "sick 4 10",
+    "catch 4 10",
     "expose Influenza 10"
    ],
    "every": 5,

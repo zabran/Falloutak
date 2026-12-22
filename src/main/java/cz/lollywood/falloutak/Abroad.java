@@ -295,6 +295,7 @@ final class Abroad {
         if (pop != null && n > 0) {
             Population.Group g = pop.groupOrNew(name(x.faction) + "'s " + x.job);
             g.heads += n;
+            Venereal.arrivals.accept(g, n);   // the 187th: with what their town has
             g.xp += n * Diplomacy.workedXp(x.faction);
         }
         double h = Diplomacy.heads(x.faction);

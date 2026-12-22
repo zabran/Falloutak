@@ -144,6 +144,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             return "our groups " + Diplomacy.sign(d) + " loyalty for 3 months (" + why + ")";
         };
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
+        Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
+        Venereal.arrivals = this::arrivals;
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
         Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
@@ -574,19 +576,38 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         };
     }
 
-    /** The 186th: each group's people out of the base today, with the crews and the caravans. */
-    Map<String, Integer> awayHeads() {
-        Map<String, Integer> m = new HashMap<>();
-        List<String> ids = new ArrayList<>();
-        for (Crews.Crew c : Crews.crews) ids.addAll(c.members);
-        for (Caravans.Trip t : Caravans.trips) ids.addAll(t.members);
-        for (String id : ids) {
+    /** The 187th: a town with its people and its house as they are today, its law its power's; null off the map. */
+    Venereal.Town townHouse(String town) {
+        if (Travel.map == null || Travel.map.place(town) == null) return null;
+        String power = Warehouses.lawAt(town);
+        Diplomacy.FactionSystem sy = power == null ? null : Diplomacy.st.systems.getOrDefault("patrol:" + power, Diplomacy.st.systems.get(power));
+        String law = Venereal.townLaw(sy);
+        return Venereal.town(Venereal.towns, town, Barter.people(town), law, (long) Math.floor(roster.pop.worldHours / 24), Math.round(365 * Travel.years()), rnd);
+    }
+
+    /** The 187th: a caravan's evening in a town (its stop, and each day of a stall): what its people catch there, from whom, for the GM. */
+    void townEvening(Caravans.Trip t, String town) {
+        Map<Population.Group, Integer> there = new java.util.LinkedHashMap<>();
+        for (String id : t.members) {
             Population.Person q = Population.isHead(id) ? null : roster.pop.person(id);
-            String g = Population.isHead(id) ? Population.headGroup(id) : q == null ? "" : q.group;
-            Population.Group gr = roster.pop.group(g);
-            if (gr != null) m.merge(gr.name, 1, Integer::sum);
+            Population.Group g = roster.pop.group(Population.isHead(id) ? Population.headGroup(id) : q == null ? "" : q.group);
+            if (g != null) there.merge(g, 1, Integer::sum);
         }
-        return m;
+        Venereal.Town house = there.isEmpty() ? null : townHouse(town);
+        if (house == null) return;
+        for (String s : Venereal.evening(town, house, roster.pop, there, t.carried, rnd)) Menus.tellGm(s);
+        Venereal.save();
+    }
+
+    /** The 187th: people from outside join a group: ill as the town by us is, on day D as Czechia was; in the shelter they bring its colds too. */
+    void arrivals(Population.Group g, int n) {
+        if (n <= 0) return;
+        boolean shelter = production != null && production.prologue;
+        WorldMap.Place by = shelter ? null : Crews.home();
+        Venereal.Town t = by == null ? null : townHouse(by.name());
+        int[] ill = Venereal.join(g, n, t == null ? Venereal.PREWAR : Venereal.share(t), rnd);
+        for (int k = 0; k < ill.length; k++) if (ill[k] > 0) Menus.tellGm(ill[k] + " of the " + n + " who joined " + g.name + " came with " + Venereal.GERMS.get(k).name().toLowerCase(java.util.Locale.ROOT));
+        if (shelter) ShelterYear.contact();
     }
 
     /** TODO 65: a worker's id moved (old, new) or dropped (new "") in every list that holds it: the crews, the job leads, the trips. */
@@ -635,7 +656,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
-            out.addAll(Venereal.day(production, roster.pop, ours, base, awayHeads(), (long) Math.floor(at / 24), rnd));   // the 186th
+            for (Population.Group g : ours) g.resistance = Venereal.resistance(roster.statblock(g.name));   // the 187th
+            out.addAll(Venereal.day(production, roster.pop, ours, base, (long) Math.floor(at / 24), rnd));   // the 186th
             Shifts.Services sv = dayServices(s);
             for (Population.Group g : ours) {   // the day (the 182nd): its leisure's line, its nights, the sleep debt
                 Character sb = roster.statblock(g.name);

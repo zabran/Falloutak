@@ -80,7 +80,7 @@ class ShelterYearTest {
         Shelter w = new Shelter();
         for (ShelterYear.Event e : ShelterYear.DECK) {
             assertEquals(0, ShelterYear.weight(w, e, 14), e.name);
-            if (e.tier.equals("M")) assertEquals(0, ShelterYear.weight(w, e, 44), e.name);
+            if (e.tier.equals("M") && !e.when.equals("contact")) assertEquals(0, ShelterYear.weight(w, e, 44), e.name);
             if (e.tier.equals("H")) assertEquals(0, ShelterYear.weight(w, e, 89), e.name);
         }
         assertTrue(ShelterYear.weight(w, ShelterYear.event(4), 15) > 0);
@@ -103,6 +103,7 @@ class ShelterYearTest {
         assertEquals(2, ShelterYear.weight(w, rats, 100), 1e-9, "a cleaning crew");
         ShelterYear.st.cat = true;
         assertEquals(1, ShelterYear.weight(w, rats, 100), 1e-9, "and the cat");
+        ShelterYear.st.contact = 90;   // somebody came in
         assertEquals(5, ShelterYear.weight(w, cold, 100), 1e-9);
         w.winter = true;
         assertEquals(10, ShelterYear.weight(w, cold, 100), 1e-9);
@@ -246,5 +247,40 @@ class ShelterYearTest {
         }
         System.out.printf("YEAR events %.1f, heads left %.1f of 100, food left %.0f of 200000%n", events / runs, heads / runs, food / runs);
         assertEquals(15, events / runs, 3, "a month's one, the feast days beside");
+    }
+
+    @Test
+    void aColdNeedsSomebodyFromOutsideAndDysenterySomebodyIllWithIt() {   // the 187th
+        Shelter w = new Shelter();
+        ShelterYear.Event cold = ShelterYear.event(20), flu = ShelterYear.event(21);
+        assertTrue(ShelterYear.weight(w, cold, 20) > 0 && ShelterYear.weight(w, flu, 20) > 0, "brought in on day D");
+        assertEquals(0, ShelterYear.weight(w, cold, 47), "the shelter is sealed: nobody left to catch it from");
+        ShelterYear.st.day = 200;
+        ShelterYear.contact();
+        assertTrue(ShelterYear.weight(w, cold, 210) > 0 && ShelterYear.weight(w, cold, 246) == 0, "a newcomer's");
+        Character c = new Character(), d = new Character();
+        w.here.addAll(List.of(c, d));
+        ShelterYear.apply(w, List.of("expose Dysentery 100"), "", new Random(1));
+        assertTrue(w.secrets.stream().allMatch(s -> s.contains("Food poisoning")), w.secrets.toString());
+        Diseases.infect(c, Diseases.ALL.get("Dysentery"), new Random(1));
+        w.secrets.clear();
+        ShelterYear.apply(w, List.of("expose Dysentery 100"), "", new Random(1));
+        assertTrue(w.secrets.stream().allMatch(s -> s.contains("Dysentery")), w.secrets.toString());
+    }
+
+    @Test
+    void anIllnessAsksTheGroupsResistance() {   // the 187th
+        int[] off = new int[2];
+        for (int k = 0; k < 2; k++) for (int r = 0; r < 60; r++) {
+            fresh();
+            Shelter w = new Shelter();
+            Character b = new Character();
+            b.base[Rules.E] = k == 0 ? 5 : 10;
+            for (String g : List.of("Staff", "Families")) w.blocks.put(g, b);
+            ShelterYear.apply(w, List.of("catch 10 7"), "", new Random(r));
+            off[k] += ShelterYear.st.off.stream().mapToInt(o -> o.heads).sum();
+        }
+        assertEquals(600, off[0], 30, "an average body: the event's own count");
+        assertTrue(off[1] < 0.8 * off[0], off[1] + " of " + off[0]);
     }
 }

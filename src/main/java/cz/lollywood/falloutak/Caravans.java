@@ -383,6 +383,8 @@ final class Caravans {
         String craft = "", craftOf = "", craftRiver = "";
         Map<String, Integer> raftTimber = new LinkedHashMap<>();
         double craftBuilt;
+        /** The 187th: the venereal diseases its people caught in the towns, theirs until they are home ({@link Venereal#evening}). */
+        Map<String, Map<String, int[]>> carried = new LinkedHashMap<>();
     }
 
     static final List<Route> routes = new ArrayList<>();
@@ -731,7 +733,7 @@ final class Caravans {
             t.stay -= d;
             t.clock += d;
             keep(pl, t);
-            if (t.stay > 1e-9 && Math.floor((before - 1e-9) / 24) != Math.floor((t.stay - 1e-9) / 24)) t.log.add(trade(pl, t, t.path.get(t.leg), rnd, true));
+            if (t.stay > 1e-9 && Math.floor((before - 1e-9) / 24) != Math.floor((t.stay - 1e-9) / 24)) { t.log.add(trade(pl, t, t.path.get(t.leg), rnd, true)); pl.townEvening(t, t.path.get(t.leg)); }
             if (t.stay <= 1e-9) { t.stay = 0; t.leg++; startLeg(t, t.ti, t.tj, t.path.get(t.leg - 1)); }
             return Math.max(d, 1e-6);
         }
@@ -747,6 +749,7 @@ final class Caravans {
             Route rt = route(t.route);
             int sd = rt == null || rt.stalls == null ? 0 : rt.stalls.getOrDefault(at, 0);
             t.log.add(trade(pl, t, at, rnd, sd > 0));
+            pl.townEvening(t, at);
             if (sd > 0) { t.stay = sd * 24.0; return Math.max(d, 1e-6); }
             t.leg++;
             startLeg(t, t.ti, t.tj, at);
@@ -1145,6 +1148,7 @@ final class Caravans {
     /** Home: the goods into the base's store, the purse back to the route, the people idle, the trip into the ledger. */
     static String home(FalloutakPlugin pl, Trip t) {
         trips.remove(t);
+        if (t.carried != null) Venereal.home(pl.roster.pop, t.carried);   // the 187th
         Route r = route(t.route);
         if (!t.leader.isEmpty()) {   // 28th: *"but then you do not make the profit"*
             int gain = t.purse + worth(t.cargo) - t.startWorth;

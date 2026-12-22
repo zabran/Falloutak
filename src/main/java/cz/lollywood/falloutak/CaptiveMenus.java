@@ -179,6 +179,7 @@ final class CaptiveMenus {
         for (Population.Group g : pl().roster.pop.groups)
             b.add(btn(g.name, pl().roster.pop.members(g.name) + " people", x -> {
                 Captives.join(c, g.name);
+                Venereal.arrivals.accept(g, 1);   // the 187th
                 pl().roster.save();
                 tellGm(x.getName() + " talked " + c.name + " (" + c.from + ") into joining: now one of " + g.name);
                 say(x, c.name + " is one of " + g.name + " now.");

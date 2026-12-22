@@ -90,6 +90,8 @@ final class Population {
         /** The 186th ({@link Venereal}): its ill by germ {unknowing, felt}; the share of it that feels ill today. */
         java.util.Map<String, int[]> ill = new java.util.LinkedHashMap<>();
         transient double illShare;
+        /** The 187th: its poison and disease resistance (its statblock's, set each day), an average body's without one. */
+        transient double resistance = Venereal.AVERAGE;
         transient double sleepBar = 100;
         /** The 182nd: its leisure today, the day model's ({@link Shifts#leisure}). */
         transient double leisure;

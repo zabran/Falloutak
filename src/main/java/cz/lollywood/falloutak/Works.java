@@ -137,7 +137,7 @@ final class Works {
         if (house) {   // the 186th: the house's rules, a character's evening there (what passed is the GM's to know)
             b.add(btn("Rule: condoms " + (x.condoms ? "always" : "not asked for"), "always: no condom, no service; a night's risk × 0.2, a box of 100 (a Medicine III) from the store; with none it is shut",
                     y -> { x.condoms = !x.condoms; pr.save(); building(y, x.id); }));
-            b.add(btn("Rule: a check every week " + (x.checks ? "yes" : "no"), "the doctor sees the workers: an Infirmary III's laboratory finds the unknowing too, a II only what shows; the ill are cured (a Medicine III) or stay off duty",
+            b.add(btn("Rule: a check every week " + (x.checks ? "yes" : "no"), "the doctor sees the workers: an Infirmary II finds what shows, a III's laboratory the unknowing too (cured by a Medicine III, a week off; without one off duty), a IV finds every case and removes it at once",
                     y -> { x.checks = !x.checks; pr.save(); building(y, x.id); }));
             if (!x.shut && Venereal.serving(x) > 0) {
                 b.add(btn("Spend the evening here", "as the house's rules have it", y -> evening(y, x, Venereal.condoms(x, pl.roster.pop))));
@@ -145,6 +145,13 @@ final class Works {
                     b.add(btn("Spend the evening here, with a condom of your own", "one of the box", y -> evening(y, x, Meds.take(y, "Condoms", 1) == 1)));
             }
         }
+        if (x.kind.equals("Infirmary") && x.tier >= 3 && x.condition > 0)   // the 187th
+            b.add(btn("Have yourself checked for venereal disease", x.tier >= 4 ? "it finds every case and removes it, whatever its stage" : "its laboratory finds 95 % of the cases, hidden ones too; each is cured with a Medicine III", y -> {
+                String r = Venereal.checkUp(pl.character(y), pl.base, x.tier, pl.rnd);
+                say(y, r);
+                Menus.tellGm(y.getName() + " checked at " + x.name + ": " + r);
+                building(y, x.id);
+            }));
         if (x.kind() != null && x.kind().radioKm(x.tier) > 0)
             b.add(btn("Listen to the radio", "the towns short of something and the raiders others warn of, within its reach (your Economy hears the market's news)",
                     y -> { for (String s : pr.radio(pl.barter, pl.character(y).skill("Economy"))) say(y, s); building(y, x.id); }));
@@ -155,7 +162,7 @@ final class Works {
 
     /** A character's evening at a brothel (the 186th): he hears nothing of what passed, the GM all of it. */
     private static void evening(Player p, Production.Building x, boolean safe) {
-        String r = Venereal.visit(x, pl.character(p), safe, java.util.concurrent.ThreadLocalRandom.current());
+        String r = Venereal.visit(x, pl.roster.pop, pl.character(p), safe, java.util.concurrent.ThreadLocalRandom.current());
         pr().save();
         say(p, "You spend the evening at " + x.name + ".");
         Menus.tellGm(p.getName() + " at " + x.name + (safe ? " (a condom)" : " (no condom)") + ": " + r);

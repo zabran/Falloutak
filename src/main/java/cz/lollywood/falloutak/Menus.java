@@ -1691,7 +1691,7 @@ final class Menus {
                             form("Set", "set the count", (v, y) -> {
                                 int hn = Math.round(v.getFloat("n"));
                                 if (hn < floor) { say(y, "! " + floor + " of them are at work, out or busy: free them first"); }
-                                else { g.heads = hn; pl.roster.save(); }
+                                else { int more = hn - g.heads; g.heads = hn; Venereal.arrivals.accept(g, more); pl.roster.save(); }
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }

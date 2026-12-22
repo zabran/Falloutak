@@ -1263,6 +1263,18 @@ final class Travel {
     }
 
     // ------------------------------------------------------------------ the menu
+    /** The 187th: a character's evening at a town's house: he can catch it only from a worker there who has it; the GM hears what passed. */
+    private static void townHouse(FalloutakPlugin pl, Player p, String town, boolean own) {
+        Venereal.Town t = pl.townHouse(town);
+        if (t == null || t.pop.laws.getOrDefault("brothel", "free").equals("banned")) { say(p, "! " + town + " has no such house: its law bans them."); menu(pl, p); return; }
+        boolean safe = own && Meds.take(p, "Condoms", 1) == 1 || t.pop.laws.getOrDefault("brothel", "free").equals("licensed");
+        String r = Venereal.visit(t.b, null, pl.character(p), safe, pl.rnd);
+        Venereal.save();
+        say(p, "You spend the evening in " + town + ".");
+        Menus.tellGm(p.getName() + " at the brothel of " + town + (safe ? " (a condom)" : " (no condom)") + ": " + r);
+        menu(pl, p);
+    }
+
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
@@ -1336,6 +1348,11 @@ final class Travel {
             if (casino != null) b.add(btn("The casino at " + casino, "the house's games for 9 mm rounds: the wheel, blackjack, craps, the old slot machines",
                     x -> Casino.menu(pl, x)));
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
+            if (tw != null) {   // the 187th: a town's own house
+                b.add(btn("An evening at the brothel of " + tw.name(), "no questions asked there", x -> townHouse(pl, x, tw.name(), false)));
+                if (Meds.opened(p, "Condoms") > 0 || Meds.count(p, "Condoms") > 0)
+                    b.add(btn("The same, with a condom of your own", "one of the box; the risk × 0.2", x -> townHouse(pl, x, tw.name(), true)));
+            }
             if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))
                 b.add(btn("The leader of " + tw.name(), "a deal for your trade routes: " + Math.round(100 * Caravans.AGREED_TAX) + " % on its market, not an outsider's "
                         + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics and Economy " + Caravans.DEAL_SKILL + ", one of you or two)", x -> {

@@ -62,10 +62,14 @@ final class ShelterYear {
         Set<String> dark = new LinkedHashSet<>(), learnt = new LinkedHashSet<>();             // rooms without light; a player's +1 of a hard event
         boolean cat, codes;
         long day;
+        /** The 187th: the last day somebody came in from outside (day D itself at first). */
+        long contact = 1;
     }
 
     static final double CHANCE = 1 / 30.0, LIKELIER = 3;
     static final int REST = 30, MONTH = 30;
+    /** Colds and influenza go round this many days after somebody came in from outside, then nobody is left to catch them from [mine]. */
+    static final int CONTACT = 45;
     /** The shelter's feast days: 5 July, 28 October, Christmas Eve, New Year, Easter 2047, from a day D in May 2046 (RULED; its 15th mine). */
     static final Set<Integer> HOLIDAYS = Set.of(52, 167, 224, 232, 335);
     static final int HOLIDAY = 38;
@@ -164,6 +168,7 @@ final class ShelterYear {
         if (!e.room.isEmpty() && !e.room.equals("random") && b == null) return 0;
         boolean ok = switch (e.when) {
             case "digging" -> w.digging();
+            case "contact" -> day <= st.contact + CONTACT;   // the 187th: *"there must be someone to catch it from first"*
             case "holiday" -> false;   // its own days ({@link #day})
             case "short" -> days(w) < 365 - day;
             case "mood" -> mood(w) >= 50;
@@ -321,8 +326,9 @@ final class ShelterYear {
                 }
                 case "take" -> { String[] t = split(op.substring(5)); int k = take(w.base(), t[0], num(t[1]), num(t[2])); if (k > 0) s.add(t[0] + " " + Rules.roman(num(t[1])) + " −" + k); }
                 case "give" -> { String[] t = split(op.substring(5)); w.base().addUnits(t[0], num(t[1]), 1, num(t[2])); s.add(t[0] + " " + Rules.roman(num(t[1])) + " +" + t[2]); }
-                case "sick" -> off(w, num(a[1]), num(a[2]), "ill", rnd, s);
-                case "hurt" -> { if (rnd.nextDouble() * 100 < Double.parseDouble(a[3])) die(w, rnd, s); else off(w, num(a[1]), num(a[2]), "hurt", rnd, s); }
+                case "sick" -> off(w, num(a[1]), num(a[2]), "ill", false, rnd, s);
+                case "catch" -> off(w, num(a[1]), num(a[2]), "ill", true, rnd, s);
+                case "hurt" -> { if (rnd.nextDouble() * 100 < Double.parseDouble(a[3])) die(w, rnd, s); else off(w, num(a[1]), num(a[2]), "hurt", false, rnd, s); }
                 case "die" -> die(w, rnd, s);
                 case "birth" -> {
                     Population.Group g = group(w, rnd);
@@ -339,7 +345,8 @@ final class ShelterYear {
                 case "expose" -> {
                     String d = op.substring(7, op.lastIndexOf(' '));
                     double pct = Double.parseDouble(op.substring(op.lastIndexOf(' ') + 1)) * (Diseases.GUT.contains(d) || Production.AIRBORNE.contains(d) ? w.production().household(d) : 1);
-                    for (Character c : w.here()) w.secret((c.name == null ? "?" : c.name) + ": " + Diseases.expose(c, d, pct, true, c.soap, rnd));
+                    String of = carried(w, d) ? d : "Food poisoning";   // the 187th: dysentery only from somebody who has it; dirt alone spoils the stomach
+                    for (Character c : w.here()) w.secret((c.name == null ? "?" : c.name) + ": " + Diseases.expose(c, of, pct, true, c.soap, rnd));
                 }
                 case "rads" -> { for (Character c : w.here()) c.survival.merge(Rules.Stat.RADS, Double.parseDouble(a[1]), Double::sum); s.add("+" + a[1] + " rad to everyone"); }
                 case "dark" -> { if (b != null) { st.dark.add(b.id); s.add(b.name + " works at half in the dark"); } }
@@ -391,12 +398,23 @@ final class ShelterYear {
         return null;
     }
 
-    /** Heads off work for some days, one by one from the groups: out of a crew when no idle hand is left. */
-    private static void off(World w, int heads, int days, String why, Random rnd, List<String> s) {
+    /** Somebody comes in from outside (the 187th): their colds with them. */
+    static void contact() { st.contact = Math.max(1, st.day); }
+
+    /** Is there somebody to catch it from: a gut disease that passes from person to person needs one of those here ill with it. */
+    private static boolean carried(World w, String disease) {
+        Diseases.Disease d = Diseases.find(disease);
+        return d == null || !d.person() || !Diseases.GUT.contains(d.name()) || w.here().stream().anyMatch(c -> Diseases.active(c, d.name()) != null);
+    }
+
+    /** Heads off work for some days, one by one from the groups: out of a crew when no idle hand is left. {@code caught}: an illness, so each
+     *  one's poison and disease resistance may keep it off (the 187th; the events' counts are an average body's). */
+    private static void off(World w, int heads, int days, String why, boolean caught, Random rnd, List<String> s) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (int i = 0; i < heads; i++) {
             Population.Group g = group(w, rnd);
             if (g == null || g.busy() >= g.heads) continue;
+            if (caught && rnd.nextDouble() >= Venereal.takes(Venereal.resistance(w.statblock(g.name)))) continue;
             int inCrews = 0;
             Production.Building at = null;
             String id = null;
