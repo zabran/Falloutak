@@ -1,77 +1,88 @@
 package cz.lollywood.falloutak;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
  * THE SOCIETY'S STAGE 5: BETWEEN FACTIONS (Lore `06c-DIPLOMACY`; RULED 164th: *"specify them as well as penality for breaking them"*,
- * the 165th: no just causes; the 170th: *"we should have a system for other factions. I can resolve player faction, but resolving every
- * existing faction in game would be tedious."*): the world's factions keep their own relations, treaties, danger, coalitions and
- * subjects, and act on them each month by the rules below; the GM enters their deeds, the players' are the game's.
+ * the 165th: no just causes; the 170th: *"we should have a system for other factions"*; the 177th: one reputation for every pair, the
+ * starting reputations filled, no cap on pacts, the coalition's target its enemy, a defection the other side's to agree, a trade pact's
+ * tolls adjustable, agents and radios hear, a subject of ours pays as protection does): the world's factions keep their reputations,
+ * treaties, danger, coalitions and subjects, and act on them each month; the GM enters their deeds, the players' are the game's.
  * <ul>
- *   <li><b>relations</b> (§1): a number for each pair of world factions, −100 … +100 ({@link State#pairs}); the players' with a faction is
- *   its reputation ({@link Reputation}); the danger an observer sees in a faction is a negative line on its number for it;</li>
- *   <li><b>treaties</b> (§2, {@link #TERMS}): what each gives, how long, what it needs to sign, what breaking it costs the breaker with the
- *   victim, with everyone who hears, and in danger; pacts and alliances together at most {@value #MAX_PACTS} a faction;</li>
- *   <li><b>danger</b> (§3): a deed seen by every observer through its eyes (kin × 1.5, distance 1 ÷ (1 + km ÷ 20), an ally's 2/3, a
- *   vassal's 0.1, the strengths' ratio 0.1 … 2), growing fast and being the strongest within a day's march, fading −2 a month (not
- *   at war); fear (≥ 25 and at less than half its strength: +25 to accept its proposals) and boldness; the coalition at ≥ 50;</li>
- *   <li><b>subjects</b> (§4): tributaries and vassals, their loyalty to the overlord and its bands; a rising;</li>
- *   <li><b>defection and the backed coup</b> (§5): a group of ours whose standing with another faction is 50 over its loyalty;</li>
+ *   <li><b>reputation</b> (§1): {@link Reputation} holds every pair, the players' and the world's; the danger an observer sees in a faction
+ *   is a negative line on its reputation; a coalition's member holds its target an enemy;</li>
+ *   <li><b>treaties</b> (§2, {@link #TERMS}): what each gives, how long, what it needs, what breaking it costs with the victim, with
+ *   everyone who hears ({@link #hearers}: near, partners, agents placed, radios) and in danger;</li>
+ *   <li><b>danger</b> (§3): a deed seen through each observer's {@link #eyes}; growth, the strongest near, fading; fear, boldness; the
+ *   {@link Coalition};</li>
+ *   <li><b>subjects</b> (§4): tributaries and vassals, their loyalty bands, a rising; a subject of ours pays weekly as protection does;</li>
+ *   <li><b>defection and the backed coup</b> (§5): a group of ours leaning to another faction; that faction must have room;</li>
  *   <li><b>proposals and favours</b> (§6): the acceptance sum.</li>
  * </ul>
- * The numbers are the note's (each [G] from the games there, [m] mine); its state: {@value #FILE}.
+ * The numbers are the note's (each [G] from the games there, [m] mine); its state: {@value #FILE}; the private start (the world's
+ * reputations, treaties, subjects, radios, heads): {@value #START} in the data folder, never in the repository.
  */
 final class Diplomacy {
     private Diplomacy() {}
 
-    /** The players' faction (its numbers with the others are {@link Reputation}'s). */
+    /** The players' faction (its reputations are {@link Reputation#values}). */
     static final String US = "";
-    static final String FILE = "diplomacy.json";
+    static final String FILE = "diplomacy.json", START = "diplomacy-start.json";
     /** A day's march (`09` §3.2, RULED: 20 km in the open): the danger's distance, the strongest near, who hears. */
     static final double MARCH_KM = 20;
-    static final int DAYS_A_MONTH = 30, MAX_PACTS = 3, FEAR = 25, COALITION = 50, COALITION_ENDS = 25, DEFECT_GAP = 50;
+    static final int DAYS_A_MONTH = 30, FEAR = 25, COALITION = 50, COALITION_ENDS = 25, DEFECT_GAP = 50;
     /** §3's deeds: a place taken 30 × its share of the victim's heads, an attack 5 (10 on one that likes it), a murder known 25, a plot
      *  backed 10 (§5), the strongest within a day's march 5, growing 1 a month for every 10 %, fading 2 a month. */
     static final double TAKEN = 30, ATTACK = 5, ATTACK_FRIEND = 10, MURDER = 25, BACKED = 10, NEAR = 5, GROWTH = 1, FADE = 2, KIN = 1.5;
     /** §4: a subject's loyalty −75 × its strength ÷ the overlord's, −0.25 a point of the overlord's danger, −5 a vassal past 3. */
     static final double LIBERTY = 75, OVERLORD_DANGER = 0.25, PAST_THREE = 5;
-    /** §5 [m]: a hostile backer commits a tenth of its fighters; a group leaning to defect has a week to be won back. */
-    static final double COMMITTED = 0.1, DEFECT_DAYS = 7;
+    /** §5 [m]: a hostile backer commits a tenth of its fighters; a lean lasts a week; a faction takes in at most a tenth of its heads;
+     *  its heads unknown: its fighters × 2.4 (the Airmen's 600 of 250 armed, `06d`). */
+    static final double COMMITTED = 0.1, DEFECT_DAYS = 7, ROOM = 0.1, HEADS_A_FIGHTER = 2.4;
 
-    /** A treaty's terms (§2): to sign {@code min} (its number for the proposer), {@code days} (−1 until ended), the notice to end it, what
-     *  ending it costs; breaking it costs {@code victim} / {@code heard} / {@code danger}; {@code pact} counts toward the 3; {@code loyalty}
-     *  the breaker's own groups −10. */
-    record Terms(String key, String text, int min, int days, int notice, int endCost, int victim, int heard, int danger, boolean pact,
+    /** A treaty's terms (§2): to sign {@code min} (its reputation with the proposer), {@code days} (−1 until ended), the notice to end it,
+     *  what ending it costs; breaking it costs {@code victim} / {@code heard} / {@code danger}; {@code loyalty} the breaker's own groups −10.
+     *  No cap on their number (the 177th). */
+    record Terms(String key, String text, int min, int days, int notice, int endCost, int victim, int heard, int danger,
                  boolean loyalty, boolean noAttack) { }
 
     static final Map<String, Terms> TERMS = new LinkedHashMap<>();
     static {
         for (Terms t : List.of(
-                new Terms("truce", "no attack (after a fight or a war); 3 months + 1 a 10 % of the war's balance", -100, 90, 0, 0, -50, -25, 25, false, true, true),
-                new Terms("non-aggression", "no attack; until ended at a month's notice", 0, -1, DAYS_A_MONTH, 0, -50, -25, 25, true, true, true),
-                new Terms("trade", "tolls halved both ways; seizing its goods breaks it", 0, -1, 0, -10, -30, -10, 10, true, false, false),
-                new Terms("passage", "its people cross the land (the territory law)", 0, -1, 0, -10, -40, -10, 15, false, false, true),
-                new Terms("defensive", "each defends the other when attacked; a refused call −30 and it ends", 20, -1, 0, 0, -50, -25, 25, true, true, true),
-                new Terms("alliance", "defence; an offensive call may be refused at −10", 50, -1, 0, -20, -100, -40, 25, true, false, true),
-                new Terms("peace bond", "a pledge each (a month of the other's food), held by a third or swapped; 6 months", -100, 180, 0, 0, -50, -25, 25, false, true, true),
-                new Terms("hostages", "a named person each, home after 3 months", -100, 90, 0, 0, 0, 0, 0, false, false, true),
-                new Terms("promise", "what it says (stop raiding our caravans, leave this ground); 3 months", -100, 90, 0, 0, -50, -10, 10, false, false, false)))
+                new Terms("truce", "no attack (after a fight or a war); 3 months + 1 a 10 % of the war's balance", -100, 90, 0, 0, -50, -25, 25, true, true),
+                new Terms("non-aggression", "no attack; until ended at a month's notice", 0, -1, DAYS_A_MONTH, 0, -50, -25, 25, true, true),
+                new Terms("trade", "the tolls both ways at the share agreed (none, half, all); seizing its goods breaks it", 0, -1, 0, -10, -30, -10, 10, false, false),
+                new Terms("passage", "its people cross the land (the territory law)", 0, -1, 0, -10, -40, -10, 15, false, true),
+                new Terms("defensive", "each defends the other when attacked; a refused call −30 and it ends", 20, -1, 0, 0, -50, -25, 25, true, true),
+                new Terms("alliance", "defence; an offensive call may be refused at −10", 50, -1, 0, -20, -100, -40, 25, false, true),
+                new Terms("peace bond", "a pledge each (a month of the other's food), held by a third or swapped; 6 months", -100, 180, 0, 0, -50, -25, 25, true, true),
+                new Terms("hostages", "a named person each, home after 3 months", -100, 90, 0, 0, 0, 0, 0, false, true),
+                new Terms("promise", "what it says (stop raiding our caravans, leave this ground); 3 months", -100, 90, 0, 0, -50, -10, 10, false, false)))
             TERMS.put(t.key(), t);
     }
 
     static final class Treaty {
         String id = "", kind = "", a = "", b = "", note = "";
         int from, until = -1, endsAt = -1;
+        /** A trade pact's toll, the share of the toll still paid both ways (the 177th: adjustable; 0 none, 0.5 half, 1 all). */
+        double tolls = 0.5;
     }
 
     /** §4: a tributary keeps its rule and wars and pays 15 %; a vassal pays 10-25 % (the deal), joins the overlord's wars, none of its own. */
@@ -82,36 +93,46 @@ final class Diplomacy {
         boolean rising;
     }
 
+    /** §3's coalition: its members hold the target an enemy and all join against it (the 177th). */
     static final class Coalition { String target = ""; List<String> members = new ArrayList<>(); int formed; }
 
     /** A proposal to the players (a world faction's), open until its day. */
-    static final class Offer { String id = "", from = "", to = "", kind = ""; int until; }
+    static final class Offer { String id = "", from = "", to = "", kind = ""; int until; double tolls = 0.5; }
 
     static final class State {
-        Map<String, Integer> pairs = new TreeMap<>();
-        Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>();
+        Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>(),
+                heads = new TreeMap<>();
         Map<String, Integer> favours = new TreeMap<>();
         Map<String, String> kin = new TreeMap<>(), seats = new TreeMap<>();
+        TreeSet<String> radios = new TreeSet<>(), gone = new TreeSet<>();
         List<String> bold = new ArrayList<>();
         List<Treaty> treaties = new ArrayList<>();
         List<Subject> subjects = new ArrayList<>();
         List<Coalition> coalitions = new ArrayList<>();
         List<Offer> offers = new ArrayList<>();
-        List<Reputation.Deed> ledger = new ArrayList<>();
         int month = Integer.MIN_VALUE, nextId = 1;
+        long paidWeek = Long.MIN_VALUE;
+        boolean seeded;
     }
 
     static State st = new State();
     static Path file;
-    /** The players' strength (the plugin sets it: {@link Society#power}, the clout without the seats). */
+    /** The plugin's: our strength ({@link Society#power}), today (the world's days), our working radio, our population's schemes. */
     static DoubleSupplier us = () -> 0;
+    static IntSupplier clock = () -> Reputation.clock.getAsInt();
+    static BooleanSupplier ourRadio = () -> false;
+    static Supplier<List<Society.Scheme>> schemes = List::of;
+    /** The players' own groups' loyalty line (the plugin's; the tests' a note). */
+    static java.util.function.BiFunction<Integer, String, String> ourLoyalty = (d, why) -> "our groups " + sign(d) + " loyalty (" + why + ")";
+
+    static int day() { return clock.getAsInt(); }
 
     // ------------------------------------------------------------------ who, how strong, where
-    /** The players' faction, then every world faction ({@link Reputation#factions}). */
+    /** The players' faction, then every world faction ({@link Reputation#factions}) not eliminated. */
     static List<String> all() {
         List<String> l = new ArrayList<>();
         l.add(US);
-        for (Reputation.Faction f : Reputation.factions()) if (!f.key().isEmpty()) l.add(f.key());
+        for (Reputation.Faction f : Reputation.factions()) if (!f.key().isEmpty() && !st.gone.contains(f.key())) l.add(f.key());
         return l;
     }
 
@@ -121,15 +142,33 @@ final class Diplomacy {
     static double fighters(String f) {
         if (Travel.map == null || f.equals(US)) return 0;
         double s = 0;
-        for (WorldMap.Src b : Travel.map.bases) if (f.equals(b.kind) && !b.cleared && !b.gone) s += b.fighters;
+        for (WorldMap.Src b : Travel.map.bases) if (f.equals(b.key) && !b.cleared && !b.gone) s += b.fighters;
         return s;
+    }
+
+    /** Eliminated: the GM's word, or a kind whose every base on the map is cleared or gone. */
+    static boolean eliminated(String f) {
+        if (f.equals(US)) return false;
+        if (st.gone.contains(f)) return true;
+        if (Travel.map == null || st.strengths.containsKey(f)) return false;
+        boolean had = false;
+        for (WorldMap.Src b : Travel.map.bases) if (f.equals(b.key)) { had = true; if (!b.cleared && !b.gone && b.fighters > 0) return false; }
+        return had;
     }
 
     /** Its fighters' level: the GM's, else 1 until the world's groups (stage 6) give their own. */
     static double level(String f) { return st.levels.getOrDefault(f, 1.0); }
 
+    /** Its heads (§5's room, a subject's payment): the start's or the GM's number, else its fighters × 2.4; NaN unknown. */
+    static double heads(String f) {
+        Double h = st.heads.get(f);
+        if (h != null) return h;
+        double n = fighters(f);
+        return n > 0 ? n * HEADS_A_FIGHTER : Double.NaN;
+    }
+
     /** Its strength as the society's clout (`06b` §4: heads × √level, × 2 armed): the players' {@link #us}; a world faction the GM's
-     *  number, else its fighters × 2 × √level; NaN when unknown (no bases, nothing set). */
+     *  number, else its fighters × 2 × √level; NaN when unknown. */
     static double strength(String f) {
         if (f.equals(US)) return us.getAsDouble();
         Double set = st.strengths.get(f);
@@ -138,7 +177,7 @@ final class Diplomacy {
         return n > 0 ? 2 * n * Math.sqrt(Math.max(1, level(f))) : Double.NaN;
     }
 
-    /** a's strength over o's, 0.1 … 2 (§3's eyes); 1 when either is unknown [m]. */
+    /** a's strength over o's, lo … hi; 1 when either is unknown [m]. */
     static double ratio(String a, String o, double lo, double hi) {
         double sa = strength(a), so = strength(o);
         if (Double.isNaN(sa) || Double.isNaN(so)) return 1;
@@ -153,7 +192,7 @@ final class Diplomacy {
         String s = st.seats.get(f);
         if (s != null) { WorldMap.Place p = m.place(s); if (p != null) return new double[]{p.i() + 0.5, p.j() + 0.5}; }
         WorldMap.Src best = null;
-        for (WorldMap.Src b : m.bases) if (f.equals(b.kind) && !b.cleared && !b.gone && (best == null || b.fighters > best.fighters)) best = b;
+        for (WorldMap.Src b : m.bases) if (f.equals(b.key) && !b.cleared && !b.gone && (best == null || b.fighters > best.fighters)) best = b;
         return best == null ? null : new double[]{best.i + 0.5, best.j + 0.5};
     }
 
@@ -164,51 +203,48 @@ final class Diplomacy {
         return x == null || y == null ? Double.NaN : Travel.map.km(x[0], x[1], y[0], y[1]);
     }
 
-    /** Kin (§3, × 1.5: the same faith or class): the GM's word, else the kind's family ("raiders:pond" → raiders); communities none. */
+    /** Kin (§3, × 1.5: the same faith or class): the start's or the GM's word, else the raiders are one class; any other none (a patrol
+     *  or an army is a power, not a class). */
     static String kinOf(String f) {
         String k = st.kin.get(f);
         if (k != null) return k;
-        if (f.equals(US) || f.startsWith("community:")) return "";
-        int c = f.indexOf(':');
-        return c > 0 ? f.substring(0, c) : f;
+        return f.startsWith("raiders:") || f.equals("bands") ? "raiders" : "";
     }
 
     static boolean kin(String a, String b) { String k = kinOf(a); return !k.isEmpty() && k.equals(kinOf(b)); }
 
-    // ------------------------------------------------------------------ §1 relations
-    static String pair(String a, String b) { return a.compareTo(b) <= 0 ? a + "|" + b : b + "|" + a; }
+    /** A working radio: ours by the base's station (the 138th), the others' by the start or the GM. */
+    static boolean radio(String f) { return f.equals(US) ? ourRadio.getAsBoolean() : st.radios.contains(f); }
 
-    /** The stored number of a pair (the players': the faction's reputation without the danger). */
+    // ------------------------------------------------------------------ §1 reputation (one for every pair, the 177th)
+    /** The stored reputation of a pair, the deeds' sum without the danger ({@link Reputation#raw}, {@link Reputation#pair}). */
     static int raw(String a, String b) {
         if (a.equals(b)) return 100;
         if (a.equals(US)) return Reputation.raw(b);
         if (b.equals(US)) return Reputation.raw(a);
-        return st.pairs.getOrDefault(pair(a, b), 0);
+        return Reputation.pair(a, b);
     }
 
-    /** o's number for a: the pair's, the danger o sees in a off it (§3); the players' with a faction its reputation. */
+    /** o's reputation with a: the pair's, the danger o sees in a off it (§3), an enemy when o is in a coalition against a. */
     static int view(String o, String a) {
         if (o.equals(a)) return 100;
         if (o.equals(US)) return Reputation.of(a);
         if (a.equals(US)) return Reputation.of(o);
-        return (int) Math.round(raw(o, a) - seen(a, o));
+        int v = (int) Math.round(raw(o, a) - seen(a, o));
+        return enemyOf(o, a) ? Math.min(v, Reputation.ENEMY) : v;
     }
 
-    /** A deed between two factions moves their number, a line in the ledger (the players' goes to {@link Reputation#change}). */
+    /** A deed between two factions moves their reputation, a line in the ledger with its reason. */
     static String relate(String a, String b, int delta, String why, String by) {
         if (delta == 0 || a.equals(b)) return "";
         if (a.equals(US) || b.equals(US)) return Reputation.change(a.equals(US) ? b : a, delta, why, by);
-        int v = (int) Society.clamp(raw(a, b) + delta, -100, 100);
-        st.pairs.put(pair(a, b), v);
-        st.ledger.add(new Reputation.Deed(day(), pair(a, b), delta, why, by));
-        if (st.ledger.size() > 400) st.ledger.remove(0);
-        return name(a) + " and " + name(b) + ": " + sign(delta) + " (" + why + "), now " + v;
+        return Reputation.changePair(a, b, delta, why, by);
     }
 
-    /** The GM sets a world pair's number (its start). */
+    /** The GM sets a world pair's reputation (its start). */
     static String set(String a, String b, int v, String by) { return relate(a, b, v - raw(a, b), "set by the GM", by); }
 
-    /** A group's standing with a faction (§1, 217): its faction's number + its own lines (sway, a deed to its class). */
+    /** A group's standing with a faction (§1, 217): its faction's reputation + its own lines (sway, a deed to its class). */
     static double standing(Population.Group g, String faction, double now) {
         return view(g.faction, faction) + Society.sum(g.toward.getOrDefault(faction, List.of()), now);
     }
@@ -220,33 +256,36 @@ final class Diplomacy {
         return l;
     }
 
-    static boolean has(String a, String b, String kind) { for (Treaty t : treaties(a, b)) if (t.kind.equals(kind)) return true; return false; }
+    static Treaty treaty(String a, String b, String kind) { for (Treaty t : treaties(a, b)) if (t.kind.equals(kind)) return t; return null; }
 
-    static int pacts(String f) { int n = 0; for (Treaty t : st.treaties) if ((t.a.equals(f) || t.b.equals(f)) && TERMS.get(t.kind).pact()) n++; return n; }
+    static boolean has(String a, String b, String kind) { return treaty(a, b, kind) != null; }
 
     static String other(Treaty t, String f) { return t.a.equals(f) ? t.b : t.a; }
 
     static boolean allied(String a, String b) { return has(a, b, "alliance"); }
 
-    /** Halves a toll between the two when they have a trade pact (§2). */
-    static int toll(String a, String b, int due) { return has(a, b, "trade") ? (due + 1) / 2 : due; }
+    /** A toll between the two: a trade pact's share of it (rounded up), else all. */
+    static int toll(String a, String b, int due) {
+        Treaty t = treaty(a, b, "trade");
+        return t == null ? due : (int) Math.ceil(due * Society.clamp(t.tolls, 0, 1) - 1e-9);
+    }
 
-    /** Why the two cannot sign it, or null: its number (the acceptor's for the proposer), the cap of 3 pacts, one of a kind at a time. */
+    /** Why the two cannot sign it, or null: the acceptor's reputation with the proposer, one of a kind at a time. */
     static String cannot(String from, String to, String kind) {
         Terms k = TERMS.get(kind);
         if (k == null) return "no such treaty";
         if (from.equals(to)) return "not with itself";
         if (has(from, to, kind)) return "they already have one";
-        if (view(to, from) < k.min()) return name(to) + " needs " + sign(k.min()) + " for it (has " + sign(view(to, from)) + ")";
-        if (k.pact() && (pacts(from) >= MAX_PACTS || pacts(to) >= MAX_PACTS)) return "pacts and alliances: at most " + MAX_PACTS + " a faction";
+        if (view(to, from) < k.min()) return name(to) + " needs a reputation of " + sign(k.min()) + " for it (has " + sign(view(to, from)) + ")";
         return null;
     }
 
-    /** §6: the acceptor's sum for the proposer's treaty (≥ 0 accepts): −20 + its number ÷ 2 + 10 × (the proposer's strength ÷ its own
-     *  − 1, the ratio 0.1 … 4 [m]) + 20 a favour owed + 10 its interest + 25 when afraid. */
+    /** §6: the acceptor's sum for the proposer's treaty (≥ 0 accepts): −20 + its reputation ÷ 2 + 10 × (the proposer's strength ÷ its own
+     *  − 1, the ratio 0.1 … 4 [m]) + 20 a favour owed + 10 its interest + 25 when afraid (never in a coalition against it, the 177th). */
     static double acceptance(String from, String to, String kind, boolean useFavours) {
+        boolean fear = afraid(to, from) && !enemyOf(to, from);
         return -20 + view(to, from) / 2.0 + 10 * (ratio(from, to, 0.1, 4) - 1) + (useFavours ? 20 * favours(to, from) : 0)
-                + (interest(to, from, kind) ? 10 : 0) + (afraid(to, from) ? 25 : 0);
+                + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0);
     }
 
     /** Its interest [m]: a trade pact always; a defence, an alliance or no aggression while it fears another faction (≥ 25). */
@@ -257,13 +296,15 @@ final class Diplomacy {
         return false;
     }
 
+    static String propose(String from, String to, String kind, String note, String by) { return propose(from, to, kind, note, by, 0.5); }
+
     /** A proposal: to the players an offer for them; otherwise the acceptor's sum decides (a favour spent when only it made the yes). */
-    static String propose(String from, String to, String kind, String note, String by) {
+    static String propose(String from, String to, String kind, String note, String by, double tolls) {
         String why = cannot(from, to, kind);
         if (why != null) return "! " + why;
         if (to.equals(US)) {
             Offer o = new Offer();
-            o.id = "o" + st.nextId++; o.from = from; o.to = to; o.kind = kind; o.until = day() + 7;
+            o.id = "o" + st.nextId++; o.from = from; o.to = to; o.kind = kind; o.until = day() + 7; o.tolls = tolls;
             st.offers.add(o);
             save();
             Menus.tellGm("diplomacy: " + name(from) + " offers the players a " + kind + " treaty");
@@ -272,8 +313,10 @@ final class Diplomacy {
         double bare = acceptance(from, to, kind, false), full = acceptance(from, to, kind, true);
         if (full < 0) return name(to) + " refuses the " + kind + " treaty (" + Txt.f(Math.round(full)) + ")";
         if (bare < 0) favour(to, from, -1);
-        sign(from, to, kind, note);
-        return name(to) + " signs the " + kind + " treaty with " + name(from) + " (" + Txt.f(Math.round(full)) + (bare < 0 ? ", a favour spent" : "") + ") " + by;
+        sign(from, to, kind, note).tolls = tolls;
+        save();
+        return name(to) + " signs the " + kind + " treaty with " + name(from) + (kind.equals("trade") ? " (tolls " + pct(tolls) + ")" : "")
+                + " (" + Txt.f(Math.round(full)) + (bare < 0 ? ", a favour spent" : "") + ") " + by;
     }
 
     static Treaty sign(String a, String b, String kind, String note) {
@@ -288,7 +331,8 @@ final class Diplomacy {
 
     /** §2: a truce after a fight or a war: 3 months + 1 a 10 % of the war's balance (0 … 1). */
     static Treaty truce(String a, String b, double balance) {
-        for (Treaty t : treaties(a, b)) if (t.kind.equals("truce")) st.treaties.remove(t);
+        Treaty old = treaty(a, b, "truce");
+        if (old != null) st.treaties.remove(old);
         Treaty t = sign(a, b, "truce", "");
         t.until = t.from + DAYS_A_MONTH * (3 + (int) Math.floor(Society.clamp(balance, 0, 1) * 10 + 1e-9));
         save();
@@ -306,20 +350,32 @@ final class Diplomacy {
         return out + (r.isEmpty() ? "" : "; " + r);
     }
 
-    /** Who hears a breach [m]: every faction within two days' march of either, or with no seat known, or a treaty partner of either. */
+    /** Agents of f placed in g (`06e`: a scheme's agents inside): ours in a faction, or a faction's in our base. */
+    static boolean agentsIn(String f, String g) {
+        for (Society.Scheme s : schemes.get()) if (s.placed && s.agents > 0 && s.side.equals(f) && s.against.equals(g)) return true;
+        return false;
+    }
+
+    /**
+     * Who hears of a deed between a and b [m; the 177th]: every faction within two days' march of either, with no seat known, a treaty
+     * partner of either, or with agents placed in either; then a hearer (or either side) with a working radio tells every faction with one.
+     */
     static List<String> hearers(String a, String b) {
         List<String> l = new ArrayList<>();
         for (String f : all()) {
             if (f.equals(a) || f.equals(b)) continue;
             double ka = km(f, a), kb = km(f, b);
             boolean near = Double.isNaN(ka) || Double.isNaN(kb) || ka <= 2 * MARCH_KM || kb <= 2 * MARCH_KM;
-            if (near || !treaties(f, a).isEmpty() || !treaties(f, b).isEmpty()) l.add(f);
+            if (near || !treaties(f, a).isEmpty() || !treaties(f, b).isEmpty() || agentsIn(f, a) || agentsIn(f, b)) l.add(f);
         }
+        boolean told = radio(a) || radio(b);
+        for (String f : l) if (radio(f)) told = true;
+        if (told) for (String f : all()) if (!f.equals(a) && !f.equals(b) && !l.contains(f) && radio(f)) l.add(f);
         return l;
     }
 
     /** A treaty broken (an attack, goods seized, a promise not kept): the victim, everyone who hears, the breaker's danger, its own groups
-     *  −10 for a truce's kind (the caller's: {@link #ourLoyalty}), a pledge lost, a hostage the victim's to judge. */
+     *  −10 for a truce's kind ({@link #ourLoyalty}), a pledge lost, a hostage the victim's to judge. */
     static List<String> breakTreaty(Treaty t, String breaker, String why) {
         List<String> out = new ArrayList<>();
         Terms k = TERMS.get(t.kind);
@@ -328,8 +384,11 @@ final class Diplomacy {
         out.add("! " + name(breaker) + " broke the " + t.kind + " treaty with " + name(v) + (why.isEmpty() ? "" : " (" + why + ")"));
         String r = relate(breaker, v, k.victim(), "broke the " + t.kind + " treaty", "the game");
         if (!r.isEmpty()) out.add(r);
-        if (k.heard() != 0) for (String h : hearers(breaker, v)) relate(breaker, h, k.heard(), "heard: " + name(breaker) + " broke a " + t.kind + " treaty", "the game");
-        if (k.heard() != 0) out.add("everyone who hears: " + sign(k.heard()) + " with " + name(breaker));
+        if (k.heard() != 0) {
+            List<String> h = hearers(breaker, v);
+            for (String x : h) relate(breaker, x, k.heard(), "heard: " + name(breaker) + " broke a " + t.kind + " treaty", "the game");
+            out.add(h.size() + " factions heard: " + sign(k.heard()) + " with " + name(breaker));
+        }
         if (k.danger() > 0) out.addAll(deed(breaker, v, k.danger(), "broke a " + t.kind + " treaty"));
         if (k.loyalty() && breaker.equals(US)) out.add(ourLoyalty.apply(-10, "we broke a " + t.kind + " treaty"));
         if (t.kind.equals("peace bond")) out.add(name(breaker) + "'s pledge is lost" + (t.note.isEmpty() ? "" : ": " + t.note));
@@ -337,9 +396,6 @@ final class Diplomacy {
         save();
         return out;
     }
-
-    /** The players' own groups' loyalty line (the plugin's; the tests' a note). */
-    static java.util.function.BiFunction<Integer, String, String> ourLoyalty = (d, why) -> "our groups " + sign(d) + " loyalty (" + why + ")";
 
     /** A call to arms refused (§2): a defensive call −30 and the pact ends, −10 with everyone who hears; an alliance's offensive call −10. */
     static List<String> refuseCall(Treaty t, String refuser, boolean offensive) {
@@ -408,18 +464,24 @@ final class Diplomacy {
         return out;
     }
 
-    /** a attacks v (a fight it starts): +5 (+10 on one that likes it), and every treaty between them that forbids it is broken. */
+    /** a attacks v (a fight it starts): +5 (+10 on one that likes it); every treaty between them that forbids it is broken; a coalition
+     *  against a whose member is attacked joins whole, as does a coalition against v when a member strikes; the victim's defensive
+     *  partners and allies are called (one afraid of a refuses, unless in a coalition against a). */
     static List<String> attack(String a, String v, String why) {
         List<String> out = new ArrayList<>();
         double base = view(v, a) >= Reputation.FRIENDLY ? ATTACK_FRIEND : ATTACK;
         for (Treaty t : treaties(a, v)) if (TERMS.get(t.kind).noAttack()) out.addAll(breakTreaty(t, a, why));
         out.addAll(deed(a, v, base, "attacked " + name(v) + (why.isEmpty() ? "" : ": " + why)));
-        for (Treaty t : new ArrayList<>(st.treaties)) {   // the victim's partners called to its defence
+        List<String> joined = new ArrayList<>();
+        Coalition c = coalitionAgainst(a), d = coalitionAgainst(v);
+        if (c != null && c.members.contains(v)) for (String m : c.members) if (!m.equals(v)) { joined.add(m); out.add(name(m) + " joins the coalition's fight against " + name(a)); }
+        if (d != null && d.members.contains(a)) for (String m : d.members) if (!m.equals(a)) { joined.add(m); out.add(name(m) + " joins the coalition's fight against " + name(v)); }
+        for (Treaty t : new ArrayList<>(st.treaties)) {
             if (!(t.kind.equals("defensive") || t.kind.equals("alliance")) || !(t.a.equals(v) || t.b.equals(v))) continue;
             String p = other(t, v);
-            if (p.equals(a)) continue;
+            if (p.equals(a) || joined.contains(p)) continue;
             if (p.equals(US)) out.add("! " + name(v) + " calls the players to its defence against " + name(a) + " (the faction's page: answer or refuse, −30)");
-            else if (afraid(p, a)) out.addAll(refuseCall(t, p, false));
+            else if (afraid(p, a) && !enemyOf(p, a)) out.addAll(refuseCall(t, p, false));
             else out.add(name(p) + " joins " + name(v) + "'s defence against " + name(a));
         }
         return out;
@@ -443,6 +505,11 @@ final class Diplomacy {
         double sa = strength(a), so = strength(o);
         return !Double.isNaN(sa) && !Double.isNaN(so) && so >= sa;
     }
+
+    static Coalition coalitionAgainst(String a) { for (Coalition c : st.coalitions) if (c.target.equals(a)) return c; return null; }
+
+    /** o is in a coalition against a: it holds a an enemy (the 177th). */
+    static boolean enemyOf(String o, String a) { Coalition c = coalitionAgainst(a); return c != null && c.members.contains(o); }
 
     // ------------------------------------------------------------------ §4 subjects
     static Subject subject(String f) { for (Subject s : st.subjects) if (s.subject.equals(f)) return s; return null; }
@@ -468,7 +535,7 @@ final class Diplomacy {
         return name(s.subject) + " is free of " + name(s.overlord) + " (" + why + ")";
     }
 
-    /** §4: its number for the overlord − 75 × its strength ÷ the overlord's − 0.25 a point of the overlord's danger − 5 a vassal past 3. */
+    /** §4: its reputation with the overlord − 75 × its strength ÷ the overlord's − 0.25 a point of the overlord's danger − 5 a vassal past 3. */
     static double loyalty(Subject s) {
         double r = ratio(s.subject, s.overlord, 0, 100);
         return view(s.subject, s.overlord) - LIBERTY * r - OVERLORD_DANGER * seen(s.overlord, s.subject) - PAST_THREE * Math.max(0, vassals(s.overlord) - 3);
@@ -476,6 +543,21 @@ final class Diplomacy {
 
     static String band(double l) {
         return l >= 20 ? "pays and fights" : l > -20 ? "pays half, defends only itself" : l > -50 ? "pays nothing, seeks a backer" : "rises for its freedom";
+    }
+
+    /** What its band pays of its share: all, half, nothing. */
+    static double paying(double l) { return l >= 20 ? 1 : l > -20 ? 0.5 : 0; }
+
+    /** A week of each subject of ours (the 177th: as protection pays, `11-TRADE` §3.5): its share of its produce, 21 Food III a head, by its
+     *  band; −1 when its heads are unknown. The Food the plugin puts in the base. */
+    static Map<String, Integer> payments() {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (Subject s : st.subjects) {
+            if (!s.overlord.equals(US)) continue;
+            double h = heads(s.subject);
+            m.put(s.subject, Double.isNaN(h) ? -1 : (int) Math.round(h * Tribute.FOOD_HEAD_WEEK * s.share * paying(loyalty(s))));
+        }
+        return m;
     }
 
     // ------------------------------------------------------------------ §5 defection, §6 favours
@@ -488,11 +570,19 @@ final class Diplomacy {
         save();
     }
 
-    /** A group to leave (§5): to defect with its heads, or to plot with the faction's backing (the plugin carries it out). */
-    record Leaning(String group, String faction, boolean plot) { }
+    /** What a lean ends in (§5): DEFECT (the faction takes it in), PLOT (a hostile faction backs its coup), LOBBY (no room: it presses
+     *  for the faction's interests and plots unbacked; the 177th). */
+    enum End { DEFECT, PLOT, LOBBY }
 
-    /** The week's §5 on our groups: a standing with another faction 50 over its loyalty starts a week's lean (told), and at its end it
-     *  defects (that faction not hostile to us) or plots with its backing (hostile); a lean that falls under 50 is over. */
+    record Leaning(String group, String faction, End end) { }
+
+    static boolean hostile(String f) { return Reputation.of(f) <= Reputation.HOSTILE; }
+
+    /** The faction's room for {@code n} people [m]: at most a tenth of its heads; its heads unknown, it takes them. */
+    static boolean room(String f, int n) { double h = heads(f); return Double.isNaN(h) || n <= ROOM * h; }
+
+    /** The week's §5 on our groups: a standing with another faction 50 over its loyalty starts a week's lean (told); at its end the group
+     *  plots with a hostile faction's backing, defects to a faction with room, or lobbies and plots; a lean that falls under 50 is over. */
     static List<String> defection(Population pop, List<Population.Group> ours, double now, List<Leaning> todo) {
         List<String> out = new ArrayList<>();
         for (Population.Group g : ours) {
@@ -507,21 +597,17 @@ final class Diplomacy {
                 if (!g.defectTo.isEmpty()) { out.add(g.name + " no longer leans to " + name(g.defectTo)); g.defectTo = ""; g.defectAt = -1; }
                 continue;
             }
+            End end = hostile(to) ? End.PLOT : room(to, pop.members(g.name)) ? End.DEFECT : End.LOBBY;
             if (!g.defectTo.equals(to)) {
                 g.defectTo = to; g.defectAt = now + DEFECT_DAYS * 24;
-                out.add("! " + g.name + " leans to " + name(to) + " (standing " + Math.round(best + loyal) + ", loyalty " + Math.round(loyal)
-                        + "): in a week it " + (hostile(to) ? "plots with its backing" : "defects to it") + " unless won back");
+                out.add("! " + g.name + " leans to " + name(to) + " (standing " + Math.round(best + loyal) + ", loyalty " + Math.round(loyal) + "): in a week it "
+                        + (end == End.PLOT ? "plots with its backing" : end == End.DEFECT ? "defects to it" : "presses its cause (they have no room for it)") + " unless won back");
                 continue;
             }
-            if (now >= g.defectAt) {
-                todo.add(new Leaning(g.name, to, hostile(to)));
-                g.defectTo = ""; g.defectAt = -1;
-            }
+            if (now >= g.defectAt) { todo.add(new Leaning(g.name, to, end)); g.defectTo = ""; g.defectAt = -1; }
         }
         return out;
     }
-
-    static boolean hostile(String f) { return Reputation.of(f) <= Reputation.HOSTILE; }
 
     /** §5: a hostile faction backs the group's plot: a tenth of its fighters at its level, its danger +10 in our eyes. */
     static List<String> backPlot(Population pop, Population.Group g, String f, double ourPower) {
@@ -537,15 +623,18 @@ final class Diplomacy {
         return out;
     }
 
+    /** §5, no room (the 177th): the group lobbies (its demand: closer ties with that faction, a week) and plots for a new leader. */
+    static List<String> lobby(Population pop, Population.Group g, String f, double now) {
+        g.demand = "closer ties with " + name(f);
+        g.demandUntil = now + 7 * Society.HOURS_A_DAY;
+        Society.join(pop, g, "leader");
+        return List.of("! " + g.name + " cannot go to " + name(f) + " (no room): it demands closer ties with it and plots for a new leader");
+    }
+
     // ------------------------------------------------------------------ the month
-    /** Today (the plugin sets it: the world's days, as the society counts them). */
-    static java.util.function.IntSupplier clock = () -> Reputation.clock.getAsInt();
-
-    static int day() { return clock.getAsInt(); }
-
     /**
-     * Each month crossed (at most 12 at once): danger fades (not at war) and grows with growth; offers and treaties run out; the bold
-     * told; coalitions formed and ended; subjects' bands and risings; the world's factions propose to the players and to each other.
+     * Each month crossed (at most 12 at once): the eliminated noted; danger fades (not between enemies) and grows with growth; offers and
+     * treaties run out; the bold told; coalitions left, ended and formed; subjects' bands and risings; the world's factions propose.
      */
     static List<String> months(Random rnd) {
         List<String> out = new ArrayList<>();
@@ -561,7 +650,9 @@ final class Diplomacy {
     static List<String> month(Random rnd) {
         List<String> out = new ArrayList<>();
         int today = day();
-        for (var e : new ArrayList<>(st.danger.entrySet())) {   // fading, none while the two are at war (enemies)
+        for (Reputation.Faction f : Reputation.factions())
+            if (!st.gone.contains(f.key()) && eliminated(f.key())) { st.gone.add(f.key()); out.add("! " + f.name() + " is no more (every base of it cleared)"); }
+        for (var e : new ArrayList<>(st.danger.entrySet())) {   // fading, none between enemies
             String[] k = e.getKey().split(">", 2);
             if (k.length == 2 && raw(k[0], k[1]) <= Reputation.ENEMY) continue;
             double v = e.getValue() - FADE;
@@ -598,24 +689,35 @@ final class Diplomacy {
         return out;
     }
 
-    /** §3's coalition: each member's danger below 25 ends it; at ≥ 50 three or more may join against a faction, together a match for it
-     *  and its allies; each joins by its weakness (1 − ½ × its strength ÷ the target's, [m]); the players are told, never enrolled. */
+    /**
+     * §3's coalition (the 177th): a member leaves when it is eliminated or now likes the target (its reputation ≥ +20 without the
+     * coalition); the coalition ends when its target is eliminated, every member's danger is low (under 25) or one member is left. At ≥ 50
+     * three or more may join against a faction, together a match for it and its allies; each joins by its weakness (1 − ½ × its strength ÷
+     * the target's, [m]); the players are told, never enrolled.
+     */
     static List<String> coalitions(Random rnd) {
         List<String> out = new ArrayList<>();
+        List<String> alive = all();
         for (Coalition c : new ArrayList<>(st.coalitions)) {
-            c.members.removeIf(x -> !all().contains(x));
-            boolean over = true;
-            for (String x : c.members) if (seen(c.target, x) >= COALITION_ENDS) over = false;
-            if (over || c.members.size() < 2) { st.coalitions.remove(c); out.add("The coalition against " + name(c.target) + " has ended"); }
+            for (String x : new ArrayList<>(c.members))
+                if (!alive.contains(x) || raw(x, c.target) >= Reputation.FRIENDLY) { c.members.remove(x); out.add(name(x) + " leaves the coalition against " + name(c.target)); }
+            boolean low = true;
+            for (String x : c.members) if (seen(c.target, x) >= COALITION_ENDS) low = false;
+            String why = !alive.contains(c.target) ? "its target is no more" : low ? "the danger is low" : c.members.size() <= 1 ? "one member is left" : null;
+            if (why != null) {
+                st.coalitions.remove(c);
+                out.add("The coalition against " + name(c.target) + " has ended (" + why + ")");
+                if (c.target.equals(US)) for (String x : c.members) Reputation.syncFeud(x);
+            }
         }
-        for (String a : all()) {
+        for (String a : alive) {
             if (coalitionAgainst(a) != null) continue;
             double sa = strength(a);
             if (Double.isNaN(sa) || sa <= 0) continue;
             double against = sa;
             for (Treaty t : st.treaties) if (t.kind.equals("alliance") && (t.a.equals(a) || t.b.equals(a))) { double s = strength(other(t, a)); if (!Double.isNaN(s)) against += s; }
             List<String> may = new ArrayList<>();
-            for (String o : all()) if (!o.equals(a) && !o.equals(US) && !allied(o, a) && !subjectOf(o, a) && seen(a, o) >= COALITION) may.add(o);
+            for (String o : alive) if (!o.equals(a) && !o.equals(US) && !allied(o, a) && !subjectOf(o, a) && seen(a, o) >= COALITION) may.add(o);
             if (may.size() < 3) continue;
             List<String> join = new ArrayList<>();
             double sum = 0;
@@ -629,16 +731,15 @@ final class Diplomacy {
             st.coalitions.add(c);
             List<String> names = new ArrayList<>();
             for (String x : join) names.add(name(x));
-            out.add("! A COALITION against " + name(a) + ": " + String.join(", ", names) + " (attacked, all join; no separate peace)");
-            if (!a.equals(US) && seen(a, US) >= COALITION) out.add("! The players may join the coalition against " + name(a) + " (the GM's word)");
+            out.add("! A COALITION against " + name(a) + ": " + String.join(", ", names) + " (they hold it an enemy; attacked, all join; no separate peace)");
+            if (a.equals(US)) for (String x : join) Reputation.syncFeud(x);
+            else if (seen(a, US) >= COALITION) out.add("! The players may join the coalition against " + name(a) + " (the GM's word)");
         }
         return out;
     }
 
-    static Coalition coalitionAgainst(String a) { for (Coalition c : st.coalitions) if (c.target.equals(a)) return c; return null; }
-
     /** §4 each month: a subject's band told on a change; one rising: two world factions by their strengths ([m]: its strength ÷ both),
-     *  freed with a truce or held; the players' the GM's (a battle). */
+     *  freed with a truce or crushed; the players' the GM's (a battle). */
     static List<String> subjects(Random rnd) {
         List<String> out = new ArrayList<>();
         for (Subject s : new ArrayList<>(st.subjects)) {
@@ -656,8 +757,8 @@ final class Diplomacy {
         return out;
     }
 
-    /** The world's factions propose [m]: one afraid of the players offers them no aggression; one friendly (≥ +20) a trade pact; two
-     *  that fear the same third a defensive pact, two friendly ones a trade pact (each by the acceptor's sum). */
+    /** The world's factions propose [m]: one afraid of the players offers them no aggression; one friendly (≥ +20) a trade pact; two that
+     *  fear the same third a defensive pact, two friendly ones a trade pact (each by the acceptor's sum). */
     static List<String> proposals() {
         List<String> out = new ArrayList<>();
         List<String> fs = all();
@@ -666,7 +767,7 @@ final class Diplomacy {
             boolean open = false;
             for (Offer o : st.offers) if (o.from.equals(f)) open = true;
             if (open) continue;
-            if (afraid(f, US) && !has(f, US, "non-aggression") && !has(f, US, "alliance") && cannot(f, US, "non-aggression") == null) out.add(propose(f, US, "non-aggression", "", ""));
+            if (afraid(f, US) && !enemyOf(f, US) && !has(f, US, "non-aggression") && !has(f, US, "alliance") && cannot(f, US, "non-aggression") == null) out.add(propose(f, US, "non-aggression", "", ""));
             else if (view(f, US) >= Reputation.FRIENDLY && cannot(f, US, "trade") == null) out.add(propose(f, US, "trade", "", ""));
         }
         for (int i = 0; i < fs.size(); i++) for (int j = i + 1; j < fs.size(); j++) {
@@ -688,13 +789,16 @@ final class Diplomacy {
         if (!yes) { save(); return "You refused " + name(o.from) + "'s " + o.kind + " treaty"; }
         String why = cannot(o.from, o.to, o.kind);
         if (why != null) { save(); return "! " + why; }
-        sign(o.from, o.to, o.kind, "");
+        sign(o.from, o.to, o.kind, "").tolls = o.tolls;
+        save();
         Menus.tellGm("diplomacy: " + by + " signed " + name(o.from) + "'s " + o.kind + " treaty");
         return "Signed: the " + o.kind + " treaty with " + name(o.from);
     }
 
-    // ------------------------------------------------------------------ the file
+    // ------------------------------------------------------------------ the files
     static String sign(double d) { return (d >= 0 ? "+" : "") + Math.round(d); }
+
+    static String pct(double f) { return Math.round(f * 100) + " %"; }
 
     static void load(Path folder) {
         file = folder.resolve(FILE);
@@ -703,12 +807,41 @@ final class Diplomacy {
             String t = Store.readText(file);
             if (t != null) { State s = new Gson().fromJson(t, State.class); if (s != null) st = s; }
         } catch (Exception e) { st = new State(); }
+        if (!st.seeded) seed(folder.resolve(START));
     }
 
-    static void save() {
-        if (file == null) return;
-        Store.save(file, st);
+    /**
+     * The world's start (the 177th: *"please fill the starting reputations"*), once, from the private {@value #START} (made from
+     * `06d` §3 by the Lore's `_tools/falloutak_diplomacy_start.py`): {"reputations": [[a, b, v]], "players": {f: v}, "treaties":
+     * [[kind, a, b]], "subjects": [[sub, over, kind, share]], "radios": [f], "heads": {f: n}, "kin": {f: k}}. A reputation already
+     * there (a deed since) stays.
+     */
+    static void seed(Path start) {
+        String t;
+        try { t = Store.readText(start); } catch (Exception e) { return; }
+        if (t == null) return;
+        JsonObject o = JsonParser.parseString(t).getAsJsonObject();
+        if (o.has("reputations")) for (JsonElement e : o.getAsJsonArray("reputations")) {
+            JsonArray r = e.getAsJsonArray();
+            String a = r.get(0).getAsString(), b = r.get(1).getAsString();
+            if (!Reputation.pairs.containsKey(Reputation.key(a, b))) Reputation.changePair(a, b, r.get(2).getAsInt(), "the start (06d)", "the world");
+        }
+        if (o.has("players")) for (var e : o.getAsJsonObject("players").entrySet())
+            if (!Reputation.values.containsKey(e.getKey())) Reputation.change(e.getKey(), e.getValue().getAsInt(), "the start (06d)", "the world");
+        if (o.has("treaties")) for (JsonElement e : o.getAsJsonArray("treaties")) {
+            JsonArray r = e.getAsJsonArray();
+            if (!has(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString())) sign(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString(), "the start");
+        }
+        if (o.has("subjects")) for (JsonElement e : o.getAsJsonArray("subjects")) {
+            JsonArray r = e.getAsJsonArray();
+            makeSubject(r.get(0).getAsString(), r.get(1).getAsString(), r.get(2).getAsString(), r.get(3).getAsDouble());
+        }
+        if (o.has("radios")) for (JsonElement e : o.getAsJsonArray("radios")) st.radios.add(e.getAsString());
+        if (o.has("heads")) for (var e : o.getAsJsonObject("heads").entrySet()) st.heads.put(e.getKey(), e.getValue().getAsDouble());
+        if (o.has("kin")) for (var e : o.getAsJsonObject("kin").entrySet()) st.kin.put(e.getKey(), e.getValue().getAsString());
+        st.seeded = true;
+        save();
     }
 
-    static String pct(double f) { return String.format(Locale.ROOT, "%d %%", Math.round(f * 100)); }
+    static void save() { if (file != null) Store.save(file, st); }
 }

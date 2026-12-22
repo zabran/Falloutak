@@ -64,6 +64,8 @@ final class Reputation {
             new Faction("community:vlasim", "Vlašim's ammunition works"));
 
     static final Map<String, Integer> values = new LinkedHashMap<>();
+    /** The world's factions' reputations with each other (`06c` §1; the 177th: one reputation for every pair), by {@link #key}. */
+    static final Map<String, Integer> pairs = new java.util.TreeMap<>();
     static final List<Deed> ledger = new ArrayList<>();
     static Path file;
     /** Today for a ledger line (the plugin sets it: the latest day among the characters on line). */
@@ -77,7 +79,25 @@ final class Reputation {
     static int raw(String faction) { return values.getOrDefault(faction, 0); }
 
     /** Its number for us: the deeds' sum, the danger it sees in us off it (`06c` §3: a negative line, −1 a point). */
-    static int of(String faction) { return raw(faction) - (int) Math.round(Diplomacy.seen(Diplomacy.US, faction)); }
+    static int of(String faction) {
+        int v = raw(faction) - (int) Math.round(Diplomacy.seen(Diplomacy.US, faction));
+        return Diplomacy.enemyOf(faction, Diplomacy.US) ? Math.min(v, ENEMY) : v;   // in a coalition against us: an enemy (the 177th)
+    }
+
+    /** A pair of world factions' key, the two in order. */
+    static String key(String a, String b) { return a.compareTo(b) <= 0 ? a + "|" + b : b + "|" + a; }
+
+    /** Two world factions' reputation with each other (the deeds' sum; the danger each sees off it: {@link Diplomacy#view}). */
+    static int pair(String a, String b) { return pairs.getOrDefault(key(a, b), 0); }
+
+    /** A deed between two world factions: their reputation moves, −100 … +100, a ledger line with its reason. */
+    static String changePair(String a, String b, int delta, String why, String by) {
+        int v = (int) Math.max(-100, Math.min(100, pair(a, b) + delta));
+        pairs.put(key(a, b), v);
+        ledger.add(new Deed(clock.getAsInt(), key(a, b), delta, why, by));
+        save();
+        return name(a) + " and " + name(b) + ": " + (delta >= 0 ? "+" : "") + delta + " (" + why + "), now " + v;
+    }
 
     static Band bandOf(String faction) { return band(of(faction)); }
 
@@ -145,18 +165,20 @@ final class Reputation {
     static void load(Path folder) {
         file = folder.resolve(FILE);
         values.clear();
+        pairs.clear();
         ledger.clear();
         try {
             String t = Store.readText(file);
             if (t != null) {
                 JsonObject o = JsonParser.parseString(t).getAsJsonObject();
                 if (o.has("values")) for (var e : o.getAsJsonObject("values").entrySet()) values.put(e.getKey(), e.getValue().getAsInt());
+                if (o.has("pairs")) for (var e : o.getAsJsonObject("pairs").entrySet()) pairs.put(e.getKey(), e.getValue().getAsInt());
                 if (o.has("ledger")) {
                     Deed[] a = new Gson().fromJson(o.get("ledger"), Deed[].class);
                     if (a != null) ledger.addAll(List.of(a));
                 }
             }
-        } catch (Exception e) { values.clear(); ledger.clear(); }
+        } catch (Exception e) { values.clear(); pairs.clear(); ledger.clear(); }
         for (String f : new ArrayList<>(Travel.feuds))     // a feud from before the reputation: an enemy
             if (of(f) > ENEMY) { values.put(f, ENEMY + raw(f) - of(f)); ledger.add(new Deed(clock.getAsInt(), f, ENEMY, "a feud from before the reputation", "the game")); }
         save();
@@ -167,6 +189,9 @@ final class Reputation {
         JsonObject o = new JsonObject(), v = new JsonObject();
         for (var e : values.entrySet()) v.addProperty(e.getKey(), e.getValue());
         o.add("values", v);
+        JsonObject pr = new JsonObject();
+        for (var e : pairs.entrySet()) pr.addProperty(e.getKey(), e.getValue());
+        o.add("pairs", pr);
         o.add("ledger", new Gson().toJsonTree(ledger));
         Store.save(file, o);
     }
@@ -199,6 +224,7 @@ final class Reputation {
         List<Ui.Btn> b = new ArrayList<>();
         for (int d : new int[]{5, 20, -5, -20}) b.add(btn((d > 0 ? "+" : "") + d, "a deed: its reason next", x -> deedForm(x, faction, d)));
         b.add(btn("Another amount", "any number, with its reason", x -> deedForm(x, faction, 0)));
+        b.add(btn("Its reputation with the other factions", "theirs with each other, its treaties, danger, subject (06c)", x -> DiplomacyMenus.gmFaction(x, faction)));
         Menus.menu(p, "Reputation: " + name(faction), lines, b, Reputation::gmPage);
     }
 

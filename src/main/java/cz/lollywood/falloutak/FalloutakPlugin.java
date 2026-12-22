@@ -134,6 +134,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.load(getDataFolder().toPath());    // the society's stage 5: between factions (`06c`)
         Diplomacy.clock = () -> (int) Math.floor(roster.pop.worldHours / 24);
         Diplomacy.us = () -> Society.power(roster.pop, this::armed);
+        Diplomacy.ourRadio = () -> production != null && production.radioKm() > 0;   // the 138th's station working: our radio hears and tells
+        Diplomacy.schemes = () -> roster.pop.schemes;
         Diplomacy.ourLoyalty = (d, why) -> {
             for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty()) Society.add(g.loyaltyLines, "", why, d, Society.SWAY_DAYS, roster.pop.worldHours);
             roster.save();
@@ -592,6 +594,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             if (week) out.addAll(Society.ladder(roster.pop, ours, cloutNow(), this::interest, this::armed, Math.min(now, at), rnd));
             if (week) out.addAll(schemesWeek(Math.min(now, at)));   // stage 4b: the schemes (06b §8)
             if (week) out.addAll(defectionWeek(ours, Math.min(now, at)));   // stage 5: a group leaning to another faction (06c §5)
+            if (week) out.addAll(subjectsWeek());                            // stage 5: a subject of ours pays (06c §4, the 177th)
             out.addAll(Society.ultimatums(roster.pop, Math.min(now, at)));
             for (Society.Plot p : new ArrayList<>(roster.pop.plots))   // an ultimatum unanswered in 3 days is refused: the coup
                 if (p.ultimatum >= 0 && Math.min(now, at) >= p.ultimatum && !p.coupPending) out.addAll(coupOrBattle(p));
@@ -602,8 +605,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     }
 
     /**
-     * Stage 5 (`06c` §5): a group whose standing with another faction is 50 over its loyalty leans to it for a week; then it defects
-     * (its heads leave; its named people the GM's to move) or, that faction hostile to us, plots with its backing.
+     * Stage 5 (`06c` §5; the 177th): a group whose standing with another faction is 50 over its loyalty leans to it for a week; then it
+     * defects if that faction has room (its heads leave; its named people the GM's to move), plots with its backing if that faction is
+     * hostile to us, or else lobbies for it and plots.
      */
     List<String> defectionWeek(List<Population.Group> ours, double now) {
         List<Diplomacy.Leaning> todo = new ArrayList<>();
@@ -611,7 +615,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (Diplomacy.Leaning l : todo) {
             Population.Group g = roster.pop.group(l.group());
             if (g == null) continue;
-            if (l.plot()) { out.addAll(Diplomacy.backPlot(roster.pop, g, l.faction(), Society.power(roster.pop, this::armed))); continue; }
+            if (l.end() == Diplomacy.End.PLOT) { out.addAll(Diplomacy.backPlot(roster.pop, g, l.faction(), Society.power(roster.pop, this::armed))); continue; }
+            if (l.end() == Diplomacy.End.LOBBY) { out.addAll(Diplomacy.lobby(roster.pop, g, l.faction(), now)); continue; }
             List<String> ids = new ArrayList<>();
             for (int k = 1; k <= g.heads; k++) ids.add(Population.headId(g.name, k));
             removeHeads(ids);
@@ -622,6 +627,18 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     + (named.isEmpty() ? "" : "; its named people (" + String.join(", ", named) + ") are the GM's to move"));
         }
         roster.save();
+        return out;
+    }
+
+    /** Stage 5 (`06c` §4; the 177th: *"Subjects' payments - I think this was already covered?"*): a subject of ours pays each week as a
+     *  protected town does (`Tribute`): its share of its produce in Food III, by its band. */
+    List<String> subjectsWeek() {
+        List<String> out = new ArrayList<>();
+        for (var e : Diplomacy.payments().entrySet()) {
+            if (e.getValue() < 0) { out.add(Diplomacy.name(e.getKey()) + " owes its share, its heads unknown (the GM's number)"); continue; }
+            if (e.getValue() > 0 && base != null) base.addUnits("Food", 3, 1, e.getValue());
+            out.add(Diplomacy.name(e.getKey()) + " paid " + e.getValue() + " Food III");
+        }
         return out;
     }
 

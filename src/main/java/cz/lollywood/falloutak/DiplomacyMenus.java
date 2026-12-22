@@ -31,8 +31,8 @@ final class DiplomacyMenus {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         boolean rules = Menus.rules(p);
-        lines.add(line("Our strength " + num(Diplomacy.strength(US)) + " (clout without the seats). Pacts and alliances: " + Diplomacy.pacts(US) + " of "
-                + Diplomacy.MAX_PACTS + ". The danger a faction sees in us is a line off its number for us (06c §3).", NamedTextColor.GRAY));
+        lines.add(line("Our strength " + num(Diplomacy.strength(US)) + " (clout without the seats); our radio " + (Diplomacy.radio(US) ? "works" : "is silent")
+                + ". The danger a faction sees in us is a line off its reputation with us (06c §3).", NamedTextColor.GRAY));
         for (Diplomacy.Coalition c : Diplomacy.st.coalitions) {
             List<String> n = new ArrayList<>();
             for (String m : c.members) n.add(name(m));
@@ -67,7 +67,7 @@ final class DiplomacyMenus {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         boolean rules = Menus.rules(p);
-        lines.add(line(name(f) + ": its number for us " + sign(Reputation.of(f)) + " (deeds " + sign(Reputation.raw(f)) + ", the danger it sees in us "
+        lines.add(line(name(f) + ": its reputation with us " + sign(Reputation.of(f)) + " (deeds " + sign(Reputation.raw(f)) + ", the danger it sees in us "
                 + Math.round(Diplomacy.seen(US, f)) + "); the danger we see in it " + Math.round(Diplomacy.seen(f, US)) + ".", NamedTextColor.WHITE));
         lines.add(line("Its strength " + num(Diplomacy.strength(f)) + " against our " + num(Diplomacy.strength(US))
                 + (Diplomacy.afraid(f, US) ? "; it is afraid of us (+25 to accept)" : "") + (Diplomacy.favours(f, US) > 0 ? "; it owes us " + Diplomacy.favours(f, US) + " favour(s)" : "")
@@ -75,10 +75,10 @@ final class DiplomacyMenus {
         for (Diplomacy.Treaty t : Diplomacy.treaties(US, f)) {
             Diplomacy.Terms k = Diplomacy.TERMS.get(t.kind);
             lines.add(line("The " + t.kind + " treaty since day " + t.from + (t.until >= 0 ? ", until day " + t.until : "") + (t.endsAt >= 0 ? ", ends day " + t.endsAt : "")
-                    + (t.note.isEmpty() ? "" : " (" + t.note + ")") + ". Broken: " + sign(k.victim()) + " / everyone who hears " + sign(k.heard()) + " / our danger +" + k.danger(), NamedTextColor.YELLOW));
+                    + (t.note.isEmpty() ? "" : " (" + t.note + ")") + (t.kind.equals("trade") ? ", tolls " + Diplomacy.pct(t.tolls) : "") + ". Broken: " + sign(k.victim()) + " / everyone who hears " + sign(k.heard()) + " / our danger +" + k.danger(), NamedTextColor.YELLOW));
             if (!rules) continue;
             if (t.endsAt < 0 && t.until < 0)
-                b.add(btn("End the " + t.kind, k.notice() > 0 ? "at a month's notice" : k.endCost() != 0 ? "its number " + sign(k.endCost()) : "no cost",
+                b.add(btn("End the " + t.kind, k.notice() > 0 ? "at a month's notice" : k.endCost() != 0 ? "its reputation " + sign(k.endCost()) : "no cost",
                         x -> { say(x, Diplomacy.end(t, US)); faction(x, f); }));
             if (t.kind.equals("defensive") || t.kind.equals("alliance"))
                 b.add(btn("Refuse its call to arms", t.kind.equals("defensive") ? "−30 and the pact ends, −10 with everyone who hears" : "a defensive call: −30, it ends",
@@ -92,7 +92,7 @@ final class DiplomacyMenus {
                 String why = Diplomacy.cannot(US, f, kind);
                 double a = Diplomacy.acceptance(US, f, kind, true);
                 if (why != null) continue;
-                b.add(btn("Propose: " + kind + " (" + sign(a) + ")", Diplomacy.TERMS.get(kind).text() + "; it accepts at 0 or more (−20 + its number ÷ 2 + 10 × (our strength ÷ its − 1) + 20 a favour + 10 its interest + 25 afraid)",
+                b.add(btn("Propose: " + kind + " (" + sign(a) + ")", Diplomacy.TERMS.get(kind).text() + "; it accepts at 0 or more (−20 + its reputation ÷ 2 + 10 × (our strength ÷ its − 1) + 20 a favour + 10 its interest + 25 afraid)",
                         x -> proposal(x, f, kind)));
             }
             b.add(btn("We attack it", "breaks every treaty that forbids it; our danger +5 (+10 if it likes us), seen by all", x -> {
@@ -105,6 +105,15 @@ final class DiplomacyMenus {
     }
 
     static void proposal(Player p, String f, String kind) {
+        if (kind.equals("trade")) {   // the 177th: the tolls adjustable
+            Menus.ask(p, "Propose: trade", "The share of the tolls each side still pays the other on the road.", List.of(Menus.choice("t", "The tolls", List.of("half", "none", "all"))),
+                    form("Propose it", "its sum decides", (v, x) -> {
+                        double t = switch (v.getText("t")) { case "none" -> 0; case "all" -> 1; default -> 0.5; };
+                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t));
+                        faction(x, f);
+                    }), x -> faction(x, f));
+            return;
+        }
         boolean note = kind.equals("peace bond") || kind.equals("hostages") || kind.equals("promise");
         if (!note) { say(p, Diplomacy.propose(US, f, kind, "", "(" + p.getName() + ")")); faction(p, f); return; }
         Menus.ask(p, "Propose: " + kind, Diplomacy.TERMS.get(kind).text(), List.of(Ui.In.text("n", Component.text(kind.equals("hostages") ? "The hostages (each side's)"
@@ -118,14 +127,19 @@ final class DiplomacyMenus {
     static void gm(Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line("The world's factions (06c): their numbers with each other, treaties, danger, coalitions, subjects. Each month they act by the rules; "
+        lines.add(line("The world's factions (06c): their reputations with each other, treaties, danger, coalitions, subjects. Each month they act by the rules; "
                 + "you enter their deeds. Strength = fighters × 2 × √level (the GM's level, 1 until stage 6) or your number.", NamedTextColor.GRAY));
         for (Diplomacy.Treaty t : Diplomacy.st.treaties)
             if (!t.a.equals(US) && !t.b.equals(US)) lines.add(line(name(t.a) + " – " + name(t.b) + ": " + t.kind + (t.until >= 0 ? " until day " + t.until : ""), NamedTextColor.YELLOW));
         for (Diplomacy.Subject s : Diplomacy.st.subjects)
             lines.add(line(name(s.subject) + ": " + name(s.overlord) + "'s " + s.kind + ", " + s.band + (s.rising ? " (RISING)" : ""), NamedTextColor.WHITE));
+        for (Diplomacy.Coalition c : Diplomacy.st.coalitions)
+            lines.add(line("A coalition against " + name(c.target) + ": " + String.join(", ", c.members.stream().map(Diplomacy::name).toList()), NamedTextColor.GOLD));
         for (String f : Diplomacy.all())
             if (!f.equals(US)) b.add(btn(name(f) + ": " + num(Diplomacy.strength(f)), "its numbers, deeds, treaties, subject, level, seat, kin", x -> gmFaction(x, f)));
+        if (!Diplomacy.st.gone.isEmpty()) b.add(btn("Eliminated: " + Diplomacy.st.gone.size(), String.join(", ", Diplomacy.st.gone.stream().map(Diplomacy::name).toList()), x -> {
+            Diplomacy.st.gone.clear(); Diplomacy.save(); say(x, "Every faction counted again (an eliminated one comes back if its bases do)"); gm(x);
+        }));
         b.add(btn("Run the month now", "fading, growth, treaties, the bold, coalitions, subjects, proposals", x -> {
             tell(x, Diplomacy.month(new java.util.Random()));
             gm(x);
@@ -144,10 +158,10 @@ final class DiplomacyMenus {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         double[] seat = Diplomacy.seat(f);
-        lines.add(line(name(f) + ": fighters " + num(Diplomacy.fighters(f)) + ", level " + Txt.f(Diplomacy.level(f)) + ", strength " + num(Diplomacy.strength(f))
+        lines.add(line(name(f) + ": fighters " + num(Diplomacy.fighters(f)) + ", heads " + num(Diplomacy.heads(f)) + ", level " + Txt.f(Diplomacy.level(f)) + ", strength " + num(Diplomacy.strength(f))
                 + (Diplomacy.st.strengths.containsKey(f) ? " (set)" : "") + "; seat " + (seat == null ? "unknown" : Diplomacy.st.seats.getOrDefault(f, "its strongest base"))
-                + "; kin " + (Diplomacy.kinOf(f).isEmpty() ? "none" : Diplomacy.kinOf(f)), NamedTextColor.WHITE));
-        StringBuilder rel = new StringBuilder("Numbers (its for them / the danger it sees in them):");
+                + "; kin " + (Diplomacy.kinOf(f).isEmpty() ? "none" : Diplomacy.kinOf(f)) + "; radio " + (Diplomacy.radio(f) ? "yes" : "no"), NamedTextColor.WHITE));
+        StringBuilder rel = new StringBuilder("Reputations (its with them / the danger it sees in them):");
         for (String o : Diplomacy.all()) if (!o.equals(f)) {
             int v = Diplomacy.view(f, o);
             double d = Diplomacy.seen(o, f);
@@ -161,10 +175,15 @@ final class DiplomacyMenus {
         }
         Map<String, String> o = others(f);
         List<String> names = new ArrayList<>(o.keySet());
-        b.add(btn("Set its number with another", "the start the region gives, or a change of heart", x -> Menus.ask(x, "A number: " + name(f), "−100 … +100",
-                List.of(Menus.choice("o", "With", names), Ui.In.numberRange("v", Component.text("The number"), -100, 100).step(5f).initial(0f).width(300).build()),
+        b.add(btn("Set its reputation with another", "the start the region gives, or a change of heart", x -> Menus.ask(x, "A reputation: " + name(f), "−100 … +100",
+                List.of(Menus.choice("o", "With", names), Ui.In.numberRange("v", Component.text("The reputation"), -100, 100).step(5f).initial(0f).width(300).build()),
                 form("Set it", "", (v, y) -> { say(y, Diplomacy.set(f, o.get(v.getText("o")), Math.round(v.getFloat("v")), y.getName())); gmFaction(y, f); }), y -> gmFaction(y, f))));
-        b.add(btn("A deed of its", "an attack, a place taken, a murder known, a favour done: danger and numbers by 06c §3", x -> Menus.ask(x, "A deed: " + name(f), "Against whom and what",
+        b.add(btn(Diplomacy.st.gone.contains(f) ? "It is back" : "It is eliminated", "eliminated: out of every count; a coalition against it ends", x -> {
+            if (!Diplomacy.st.gone.remove(f)) Diplomacy.st.gone.add(f);
+            Diplomacy.save();
+            gmFaction(x, f);
+        }));
+        b.add(btn("A deed of its", "an attack, a place taken, a murder known, a favour done: danger and reputations by 06c §3", x -> Menus.ask(x, "A deed: " + name(f), "Against whom and what",
                 List.of(Menus.choice("o", "Against / for", names), Menus.choice("k", "The deed", List.of("attacks", "takes a place", "a murder known", "does a favour")),
                         Ui.In.numberRange("s", Component.text("A place's share of its heads (%)"), 1, 100).step(1f).initial(20f).width(300).build(),
                         Ui.In.text("why", Component.text("Why (one line)")).initial("").maxLength(120).build()),
@@ -196,12 +215,14 @@ final class DiplomacyMenus {
                         Ui.In.numberRange("s", Component.text("A vassal's share (%)"), 10, 25).step(1f).initial(15f).width(300).build()),
                 form("Make it so", "", (v, y) -> { say(y, Diplomacy.makeSubject(f, o.get(v.getText("o")), v.getText("k"), v.getFloat("s") / 100.0)); gmFaction(y, f); }),
                 y -> gmFaction(y, f))));
-        b.add(btn("Its level, strength, seat, kin", "the level of its fighters; a strength of your own (0 = by its fighters); its seat's place; its kin (faith or class)",
+        b.add(btn("Its level, strength, heads, seat, kin, radio", "the level of its fighters; a strength of your own (empty = by its fighters); its heads; its seat's place; its kin (faith or class); a working radio",
                 x -> Menus.ask(x, "Settings: " + name(f), "", List.of(
                         Ui.In.numberRange("l", Component.text("Its fighters' level"), 1, 30).step(1f).initial((float) Diplomacy.level(f)).width(300).build(),
                         Ui.In.text("s", Component.text("Its strength (empty: by its fighters)")).initial(Diplomacy.st.strengths.containsKey(f) ? Txt.f(Diplomacy.st.strengths.get(f)) : "").maxLength(10).build(),
                         Ui.In.text("p", Component.text("Its seat (a place's name, empty: its strongest base)")).initial(Diplomacy.st.seats.getOrDefault(f, "")).maxLength(40).build(),
-                        Ui.In.text("k", Component.text("Its kin (empty: by its kind; - for none)")).initial(Diplomacy.st.kin.getOrDefault(f, "")).maxLength(40).build()),
+                        Ui.In.text("k", Component.text("Its kin (empty: by its kind; - for none)")).initial(Diplomacy.st.kin.getOrDefault(f, "")).maxLength(40).build(),
+                        Ui.In.text("h", Component.text("Its heads (empty: its fighters × 2.4)")).initial(Diplomacy.st.heads.containsKey(f) ? Txt.f(Diplomacy.st.heads.get(f)) : "").maxLength(10).build(),
+                        Ui.In.bool("r", Component.text("A working radio")).initial(Diplomacy.radio(f)).build()),
                         form("Keep it", "", (v, y) -> {
                             Diplomacy.st.levels.put(f, (double) Math.round(v.getFloat("l")));
                             String s1 = v.getText("s").trim(), p1 = v.getText("p").trim(), k1 = v.getText("k").trim();
@@ -209,6 +230,10 @@ final class DiplomacyMenus {
                             catch (NumberFormatException e) { say(y, "! the strength: a number"); }
                             if (p1.isEmpty()) Diplomacy.st.seats.remove(f); else Diplomacy.st.seats.put(f, p1);
                             if (k1.isEmpty()) Diplomacy.st.kin.remove(f); else Diplomacy.st.kin.put(f, k1.equals("-") ? "" : k1);
+                            String h1 = v.getText("h").trim();
+                            try { if (h1.isEmpty()) Diplomacy.st.heads.remove(f); else Diplomacy.st.heads.put(f, Double.parseDouble(h1)); }
+                            catch (NumberFormatException e) { say(y, "! the heads: a number"); }
+                            if (Boolean.TRUE.equals(v.getBoolean("r"))) Diplomacy.st.radios.add(f); else Diplomacy.st.radios.remove(f);
                             Diplomacy.save();
                             gmFaction(y, f);
                         }), y -> gmFaction(y, f))));

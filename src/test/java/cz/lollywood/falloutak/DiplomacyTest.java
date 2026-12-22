@@ -27,6 +27,7 @@ class DiplomacyTest extends MockGame {
         Diplomacy.clock = () -> day[0];
         Diplomacy.us = () -> us[0];
         Reputation.values.clear();
+        Reputation.pairs.clear();
         Reputation.ledger.clear();
         for (String f : List.of(V, P, I, B, T)) Diplomacy.st.strengths.put(f, 100.0);
         plugin.roster.pop.groups.clear();
@@ -56,16 +57,146 @@ class DiplomacyTest extends MockGame {
     }
 
     @Test
-    void pactsAndAlliancesAtMostThreeAFaction() {
+    void noCapOnPactsOnlyTheReputationEachNeeds() {
         for (String f : List.of(V, P, I, B)) Reputation.values.put(f, 60);
         Diplomacy.sign(US, V, "non-aggression", "");
         Diplomacy.sign(US, P, "trade", "");
         Diplomacy.sign(US, I, "alliance", "");
-        assertTrue(Diplomacy.cannot(US, B, "defensive").contains("at most 3"));
-        assertNull(Diplomacy.cannot(US, B, "passage"), "passage is no pact");
+        assertNull(Diplomacy.cannot(US, B, "defensive"), "a fourth pact: no cap (the 177th)");
         assertTrue(Diplomacy.cannot(US, V, "non-aggression").contains("already"));
-        Reputation.values.put(T, 40);
-        assertTrue(Diplomacy.cannot(T, P, "alliance").contains("needs +50"), "an alliance needs +50");
+        assertTrue(Diplomacy.cannot(T, P, "alliance").contains("+50"), "an alliance needs +50");
+    }
+
+    @Test
+    void theWorldsPairsAreReputationsInOneLedger() {
+        Diplomacy.relate(V, P, 30, "a fair trade", "GM");
+        assertEquals(30, Reputation.pair(P, V));
+        assertEquals(Reputation.key(V, P), Reputation.ledger.get(Reputation.ledger.size() - 1).faction());
+        Reputation.save();
+        Reputation.load(plugin.getDataFolder().toPath());
+        assertEquals(30, Reputation.pair(V, P), "kept in reputation.json");
+    }
+
+    @Test
+    void aTradePactsTollsAreAdjustable() {
+        Reputation.values.put(V, 30);
+        assertTrue(Diplomacy.propose(US, V, "trade", "", "", 0).contains("signs"));
+        assertEquals(0, Diplomacy.toll(US, V, 9), "no tolls");
+        Diplomacy.treaty(US, V, "trade").tolls = 1;
+        assertEquals(9, Diplomacy.toll(US, V, 9), "all");
+    }
+
+    @Test
+    void aCoalitionsMembersHoldItsTargetAnEnemyWithoutTheFearBonus() {
+        us[0] = 250;   // under half of it each, together a match
+        for (String f : List.of(V, P, I)) { Reputation.values.put(f, 20); Diplomacy.st.danger.put(Diplomacy.dk(US, f), 60.0); }
+        assertTrue(Diplomacy.afraid(V, US));
+        double before = Diplomacy.acceptance(US, V, "trade", true);
+        Diplomacy.coalitions(ZERO);
+        assertNotNull(Diplomacy.coalitionAgainst(US));
+        assertTrue(Reputation.of(V) <= Reputation.ENEMY, "the players its enemy: shot on sight");
+        assertEquals(Reputation.Band.ENEMY, Reputation.bandOf(V));
+        assertTrue(Diplomacy.acceptance(US, V, "trade", true) < before - 25 + 1e-9, "no +25 for fear, its reputation an enemy's");
+    }
+
+    @Test
+    void aMemberLeavesWhenItLikesTheTargetAndOneLeftEndsIt() {
+        Diplomacy.st.strengths.put(V, 300.0);
+        for (String f : List.of(P, I, B)) Diplomacy.st.danger.put(Diplomacy.dk(V, f), 60.0);
+        Diplomacy.coalitions(ZERO);
+        assertTrue(Diplomacy.view(P, V) <= Reputation.ENEMY, "a member holds the target an enemy");
+        Diplomacy.st.danger.put(Diplomacy.dk(V, P), 10.0);
+        Diplomacy.set(P, V, 60, "GM");
+        assertEquals(Reputation.ENEMY, Diplomacy.view(P, V), "an enemy whatever it thinks of it otherwise");
+        Diplomacy.set(P, V, 30, "GM");
+        Diplomacy.set(I, V, 30, "GM");
+        List<String> out = Diplomacy.coalitions(ZERO);
+        assertNull(Diplomacy.coalitionAgainst(V), out.toString());
+        assertTrue(String.join(" ", out).contains("one member is left"), out.toString());
+    }
+
+    @Test
+    void aCoalitionEndsWhenItsTargetIsEliminated() {
+        Diplomacy.st.strengths.put(V, 300.0);
+        for (String f : List.of(P, I, B)) Diplomacy.st.danger.put(Diplomacy.dk(V, f), 60.0);
+        Diplomacy.coalitions(ZERO);
+        Diplomacy.st.gone.add(V);
+        List<String> out = Diplomacy.coalitions(ZERO);
+        assertNull(Diplomacy.coalitionAgainst(V));
+        assertTrue(String.join(" ", out).contains("no more"), out.toString());
+    }
+
+    @Test
+    void attackedEveryMemberJoinsAgainstTheTargetEvenAfraid() {
+        Diplomacy.st.strengths.put(V, 300.0);
+        for (String f : List.of(P, I, B)) Diplomacy.st.danger.put(Diplomacy.dk(V, f), 60.0);
+        Diplomacy.coalitions(ZERO);
+        Diplomacy.sign(P, I, "defensive", "");
+        List<String> out = Diplomacy.attack(V, P, "");
+        String s = String.join(" ", out);
+        assertTrue(s.contains(Diplomacy.name(I) + " joins the coalition") && s.contains(Diplomacy.name(B) + " joins the coalition"), s);
+        assertTrue(Diplomacy.has(P, I, "defensive"), "a member afraid of the target still answers: the pact stands");
+    }
+
+    @Test
+    void agentsPlacedAndRadiosCarryTheNewsBeyondTwoDaysMarch() throws Exception {
+        WorldMap old = Travel.map;
+        try {
+            String j = new String(WorldMapTest.class.getResourceAsStream("/worldmap-test.json").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    .replaceFirst("\\[0\\.449, ?0\\.455\\]", "[5, 5]");
+            Travel.map = WorldMap.read(new java.io.StringReader(j));
+            Diplomacy.st.seats.put(V, "Westtown");
+            Diplomacy.st.seats.put(B, "Westtown");
+            Diplomacy.st.seats.put(P, "Deep Wood");
+            Diplomacy.st.seats.put(I, "Roadside");
+            assertTrue(Diplomacy.km(I, V) > 40 && Diplomacy.km(I, P) > 40, Diplomacy.km(I, V) + " " + Diplomacy.km(I, P));
+            assertTrue(Diplomacy.hearers(V, P).contains(B));
+            assertFalse(Diplomacy.hearers(V, P).contains(I), "too far, no agents, no radio");
+            Diplomacy.st.radios.add(B);
+            Diplomacy.st.radios.add(I);
+            assertTrue(Diplomacy.hearers(V, P).contains(I), "B heard it and told it by radio");
+            Diplomacy.st.radios.clear();
+            Society.Scheme s = new Society.Scheme();
+            s.side = I; s.against = P; s.placed = true; s.agents = 2;
+            plugin.roster.pop.schemes.add(s);
+            assertTrue(Diplomacy.hearers(V, P).contains(I), "its agents placed in P");
+        } finally { Travel.map = old; plugin.roster.pop.schemes.clear(); }
+    }
+
+    @Test
+    void aSubjectOfOursPaysItsShareWeeklyByItsBand() {
+        Diplomacy.st.heads.put(V, 200.0);
+        Diplomacy.st.strengths.put(V, 10.0);
+        us[0] = 1000;
+        Reputation.values.put(V, 40);
+        Diplomacy.makeSubject(V, US, "tributary", 0);
+        double l = Diplomacy.loyalty(Diplomacy.subject(V));
+        assertTrue(l >= 20, "pays and fights: " + l);
+        assertEquals((int) Math.round(200 * 21 * 0.15), (int) Diplomacy.payments().get(V));
+        List<String> out = plugin.subjectsWeek();
+        assertTrue(String.join(" ", out).contains("paid " + Math.round(200 * 21 * 0.15)), out.toString());
+        Reputation.values.put(V, 0);
+        assertEquals((int) Math.round(200 * 21 * 0.15 * 0.5), (int) Diplomacy.payments().get(V), "pays half");
+    }
+
+    @Test
+    void theStartIsSeededOnceFromThePrivateFile() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("dip");
+        java.nio.file.Files.writeString(dir.resolve(Diplomacy.START), "{\"reputations\": [[\"" + V + "\", \"" + P + "\", 25]], \"players\": {\"" + I + "\": -10},"
+                + " \"treaties\": [[\"trade\", \"" + V + "\", \"" + B + "\"]], \"subjects\": [[\"" + T + "\", \"" + V + "\", \"vassal\", 0.2]],"
+                + " \"radios\": [\"" + V + "\"], \"heads\": {\"" + V + "\": 207}, \"kin\": {\"" + V + "\": \"villages\"}}");
+        Diplomacy.load(dir);
+        assertEquals(25, Reputation.pair(V, P));
+        assertEquals(-10, Reputation.raw(I));
+        assertTrue(Diplomacy.has(V, B, "trade"));
+        assertEquals(V, Diplomacy.subject(T).overlord);
+        assertTrue(Diplomacy.radio(V));
+        assertEquals(207, Diplomacy.heads(V), 1e-9);
+        assertTrue(Diplomacy.st.seeded);
+        Diplomacy.relate(V, P, 5, "since", "GM");
+        Diplomacy.st.seeded = false;
+        Diplomacy.seed(dir.resolve(Diplomacy.START));
+        assertEquals(30, Reputation.pair(V, P), "a reputation already there stays");
     }
 
     @Test
@@ -237,6 +368,22 @@ class DiplomacyTest extends MockGame {
     }
 
     @Test
+    void aGroupWithNowhereToGoLobbiesAndPlots() {
+        Population pop = plugin.roster.pop;
+        Population.Group g = pop.groupOrNew("Pickers");
+        g.heads = 4;
+        Diplomacy.st.heads.put(V, 30.0);   // room for 3
+        Society.live(g.toward.computeIfAbsent(V, x -> new ArrayList<>()), "", "the villages' kin", 80);
+        assertTrue(String.join(" ", plugin.defectionWeek(List.of(g), 0)).contains("no room"));
+        List<String> b = plugin.defectionWeek(List.of(g), 7 * 24);
+        assertTrue(String.join(" ", b).contains("no room"), b.toString());
+        assertEquals(4, g.heads, "it stays");
+        assertTrue(g.demand.contains("closer ties"));
+        assertNotNull(Society.plotOf(pop, g));
+        assertEquals("", Society.plotOf(pop, g).backer, "no backing from a faction that is not hostile");
+    }
+
+    @Test
     void aGroupLeaningToAFriendlyFactionDefectsAfterAWeek() {
         Population pop = plugin.roster.pop;
         Population.Group g = pop.groupOrNew("Pickers");
@@ -296,15 +443,19 @@ class DiplomacyTest extends MockGame {
         click("Diplomacy");
         click(Diplomacy.name(V));
         click("Propose: trade");
+        click("Propose it", "t", "none");
         assertTrue(Diplomacy.has(US, V, "trade"));
+        assertEquals(0, Diplomacy.treaty(US, V, "trade").tolls, 1e-9, "the tolls chosen: none");
         Reputation.gmPage(gm);
         click("Diplomacy (the world's factions)");
         click(Diplomacy.name(P));
         click("A deed of its");
         click("Enter it", "o", Diplomacy.name(V), "k", "attacks", "why", "a raid");
         assertEquals(5, Diplomacy.danger(P, V), 1e-9);
-        click("Its level, strength, seat, kin");
-        click("Keep it", "l", 3f, "s", "", "p", "", "k", "");
+        click("Its level, strength, heads");
+        click("Keep it", "l", 3f, "s", "", "p", "", "k", "", "h", "120", "r", true);
+        assertEquals(120, Diplomacy.heads(P), 1e-9);
+        assertTrue(Diplomacy.radio(P));
         assertEquals(3, Diplomacy.level(P), 1e-9);
         assertFalse(Diplomacy.st.strengths.containsKey(P), "an empty strength: by its fighters");
         click("Make it a subject");
