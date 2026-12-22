@@ -220,8 +220,8 @@ class ShelterYearTest {
     void theFeastDaysAreKept() {
         Shelter w = new Shelter();
         w.holiday = true;
-        assertTrue(ShelterYear.day(w, 85, new Random(1)).get(0).startsWith("* A holiday"));
-        assertTrue(ShelterYear.HOLIDAYS.contains(85), "Christmas Eve");
+        assertTrue(ShelterYear.day(w, 224, new Random(1)).get(0).startsWith("* A holiday"));
+        assertTrue(ShelterYear.HOLIDAYS.contains(224), "Christmas Eve, day D in May");
     }
 
     /** The 31st: *"They should survive inside for at least a year."* A shelter whose crews meet nothing, no player helping, 60 years of it. */

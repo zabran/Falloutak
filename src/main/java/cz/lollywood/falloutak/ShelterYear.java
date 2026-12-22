@@ -66,8 +66,8 @@ final class ShelterYear {
 
     static final double CHANCE = 1 / 30.0, LIKELIER = 3;
     static final int REST = 30, MONTH = 30;
-    /** The shelter's feast days: 28 October, Christmas Eve, New Year, Easter 2047 [day D on 1 October 2046 mine: the world names only the year]. */
-    static final Set<Integer> HOLIDAYS = Set.of(28, 85, 93, 196);
+    /** The shelter's feast days: 5 July, 28 October, Christmas Eve, New Year, Easter 2047, from a day D in May 2046 (RULED; its 15th mine). */
+    static final Set<Integer> HOLIDAYS = Set.of(52, 167, 224, 232, 335);
     static final int HOLIDAY = 38;
     static final List<Event> DECK = load();
     static State st = new State();
