@@ -590,6 +590,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
+            production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
             Shifts.Services sv = dayServices(s);
             for (Population.Group g : ours) {   // the day (the 182nd): its leisure's line, its nights, the sleep debt
                 Character sb = roster.statblock(g.name);
@@ -947,25 +948,23 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (Production.Building b : production.buildings) {
             Production.Kind k = b.kind();
             if (k != null && b.condition > 0 && k.area(b.tier) > 0) bedTier = Math.max(bedTier, b.tier);
-            if (k != null && b.condition > 0 && RECREATION.containsKey(b.kind)) recreation = Math.max(recreation, RECREATION.get(b.kind));
         }
+        for (Shifts.Room r : production.moodRooms()) { double[] v = Shifts.room(r, null, production.dayPoured); if (v != null) recreation = Math.max(recreation, (int) Math.round(v[1])); }
         int people = Math.max(1, roster.pop.total());
         double floorShare = production.bedArea() / people / (Production.heatingSeason() ? Production.CROWD_M2_HEATING : Production.CROWD_M2);
         double daysIn = production.prologueStart > 0 ? (roster.pop.worldHours - production.prologueStart) / 24 : -1;
         return new Society.State(production.dayFoodTier, production.dayFoodShort, bedTier, floorShare, !production.aboveGround,
-                production.dayDark, production.unwashed, recreation, daysIn, production.buildings.size());
+                production.dayDark, production.unwashed, recreation, daysIn, production.buildings.size(), production.laundryServed(), production.villaShare());
     }
 
-    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8; the casino the 138th's): the kinds come with the mood run (`07e` §1h). */
-    static final Map<String, Integer> RECREATION = Map.of("Common room", 5, "Pub", 8, "Chapel", 8, "Casino", 8);
-
-    /** The 182nd's day in our base: its kitchen, laundries and running water, no nursery yet, no way to work (they live in it), the
-     *  floor a head, its recreation buildings; the pub's drink [the store's drink comes with the pub]. */
+    /** The 182nd's day in our base: its kitchen, laundries and running water, its nurseries' share of the children, no way to work (they
+     *  live in it), the floor a head, its mood rooms (Lore `07e` §1h) and whether the pubs poured today. */
     Shifts.Services dayServices(Society.State s) {
-        java.util.Set<String> rooms = new java.util.TreeSet<>();
-        for (Production.Building b : production.buildings) if (b.condition > 0 && RECREATION.containsKey(b.kind)) rooms.add(b.kind);
+        List<Population.Group> ours = new ArrayList<>();
+        for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty() && roster.pop.members(g.name) > 0) ours.add(g);
         double m2 = production.bedArea() / Math.max(1, roster.pop.total());
-        return new Shifts.Services(production.kitchenWorks(), production.laundryServed(), production.runningWater(), 0, 0, m2, rooms, false);
+        return new Shifts.Services(production.kitchenWorks(), production.laundryServed(), production.runningWater(),
+                production.nurseryShare(Shifts.children(roster.pop, ours)), 0, m2, production.moodRooms(), production.dayPoured);
     }
 
     /** TODO 65's save, once: the plain rows folded into their groups' counts, the named kept (`06` §7.4). */

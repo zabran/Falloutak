@@ -8,18 +8,16 @@ import java.util.Set;
  * better to work less and eat less"*; the 180th: *"lets go for that"*): what a group's working day (the shift law, `06b` §6) costs its
  * people's bodies. Pure Java: the tests run it.
  * <ul>
- *   <li><b>the day</b> (the 182nd: *"a simple model of day activities ... for whole group instead of per person"*): the shift, the way
- *   to it, the upkeep, the leisure and the sleep fill 24 h. The upkeep is the American Time Use Survey's employed people on days worked
- *   (2025 [R]): eating 1.09 h, washing 0.7 [inf: personal care 9.01 less ~8.3 asleep], cooking 0.55, cleaning 0.3, laundry 0.15,
- *   other chores 0.16 [inf: its household 1.16 split by its shares], care of the household's children 0.44; the base's services take
- *   their part off ({@link Services}: a kitchen the cooking, a laundry the washing of those it serves, a nursery the children; no
- *   running water × 1.5 the washing [m]; the store the shopping). <b>Only the leisure and the sleep give way</b>: the free time short of
- *   the night's need (8 h) and the leisure wanted (3.5 h: the Survey's leisure 3.02 + civic 0.11 + calls 0.11 + other 0.25) comes 12
- *   minutes an hour from the sleep (Ikeda et al. 2018, 3 867 day workers [R]; a UK cohort up to 14 [R]), the rest from the leisure,
- *   until 0.5 h of leisure is left [m]; then all from the sleep (offshore past ~16.7 h a day under 6 h: Parkes 2015 [R]). The base's
- *   8-hour day: 8 h asleep, 5.2 h free; 12 h 7.5 and 1.6; 14 h 6.7 and 0.5. A debt is repaid from the spare time, 2 h a night at most [m];</li>
- *   <li><b>the leisure's mood</b>: its hours × the best recreation building's worth (none 0.5, a common room 1, a pub or chapel 1.5 [m])
- *   against the 3.5 wanted, the line from −10 (none of it) to the building's value (none 0, common room +5, pub or chapel +8, `06b` §2);</li>
+ *   <li><b>the day</b> (the 182nd: *"a simple model of day activities ... for whole group instead of per person"*; Lore `06f`): the
+ *   shift, the way to it, the upkeep, the leisure and the sleep fill 24 h. The upkeep ({@link #EAT} and the rest, the 183rd-184th's
+ *   corrections of the American Time Use Survey): meals, washing, cooking, cleaning, laundry and the children's care, less what the base's
+ *   services take ({@link Services}). <b>Only the leisure and the sleep give way</b>: the free time short of the night's need (8 h) and
+ *   the leisure wanted (4 h × how social) comes 12 minutes an hour from the sleep (Ikeda et al. 2018, 3 867 day workers [R]; a UK cohort
+ *   up to 14 [R]), the rest from the leisure, until 0.5 h of leisure is left [m]; then all from the sleep (offshore past ~16.7 h a day
+ *   under 6 h: Parkes 2015 [R]). A debt is repaid from the spare time, 2 h a night at most [m];</li>
+ *   <li><b>the leisure's mood</b> (the mood run, Lore `07e` §1h; the 185th's brothel): its hours × the best mood room's worth for the
+ *   group (none 0.5, a common room 1, a pub, chapel, casino or brothel 1.5-1.75 by its leanings [m]) against the leisure wanted, the line
+ *   from −10 (none of it) to the room's value (+5 … +10 at Tier II, each tier ±1), each for the share of the base it serves;</li>
  *   <li><b>the food</b>: the hours away from the 8-hour day at 04 §3's rates an hour (FAO/WHO/UNU 2001's PARs ÷ 1.53, the resting
  *   day's 24 points): the base's light work 1.2, hard labour 2.8 (fields, pens, the mill, the well, the kiln, a building site), the
  *   leisure a longer day takes 1.4 ÷ 1.53, sleep 1 ÷ 1.53. The 8-hour day stays 3 portions (04 §3.3); a 14-hour day in the fields
@@ -44,6 +42,20 @@ final class Shifts {
     static final java.util.Map<String, Integer> LEANINGS = new java.util.LinkedHashMap<>();
     static {
         LEANINGS.put("faith", 0); LEANINGS.put("social", 1); LEANINGS.put("kids", 1); LEANINGS.put("gambling", 1); LEANINGS.put("drink", 1); LEANINGS.put("drugs", 0);
+        LEANINGS.put("brothel", 1);   // the 185th: the group's taste for the brothel [the default mine]
+    }
+
+    /** The mood run's kinds (Lore `07e` §1h; the 185th: *"add brothel into the list of mood buildings"*). */
+    static final Set<String> MOOD_KINDS = Set.of("Common room", "Chapel", "Pub", "Casino", "Brothel");
+
+    /** A mood room of the base: its kind, the tier it counts at, the share of the base's people it serves (0-1). */
+    record Room(String kind, int tier, double share) { }
+
+    /** Rooms at Tier II serving everyone (the tests' and the menus' shorthand). */
+    static List<Room> rooms(String... kinds) {
+        List<Room> l = new java.util.ArrayList<>();
+        for (String k : kinds) l.add(new Room(k, 2, 1));
+        return l;
     }
 
     static int leaning(Population.Group g, String k) {
@@ -52,10 +64,24 @@ final class Shifts {
     }
 
     /** What shortens a group's day (the 182nd): a working kitchen; the share of its people a laundry and a nursery serve; running water;
-     *  the way to work and back (h; 0 in our base, its people live in it); the floor a head (m², 0 unknown = a home's); the recreation
-     *  buildings standing; the pub's drink in the store. */
-    record Services(boolean kitchen, double laundry, boolean runningWater, double nursery, double travel, double m2, java.util.Set<String> rooms, boolean drink) {
-        static final Services BASE = new Services(true, 1, true, 0, 0, 0, java.util.Set.of(), false);
+     *  the way to work and back (h; 0 in our base, its people live in it); the floor a head (m², 0 unknown = a home's); the mood rooms
+     *  standing; the pubs pour today. */
+    record Services(boolean kitchen, double laundry, boolean runningWater, double nursery, double travel, double m2, List<Room> rooms, boolean drink) {
+        static final Services BASE = new Services(true, 1, true, 0, 0, 0, List.of(), false);
+    }
+
+    /** Children a member of a group with children (kids 1): Czechia's 15.5 % aged 0-14 at the end of 2024 (ČSÚ [X]) over the rest; kids
+     *  2 twice, 0 none. */
+    static final double CHILDREN = 0.155 / 0.845;
+
+    /** The base's children: a group's own counted ("children" among its doings) or its members × {@link #CHILDREN} × its kids. */
+    static double children(Population pop, List<Population.Group> groups) {
+        double c = 0;
+        for (Population.Group g : groups) {
+            int counted = g.doing.getOrDefault("children", 0);
+            c += counted > 0 ? counted : pop.members(g.name) * CHILDREN * leaning(g, "kids");
+        }
+        return c;
     }
 
     /** The day's upkeep for this group: meals, washing, cooking, cleaning, laundry and its children's care less what the services take. */
@@ -89,29 +115,42 @@ final class Shifts {
 
     static double leisure(double shift, double debt, Services s) { return leisure(shift, debt, s, null); }
 
-    /** A recreation building for this group: {an hour's worth, its value}, null of no use to it (the 183rd: an atheist in a chapel, a
-     *  teetotaller at a dry pub's bar, one who never gambles) [m]. */
+    /** A mood room at Tier II for this group: {an hour's worth, its value}, null of no use to it (the 183rd: an atheist in a chapel, a
+     *  teetotaller at a dry pub's bar, one who never gambles; the 185th: a group that shuns the brothel) [m]. */
     static double[] room(String kind, Population.Group g, boolean drink) {
         return switch (kind) {
             case "Common room" -> new double[]{1, 5};
-            case "Pub" -> !drink || leaning(g, "drink") == 0 ? new double[]{1, 5} : leaning(g, "drink") == 2 ? new double[]{1.75, 10} : new double[]{1.5, 8};
+            case "Pub" -> !drink || leaning(g, "drink") == 0 ? new double[]{1, 5} : strong(g, "drink");
             case "Chapel" -> leaning(g, "faith") == 0 ? null : leaning(g, "faith") == 2 ? new double[]{1.5, 8} : new double[]{1, 5};
-            case "Casino" -> leaning(g, "gambling") == 0 ? null : leaning(g, "gambling") == 2 ? new double[]{1.75, 10} : new double[]{1.5, 8};
+            case "Casino" -> leaning(g, "gambling") == 0 ? null : strong(g, "gambling");
+            case "Brothel" -> leaning(g, "brothel") == 0 ? null : strong(g, "brothel");
             default -> null;
         };
     }
 
-    /** This group's recreation: the best of the buildings for it ({worth, value}), each other kind of use to it +2 (variety); none: {0.5, 0}. */
+    private static double[] strong(Population.Group g, String k) { return leaning(g, k) == 2 ? new double[]{1.75, 10} : new double[]{1.5, 8}; }
+
+    /** The same at its tier: each tier from II ±1 to its value (a chapel's priest a tier up, a room short of its power a tier down). */
+    static double[] room(Room r, Population.Group g, boolean drink) {
+        double[] v = room(r.kind(), g, drink);
+        return v == null ? null : new double[]{v[0], v[1] + (r.tier() - 2)};
+    }
+
+    /** This group's recreation ({worth, value}): each room's for the share it serves (the rest of the people with none: an hour worth
+     *  0.5, no value), the best of them, each other kind of use to it +2 for its share (variety, RimWorld's [G]); none: {0.5, 0}. */
     static double[] recreation(Services s, Population.Group g) {
         double[] best = {NO_FUN, 0};
-        int kinds = 0;
-        for (String k : s.rooms()) {
-            double[] r = room(k, g, s.drink());
-            if (r == null) continue;
-            kinds++;
-            if (r[1] > best[1]) best = r;
+        double variety = 0, bestShare = 0;
+        java.util.Map<String, double[]> byKind = new java.util.LinkedHashMap<>();   // a kind's best room for this group
+        for (Room rm : s.rooms()) {
+            double[] r = room(rm, g, s.drink());
+            double sh = Society.clamp(rm.share(), 0, 1);
+            if (r == null || sh <= 0) continue;
+            double[] e = {NO_FUN + (r[0] - NO_FUN) * sh, r[1] * sh, sh};
+            byKind.merge(rm.kind(), e, (a, b) -> b[1] > a[1] ? b : a);
         }
-        return kinds <= 1 ? best : new double[]{best[0], best[1] + VARIETY * (kinds - 1)};
+        for (double[] e : byKind.values()) { variety += VARIETY * e[2]; if (e[1] > best[1]) { best = new double[]{e[0], e[1]}; bestShare = e[2]; } }
+        return byKind.size() <= 1 ? best : new double[]{best[0], best[1] + variety - VARIETY * bestShare};
     }
 
     /** The leisure's mood line (the 182nd: *"Relaxation can be more effective with entertaiment"*): −10 with none of it, the group's

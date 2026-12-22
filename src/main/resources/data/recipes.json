@@ -20571,6 +20571,761 @@
    }
   },
   {
+   "id": "set-up-a-common-room",
+   "name": "Set up a common room",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 10,
+   "hours": 16,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 250,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    }
+   ],
+   "better": "benches and a hearth for 25: the leisure x 1, +4",
+   "note": "8 benches and 4 tables [m]",
+   "builds": {
+    "kind": "Common room",
+    "tier": 1
+   }
+  },
+  {
+   "id": "furnish-a-common-room",
+   "name": "Furnish a common room",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 100,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth",
+      "Tanned leather"
+     ]
+    }
+   ],
+   "better": "tables, cards and games for 25: +5",
+   "note": "chairs, tables, cushions, a shelf of games [m]",
+   "builds": {
+    "kind": "Common room",
+    "tier": 2
+   }
+  },
+  {
+   "id": "fit-out-a-screen-room",
+   "name": "Fit out a screen room",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 20,
+   "hours": 16,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 3,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "count": 270,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 45,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "a screen and films for 25: +6, 0.05 power a day",
+   "note": "a screen, a player and speakers from the salvage, seats [m]",
+   "builds": {
+    "kind": "Common room",
+    "tier": 3
+   }
+  },
+  {
+   "id": "build-a-plank-chapel",
+   "name": "Build a plank chapel",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 60,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 600,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    }
+   ],
+   "better": "pews for 40: the believers' leisure x 1-1.5",
+   "note": "pews ~15 kg a seat and an altar [m]",
+   "builds": {
+    "kind": "Chapel",
+    "tier": 1
+   }
+  },
+  {
+   "id": "furnish-a-chapel",
+   "name": "Furnish a chapel",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 25,
+   "hours": 60,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 600,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    }
+   ],
+   "better": "pews, a bell and an altar cloth for 40",
+   "note": "a small bell and candlesticks ~50 kg [m]",
+   "builds": {
+    "kind": "Chapel",
+    "tier": 2
+   }
+  },
+  {
+   "id": "set-up-a-bar",
+   "name": "Set up a bar",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 15,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 1,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Scrap metal"
+     ]
+    }
+   ],
+   "better": "a bar for 30: the leisure x 1.5, +7 while it pours",
+   "note": "a plank counter, barrels, tables and benches, tin mugs [m]",
+   "builds": {
+    "kind": "Pub",
+    "tier": 1
+   }
+  },
+  {
+   "id": "fit-out-a-tavern",
+   "name": "Fit out a tavern",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 32,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 350,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 400,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass"
+     ]
+    }
+   ],
+   "better": "a tavern for 30: +8 while it pours",
+   "note": "a counter, tables and chairs, glasses and bottles [m]",
+   "builds": {
+    "kind": "Pub",
+    "tier": 2
+   }
+  },
+  {
+   "id": "fit-out-a-pub",
+   "name": "Fit out a pub",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 3,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 15,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "a pub with a cold store and music for 30: +9 while it pours, 0.1 power a day",
+   "note": "a bar fridge and taps, a sound system [m]",
+   "builds": {
+    "kind": "Pub",
+    "tier": 3
+   }
+  },
+  {
+   "id": "set-up-gaming-tables",
+   "name": "Set up gaming tables",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 25,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 150,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 10,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "two tables (cards, a wheel), a dealer each: the gamblers' leisure x 1.5, +8",
+   "note": "tables, felt, a wheel, tokens [m]",
+   "builds": {
+    "kind": "Casino",
+    "tier": 2
+   }
+  },
+  {
+   "id": "fit-out-a-casino",
+   "name": "Fit out a casino",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 30,
+   "hours": 32,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 3,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "four tables and machines: +9, 0.1 power a day",
+   "note": "slot machines from the salvage, ~100 kg each [m]",
+   "builds": {
+    "kind": "Casino",
+    "tier": 3
+   }
+  },
+  {
+   "id": "set-up-a-brothel",
+   "name": "Set up a brothel",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 10,
+   "hours": 16,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 160,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 1200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rags",
+      "Raw hide"
+     ]
+    }
+   ],
+   "better": "four curtained rooms, a worker each: the leisure x 1.5, +7 for 14 regulars a worker",
+   "note": "four beds, curtains [m]",
+   "builds": {
+    "kind": "Brothel",
+    "tier": 1
+   }
+  },
+  {
+   "id": "furnish-a-brothel",
+   "name": "Furnish a brothel",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 600,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "four furnished rooms and a washstand: +8",
+   "note": "beds, linen, a washstand [m]",
+   "builds": {
+    "kind": "Brothel",
+    "tier": 2
+   }
+  },
+  {
+   "id": "fit-out-a-brothel",
+   "name": "Fit out a brothel",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 3,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "count": 540,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    }
+   ],
+   "better": "four rooms with a shower and heating: +9, 0.05 power a day",
+   "note": "a shower and a water heater from the salvage [m]",
+   "builds": {
+    "kind": "Brothel",
+    "tier": 3
+   }
+  },
+  {
+   "id": "set-up-a-nursery",
+   "name": "Set up a nursery",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 10,
+   "hours": 16,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 900,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rags"
+     ]
+    }
+   ],
+   "better": "a room for 22 children, two carers: their care off the parents' day",
+   "note": "mats, cots, toys [m]",
+   "builds": {
+    "kind": "Nursery",
+    "tier": 1
+   }
+  },
+  {
+   "id": "fit-out-a-classroom",
+   "name": "Fit out a classroom",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rough glass",
+      "Brick"
+     ]
+    }
+   ],
+   "better": "desks and slates for 22",
+   "note": "desks, benches, a blackboard [m]",
+   "builds": {
+    "kind": "Nursery",
+    "tier": 2
+   }
+  },
+  {
+   "id": "fit-out-a-school",
+   "name": "Fit out a school",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 20,
+   "hours": 24,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 3,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 30,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "count": 450,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "better": "books and a computer for 22",
+   "note": "a computer and a printer from the salvage, the books [m]",
+   "builds": {
+    "kind": "Nursery",
+    "tier": 3
+   }
+  },
+  {
    "id": "raise-a-kitchen-to-iv",
    "name": "Raise a kitchen to IV",
    "building": "Base",

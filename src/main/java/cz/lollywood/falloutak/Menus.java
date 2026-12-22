@@ -1829,7 +1829,7 @@ final class Menus {
                 List<String> lv = List.of("0 none", "1 some", "2 strong");
                 List<Ui.In> ins = new ArrayList<>();
                 for (String k : Shifts.LEANINGS.keySet()) ins.add(choice(k, k, lv));
-                b.add(btn("Leanings of " + g.name + ": " + ln, "how religious, social, with children, given to gambling, drink and drugs (the 183rd): the day's care and leisure, "
+                b.add(btn("Leanings of " + g.name + ": " + ln, "how religious, social, with children, given to gambling, drink, drugs and the brothel (the 183rd, 185th): the day's care and leisure, "
                         + "which recreation buildings serve it, its interests", x -> ask(x, "Leanings of " + g.name, "0 none, 1 some, 2 strong (Czechia: faith 0 by default)", ins,
                         form("Keep them", "", (v, y) -> { for (String k : Shifts.LEANINGS.keySet()) g.leanings.put(k, Integer.parseInt(v.getText(k).substring(0, 1))); pl.roster.save(); faction(y); }),
                         Menus::faction)));

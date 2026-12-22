@@ -115,7 +115,11 @@ final class Society {
      * none), the days since the prologue began (−1 none), the base's buildings.
      */
     record State(double foodTier, double foodShort, int bedTier, double floorShare, boolean below, boolean dark, double unwashed,
-                 int recreation, double daysIn, int buildings) { }
+                 int recreation, double daysIn, int buildings, double laundry, double villa) {
+        State(double foodTier, double foodShort, int bedTier, double floorShare, boolean below, boolean dark, double unwashed, int recreation, double daysIn, int buildings) {
+            this(foodTier, foodShort, bedTier, floorShare, below, dark, unwashed, recreation, daysIn, buildings, 0, 0);
+        }
+    }
 
     /** The thoughts the base's state gives every group of it (06b §2; RimWorld's values [G], the mapping [mine]). */
     static void liveMood(Population.Group g, State s) {
@@ -128,6 +132,10 @@ final class Society {
         live(l, "below", "under ground", s.below ? -7 : 0);
         live(l, "dark", "no power: darkness", s.dark ? -5 : 0);
         live(l, "wash", s.unwashed > 3 ? "unwashed" : "washed", s.unwashed > 3 ? -3 : s.unwashed <= 1 ? 3 : 0);
+        // the mood run (Lore `07e` §1h, the 138th: the laundry *"should also affect mood"*): clean clothes +2, a family's own house +4,
+        // each for the share of the base it serves
+        live(l, "clothes", "clean clothes", Math.round(2 * clamp(s.laundry, 0, 1) * 10) / 10.0);
+        live(l, "villa", "a family's own house", Math.round(4 * clamp(s.villa, 0, 1) * 10) / 10.0);
         // the recreation line is the day's ({@link Shifts#day}, the 182nd): its leisure's hours by the best building
         live(l, "hope", s.daysIn < 8 ? "initial hope" : "hope", s.daysIn < 0 ? 0 : s.daysIn < 8 ? 10 : s.daysIn < 16 ? 5 : 0);
         live(l, "expectations", "low expectations", expectations(s.buildings));

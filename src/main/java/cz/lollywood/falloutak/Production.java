@@ -169,6 +169,11 @@ final class Production {
          *  a book on its shelves (*"+1% bonus to research per every skill+XP books are inside"*); a radio's reach in km. */
         double[] cells_tiers = {}, escape_tiers = {}, washes_tiers = {}, lice_tiers = {}, wound_tiers = {}, radio_km_tiers = {};
         double per_book;
+        /** The mood run (Lore `07e` §1h): the people a unit serves by its tier (its seats × 2 sittings); a crew member's (a dealer's
+         *  table, a brothel's worker); a nursery's carer's children [m, the sources in the catalogue]. */
+        double[] guests_tiers = {};
+        double guests_per_crew, children_per_crew;
+        double guests(int tier) { return at(guests_tiers, tier); }
         /** The 142nd-143rd (Marek 12-19: *"Yes, build the cold and cool capacity + granary as the cool capacity."* · *"lets make there
          *  3 levels: cool (5°), cold (0°), frozen (-5°). Only freezer (may be part of kitchen III) is frozen."*): the kg of food it
          *  keeps at each level ({@link Spoil#LEVELS}) by its tier (one number: every tier), and the levels it keeps only on a day it
@@ -1715,6 +1720,84 @@ final class Production {
 
     boolean runningWater() { return waterCap() > 0 && !dayDark; }
 
+    // ------------------------------------------------------------------ the mood run (Lore `07e` §1h; the 185th's brothel)
+    /** A pub pours half a unit of the store's Chems I a guest a day (drink and tobacco: the TTR's one row) [m]. */
+    static final double POUR = 0.5;
+    /** A villa's family (`07e` §1h: its own house +4). */
+    static final int VILLA_FAMILY = 4;
+    /** Today: the pubs poured. */
+    transient boolean dayPoured;
+
+    /** The people a mood building serves today: its seats by its units, its crew's (dealers, workers); a pub without a publican, a
+     *  casino without a dealer or a brothel without a worker serves nobody as such (a crewless pub is a common room, {@link #moodRooms}). */
+    double guests(Building b) {
+        Kind k = b.kind();
+        if (k == null || b.condition <= 0) return 0;
+        return k.guests(b.tier) * Math.max(1, b.units) + k.guests_per_crew * b.crew.size();
+    }
+
+    /** The base's mood rooms today, a kind's guests summed at its best tier, each the share of the base's people it serves: a chapel's
+     *  priest (its crew) a tier up, a room short of its power a tier down, a pub with nobody behind its bar a common room. */
+    List<Shifts.Room> moodRooms() {
+        Map<String, double[]> by = new LinkedHashMap<>();   // kind → {guests, tier}
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k == null || b.condition <= 0 || !Shifts.MOOD_KINDS.contains(b.kind)) continue;
+            String kind = b.kind.equals("Pub") && b.crew.isEmpty() ? "Common room" : b.kind;
+            double g = b.kind.equals("Pub") && b.crew.isEmpty() ? k.guests(b.tier) * Math.max(1, b.units) : guests(b);
+            if (g <= 0) continue;
+            int t = b.tier + (b.kind.equals("Chapel") && !b.crew.isEmpty() ? 1 : 0) - (k.power(b.tier) > 0 && !chargedLately(b) ? 1 : 0);
+            double[] e = by.computeIfAbsent(kind, x -> new double[]{0, 1});
+            e[0] += g;
+            e[1] = Math.max(e[1], Math.max(1, t));
+        }
+        List<Shifts.Room> out = new ArrayList<>();
+        double n = Math.max(1, people);
+        for (Map.Entry<String, double[]> e : by.entrySet()) out.add(new Shifts.Room(e.getKey(), (int) e.getValue()[1], Math.min(1, e.getValue()[0] / n)));
+        return out;
+    }
+
+    /** The guests of the pubs with a publican (their pouring). */
+    double pubGuests() {
+        double g = 0;
+        for (Building b : buildings) if (b.kind.equals("Pub") && !b.crew.isEmpty()) g += guests(b);
+        return Math.min(g, Math.max(0, people));
+    }
+
+    /** A day's pouring: half a unit of Chems I a guest from the store, all of it or none (a dry day); {@link #dayPoured}. */
+    boolean pour(Base base) {
+        int need = (int) Math.ceil(POUR * pubGuests());
+        dayPoured = false;
+        if (need <= 0 || base == null) return false;
+        int have = 0;
+        for (int r = 1; r <= 4; r++) have += base.count("Chems", 1, r);
+        if (have < need) return false;
+        for (int r = 1; r <= 4 && need > 0; r++) need -= base.takeUnits("Chems", 1, r, Math.min(need, base.count("Chems", 1, r)));
+        dayPoured = true;
+        return true;
+    }
+
+    /** The nurseries' carers (their crews). */
+    int carers() {
+        int c = 0;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.children_per_crew > 0 && b.condition > 0) c += b.crew.size(); }
+        return c;
+    }
+
+    /** The share of the base's {@code children} its nurseries mind (11 a carer). */
+    double nurseryShare(double children) {
+        double held = 0;
+        for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.children_per_crew > 0 && b.condition > 0) held += k.children_per_crew * b.crew.size(); }
+        return held <= 0 ? 0 : children <= 0 ? 1 : Math.min(1, held / children);
+    }
+
+    /** The share of the base's people living in a villa (a family of four a unit). */
+    double villaShare() {
+        double f = 0;
+        for (Building b : buildings) if (b.kind.equals("Villa") && b.condition > 0) f += VILLA_FAMILY * Math.max(1, b.units);
+        return Math.min(1, f / Math.max(1, people));
+    }
+
     /** The base's factor from its laundries, by the share of the people each washes for, the best first (a worn one nearer 1), the rest 1.
      *  {@code lice}: on the louse-borne typhus; else on a wound's infection. */
     double laundry(boolean lice) {
@@ -1960,6 +2043,9 @@ final class Production {
                 .append(" %, health ").append(Math.round(hp));
         if (k.proof) s.append(" · keeps the copper foxes and lock raccoons out").append(k.power(tier) > 0 ? " while it has power" : "");
         if (sight > 0) s.append(" · sees ").append(Txt.f(sight)).append(" km");
+        if (k.guests(tier) > 0) s.append(" · serves ").append(Txt.f(k.guests(tier))).append(" people in their leisure");   // the mood run
+        if (k.guests_per_crew > 0) s.append(" · serves ").append(Txt.f(k.guests_per_crew)).append(" people a crew member");
+        if (k.children_per_crew > 0) s.append(" · minds ").append(Txt.f(k.children_per_crew)).append(" children a carer");
         return s.toString();
     }
 

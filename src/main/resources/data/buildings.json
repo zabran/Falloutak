@@ -1088,7 +1088,7 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Crafting",
-   "note": "T II brick, III today's: 49.1 m2 a person (CZ 2022, the top income fifth [R]) x a family of four [m]; its comfort waits for the mood (TODO 73)",
+   "note": "T II brick, III today's: 49.1 m2 a person (CZ 2022, the top income fifth [R]) x a family of four [m]; its family's own house +4 (the mood run, `07e` §1h)",
    "water_use": "",
    "water_per_person": 0,
    "condensate": 0,
@@ -1241,6 +1241,159 @@
     650,
     0
    ]
+  },
+  {
+   "kind": "Common room",
+   "makes": "the leisure's room: an hour of it worth more (+5)",
+   "slots": 0,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I benches and a hearth, II tables, cards and games, III a screen and films (a 100 W set ~6 h and its lights ~1.2 kWh [inf]); 25 seats [m]; the shelter's staff quarters can become one (the 138th)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "guests_tiers": [
+    50,
+    50,
+    50,
+    0
+   ],
+   "power_tiers": [
+    0,
+    0,
+    0.05,
+    0
+   ]
+  },
+  {
+   "kind": "Chapel",
+   "makes": "worship: the leisure worth more to believers (nothing to an atheist group)",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a plank chapel, II a furnished one with a bell; 40 seats in pews [m]; a priest in its crew raises it a tier (the Bishop's office, `06b` §5)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "guests_tiers": [
+    80,
+    80,
+    0,
+    0
+   ]
+  },
+  {
+   "kind": "Pub",
+   "makes": "drink and company: the leisure worth more while it pours (+8)",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a plank bar and barrels, II a tavern, III a pub with a cold store and music (~2.4 kWh [inf]); 30 seats [m]; a publican pours the store's Chems I (drink and tobacco: the TTR's one row), half a unit a guest a day [m]; dry, or to a teetotal group, a common room",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "guests_tiers": [
+    60,
+    60,
+    60,
+    0
+   ],
+   "power_tiers": [
+    0,
+    0,
+    0.1,
+    0
+   ]
+  },
+  {
+   "kind": "Casino",
+   "makes": "games of chance: the leisure worth more to gamblers (nothing to who never gambles)",
+   "slots": 2,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II gaming tables (cards, a wheel), III with machines; a dealer a table of 7 seats x 2 sittings [X/m]; in a communal base the stakes are tokens (the 184th: *\"everything is communal\"*): no money moves",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "slots_tiers": [
+    0,
+    2,
+    4,
+    0
+   ],
+   "power_tiers": [
+    0,
+    0,
+    0.1,
+    0
+   ],
+   "guests_per_crew": 14
+  },
+  {
+   "kind": "Brothel",
+   "makes": "paid company: the leisure worth more to who goes (nothing to a group that shuns it)",
+   "slots": 4,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I four curtained rooms, II furnished rooms and a washstand, III with a shower and heating; its workers its crew, 14 regulars each [X/inf]; its diseases wait for the disease round (no sexually transmitted disease yet, TODO)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    0,
+    0.05,
+    0
+   ],
+   "guests_per_crew": 14
+  },
+  {
+   "kind": "Nursery",
+   "makes": "the children minded and taught: their care off the parents' day",
+   "slots": 2,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": true,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I a nursery room, II a classroom with desks and slates, III with books and a computer; its carers its crew, 11 children each [inf]; the teaching's effect waits for the children round (TODO 191)",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "children_per_crew": 11
   },
   {
    "kind": "Palisade",
