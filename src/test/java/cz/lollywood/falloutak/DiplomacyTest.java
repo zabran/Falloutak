@@ -188,12 +188,50 @@ class DiplomacyTest extends MockGame {
         assertEquals((int) Math.round(200 * 21 * 0.15 * 0.5), (int) Diplomacy.payments().get(V), "pays half");
     }
 
+    private Diplomacy.FactionSystem system(String gov, double fighters, double dependants, double farmers) {
+        Diplomacy.FactionSystem s = new Diplomacy.FactionSystem();
+        s.government = gov;
+        s.jobs.put("dependants", dependants); s.jobs.put("fighters", fighters); s.jobs.put("farmers", farmers);
+        return s;
+    }
+
+    @Test
+    void aWorldFactionsGroupsHaveTheirShareOfItsHeadsAndTheLevelOfTheirWork() {
+        Diplomacy.st.strengths.remove(V);
+        Diplomacy.st.heads.put(V, 200.0);
+        Diplomacy.st.systems.put(V, system("assembly", 5, 25, 70));
+        List<Diplomacy.WorldGroup> g = Diplomacy.groups(V);
+        assertEquals(3, g.size());
+        double lvl = Rules.levelExact(1.5 * 2250);
+        assertEquals(10, g.stream().filter(x -> x.job().equals("fighters")).findFirst().orElseThrow().heads(), 1e-9);
+        assertEquals(lvl, Diplomacy.level(V), 1e-9, "the fighters' level: 1.5 years of 2250 hours, 1 XP an hour");
+        assertEquals(1, g.stream().filter(x -> x.job().equals("dependants")).findFirst().orElseThrow().level(), 1e-9);
+        double s = 10 * Math.sqrt(lvl) * 2 + 140 * Math.sqrt(lvl) + 50;
+        assertEquals(s, Diplomacy.strength(V), 1e-6, "the clout: heads × √level, × 2 armed");
+        day[0] = 365;
+        assertTrue(Diplomacy.level(V) > lvl, "a year more of work");
+    }
+
+    @Test
+    void itsHeadsFollowItsFightersOnTheMapByTheirShare() {
+        WorldMap old = Travel.map;
+        try {
+            Travel.map = WorldMapTest.fixture();
+            Diplomacy.st.systems.put("raiders:pond", system("prince", 15, 25, 60));
+            double f = Diplomacy.fighters("raiders:pond");
+            assertTrue(f > 0);
+            assertEquals(f * 100 / 15, Diplomacy.heads("raiders:pond"), 1e-6);
+            assertEquals(f, Diplomacy.groups("raiders:pond").stream().filter(x -> x.armed()).mapToDouble(Diplomacy.WorldGroup::heads).sum(), 1e-6);
+        } finally { Travel.map = old; }
+    }
+
     @Test
     void theStartIsSeededOnceFromThePrivateFile() throws Exception {
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("dip");
         java.nio.file.Files.writeString(dir.resolve(Diplomacy.START), "{\"reputations\": [[\"" + V + "\", \"" + P + "\", 25]], \"players\": {\"" + I + "\": -10},"
                 + " \"treaties\": [[\"trade\", \"" + V + "\", \"" + B + "\"]], \"subjects\": [[\"" + T + "\", \"" + V + "\", \"vassal\", 0.2]],"
-                + " \"radios\": [\"" + V + "\"], \"heads\": {\"" + V + "\": 207}, \"kin\": {\"" + V + "\": \"villages\"}}");
+                + " \"radios\": [\"" + V + "\"], \"heads\": {\"" + V + "\": 207}, \"kin\": {\"" + V + "\": \"villages\"},"
+                + " \"systems\": {\"" + V + "\": {\"government\": \"assembly\", \"offices\": [\"Guard Captain\"], \"laws\": {\"food\": \"equal\"}, \"jobs\": {\"farmers\": 45, \"fighters\": 5}}}}");
         Diplomacy.load(dir);
         assertEquals(25, Reputation.pair(V, P));
         assertEquals(-10, Reputation.raw(I));
@@ -202,6 +240,8 @@ class DiplomacyTest extends MockGame {
         assertTrue(Diplomacy.radio(V));
         assertEquals(207, Diplomacy.heads(V), 1e-9);
         assertTrue(Diplomacy.st.seeded);
+        assertEquals("assembly", Diplomacy.st.systems.get(V).government);
+        assertEquals(45, Diplomacy.st.systems.get(V).jobs.get("farmers"), 1e-9);
         Diplomacy.relate(V, P, 5, "since", "GM");
         Diplomacy.st.seeded = false;
         Diplomacy.seed(dir.resolve(Diplomacy.START));

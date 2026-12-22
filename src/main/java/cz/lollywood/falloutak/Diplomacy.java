@@ -102,7 +102,25 @@ final class Diplomacy {
     /** A proposal to the players (a world faction's), open until its day. */
     static final class Offer { String id = "", from = "", to = "", kind = ""; int until; double tolls = 0.5, tax = -1; }
 
+    /** Stage 6 (`06d` §4): a faction's system: its government, offices beyond the leader, telling laws, and its people by their jobs (% of
+     *  its heads, the jobs table's column {@code jobsFrom}). */
+    static final class FactionSystem {
+        String government = "", jobsFrom = "";
+        List<String> offices = new ArrayList<>();
+        Map<String, String> laws = new TreeMap<>();
+        Map<String, Double> jobs = new LinkedHashMap<>();
+    }
+
+    /** One of a world faction's groups, a job's people as one row (RULED 11-29: *"every member can be resolved with one row"*). */
+    record WorldGroup(String job, double heads, double level, boolean armed) { }
+
+    /** Stage 6 [m]: the start 1.5 years after day D (the danger sim's START_YEAR); a working person ~2250 hours a year (`tables/jobs.md`),
+     *  1 XP an hour as our groups' work (`06` §2.1); the armed jobs. */
+    static final double YEARS_BEFORE = 1.5, HOURS_A_YEAR = 2250;
+    static final java.util.Set<String> ARMED_JOBS = java.util.Set.of("fighters", "hunters");
+
     static final class State {
+        Map<String, FactionSystem> systems = new TreeMap<>();
         Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>(),
                 heads = new TreeMap<>();
         Map<String, Integer> favours = new TreeMap<>();
@@ -159,23 +177,53 @@ final class Diplomacy {
         return had;
     }
 
-    /** Its fighters' level: the GM's, else 1 until the world's groups (stage 6) give their own. */
-    static double level(String f) { return st.levels.getOrDefault(f, 1.0); }
+    /** Its fighters' level: the GM's, else its fighters' group's (stage 6), else 1. */
+    static double level(String f) {
+        Double l = st.levels.get(f);
+        if (l != null) return l;
+        for (WorldGroup g : groups(f)) if (g.job().equals("fighters")) return g.level();
+        return 1;
+    }
 
-    /** Its heads (§5's room, a subject's payment): the start's or the GM's number, else its fighters × 2.4; NaN unknown. */
+    /** Its heads (§5's room, a subject's payment): the start's or the GM's number, else its fighters ÷ its fighters' share (stage 6), else
+     *  its fighters × 2.4; NaN unknown. */
     static double heads(String f) {
         Double h = st.heads.get(f);
         if (h != null) return h;
         double n = fighters(f);
-        return n > 0 ? n * HEADS_A_FIGHTER : Double.NaN;
+        if (n <= 0) return Double.NaN;
+        FactionSystem s = st.systems.get(f);
+        double share = s == null ? 0 : s.jobs.getOrDefault("fighters", 0.0);
+        return share > 0 ? n * 100 / share : n * HEADS_A_FIGHTER;
+    }
+
+    /** XP a working head has today: 1 an hour since day D (`06` §2.1's work, 2250 hours a year). */
+    static double workedXp() { return (YEARS_BEFORE + Math.max(0, day()) / 365.0) * HOURS_A_YEAR * Rules.workXp(true); }
+
+    /** A world faction's groups (stage 6): a row a job, its heads by the job's share of its heads (the fighters the map's live count),
+     *  its level by the hours worked since day D (the dependants 1); none without a system or heads. */
+    static List<WorldGroup> groups(String f) {
+        FactionSystem s = st.systems.get(f);
+        if (s == null) return List.of();
+        double h = heads(f), live = fighters(f), lvl = Rules.levelExact(workedXp());
+        if (Double.isNaN(h)) return List.of();
+        List<WorldGroup> l = new ArrayList<>();
+        for (var e : s.jobs.entrySet()) {
+            String job = e.getKey();
+            double n = job.equals("fighters") && live > 0 ? live : h * e.getValue() / 100;
+            l.add(new WorldGroup(job, n, job.equals("dependants") ? 1 : lvl, ARMED_JOBS.contains(job)));
+        }
+        return l;
     }
 
     /** Its strength as the society's clout (`06b` §4: heads × √level, × 2 armed): the players' {@link #us}; a world faction the GM's
-     *  number, else its fighters × 2 × √level; NaN when unknown. */
+     *  number, else its groups' (stage 6), else its fighters × 2 × √level; NaN when unknown. */
     static double strength(String f) {
         if (f.equals(US)) return us.getAsDouble();
         Double set = st.strengths.get(f);
         if (set != null) return set;
+        List<WorldGroup> gs = groups(f);
+        if (!gs.isEmpty()) { double s = 0; for (WorldGroup g : gs) s += g.heads() * Math.sqrt(Math.max(1, g.level())) * (g.armed() ? 2 : 1); return s; }
         double n = fighters(f);
         return n > 0 ? 2 * n * Math.sqrt(Math.max(1, level(f))) : Double.NaN;
     }
@@ -823,7 +871,7 @@ final class Diplomacy {
             String t = Store.readText(file);
             if (t != null) { State s = new Gson().fromJson(t, State.class); if (s != null) st = s; }
         } catch (Exception e) { st = new State(); }
-        if (!st.seeded) seed(folder.resolve(START));
+        if (!st.seeded || st.systems.isEmpty()) seed(folder.resolve(START));
     }
 
     /**
@@ -837,6 +885,9 @@ final class Diplomacy {
         try { t = Store.readText(start); } catch (Exception e) { return; }
         if (t == null) return;
         JsonObject o = JsonParser.parseString(t).getAsJsonObject();
+        if (st.systems.isEmpty() && o.has("systems")) for (var e : o.getAsJsonObject("systems").entrySet())   // stage 6, also into an older start
+            st.systems.put(e.getKey(), new Gson().fromJson(e.getValue(), FactionSystem.class));
+        if (st.seeded) { save(); return; }
         if (o.has("reputations")) for (JsonElement e : o.getAsJsonArray("reputations")) {
             JsonArray r = e.getAsJsonArray();
             String a = r.get(0).getAsString(), b = r.get(1).getAsString();

@@ -165,6 +165,16 @@ final class DiplomacyMenus {
         lines.add(line(name(f) + ": fighters " + num(Diplomacy.fighters(f)) + ", heads " + num(Diplomacy.heads(f)) + ", level " + Txt.f(Diplomacy.level(f)) + ", strength " + num(Diplomacy.strength(f))
                 + (Diplomacy.st.strengths.containsKey(f) ? " (set)" : "") + "; seat " + (seat == null ? "unknown" : Diplomacy.st.seats.getOrDefault(f, "its strongest base"))
                 + "; kin " + (Diplomacy.kinOf(f).isEmpty() ? "none" : Diplomacy.kinOf(f)) + "; radio " + (Diplomacy.radio(f) ? "yes" : "no"), NamedTextColor.WHITE));
+        Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
+        if (sy != null) {
+            lines.add(line("Its system (06d): " + sy.government + "; offices: " + (sy.offices.isEmpty() ? "none" : String.join(", ", sy.offices)) + "; laws: "
+                    + (sy.laws.isEmpty() ? "the defaults" : sy.laws.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "))), NamedTextColor.WHITE));
+            StringBuilder gl = new StringBuilder("Its groups (people · level):");
+            for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) gl.append(" ").append(g.job()).append(" ").append(Math.round(g.heads())).append(" · ").append(Txt.f(Math.round(g.level() * 10) / 10.0)).append(";");
+            lines.add(line(gl.toString(), NamedTextColor.GRAY));
+            b.add(btn("Its government (" + sy.government + ")", "after a coup or a change (06b §5)", x -> Menus.ask(x, "A government: " + name(f), "", List.of(Menus.choice("g", "The government", Society.GOVERNMENTS)),
+                    form("Keep it", "", (v, y) -> { sy.government = v.getText("g"); Diplomacy.save(); gmFaction(y, f); }), y -> gmFaction(y, f))));
+        }
         StringBuilder rel = new StringBuilder("Reputations (its with them / the danger it sees in them):");
         for (String o : Diplomacy.all()) if (!o.equals(f)) {
             int v = Diplomacy.view(f, o);
