@@ -591,16 +591,22 @@ final class Society {
         int agents, fighters;
         boolean placed, discovered;
         double skill = -1, defence = -1, started;
+        /** Its fighters' level (back a plot; the 170th: *"why lvl 1?"*): −1 = the schemer's group's, set when it succeeds. */
+        double level = -1;
     }
 
     static final List<String> SCHEMES = List.of("murder", "incite", "sway", "back", "sabotage", "steal", "uncover");
 
     /** 06b §8: the schemer's spycraft ÷ 10 % at most 30 %, 10 % an agent, the defender's ÷ 10 % off, at most 90 % (CK3, Civ VI [G]);
      *  found: 5 % + 1 % an agent + (the defender's − the schemer's) ÷ 20 % [m]; incite and sway ±20 for 3 months (Imperator, Civ VI [G]);
-     *  found out −30; another faction's defence unknown 40 [EXAMPLE]; sabotage a week idle; a hand carries 5 units [EXAMPLE]. */
+     *  found out −30; another faction's defence unknown 40 [EXAMPLE]; a hand carries 5 units [EXAMPLE]; sabotage wrecks the building
+     *  (Civ VI's spy pillages the district [G]: condition 0, its crew repairs it); a stolen technology is a find of 30 % (`08` §2: a
+     *  schematic, a lab's records), at most 50 % with the others (the 170th: *"steeling some expensive things or technology recipe"*). */
     static final double SCHEMER_MAX = 0.30, AN_AGENT = 0.10, SUCCESS_MAX = 0.90, FOUND = 0.05, FOUND_AGENT = 0.01,
-            SWAY = 20, SWAY_DAYS = 90, FOUND_LOSS = 30, FOREIGN_DEFENCE = 40, SABOTAGE_DAYS = 7;
+            SWAY = 20, SWAY_DAYS = 90, FOUND_LOSS = 30, FOREIGN_DEFENCE = 40, STOLEN_FIND = 30, FIND_MAX = 50;
     static final int A_HAND = 5;
+    /** A stolen technology's target: this prefix and the research card's id. */
+    static final String TECH = "tech:";
 
     static String schemeText(String kind) {
         return switch (kind) {
@@ -608,8 +614,8 @@ final class Society {
             case "incite" -> "a group's loyalty −20 for 3 months";
             case "sway" -> "a group's loyalty +20 for 3 months (another faction's schemer: its standing with them)";
             case "back" -> "the schemer's fighters count in a plot's clout (a backed coup)";
-            case "sabotage" -> "a building idle a week";
-            case "steal" -> "a store's units taken (5 a hand: the schemer and each agent)";
+            case "sabotage" -> "a building wrecked (its condition 0: its crew repairs it)";
+            case "steal" -> "a store's units (5 a hand: the schemer and each agent), its valuables, or a technology's records (a find of 30 %)";
             default -> "the schemes against his side found out";
         };
     }
@@ -725,7 +731,7 @@ final class Society {
                 Plot p = null;
                 for (Plot q : pop.plots) if (q.id.equals(s.target)) p = q;
                 if (p == null) { out.add("the plot it backed is gone"); break; }
-                double f = 2.0 * s.fighters;
+                double f = 2.0 * s.fighters * Math.sqrt(Math.max(1, s.level));   // armed, × √level as a group's clout (§4)
                 p.backing += f / Math.max(1e-9, f + ourPower);
                 p.backer = s.side.isEmpty() ? s.schemer : s.side;
                 out.add("! The plot for " + p.goal + " is backed by " + p.backer + "'s " + s.fighters + " fighters (+" + Math.round(f / (f + ourPower) * 100) + " % of the clout)");
@@ -765,8 +771,69 @@ final class Society {
         };
     }
 
+    /**
+     * The 170th (*"we should have a system for other factions ... resolving every existing faction in game would be tedious"*): who
+     * takes over by the government (06b §5's "how the leader changes"), always someone when there is anyone: the appointer's pick and a
+     * cyberocracy's the best office holder by Leadership; a council's the strongest seated group's best holder; an assembly's the
+     * largest group's best; a strongman's the strongest group's; a monarchy's heir his own group's best; a theocracy's its Bishop, else
+     * the best Rhetorics; a chiefdom's the best of ANOTHER group; the command's the Guard Captain, else the strongest armed group's; a
+     * company's the strongest group's best Economy; households none [the picks mine, by the table]. {@code skill} a name's skill,
+     * {@code groupOf} a name's group, {@code people} every candidate, {@code clout} the groups' shares, {@code oldGroup} the dead
+     * leader's group.
+     */
+    static String autoSuccessor(Population pop, List<String> people, java.util.Map<String, Double> clout, String oldGroup,
+                                java.util.function.ToDoubleBiFunction<String, String> skill, java.util.function.Function<String, String> groupOf,
+                                java.util.function.Predicate<String> armedGroup) {
+        java.util.function.BiFunction<java.util.function.Predicate<String>, String, String> best = (who, sk) -> {
+            String b = "";
+            double top = -1;
+            for (String n : people) if (who.test(n)) { double v = skill.applyAsDouble(n, sk); if (v > top) { top = v; b = n; } }
+            return b;
+        };
+        String strongest = clout.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse("");
+        java.util.Set<String> holders = new java.util.HashSet<>();
+        for (String h : pop.offices.values()) holders.add(h.toLowerCase(Locale.ROOT));
+        java.util.function.Predicate<String> holder = n -> holders.contains(n.toLowerCase(Locale.ROOT));
+        String r = switch (pop.government) {
+            case "appointed", "cyberocracy" -> best.apply(holder, "Leadership");
+            case "council" -> {
+                String seated = "";
+                double top = -1;
+                for (String h : pop.offices.values()) { double c = clout.getOrDefault(groupOf.apply(h), 0.0); if (c > top) { top = c; seated = groupOf.apply(h); } }
+                String g = seated;
+                yield best.apply(n -> holder.test(n) && g.equalsIgnoreCase(groupOf.apply(n)), "Leadership");
+            }
+            case "assembly" -> {
+                String largest = "";
+                int top = -1;
+                for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > top) { top = pop.members(g.name); largest = g.name; }
+                String g = largest;
+                yield best.apply(n -> g.equalsIgnoreCase(groupOf.apply(n)), "Leadership");
+            }
+            case "monarchy" -> best.apply(n -> oldGroup != null && oldGroup.equalsIgnoreCase(groupOf.apply(n)), "Leadership");
+            case "theocracy" -> pop.offices.containsKey("Bishop") ? pop.offices.get("Bishop") : best.apply(n -> true, "Rhetorics");
+            case "chiefdom" -> best.apply(n -> oldGroup == null || !oldGroup.equalsIgnoreCase(groupOf.apply(n)), "Leadership");
+            case "command" -> {
+                if (pop.offices.containsKey("Guard Captain")) yield pop.offices.get("Guard Captain");
+                String armed = "";
+                double top = -1;
+                for (var e : clout.entrySet()) if (armedGroup.test(e.getKey()) && e.getValue() > top) { top = e.getValue(); armed = e.getKey(); }
+                String g = armed;
+                yield best.apply(n -> g.equalsIgnoreCase(groupOf.apply(n)), "Leadership");
+            }
+            case "company" -> best.apply(n -> strongest.equalsIgnoreCase(groupOf.apply(n)), "Economy");
+            case "households" -> "";
+            default -> best.apply(n -> strongest.equalsIgnoreCase(groupOf.apply(n)), "Leadership");   // strongman, prince
+        };
+        if (r.isEmpty() && !pop.government.equals("households")) r = best.apply(n -> true, "Leadership");   // anyone rather than nobody
+        return r;
+    }
+
     /** The leader died (a murder, 06b §8): the successor (06b §5); a monarchy's every succession −10 for 3 months [the days mine]. */
-    static List<String> leaderDied(Population pop, String successor, double now) {
+    static List<String> leaderDied(Population pop, String successor, double now) { return leaderDied(pop, successor, now, ""); }
+
+    /** As above; {@code suggestion}: the rule's pick for the GM when he names one himself (our faction, the 170th). */
+    static List<String> leaderDied(Population pop, String successor, double now, String suggestion) {
         String old = pop.leader;
         pop.leader = successor == null ? "" : successor;
         pop.offices.values().removeIf(h -> h.equalsIgnoreCase(old));
@@ -782,7 +849,8 @@ final class Society {
             case "households" -> "nobody: each family alone";
             default -> "the GM names one";
         };
-        return List.of("! The leader " + old + " is dead: " + (pop.leader.isEmpty() ? how + " (set him on the faction's page)" : "the new leader is " + pop.leader));
+        return List.of("! The leader " + old + " is dead: " + (pop.leader.isEmpty() ? how + " (set him on the faction's page"
+                + (suggestion == null || suggestion.isEmpty() ? "" : "; the rule would pick " + suggestion) + ")" : "the new leader is " + pop.leader));
     }
 
     /** One line a sum for a page: its value and its lines, the biggest first. */

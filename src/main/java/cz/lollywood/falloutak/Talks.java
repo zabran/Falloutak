@@ -147,7 +147,8 @@ final class Talks {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line(m.e.text(), NamedTextColor.GOLD));
-        if (raiderKind(m.e.kind())) {
+        if (m.asOwn) lines.add(line("They take you for their own (your disguise): no toll, the road is open.", NamedTextColor.GREEN));   // the 170th
+        else if (raiderKind(m.e.kind())) {
             int toll = toll(p);
             lines.add(line("They block the way and want a toll: goods worth " + toll + " (" + TOLL_A_HEAD + " a head), at what they would pay. Paid so far: " + paid + ".", NamedTextColor.YELLOW));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {

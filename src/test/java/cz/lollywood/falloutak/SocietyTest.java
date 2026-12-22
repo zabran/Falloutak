@@ -492,6 +492,59 @@ class SocietyTest {
     }
 
     @Test
+    void anyFactionsLeaderIsSucceededByItsRule() {   // the 170th: the other factions resolve themselves
+        Population pop = faction("Guards", "Cooks", "Priests");
+        pop.group("Guards").heads = 20;   // the strongest and the largest
+        java.util.Map<String, String> grp = java.util.Map.of("Ota", "Guards", "Ivo", "Guards", "Eva", "Cooks", "Jan", "Priests");
+        java.util.Map<String, Double> lead = java.util.Map.of("Ota", 40.0, "Ivo", 60.0, "Eva", 80.0, "Jan", 20.0);
+        List<String> people = List.of("Ota", "Ivo", "Eva", "Jan");
+        java.util.Map<String, Double> clout = java.util.Map.of("Guards", 0.6, "Cooks", 0.25, "Priests", 0.15);
+        java.util.function.ToDoubleBiFunction<String, String> skill = (n, k) -> k.equals("Leadership") ? lead.get(n)
+                : k.equals("Rhetorics") ? (n.equals("Jan") ? 90 : 10) : k.equals("Economy") ? (n.equals("Ota") ? 70 : 10) : 0;
+        java.util.function.Function<Population, String> auto = q -> Society.autoSuccessor(q, people, clout, "Guards", skill, grp::get, g -> g.equals("Guards"));
+        pop.government = "strongman";
+        assertEquals("Ivo", auto.apply(pop), "the strongest group's best");
+        pop.government = "assembly";
+        assertEquals("Ivo", auto.apply(pop), "the largest group's best");
+        pop.government = "chiefdom";
+        assertEquals("Eva", auto.apply(pop), "the best of ANOTHER group than the old chief's");
+        pop.government = "monarchy";
+        assertEquals("Ivo", auto.apply(pop), "the heir: his own group's best");
+        pop.government = "theocracy";
+        assertEquals("Jan", auto.apply(pop), "no Bishop: the best Rhetorics");
+        pop.offices.put("Bishop", "Eva");
+        assertEquals("Eva", auto.apply(pop));
+        pop.offices.put("Guard Captain", "Ota");
+        pop.government = "council";
+        assertEquals("Ota", auto.apply(pop), "the strongest seated group's best holder");
+        pop.government = "command";
+        assertEquals("Ota", auto.apply(pop), "the next in rank");
+        pop.offices.clear();
+        assertEquals("Ivo", auto.apply(pop), "no Guard Captain: the strongest armed group's best");
+        pop.government = "company";
+        assertEquals("Ota", auto.apply(pop), "the strongest group's best Economy");
+        pop.government = "appointed";
+        assertEquals("Eva", auto.apply(pop), "nobody in office: anyone rather than nobody, the best Leadership");
+        pop.government = "households";
+        assertEquals("", auto.apply(pop));
+        pop.government = "assembly";
+        pop.leader = "Old";
+        assertTrue(Society.leaderDied(pop, "", 0, "Ivo").get(0).contains("the rule would pick Ivo"), "ours: the GM names him, the rule suggests");
+    }
+
+    @Test
+    void aBackersFightersWeighByTheirLevel() {   // the 170th: "why lvl 1?"
+        Population pop = faction("Cooks");
+        Society.Plot p = Society.plotFor(pop, "leader");
+        p.groups.add("Cooks");
+        Society.Scheme b = scheme(pop, "back", "Krutor", "Raiders", p.id);
+        b.fighters = 10;
+        b.level = 4;
+        Society.succeed(pop, b, 40, 0);
+        assertEquals(0.5, p.backing, 1e-9, "10 armed × √4 = 40 against our 40");
+    }
+
+    @Test
     void theCoupsBattleDecidesItWhenPlayersCanBeThere() {   // the 168th
         Population pop = faction("Guards", "Cooks");
         pop.leader = "Old";
@@ -533,23 +586,4 @@ class SocietyTest {
         assertEquals(0, metal[1], 1e-9, "at half pace the run is half done");
     }
 
-    @Test
-    void aSabotagedBuildingDoesNothingItsWeek() {   // 06b §8
-        Production pr = new Production();
-        pr.shelter();
-        Production.Building ws = pr.buildings.stream().filter(b -> b.kind.equals("Workshop")).findFirst().orElseThrow();
-        Base base = new Base(null);
-        base.addUnits("Metal", 1, 1, 6);
-        base.addUnits("Fuel", 2, 1, 4);
-        base.addUnits("Gear and tools", 2, 1, 1);
-        ws.upkeepWeek = 0;
-        ws.upkeepDone = ws.upkeepNeed() + 1;
-        ws.sabotagedUntil = 7 * 24;
-        ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("Honza", "Crafting", 60));
-        pr.start(ws, ProductionTest.recipe("recast-scrap"), 2, 1, crew);
-        pr.advance(2, 0, base, crew, 0);
-        assertEquals(0, base.count("Metal", 2, 1), 1e-9, "idle: no run");
-        pr.advance(2, 7 * 24, base, crew, 0);
-        assertEquals(2, base.count("Metal", 2, 1), 1e-9, "its week over: back at work");
-    }
 }

@@ -63,7 +63,7 @@ class SchemesTest extends MockGame {
         PlayerMock p = player();
         plugin.character(p).name = "Hero";
         List<String> m = plugin.succeed(scheme("murder", "Hero"), 1, 0);
-        assertTrue(m.get(0).contains("attempt") && m.get(0).contains("the GM plays it out"), m.toString());
+        assertTrue(m.get(0).contains("ALERT") && m.get(0).contains("attempt") && m.get(0).contains("the GM plays it out"), m.toString());
         assertTrue(pop.schemes.isEmpty());
     }
 
@@ -75,16 +75,72 @@ class SchemesTest extends MockGame {
     }
 
     @Test
-    void sabotageIdlesABuildingAWeekAndATheftTakesFiveAHand() {
+    void sabotageWrecksABuildingAndATheftTakesFiveAHand() {   // the 170th: "this should damage the building instead"
         if (plugin.production.buildings.isEmpty()) plugin.production.shelter();
         Production.Building b = plugin.production.buildings.get(0);
-        assertTrue(plugin.succeed(scheme("sabotage", b.id), 1, 0).get(0).contains("idle for a week"));
-        assertEquals(7 * 24, b.sabotagedUntil, 1e-9);
+        assertTrue(plugin.succeed(scheme("sabotage", b.id), 1, 0).get(0).contains("wrecked"));
+        assertEquals(0, b.condition, 1e-9, "its crew repairs it");
         plugin.base.addUnits("Metal", 1, 1, 30);
         Society.Scheme t = scheme("steal", FalloutakPlugin.storeRow("Metal", 1, 1));
         t.agents = 2;
         assertTrue(plugin.succeed(t, 1, 0).get(0).startsWith("! 15 units"), "the schemer and two agents");
         assertEquals(15, plugin.base.count("Metal", 1, 1));
+    }
+
+    @Test
+    void stolenRecordsAreAFindOnTheResearch() {   // the 170th: "steeling some expensive things or technology recipe"
+        Research.Card c = Research.CARDS.values().iterator().next();
+        Society.Scheme s = scheme("steal", Society.TECH + c.id);
+        s.against = "Raiders";
+        assertTrue(plugin.succeed(s, 1, 0).get(0).contains("a find of 30 %"));
+        assertEquals(30, Research.project(plugin.production, c).find, 1e-9);
+        Society.Scheme t = scheme("steal", Society.TECH + c.id);
+        t.against = "Raiders";
+        plugin.succeed(t, 1, 0);
+        assertEquals(50, Research.project(plugin.production, c).find, 1e-9, "the finds at most 50 % (08 §2)");
+    }
+
+    @Test
+    void aBackingSchemersFightersAreHisGroupsLevel() {   // the 170th
+        row("Jirka", "Guards");
+        pop.group("Guards").xp = 1e6;
+        Society.Plot pt = Society.plotFor(pop, "leader");
+        pt.groups.add("Guards");
+        Society.Scheme s = scheme("back", pt.id);
+        s.fighters = 5;
+        plugin.succeed(s, 100, 0);
+        assertEquals(plugin.groupLevel("Guards"), s.level, 1e-9);
+        assertTrue(s.level > 1);
+    }
+
+    @Test
+    void theLieutenantsCoatHelpsSpokePassAsOneOfThem() {   // the 170th: his picks count by themselves
+        String spoke = null;
+        for (var e : Achievements.BY.entrySet()) for (Achievements.Fx f : e.getValue()) if (f.name().equals("The Lieutenant's Coat")) spoke = e.getKey();
+        assertNotNull(spoke, "his pick is in the data");
+        Character c = Character.sample("Spoke");
+        double plain = Disguise.spycraft(c);
+        c.person = spoke;
+        assertEquals(plain + Disguise.COAT, Disguise.spycraft(c), 1e-9, "+15 Rhetorics and Sneak: spycraft +15");
+        c.disguiseRole = "a priest";
+        assertEquals(plain + Disguise.COAT + Disguise.PRIEST / 2, Disguise.spycraft(c), 1e-9, "as a priest, Passes for a Priest too");
+    }
+
+    @Test
+    void aPartyInTheirColoursPassesTheirGroupsOnTheRoad() {   // the 170th
+        WorldMap.Kind k = new WorldMap.Kind("raiders:kostelec", "the Kostelec raiders", 1, 1, 0.5, new double[]{1, 1, 1, 1}, "talk", 1, 1, 10, 6);
+        Character c = Character.sample("Spy");
+        c.armour.put("Chest", new Character.Worn("Leather Armor", "Chest", 100, "", "", 1));
+        c.disguise = k.key();
+        c.disguiseSlots.add("Chest");
+        StringBuilder out = new StringBuilder();
+        assertEquals(Boolean.TRUE, Travel.disguised(k, List.of(c), 5, WorldMapTest.fixed(0.99), out));
+        assertTrue(out.toString().contains("take you for their own"));
+        assertEquals(Boolean.FALSE, Travel.disguised(k, List.of(c), 5, WorldMapTest.fixed(0.0), new StringBuilder()), "seen through");
+        assertTrue(Disguise.suspicious(c, k.key(), 12));
+        assertEquals(-10, Reputation.of(k.key()), "caught in their colours");
+        c.disguise = "";
+        assertNull(Travel.disguised(k, List.of(c), 5, WorldMapTest.fixed(0.0), new StringBuilder()), "not in their colours: no check");
     }
 
     @Test

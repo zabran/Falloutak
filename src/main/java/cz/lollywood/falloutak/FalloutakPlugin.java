@@ -691,6 +691,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** A scheme's success: on our own people and places here; in another faction the GM plays it out. */
     List<String> succeed(Society.Scheme s, double power, double now) {
         Population pop = roster.pop;
+        if (s.kind.equals("steal") && s.target.startsWith(Society.TECH)) return stealTech(s);
+        if (s.kind.equals("back") && s.level < 0) s.level = s.side.isEmpty() ? groupLevel(groupOf(s.schemer)) : 1;   // the 170th
         if (!s.against.isEmpty() && !s.kind.equals("uncover")) {
             pop.schemes.remove(s);
             return List.of("! A SCHEME SUCCEEDS in " + s.against + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out");
@@ -708,7 +710,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     List<String> murder(Society.Scheme s, double now) {
         Population pop = roster.pop;
         pop.schemes.remove(s);
-        if (characterNamed(s.target) != null) return List.of("! An attempt on " + s.target + "'s life (" + Society.who(s) + "): the GM plays it out (a fight)");
+        if (characterNamed(s.target) != null) {   // the 170th: *"Give GM an alert, I will try to RP it."*
+            String m = "! ALERT: an attempt on " + s.target + "'s life (" + Society.describe(s) + "): the GM plays it out";
+            alertGm("An attempt on " + s.target + "'s life", m);
+            return List.of(m);
+        }
         Population.Person row = pop.person(s.target);
         if (row == null) return List.of("The murder's target " + s.target + " is not among us (the GM plays it out)");
         List<String> out = new ArrayList<>();
@@ -717,7 +723,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         renameWorker(row.name, "");
         if (row.group != null && !row.group.isBlank()) Society.death(pop, row.group, now);
         out.add("! " + row.name + " is murdered (" + Society.who(s) + ")");
-        if (leader) out.addAll(Society.leaderDied(pop, Society.successor(pop, strongestMan()), now));
+        if (leader) out.addAll(Society.leaderDied(pop, Society.successor(pop, strongestMan()), now, autoSuccessor(row.group)));
         roster.save(); production.save(); Crews.save(); Caravans.save();
         return out;
     }
@@ -732,15 +738,52 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return best;
     }
 
-    /** A sabotage (06b §8): the building idle a week. */
+    /** A sabotage (06b §8; the 170th: *"this should damage the building instead"*): wrecked, its condition 0, its crew repairs it. */
     List<String> sabotage(Society.Scheme s, double now) {
         roster.pop.schemes.remove(s);
         Production.Building b = null;
         if (production != null) for (Production.Building x : production.buildings) if (x.id.equals(s.target) || x.name.equalsIgnoreCase(s.target)) b = x;
         if (b == null) return List.of("The sabotage's building " + s.target + " is gone");
-        b.sabotagedUntil = Math.max(b.sabotagedUntil, now + Society.SABOTAGE_DAYS * Society.HOURS_A_DAY);
+        b.condition = 0;
         production.save();
-        return List.of("! " + (b.name.isBlank() ? b.kind : b.name) + " sabotaged (" + Society.who(s) + "): idle for a week");
+        return List.of("! " + (b.name.isBlank() ? b.kind : b.name) + " sabotaged (" + Society.who(s) + "): wrecked, it stands until its crew repairs it");
+    }
+
+    /** A stolen technology (the 170th): the card's records, a find of 30 % on our project, at most 50 % with the others (`08` §2). */
+    List<String> stealTech(Society.Scheme s) {
+        roster.pop.schemes.remove(s);
+        Research.Card c = Research.CARDS.get(s.target.substring(Society.TECH.length()));
+        if (c == null || production == null) return List.of("The stolen records are of nothing we know (" + s.target + ")");
+        Research.Project p = Research.project(production, c);
+        double before = p.find;
+        p.find = Math.min(Society.FIND_MAX, p.find + Society.STOLEN_FIND);
+        production.save();
+        return List.of("! Our agents bring the records of " + c.name + " from " + s.against + ": a find of " + Math.round(p.find - before) + " % on its research");
+    }
+
+    /** A group's level (06 §7), 1 for none. */
+    double groupLevel(String group) {
+        Population.Group g = roster.pop.group(group);
+        int n = g == null ? 0 : roster.pop.members(g.name);
+        return n <= 0 ? 1 : Population.level(g.xp, n);
+    }
+
+    /** The rule's successor for our faction (the 170th: a suggestion; the GM names ours, the rule runs the others'). */
+    String autoSuccessor(String oldGroup) {
+        List<String> people = new ArrayList<>();
+        for (Population.Person m : roster.pop.people) if (!m.captive && !m.machine && m.group != null && !m.group.isBlank()) people.add(m.name);
+        for (Character c : characters.values()) if (c.name != null && !c.name.isBlank() && !people.contains(c.name)) people.add(c.name);
+        return Society.autoSuccessor(roster.pop, people, cloutNow(), oldGroup, this::skillOf, this::groupOf,
+                g -> { Population.Group x = roster.pop.group(g); return x != null && armed(x); });
+    }
+
+    /** An alert to every GM online: his chat line and a title on his screen. */
+    void alertGm(String title, String text) {
+        Menus.tellGm(text);
+        for (org.bukkit.entity.Player g : getServer().getOnlinePlayers())
+            if (g.hasPermission("falloutak.gm")) g.showTitle(net.kyori.adventure.title.Title.title(
+                    net.kyori.adventure.text.Component.text("ALERT", net.kyori.adventure.text.format.NamedTextColor.RED),
+                    net.kyori.adventure.text.Component.text(title, net.kyori.adventure.text.format.NamedTextColor.GOLD)));
     }
 
     /** A theft (06b §8): the store row's units, 5 a hand (the schemer and each agent). */

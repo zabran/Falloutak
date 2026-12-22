@@ -176,6 +176,11 @@ public final class Character {
     public int oxygenExtra = 0;
     /** Part 3: the group (part 6), the premium templates bought for this PC himself (03b §2b). */
     @com.google.gson.annotations.SerializedName(value = "group", alternate = {"faction"}) public String group = "";
+    /** The 170th ({@link Disguise}): the faction he passes as ("" none), the worn pieces that are theirs, the part he plays, and the
+     *  factions that caught him (their key → the day their suspicion ends). */
+    public String disguise = "", disguiseRole = "";
+    public List<String> disguiseSlots = new ArrayList<>();
+    public Map<String, Integer> seenThrough = new LinkedHashMap<>();
     /** The player hears Fallout 2's sounds (his own private pack, `/sounds fallout2`); his body sounds are a woman's (`/sounds female`). */
     public boolean fallout2Sounds, female;
     /** /pack on|off: the Pip-Boy pictures in the sheet; null = whether the server's pack loaded in his client. */

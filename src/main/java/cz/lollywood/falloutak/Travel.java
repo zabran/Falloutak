@@ -75,6 +75,8 @@ final class Travel {
         boolean sneaking;
         /** TODO 77: a Jóžin group of which one is not feral (it talks, {@link Talks#talks(Met)}). */
         boolean lucid;
+        /** The 170th: the party passed as their own (no toll, no feud's fire). */
+        boolean asOwn;
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
@@ -577,6 +579,28 @@ final class Travel {
      * The window's meetings become the scene where the party now is (the march's, and the forage's while it stands, TODO 94): each group
      * spotted in time, glimpsed, or not seen (an ambush), or, nobody seeing anybody, passed by.
      */
+    /**
+     * The 170th ({@link Disguise}): a party wholly in a people's colours meets them face to face: each of it checks against their eyes;
+     * all pass, they take it for their own (true); one seen through (false): the faction suspicious of him a week, its standing −10 [mine];
+     * null when the party is not in their colours.
+     */
+    static Boolean disguised(WorldMap.Kind k, List<Character> cs, int day, Random rnd, StringBuilder out) {
+        if (cs.isEmpty()) return null;
+        for (Character c : cs) if (!k.key().equals(c.disguise)) return null;
+        for (Character c : cs) {
+            double p = Disguise.chance(c, day, false);
+            if (rnd.nextDouble() < p) {
+                Disguise.caught(c, k.key(), day);
+                String r = Reputation.change(k.key(), -10, "caught in their colours", c.name);
+                out.append("\n").append(k.name()).append(" see through ").append(c.name).append("'s disguise (").append(Math.round(p * 100)).append(" %): ").append(r);
+                Menus.tellGm("disguise: " + k.name() + " saw through " + c.name + " (" + Math.round(p * 100) + " %)");
+                return false;
+            }
+        }
+        out.append("\n").append(k.name()).append(" take you for their own.");
+        return true;
+    }
+
     static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) {
         int[] c0 = cell(pi, pj);
         sceneTerrain = map.terrainAt(c0[0], c0[1]);
@@ -598,7 +622,12 @@ final class Travel {
                 passed.add(e.text());
                 continue;
             }
-            Met m = met(e, seen, glimpsed, rnd);   // TODO 77: a Jóžin group perhaps with one not feral
+            Boolean own = e.kind().people() && !sneaking ? disguised(e.kind(), cs, lead.day(), rnd, out) : null;   // the 170th
+            if (own != null && own && e.type().equals("fight")) e = new WorldMap.Encounter(e.kind(), e.kind().peace(), e.count());
+            if (own != null && !own && !e.type().equals("fight") && Reputation.band(Reputation.of(e.kind().key())).ordinal() <= Reputation.Band.HOSTILE.ordinal())
+                e = new WorldMap.Encounter(e.kind(), "fight", e.count());   // caught in their colours by those who hate us: they attack (New Vegas)
+            Met m = met(e, seen || own != null, glimpsed || own != null, rnd);   // TODO 77: a Jóžin group perhaps with one not feral
+            m.asOwn = own != null && own;
             m.difficulty = diff;
             m.sneaking = sneaking;
             scene.add(m);
