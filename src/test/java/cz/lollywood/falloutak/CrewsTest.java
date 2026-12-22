@@ -91,6 +91,23 @@ class CrewsTest extends MockGame {
     }
 
     @Test
+    void aCrewWorksAtItsGroupsPace() {   // the 168th: "Crews out on the map aren't slowed by mood." - they should be
+        Travel.map.kinds.clear();   // a quiet land
+        Population.Group g = pop.group("Scouts");
+        g.striking = true;
+        assertFalse(Crews.send(plugin, "Scouts", 3, "Westtown", "hunt", 1).startsWith("!"));
+        Crews.advance(plugin, 6, new Random(3));
+        Crews.Crew c = Crews.crews.get(0);
+        assertTrue(c.carried.isEmpty(), "on strike out there too: nothing found");
+        assertEquals(0, c.effort, 1e-9);
+        g.striking = false;   // loyalty 0: half its work (its dues, 06b §3)
+        Crews.advance(plugin, 1, new Random(3));
+        assertEquals(0.5, c.effort, 1e-9, "an hour at half pace: half an hour's finds owed");
+        Crews.advance(plugin, 1, new Random(3));
+        assertEquals(0, c.effort, 1e-9, "two hours: one hour's finds");
+    }
+
+    @Test
     void theyWalkThereAndBackByTheDaysMarch() {
         Travel.map.kinds.clear();
         WorldMap.Place road = Travel.map.place("Roadside");
@@ -230,6 +247,7 @@ class CrewsTest extends MockGame {
         sb.points[Rules.skillIndex("Survival")] += (int) Math.round(10 - sb.skill("Survival"));
         assertTrue(sb.skill("Survival") >= 10 && sb.skill("Survival") < 20, "the junk's need only: " + sb.skill("Survival"));
         assertDoesNotThrow(() -> plugin.store.saveNpc("Scouts", sb));
+        Society.live(pop.group("Scouts").loyaltyLines, "test", "loyal", 20);   // its whole work an hour (the 168th: the crews paced)
         Crews.send(plugin, "Scouts", 1, "Westtown", "scavenge", 1);
         Crews.advance(plugin, 1, WorldMapTest.fixed(0.0));   // every chance met: a cut
         Population.Person p = pop.person("Scout1");

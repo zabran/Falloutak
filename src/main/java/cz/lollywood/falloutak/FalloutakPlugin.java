@@ -581,9 +581,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             for (Population.Group g : ours) out.addAll(Society.day(g, Math.min(now, at), week, rnd));
             for (Population.Group g : ours) out.addAll(Society.ladderDay(roster.pop, g, Math.min(now, at), rnd));   // stage 4: the ladder
             if (week) out.addAll(Society.ladder(roster.pop, ours, cloutNow(), this::interest, this::armed, Math.min(now, at), rnd));
+            if (week) out.addAll(schemesWeek(Math.min(now, at)));   // stage 4b: the schemes (06b §8)
             out.addAll(Society.ultimatums(roster.pop, Math.min(now, at)));
             for (Society.Plot p : new ArrayList<>(roster.pop.plots))   // an ultimatum unanswered in 3 days is refused: the coup
-                if (p.ultimatum >= 0 && Math.min(now, at) >= p.ultimatum) out.addAll(coup(p));
+                if (p.ultimatum >= 0 && Math.min(now, at) >= p.ultimatum && !p.coupPending) out.addAll(coupOrBattle(p));
         }
         roster.save();
         return out;
@@ -621,8 +622,31 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return "assembly";
     }
 
+    /** The 168th: players can be there when a player online plays one of the faction's people (his character in one of our groups). */
+    boolean playersCanBeThere() {
+        for (org.bukkit.entity.Player o : getServer().getOnlinePlayers()) {
+            Character c = character(o);
+            Population.Group g = c == null || c.group == null ? null : roster.pop.group(c.group);
+            if (g != null && g.faction.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** The refused ultimatum (168th: *"if players can be there, it should be battle. Otherwise ... a reasonable dice roll"*): with
+     *  players there it waits for the battle the GM plays (its result set on the faction's page), else the roll. */
+    List<String> coupOrBattle(Society.Plot p) {
+        if (!playersCanBeThere()) return coup(p);
+        p.coupPending = true;
+        roster.save();
+        return List.of("! COUP: " + String.join(", ", p.groups) + " rise for " + Society.goalText(p) + ": the players can be there, so it is a BATTLE: "
+                + "play it, then set its result on the faction's page (or roll it there)");
+    }
+
     /** The coup (06b §7): the roll, its dead off the counts (mourned), saved. */
-    List<String> coup(Society.Plot p) {
+    List<String> coup(Society.Plot p) { return coup(p, null); }
+
+    /** The coup; {@code battle} the battle's result the GM set (168th), null = the roll. */
+    List<String> coup(Society.Plot p, Boolean battle) {
         double now = roster.pop.worldHours;
         List<String> out = Society.coup(roster.pop, p, cloutNow(), plotLeader(p), plotGovernment(p), now, rnd, (group, n) -> {
             Population.Group g = roster.pop.group(group);
@@ -631,15 +655,131 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             for (int k = g.heads; k > g.heads - n && k >= 1; k--) ids.add(Population.headId(g.name, k));
             removeHeads(ids);
             for (int k = 0; k < ids.size(); k++) Society.death(roster.pop, group, now);
-        });
+        }, battle);
         roster.save();
         return out;
+    }
+
+    // ------------------------------------------------------------------ stage 4b: schemes (06b §8)
+    /** Our defence against schemes (06b §8): the best spycraft of our Spymaster and Guard Captain. */
+    double ourDefence() {
+        double best = 0;
+        for (String o : List.of("Spymaster", "Guard Captain")) best = Math.max(best, skillOf(roster.pop.offices.get(o), "Sneak"));
+        return best;
+    }
+
+    /** The week's schemes: each one's discovery and success rolls, and what came of them. */
+    List<String> schemesWeek(double now) {
+        List<String> out = new ArrayList<>();
+        double power = Society.power(roster.pop, this::armed);
+        for (Society.Roll r : Society.roll(roster.pop, rnd, n -> skillOf(n, "Sneak"), ourDefence())) {
+            if (r.found()) out.addAll(found(r.scheme()));
+            if (r.done()) out.addAll(succeed(r.scheme(), power, now));
+        }
+        roster.save();
+        return out;
+    }
+
+    /** A scheme found out (06b §8): the target knows the schemer, an arrest at hand; ours found in another faction: its standing −30. */
+    List<String> found(Society.Scheme s) {
+        List<String> out = new ArrayList<>();
+        out.add("! SCHEME FOUND: " + Society.describe(s) + (s.against.isEmpty() ? ": an arrest at hand (The faction)" : ""));
+        if (s.side.isEmpty() && !s.against.isEmpty()) out.add(Reputation.change(s.against, -(int) Society.FOUND_LOSS, "our " + s.kind + " scheme found out", s.schemer));
+        return out;
+    }
+
+    /** A scheme's success: on our own people and places here; in another faction the GM plays it out. */
+    List<String> succeed(Society.Scheme s, double power, double now) {
+        Population pop = roster.pop;
+        if (!s.against.isEmpty() && !s.kind.equals("uncover")) {
+            pop.schemes.remove(s);
+            return List.of("! A SCHEME SUCCEEDS in " + s.against + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out");
+        }
+        return switch (s.kind) {
+            case "murder" -> murder(s, now);
+            case "sabotage" -> sabotage(s, now);
+            case "steal" -> steal(s);
+            default -> Society.succeed(pop, s, power, now);
+        };
+    }
+
+    /** A murder (06b §8): a player's character an attempt the GM plays out (168th: the players there, a fight); a named row dies,
+     *  mourned; the leader's death the succession (06b §5). */
+    List<String> murder(Society.Scheme s, double now) {
+        Population pop = roster.pop;
+        pop.schemes.remove(s);
+        if (characterNamed(s.target) != null) return List.of("! An attempt on " + s.target + "'s life (" + Society.who(s) + "): the GM plays it out (a fight)");
+        Population.Person row = pop.person(s.target);
+        if (row == null) return List.of("The murder's target " + s.target + " is not among us (the GM plays it out)");
+        List<String> out = new ArrayList<>();
+        boolean leader = s.target.equalsIgnoreCase(pop.leader);
+        pop.people.remove(row);
+        renameWorker(row.name, "");
+        if (row.group != null && !row.group.isBlank()) Society.death(pop, row.group, now);
+        out.add("! " + row.name + " is murdered (" + Society.who(s) + ")");
+        if (leader) out.addAll(Society.leaderDied(pop, Society.successor(pop, strongestMan()), now));
+        roster.save(); production.save(); Crews.save(); Caravans.save();
+        return out;
+    }
+
+    /** The strongest group's best man by Leadership (a strongman's successor, 06b §5): its named rows and its players' characters. */
+    String strongestMan() {
+        String g = cloutNow().entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("");
+        String best = "";
+        double top = -1;
+        for (Population.Person m : roster.pop.membersOf(g)) { double s = skillOf(m.name, "Leadership"); if (s > top) { top = s; best = m.name; } }
+        for (Character c : characters.values()) if (g.equalsIgnoreCase(c.group) && c.skill("Leadership") > top) { top = c.skill("Leadership"); best = c.name; }
+        return best;
+    }
+
+    /** A sabotage (06b §8): the building idle a week. */
+    List<String> sabotage(Society.Scheme s, double now) {
+        roster.pop.schemes.remove(s);
+        Production.Building b = null;
+        if (production != null) for (Production.Building x : production.buildings) if (x.id.equals(s.target) || x.name.equalsIgnoreCase(s.target)) b = x;
+        if (b == null) return List.of("The sabotage's building " + s.target + " is gone");
+        b.sabotagedUntil = Math.max(b.sabotagedUntil, now + Society.SABOTAGE_DAYS * Society.HOURS_A_DAY);
+        production.save();
+        return List.of("! " + (b.name.isBlank() ? b.kind : b.name) + " sabotaged (" + Society.who(s) + "): idle for a week");
+    }
+
+    /** A theft (06b §8): the store row's units, 5 a hand (the schemer and each agent). */
+    List<String> steal(Society.Scheme s) {
+        roster.pop.schemes.remove(s);
+        String[] k = s.target.split("\\|");
+        if (k.length != 3 || base == null) return List.of("The theft's target " + s.target + " is not a store row");
+        try {
+            int tier = Integer.parseInt(k[1]), rar = Integer.parseInt(k[2]);
+            int n = Math.min(base.count(k[0], tier, rar), Society.A_HAND * (s.agents + 1));
+            if (n > 0) base.takeUnits(k[0], tier, rar, n);
+            return List.of("! " + n + " units of " + Base.genericName(k[0], tier, rar) + " stolen from the store (" + Society.who(s) + ")");
+        } catch (NumberFormatException e) { return List.of("The theft's target " + s.target + " is not a store row"); }
+    }
+
+    /** A store row's key for a theft: "Type|tier|rarity". */
+    static String storeRow(String type, int tier, int rarity) { return type + "|" + tier + "|" + rarity; }
+
+    /** The 168th: offline players' characters by name, read from the store and kept a minute (*"if he is not online, I would count it as him being in the base"*). */
+    private final Map<String, Character> offline = new HashMap<>();
+    private long offlineAt;
+
+    /** A player's character by its name: online, else his saved one; null for nobody (a named row is not one). */
+    Character characterNamed(String name) {
+        if (name == null || name.isBlank()) return null;
+        for (Character c : characters.values()) if (name.equalsIgnoreCase(c.name)) return c;
+        if (store == null) return null;
+        long t = System.currentTimeMillis();
+        if (t - offlineAt > 60_000) { offline.clear(); offlineAt = t; }
+        String key = name.toLowerCase(java.util.Locale.ROOT);
+        if (!offline.containsKey(key)) offline.put(key, store.byName(name));
+        return offline.get(key);
     }
 
     /** A holder's group: a character's own group, a named row's, "" else. */
     String groupOf(String name) {
         if (name == null || name.isBlank()) return "";
-        for (Character c : characters.values()) if (name.equalsIgnoreCase(c.name)) return c.group == null ? "" : c.group;
+        Character ch = characterNamed(name);   // the 168th: online or not
+        if (ch != null) return ch.group == null ? "" : ch.group;
         Population.Person p = roster.pop.person(name);
         return p == null || p.group == null ? "" : p.group;
     }
@@ -647,7 +787,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** A holder's skill: a character's own, a named row's group's statblock's; 0 for nobody. */
     double skillOf(String name, String skill) {
         if (name == null || name.isBlank()) return 0;
-        for (Character c : characters.values()) if (name.equalsIgnoreCase(c.name)) return skill.equals("Sneak") ? (c.skill("Sneak") + c.skill("Rhetorics")) / 2 : c.skill(skill);
+        Character c = characterNamed(name);   // the 168th: the leader's Leadership from his character, online or not
+        if (c != null) return skill.equals("Sneak") ? (c.skill("Sneak") + c.skill("Rhetorics")) / 2 : c.skill(skill);
         Population.Person p = roster.pop.person(name);
         Character sb = p == null || p.group.isBlank() ? null : roster.statblock(p.group);
         return sb == null ? 0 : skill.equals("Sneak") ? (sb.skill("Sneak") + sb.skill("Rhetorics")) / 2 : sb.skill(skill);

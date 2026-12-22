@@ -693,6 +693,8 @@ final class Production {
         /** The workers (their ids), at most the kind's slots. */
         List<String> crew = new ArrayList<>();
         Job job;
+        /** Stage 4b (06b §8): sabotaged, idle until this world hour (−1 never). */
+        double sabotagedUntil = -1;
         /** A site for one job (Base, Outside): gone when the job ends. */
         boolean site;
         /** Today's water tier (5 = none); the upkeep waits for a tool (round 5) or its parts (the 118th), as of the last hour. */
@@ -2440,6 +2442,7 @@ final class Production {
 
     private void hour(Building b, double t, double dt, Base base, Workforce wf, Map<String, Worker> byId, List<String> out) {
         b.crew.removeIf(id -> !byId.containsKey(id));   // gone, dead, or no longer working
+        if (t < b.sabotagedUntil) return;   // 06b §8: sabotaged, idle a week
         if (b.kind() != null && b.kind().automatic && b.condition > 0) b.ranHours += dt;   // it runs round the clock
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         if (b.job != null && r == null) { b.job = null; return; }

@@ -344,6 +344,168 @@ class SocietyTest {
         assertTrue(Society.sum(pop.group("Cooks").loyaltyLines, 24) < 30 - 19, "crushed: force on it");
     }
 
+    // ------------------------------------------------------------------ stage 4b: schemes (06b §8)
+    /** A scheme put straight on the list (start's checks tested apart). */
+    private static Society.Scheme scheme(Population pop, String kind, String schemer, String side, String target) {
+        Society.Scheme s = new Society.Scheme();
+        s.kind = kind; s.schemer = schemer; s.side = side; s.target = target; s.placed = true;
+        pop.schemes.add(s);
+        return s;
+    }
+
+    @Test
+    void aSchemesWeeklyOddsAreCk3sAndCivs() {
+        assertEquals(0.20, Society.success(50, 2, 50), 1e-9, "5 % + 2 agents' 20 % − 5 %");
+        assertEquals(0.40, Society.success(400, 1, 0), 1e-9, "the schemer's own part at most 30 %");
+        assertEquals(0.90, Society.success(100, 20, 0), 1e-9, "never past 90 %, the agents uncapped (165th)");
+        assertEquals(0, Society.success(0, 0, 100), 1e-9);
+        assertEquals(0.05 + 0.02 + 0.025, Society.discovery(50, 2, 100), 1e-9, "its own roll: 5 % + 1 % an agent + (100 − 50) ÷ 20 %");
+        assertEquals(0, Society.discovery(300, 0, 0), 1e-9, "a master unseen");
+    }
+
+    @Test
+    void itsAgentsAreTheWillingAndAnotherFactionNeedsOnePlacedInside() {
+        Population pop = faction("Workers", "Guards");
+        loyalty(pop.group("Workers"), -30);
+        loyalty(pop.group("Guards"), 30);
+        Society.Scheme s = new Society.Scheme();
+        s.kind = "incite"; s.schemer = "Ota"; s.target = "Guards"; s.agents = 11;
+        assertTrue(Society.start(pop, s, 0).startsWith("only 10 willing"), "against our own rule: the disloyal Workers' 10");
+        s.agents = 10;
+        assertNull(Society.start(pop, s, 0));
+        assertEquals("scheme1-incite", s.id);
+        Society.Scheme w = new Society.Scheme();
+        w.kind = "sway"; w.target = "Workers";
+        assertEquals(10, Society.willing(pop, w, 0), "for the leader's rule: the loyal Guards");
+        Society.Scheme f = new Society.Scheme();
+        f.kind = "sabotage"; f.schemer = "Ota"; f.target = "the mill"; f.against = "Raiders"; f.agents = 2;
+        assertTrue(Society.start(pop, f, 0).contains("placed inside"));
+        f.placed = true;
+        assertNull(Society.start(pop, f, 0));
+        Society.Scheme r = new Society.Scheme();
+        r.kind = "incite"; r.schemer = "Krutor"; r.side = "Raiders"; r.target = "Guards"; r.agents = 99;
+        assertTrue(Society.start(pop, r, 0).contains("placed inside"), "their scheme against us needs a man inside us");
+        r.placed = true;
+        assertNull(Society.start(pop, r, 0), "their own agents: the GM's count");
+        Society.Scheme b = new Society.Scheme();
+        b.kind = "back"; b.schemer = "Ota"; b.target = "plot9";
+        assertEquals("no such plot", Society.start(pop, b, 0));
+        assertEquals(3, pop.schemes.size());
+    }
+
+    @Test
+    void theWeeksTwoRollsAndAFoundSchemeStaysFound() {
+        Population pop = faction("Workers");
+        Society.Scheme s = scheme(pop, "sway", "Ota", "", "Workers");
+        List<Society.Roll> r = Society.roll(pop, always(0.07), n -> 200, 100);   // 20 % − 10 % = 10 %; found 5 % + (100 − 200) ÷ 20 % = 0
+        assertEquals(0.10, r.get(0).chance(), 1e-9);
+        assertTrue(r.get(0).done() && !r.get(0).found());
+        pop.schemes.clear();
+        Society.Scheme t = scheme(pop, "incite", "Nobody", "", "Workers");
+        t.skill = 0;
+        t.defence = 300;
+        r = Society.roll(pop, always(0.1), n -> 999, 0);
+        assertEquals(0.20, r.get(0).findChance(), 1e-9, "5 % + 300 ÷ 20 %; its own skill, the GM's defence");
+        assertTrue(!r.get(0).done() && r.get(0).found() && t.discovered);
+        r = Society.roll(pop, always(0.1), n -> 999, 0);
+        assertFalse(r.get(0).found(), "found once: no news again");
+        assertTrue(t.discovered);
+    }
+
+    @Test
+    void inciteSwayAndAForeignSwayOnTheirStanding() {
+        Population pop = faction("Workers", "Guards");
+        Society.Scheme i = scheme(pop, "incite", "Ota", "", "Workers");
+        assertTrue(Society.succeed(pop, i, 100, 0).get(0).contains("incited"));
+        assertEquals(-20, Society.sum(pop.group("Workers").loyaltyLines, 0), 1e-9);
+        assertEquals(0, Society.sum(pop.group("Workers").loyaltyLines, 91 * 24), 1e-9, "3 months");
+        assertFalse(pop.schemes.contains(i), "done: off the list");
+        Society.Scheme f = scheme(pop, "sway", "Krutor", "Raiders", "Guards");
+        Society.succeed(pop, f, 100, 0);
+        assertEquals(20, Society.sum(pop.group("Guards").toward.get("Raiders"), 0), 1e-9, "their standing with the Raiders");
+        assertEquals(0, Society.sum(pop.group("Guards").loyaltyLines, 0), 1e-9, "not their loyalty");
+        Society.Scheme o = scheme(pop, "sway", "Ota", "", "Guards");
+        Society.succeed(pop, o, 100, 0);
+        assertEquals(20, Society.sum(pop.group("Guards").loyaltyLines, 0), 1e-9, "ours: their loyalty");
+    }
+
+    @Test
+    void aBackersFightersCountInThePlotsClout() {
+        Population pop = faction("Guards", "Cooks");
+        loyalty(pop.group("Guards"), 40);
+        Society.Plot p = Society.plotFor(pop, "leader");
+        p.groups.add("Cooks");
+        Society.Scheme b = scheme(pop, "back", "Krutor", "Raiders", p.id);
+        b.fighters = 10;
+        java.util.Map<String, Double> clout = java.util.Map.of("Guards", 0.75, "Cooks", 0.25);
+        assertEquals(0.25, Society.clout(p, clout), 1e-9);
+        Society.succeed(pop, b, 20, 0);   // their 10 armed (20) against our power of 20: half as much again
+        assertEquals(0.25 + 0.5, Society.clout(p, clout), 1e-9);
+        assertEquals("Raiders", p.backer);
+        List<String> m = Society.coup(pop, p, clout, "Krutor", "strongman", 0, always(0.4), (g, n) -> { });
+        assertTrue(m.get(0).contains("backed by Raiders") && m.get(0).contains("50 % to win") && m.get(0).contains("WIN"), m.toString());
+    }
+
+    @Test
+    void uncoverFindsTheSchemesAgainstItsSide() {
+        Population pop = faction("Guards");
+        Society.Scheme theirs = scheme(pop, "incite", "Krutor", "Raiders", "Guards");
+        Society.Scheme ours = scheme(pop, "sabotage", "Ota", "", "the mill");
+        ours.against = "Raiders";
+        List<String> m = Society.succeed(pop, scheme(pop, "uncover", "Ota", "", ""), 10, 0);
+        assertTrue(theirs.discovered && !ours.discovered, "only those against us");
+        assertTrue(m.get(0).contains("UNCOVERED") && m.get(0).contains("Krutor"), m.toString());
+        Society.succeed(pop, scheme(pop, "uncover", "Krutor", "Raiders", ""), 10, 0);
+        assertTrue(ours.discovered, "theirs finds ours against them");
+    }
+
+    @Test
+    void aFoundSchemerArrestedEndsItWithForce() {
+        Population pop = faction("Workers", "Cooks");
+        Society.Scheme s = scheme(pop, "murder", "Jirka", "", "Old");
+        s.discovered = true;
+        assertTrue(Society.arrestSchemer(pop, s, "Workers", 0).get(0).contains("arrested"));
+        assertTrue(pop.schemes.isEmpty());
+        assertEquals(-30, Society.sum(pop.group("Workers").loyaltyLines, 0), 1e-9, "force: −20 on his group, −10 on every group");
+        assertEquals(-10, Society.sum(pop.group("Cooks").loyaltyLines, 0), 1e-9);
+    }
+
+    @Test
+    void aMurderedLeadersSuccessorByTheGovernment() {
+        Population pop = faction("Guards", "Cooks");
+        pop.leader = "Old";
+        pop.offices.put("Guard Captain", "Ota");
+        pop.offices.put("Speaker", "Old");
+        pop.government = "strongman";
+        assertEquals("Krutor", Society.successor(pop, "Krutor"), "a strongman's: the strongest group's man");
+        pop.government = "command";
+        assertEquals("Ota", Society.successor(pop, "Krutor"), "the next in rank");
+        pop.government = "assembly";
+        assertEquals("", Society.successor(pop, "Krutor"));
+        assertTrue(Society.leaderDied(pop, "", 0).get(0).contains("an election"));
+        assertFalse(pop.offices.containsValue("Old"), "his offices fall vacant");
+        pop.government = "monarchy";
+        pop.leader = "Karel";
+        Society.leaderDied(pop, "Václav", 0);
+        assertEquals("Václav", pop.leader);
+        assertEquals(-10, Society.sum(pop.group("Cooks").loyaltyLines, 0), 1e-9, "a monarchy's every succession −10");
+    }
+
+    @Test
+    void theCoupsBattleDecidesItWhenPlayersCanBeThere() {   // the 168th
+        Population pop = faction("Guards", "Cooks");
+        pop.leader = "Old";
+        loyalty(pop.group("Guards"), 40);
+        Society.Plot p = Society.plotFor(pop, "leader");
+        p.groups.add("Cooks");
+        p.coupPending = true;
+        java.util.Map<String, Double> clout = java.util.Map.of("Guards", 0.75, "Cooks", 0.25);
+        List<String> m = Society.coup(pop, p, clout, "Ota", "strongman", 0, always(0.99), (g, n) -> { }, true);
+        assertTrue(m.get(0).contains("the battle") && m.get(0).contains("WIN"), "a 25 % plot wins its battle (the roll would lose): " + m);
+        assertEquals("Ota", pop.leader);
+        assertFalse(p.coupPending);
+    }
+
     @Test
     void aHalfPacedCrewWorksHalfAsFast() {
         // the society on production: the same Tier II workshop's recast run, at pace 1 and 0.5
@@ -369,5 +531,25 @@ class SocietyTest {
         }
         assertEquals(2, metal[0], 1e-9);
         assertEquals(0, metal[1], 1e-9, "at half pace the run is half done");
+    }
+
+    @Test
+    void aSabotagedBuildingDoesNothingItsWeek() {   // 06b §8
+        Production pr = new Production();
+        pr.shelter();
+        Production.Building ws = pr.buildings.stream().filter(b -> b.kind.equals("Workshop")).findFirst().orElseThrow();
+        Base base = new Base(null);
+        base.addUnits("Metal", 1, 1, 6);
+        base.addUnits("Fuel", 2, 1, 4);
+        base.addUnits("Gear and tools", 2, 1, 1);
+        ws.upkeepWeek = 0;
+        ws.upkeepDone = ws.upkeepNeed() + 1;
+        ws.sabotagedUntil = 7 * 24;
+        ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("Honza", "Crafting", 60));
+        pr.start(ws, ProductionTest.recipe("recast-scrap"), 2, 1, crew);
+        pr.advance(2, 0, base, crew, 0);
+        assertEquals(0, base.count("Metal", 2, 1), 1e-9, "idle: no run");
+        pr.advance(2, 7 * 24, base, crew, 0);
+        assertEquals(2, base.count("Metal", 2, 1), 1e-9, "its week over: back at work");
     }
 }

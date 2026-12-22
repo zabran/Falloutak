@@ -51,6 +51,8 @@ final class Crews {
         double out, work, back, walked;
         /** Hours at the place (the work day 08:00-16:00 of each 24), a part-hour of work carried, the danger's window. */
         double clock, partHour, hazard, window;
+        /** The 168th (*"Crews out on the map aren't slowed by mood." - they should be*): the hours' work done at the group's pace, an hour's finds a whole one. */
+        double effort;
         /** The day's hardest check of each member (the XP at the day's end). */
         int dayHardest;
         Map<String, Double> carried = new LinkedHashMap<>();
@@ -212,7 +214,8 @@ final class Crews {
                 c.partHour += d;
                 while (c.partHour >= 1 - 1e-9 && crews.contains(c)) {
                     c.partHour -= 1;
-                    workHour(pl, c, hourOfDay, rnd);
+                    c.effort += pace(pl, c);   // its group's mood, dues, a break or a strike (06b §2-§3), as the base's work
+                    while (c.effort >= 1 - 1e-9 && crews.contains(c)) { c.effort -= 1; workHour(pl, c, hourOfDay, rnd); }
                 }
             }
             double before = c.clock;
@@ -232,6 +235,12 @@ final class Crews {
         }
         if (crews.contains(c)) out.add(home(pl, c));
         return d;
+    }
+
+    /** The crew's pace: its group's (06b §2-§3: the mood's factor × its dues, 0 in a break or a strike); 1 for no such group. */
+    static double pace(FalloutakPlugin pl, Crew c) {
+        Population.Group g = pl.roster == null ? null : pl.roster.pop.group(c.group);
+        return g == null ? 1 : Society.pace(g, pl.roster.pop.worldHours);
     }
 
     /** One hour's work of every member at the place, by the group's statblock. */

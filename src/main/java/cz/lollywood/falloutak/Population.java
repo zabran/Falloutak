@@ -80,6 +80,8 @@ final class Population {
         boolean striking;
         double lastLoyalty = Double.NaN;
         String plot = "";
+        /** Stage 4b (06b §8 sway; `06c`'s group-faction layer): its standing with other factions, as lines by the faction's key. */
+        java.util.Map<String, List<Society.Line>> toward = new java.util.LinkedHashMap<>();
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
@@ -112,6 +114,8 @@ final class Population {
     final java.util.Map<String, Integer> shifts = new java.util.LinkedHashMap<>();
     /** Stage 4: the plots against the leader (`06b` §7). */
     final List<Society.Plot> plots = new ArrayList<>();
+    /** Stage 4b: the schemes by and against the faction (`06b` §8). */
+    final List<Society.Scheme> schemes = new ArrayList<>();
 
     /** A group's shift: the hours a day its people work (06b §6, TODO 73), 8 unset. */
     int shift(String group) {

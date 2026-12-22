@@ -315,6 +315,11 @@ final class Society {
         String id = "", goal = "leader";
         List<String> groups = new ArrayList<>();
         double countdown = -1, ultimatum = -1;
+        /** Stage 4b (06b §8, back a plot): a backer's committed fighters as a share of the clout, and who backs it. */
+        double backing;
+        String backer = "";
+        /** The 168th: the coup waits for its battle (*"if players can be there, it should be battle"*), its result set by the GM. */
+        boolean coupPending;
     }
 
     /** The plots' goals: a new leader, the plotters' demand, a new government (06b §7; leaving waits for the door, `06c` §5). */
@@ -357,7 +362,7 @@ final class Society {
 
     /** A plot's clout: its groups' shares. */
     static double clout(Plot p, java.util.Map<String, Double> clout) {
-        double s = 0;
+        double s = p.backing;
         for (String n : p.groups) s += clout.getOrDefault(n, 0.0);
         return s;
     }
@@ -540,12 +545,20 @@ final class Society {
      */
     static List<String> coup(Population pop, Plot p, java.util.Map<String, Double> clout, String newLeader, String newGovernment, double now, Random rnd,
                              java.util.function.BiConsumer<String, Integer> dead) {
+        return coup(pop, p, clout, newLeader, newGovernment, now, rnd, dead, null);
+    }
+
+    /** As above; {@code battle} the result of the coup's battle the GM played (168th), null = the roll. */
+    static List<String> coup(Population pop, Plot p, java.util.Map<String, Double> clout, String newLeader, String newGovernment, double now, Random rnd,
+                             java.util.function.BiConsumer<String, Integer> dead, Boolean battle) {
+        p.coupPending = false;
         double mine = clout(p, clout), loyal = 0;
         for (Population.Group o : pop.groups) if (o.faction.isEmpty() && !p.groups.contains(o.name) && loyalty(o, now) >= 20) loyal += clout.getOrDefault(o.name, 0.0);
         double win = mine + loyal <= 0 ? 0.5 : mine / (mine + loyal);
-        boolean won = rnd.nextDouble() < win;
+        boolean won = battle != null ? battle : rnd.nextDouble() < win;
         List<String> out = new ArrayList<>();
-        out.add("! COUP: " + String.join(", ", p.groups) + " rise (" + Math.round(win * 100) + " % to win): " + (won ? "they WIN" : "they are crushed"));
+        out.add("! COUP: " + String.join(", ", p.groups) + (p.backer.isEmpty() ? "" : " backed by " + p.backer) + " rise ("
+                + (battle != null ? "the battle" : Math.round(win * 100) + " % to win") + "): " + (won ? "they WIN" : "they are crushed"));
         for (Population.Group o : pop.groups) {
             if (!o.faction.isEmpty() || o.heads <= 0) continue;
             boolean fought = p.groups.contains(o.name) || loyalty(o, now) >= 20;
@@ -563,6 +576,213 @@ final class Society {
             pop.plots.remove(p);
         }
         return out;
+    }
+
+    // ------------------------------------------------------------------ stage 4b: schemes, spycraft (06b §8; RULED 164th, 165th)
+    /**
+     * A scheme (06b §8; the 164th: *"Spycraft would use Sneak + Rhetorics. Ploting murder ..., internal faction changes, coup,
+     * rebelion etc."*): its kind; its schemer (a name) and his side ("" ours, else a faction's key); its target (a person, a group, a
+     * plot's id, a building's id, a store row "Type|tier|rarity"; none to uncover); against whom ("" ours, else a faction's key); its
+     * agents (no cap, the 165th); an agent placed inside (needed against another faction); the fighters it commits (back a plot); the
+     * schemer's spycraft and the defence's (−1: from his sheet; our Spymaster's or Guard Captain's); its start; found out.
+     */
+    static final class Scheme {
+        String id = "", kind = "incite", schemer = "", side = "", target = "", against = "";
+        int agents, fighters;
+        boolean placed, discovered;
+        double skill = -1, defence = -1, started;
+    }
+
+    static final List<String> SCHEMES = List.of("murder", "incite", "sway", "back", "sabotage", "steal", "uncover");
+
+    /** 06b §8: the schemer's spycraft ÷ 10 % at most 30 %, 10 % an agent, the defender's ÷ 10 % off, at most 90 % (CK3, Civ VI [G]);
+     *  found: 5 % + 1 % an agent + (the defender's − the schemer's) ÷ 20 % [m]; incite and sway ±20 for 3 months (Imperator, Civ VI [G]);
+     *  found out −30; another faction's defence unknown 40 [EXAMPLE]; sabotage a week idle; a hand carries 5 units [EXAMPLE]. */
+    static final double SCHEMER_MAX = 0.30, AN_AGENT = 0.10, SUCCESS_MAX = 0.90, FOUND = 0.05, FOUND_AGENT = 0.01,
+            SWAY = 20, SWAY_DAYS = 90, FOUND_LOSS = 30, FOREIGN_DEFENCE = 40, SABOTAGE_DAYS = 7;
+    static final int A_HAND = 5;
+
+    static String schemeText(String kind) {
+        return switch (kind) {
+            case "murder" -> "a person killed (a leader: the succession by the government)";
+            case "incite" -> "a group's loyalty −20 for 3 months";
+            case "sway" -> "a group's loyalty +20 for 3 months (another faction's schemer: its standing with them)";
+            case "back" -> "the schemer's fighters count in a plot's clout (a backed coup)";
+            case "sabotage" -> "a building idle a week";
+            case "steal" -> "a store's units taken (5 a hand: the schemer and each agent)";
+            default -> "the schemes against his side found out";
+        };
+    }
+
+    /** A week's success: spycraft ÷ 10 % (at most 30 %) + 10 % an agent − the defender's ÷ 10 %, at most 90 % (06b §8). */
+    static double success(double schemer, int agents, double defender) {
+        return clamp(Math.min(SCHEMER_MAX, schemer / 1000) + AN_AGENT * agents - defender / 1000, 0, SUCCESS_MAX);
+    }
+
+    /** A week's discovery, a roll of its own: 5 % + 1 % an agent + (the defender's − the schemer's spycraft) ÷ 20 % (06b §8). */
+    static double discovery(double schemer, int agents, double defender) {
+        return clamp(FOUND + FOUND_AGENT * agents + (defender - schemer) / 2000, 0, 1);
+    }
+
+    /** Its agents come from the groups at −20 or less to the leader: our own people's scheme against our own rule; else from the loyal (+20). */
+    static boolean hostileAgents(Scheme s) {
+        return s.side.isEmpty() && s.against.isEmpty() && !s.kind.equals("sway") && !s.kind.equals("uncover");
+    }
+
+    /** How many are willing to be its agents (06b §8): each from a group at ≤ −20 to the target or ≥ +20 to the schemer; another
+     *  faction's schemer brings his own (the GM's count). */
+    static int willing(Population pop, Scheme s, double now) {
+        if (!s.side.isEmpty()) return Integer.MAX_VALUE;
+        boolean hostile = hostileAgents(s);
+        int n = 0;
+        for (Population.Group g : pop.groups) {
+            if (!g.faction.isEmpty()) continue;
+            double l = loyalty(g, now);
+            if (hostile ? l <= -20 : l >= 20) n += pop.members(g.name);
+        }
+        return n;
+    }
+
+    /** Starts a scheme: null when started, else why not. */
+    static String start(Population pop, Scheme s, double now) {
+        if (!SCHEMES.contains(s.kind)) return "no such scheme: " + s.kind;
+        if (s.schemer == null || s.schemer.isBlank()) return "no schemer";
+        if ((s.target == null || s.target.isBlank()) && !s.kind.equals("uncover")) return "no target";
+        if (s.agents < 0 || s.fighters < 0) return "no negative counts";
+        if (!s.side.equals(s.against) && !s.placed && !s.kind.equals("uncover"))
+            return "against another faction it needs one agent placed inside (a trader, a defector, a captive turned)";
+        int w = willing(pop, s, now);
+        if (s.agents > w) return "only " + w + " willing to be agents (" + (hostileAgents(s) ? "the groups at −20 or less to the leader" : "the groups at +20 or more") + ")";
+        if (s.kind.equals("back") && s.against.isEmpty() && pop.plots.stream().noneMatch(q -> q.id.equals(s.target))) return "no such plot";
+        if (s.kind.equals("back") && s.fighters <= 0) return "backing a plot commits fighters";
+        int k = pop.schemes.size() + 1;
+        while (true) { String id = "scheme" + k + "-" + s.kind; if (pop.schemes.stream().noneMatch(q -> q.id.equals(id))) { s.id = id; break; } k++; }
+        s.started = now;
+        pop.schemes.add(s);
+        return null;
+    }
+
+    /** A week's rolls of a scheme: its chances and what came of them. */
+    record Roll(Scheme scheme, double chance, boolean done, double findChance, boolean found) { }
+
+    /**
+     * The week's rolls of every scheme (06b §8): success and discovery, each its own roll; a found scheme stays found. {@code spycraft}
+     * a name's (Sneak + Rhetorics) ÷ 2; {@code ourDefence} the best of our Spymaster and Guard Captain.
+     */
+    static List<Roll> roll(Population pop, Random rnd, java.util.function.ToDoubleFunction<String> spycraft, double ourDefence) {
+        List<Roll> out = new ArrayList<>();
+        for (Scheme s : new ArrayList<>(pop.schemes)) {
+            double me = s.skill >= 0 ? s.skill : spycraft.applyAsDouble(s.schemer);
+            double def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? ourDefence : FOREIGN_DEFENCE;
+            double p = success(me, s.agents, def), q = discovery(me, s.agents, def);
+            boolean done = rnd.nextDouble() < p;
+            boolean found = !s.discovered && rnd.nextDouble() < q;
+            if (found) s.discovered = true;
+            out.add(new Roll(s, p, done, q, found));
+        }
+        return out;
+    }
+
+    /** Who a scheme's victims blame: the schemer once found, else whispers. */
+    static String who(Scheme s) { return s.discovered ? s.schemer + (s.side.isEmpty() ? "" : " (" + s.side + ")") : "agents' whispers"; }
+
+    /** The schemer's side's raw power (06b §4 without the seats): to weigh a backer's fighters (armed, level 1 [EXAMPLE]). */
+    static double power(Population pop, java.util.function.Predicate<Population.Group> armed) {
+        double sum = 0;
+        for (Population.Group g : pop.groups) {
+            if (!g.faction.isEmpty()) continue;
+            int n = pop.members(g.name);
+            if (n > 0) sum += n * Math.sqrt(Math.max(1, Population.level(g.xp, n))) * (armed.test(g) ? 2 : 1);
+        }
+        return sum;
+    }
+
+    /**
+     * A scheme's success on the society's own state (06b §8): incite, sway, back a plot, uncover; it leaves the list. A murder, a
+     * sabotage, a theft and anything against another faction are the caller's (the world's parts). {@code ourPower}: {@link #power}.
+     */
+    static List<String> succeed(Population pop, Scheme s, double ourPower, double now) {
+        List<String> out = new ArrayList<>();
+        pop.schemes.remove(s);
+        Population.Group g = pop.group(s.target);
+        switch (s.kind) {
+            case "incite" -> {
+                if (g == null) { out.add("the scheme's group is gone"); break; }
+                add(g.loyaltyLines, "", "incited by " + who(s), -SWAY, SWAY_DAYS, now);
+                out.add(g.name + " is incited against its leader (−" + Math.round(SWAY) + " for 3 months)");
+            }
+            case "sway" -> {
+                if (g == null) { out.add("the scheme's group is gone"); break; }
+                if (s.side.isEmpty() || s.side.equals(g.faction)) {
+                    add(g.loyaltyLines, "", "won over by " + who(s), SWAY, SWAY_DAYS, now);
+                    out.add(g.name + " is won over (+" + Math.round(SWAY) + " loyalty for 3 months)");
+                } else {   // another faction's schemer: the group's standing with them (06c's group-faction layer)
+                    add(g.toward.computeIfAbsent(s.side, x -> new ArrayList<>()), "", "swayed by " + s.side + "'s agents", SWAY, SWAY_DAYS, now);
+                    out.add(g.name + " warms to " + s.side + " (+" + Math.round(SWAY) + " for 3 months)");
+                }
+            }
+            case "back" -> {
+                Plot p = null;
+                for (Plot q : pop.plots) if (q.id.equals(s.target)) p = q;
+                if (p == null) { out.add("the plot it backed is gone"); break; }
+                double f = 2.0 * s.fighters;
+                p.backing += f / Math.max(1e-9, f + ourPower);
+                p.backer = s.side.isEmpty() ? s.schemer : s.side;
+                out.add("! The plot for " + p.goal + " is backed by " + p.backer + "'s " + s.fighters + " fighters (+" + Math.round(f / (f + ourPower) * 100) + " % of the clout)");
+            }
+            case "uncover" -> {
+                int n = 0;
+                for (Scheme o : pop.schemes) if (o.against.equals(s.side) && !o.side.equals(s.side) && !o.discovered) { o.discovered = true; n++; out.add("! UNCOVERED: " + describe(o)); }
+                if (n == 0) out.add("No scheme found against " + (s.side.isEmpty() ? "us" : s.side));
+            }
+            default -> { }
+        }
+        return out;
+    }
+
+    /** A scheme in a line: who, what, against whom. */
+    static String describe(Scheme s) {
+        return s.schemer + (s.side.isEmpty() ? "" : " (" + s.side + ")") + " schemes " + s.kind + (s.target.isEmpty() ? "" : " against " + s.target)
+                + (s.against.isEmpty() ? "" : " in " + s.against) + " with " + s.agents + " agents";
+    }
+
+    /** Our people arrest a found scheme's schemer or agents: it ends; force on his group (§7) when he is one of ours. */
+    static List<String> arrestSchemer(Population pop, Scheme s, String schemersGroup, double now) {
+        pop.schemes.remove(s);
+        Population.Group g = schemersGroup == null ? null : pop.group(schemersGroup);
+        if (g != null && g.faction.isEmpty()) force(pop, g, "its schemer arrested", now);
+        return List.of("The scheme (" + s.kind + ") broken: " + s.schemer + (g == null ? "'s agents taken" : " arrested"));
+    }
+
+    /** Who takes over when the leader dies (06b §5): a strongman's strongest group's man, the command's next in rank (the Guard
+     *  Captain), a theocracy's bishop; "" when a vote, the appointer or the heir names him (the GM). */
+    static String successor(Population pop, String strongestMan) {
+        return switch (pop.government) {
+            case "strongman", "prince" -> strongestMan == null ? "" : strongestMan;
+            case "command" -> pop.offices.getOrDefault("Guard Captain", "");
+            case "theocracy" -> pop.offices.getOrDefault("Bishop", "");
+            default -> "";
+        };
+    }
+
+    /** The leader died (a murder, 06b §8): the successor (06b §5); a monarchy's every succession −10 for 3 months [the days mine]. */
+    static List<String> leaderDied(Population pop, String successor, double now) {
+        String old = pop.leader;
+        pop.leader = successor == null ? "" : successor;
+        pop.offices.values().removeIf(h -> h.equalsIgnoreCase(old));
+        if (pop.government.equals("monarchy"))
+            for (Population.Group g : pop.groups) if (g.faction.isEmpty()) add(g.loyaltyLines, "", "a succession", -10, 90, now);
+        String how = switch (pop.government) {
+            case "appointed", "cyberocracy" -> "its appointer names one";
+            case "council" -> "the council votes";
+            case "assembly" -> "an election";
+            case "monarchy" -> "the heir";
+            case "chiefdom" -> "the heads elect a chief from another group";
+            case "company" -> "the owners vote";
+            case "households" -> "nobody: each family alone";
+            default -> "the GM names one";
+        };
+        return List.of("! The leader " + old + " is dead: " + (pop.leader.isEmpty() ? how + " (set him on the faction's page)" : "the new leader is " + pop.leader));
     }
 
     /** One line a sum for a page: its value and its lines, the biggest first. */

@@ -43,6 +43,20 @@ final class Store {
         }
     }
 
+    /** The 168th: a saved player's character by its name (any case), his player online or not; null if none. */
+    Character byName(String name) {
+        if (name == null || name.isBlank()) return null;
+        try (var s = Files.list(dir)) {
+            for (Path f : (Iterable<Path>) s.filter(x -> x.toString().endsWith(".json"))::iterator) {
+                try {
+                    Character c = fromJson(Files.readString(f, StandardCharsets.UTF_8));
+                    if (c != null && name.equalsIgnoreCase(c.name)) { c.migrate(); return c; }
+                } catch (Exception ignored) { }
+            }
+        } catch (IOException ignored) { }
+        return null;
+    }
+
     // ------------------------------------------------------------------ NPC statblocks (step 2: the workbook's NPC tab)
     private Path npcDir() { return dir.resolveSibling("npcs"); }
 

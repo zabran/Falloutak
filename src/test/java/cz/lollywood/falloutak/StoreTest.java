@@ -28,4 +28,18 @@ class StoreTest {
         assertEquals(c.perks.size(), d.perks.size());
         assertNull(s.load(UUID.randomUUID()));
     }
+
+    @Test
+    void aSavedCharacterIsFoundByNameItsPlayerOffline() throws Exception {   // the 168th: the leader counts offline
+        Path tmp = Files.createTempDirectory("fo-store");
+        Store s = new Store(tmp);
+        Character c = Character.sample("Ota");
+        c.name = "Ota Vrána";
+        s.save(UUID.randomUUID(), c);
+        Character d = s.byName("ota vrána");
+        assertNotNull(d, "any case");
+        assertEquals(c.skill("Leadership"), d.skill("Leadership"), 1e-9);
+        assertNull(s.byName("Nobody"));
+        assertNull(new Store(tmp.resolve("none")).byName("Ota Vrána"), "no folder: nobody");
+    }
 }

@@ -1598,6 +1598,10 @@ final class Menus {
             String ml = Society.describe(g.moodLines, now), ll = Society.describe(g.loyaltyLines, now);
             if (!ml.isEmpty()) lines.add(line(" mood: " + ml, NamedTextColor.GRAY));
             lines.add(line(" loyalty: its mood " + Txt.f(Math.round((g.mood - Society.BASE) / 2 * 10) / 10.0) + (ll.isEmpty() ? "" : ", " + ll), NamedTextColor.GRAY));
+            for (var e : g.toward.entrySet()) {   // stage 4b: swayed by another faction (06b §8)
+                double v = Society.sum(e.getValue(), now);
+                if (v != 0) lines.add(line(" with " + Reputation.name(e.getKey()) + ": " + (v > 0 ? "+" : "") + Math.round(v) + " (" + Society.describe(e.getValue(), now) + ")", NamedTextColor.GRAY));
+            }
         }
         if (g.heads > 0) {   // TODO 65: the count, by what they do (`06` §7.1)
             java.util.Set<String> taken = pl.takenWorkers();
@@ -1725,8 +1729,20 @@ final class Menus {
         lines.add(line(lw.toString(), NamedTextColor.GRAY));
         for (Society.Plot pt : pop.plots)   // stage 4: the plots against the leader
             lines.add(line("PLOT for " + Society.goalText(pt) + ": " + String.join(", ", pt.groups) + " · " + Math.round(Society.clout(pt, clout) * 100) + " % of the clout"
-                    + (pt.ultimatum >= 0 ? " · ULTIMATUM: answer within " + Math.max(0, Math.round((pt.ultimatum - pop.worldHours) / 24)) + " d"
+                    + (pt.backer.isEmpty() ? "" : " · backed by " + pt.backer)
+                    + (pt.coupPending ? " · THE COUP: a battle to play (168th)" : pt.ultimatum >= 0 ? " · ULTIMATUM: answer within " + Math.max(0, Math.round((pt.ultimatum - pop.worldHours) / 24)) + " d"
                     : pt.countdown >= 0 ? " · its ultimatum in " + Math.max(0, Math.round((pt.countdown - pop.worldHours) / 24)) + " d" : ""), NamedTextColor.RED));
+        String myName = pl.character(p).name;
+        for (Society.Scheme s : pop.schemes) {   // stage 4b: the schemes (06b §8): the GM all, the schemer his, everyone those found against us
+            boolean mine = myName != null && myName.equalsIgnoreCase(s.schemer);
+            if (!(Works.gm(p) || mine || s.discovered && s.against.isEmpty())) continue;
+            String odds = "";
+            if (Works.gm(p) || mine) {
+                double me = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Sneak"), def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
+                odds = " · " + Math.round(Society.success(me, s.agents, def) * 100) + " % a week, " + Math.round(Society.discovery(me, s.agents, def) * 100) + " % found";
+            }
+            lines.add(line("SCHEME: " + Society.describe(s) + (s.discovered ? " · FOUND OUT" : "") + odds, NamedTextColor.LIGHT_PURPLE));
+        }
         StringBuilder sh = new StringBuilder("Shifts:");
         for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) sh.append(" ").append(g.name).append(" ").append(pop.shift(g.name)).append(" h;");
         lines.add(line(sh.toString(), NamedTextColor.GRAY));
@@ -1744,7 +1760,16 @@ final class Menus {
             b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the shelter's AI hacked)",
                     x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
         }
+        if (Works.gm(p)) for (Society.Plot pt : pop.plots) if (pt.coupPending) {   // the 168th: the coup's battle, its result
+            b.add(btn("GM: the coup's battle: the plotters WON", "its goal happens; a tenth of each side falls (until the fight's figures, TODO 65)",
+                    x -> { for (String m : pl.coup(pt, true)) { say(x, m); tellGm("society: " + m); } faction(x); }));
+            b.add(btn("GM: the coup's battle: the plotters CRUSHED", "force on its groups; a tenth of each side falls",
+                    x -> { for (String m : pl.coup(pt, false)) { say(x, m); tellGm("society: " + m); } faction(x); }));
+            b.add(btn("GM: the coup: roll it instead", "the plot's clout against the loyal groups'",
+                    x -> { for (String m : pl.coup(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
+        }
         if (rules(p)) for (Society.Plot pt : pop.plots) {   // stage 4: the answers to a plot
+            if (pt.coupPending) continue;
             double now = pop.worldHours;
             b.add(btn("Arrest the plot's ringleaders (" + pt.goal + ")", "it starts over; force on its groups (−20 for a year) and every group (−10)",
                     x -> { for (String m : Society.arrest(pop, pt, now)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
@@ -1752,9 +1777,20 @@ final class Menus {
                 b.add(btn("Accept the ultimatum", Society.goalText(pt) + " (" + (pt.goal.equals("leader") ? "their choice: " + (pl.plotLeader(pt).isEmpty() ? "the GM names him" : pl.plotLeader(pt))
                         : pt.goal.equals("government") ? "the " + pl.plotGovernment(pt) : "their demands") + "); every other group −5 for 60 days",
                         x -> { for (String m : Society.accept(pop, pt, pl.plotLeader(pt), pl.plotGovernment(pt), now)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
-                b.add(btn("Refuse it: the coup", "their clout against the loyal groups'; a tenth of each side falls",
-                        x -> { for (String m : pl.coup(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
+                b.add(btn("Refuse it: the coup", "a battle when players can be there (168th), else their clout against the loyal groups'; a tenth of each side falls",
+                        x -> { for (String m : pl.coupOrBattle(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
             }
+        }
+        if (myName != null && !myName.isBlank())
+            b.add(btn("Start a scheme", "spycraft (Sneak + Rhetorics) ÷ 2 against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
+        if (Works.gm(p)) b.add(btn("GM: a scheme (an NPC's, another faction's)", "any schemer, his side and spycraft, the defence's", x -> schemeKind(x, true)));
+        for (Society.Scheme s : new ArrayList<>(pop.schemes)) {
+            boolean mine = myName != null && myName.equalsIgnoreCase(s.schemer);
+            if (rules(p) && s.discovered && s.against.isEmpty() && !mine)
+                b.add(btn("Arrest the schemer (" + s.kind + ", " + s.schemer + ")", "the scheme ends; force on his group when he is one of ours (−20 for a year, every group −10)",
+                        x -> { for (String m : Society.arrestSchemer(pop, s, s.side.isEmpty() ? pl.groupOf(s.schemer) : null, pop.worldHours)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
+            if (mine || Works.gm(p))
+                b.add(btn("Drop the scheme (" + s.kind + " " + s.target + ")", "its agents stand down", x -> { pop.schemes.remove(s); pl.roster.save(); faction(x); }));
         }
         if (rules(p)) {
             List<String> holders = new ArrayList<>(people);
@@ -1777,6 +1813,95 @@ final class Menus {
             }
         }
         menu(p, "The faction", lines, b, Menus::groups);
+    }
+
+    // ------------------------------------------------------------------ the society's stage 4b: a scheme (06b §8)
+    static final String SPYCRAFT = "Spycraft = (Sneak + Rhetorics) / 2. Each week its success (yours / 10 %, at most 30 %, + 10 % an agent, "
+            + "− the defence's / 10 %, at most 90 %) and, a roll of its own, its discovery (5 % + 1 % an agent + (the defence's − yours) / 20 %).";
+
+    /** A scheme, step 1: its kind; {@code gm}: the GM's, for any schemer. */
+    static void schemeKind(Player p, boolean gm) {
+        pick(p, "A scheme", SPYCRAFT, Society.SCHEMES, k -> k, Society::schemeText, (x, k) -> schemeAgainst(x, gm, k), Menus::faction);
+    }
+
+    /** Step 2: against our own people or another faction (it needs an agent placed inside). */
+    static void schemeAgainst(Player p, boolean gm, String kind) {
+        if (kind.equals("uncover")) { schemeForm(p, gm, kind, "", ""); return; }
+        List<String> where = new ArrayList<>();
+        where.add("");
+        for (Reputation.Faction f : Reputation.factions()) where.add(f.key());
+        pick(p, "Against whom", "Our own people, or another faction (it needs one agent placed inside: a trader, a defector, a captive turned).",
+                where, w -> w.isEmpty() ? "our own faction" : Reputation.name(w), w -> "", (x, w) -> schemeTarget(x, gm, kind, w), y -> schemeKind(y, gm));
+    }
+
+    /** Step 3: the target among our own (another faction's typed in the form). */
+    static void schemeTarget(Player p, boolean gm, String kind, String against) {
+        if (!against.isEmpty()) { schemeForm(p, gm, kind, against, null); return; }
+        Population pop = pl.roster.pop;
+        List<String> t = new ArrayList<>();
+        Map<String, String> lab = new java.util.HashMap<>();
+        switch (kind) {
+            case "murder" -> {
+                if (!pop.leader.isEmpty()) { t.add(pop.leader); lab.put(pop.leader, pop.leader + " (the leader)"); }
+                for (Player o : Bukkit.getOnlinePlayers()) { String n = pl.character(o).name; if (n != null && !n.isBlank() && !t.contains(n)) t.add(n); }
+                for (Population.Person m : pop.people) if (!m.captive && !m.machine && !t.contains(m.name)) t.add(m.name);
+            }
+            case "incite", "sway" -> { for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) t.add(g.name); }
+            case "back" -> { for (Society.Plot q : pop.plots) { t.add(q.id); lab.put(q.id, "the plot for " + Society.goalText(q) + ": " + String.join(", ", q.groups)); } }
+            case "sabotage" -> { if (pl.production != null) for (Production.Building b : pl.production.buildings) { t.add(b.id); lab.put(b.id, b.name.isBlank() ? b.kind : b.name); } }
+            case "steal" -> {
+                if (pl.base != null) for (Base.Pool q : pl.base.pools.values()) if (q.count > 0) {
+                    String k = FalloutakPlugin.storeRow(q.type, q.tier, q.rarity);
+                    if (!t.contains(k)) { t.add(k); lab.put(k, Base.genericName(q.type, q.tier, q.rarity) + " (" + pl.base.count(q.type, q.tier, q.rarity) + ")"); }
+                }
+            }
+            default -> { }
+        }
+        if (t.isEmpty()) { say(p, "! nothing of ours to aim it at"); faction(p); return; }
+        pick(p, "Target", Society.schemeText(kind), t, s -> lab.getOrDefault(s, s), s -> "", (x, s) -> schemeForm(x, gm, kind, "", s), y -> schemeAgainst(y, gm, kind));
+    }
+
+    /** Step 4: the agents, the placed agent, the fighters; the GM's schemer, side and spycraft. */
+    static void schemeForm(Player p, boolean gm, String kind, String against, String target) {
+        Population pop = pl.roster.pop;
+        String me = pl.character(p).name;
+        Society.Scheme probe = new Society.Scheme();
+        probe.kind = kind;
+        probe.against = against;
+        int will = gm ? 50 : Math.min(50, Society.willing(pop, probe, pop.worldHours));
+        List<Ui.In> in = new ArrayList<>();
+        if (target == null) in.add(Ui.In.text("t", Component.text("Target (a name, a group, a place in " + Reputation.name(against) + ")")).maxLength(60).build());
+        if (gm) {
+            in.add(Ui.In.text("who", Component.text("Schemer")).initial(me == null ? "" : me).maxLength(40).build());
+            in.add(Ui.In.text("side", Component.text("His faction (empty: ours)")).maxLength(40).build());
+            in.add(Ui.In.numberRange("sk", Component.text("His spycraft (-1: his sheet's)"), -1, 300).step(1f).initial(-1f).width(300).build());
+            in.add(Ui.In.numberRange("def", Component.text("The defence's spycraft (-1: ours, or 40)"), -1, 300).step(1f).initial(-1f).width(300).build());
+        }
+        in.add(Ui.In.numberRange("a", Component.text("Agents (willing: " + will + ")"), 0, Math.max(1, will)).step(1f).initial(0f).width(300).build());
+        if (gm || !against.isEmpty()) in.add(Ui.In.bool("pl", Component.text("An agent placed inside them")).initial(false).build());
+        if (kind.equals("back")) in.add(Ui.In.numberRange("f", Component.text("Fighters committed"), 1, 200).step(1f).initial(10f).width(300).build());
+        ask(p, "Scheme: " + kind, Society.schemeText(kind) + (target == null || target.isEmpty() ? "" : " · " + target) + ". " + SPYCRAFT, in,
+                form("Start it", "the weekly rolls come with the pass of time", (v, x) -> {
+                    Society.Scheme s = new Society.Scheme();
+                    s.kind = kind;
+                    s.against = against;
+                    s.target = target != null ? target : v.getText("t") == null ? "" : v.getText("t").trim();
+                    s.schemer = gm ? v.getText("who").trim() : me;
+                    s.side = gm && v.getText("side") != null ? v.getText("side").trim() : "";
+                    if (gm) { s.skill = Math.round(v.getFloat("sk")); s.defence = Math.round(v.getFloat("def")); }
+                    s.agents = Math.round(v.getFloat("a"));
+                    s.placed = (gm || !against.isEmpty()) && Boolean.TRUE.equals(v.getBoolean("pl"));
+                    if (kind.equals("back")) s.fighters = Math.round(v.getFloat("f"));
+                    String why = Society.start(pop, s, pop.worldHours);
+                    if (why != null) { say(x, "! " + why); faction(x); return; }
+                    pl.roster.save();
+                    double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Sneak"),
+                            def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
+                    say(x, "Scheme started: " + Society.describe(s) + " · each week " + Math.round(Society.success(mine, s.agents, def) * 100) + " % success, "
+                            + Math.round(Society.discovery(mine, s.agents, def) * 100) + " % found out");
+                    tellGm("society: scheme " + Society.describe(s));
+                    faction(x);
+                }), Menus::faction);
     }
 
     static void lessonsForm(Player p) {
