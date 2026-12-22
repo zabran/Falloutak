@@ -518,6 +518,7 @@ final class Diseases {
      */
     static final int TEND_STAGE = 15;
     static final Map<String, Integer> CARE = Map.ofEntries(
+            Map.entry("Gonorrhoea", 10), Map.entry("Syphilis", 10),   // the 186th: rest and hygiene, as the mild ones
             Map.entry("Common cold", 0), Map.entry("Food poisoning", 0),
             Map.entry("Influenza", 10), Map.entry("Dysentery", 10), Map.entry("Hepatitis A", 10), Map.entry("Measles", 10), Map.entry("Lyme disease", 10),
             Map.entry("Cholera", 20), Map.entry("Typhoid", 20), Map.entry("Pneumonia", 20), Map.entry("Wound infection", 20),

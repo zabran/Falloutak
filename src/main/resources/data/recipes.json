@@ -5338,6 +5338,40 @@
    "note": "potash and the iodine of the brine the salt trade brings (Darkov's iodine-bromine brine, 09e §1)"
   },
   {
+   "id": "dip-condoms",
+   "name": "Dip condoms",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 60,
+   "hours": 6,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 3,
+     "items": [
+      "Condoms"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "synthetic rubber (polyisoprene, one of today's) dipped on glass forms, cured and tested: 300, ~2 g each, the forms' losses [m]"
+  },
+  {
    "id": "make-povidone-iodine",
    "name": "Make povidone-iodine",
    "building": "Workshop",
