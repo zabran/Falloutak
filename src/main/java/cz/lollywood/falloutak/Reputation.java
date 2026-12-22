@@ -61,7 +61,8 @@ final class Reputation {
             new Faction("community:telc", "Telč and the south-west pocket"),
             new Faction("community:pirates", "the Pirates (Pelhřimov)"),
             new Faction("community:template-kids", "the template kids (Třešť's castle)"),
-            new Faction("community:vlasim", "Vlašim's ammunition works"));
+            new Faction("community:vlasim", "Vlašim's ammunition works"),
+            new Faction("community:rozna", "Rožná's uranium miners"));
 
     static final Map<String, Integer> values = new LinkedHashMap<>();
     /** The world's factions' reputations with each other (`06c` §1; the 177th: one reputation for every pair), by {@link #key}. */

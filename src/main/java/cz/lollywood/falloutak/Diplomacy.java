@@ -230,6 +230,15 @@ final class Diplomacy {
         return l;
     }
 
+    /** A group its faction holds captive (06d: the Rebels' scientists and inmates, "held ..."): it neither plots nor counts in the
+     *  faction's strength or a coup's clout; it leans to whoever wins it (`06c` §5). */
+    static boolean held(String job) { return job.startsWith("held "); }
+
+    /** 06d: a faction whose law is a sanctuary (the brewers' "no fighting"): an attack on it, its attacker's danger +25 in every eye. */
+    static final double SANCTUARY = 25;
+
+    static boolean sanctuary(String f) { FactionSystem s = st.systems.get(f); return s != null && s.laws.containsKey("sanctuary"); }
+
     /** Its strength as the society's clout (`06b` §4: heads × √level, × 2 armed): the players' {@link #us}; a world faction the GM's
      *  number, else its groups' (stage 6), else its fighters × 2 × √level; NaN when unknown. */
     static double strength(String f) {
@@ -237,7 +246,7 @@ final class Diplomacy {
         Double set = st.strengths.get(f);
         if (set != null) return set;
         List<WorldGroup> gs = groups(f);
-        if (!gs.isEmpty()) { double s = 0; for (WorldGroup g : gs) s += g.heads() * Math.sqrt(Math.max(1, g.level())) * (g.armed() ? 2 : 1); return s; }
+        if (!gs.isEmpty()) { double s = 0; for (WorldGroup g : gs) if (!held(g.job())) s += g.heads() * Math.sqrt(Math.max(1, g.level())) * (g.armed() ? 2 : 1); return s; }
         double n = fighters(f);
         return n > 0 ? 2 * n * Math.sqrt(Math.max(1, level(f))) : Double.NaN;
     }
@@ -549,6 +558,10 @@ final class Diplomacy {
         double base = view(v, a) >= Reputation.FRIENDLY ? ATTACK_FRIEND : ATTACK;
         for (Treaty t : treaties(a, v)) if (TERMS.get(t.kind).noAttack()) out.addAll(breakTreaty(t, a, why));
         out.addAll(deed(a, v, base, "attacked " + name(v) + (why.isEmpty() ? "" : ": " + why)));
+        if (sanctuary(v)) {   // 06d: everyone's truce ground
+            for (String o : all()) if (!o.equals(a)) st.danger.merge(dk(a, o), SANCTUARY, Double::sum);
+            out.add("! " + name(a) + " fought at " + name(v) + "'s sanctuary: its danger +" + (int) SANCTUARY + " in every faction's eyes");
+        }
         List<String> joined = new ArrayList<>();
         Coalition c = coalitionAgainst(a), d = coalitionAgainst(v);
         if (c != null && c.members.contains(v)) for (String m : c.members) if (!m.equals(v)) { joined.add(m); out.add(name(m) + " joins the coalition's fight against " + name(a)); }
@@ -892,8 +905,8 @@ final class Diplomacy {
     /**
      * The world's start (the 177th: *"please fill the starting reputations"*), once, from the private {@value #START} (made from
      * `06d` §3 by the Lore's `_tools/falloutak_diplomacy_start.py`): {"reputations": [[a, b, v]], "players": {f: v}, "treaties":
-     * [[kind, a, b]], "subjects": [[sub, over, kind, share]], "radios": [f], "heads": {f: n}, "kin": {f: k}}. A reputation already
-     * there (a deed since) stays.
+     * [[kind, a, b]], "subjects": [[sub, over, kind, share]], "radios": [f], "heads": {f: n}, "kin": {f: k}, "loyal": [[f, job, key,
+     * v, why]]}. A reputation already there (a deed since) stays.
      */
     static void seed(Path start) {
         String t;
@@ -921,8 +934,22 @@ final class Diplomacy {
         if (o.has("radios")) for (JsonElement e : o.getAsJsonArray("radios")) st.radios.add(e.getAsString());
         if (o.has("heads")) for (var e : o.getAsJsonObject("heads").entrySet()) st.heads.put(e.getKey(), e.getValue().getAsDouble());
         if (o.has("kin")) for (var e : o.getAsJsonObject("kin").entrySet()) st.kin.put(e.getKey(), e.getValue().getAsString());
+        if (o.has("loyal")) seedLoyal(o.getAsJsonArray("loyal"));
         st.seeded = true;
         save();
+    }
+
+    /** `06d`'s starting states of world groups (the 180th's check: Rožná's gone appointer, the cellar gang's engineers' plot, the Rebels'
+     *  held groups): [faction, job ("*" every job), key, value, why], live lines on their loyalty. */
+    static void seedLoyal(JsonArray rows) {
+        for (JsonElement e : rows) {
+            JsonArray r = e.getAsJsonArray();
+            String f = r.get(0).getAsString(), job = r.get(1).getAsString();
+            FactionSystem s = st.systems.get(f);
+            if (s == null) continue;
+            for (String j : job.equals("*") ? new ArrayList<>(s.jobs.keySet()) : List.of(job))
+                Society.live(Abroad.loyaltyLines(f, j), r.get(2).getAsString(), r.get(4).getAsString(), r.get(3).getAsDouble());
+        }
     }
 
     static void save() { if (file != null) Store.save(file, st); }

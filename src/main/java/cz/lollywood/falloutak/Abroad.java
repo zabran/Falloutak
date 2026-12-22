@@ -89,7 +89,7 @@ final class Abroad {
     /** The plot's share of the faction's clout: its groups' and its backing. */
     static double share(WorldPlot p) {
         double all = 0, in = 0;
-        for (Diplomacy.WorldGroup g : Diplomacy.groups(p.faction)) { double c = clout(g); all += c; if (p.jobs.contains(g.job())) in += c; }
+        for (Diplomacy.WorldGroup g : Diplomacy.groups(p.faction)) { if (Diplomacy.held(g.job())) continue; double c = clout(g); all += c; if (p.jobs.contains(g.job())) in += c; }
         return (all <= 0 ? 0 : in / all) + p.backing;
     }
 
@@ -106,7 +106,7 @@ final class Abroad {
             for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) {
                 if (g.job().equals("dependants")) continue;
                 double l = loyalty(f, g.job());
-                if (l <= PLOT) { WorldPlot p = plotFor(f); if (!p.jobs.contains(g.job())) { p.jobs.add(g.job()); out.add(name(f) + "'s " + g.job() + " plot against its leader (loyalty " + Math.round(l) + ")"); } }
+                if (l <= PLOT && !Diplomacy.held(g.job())) { WorldPlot p = plotFor(f); if (!p.jobs.contains(g.job())) { p.jobs.add(g.job()); out.add(name(f) + "'s " + g.job() + " plot against its leader (loyalty " + Math.round(l) + ")"); } }
                 boolean leaning = false;
                 for (Lean x : Diplomacy.st.wleans) if (x.faction.equals(f) && x.job.equals(g.job())) leaning = true;
                 if (!leaning && standing(f, g.job(), US) - l >= LEAN) {
@@ -131,6 +131,8 @@ final class Abroad {
         String f = p.faction;
         boolean won = rnd.nextDouble() < s;
         String gone = won ? leaderGone(f, population.get(), now()) : null;   // the 180th: the old rule's passing lines soften first
+        if (won) for (var e : Diplomacy.st.wloyal.entrySet())   // the grievance against the old regime (06d's start: Rožná's gone appointer) ends with it
+            if (e.getKey().startsWith(f + "|")) e.getValue().removeIf(l -> l.live() && l.key.equals("regime"));
         for (String job : p.jobs) {
             if (won) Society.add(loyaltyLines(f, job), "", "their own new leader", NEW_REGIME, FORCE_DAYS, now());
             else Society.add(loyaltyLines(f, job), "", "a coup crushed", FORCE, FORCE_DAYS, now());

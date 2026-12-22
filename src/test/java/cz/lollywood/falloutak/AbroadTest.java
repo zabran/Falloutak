@@ -119,6 +119,57 @@ class AbroadTest extends MockGame {
         assertEquals(-20 * Abroad.SOFTEN + Abroad.TURMOIL, Abroad.loyalty(V, "farmers"), 1e-9, "a prince's: softened (the new turmoil replaces the old)");
     }
 
+    // ------------------------------------------------------------------ 06d's starting states (the 180th's check)
+    private static Diplomacy.FactionSystem system(String f, String gov, double heads, Object... jobs) {
+        Diplomacy.FactionSystem s = new Diplomacy.FactionSystem();
+        s.government = gov;
+        for (int i = 0; i < jobs.length; i += 2) s.jobs.put((String) jobs[i], ((Number) jobs[i + 1]).doubleValue());
+        Diplomacy.st.systems.put(f, s);
+        Diplomacy.st.heads.put(f, heads);
+        return s;
+    }
+
+    private static com.google.gson.JsonArray rows(String json) { return com.google.gson.JsonParser.parseString(json).getAsJsonArray(); }
+
+    @Test
+    void roznasGoneAppointerMakesEveryGroupRiseAndTheCoupEndsTheGrievance() {
+        String R = "community:rozna";
+        system(R, "appointed", 300, "crafters", 60, "farmers", 40);
+        Diplomacy.seedLoyal(rows("[[\"community:rozna\", \"*\", \"regime\", -30, \"appointed by a company that is gone\"]]"));
+        assertEquals(-30, Abroad.loyalty(R, "crafters"), 1e-9);
+        List<String> out = Abroad.month(ZERO);
+        assertTrue(String.join(" ", out).contains("A COUP in"), out.toString());
+        assertEquals(Abroad.NEW_REGIME, Abroad.loyalty(R, "farmers"), 1e-9, "the old regime's grievance ends with it");
+        assertEquals("Rožná's uranium miners", Diplomacy.name(R));
+    }
+
+    @Test
+    void aHeldGroupNeitherPlotsNorCountsButAPlotOfTheFreeWaits() {
+        String B = P;   // a faction of the test world (the Rebels are on the real map only)
+        system(B, "council", 100, "fighters", 50, "unskilled", 20, "held inmates", 30);
+        double free = Diplomacy.strength(B);
+        Diplomacy.seedLoyal(rows("[[\"community:pickers\", \"held inmates\", \"held\", -50, \"held\"], [\"community:pickers\", \"unskilled\", \"start\", -30, \"a plot waiting\"]]"));
+        Abroad.month(ZERO);
+        Abroad.WorldPlot p = Abroad.plot(B);
+        assertNotNull(p, "the unskilled plot");
+        assertEquals(List.of("unskilled"), p.jobs, "the held do not");
+        assertTrue(Abroad.share(p) < Abroad.THIRD, "a plot waiting: under a third of the free's clout");
+        system(B, "council", 100, "fighters", 50, "unskilled", 20);
+        assertEquals(Diplomacy.strength(B), free, 1e-9, "the held add nothing to its strength");
+    }
+
+    @Test
+    void anAttackOnTheBrewersSanctuaryIsSeenByEveryone() {
+        String H = "community:brewers";
+        system(H, "company", 100, "crafters", 100).laws.put("sanctuary", "no fighting");
+        Diplomacy.attack(V, H, "");
+        assertTrue(Diplomacy.danger(V, P) >= Diplomacy.SANCTUARY, "even the far pickers: " + Diplomacy.danger(V, P));
+        double before = Diplomacy.danger(P, V);
+        Diplomacy.attack(P, V, "");
+        assertTrue(Diplomacy.danger(P, H) < Diplomacy.SANCTUARY, "no sanctuary, no flat danger");
+        assertTrue(Diplomacy.danger(P, V) > before);
+    }
+
     @Test
     void aBackedPlotRisesSooner() {
         Abroad.WorldPlot p = Abroad.plotFor(V);
