@@ -35,10 +35,10 @@ final class Shifts {
     static final double NEED = Rules.SLEEP_NEED, SLOPE = 0.2, CATCH = 2, POINT = 1.53, PORTION = 8, NORMAL = 8;
     /** The upkeep's hours (the 183rd corrected the Survey's): meals eaten in a rush, 5 + 2 × 15 minutes (Marek's; the Survey's longer
      *  meals, 1.09 h, are leisure); cooking one's own two meals without a kitchen, 0.5-1 h each (Marek's), the base's kitchen all of it;
-     *  washing 0.7; cleaning 0.3 at a home's space a head, less when crowded; laundry 0.15; other chores 0.16 (the Survey's household
-     *  rest: the household's paperwork, mending, small repairs, pets); the children's care 0.44 a head with a nursery and school (the
+     *  washing 0.7; cleaning 0.3 at a home's space a head, less when crowded; laundry 0.15 (the Survey's other chores dropped, the 184th:
+     *  mending is the armour's repair, the paperwork work, the finances communal); the children's care 0.44 a head with a nursery and school (the
      *  Survey's average), 2.3 without (its adults in households with children under 6, 2025; primary care only, so a floor) [R], × the group's kids. */
-    static final double EAT = 0.6, WASH = 0.7, COOK = 1.5, CLEAN = 0.3, LAUNDRY = 0.15, CHORES = 0.16, CARE = 0.44, CARE_HOME = 2.3,
+    static final double EAT = 0.6, WASH = 0.7, COOK = 1.5, CLEAN = 0.3, LAUNDRY = 0.15, CARE = 0.44, CARE_HOME = 2.3,
             WANT = 4.0, LEISURE_MIN = 0.5, NO_RUNNING = 1.5, NO_FUN = 0.5, HOME_M2 = 30, VARIETY = 2;
     /** The 183rd's leanings and their defaults: Czechia's few believers (faith 0), the rest average; drugs none. */
     static final java.util.Map<String, Integer> LEANINGS = new java.util.LinkedHashMap<>();
@@ -58,11 +58,11 @@ final class Shifts {
         static final Services BASE = new Services(true, 1, true, 0, 0, 0, java.util.Set.of(), false);
     }
 
-    /** The day's upkeep for this group: meals, washing, cooking, cleaning, laundry, chores and its children's care less what the services take. */
+    /** The day's upkeep for this group: meals, washing, cooking, cleaning, laundry and its children's care less what the services take. */
     static double upkeep(Services s, Population.Group g) {
         double space = s.m2() <= 0 ? 1 : Society.clamp(s.m2() / HOME_M2, 0.25, 1), nursery = Society.clamp(s.nursery(), 0, 1);
         return EAT + WASH * (s.runningWater() ? 1 : NO_RUNNING) + (s.kitchen() ? 0 : COOK) + CLEAN * space + LAUNDRY * (1 - Society.clamp(s.laundry(), 0, 1))
-                + CHORES + leaning(g, "kids") * (CARE * nursery + CARE_HOME * (1 - nursery));
+                + leaning(g, "kids") * (CARE * nursery + CARE_HOME * (1 - nursery));
     }
 
     static double upkeep(Services s) { return upkeep(s, null); }
