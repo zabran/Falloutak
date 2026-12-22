@@ -52,7 +52,14 @@ final class WorldMap {
      * the catalogue's sets in place of its statblock's (empty = the statblock's). From the export's kinds (`"look"`); the map is
      * private, so who wears what stays off the public repository.
      */
-    record Look(String trimPattern, String trimMaterial, List<List<String>> wears, List<String> skins) {
+    /** The 171st (*"factions have a few faction-specific pieces of armor (and rest have these marks). These should pass as the disguise
+     *  automatically"*): {@code own} the sets only its people wear (the export's {@code "own"}, filled with each faction's data, `06d`). */
+    record Look(String trimPattern, String trimMaterial, List<List<String>> wears, List<String> skins, List<String> own) {
+        Look(String trimPattern, String trimMaterial, List<List<String>> wears, List<String> skins) { this(trimPattern, trimMaterial, wears, skins, List.of()); }
+
+        /** Its mark on a piece ("pattern:material"), "" without a trim. */
+        String mark() { return trimPattern == null || trimMaterial == null ? "" : trimPattern + ":" + trimMaterial; }
+
         /** The kind's skins: pictures in our pack (`textures/entity/people/<name>.png`, `tools/paint_skins.py`), one drawn a man. */
         static Look parse(JsonObject o) {
             String tp = null, tm = null;
@@ -64,9 +71,10 @@ final class WorldMap {
                     for (JsonElement s : e.getAsJsonArray()) outfit.add(s.getAsString());
                     wears.add(List.copyOf(outfit));
                 }
-            List<String> skins = new ArrayList<>();
+            List<String> skins = new ArrayList<>(), own = new ArrayList<>();
             if (o.has("skins")) for (JsonElement e : o.getAsJsonArray("skins")) skins.add(e.getAsString());
-            return new Look(tp, tm, List.copyOf(wears), List.copyOf(skins));
+            if (o.has("own")) for (JsonElement e : o.getAsJsonArray("own")) own.add(e.getAsString());
+            return new Look(tp, tm, List.copyOf(wears), List.copyOf(skins), List.copyOf(own));
         }
     }
 

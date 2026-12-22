@@ -83,6 +83,16 @@ public final class Rules {
             new Combo("Grenades", "⅔ Chemistry + ⅔ Athletics", v -> 2.0 / 3 * sk(v, "Chemistry") + 2.0 / 3 * sk(v, "Athletics")),
             new Combo("Rockets", "⅔ Guns + ⅔ Chemistry", v -> 2.0 / 3 * sk(v, "Guns") + 2.0 / 3 * sk(v, "Chemistry")));
 
+    /**
+     * SPYCRAFT (06b §8, the 164th: *"Spycraft would use Sneak + Rhetorics"*), a combination skill in one of the four shapes (the 171st:
+     * *"the half and half for spycraft is not one of the permitted combinations"*): the hard curve, Energy Weapons' and Alarms' (11-13:
+     * the shape is the learning curve; the schemes and disguises the strongest social tool) [the pick mine]. Not a weapon skill.
+     */
+    public static final Combo SPYCRAFT = new Combo("Spycraft", "½ Sneak + ½ Rhetorics + 15", v -> sk(v, "Sneak") / 2 + sk(v, "Rhetorics") / 2 + 15);
+
+    /** Spycraft from the two skills' values. */
+    public static double spycraft(double sneak, double rhetorics) { return sneak / 2 + rhetorics / 2 + 15; }
+
     /** The price in skill points of the next % at this value (Marek 11-13: 1 / 2 / 4 a % to 100, to 200, above; tags x2). */
     public static int pricePerPercent(double value) {
         return value < 100 ? 1 : value < 200 ? 2 : 4;
@@ -252,6 +262,7 @@ public final class Rules {
     public static double skillValue(double[] skills, String name) {
         for (int i = 0; i < SKILLS.size(); i++) if (SKILLS.get(i).name().equals(name)) return skills[i];
         for (Combo co : COMBOS) if (co.name().equals(name)) return co.value().applyAsDouble(skills);
+        if (SPYCRAFT.name().equals(name)) return SPYCRAFT.value().applyAsDouble(skills);
         return 0;
     }
 

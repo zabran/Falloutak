@@ -1301,10 +1301,14 @@ final class Arena {
      * his own. Nothing drops from him: the pieces are the search's ({@link Loot#search}).
      */
     static void dress(LivingEntity e, Battle.Target t, WorldMap.Look look, String kindName) {
+        if (look != null && !look.mark().isEmpty() && t.worn != null) {   // the 171st: his pieces bear his kind's mark, a search's too
+            List<Character.Worn> marked = new ArrayList<>();
+            for (Character.Worn wn : t.worn) marked.add(wn.marked(look.mark()));
+            t.worn = marked;
+        }
         org.bukkit.inventory.EntityEquipment eq = e.getEquipment();
         if (eq != null && t.worn != null) for (Character.Worn wn : t.worn) {
-            org.bukkit.inventory.ItemStack it = Items.piece(wn);
-            if (look != null) Items.trim(it, look.trimPattern(), look.trimMaterial());
+            org.bukkit.inventory.ItemStack it = Items.piece(wn);   // its mark shows as the kind's trim
             org.bukkit.inventory.EquipmentSlot slot = switch (wn.slot()) {
                 case "Head" -> org.bukkit.inventory.EquipmentSlot.HEAD;
                 case "Legs" -> org.bukkit.inventory.EquipmentSlot.LEGS;

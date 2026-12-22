@@ -580,20 +580,20 @@ final class Travel {
      * spotted in time, glimpsed, or not seen (an ambush), or, nobody seeing anybody, passed by.
      */
     /**
-     * The 170th ({@link Disguise}): a party wholly in a people's colours meets them face to face: each of it checks against their eyes;
-     * all pass, they take it for their own (true); one seen through (false): the faction suspicious of him a week, its standing −10 [mine];
-     * null when the party is not in their colours.
+     * The 170th ({@link Disguise}): a party wholly in a people's pieces meets them face to face: each of it checks against an average
+     * watcher's need (sure at it, a roll only below, the 171st); all pass, they take it for their own (true); one seen through (false):
+     * the faction suspicious of him a week, its standing −10 [mine]; null when the party is not in their pieces.
      */
     static Boolean disguised(WorldMap.Kind k, List<Character> cs, int day, Random rnd, StringBuilder out) {
         if (cs.isEmpty()) return null;
-        for (Character c : cs) if (!k.key().equals(c.disguise)) return null;
+        for (Character c : cs) if (!k.key().equals(Disguise.faction(c))) return null;
         for (Character c : cs) {
-            double p = Disguise.chance(c, day, false);
-            if (rnd.nextDouble() < p) {
+            double p = Disguise.chance(c, day, false);   // the 171st: a check, a roll only below the need
+            if (!Rules.sure(p) && rnd.nextDouble() * 100 >= p) {
                 Disguise.caught(c, k.key(), day);
                 String r = Reputation.change(k.key(), -10, "caught in their colours", c.name);
-                out.append("\n").append(k.name()).append(" see through ").append(c.name).append("'s disguise (").append(Math.round(p * 100)).append(" %): ").append(r);
-                Menus.tellGm("disguise: " + k.name() + " saw through " + c.name + " (" + Math.round(p * 100) + " %)");
+                out.append("\n").append(k.name()).append(" see through ").append(c.name).append("'s disguise (it held at ").append(Math.round(p)).append(" %): ").append(r);
+                Menus.tellGm("disguise: " + k.name() + " saw through " + c.name + " (it held at " + Math.round(p) + " %)");
                 return false;
             }
         }

@@ -303,6 +303,8 @@ public final class SheetView {
             (i++ < 7 ? l : rt).row(Icons.tip("iron_sword", co.formula(), Data.note("Character", co.name())), c(co.name(), WHITE),
                     r(f(Math.round(co.value().applyAsDouble(v) * 10) / 10.0), WHITE), c("%", HOW));
         }
+        rt.row(Icons.tip("ender_eye", Rules.SPYCRAFT.formula(), "schemes and disguises (06b §8): not a weapon skill"), c(Rules.SPYCRAFT.name(), WHITE),   // the 171st
+                r(f(Math.round(Rules.SPYCRAFT.value().applyAsDouble(v) * 10) / 10.0), WHITE), c("%", HOW));
         body.add(sideBySide(l, rt, G));
     }
 

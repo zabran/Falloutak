@@ -508,6 +508,8 @@ final class Items {
     }
     /** The body a piece is made for (05c §9.5; none = standard). */
     static NamespacedKey FIT;
+    /** The 171st: the faction's mark a piece bears ("pattern:material", its armour trim; none = unmarked): a disguise reads it. */
+    static NamespacedKey MARK;
 
     /** An armour piece's id: {@code armour:<set>|<slot>}. */
     static String armourId(String set, String slot) { return "armour:" + set + "|" + slot; }
@@ -530,8 +532,9 @@ final class Items {
         var pdc = it.getItemMeta().getPersistentDataContainer();
         Double c = pdc.get(COND, PersistentDataType.DOUBLE);
         String f = FIT == null ? null : pdc.get(FIT, PersistentDataType.STRING);
+        String mk = MARK == null ? null : pdc.get(MARK, PersistentDataType.STRING);
         return new Character.Worn(set, slot, c == null ? 100 : c, f == null ? Character.STANDARD : f, Upgrades.encode(Accessories.fitted(it)),
-                quality(it));   // 05b §3; RULED 12-04 (4): from better parts
+                quality(it), mk == null ? "" : mk);   // 05b §3; RULED 12-04 (4): from better parts; the 171st: its mark
     }
 
     /** What the player wears, slot by slot (a piece only counts in its own slot). */
@@ -586,6 +589,7 @@ final class Items {
             it.setItemMeta(im);
         }
         if (!w.upgrades().isEmpty()) Accessories.set(it, Upgrades.decode(w.upgrades()));   // 05b §3: its upgrades stay on it
+        if (!w.mark().isEmpty()) mark(it, w.mark());   // the 171st: a faction's mark, seen as its trim
         setCondition(it, w.condition());
         return withQuality(it, w.quality());   // RULED 12-04 (4)
     }
@@ -606,6 +610,18 @@ final class Items {
             it.setItemMeta(am);
             return true;
         } catch (RuntimeException | NoSuchMethodError e) { return false; }
+    }
+
+    /** The 171st: a piece bears a faction's mark ("pattern:material"): kept in the item and shown as its armour trim. */
+    static void mark(ItemStack it, String mark) {
+        if (it == null || mark == null || mark.isEmpty()) return;
+        if (MARK != null) {
+            ItemMeta im = it.getItemMeta();
+            im.getPersistentDataContainer().set(MARK, PersistentDataType.STRING, mark);
+            it.setItemMeta(im);
+        }
+        int c = mark.indexOf(':');
+        if (c > 0) trim(it, mark.substring(0, c), mark.substring(c + 1));
     }
 
     static void giveStack(Player p, ItemStack it) {

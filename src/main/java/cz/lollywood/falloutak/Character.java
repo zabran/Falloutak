@@ -178,8 +178,8 @@ public final class Character {
     @com.google.gson.annotations.SerializedName(value = "group", alternate = {"faction"}) public String group = "";
     /** The 170th ({@link Disguise}): the faction he passes as ("" none), the worn pieces that are theirs, the part he plays, and the
      *  factions that caught him (their key → the day their suspicion ends). */
-    public String disguise = "", disguiseRole = "";
-    public List<String> disguiseSlots = new ArrayList<>();
+    /** The 170th: the part he plays in a disguise ("" one of them); the faction itself comes from his pieces (the 171st, {@link Disguise}). */
+    public String disguiseRole = "";
     public Map<String, Integer> seenThrough = new LinkedHashMap<>();
     /** The player hears Fallout 2's sounds (his own private pack, `/sounds fallout2`); his body sounds are a woman's (`/sounds female`). */
     public boolean fallout2Sounds, female;
@@ -2980,13 +2980,19 @@ public final class Character {
     /** A worn piece: its set, slot, condition and the body it is made for (05c §9.5; null in old saves = standard). */
     /** A piece worn: its set, slot, condition, the body it is made for, and its upgrades (05b §3, {@link Upgrades}: "slot=name;..."). */
     /** RULED 12-04 (4): and its quality, ×1 or more: assembled from better parts its DT and DR a little more ({@link Production#stepUp}). */
-    public record Worn(String set, String slot, double condition, String fit, String upgrades, double quality) {
-        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD, "", 1); }
-        public Worn(String set, String slot, double condition, String fit) { this(set, slot, condition, fit, "", 1); }
-        public Worn(String set, String slot, double condition, String fit, String upgrades) { this(set, slot, condition, fit, upgrades, 1); }
-        public Worn { upgrades = upgrades == null ? "" : upgrades; quality = quality < 1 ? 1 : quality; }   // old saves: none = 1
+    /** The 171st: and its MARK, a faction's armour trim ("pattern:material", {@link WorldMap.Look}; "" none): what a disguise reads. */
+    public record Worn(String set, String slot, double condition, String fit, String upgrades, double quality, String mark) {
+        public Worn(String set, String slot, double condition) { this(set, slot, condition, STANDARD, "", 1, ""); }
+        public Worn(String set, String slot, double condition, String fit) { this(set, slot, condition, fit, "", 1, ""); }
+        public Worn(String set, String slot, double condition, String fit, String upgrades) { this(set, slot, condition, fit, upgrades, 1, ""); }
+        public Worn(String set, String slot, double condition, String fit, String upgrades, double quality) { this(set, slot, condition, fit, upgrades, quality, ""); }
+        public Worn { upgrades = upgrades == null ? "" : upgrades; quality = quality < 1 ? 1 : quality; mark = mark == null ? "" : mark; }   // old saves: none = 1, unmarked
         public String fitName() { return fit == null ? STANDARD : fit; }
-        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit, upgrades, quality); }
+        public Worn at(double newCondition) { return new Worn(set, slot, newCondition, fit, upgrades, quality, mark); }
+        /** The same piece made for another body (its quality and mark kept). */
+        public Worn fitFor(String newFit) { return new Worn(set, slot, condition, newFit, upgrades, quality, mark); }
+        /** The same piece bearing a faction's mark. */
+        public Worn marked(String newMark) { return new Worn(set, slot, condition, fit, upgrades, quality, newMark); }
     }
 
     // ------------------------------------------------------------------ body fits (05c §9.5, RULED in principle 11-18; the table mine)
@@ -3059,7 +3065,7 @@ public final class Character {
         if (w.fitName().equals("huge") || fit().equals("huge")) return "a huge body's piece cannot be refitted: a new one must be made";
         int need = craftingFor(a.tier());
         if (skill("Crafting") < need) return "refitting the " + w.set() + " needs Crafting " + need;
-        armour.put(slot, new Worn(w.set(), slot, w.condition(), fit(), w.upgrades()));
+        armour.put(slot, w.fitFor(fit()));   // its quality and mark kept (the quality was lost here before the 171st)
         double k = fitWork(fit(), slot);   // TODO 18: a large body twice, the trivial changes a quarter more
         return "the " + w.set() + " (" + slot.toLowerCase(Locale.ROOT) + ") refitted for your body: " + (int) Math.ceil(a.pieceWeight(slot) * k - 1e-9)
                 + " h of work (the GM passes them)" + (k >= 2 ? "; a large body: twice the work" : k > 1 ? "; a little more work for the change" : "");

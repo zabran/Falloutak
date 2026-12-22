@@ -588,6 +588,9 @@ final class Society {
      */
     static final class Scheme {
         String id = "", kind = "incite", schemer = "", side = "", target = "", against = "";
+        /** The 171st (*"Stage Coup and Generic Scheme (for when players want to do something else) with adjustable difficulty and
+         *  severity"*): a scheme of one's own's aim in words; its severity ("" by its kind, {@link #severity}). */
+        String goal = "", severity = "";
         int agents, fighters;
         boolean placed, discovered;
         double skill = -1, defence = -1, started;
@@ -595,15 +598,42 @@ final class Society {
         double level = -1;
     }
 
-    static final List<String> SCHEMES = List.of("murder", "incite", "sway", "back", "sabotage", "steal", "uncover");
+    static final List<String> SCHEMES = List.of("murder", "incite", "sway", "back", "sabotage", "steal", "uncover", "coup", "own");
+
+    /** How grave a scheme is (the 171st): what its discovery costs the schemer's side, its standing with the wronged faction −10, −30,
+     *  −60 (CK3's exposed scheme: a malus from the target, jail, a rival [G, community]; the numbers mine, EXAMPLE); a minor one found
+     *  among us is a rebuke, the others an arrest at hand. */
+    static final List<String> SEVERITIES = List.of("minor", "serious", "grave");
+
+    static String severity(Scheme s) {
+        if (SEVERITIES.contains(s.severity)) return s.severity;
+        return s.kind.equals("coup") ? "grave" : "serious";
+    }
+
+    /** What its discovery costs (a standing's points). */
+    static double loss(Scheme s) {
+        return switch (severity(s)) { case "minor" -> 10; case "grave" -> 60; default -> FOUND_LOSS; };
+    }
+
+    /** The difficulties a scheme of one's own may take (the 171st), as the defence it schemes against [mine, EXAMPLE]: −1 = the side's
+     *  own defence (our Spymaster's or Guard Captain's, another faction's 55). */
+    static final java.util.Map<String, Double> DIFFICULTIES = new java.util.LinkedHashMap<>();
+    static {
+        DIFFICULTIES.put("as the defence", -1.0);
+        DIFFICULTIES.put("easy", 25.0);
+        DIFFICULTIES.put("average", 55.0);
+        DIFFICULTIES.put("hard", 100.0);
+        DIFFICULTIES.put("very hard", 150.0);
+    }
 
     /** 06b §8: the schemer's spycraft ÷ 10 % at most 30 %, 10 % an agent, the defender's ÷ 10 % off, at most 90 % (CK3, Civ VI [G]);
      *  found: 5 % + 1 % an agent + (the defender's − the schemer's) ÷ 20 % [m]; incite and sway ±20 for 3 months (Imperator, Civ VI [G]);
-     *  found out −30; another faction's defence unknown 40 [EXAMPLE]; a hand carries 5 units [EXAMPLE]; sabotage wrecks the building
+     *  found out −30 (a serious one, {@link #loss}); another faction's defence unknown 55 [EXAMPLE: the 170th's 40 on the old half-and-half
+     *  spycraft, + the new shape's 15]; a hand carries 5 units [EXAMPLE]; sabotage wrecks the building
      *  (Civ VI's spy pillages the district [G]: condition 0, its crew repairs it); a stolen technology is a find of 30 % (`08` §2: a
      *  schematic, a lab's records), at most 50 % with the others (the 170th: *"steeling some expensive things or technology recipe"*). */
     static final double SCHEMER_MAX = 0.30, AN_AGENT = 0.10, SUCCESS_MAX = 0.90, FOUND = 0.05, FOUND_AGENT = 0.01,
-            SWAY = 20, SWAY_DAYS = 90, FOUND_LOSS = 30, FOREIGN_DEFENCE = 40, STOLEN_FIND = 30, FIND_MAX = 50;
+            SWAY = 20, SWAY_DAYS = 90, FOUND_LOSS = 30, FOREIGN_DEFENCE = 55, STOLEN_FIND = 30, FIND_MAX = 50;
     static final int A_HAND = 5;
     /** A stolen technology's target: this prefix and the research card's id. */
     static final String TECH = "tech:";
@@ -616,6 +646,8 @@ final class Society {
             case "back" -> "the schemer's fighters count in a plot's clout (a backed coup)";
             case "sabotage" -> "a building wrecked (its condition 0: its crew repairs it)";
             case "steal" -> "a store's units (5 a hand: the schemer and each agent), its valuables, or a technology's records (a find of 30 %)";
+            case "coup" -> "a group rises at once against the leader (a coup: the battle with the players there, else the roll)";
+            case "own" -> "what the schemer names, at the difficulty and severity set: the GM plays it out";
             default -> "the schemes against his side found out";
         };
     }
@@ -653,7 +685,14 @@ final class Society {
     static String start(Population pop, Scheme s, double now) {
         if (!SCHEMES.contains(s.kind)) return "no such scheme: " + s.kind;
         if (s.schemer == null || s.schemer.isBlank()) return "no schemer";
-        if ((s.target == null || s.target.isBlank()) && !s.kind.equals("uncover")) return "no target";
+        if (s.kind.equals("own") && (s.goal == null || s.goal.isBlank())) return "a scheme of your own needs its aim in words";
+        if ((s.target == null || s.target.isBlank()) && !s.kind.equals("uncover") && !s.kind.equals("own")) return "no target";
+        if (!s.severity.isEmpty() && !SEVERITIES.contains(s.severity)) return "no such severity: " + s.severity;
+        if (s.kind.equals("coup") && s.against.isEmpty()) {   // the 171st, HOI4's coup [G]: it needs those who will rise
+            Population.Group g = pop.group(s.target);
+            if (g == null || !g.faction.isEmpty()) return "a coup needs a group of ours to rise";
+            if (g.plot.isEmpty() && loyalty(g, now) > -20) return g.name + " will not rise: a coup needs a group at −20 or less, or in a plot (incite it first)";
+        }
         if (s.agents < 0 || s.fighters < 0) return "no negative counts";
         if (!s.side.equals(s.against) && !s.placed && !s.kind.equals("uncover"))
             return "against another faction it needs one agent placed inside (a trader, a defector, a captive turned)";
@@ -687,6 +726,19 @@ final class Society {
             out.add(new Roll(s, p, done, q, found));
         }
         return out;
+    }
+
+    /** The 171st: a staged coup succeeds: its group's plot (one for a new leader, if it has none) rises NOW, past the countdown and the
+     *  ultimatum (HOI4's coup [G]: agents prepare it, then it strikes); null when its group is gone. The caller plays the coup
+     *  ({@code coupOrBattle}). */
+    static Plot stageCoup(Population pop, Scheme s) {
+        pop.schemes.remove(s);
+        Population.Group g = pop.group(s.target);
+        if (g == null) return null;
+        join(pop, g, "leader");
+        Plot p = plotOf(pop, g);
+        if (p != null && p.backer.isEmpty() && !s.side.isEmpty()) p.backer = s.side;
+        return p;
     }
 
     /** Who a scheme's victims blame: the schemer once found, else whispers. */
@@ -748,8 +800,9 @@ final class Society {
 
     /** A scheme in a line: who, what, against whom. */
     static String describe(Scheme s) {
-        return s.schemer + (s.side.isEmpty() ? "" : " (" + s.side + ")") + " schemes " + s.kind + (s.target.isEmpty() ? "" : " against " + s.target)
-                + (s.against.isEmpty() ? "" : " in " + s.against) + " with " + s.agents + " agents";
+        return s.schemer + (s.side.isEmpty() ? "" : " (" + s.side + ")") + " schemes " + (s.kind.equals("own") ? "\u201c" + s.goal + "\u201d" : s.kind)
+                + (s.target.isEmpty() ? "" : " against " + s.target) + (s.against.isEmpty() ? "" : " in " + s.against) + " with " + s.agents + " agents"
+                + (severity(s).equals("serious") ? "" : " (" + severity(s) + ")");
     }
 
     /** Our people arrest a found scheme's schemer or agents: it ends; force on his group (§7) when he is one of ours. */

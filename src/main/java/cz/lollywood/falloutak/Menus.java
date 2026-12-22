@@ -495,7 +495,8 @@ final class Menus {
         b.addAll(Geese.actions(pl, p));   // RULED 12-04 (2): the guard geese he carries, into the base's pens
         b.addAll(Taming.actions(pl, p));   // RULED 12-08 (7): the wild animals bound at the base, to tame
         b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
-        b.add(btn("Disguise" + (c.disguise.isEmpty() ? "" : " (as " + Reputation.name(c.disguise) + ")"), "pass as one of another faction in their clothes and armour (the 170th)", Menus::disguise));
+        String dg = Disguise.faction(c);
+        b.add(btn("Disguise" + (dg.isEmpty() ? "" : " (as " + Reputation.name(dg) + ")"), "in another faction's marked pieces you pass as one of them (the 170th-171st)", Menus::disguise));
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
                 CaptiveMenus::captives));
@@ -1739,7 +1740,7 @@ final class Menus {
             if (!(Works.gm(p) || mine || s.discovered && s.against.isEmpty())) continue;
             String odds = "";
             if (Works.gm(p) || mine) {
-                double me = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Sneak"), def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
+                double me = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft"), def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
                 odds = " · " + Math.round(Society.success(me, s.agents, def) * 100) + " % a week, " + Math.round(Society.discovery(me, s.agents, def) * 100) + " % found";
             }
             lines.add(line("SCHEME: " + Society.describe(s) + (s.discovered ? " · FOUND OUT" : "") + odds, NamedTextColor.LIGHT_PURPLE));
@@ -1783,7 +1784,7 @@ final class Menus {
             }
         }
         if (myName != null && !myName.isBlank())
-            b.add(btn("Start a scheme", "spycraft (Sneak + Rhetorics) ÷ 2 against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
+            b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
         if (Works.gm(p)) b.add(btn("GM: a scheme (an NPC's, another faction's)", "any schemer, his side and spycraft, the defence's", x -> schemeKind(x, true)));
         for (Society.Scheme s : new ArrayList<>(pop.schemes)) {
             boolean mine = myName != null && myName.equalsIgnoreCase(s.schemer);
@@ -1816,54 +1817,49 @@ final class Menus {
         menu(p, "The faction", lines, b, Menus::groups);
     }
 
-    // ------------------------------------------------------------------ the 170th: a disguise (Lore `06b` §8b, {@link Disguise})
+    // ------------------------------------------------------------------ the 170th-171st: a disguise (Lore `06b` §8b, {@link Disguise})
     static void disguise(Player p) {
         Character c = pl.character(p);
         int day = c.day();
+        String f = Disguise.faction(c);
+        double o = Disguise.outfit(c), sp = Disguise.spycraft(c), score = Disguise.score(sp, o);
         List<Component> lines = new ArrayList<>();
-        if (c.disguise.isEmpty()) lines.add(line("You pass as nobody but yourself.", NamedTextColor.WHITE));
+        if (f.isEmpty()) lines.add(line("You pass as nobody but yourself: the piece on your chest bears no faction's mark and is none's own.", NamedTextColor.WHITE));
         else {
-            boolean sus = Disguise.suspicious(c, c.disguise, day);
-            lines.add(line("In the colours of " + Reputation.name(c.disguise) + ", as " + (c.disguiseRole.isEmpty() ? Disguise.ROLES.get(0) + "" : c.disguiseRole)
-                    + ": your outfit " + Math.round(Disguise.outfit(c) * 100) + " % theirs; your spycraft " + Math.round(Disguise.spycraft(c)), NamedTextColor.WHITE));
-            lines.add(line(Disguise.outfit(c) <= 0 ? "Without their clothes on your chest you cannot pass as one of them."
-                    : "An average watcher of theirs sees through it at " + Math.round(Disguise.chance(c, day, false) * 100) + " % (" + Math.round(Disguise.chance(c, day, true) * 100)
-                    + " % in a faction of 150 or fewer, where all know each other)" + (sus ? "; THEY ARE SUSPICIOUS of you (+25 %) until day " + c.seenThrough.get(c.disguise) : ""),
-                    sus || Disguise.outfit(c) <= 0 ? NamedTextColor.RED : NamedTextColor.GRAY));
+            boolean sus = Disguise.suspicious(c, f, day);
+            double big = Disguise.chance(c, day, false), small = Disguise.chance(c, day, true);
+            lines.add(line("In the pieces of " + Reputation.name(f) + " (" + Math.round(o * 4) + " of your 4 slots), as " + (c.disguiseRole.isEmpty() ? Disguise.ROLES.get(0) : c.disguiseRole)
+                    + ": your spycraft " + Math.round(sp) + " + " + Math.round(Disguise.OUTFIT * o) + " for the outfit = " + Math.round(score), NamedTextColor.WHITE));
+            lines.add(line("An average watcher of theirs needs " + Math.round(Disguise.need(Disguise.AVERAGE_PE, false, false, sus)) + ": "
+                    + (Rules.sure(big) ? "it holds, no roll" : "it holds at " + Math.round(big) + " % (spycraft " + Math.round(Disguise.needed(c, day, false)) + " to be sure)")
+                    + "; where all know each other (150 or fewer) " + Math.round(Disguise.need(Disguise.AVERAGE_PE, true, false, sus)) + ": "
+                    + (Rules.sure(small) ? "it holds" : Math.round(small) + " %") + (sus ? "; THEY ARE SUSPICIOUS of you (+50) until day " + c.seenThrough.get(f) : ""),
+                    sus ? NamedTextColor.RED : Rules.sure(big) ? NamedTextColor.GREEN : NamedTextColor.GRAY));
         }
-        lines.add(line("A watcher sees through it on d100 ≤ 10 × his Perception + 30 if all know each other + 10 for another species + 25 suspicious − your spycraft ÷ 2 − 25 × your outfit's share (at least 5 %). "
-                + "Their rank and file check when you draw attention; guards and officers always. A party all in their colours passes their groups on the road as their own.", NamedTextColor.GRAY));
+        lines.add(line("A faction's pieces are those bearing its mark (its people's trim, on all they wear) and its own sets: wear them and you pass as one of them; "
+                + "their piece must be on your chest. Your spycraft + 50 × your outfit's share against a watcher's need: 20 × his Perception, + 60 if all know each other, "
+                + "+ 20 for another species, + 50 once they caught you (a week). At or above it, it holds with no roll; below it, a roll at yours ÷ his need. "
+                + "Their rank and file check when you draw attention, guards and officers always; a party all in their pieces passes their groups on the road as their own.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
-        List<String> fs = new ArrayList<>();
-        for (Reputation.Faction f : Reputation.factions()) fs.add(f.key());
-        b.add(btn("Pass as: " + (c.disguise.isEmpty() ? "nobody" : Reputation.name(c.disguise)), "the faction whose clothes you wear",
-                x -> pick(x, "Pass as", "Whose clothes and armour you wear.", fs, Reputation::name, s -> "", (y, s) -> {
-                    c.disguise = s;
-                    if (c.disguiseSlots.isEmpty() && c.armour.containsKey("Chest")) c.disguiseSlots.add("Chest");
-                    tellGm("disguise: " + c.name + " passes as " + Reputation.name(s) + " (outfit " + Math.round(Disguise.outfit(c) * 100) + " %)");
-                    disguise(y);
-                }, Menus::disguise)));
-        if (!c.disguise.isEmpty()) {
-            for (String slot : Character.ARMOUR_SLOTS) {
-                if (!c.armour.containsKey(slot)) continue;
-                boolean theirs = c.disguiseSlots.contains(slot);
-                b.add(btn((theirs ? "Theirs: " : "Not theirs: ") + slot, "the piece you wear there " + (theirs ? "is" : "is not") + " of their make (taken from them)",
-                        x -> { if (theirs) c.disguiseSlots.remove(slot); else c.disguiseSlots.add(slot); tellGm("disguise: " + c.name + "'s " + slot + (theirs ? " not theirs" : " theirs")); disguise(x); }));
-            }
+        if (!f.isEmpty()) {
             b.add(btn("As: " + (c.disguiseRole.isEmpty() ? Disguise.ROLES.get(0) : c.disguiseRole), "one of them, or a part (a priest, a doctor, an official)",
-                    x -> pick(x, "As", "Whom you pass as.", Disguise.ROLES, s -> s, s -> "", (y, s) -> { c.disguiseRole = s.equals(Disguise.ROLES.get(0)) ? "" : s; disguise(y); }, Menus::disguise)));
-            b.add(btn("Drop the disguise", "your own colours again", x -> { tellGm("disguise: " + c.name + " drops it"); c.disguise = ""; c.disguiseRole = ""; c.disguiseSlots.clear(); disguise(x); }));
-            if (Works.gm(p)) b.add(btn("GM: a watcher checks", "one roll against a watcher of yours: his Perception, all knowing each other, another species",
-                    x -> ask(x, "A watcher checks", "His roll against " + c.name + "'s disguise.", List.of(
+                    x -> pick(x, "As", "Whom you pass as.", Disguise.ROLES, s -> s, s -> "", (y, s) -> {
+                        c.disguiseRole = s.equals(Disguise.ROLES.get(0)) ? "" : s;
+                        tellGm("disguise: " + c.name + " passes as " + s + " of " + Reputation.name(f));
+                        disguise(y);
+                    }, Menus::disguise)));
+            if (Works.gm(p)) b.add(btn("GM: a watcher checks", "a watcher of yours against " + c.name + ": his Perception, all knowing each other, another species",
+                    x -> ask(x, "A watcher checks", c.name + "'s score " + Math.round(score) + " against the watcher's need.", List.of(
                                     Ui.In.numberRange("pe", Component.text("His Perception"), 1, 10).step(1f).initial(5f).width(300).build(),
                                     Ui.In.bool("kn", Component.text("All know each other (150 or fewer)")).initial(false).build(),
                                     Ui.In.bool("sp", Component.text("Another species")).initial(false).build()),
-                            form("Roll", "the watcher's check", (v, y) -> {
-                                double ch = Disguise.seenThrough(10 * v.getFloat("pe"), Disguise.spycraft(c), Disguise.outfit(c), Boolean.TRUE.equals(v.getBoolean("kn")),
-                                        Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, c.disguise, day));
-                                boolean seen = pl.rnd.nextDouble() < ch;
-                                if (seen) Disguise.caught(c, c.disguise, day);
-                                String m = c.name + "'s disguise: " + (seen ? "SEEN THROUGH" : "holds") + " (" + Math.round(ch * 100) + " %)";
+                            form("Check", "the watcher's check", (v, y) -> {
+                                double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day));
+                                double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c), Disguise.outfit(c)), need, Disguise.outfit(c));
+                                boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch;
+                                if (!held) Disguise.caught(c, f, day);
+                                String m = c.name + "'s disguise: " + (held ? "holds" : "SEEN THROUGH") + " (score " + Math.round(score) + " against " + Math.round(need)
+                                        + (Rules.sure(ch) ? ", no roll" : ", " + Math.round(ch) + " %") + ")";
                                 say(y, m);
                                 tellGm("disguise: " + m);
                                 disguise(y);
@@ -1873,7 +1869,7 @@ final class Menus {
     }
 
     // ------------------------------------------------------------------ the society's stage 4b: a scheme (06b §8)
-    static final String SPYCRAFT = "Spycraft = (Sneak + Rhetorics) / 2. Each week its success (yours / 10 %, at most 30 %, + 10 % an agent, "
+    static final String SPYCRAFT = "Spycraft = ½ Sneak + ½ Rhetorics + 15. Each week its success (yours / 10 %, at most 30 %, + 10 % an agent, "
             + "− the defence's / 10 %, at most 90 %) and, a roll of its own, its discovery (5 % + 1 % an agent + (the defence's − yours) / 20 %).";
 
     /** A scheme, step 1: its kind; {@code gm}: the GM's, for any schemer. */
@@ -1903,7 +1899,7 @@ final class Menus {
                     (x, s) -> schemeForm(x, gm, kind, against, s.isEmpty() ? null : s), y -> schemeAgainst(y, gm, kind));
             return;
         }
-        if (!against.isEmpty()) { schemeForm(p, gm, kind, against, null); return; }
+        if (!against.isEmpty() || kind.equals("own")) { schemeForm(p, gm, kind, against, null); return; }   // the 171st: its own target typed, if any
         Population pop = pl.roster.pop;
         List<String> t = new ArrayList<>();
         Map<String, String> lab = new java.util.HashMap<>();
@@ -1914,6 +1910,13 @@ final class Menus {
                 for (Population.Person m : pop.people) if (!m.captive && !m.machine && !t.contains(m.name)) t.add(m.name);
             }
             case "incite", "sway" -> { for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) t.add(g.name); }
+            case "coup" -> {   // the 171st: the groups that would rise (in a plot, or at −20 or less)
+                for (Population.Group g : pop.groups) if (g.faction.isEmpty() && pop.members(g.name) > 0) {
+                    double l = Society.loyalty(g, pop.worldHours);
+                    t.add(g.name);
+                    lab.put(g.name, g.name + " (loyalty " + Math.round(l) + (g.plot.isEmpty() ? "" : ", in a plot") + (g.plot.isEmpty() && l > -20 ? ": will not rise" : "") + ")");
+                }
+            }
             case "back" -> { for (Society.Plot q : pop.plots) { t.add(q.id); lab.put(q.id, "the plot for " + Society.goalText(q) + ": " + String.join(", ", q.groups)); } }
             case "sabotage" -> { if (pl.production != null) for (Production.Building b : pl.production.buildings) { t.add(b.id); lab.put(b.id, b.name.isBlank() ? b.kind : b.name); } }
             case "steal" -> {
@@ -1937,15 +1940,26 @@ final class Menus {
         probe.against = against;
         int will = gm ? 50 : Math.min(50, Society.willing(pop, probe, pop.worldHours));
         List<Ui.In> in = new ArrayList<>();
-        if (target == null) in.add(Ui.In.text("t", Component.text("Target (a name, a group, a place in " + Reputation.name(against) + ")")).maxLength(60).build());
+        boolean tuned = kind.equals("own") || kind.equals("coup");   // the 171st: adjustable difficulty and severity
+        if (kind.equals("own")) in.add(Ui.In.text("goal", Component.text("Your aim, in words (the GM plays it out)")).maxLength(120).build());
+        if (target == null) in.add(Ui.In.text("t", Component.text(kind.equals("own") ? "Its target, if any (a name, a group, a place)"
+                : "Target (a name, a group, a place in " + Reputation.name(against) + ")")).maxLength(60).build());
+        if (tuned) {
+            in.add(choice("dif", "Difficulty (the defence it schemes against)", new ArrayList<>(Society.DIFFICULTIES.keySet())));
+            List<String> sev = new ArrayList<>(Society.SEVERITIES);
+            String first = kind.equals("coup") ? "grave" : "serious";
+            sev.remove(first);
+            sev.add(0, first);
+            in.add(choice("sev", "Severity (found out: minor −10, serious −30, grave −60 with them)", sev));
+        }
         if (gm) {
             in.add(Ui.In.text("who", Component.text("Schemer")).initial(me == null ? "" : me).maxLength(40).build());
             in.add(Ui.In.text("side", Component.text("His faction (empty: ours)")).maxLength(40).build());
             in.add(Ui.In.numberRange("sk", Component.text("His spycraft (-1: his sheet's)"), -1, 300).step(1f).initial(-1f).width(300).build());
-            in.add(Ui.In.numberRange("def", Component.text("The defence's spycraft (-1: ours, or 40)"), -1, 300).step(1f).initial(-1f).width(300).build());
+            in.add(Ui.In.numberRange("def", Component.text("The defence's spycraft (-1: ours, or " + Math.round(Society.FOREIGN_DEFENCE) + ")"), -1, 300).step(1f).initial(-1f).width(300).build());
         }
         in.add(Ui.In.numberRange("a", Component.text("Agents (willing: " + will + ")"), 0, Math.max(1, will)).step(1f).initial(0f).width(300).build());
-        boolean inTheirColours = !gm && !against.isEmpty() && against.equals(pl.character(p).disguise);   // the 170th: he is the agent inside
+        boolean inTheirColours = !gm && !against.isEmpty() && against.equals(Disguise.faction(pl.character(p)));   // the 170th: he is the agent inside
         if ((gm || !against.isEmpty()) && !inTheirColours) in.add(Ui.In.bool("pl", Component.text("An agent placed inside them")).initial(false).build());
         if (kind.equals("back")) in.add(Ui.In.numberRange("f", Component.text("Fighters committed"), 1, 200).step(1f).initial(10f).width(300).build());
         if (kind.equals("back") && gm) in.add(Ui.In.numberRange("lv", Component.text("Their level (-1: the schemer's group's)"), -1, 30).step(1f).initial(-1f).width(300).build());
@@ -1958,6 +1972,12 @@ final class Menus {
                     s.schemer = gm ? v.getText("who").trim() : me;
                     s.side = gm && v.getText("side") != null ? v.getText("side").trim() : "";
                     if (gm) { s.skill = Math.round(v.getFloat("sk")); s.defence = Math.round(v.getFloat("def")); }
+                    if (tuned) {
+                        Double d = Society.DIFFICULTIES.get(v.getText("dif"));
+                        if (d != null && d >= 0) s.defence = d;   // the difficulty the defence it schemes against
+                        s.severity = v.getText("sev") == null ? "" : v.getText("sev");
+                        if (kind.equals("own")) s.goal = v.getText("goal") == null ? "" : v.getText("goal").trim();
+                    }
                     s.agents = Math.round(v.getFloat("a"));
                     s.placed = inTheirColours || (gm || !against.isEmpty()) && Boolean.TRUE.equals(v.getBoolean("pl"));
                     if (kind.equals("back")) s.fighters = Math.round(v.getFloat("f"));
@@ -1965,7 +1985,7 @@ final class Menus {
                     String why = Society.start(pop, s, pop.worldHours);
                     if (why != null) { say(x, "! " + why); faction(x); return; }
                     pl.roster.save();
-                    double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Sneak"),
+                    double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft"),
                             def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
                     say(x, "Scheme started: " + Society.describe(s) + " · each week " + Math.round(Society.success(mine, s.agents, def) * 100) + " % success, "
                             + Math.round(Society.discovery(mine, s.agents, def) * 100) + " % found out");

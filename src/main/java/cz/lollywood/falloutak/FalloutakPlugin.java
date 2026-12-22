@@ -155,6 +155,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Items.UP = new org.bukkit.NamespacedKey(this, "fo_droneup");      // TODO 28: the figure its controller flies, in a fight
         Accessories.KEY = new org.bukkit.NamespacedKey(this, "fo_acc");   // 05d §5: the accessories on a weapon
         Items.FIT = new org.bukkit.NamespacedKey(this, "fo_fit");
+        Items.MARK = new org.bukkit.NamespacedKey(this, "fo_mark");   // the 171st: a faction's mark on a piece (its trim)
         Menus.pl = this;
         hud = new Hud(this);
         battle = new Battle(this);
@@ -664,7 +665,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** Our defence against schemes (06b §8): the best spycraft of our Spymaster and Guard Captain. */
     double ourDefence() {
         double best = 0;
-        for (String o : List.of("Spymaster", "Guard Captain")) best = Math.max(best, skillOf(roster.pop.offices.get(o), "Sneak"));
+        for (String o : List.of("Spymaster", "Guard Captain")) best = Math.max(best, skillOf(roster.pop.offices.get(o), "Spycraft"));
         return best;
     }
 
@@ -672,7 +673,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     List<String> schemesWeek(double now) {
         List<String> out = new ArrayList<>();
         double power = Society.power(roster.pop, this::armed);
-        for (Society.Roll r : Society.roll(roster.pop, rnd, n -> skillOf(n, "Sneak"), ourDefence())) {
+        for (Society.Roll r : Society.roll(roster.pop, rnd, n -> skillOf(n, "Spycraft"), ourDefence())) {
             if (r.found()) out.addAll(found(r.scheme()));
             if (r.done()) out.addAll(succeed(r.scheme(), power, now));
         }
@@ -683,8 +684,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** A scheme found out (06b §8): the target knows the schemer, an arrest at hand; ours found in another faction: its standing −30. */
     List<String> found(Society.Scheme s) {
         List<String> out = new ArrayList<>();
-        out.add("! SCHEME FOUND: " + Society.describe(s) + (s.against.isEmpty() ? ": an arrest at hand (The faction)" : ""));
-        if (s.side.isEmpty() && !s.against.isEmpty()) out.add(Reputation.change(s.against, -(int) Society.FOUND_LOSS, "our " + s.kind + " scheme found out", s.schemer));
+        boolean minor = Society.severity(s).equals("minor");   // the 171st: its severity
+        out.add("! SCHEME FOUND: " + Society.describe(s) + (s.against.isEmpty() ? (minor ? ": a rebuke at most (a minor one)" : ": an arrest at hand (The faction)") : ""));
+        if (s.side.isEmpty() && !s.against.isEmpty()) out.add(Reputation.change(s.against, -(int) Society.loss(s), "our " + s.kind + " scheme found out", s.schemer));
         return out;
     }
 
@@ -693,9 +695,19 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Population pop = roster.pop;
         if (s.kind.equals("steal") && s.target.startsWith(Society.TECH)) return stealTech(s);
         if (s.kind.equals("back") && s.level < 0) s.level = s.side.isEmpty() ? groupLevel(groupOf(s.schemer)) : 1;   // the 170th
-        if (!s.against.isEmpty() && !s.kind.equals("uncover")) {
+        if (s.kind.equals("own") || !s.against.isEmpty() && !s.kind.equals("uncover")) {   // the 171st: a scheme of one's own, the GM's alert
             pop.schemes.remove(s);
-            return List.of("! A SCHEME SUCCEEDS in " + s.against + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out");
+            String m = "! A SCHEME SUCCEEDS" + (s.against.isEmpty() ? "" : " in " + s.against) + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out";
+            if (s.kind.equals("own") || s.kind.equals("coup")) alertGm("A scheme succeeds: " + (s.kind.equals("own") ? s.goal : "a coup in " + s.against), m);
+            roster.save();
+            return List.of(m);
+        }
+        if (s.kind.equals("coup")) {   // the 171st: staged in our faction, its group rises now
+            Society.Plot p = Society.stageCoup(pop, s);
+            if (p == null) { roster.save(); return List.of("The coup's group " + s.target + " is gone"); }
+            List<String> out = new ArrayList<>(List.of("! A STAGED COUP: " + Society.describe(s) + ": " + String.join(", ", p.groups) + " rise now"));
+            out.addAll(coupOrBattle(p));
+            return out;
         }
         return switch (s.kind) {
             case "murder" -> murder(s, now);
@@ -831,10 +843,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     double skillOf(String name, String skill) {
         if (name == null || name.isBlank()) return 0;
         Character c = characterNamed(name);   // the 168th: the leader's Leadership from his character, online or not
-        if (c != null) return skill.equals("Sneak") ? (c.skill("Sneak") + c.skill("Rhetorics")) / 2 : c.skill(skill);
+        if (c != null) return skill.equals("Spycraft") ? Rules.spycraft(c.skill("Sneak"), c.skill("Rhetorics")) : c.skill(skill);
         Population.Person p = roster.pop.person(name);
         Character sb = p == null || p.group.isBlank() ? null : roster.statblock(p.group);
-        return sb == null ? 0 : skill.equals("Sneak") ? (sb.skill("Sneak") + sb.skill("Rhetorics")) / 2 : sb.skill(skill);
+        return sb == null ? 0 : skill.equals("Spycraft") ? Rules.spycraft(sb.skill("Sneak"), sb.skill("Rhetorics")) : sb.skill(skill);
     }
 
     /** A group's arms (06b §4: clout × 2): its guards, or a row of it carrying a weapon (its kit: TODO 65). */
