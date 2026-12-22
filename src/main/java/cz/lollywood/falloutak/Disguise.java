@@ -23,7 +23,7 @@ import java.util.Map;
 final class Disguise {
     private Disguise() {}
 
-    static final double A_POINT = 20, KNOWN = 60, OTHER_SPECIES = 20, SUSPICIOUS = 50, OUTFIT = 50, COAT = 15, PRIEST = 15, AVERAGE_PE = 5;
+    static final double A_POINT = 20, KNOWN = 60, OTHER_SPECIES = 20, SUSPICIOUS = 50, OUTFIT = 50, COAT = 15, PRIEST = 15, AVERAGE_PE = 5, TRUE_FACES = 50;
     static final int SUSPICIOUS_DAYS = 7, SMALL = 150;
     /** What he passes as: one of them, or a part (Spoke's *Passes for a Priest*: a priest, a doctor, an official). */
     static final List<String> ROLES = List.of("one of them", "a priest", "a doctor", "an official");
@@ -77,7 +77,12 @@ final class Disguise {
 
     /** A watcher's need: 20 × his Perception + 60 known + 20 another species + 50 suspicious. */
     static double need(double perception, boolean known, boolean otherSpecies, boolean suspicious) {
-        return A_POINT * perception + (known ? KNOWN : 0) + (otherSpecies ? OTHER_SPECIES : 0) + (suspicious ? SUSPICIOUS : 0);
+        return need(perception, known, otherSpecies, suspicious, false);
+    }
+
+    /** With true faces (`GMd-BODIES`: +25 % to see through disguises, on the check's doubled scale +50). */
+    static double need(double perception, boolean known, boolean otherSpecies, boolean suspicious, boolean trueFaces) {
+        return A_POINT * perception + (known ? KNOWN : 0) + (otherSpecies ? OTHER_SPECIES : 0) + (suspicious ? SUSPICIOUS : 0) + (trueFaces ? TRUE_FACES : 0);
     }
 
     /** The disguise holding against that watcher (%): at or above the need 100 (a check, no roll), below it score ÷ need; 0 without

@@ -1783,6 +1783,7 @@ final class Menus {
                         x -> { for (String m : pl.coupOrBattle(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
             }
         }
+        b.add(btn("Diplomacy", "the other factions: their numbers for us, the danger they see in us, treaties, offers, coalitions (06c)", DiplomacyMenus::page));
         if (myName != null && !myName.isBlank())
             b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
         if (Works.gm(p)) b.add(btn("GM: a scheme (an NPC's, another faction's)", "any schemer, his side and spycraft, the defence's", x -> schemeKind(x, true)));
@@ -1852,9 +1853,11 @@ final class Menus {
                     x -> ask(x, "A watcher checks", c.name + "'s score " + Math.round(score) + " against the watcher's need.", List.of(
                                     Ui.In.numberRange("pe", Component.text("His Perception"), 1, 10).step(1f).initial(5f).width(300).build(),
                                     Ui.In.bool("kn", Component.text("All know each other (150 or fewer)")).initial(false).build(),
-                                    Ui.In.bool("sp", Component.text("Another species")).initial(false).build()),
+                                    Ui.In.bool("sp", Component.text("Another species")).initial(false).build(),
+                                    Ui.In.bool("tf", Component.text("True faces (the gene: +50)")).initial(false).build()),
                             form("Check", "the watcher's check", (v, y) -> {
-                                double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day));
+                                double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day),
+                                        Boolean.TRUE.equals(v.getBoolean("tf")));
                                 double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c), Disguise.outfit(c)), need, Disguise.outfit(c));
                                 boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch;
                                 if (!held) Disguise.caught(c, f, day);

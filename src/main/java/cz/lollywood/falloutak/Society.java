@@ -744,7 +744,7 @@ final class Society {
     /** Who a scheme's victims blame: the schemer once found, else whispers. */
     static String who(Scheme s) { return s.discovered ? s.schemer + (s.side.isEmpty() ? "" : " (" + s.side + ")") : "agents' whispers"; }
 
-    /** The schemer's side's raw power (06b §4 without the seats): to weigh a backer's fighters (armed, level 1 [EXAMPLE]). */
+    /** Our faction's raw power (06b §4 without the seats): to weigh a backer's fighters, and our strength among the factions (06c). */
     static double power(Population pop, java.util.function.Predicate<Population.Group> armed) {
         double sum = 0;
         for (Population.Group g : pop.groups) {
@@ -787,6 +787,7 @@ final class Society {
                 p.backing += f / Math.max(1e-9, f + ourPower);
                 p.backer = s.side.isEmpty() ? s.schemer : s.side;
                 out.add("! The plot for " + p.goal + " is backed by " + p.backer + "'s " + s.fighters + " fighters (+" + Math.round(f / (f + ourPower) * 100) + " % of the clout)");
+                if (!s.side.isEmpty()) out.addAll(Diplomacy.deed(s.side, Diplomacy.US, Diplomacy.BACKED, "backed a plot in our base"));   // 06c §5
             }
             case "uncover" -> {
                 int n = 0;

@@ -155,12 +155,15 @@ final class Tribute {
         Double last = asked.get(key);
         if ((last != null && wk - last < 1) || share(r) == 0) {
             tellGm("tribute: " + p.getName() + "'s party pressed " + m.e.kind().name() + " (" + Txt.f(Math.round(r * 10) / 10.0) + "x): a fight");
-            return (share(r) == 0 ? "They refuse." : "Asked again within the week, they will not pay.") + " " + Talks.turnHostile(pl, p, m);
+            return (share(r) == 0 ? "They refuse." : "Asked again within the week, they will not pay.") + " " + Talks.turnHostile(pl, p, m, true);
         }
         double sh = share(r);
         int worth = (int) Math.round(sh * carried(pl, m));
+        if (sh <= TOLL_SHARE) worth = Diplomacy.toll(Diplomacy.US, key, worth);   // 06c §2: a trade pact halves the toll
         int c = cost(sh, held(), Reputation.of(key));
         asked.put(key, wk);
+        if (sh > TOLL_SHARE) for (Diplomacy.Treaty t : Diplomacy.treaties(Diplomacy.US, key))   // goods seized from a trade partner
+            if (t.kind.equals("trade")) for (String l : Diplomacy.breakTreaty(t, Diplomacy.US, "its goods seized")) tellGm("diplomacy: " + l);
         save();
         Casino.giveRounds(p, worth);
         Travel.scene.remove(m);

@@ -926,8 +926,8 @@ final class Caravans {
      */
     static String raiders(Trip t, WorldMap.Kind k, double harm, double strength) {
         if (strength >= harm) return k.name() + " weighed the caravan and let it pass";
-        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", tollOf(carriers(t), t.animals));
-        if (harm < STRONG * strength) return toll(t, k.name() + " (no fight worth it)", tollOf(carriers(t), t.animals));
+        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", pact(k, tollOf(carriers(t), t.animals)));
+        if (harm < STRONG * strength) return toll(t, k.name() + " (no fight worth it)", pact(k, tollOf(carriers(t), t.animals)));
         for (var c : t.cargo.entrySet()) c.setValue((int) Math.floor(c.getValue() * (1 - Crews.TOLL)));
         return k.name() + " took a toll: a quarter of the goods";
     }
@@ -947,9 +947,15 @@ final class Caravans {
         Route rt = route(t.route);
         if ((patrolKind(k) || customsKind(k)) && rt != null && rt.passes != null && rt.passes.containsKey(powerOf(k.key())))
             return k.name() + " let the caravan by on its pass";
-        if (customsKind(k)) return toll(t, k.name() + "'s customs", customs(t.cargo));
-        if (patrolKind(k)) return toll(t, k.name(), tollOf(carriers(t), t.animals));
+        if (customsKind(k)) return toll(t, k.name() + "'s customs", pact(k, customs(t.cargo)));
+        if (patrolKind(k)) return toll(t, k.name(), pact(k, tollOf(carriers(t), t.animals)));
         return null;
+    }
+
+    /** `06c` §2: a trade pact with the kind or its power halves the toll. */
+    static int pact(WorldMap.Kind k, int due) {
+        int d = Diplomacy.toll(Diplomacy.US, k.key(), due);
+        return d == due ? Diplomacy.toll(Diplomacy.US, powerOf(k.key()), due) : d;
     }
 
     static boolean patrolKind(WorldMap.Kind k) { return k.key().startsWith("patrol:") || k.key().startsWith("army:"); }

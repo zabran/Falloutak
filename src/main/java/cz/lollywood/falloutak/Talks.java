@@ -198,9 +198,14 @@ final class Talks {
     }
 
     /** A peaceful meeting gone hostile: it fights now, on the battle map, they first. */
-    static String turnHostile(FalloutakPlugin pl, Player p, Travel.Met m) {
+    static String turnHostile(FalloutakPlugin pl, Player p, Travel.Met m) { return turnHostile(pl, p, m, false); }
+
+    /** They turn on the party: their attack (a toll refused), or ours ({@code ours}: tribute pressed), the treaties it breaks (`06c` §2-§3). */
+    static String turnHostile(FalloutakPlugin pl, Player p, Travel.Met m, boolean ours) {
         int k = Travel.scene.indexOf(m);
         if (k < 0) return "! they are gone";
+        String key = m.e.kind().key();
+        for (String l : ours ? Diplomacy.attack(Diplomacy.US, key, "on the road") : Diplomacy.attack(key, Diplomacy.US, "on the road")) tellGm("diplomacy: " + l);
         Travel.scene.set(k, new Travel.Met(new WorldMap.Encounter(m.e.kind(), "fight", m.e.count()), true));
         paid = 0;
         tellGm("travel: " + m.e.kind().name() + " turned hostile");

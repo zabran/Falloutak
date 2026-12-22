@@ -131,6 +131,14 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Travel.load(getDataFolder().toPath());   // part 9d: the world map's travel and its encounter roll
         Reputation.clock = () -> getServer().getOnlinePlayers().stream().mapToInt(q -> character(q).day()).max().orElse(0);
         Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
+        Diplomacy.load(getDataFolder().toPath());    // the society's stage 5: between factions (`06c`)
+        Diplomacy.clock = () -> (int) Math.floor(roster.pop.worldHours / 24);
+        Diplomacy.us = () -> Society.power(roster.pop, this::armed);
+        Diplomacy.ourLoyalty = (d, why) -> {
+            for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty()) Society.add(g.loyaltyLines, "", why, d, Society.SWAY_DAYS, roster.pop.worldHours);
+            roster.save();
+            return "our groups " + Diplomacy.sign(d) + " loyalty for 3 months (" + why + ")";
+        };
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
         Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
@@ -583,9 +591,35 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             for (Population.Group g : ours) out.addAll(Society.ladderDay(roster.pop, g, Math.min(now, at), rnd));   // stage 4: the ladder
             if (week) out.addAll(Society.ladder(roster.pop, ours, cloutNow(), this::interest, this::armed, Math.min(now, at), rnd));
             if (week) out.addAll(schemesWeek(Math.min(now, at)));   // stage 4b: the schemes (06b §8)
+            if (week) out.addAll(defectionWeek(ours, Math.min(now, at)));   // stage 5: a group leaning to another faction (06c §5)
             out.addAll(Society.ultimatums(roster.pop, Math.min(now, at)));
             for (Society.Plot p : new ArrayList<>(roster.pop.plots))   // an ultimatum unanswered in 3 days is refused: the coup
                 if (p.ultimatum >= 0 && Math.min(now, at) >= p.ultimatum && !p.coupPending) out.addAll(coupOrBattle(p));
+        }
+        out.addAll(Diplomacy.months(rnd));   // stage 5: the world's factions' month (06c)
+        roster.save();
+        return out;
+    }
+
+    /**
+     * Stage 5 (`06c` §5): a group whose standing with another faction is 50 over its loyalty leans to it for a week; then it defects
+     * (its heads leave; its named people the GM's to move) or, that faction hostile to us, plots with its backing.
+     */
+    List<String> defectionWeek(List<Population.Group> ours, double now) {
+        List<Diplomacy.Leaning> todo = new ArrayList<>();
+        List<String> out = Diplomacy.defection(roster.pop, ours, now, todo);
+        for (Diplomacy.Leaning l : todo) {
+            Population.Group g = roster.pop.group(l.group());
+            if (g == null) continue;
+            if (l.plot()) { out.addAll(Diplomacy.backPlot(roster.pop, g, l.faction(), Society.power(roster.pop, this::armed))); continue; }
+            List<String> ids = new ArrayList<>();
+            for (int k = 1; k <= g.heads; k++) ids.add(Population.headId(g.name, k));
+            removeHeads(ids);
+            g.doing.clear();
+            List<String> named = new ArrayList<>();
+            for (Population.Person p : roster.pop.people) if (p.group.equals(g.name) && !p.captive && !p.slave && !p.machine) named.add(p.name);
+            out.add("! " + g.name + " DEFECTS to " + Diplomacy.name(l.faction()) + ": its " + ids.size() + " heads leave"
+                    + (named.isEmpty() ? "" : "; its named people (" + String.join(", ", named) + ") are the GM's to move"));
         }
         roster.save();
         return out;
@@ -694,7 +728,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     List<String> succeed(Society.Scheme s, double power, double now) {
         Population pop = roster.pop;
         if (s.kind.equals("steal") && s.target.startsWith(Society.TECH)) return stealTech(s);
-        if (s.kind.equals("back") && s.level < 0) s.level = s.side.isEmpty() ? groupLevel(groupOf(s.schemer)) : 1;   // the 170th
+        if (s.kind.equals("back") && s.level < 0) s.level = s.side.isEmpty() ? groupLevel(groupOf(s.schemer)) : Diplomacy.level(s.side);   // the 170th; another faction's: 06c
         if (s.kind.equals("own") || !s.against.isEmpty() && !s.kind.equals("uncover")) {   // the 171st: a scheme of one's own, the GM's alert
             pop.schemes.remove(s);
             String m = "! A SCHEME SUCCEEDS" + (s.against.isEmpty() ? "" : " in " + s.against) + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out";
@@ -735,6 +769,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         renameWorker(row.name, "");
         if (row.group != null && !row.group.isBlank()) Society.death(pop, row.group, now);
         out.add("! " + row.name + " is murdered (" + Society.who(s) + ")");
+        if (s.discovered && !s.side.isEmpty()) out.addAll(Diplomacy.murder(s.side, Diplomacy.US, row.name));   // 06c §3: a murder known
         if (leader) out.addAll(Society.leaderDied(pop, Society.successor(pop, strongestMan()), now, autoSuccessor(row.group)));
         roster.save(); production.save(); Crews.save(); Caravans.save();
         return out;

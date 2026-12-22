@@ -82,6 +82,9 @@ final class Population {
         String plot = "";
         /** Stage 4b (06b §8 sway; `06c`'s group-faction layer): its standing with other factions, as lines by the faction's key. */
         java.util.Map<String, List<Society.Line>> toward = new java.util.LinkedHashMap<>();
+        /** Stage 5 (`06c` §5): the faction it leans to (its standing 50 over its loyalty) and the hour the lean ends in a defection or a plot. */
+        String defectTo = "";
+        double defectAt = -1;
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }

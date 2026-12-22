@@ -73,7 +73,11 @@ final class Reputation {
         return v <= ENEMY ? Band.ENEMY : v <= HOSTILE ? Band.HOSTILE : v < FRIENDLY ? Band.NEUTRAL : v < ALLY ? Band.FRIENDLY : Band.ALLY;
     }
 
-    static int of(String faction) { return values.getOrDefault(faction, 0); }
+    /** Its number without the danger it sees in us. */
+    static int raw(String faction) { return values.getOrDefault(faction, 0); }
+
+    /** Its number for us: the deeds' sum, the danger it sees in us off it (`06c` §3: a negative line, −1 a point). */
+    static int of(String faction) { return raw(faction) - (int) Math.round(Diplomacy.seen(Diplomacy.US, faction)); }
 
     static Band bandOf(String faction) { return band(of(faction)); }
 
@@ -105,8 +109,9 @@ final class Reputation {
      * ENEMY is shot on sight on the world map (its feud), any other band not. Returns what happened.
      */
     static String change(String faction, int delta, String why, String by) {
-        int before = of(faction), after = before + delta;
-        values.put(faction, after);
+        int before = of(faction);
+        values.put(faction, raw(faction) + delta);
+        int after = of(faction);
         ledger.add(new Deed(clock.getAsInt(), faction, delta, why, by));
         syncFeud(faction);
         save();
@@ -153,7 +158,7 @@ final class Reputation {
             }
         } catch (Exception e) { values.clear(); ledger.clear(); }
         for (String f : new ArrayList<>(Travel.feuds))     // a feud from before the reputation: an enemy
-            if (of(f) > ENEMY) { values.put(f, ENEMY); ledger.add(new Deed(clock.getAsInt(), f, ENEMY, "a feud from before the reputation", "the game")); }
+            if (of(f) > ENEMY) { values.put(f, ENEMY + raw(f) - of(f)); ledger.add(new Deed(clock.getAsInt(), f, ENEMY, "a feud from before the reputation", "the game")); }
         save();
     }
 
@@ -178,6 +183,7 @@ final class Reputation {
             Band bd = band(v);
             b.add(btn(f.name() + ": " + (v > 0 ? "+" : "") + v, bd.text, x -> factionPage(x, f.key())));
         }
+        b.add(btn("Diplomacy (the world's factions)", "their numbers with each other, treaties, danger, coalitions, subjects (06c)", DiplomacyMenus::gm));
         Menus.menu(p, "Reputation (all factions)", lines, b, Menus::gm);
     }
 
