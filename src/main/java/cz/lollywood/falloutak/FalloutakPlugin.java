@@ -659,7 +659,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         double lead = skillOf(pop.leader, "Leadership");
         boolean short_ = production != null && production.dayFoodShort > 0.1;
         for (Population.Group g : ours)
-            Society.politics(pop, g, lead, clout.getOrDefault(g.name, 0.0), seats.containsKey(g.name), interest(g), short_);
+            Society.politics(pop, g, lead, clout.getOrDefault(g.name, 0.0), seats.containsKey(g.name), interests(g), short_);
     }
 
     /** Today's clout of the players' faction's groups (06b §4). */
@@ -917,6 +917,14 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return false;
     }
 
+    /** Its interest and its strong leanings' (the 183rd): a devout group holds the faith too, one with many children the families. */
+    String interests(Population.Group g) {
+        String i = interest(g);
+        if (g.leaning("faith") == 2 && !Society.has(i, "faith")) i += ",faith";
+        if (g.leaning("kids") == 2 && !Society.has(i, "families")) i += ",families";
+        return i;
+    }
+
     /** A group's interest (06b §3): the GM's, else what most of its heads do: guarding safety, the fields and the kitchen food, a lab research, the children families, else hours [mine]. */
     String interest(Population.Group g) {
         if (g.interest != null && !g.interest.isBlank()) return g.interest;
@@ -948,17 +956,16 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 production.dayDark, production.unwashed, recreation, daysIn, production.buildings.size());
     }
 
-    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8): the kinds come with the mood run (the 138th, `07e`). */
-    static final Map<String, Integer> RECREATION = Map.of("Common room", 5, "Pub", 8, "Chapel", 8);
-    /** An hour of leisure's worth by the best of them (the 182nd: *"Relaxation can be more effective with entertaiment"*) [m]. */
-    static final Map<String, Double> FUN = Map.of("Common room", 1.0, "Pub", 1.5, "Chapel", 1.5);
+    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8; the casino the 138th's): the kinds come with the mood run (`07e` §1h). */
+    static final Map<String, Integer> RECREATION = Map.of("Common room", 5, "Pub", 8, "Chapel", 8, "Casino", 8);
 
-    /** The 182nd's day in our base: its kitchen, laundries and running water, no nursery yet, no way to work (they live in it), its
-     *  best recreation building. */
+    /** The 182nd's day in our base: its kitchen, laundries and running water, no nursery yet, no way to work (they live in it), the
+     *  floor a head, its recreation buildings; the pub's drink [the store's drink comes with the pub]. */
     Shifts.Services dayServices(Society.State s) {
-        double fun = Shifts.NO_FUN;
-        for (Production.Building b : production.buildings) if (b.condition > 0 && FUN.containsKey(b.kind) && RECREATION.get(b.kind) == s.recreation()) fun = Math.max(fun, FUN.get(b.kind));
-        return new Shifts.Services(production.kitchenWorks(), production.laundryServed(), production.runningWater(), 0, 0, s.recreation(), fun);
+        java.util.Set<String> rooms = new java.util.TreeSet<>();
+        for (Production.Building b : production.buildings) if (b.condition > 0 && RECREATION.containsKey(b.kind)) rooms.add(b.kind);
+        double m2 = production.bedArea() / Math.max(1, roster.pop.total());
+        return new Shifts.Services(production.kitchenWorks(), production.laundryServed(), production.runningWater(), 0, 0, m2, rooms, false);
     }
 
     /** TODO 65's save, once: the plain rows folded into their groups' counts, the named kept (`06` §7.4). */

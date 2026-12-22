@@ -33,41 +33,93 @@ final class Shifts {
     private Shifts() {}
 
     static final double NEED = Rules.SLEEP_NEED, SLOPE = 0.2, CATCH = 2, POINT = 1.53, PORTION = 8, NORMAL = 8;
-    static final double EAT = 1.09, WASH = 0.7, COOK = 0.55, CLEAN = 0.3, LAUNDRY = 0.15, CHORES = 0.16, CARE = 0.44, WANT = 3.5, LEISURE_MIN = 0.5,
-            NO_RUNNING = 1.5, NO_FUN = 0.5;
+    /** The upkeep's hours (the 183rd corrected the Survey's): meals eaten in a rush, 5 + 2 × 15 minutes (Marek's; the Survey's longer
+     *  meals, 1.09 h, are leisure); cooking one's own two meals without a kitchen, 0.5-1 h each (Marek's), the base's kitchen all of it;
+     *  washing 0.7; cleaning 0.3 at a home's space a head, less when crowded; laundry 0.15; other chores 0.16 (the Survey's household
+     *  rest: the household's paperwork, mending, small repairs, pets); the children's care 0.44 a head with a nursery and school (the
+     *  Survey's average), 2.3 without (its adults in households with children under 6, 2025; primary care only, so a floor) [R], × the group's kids. */
+    static final double EAT = 0.6, WASH = 0.7, COOK = 1.5, CLEAN = 0.3, LAUNDRY = 0.15, CHORES = 0.16, CARE = 0.44, CARE_HOME = 2.3,
+            WANT = 4.0, LEISURE_MIN = 0.5, NO_RUNNING = 1.5, NO_FUN = 0.5, HOME_M2 = 30, VARIETY = 2;
+    /** The 183rd's leanings and their defaults: Czechia's few believers (faith 0), the rest average; drugs none. */
+    static final java.util.Map<String, Integer> LEANINGS = new java.util.LinkedHashMap<>();
+    static {
+        LEANINGS.put("faith", 0); LEANINGS.put("social", 1); LEANINGS.put("kids", 1); LEANINGS.put("gambling", 1); LEANINGS.put("drink", 1); LEANINGS.put("drugs", 0);
+    }
+
+    static int leaning(Population.Group g, String k) {
+        Integer v = g == null ? null : g.leanings.get(k);
+        return Math.max(0, Math.min(2, v != null ? v : LEANINGS.getOrDefault(k, 1)));
+    }
 
     /** What shortens a group's day (the 182nd): a working kitchen; the share of its people a laundry and a nursery serve; running water;
-     *  the way to work and back (h; 0 in our base, its people live in it); the best recreation building's value and worth an hour. */
-    record Services(boolean kitchen, double laundry, boolean runningWater, double nursery, double travel, int recreation, double fun) {
-        static final Services BASE = new Services(true, 0, true, 0, 0, 0, NO_FUN);
+     *  the way to work and back (h; 0 in our base, its people live in it); the floor a head (m², 0 unknown = a home's); the recreation
+     *  buildings standing; the pub's drink in the store. */
+    record Services(boolean kitchen, double laundry, boolean runningWater, double nursery, double travel, double m2, java.util.Set<String> rooms, boolean drink) {
+        static final Services BASE = new Services(true, 1, true, 0, 0, 0, java.util.Set.of(), false);
     }
 
-    /** The day's upkeep: eating, washing, cooking, cleaning, laundry, chores and the children's care less what the services take. */
-    static double upkeep(Services s) {
-        return EAT + WASH * (s.runningWater() ? 1 : NO_RUNNING) + (s.kitchen() ? 0 : COOK) + CLEAN + LAUNDRY * (1 - Society.clamp(s.laundry(), 0, 1))
-                + CHORES + CARE * (1 - Society.clamp(s.nursery(), 0, 1));
+    /** The day's upkeep for this group: meals, washing, cooking, cleaning, laundry, chores and its children's care less what the services take. */
+    static double upkeep(Services s, Population.Group g) {
+        double space = s.m2() <= 0 ? 1 : Society.clamp(s.m2() / HOME_M2, 0.25, 1), nursery = Society.clamp(s.nursery(), 0, 1);
+        return EAT + WASH * (s.runningWater() ? 1 : NO_RUNNING) + (s.kitchen() ? 0 : COOK) + CLEAN * space + LAUNDRY * (1 - Society.clamp(s.laundry(), 0, 1))
+                + CHORES + leaning(g, "kids") * (CARE * nursery + CARE_HOME * (1 - nursery));
     }
+
+    static double upkeep(Services s) { return upkeep(s, null); }
+
+    /** The leisure this group wants: 4 h (the Survey's leisure, civic, calls, other and its longer meals), × 0.5 / 1 / 1.5 by how social. */
+    static double want(Population.Group g) { return WANT * (0.5 + 0.5 * leaning(g, "social")); }
 
     /** The free time after the shift, the way and the upkeep. */
-    static double free(double shift, Services s) { return Math.max(0, 24 - Math.max(0, shift) - s.travel() - upkeep(s)); }
+    static double free(double shift, Services s, Population.Group g) { return Math.max(0, 24 - Math.max(0, shift) - s.travel() - upkeep(s, g)); }
 
-    /** Tonight's sleep after this shift with {@code debt} owed, in this base. */
-    static double night(double shift, double debt, Services s) {
-        double f = free(shift, s), p = NEED + WANT;
+    /** Tonight's sleep after this shift with {@code debt} owed, in this base, for this group. */
+    static double night(double shift, double debt, Services s, Population.Group g) {
+        double w = want(g), f = free(shift, s, g), p = NEED + w;
         if (f >= p) return NEED + Math.min(Math.min(Math.max(0, debt), CATCH), f - p);   // spare time repays a debt
         double d = p - f, sleep = NEED - SLOPE * d;
-        if (WANT - (1 - SLOPE) * d < LEISURE_MIN) sleep = f - LEISURE_MIN;
+        if (w - (1 - SLOPE) * d < LEISURE_MIN) sleep = f - LEISURE_MIN;
         return Math.max(0, sleep);
     }
 
-    /** Today's leisure after this shift and its night. */
-    static double leisure(double shift, double debt, Services s) { return Math.max(0, free(shift, s) - night(shift, debt, s)); }
+    static double night(double shift, double debt, Services s) { return night(shift, debt, s, null); }
 
-    /** The leisure's mood line (the 182nd: *"Relaxation can be more effective with entertaiment"*): −10 with none of it, the best
-     *  building's value with all of it. */
-    static double recreationLine(double leisure, Services s) {
-        double got = Math.min(1, Math.max(0, leisure) * s.fun() / WANT);
-        return -10 + (s.recreation() + 10) * got;
+    /** Today's leisure after this shift and its night. */
+    static double leisure(double shift, double debt, Services s, Population.Group g) { return Math.max(0, free(shift, s, g) - night(shift, debt, s, g)); }
+
+    static double leisure(double shift, double debt, Services s) { return leisure(shift, debt, s, null); }
+
+    /** A recreation building for this group: {an hour's worth, its value}, null of no use to it (the 183rd: an atheist in a chapel, a
+     *  teetotaller at a dry pub's bar, one who never gambles) [m]. */
+    static double[] room(String kind, Population.Group g, boolean drink) {
+        return switch (kind) {
+            case "Common room" -> new double[]{1, 5};
+            case "Pub" -> !drink || leaning(g, "drink") == 0 ? new double[]{1, 5} : leaning(g, "drink") == 2 ? new double[]{1.75, 10} : new double[]{1.5, 8};
+            case "Chapel" -> leaning(g, "faith") == 0 ? null : leaning(g, "faith") == 2 ? new double[]{1.5, 8} : new double[]{1, 5};
+            case "Casino" -> leaning(g, "gambling") == 0 ? null : leaning(g, "gambling") == 2 ? new double[]{1.75, 10} : new double[]{1.5, 8};
+            default -> null;
+        };
+    }
+
+    /** This group's recreation: the best of the buildings for it ({worth, value}), each other kind of use to it +2 (variety); none: {0.5, 0}. */
+    static double[] recreation(Services s, Population.Group g) {
+        double[] best = {NO_FUN, 0};
+        int kinds = 0;
+        for (String k : s.rooms()) {
+            double[] r = room(k, g, s.drink());
+            if (r == null) continue;
+            kinds++;
+            if (r[1] > best[1]) best = r;
+        }
+        return kinds <= 1 ? best : new double[]{best[0], best[1] + VARIETY * (kinds - 1)};
+    }
+
+    /** The leisure's mood line (the 182nd: *"Relaxation can be more effective with entertaiment"*): −10 with none of it, the group's
+     *  best building's value with all it wants. */
+    static double recreationLine(double leisure, Services s, Population.Group g) {
+        double[] r = recreation(s, g);
+        double got = Math.min(1, Math.max(0, leisure) * r[0] / want(g));
+        return -10 + (r[1] + 10) * got;
     }
     static final double LIGHT = 1.2, HARD = 2.8, LEISURE = 1.4 / POINT, SLEEP = 1.0 / POINT;
     /** The buildings whose work is hard labour (04 §3: non-mechanized farm work, carrying water or wood) [the split mine]. */
@@ -89,7 +141,7 @@ final class Shifts {
 
     /** The day's food points beyond the 8-hour day's 24 for a worker of this shift at this rate (an hour's points). */
     static double points(double shift, double rate) {
-        double work = shift - NORMAL, sleep = night(shift, 0) - NEED, other = -(work + sleep);
+        double work = shift - NORMAL, sleep = night(shift, 0) - night(NORMAL, 0), other = -(work + sleep);   // against the 8-hour day's own night
         return work * rate + sleep * SLEEP + other * LEISURE;
     }
 
@@ -117,14 +169,14 @@ final class Shifts {
     static String day(Population.Group g, double shift, double bar, Services sv) {
         int was = stage(g.sleepDebt, g.sleepBar);
         g.sleepBar = bar;
-        g.leisure = leisure(shift, g.sleepDebt, sv);
-        Society.live(g.moodLines, "recreation", (sv.recreation() <= 0 ? "leisure, nothing to do" : "leisure") + " (" + Txt.f(Math.round(g.leisure * 10) / 10.0) + " h)",
-                Math.round(recreationLine(g.leisure, sv) * 10) / 10.0);
-        g.sleepDebt = debtAfter(g.sleepDebt, shift, sv);
+        g.leisure = leisure(shift, g.sleepDebt, sv, g);
+        Society.live(g.moodLines, "recreation", (recreation(sv, g)[1] <= 0 ? "leisure, nothing to do" : "leisure") + " (" + Txt.f(Math.round(g.leisure * 10) / 10.0) + " h)",
+                Math.round(recreationLine(g.leisure, sv, g) * 10) / 10.0);
+        g.sleepDebt = Math.max(0, g.sleepDebt + NEED - night(shift, g.sleepDebt, sv, g));
         int s = stage(g.sleepDebt, bar);
         Society.live(g.moodLines, "sleep", s == 0 ? "" : STAGES.get(s - 1) + " sleep debt (" + Math.round(g.sleepDebt) + " h)", s == 0 ? 0 : MOOD[s - 1]);
         if (s == was) return null;
         return g.name + (s == 0 ? " has slept off its debt" : (s > was ? " is short of sleep: " : " sleeps better: ") + STAGES.get(s - 1) + " (" + Math.round(g.sleepDebt)
-                + " h owed after " + Txt.f(night(shift, 0, sv)) + " h nights" + (WORK[s - 1] < 1 ? "; its work × " + Txt.f(WORK[s - 1]) : "") + ")");
+                + " h owed after " + Txt.f(night(shift, 0, sv, g)) + " h nights" + (WORK[s - 1] < 1 ? "; its work × " + Txt.f(WORK[s - 1]) : "") + ")");
     }
 }

@@ -1824,6 +1824,15 @@ final class Menus {
                                 s -> { int h = Integer.parseInt(s); return Txt.f(Math.round(Shifts.night(h, 0) * 10) / 10.0) + " h nights, " + Txt.f(Math.round(Shifts.leisure(h, 0, Shifts.Services.BASE) * 10) / 10.0) + " h free; food " + Society.signPct(Shifts.points(h, Shifts.LIGHT) / 24)
                                         + " at light work, " + Society.signPct(Shifts.points(h, Shifts.HARD) / 24) + " in the fields"; },
                                 (y, s) -> { pop.shifts.put(g.name, Integer.parseInt(s)); pl.roster.save(); faction(y); }, Menus::faction)));
+                StringBuilder ln = new StringBuilder();
+                for (String k : Shifts.LEANINGS.keySet()) ln.append(ln.length() == 0 ? "" : " · ").append(k).append(" ").append(g.leaning(k));
+                List<String> lv = List.of("0 none", "1 some", "2 strong");
+                List<Ui.In> ins = new ArrayList<>();
+                for (String k : Shifts.LEANINGS.keySet()) ins.add(choice(k, k, lv));
+                b.add(btn("Leanings of " + g.name + ": " + ln, "how religious, social, with children, given to gambling, drink and drugs (the 183rd): the day's care and leisure, "
+                        + "which recreation buildings serve it, its interests", x -> ask(x, "Leanings of " + g.name, "0 none, 1 some, 2 strong (Czechia: faith 0 by default)", ins,
+                        form("Keep them", "", (v, y) -> { for (String k : Shifts.LEANINGS.keySet()) g.leanings.put(k, Integer.parseInt(v.getText(k).substring(0, 1))); pl.roster.save(); faction(y); }),
+                        Menus::faction)));
             }
         }
         menu(p, "The faction", lines, b, Menus::groups);

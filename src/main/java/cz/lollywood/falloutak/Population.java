@@ -90,6 +90,11 @@ final class Population {
         transient double sleepBar = 100;
         /** The 182nd: its leisure today, the day model's ({@link Shifts#leisure}). */
         transient double leisure;
+        /** The 183rd (*"how they are religious, how social they are, if they even have kids, their relation to gambling, alkohol and other
+         *  drugs"*): 0 none, 1 some, 2 strong, by {@link Shifts#LEANINGS}; unset = {@link Shifts#leaning}'s default. */
+        java.util.Map<String, Integer> leanings = new java.util.LinkedHashMap<>();
+
+        int leaning(String k) { return Shifts.leaning(this, k); }
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
