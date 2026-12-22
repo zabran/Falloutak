@@ -1502,7 +1502,7 @@ final class Production {
      */
     static double efficiency(Building b) {
         if (b.condition <= 0) return 0;
-        return b.condition >= 75 ? 1 : 0.5 + 0.5 * b.condition / 75;
+        return (b.condition >= 75 ? 1 : 0.5 + 0.5 * b.condition / 75) * ShelterYear.light(b);   // TODO 120: at half in the dark
     }
 
     // ------------------------------------------------------------------ power and water
@@ -2322,7 +2322,7 @@ final class Production {
     double periodWear(Building b) {
         double hours = upkeepWeeks(b.tier) * 168.0;
         double ran = Math.min(hours, b.ranHours), share = upkeep(b) <= 0 ? 0 : 1 - Math.min(1, b.upkeepDone / upkeep(b));
-        return (ran * wearPerHour(b.tier, true) + (hours - ran) * wearPerHour(b.tier, false)) * share;
+        return (ran * wearPerHour(b.tier, true) + (hours - ran) * wearPerHour(b.tier, false)) * share * ShelterYear.wear(b);   // TODO 120: a repair that holds
     }
 
     /** "a week", "7 weeks". */

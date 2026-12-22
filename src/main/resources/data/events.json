@@ -1,0 +1,1396 @@
+{
+ "source": "LollyWood-Lore/_tools/fallout_events_json.py (12-PROLOGUE §5.1; every number EXAMPLE)",
+ "rows": [
+  {
+   "n": 1,
+   "name": "The reactor's pump falters",
+   "tier": "H",
+   "day": 90,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A pump of the reactor runs hot and loud.",
+   "room": "Reactor",
+   "tag": "wear",
+   "meet": "nurse the pump for a day; the real part is outside",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "room -15"
+   ],
+   "later": [
+    "room -15"
+   ],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 2,
+   "name": "The water filters clog",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The filters let half the water through.",
+   "room": "Water filtration",
+   "tag": "wear",
+   "meet": "a sand and charcoal bed for the clogged filter",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [
+    "Wood 1 5"
+   ],
+   "hit": [
+    "room -20"
+   ],
+   "later": [
+    "room -10",
+    "water -5"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 3,
+   "name": "The air scrubbers falter",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The air is stale, heads ache.",
+   "room": "Air scrubbers",
+   "tag": "wear",
+   "meet": "clean the fans and seal the ducts",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "room -20",
+    "mood -2 14"
+   ],
+   "later": [
+    "room -10",
+    "mood -5 14"
+   ],
+   "every": 14,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 4,
+   "name": "A pipe bursts",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Water on the floor, sacks soaked.",
+   "room": "random",
+   "tag": "wear",
+   "meet": "a clamp and a new length",
+   "skill": "Crafting",
+   "need": 40,
+   "cost": [
+    "Metal 1 5"
+   ],
+   "hit": [
+    "room -15",
+    "food -0.2"
+   ],
+   "later": [
+    "next 7",
+    "room -5"
+   ],
+   "every": 14,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 5,
+   "name": "The lights die",
+   "tier": "E",
+   "day": 31,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A room goes dark: its work at half.",
+   "room": "random",
+   "tag": "",
+   "meet": "a spare board, or a lamp from a lesser room",
+   "skill": "Engineering",
+   "need": 30,
+   "cost": [
+    "Electronics 1 5"
+   ],
+   "hit": [
+    "dark"
+   ],
+   "later": [
+    "mood -1 14"
+   ],
+   "every": 14,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 6,
+   "name": "A kitchen fire",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Oil burns on the stove; a cook is hurt.",
+   "room": "Kitchen",
+   "tag": "",
+   "meet": "smother it before it spreads",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "room -25",
+    "food -0.5",
+    "hurt 1 14 0"
+   ],
+   "later": [
+    "room -15"
+   ],
+   "every": 1,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 7,
+   "name": "Mould on the walls",
+   "tier": "E",
+   "day": 61,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Black spots over the beds.",
+   "room": "Dormitories",
+   "tag": "dirt",
+   "meet": "scrub it with vinegar or lye",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [
+    "Chemicals 1 2"
+   ],
+   "hit": [
+    "room -10",
+    "sick 1 7"
+   ],
+   "later": [
+    "room -10",
+    "sick 1 7"
+   ],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 8,
+   "name": "A tremor",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The ground moves; dust from the ceilings.",
+   "room": "random",
+   "tag": "",
+   "meet": "check the walls and set props",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [
+    "Wood 1 20"
+   ],
+   "hit": [
+    "room -10",
+    "next 11"
+   ],
+   "later": [
+    "room -5"
+   ],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 9,
+   "name": "A tool breaks",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The workshop's best tool cracks.",
+   "room": "Workshop",
+   "tag": "wear",
+   "meet": "make it again",
+   "skill": "Crafting",
+   "need": 30,
+   "cost": [
+    "Metal 2 2"
+   ],
+   "hit": [
+    "take Gear and tools 2 1"
+   ],
+   "later": [],
+   "every": 0,
+   "rounds": 0,
+   "good": [
+    "give Gear and tools 2 1"
+   ]
+  },
+  {
+   "n": 10,
+   "name": "The sewage backs up",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The drains come up.",
+   "room": "Dry toilets",
+   "tag": "dirt",
+   "meet": "a day in the drains, then soap",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [
+    "Chemicals 2 2"
+   ],
+   "hit": [
+    "room -15",
+    "expose Dysentery 10",
+    "sick 2 7"
+   ],
+   "later": [
+    "expose Dysentery 10",
+    "sick 2 7"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 11,
+   "name": "A cave-in in the digging",
+   "tier": "H",
+   "day": 90,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "digging",
+   "says": "The new tunnel comes down on the diggers.",
+   "room": "",
+   "tag": "",
+   "meet": "prop it before digging on",
+   "skill": "Engineering",
+   "need": 60,
+   "cost": [
+    "Wood 1 50"
+   ],
+   "hit": [
+    "hurt 1 30 10"
+   ],
+   "later": [
+    "next 11"
+   ],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 12,
+   "name": "Dust at the air intake",
+   "tier": "E",
+   "day": 15,
+   "until": 120,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The counters tick by the intake.",
+   "room": "Air scrubbers",
+   "tag": "",
+   "meet": "seal and wash the intake",
+   "skill": "Engineering",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "rads 1"
+   ],
+   "later": [
+    "rads 1"
+   ],
+   "every": 1,
+   "rounds": 60,
+   "good": []
+  },
+  {
+   "n": 13,
+   "name": "Rats in the food store",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Gnawed sacks, droppings.",
+   "room": "Food store",
+   "tag": "dirt",
+   "meet": "traps and tight lids",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "food -0.5",
+    "sick 1 7"
+   ],
+   "later": [
+    "food -0.5"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 14,
+   "name": "Mould in the grain",
+   "tier": "E",
+   "day": 31,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A grey bloom in the flour.",
+   "room": "",
+   "tag": "dirt",
+   "meet": "sort the sacks",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "food -0.3",
+    "expose Food poisoning 5"
+   ],
+   "later": [
+    "food -0.3"
+   ],
+   "every": 14,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 15,
+   "name": "Swollen cans",
+   "tier": "E",
+   "day": 91,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Some tins bulge.",
+   "room": "",
+   "tag": "",
+   "meet": "tell the bad ones and throw them out",
+   "skill": "Medicine",
+   "need": 40,
+   "cost": [],
+   "hit": [],
+   "later": [
+    "expose Botulism 1"
+   ],
+   "every": 14,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 16,
+   "name": "The medicines' dates pass",
+   "tier": "~",
+   "day": 151,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The dates on the boxes are over.",
+   "room": "",
+   "tag": "",
+   "meet": "tell which still work: most do",
+   "skill": "Medicine",
+   "need": 50,
+   "cost": [],
+   "hit": [],
+   "later": [
+    "take Medicine 3 5"
+   ],
+   "every": 14,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 17,
+   "name": "A theft from the store",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The count is short.",
+   "room": "",
+   "tag": "",
+   "meet": "find the thief; what to do with them is the leader's",
+   "skill": "Survival",
+   "need": 60,
+   "cost": [],
+   "hit": [
+    "food -0.2",
+    "take Medicine 3 1",
+    "mood -2 14"
+   ],
+   "later": [
+    "food -0.2",
+    "take Medicine 3 1"
+   ],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 18,
+   "name": "The water tank goes bad",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The water smells.",
+   "room": "",
+   "tag": "dirt",
+   "meet": "boil it and scour the tank",
+   "skill": "Survival",
+   "need": 40,
+   "cost": [
+    "Fuel 1 10"
+   ],
+   "hit": [
+    "water -10",
+    "expose Dysentery 5"
+   ],
+   "later": [
+    "expose Dysentery 5",
+    "sick 2 7"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 19,
+   "name": "Damp in a control panel",
+   "tier": "M",
+   "day": 61,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A board shorts out.",
+   "room": "Water filtration",
+   "tag": "wear",
+   "meet": "dry and clean the board",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "room -10"
+   ],
+   "later": [
+    "room -5"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 20,
+   "name": "A cold goes round",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 5,
+   "winter": 2,
+   "once": false,
+   "when": "",
+   "says": "Coughs in the dormitory.",
+   "room": "",
+   "tag": "",
+   "meet": "keep the coughing in the infirmary",
+   "skill": "Medicine",
+   "need": 20,
+   "cost": [],
+   "hit": [
+    "sick 3 5",
+    "expose Common cold 10"
+   ],
+   "later": [
+    "sick 2 5",
+    "expose Common cold 10"
+   ],
+   "every": 5,
+   "rounds": 3,
+   "good": []
+  },
+  {
+   "n": 21,
+   "name": "Influenza",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 2,
+   "once": false,
+   "when": "",
+   "says": "One is down with fever.",
+   "room": "",
+   "tag": "",
+   "meet": "a room apart, a mask, water",
+   "skill": "Medicine",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "sick 1 10",
+    "expose Influenza 5"
+   ],
+   "later": [
+    "sick 4 10",
+    "expose Influenza 10"
+   ],
+   "every": 5,
+   "rounds": 4,
+   "good": []
+  },
+  {
+   "n": 22,
+   "name": "Lice",
+   "tier": "E",
+   "day": 31,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Everybody scratches.",
+   "room": "",
+   "tag": "dirt",
+   "meet": "hot water, soap and scissors",
+   "skill": "Medicine",
+   "need": 20,
+   "cost": [
+    "Chemicals 2 1"
+   ],
+   "hit": [
+    "mood -2 7"
+   ],
+   "later": [
+    "mood -2 7"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 23,
+   "name": "A work accident",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A cry from the workshop.",
+   "room": "Workshop",
+   "tag": "",
+   "meet": "clean and dress it",
+   "skill": "Medicine",
+   "need": 40,
+   "cost": [
+    "Medicine 2 1"
+   ],
+   "hit": [
+    "hurt 1 10 0"
+   ],
+   "later": [
+    "sick 1 14"
+   ],
+   "every": 7,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 24,
+   "name": "A tooth abscess",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "One cannot eat or sleep for the pain.",
+   "room": "",
+   "tag": "",
+   "meet": "pull it",
+   "skill": "Medicine",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "sick 1 7"
+   ],
+   "later": [
+    "sick 1 7"
+   ],
+   "every": 7,
+   "rounds": 2,
+   "good": []
+  },
+  {
+   "n": 25,
+   "name": "A birth",
+   "tier": "~",
+   "day": 61,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A child is born in the shelter.",
+   "room": "Infirmary",
+   "tag": "",
+   "meet": "help the mother",
+   "skill": "Medicine",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "birth",
+    "mood 4 10"
+   ],
+   "later": [
+    "hurt 1 14 5"
+   ],
+   "every": 1,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 26,
+   "name": "An old resident dies",
+   "tier": "~",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "One does not wake up.",
+   "room": "",
+   "tag": "",
+   "meet": "a burial, a cremation, or your own way",
+   "skill": "Rhetorics",
+   "need": 20,
+   "cost": [],
+   "hit": [
+    "die"
+   ],
+   "later": [
+    "mood -4 14",
+    "expose Dysentery 2"
+   ],
+   "every": 3,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 27,
+   "name": "A heart attack",
+   "tier": "H",
+   "day": 90,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "One falls in the corridor.",
+   "room": "",
+   "tag": "",
+   "meet": "the infirmary, at once",
+   "skill": "Medicine",
+   "need": 60,
+   "cost": [],
+   "hit": [],
+   "later": [
+    "die"
+   ],
+   "every": 1,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 28,
+   "name": "Cabin fever",
+   "tier": "M",
+   "day": 61,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "One stares at the wall and will not work.",
+   "room": "",
+   "tag": "",
+   "meet": "talk them round",
+   "skill": "Rhetorics",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "sick 1 7"
+   ],
+   "later": [
+    "mood -3 14"
+   ],
+   "every": 7,
+   "rounds": 2,
+   "good": []
+  },
+  {
+   "n": 29,
+   "name": "A fight in the dormitory",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Two at each other's throats.",
+   "room": "Dormitories",
+   "tag": "",
+   "meet": "a ruling both can live with",
+   "skill": "Leadership",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "sick 2 3",
+    "mood -2 7"
+   ],
+   "later": [
+    "mood -3 14"
+   ],
+   "every": 14,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 32,
+   "name": "A preacher",
+   "tier": "~",
+   "day": 91,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": true,
+   "when": "",
+   "says": "One speaks of the end every evening, and people listen.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "mood 2 30",
+    "next 29"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 33,
+   "name": "A wedding",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Two want to marry.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "food -0.1",
+    "mood 6 14"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 34,
+   "name": "Homebrew and gambling debts",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The kitchen's sugar is gone and somebody owes for it.",
+   "room": "",
+   "tag": "",
+   "meet": "settle the debts in the open",
+   "skill": "Leadership",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "food -0.1",
+    "mood -2 14"
+   ],
+   "later": [
+    "next 29",
+    "mood -2 14"
+   ],
+   "every": 14,
+   "rounds": 1,
+   "good": []
+  },
+  {
+   "n": 35,
+   "name": "A strike in the workshop",
+   "tier": "M",
+   "day": 61,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The crew puts its tools down.",
+   "room": "",
+   "tag": "",
+   "meet": "hear them out",
+   "skill": "Rhetorics",
+   "need": 60,
+   "cost": [],
+   "hit": [
+    "strike 7"
+   ],
+   "later": [
+    "strike 7"
+   ],
+   "every": 7,
+   "rounds": 2,
+   "good": []
+  },
+  {
+   "n": 36,
+   "name": "A black market inside",
+   "tier": "M",
+   "day": 91,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": true,
+   "when": "",
+   "says": "Things from the store go round for favours.",
+   "room": "",
+   "tag": "",
+   "meet": "find who runs it",
+   "skill": "Survival",
+   "need": 60,
+   "cost": [],
+   "hit": [
+    "take Medicine 3 2",
+    "next 17"
+   ],
+   "later": [
+    "food -0.2",
+    "next 17"
+   ],
+   "every": 30,
+   "rounds": 6,
+   "good": []
+  },
+  {
+   "n": 37,
+   "name": "A hidden stash",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A loose panel, and tins behind it.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "give Food 3 60",
+    "give Medicine 3 5"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 38,
+   "name": "A holiday",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 0,
+   "winter": 1,
+   "once": false,
+   "when": "holiday",
+   "says": "It is a feast day.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "food -0.1",
+    "mood 5 8"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 39,
+   "name": "A voice on the radio",
+   "tier": "~",
+   "day": 31,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A crackle, then words: somebody is out there.",
+   "room": "",
+   "tag": "",
+   "meet": "tune it",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "mood 2 7"
+   ],
+   "later": [],
+   "every": 0,
+   "rounds": 0,
+   "good": [
+    "mood 3 14"
+   ]
+  },
+  {
+   "n": 40,
+   "name": "The store will not last the year",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 6,
+   "winter": 1,
+   "once": false,
+   "when": "short",
+   "says": "The count says the food ends before the year does.",
+   "room": "",
+   "tag": "",
+   "meet": "recount and plan: cut only where it is needed",
+   "skill": "Economy",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "rations",
+    "mood -4 14"
+   ],
+   "later": [],
+   "every": 0,
+   "rounds": 0,
+   "good": [
+    "full rations"
+   ]
+  },
+  {
+   "n": 41,
+   "name": "A cat in the ducts",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": true,
+   "when": "",
+   "says": "Something mews behind the grille.",
+   "room": "",
+   "tag": "",
+   "meet": "coax it out",
+   "skill": "Survival",
+   "need": 30,
+   "cost": [
+    "Food 3 1"
+   ],
+   "hit": [],
+   "later": [],
+   "every": 14,
+   "rounds": 0,
+   "good": [
+    "cat",
+    "mood 4 30"
+   ]
+  },
+  {
+   "n": 43,
+   "name": "The reactor trips",
+   "tier": "E",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Everything goes dark.",
+   "room": "Reactor",
+   "tag": "wear",
+   "meet": "restart it by the manual",
+   "skill": "Engineering",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "food -0.1",
+    "mood -1 3"
+   ],
+   "later": [
+    "food -0.3",
+    "mood -3 7"
+   ],
+   "every": 1,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 44,
+   "name": "The fridges fail",
+   "tier": "M",
+   "day": 45,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "The cold store is warm.",
+   "room": "Kitchen",
+   "tag": "wear",
+   "meet": "the compressor's relay",
+   "skill": "Engineering",
+   "need": 50,
+   "cost": [],
+   "hit": [
+    "room -10",
+    "food -0.3"
+   ],
+   "later": [
+    "food -0.3"
+   ],
+   "every": 7,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 45,
+   "name": "A spares box behind a panel",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "A dusty box nobody has on a list.",
+   "room": "",
+   "tag": "",
+   "meet": "see what else it holds",
+   "skill": "Engineering",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "give Electronics 1 30",
+    "give Gear and tools 3 1"
+   ],
+   "later": [],
+   "every": 14,
+   "rounds": 0,
+   "good": [
+    "give Electronics 3 30"
+   ]
+  },
+  {
+   "n": 46,
+   "name": "The rooms' manuals",
+   "tier": "+",
+   "day": 31,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": true,
+   "when": "",
+   "says": "Binders behind the lockers: how every room is mended.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "codes",
+    "hold"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 47,
+   "name": "An inspired worker",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 3,
+   "winter": 1,
+   "once": false,
+   "when": "mood",
+   "says": "One hums at work and all goes right.",
+   "room": "random",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "room 15",
+    "mood 1 7"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 48,
+   "name": "A group's old trades",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "It turns out they did this for a living.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "teach"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 49,
+   "name": "A good harvest",
+   "tier": "+",
+   "day": 61,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "grow",
+   "says": "The trays are full.",
+   "room": "",
+   "tag": "",
+   "meet": "keep the best for seed",
+   "skill": "Biology",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "give Food 3 90"
+   ],
+   "later": [],
+   "every": 14,
+   "rounds": 0,
+   "good": [
+    "give Food 3 90"
+   ]
+  },
+  {
+   "n": 50,
+   "name": "A concert",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Somebody found a guitar.",
+   "room": "",
+   "tag": "",
+   "meet": "make it a night to remember",
+   "skill": "Rhetorics",
+   "need": 40,
+   "cost": [],
+   "hit": [
+    "mood 4 8"
+   ],
+   "later": [],
+   "every": 3,
+   "rounds": 0,
+   "good": [
+    "mood 4 14"
+   ]
+  },
+  {
+   "n": 51,
+   "name": "A repair that holds",
+   "tier": "+",
+   "day": 15,
+   "until": 0,
+   "weight": 2,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Whoever mended it knew how.",
+   "room": "random",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "hold"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 52,
+   "name": "A quiet month",
+   "tier": "~",
+   "day": 15,
+   "until": 0,
+   "weight": 4,
+   "winter": 1,
+   "once": false,
+   "when": "",
+   "says": "Nothing breaks, nobody shouts.",
+   "room": "",
+   "tag": "",
+   "meet": "",
+   "skill": "",
+   "need": 0,
+   "cost": [],
+   "hit": [
+    "mood 1 14"
+   ],
+   "later": [],
+   "every": 30,
+   "rounds": 0,
+   "good": []
+  },
+  {
+   "n": 53,
+   "name": "The condensation",
+   "tier": "+",
+   "day": 31,
+   "until": 0,
+   "weight": 1,
+   "winter": 1,
+   "once": true,
+   "when": "",
+   "says": "The cold pipes drip all night.",
+   "room": "Water filtration",
+   "tag": "",
+   "meet": "gutters under the pipes",
+   "skill": "Engineering",
+   "need": 40,
+   "cost": [
+    "Metal 1 10"
+   ],
+   "hit": [],
+   "later": [],
+   "every": 14,
+   "rounds": 0,
+   "good": [
+    "give Water 2 2000"
+   ]
+  }
+ ]
+}

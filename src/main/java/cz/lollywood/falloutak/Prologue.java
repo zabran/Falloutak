@@ -50,6 +50,8 @@ final class Prologue {
         int stores = p.stockShelter(pl.base);   // the 144th: the base package's 200 t of food
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
+        ShelterYear.reset(pl.shelterWorld());   // TODO 120
+        ShelterYear.save();
         p.save();
         return "The prologue starts: day D in the shelter under Jihlava" + (rooms > 0 ? " (" + rooms + " rooms put in place)" : "")
                 + (stores > 0 ? " (the base package's 200 t of food and the vitamin C tablets in the store)" : "")
@@ -62,6 +64,8 @@ final class Prologue {
         if (!p.prologue) return "! the prologue is not running";
         int d = day(pl);
         p.prologue = false;
+        ShelterYear.reset(pl.shelterWorld());
+        ShelterYear.save();
         p.save();
         return "The prologue ends after " + d + " day" + (d == 1 ? "" : "s") + " in the shelter.";
     }
@@ -88,6 +92,7 @@ final class Prologue {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
+        ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         b.add(btn("Production", "the rooms' jobs, crews, upkeep and repairs", Works::main));
@@ -100,8 +105,8 @@ final class Prologue {
         List<Ui.Btn> b = new ArrayList<>();
         boolean on = pl.production.prologue;
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
-        lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then); the leadership, the AI, the "
-                + "year's events and the door come later.", NamedTextColor.GRAY));
+        lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then), the year's events (§5: one day in 30, "
+                + "none in the first 14); the AI and the door come later.", NamedTextColor.GRAY));
         if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its first day; everyone is told to make a character and grab a haul", x -> {
             String r = start(pl);
             say(x, r);
@@ -111,7 +116,8 @@ final class Prologue {
             }
             gmMenu(pl, x);
         }));
-        else b.add(btn("End the prologue", "the GM's: the shelter's days stop counting (the players' door comes with TODO 119)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
+        if (on) ShelterYear.gmButtons(pl, g, lines, b);
+        if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting (the players' door comes with TODO 119)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
         Menus.menu(g, "The prologue", lines, b, Menus::gm);
     }
 }

@@ -143,6 +143,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             roster.save();
             return "our groups " + Diplomacy.sign(d) + " loyalty for 3 months (" + why + ")";
         };
+        ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
         Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
@@ -546,6 +547,33 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return m;
     }
 
+    /** TODO 120: a day of the shelter year; the players hear the "* " lines, the GM all of them. */
+    List<String> shelterDay(long day) {
+        List<String> l = ShelterYear.day(shelterWorld(), day, rnd);
+        tellShelter(l);
+        ShelterYear.save();
+        return l;
+    }
+
+    void tellShelter(List<String> lines) {
+        for (String s : lines) if (s.startsWith("* ")) for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) p.sendMessage(net.kyori.adventure.text.Component.text(s.substring(2), net.kyori.adventure.text.format.NamedTextColor.GOLD));
+    }
+
+    ShelterYear.World shelterWorld() {
+        return new ShelterYear.World() {
+            @Override public Production production() { return production; }
+            @Override public Population pop() { return roster.pop; }
+            @Override public Base base() { return base; }
+            @Override public Character statblock(String group) { return roster.statblock(group); }
+            @Override public List<Character> here() { return Menus.everyone().stream().map(Menus.Who::c).filter(c -> !c.outside && !c.dead).toList(); }
+            @Override public void die(String headId) { removeHead(headId); }
+            @Override public boolean winter() { return Math.floorMod(Travel.season, 4) == 0; }
+            @Override public boolean holiday() { return ShelterYear.HOLIDAYS.contains(Prologue.day(FalloutakPlugin.this)); }
+            @Override public boolean digging() { return false; }   // with the digging (TODO 207)
+            @Override public void secret(String s) { Menus.tellGm("shelter: " + s); }
+        };
+    }
+
     /** The 186th: each group's people out of the base today, with the crews and the caravans. */
     Map<String, Integer> awayHeads() {
         Map<String, Integer> m = new HashMap<>();
@@ -604,6 +632,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (long d = 1; d <= days; d++) {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
+            if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
             out.addAll(Venereal.day(production, roster.pop, ours, base, awayHeads(), (long) Math.floor(at / 24), rnd));   // the 186th
