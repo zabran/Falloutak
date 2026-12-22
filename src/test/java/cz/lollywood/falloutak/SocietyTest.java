@@ -98,11 +98,11 @@ class SocietyTest {
         // Food III, the staff quarters' Tier II beds, cramped, below ground, washed, no recreation, the 12 rooms
         Population.Group g = group("Diggers");
         Society.liveMood(g, new Society.State(3, 0, 2, 0.8, true, false, 0, 0, 3, 12));
-        double expect = 50 + 5 - 3 - 5 - 7 + 3 - 10 + 10 + 30;
+        double expect = 50 + 5 - 3 - 5 - 7 + 3 + 10 + 30;   // the recreation line is the day's now (ShiftsTest)
         assertEquals(expect, Society.target(g, 0), 1e-9);
         // the store runs short and dark: hungry, starving, darkness
         Society.liveMood(g, new Society.State(2, 0.6, 2, 0.8, true, true, 5, 0, 20, 12));
-        assertEquals(50 - 4 - 12 - 3 - 5 - 7 - 5 - 3 - 10 + 0 + 30, Society.target(g, 0), 1e-9);
+        assertEquals(50 - 4 - 12 - 3 - 5 - 7 - 5 - 3 + 0 + 30, Society.target(g, 0), 1e-9);
         assertEquals(30, Society.expectations(12));
         assertEquals(0, Society.expectations(100));
     }
@@ -223,7 +223,7 @@ class SocietyTest {
         pop.shifts.put("Diggers", 12);
         Society.politics(pop, g, 60, 0.1, true, "hours", false);
         assertEquals(10 + 6 + 15 - 10 - 10, Society.sum(g.loyaltyLines, 0), 1e-9, "assembly, seated, the common store and 12 h against hours");
-        assertEquals(-6, Society.sum(g.moodLines, 0), 1e-9, "a 12-hour day: −3 a 2 hours past 8");
+        assertEquals(0, Society.sum(g.moodLines, 0), 1e-9, "no shift line: the day's leisure and sleep carry a 12-hour day (the 182nd)");
         assertEquals(0.9, g.lawPace, 1e-9, "the common store: −10 % (Plymouth)");
         pop.laws.put("food", "fighters first");
         Society.politics(pop, g, 60, 0.1, true, "hours", true);
@@ -231,7 +231,7 @@ class SocietyTest {
         pop.laws.put("rations", "hunger");
         assertEquals(0.5, Society.rations(pop), 1e-9);
         Society.politics(pop, g, 60, 0.1, true, "families", false);
-        assertEquals(-12 - 6, Society.sum(g.moodLines, 0), 1e-9, "hunger rations −12 beside the 12-hour day");
+        assertEquals(-12, Society.sum(g.moodLines, 0), 1e-9, "hunger rations −12");
     }
 
     // ------------------------------------------------------------------ stage 4: the ladder

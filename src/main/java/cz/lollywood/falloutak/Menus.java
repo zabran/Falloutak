@@ -1819,9 +1819,9 @@ final class Menus {
                 List<String> hs = new ArrayList<>();
                 for (int h : Society.SHIFTS) hs.add(String.valueOf(h));
                 b.add(btn("Shift of " + g.name + ": " + pop.shift(g.name) + " h", "its day's work on Pencavel's curve, its mood ±3 a 2 hours from 8 (06b §6); its nights "
-                                + Txt.f(Shifts.night(pop.shift(g.name), 0)) + " h, its sleep debt " + Math.round(g.sleepDebt) + " h (TODO 73)",
+                                + Txt.f(Shifts.night(pop.shift(g.name), 0)) + " h, its leisure " + Txt.f(Math.round(g.leisure * 10) / 10.0) + " h, its sleep debt " + Math.round(g.sleepDebt) + " h (the day, 06b §6)",
                         x -> pick(x, "Shift of " + g.name, "The hours a day its people work: longer days eat more and sleep less (TODO 73).", hs, s -> s + " h",
-                                s -> { int h = Integer.parseInt(s); return Txt.f(Shifts.night(h, 0)) + " h nights; food " + Society.signPct(Shifts.points(h, Shifts.LIGHT) / 24)
+                                s -> { int h = Integer.parseInt(s); return Txt.f(Math.round(Shifts.night(h, 0) * 10) / 10.0) + " h nights, " + Txt.f(Math.round(Shifts.leisure(h, 0, Shifts.Services.BASE) * 10) / 10.0) + " h free; food " + Society.signPct(Shifts.points(h, Shifts.LIGHT) / 24)
                                         + " at light work, " + Society.signPct(Shifts.points(h, Shifts.HARD) / 24) + " in the fields"; },
                                 (y, s) -> { pop.shifts.put(g.name, Integer.parseInt(s)); pl.roster.save(); faction(y); }, Menus::faction)));
             }

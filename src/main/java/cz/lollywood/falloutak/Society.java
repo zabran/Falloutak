@@ -128,7 +128,7 @@ final class Society {
         live(l, "below", "under ground", s.below ? -7 : 0);
         live(l, "dark", "no power: darkness", s.dark ? -5 : 0);
         live(l, "wash", s.unwashed > 3 ? "unwashed" : "washed", s.unwashed > 3 ? -3 : s.unwashed <= 1 ? 3 : 0);
-        live(l, "recreation", s.recreation <= 0 ? "no recreation" : "recreation", s.recreation <= 0 ? -10 : s.recreation);
+        // the recreation line is the day's ({@link Shifts#day}, the 182nd): its leisure's hours by the best building
         live(l, "hope", s.daysIn < 8 ? "initial hope" : "hope", s.daysIn < 0 ? 0 : s.daysIn < 8 ? 10 : s.daysIn < 16 ? 5 : 0);
         live(l, "expectations", "low expectations", expectations(s.buildings));
     }
@@ -333,8 +333,7 @@ final class Society {
         live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
         double fav = lawsFavour(pop, g.name, interest, seated, short_);
         live(l, "laws", "the laws for or against its " + interest, fav);
-        int shift = pop.shift(g.name);
-        live(g.moodLines, "shift", "a " + shift + "-hour day", -1.5 * (shift - 8));   // 8 h 0; each 2 h −3 (06b §2)
+        g.moodLines.removeIf(x -> x.live() && x.key.equals("shift"));   // the 182nd: the day's leisure and sleep carry a long shift now
         String r = law(pop, "rations");
         live(g.moodLines, "rations", r + " rations", r.equals("reduced") ? -6 : r.equals("hunger") ? -12 : 0);
         g.lawPace = law(pop, "pay").equals("common store") && interest.equals("hours") ? 0.9 : 1;   // Plymouth's equal shares [R]

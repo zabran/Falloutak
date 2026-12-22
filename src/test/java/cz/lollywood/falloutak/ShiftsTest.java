@@ -13,16 +13,39 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class ShiftsTest {
     @Test
-    void aLongerDayTakesTwelveMinutesAnHourFromTheNightUntilTheFloor() {
+    void theDayFillsTwentyFourHoursAndOnlyLeisureAndSleepGiveWay() {   // the 182nd
+        Shifts.Services base = Shifts.Services.BASE;
+        assertEquals(2.84, Shifts.upkeep(base), 1e-9, "eating 1.09, washing 0.7, cleaning 0.3, laundry 0.15, chores 0.16, the children 0.44; the kitchen cooks");
         assertEquals(8, Shifts.night(8, 0), 1e-9, "an 8-hour day leaves the full night");
+        assertEquals(5.16, Shifts.leisure(8, 0, base), 1e-9, "and 5.2 h free");
         assertEquals(8, Shifts.night(6, 0), 1e-9, "never more than the need without a debt");
-        assertEquals(7.6, Shifts.night(10, 0), 1e-9);
-        assertEquals(6.8, Shifts.night(14, 0), 1e-9, "Ikeda 2018: 6.7 h with 14 h off work, 5.9 h with 10");
-        assertEquals(6.4, Shifts.night(16, 0), 1e-9, "Marek's 16-hour days: more, but by will");
+        assertEquals(8 - 0.2 * 0.34, Shifts.night(10, 0), 1e-9, "12 minutes an hour short of 8 + 3.5 (Ikeda 2018)");
+        assertEquals(1.628, Shifts.leisure(12, 0, base), 1e-9, "the rest from the leisure");
+        assertEquals(24 - 14 - 2.84 - 0.5, Shifts.night(14, 0), 1e-9, "at 0.5 h of leisure all of it from the sleep");
         assertTrue(Shifts.night(16.7, 0) < 6, "Parkes 2015: past ~16.7 h a day offshore, under 6 h");
-        assertEquals(24 - 17 - Shifts.FLOOR, Shifts.night(17, 0), 1e-9, "past it, the floor of 1.5 h awake decides");
-        assertEquals(10, Shifts.night(8, 5), 1e-9, "a debt repaid: at most 2 h a night");
-        assertEquals(7.2, Shifts.night(12, 20), 1e-9, "no catching up on a long day");
+        assertEquals(8 + 1.66, Shifts.night(8, 5), 1e-9, "a debt repaid from the spare time");
+        assertEquals(10, Shifts.night(6, 20), 1e-9, "at most 2 h a night");
+        assertEquals(Shifts.night(12, 0), Shifts.night(12, 20), 1e-9, "no catching up on a long day");
+        Shifts.Services poor = new Shifts.Services(false, 0, false, 0, 0, 0, Shifts.NO_FUN), rich = new Shifts.Services(true, 1, true, 1, 0, 0, Shifts.NO_FUN);
+        assertEquals(2.84 + 0.55 + 0.35, Shifts.upkeep(poor), 1e-9, "no kitchen: the cooking; no running water: washing × 1.5");
+        assertEquals(2.84 - 0.15 - 0.44, Shifts.upkeep(rich), 1e-9, "a laundry and a nursery take their part");
+        assertTrue(Shifts.night(16, 0, rich) > Shifts.night(16, 0, base), "the services buy sleep on a long day");
+        Shifts.Services far = new Shifts.Services(true, 0, true, 0, 2, 0, Shifts.NO_FUN);
+        assertEquals(Shifts.night(12, 0), Shifts.night(10, 0, far), 1e-9, "2 h of way cost as 2 h of work");
+    }
+
+    @Test
+    void theLeisuresMoodGrowsWithItsHoursAndTheBuildingsWorth() {
+        Shifts.Services none = Shifts.Services.BASE, room = new Shifts.Services(true, 0, true, 0, 0, 5, 1), pub = new Shifts.Services(true, 0, true, 0, 0, 8, 1.5);
+        assertEquals(-10 + 10 * 5.16 * 0.5 / 3.5, Shifts.recreationLine(5.16, none), 1e-9, "nothing to do: an hour worth half");
+        assertEquals(5, Shifts.recreationLine(5.16, room), 1e-9, "a common room and the leisure wanted: +5");
+        assertEquals(-10, Shifts.recreationLine(0, pub), 1e-9, "no leisure at all: −10, whatever the building");
+        assertEquals(-10 + 18 * 1.628 * 1.5 / 3.5, Shifts.recreationLine(1.628, pub), 1e-9, "a pub makes a 12-hour day's 1.6 h worth more");
+        Population.Group g = new Population.Group();
+        g.name = "Diggers";
+        Shifts.day(g, 8, 100, room);
+        assertEquals(5, Society.sum(g.moodLines, 0), 1e-9);
+        assertEquals(5.16, g.leisure, 1e-9);
     }
 
     @Test
@@ -31,32 +54,32 @@ class ShiftsTest {
         g.name = "Farmers";
         List<String> heard = new ArrayList<>();
         int[] first = new int[5];
-        for (int d = 1; d <= 60; d++) {
+        for (int d = 1; d <= 60; d++) {   // 6.66 h nights: 1.34 h owed a night
             String m = Shifts.day(g, 14, 100);
             if (m != null) heard.add(m);
             int s = Shifts.stage(g.sleepDebt, 100);
             if (first[s] == 0) first[s] = d;
         }
-        assertEquals(72, g.sleepDebt, 1e-6, "1.2 h a night for 60 nights");
-        assertEquals(8, first[1], "Minor at 9 h owed: day 8 (Van Dongen's 7-hour nights: 7.7 days)");
-        assertEquals(26, first[2], "Advanced at 31 h");
-        assertEquals(44, first[3], "Critical at 52 h");
-        assertEquals(60, first[4], "Deadly at 71 h");
+        assertEquals(60 * 1.34, g.sleepDebt, 1e-6);
+        assertEquals(7, first[1], "Minor at 9 h owed: day 7 (Van Dongen's 7-hour nights: 7.7 days)");
+        assertEquals(24, first[2], "Advanced at 31 h");
+        assertEquals(39, first[3], "Critical at 52 h");
+        assertEquals(53, first[4], "Deadly at 71 h");
         assertEquals(4, heard.size(), "told at each stage: " + heard);
-        assertEquals(-15, Society.sum(g.moodLines, 0), 1e-9, "Deadly's mood line");
+        assertEquals(-15, Society.sum(g.moodLines.stream().filter(x -> x.key.equals("sleep")).toList(), 0), 1e-9, "Deadly's mood line");
         assertEquals(0.5, Shifts.work(g), 1e-9, "Deadly: half its work");
         for (int d = 0; d < 12; d++) Shifts.day(g, 8, 100);
-        assertEquals(72 - 24, g.sleepDebt, 1e-6, "back on 8 hours it repays 2 h a night");
-        assertEquals(2, Shifts.stage(g.sleepDebt, 100));
-        assertEquals(1, Shifts.work(g), 1e-9, "Advanced: its work whole again");
+        assertEquals(60 * 1.34 - 12 * 1.66, g.sleepDebt, 1e-6, "back on 8 hours it repays its 1.66 h spare a night");
+        assertEquals(3, Shifts.stage(g.sleepDebt, 100));
+        assertEquals(0.75, Shifts.work(g), 1e-9, "still Critical");
         assertEquals(1, Shifts.stage(g.sleepDebt, 200), "a bigger Sleep bar (a tougher statblock): later stages");
     }
 
     @Test
     void longerDaysEatMoreAndTheFieldsMostShorterDaysSave() {
         assertEquals(0, Shifts.points(8, Shifts.HARD), 1e-9, "the 8-hour day stays 3 portions");
-        assertEquals(0.48, Shifts.points(14, Shifts.HARD) / 24, 0.01, "14 hours in the fields: about half again");
-        assertEquals(0.084, Shifts.points(14, Shifts.LIGHT) / 24, 0.005, "in the workshop: about a twelfth");
+        assertEquals(0.49, Shifts.points(14, Shifts.HARD) / 24, 0.01, "14 hours in the fields: about half again");
+        assertEquals(0.086, Shifts.points(14, Shifts.LIGHT) / 24, 0.005, "in the workshop: about a twelfth");
         assertEquals(-0.157, Shifts.points(6, Shifts.HARD) / 24, 0.005, "6 hours in the fields save a sixth");
         assertTrue(Shifts.points(6, Shifts.LIGHT) < 0);
         double last = -1e9;

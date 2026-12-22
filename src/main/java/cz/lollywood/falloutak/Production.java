@@ -1700,6 +1700,21 @@ final class Production {
      */
     static final Set<String> LICE = Set.of("Epidemic typhus");
 
+    /** The 182nd's day: the share of the base's people its working laundries wash for (their clothes no longer theirs to wash). */
+    double laundryServed() {
+        double n = Math.max(1, people), s = 0;
+        for (Building b : buildings) {
+            Kind k = b.kind();
+            if (k != null && k.washes(b.tier) > 0 && b.condition > 0 && chargedLately(b)) s += k.washes(b.tier) * Math.max(1, b.units);
+        }
+        return Math.min(1, s / n);
+    }
+
+    /** The 182nd's day: a working kitchen cooks for everyone; running water, a water building that runs today with the power on. */
+    boolean kitchenWorks() { return buildings.stream().anyMatch(b -> b.kind.contains("Kitchen") && b.condition > 0); }
+
+    boolean runningWater() { return waterCap() > 0 && !dayDark; }
+
     /** The base's factor from its laundries, by the share of the people each washes for, the best first (a worn one nearer 1), the rest 1.
      *  {@code lice}: on the louse-borne typhus; else on a wound's infection. */
     double laundry(boolean lice) {

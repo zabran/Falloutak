@@ -590,9 +590,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
-            for (Population.Group g : ours) {   // TODO 73's rest: its shift's nights, the sleep debt and its mood line
+            Shifts.Services sv = dayServices(s);
+            for (Population.Group g : ours) {   // the day (the 182nd): its leisure's line, its nights, the sleep debt
                 Character sb = roster.statblock(g.name);
-                String m = Shifts.day(g, roster.pop.shift(g.name), sb == null ? 100 : sb.max(Rules.Stat.SLEEP));
+                String m = Shifts.day(g, roster.pop.shift(g.name), sb == null ? 100 : sb.max(Rules.Stat.SLEEP), sv);
                 if (m != null) out.add(m);
             }
             for (Population.Group g : ours) { Society.liveMood(g, s); Society.spread(g, ours); }
@@ -947,8 +948,18 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 production.dayDark, production.unwashed, recreation, daysIn, production.buildings.size());
     }
 
-    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8): the kinds come with the buildings' round (`07e` §1g). */
+    /** The mood buildings (06b §2: a common room +5, a pub or chapel +8): the kinds come with the mood run (the 138th, `07e`). */
     static final Map<String, Integer> RECREATION = Map.of("Common room", 5, "Pub", 8, "Chapel", 8);
+    /** An hour of leisure's worth by the best of them (the 182nd: *"Relaxation can be more effective with entertaiment"*) [m]. */
+    static final Map<String, Double> FUN = Map.of("Common room", 1.0, "Pub", 1.5, "Chapel", 1.5);
+
+    /** The 182nd's day in our base: its kitchen, laundries and running water, no nursery yet, no way to work (they live in it), its
+     *  best recreation building. */
+    Shifts.Services dayServices(Society.State s) {
+        double fun = Shifts.NO_FUN;
+        for (Production.Building b : production.buildings) if (b.condition > 0 && FUN.containsKey(b.kind) && RECREATION.get(b.kind) == s.recreation()) fun = Math.max(fun, FUN.get(b.kind));
+        return new Shifts.Services(production.kitchenWorks(), production.laundryServed(), production.runningWater(), 0, 0, s.recreation(), fun);
+    }
 
     /** TODO 65's save, once: the plain rows folded into their groups' counts, the named kept (`06` §7.4). */
     void foldHeads() {

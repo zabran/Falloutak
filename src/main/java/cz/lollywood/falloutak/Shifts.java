@@ -8,12 +8,18 @@ import java.util.Set;
  * better to work less and eat less"*; the 180th: *"lets go for that"*): what a group's working day (the shift law, `06b` §6) costs its
  * people's bodies. Pure Java: the tests run it.
  * <ul>
- *   <li><b>the night</b> (the 181st: *"this counts eating, travel and other neccessities in the free time"*): a longer day takes most of
- *   its hours from the leisure, 12 minutes an hour from the sleep (Ikeda et al. 2018, 3 867 day workers: 6.7 h asleep with 14 h off
- *   work, 5.9 h with 10 [R]; a UK cohort up to 14 minutes an hour [R]), until the waking time off is down to 1.5 h (meals, washing:
- *   the base's people live where they work and the kitchen feeds them; offshore workers past 33 h of overtime a week, ~16.7 h a day,
- *   slept under 6 h: Parkes 2015, 551 workers [R]; Marek's own 16-hour days, ~1 h); 10 h 7.6, 12 h 7.2, 14 h 6.8, 16 h 6.4.
- *   On a day of 8 h or less a debt is repaid, at most 2 h a night [m];</li>
+ *   <li><b>the day</b> (the 182nd: *"a simple model of day activities ... for whole group instead of per person"*): the shift, the way
+ *   to it, the upkeep, the leisure and the sleep fill 24 h. The upkeep is the American Time Use Survey's employed people on days worked
+ *   (2025 [R]): eating 1.09 h, washing 0.7 [inf: personal care 9.01 less ~8.3 asleep], cooking 0.55, cleaning 0.3, laundry 0.15,
+ *   other chores 0.16 [inf: its household 1.16 split by its shares], care of the household's children 0.44; the base's services take
+ *   their part off ({@link Services}: a kitchen the cooking, a laundry the washing of those it serves, a nursery the children; no
+ *   running water × 1.5 the washing [m]; the store the shopping). <b>Only the leisure and the sleep give way</b>: the free time short of
+ *   the night's need (8 h) and the leisure wanted (3.5 h: the Survey's leisure 3.02 + civic 0.11 + calls 0.11 + other 0.25) comes 12
+ *   minutes an hour from the sleep (Ikeda et al. 2018, 3 867 day workers [R]; a UK cohort up to 14 [R]), the rest from the leisure,
+ *   until 0.5 h of leisure is left [m]; then all from the sleep (offshore past ~16.7 h a day under 6 h: Parkes 2015 [R]). The base's
+ *   8-hour day: 8 h asleep, 5.2 h free; 12 h 7.5 and 1.6; 14 h 6.7 and 0.5. A debt is repaid from the spare time, 2 h a night at most [m];</li>
+ *   <li><b>the leisure's mood</b>: its hours × the best recreation building's worth (none 0.5, a common room 1, a pub or chapel 1.5 [m])
+ *   against the 3.5 wanted, the line from −10 (none of it) to the building's value (none 0, common room +5, pub or chapel +8, `06b` §2);</li>
  *   <li><b>the food</b>: the hours away from the 8-hour day at 04 §3's rates an hour (FAO/WHO/UNU 2001's PARs ÷ 1.53, the resting
  *   day's 24 points): the base's light work 1.2, hard labour 2.8 (fields, pens, the mill, the well, the kiln, a building site), the
  *   leisure a longer day takes 1.4 ÷ 1.53, sleep 1 ÷ 1.53. The 8-hour day stays 3 portions (04 §3.3); a 14-hour day in the fields
@@ -26,7 +32,43 @@ import java.util.Set;
 final class Shifts {
     private Shifts() {}
 
-    static final double NEED = Rules.SLEEP_NEED, SLOPE = 0.2, FLOOR = 1.5, CATCH = 2, POINT = 1.53, PORTION = 8, NORMAL = 8;
+    static final double NEED = Rules.SLEEP_NEED, SLOPE = 0.2, CATCH = 2, POINT = 1.53, PORTION = 8, NORMAL = 8;
+    static final double EAT = 1.09, WASH = 0.7, COOK = 0.55, CLEAN = 0.3, LAUNDRY = 0.15, CHORES = 0.16, CARE = 0.44, WANT = 3.5, LEISURE_MIN = 0.5,
+            NO_RUNNING = 1.5, NO_FUN = 0.5;
+
+    /** What shortens a group's day (the 182nd): a working kitchen; the share of its people a laundry and a nursery serve; running water;
+     *  the way to work and back (h; 0 in our base, its people live in it); the best recreation building's value and worth an hour. */
+    record Services(boolean kitchen, double laundry, boolean runningWater, double nursery, double travel, int recreation, double fun) {
+        static final Services BASE = new Services(true, 0, true, 0, 0, 0, NO_FUN);
+    }
+
+    /** The day's upkeep: eating, washing, cooking, cleaning, laundry, chores and the children's care less what the services take. */
+    static double upkeep(Services s) {
+        return EAT + WASH * (s.runningWater() ? 1 : NO_RUNNING) + (s.kitchen() ? 0 : COOK) + CLEAN + LAUNDRY * (1 - Society.clamp(s.laundry(), 0, 1))
+                + CHORES + CARE * (1 - Society.clamp(s.nursery(), 0, 1));
+    }
+
+    /** The free time after the shift, the way and the upkeep. */
+    static double free(double shift, Services s) { return Math.max(0, 24 - Math.max(0, shift) - s.travel() - upkeep(s)); }
+
+    /** Tonight's sleep after this shift with {@code debt} owed, in this base. */
+    static double night(double shift, double debt, Services s) {
+        double f = free(shift, s), p = NEED + WANT;
+        if (f >= p) return NEED + Math.min(Math.min(Math.max(0, debt), CATCH), f - p);   // spare time repays a debt
+        double d = p - f, sleep = NEED - SLOPE * d;
+        if (WANT - (1 - SLOPE) * d < LEISURE_MIN) sleep = f - LEISURE_MIN;
+        return Math.max(0, sleep);
+    }
+
+    /** Today's leisure after this shift and its night. */
+    static double leisure(double shift, double debt, Services s) { return Math.max(0, free(shift, s) - night(shift, debt, s)); }
+
+    /** The leisure's mood line (the 182nd: *"Relaxation can be more effective with entertaiment"*): −10 with none of it, the best
+     *  building's value with all of it. */
+    static double recreationLine(double leisure, Services s) {
+        double got = Math.min(1, Math.max(0, leisure) * s.fun() / WANT);
+        return -10 + (s.recreation() + 10) * got;
+    }
     static final double LIGHT = 1.2, HARD = 2.8, LEISURE = 1.4 / POINT, SLEEP = 1.0 / POINT;
     /** The buildings whose work is hard labour (04 §3: non-mechanized farm work, carrying water or wood) [the split mine]. */
     static final Set<String> HARD_WORK = Set.of("Field", "Pens", "Mill", "Well", "Kiln");
@@ -36,15 +78,11 @@ final class Shifts {
     /** Each stage's mood line and its work's factor [EXAMPLE]. */
     static final double[] MOOD = {-3, -6, -10, -15}, WORK = {1, 1, 0.75, 0.5};
 
-    /** Tonight's sleep after a shift of {@code shift} hours with {@code debt} hours owed. */
-    static double night(double shift, double debt) {
-        double s = Math.max(0, shift);
-        double want = s <= NORMAL ? NEED + Math.min(Math.max(0, debt), CATCH) : NEED - SLOPE * (s - NORMAL);
-        return Math.max(0, Math.min(24 - s - FLOOR, want));
-    }
+    /** Tonight's sleep in a base with a kitchen and running water, nothing else (the shift picker's figure). */
+    static double night(double shift, double debt) { return night(shift, debt, Services.BASE); }
 
     /** The debt after a day of this shift. */
-    static double debtAfter(double debt, double shift) { return Math.max(0, debt + NEED - night(shift, debt)); }
+    static double debtAfter(double debt, double shift, Services s) { return Math.max(0, debt + NEED - night(shift, debt, s)); }
 
     /** An hour's food at a building's work: hard labour or the base's light work. */
     static double rate(Production.Building b) { return b != null && (b.site || HARD_WORK.contains(b.kind)) ? HARD : LIGHT; }
@@ -69,18 +107,24 @@ final class Shifts {
     /** A group's work in its debt's stage. */
     static double work(Population.Group g) { return g == null ? 1 : WORK[Math.max(0, stage(g.sleepDebt, g.sleepBar) - 1)]; }
 
+    /** A day in a base with a kitchen and running water, nothing else. */
+    static String day(Population.Group g, double shift, double bar) { return day(g, shift, bar, Services.BASE); }
+
     /**
-     * A day passes for a group on its shift: the debt moves, its stage's mood line is set (a live line, "sleep"); what the GM hears when
-     * the stage changes. {@code bar} its Sleep bar (50 + 10 × its statblock's Endurance; 100 unknown).
+     * A day passes for a group on its shift in this base: its leisure's mood line ("recreation"), the debt moves, its stage's line
+     * ("sleep"); what the GM hears when the stage changes. {@code bar} its Sleep bar (50 + 10 × its statblock's Endurance; 100 unknown).
      */
-    static String day(Population.Group g, double shift, double bar) {
+    static String day(Population.Group g, double shift, double bar, Services sv) {
         int was = stage(g.sleepDebt, g.sleepBar);
         g.sleepBar = bar;
-        g.sleepDebt = debtAfter(g.sleepDebt, shift);
+        g.leisure = leisure(shift, g.sleepDebt, sv);
+        Society.live(g.moodLines, "recreation", (sv.recreation() <= 0 ? "leisure, nothing to do" : "leisure") + " (" + Txt.f(Math.round(g.leisure * 10) / 10.0) + " h)",
+                Math.round(recreationLine(g.leisure, sv) * 10) / 10.0);
+        g.sleepDebt = debtAfter(g.sleepDebt, shift, sv);
         int s = stage(g.sleepDebt, bar);
         Society.live(g.moodLines, "sleep", s == 0 ? "" : STAGES.get(s - 1) + " sleep debt (" + Math.round(g.sleepDebt) + " h)", s == 0 ? 0 : MOOD[s - 1]);
         if (s == was) return null;
         return g.name + (s == 0 ? " has slept off its debt" : (s > was ? " is short of sleep: " : " sleeps better: ") + STAGES.get(s - 1) + " (" + Math.round(g.sleepDebt)
-                + " h owed after " + Txt.f(night(shift, 0)) + " h nights" + (WORK[s - 1] < 1 ? "; its work × " + Txt.f(WORK[s - 1]) : "") + ")");
+                + " h owed after " + Txt.f(night(shift, 0, sv)) + " h nights" + (WORK[s - 1] < 1 ? "; its work × " + Txt.f(WORK[s - 1]) : "") + ")");
     }
 }

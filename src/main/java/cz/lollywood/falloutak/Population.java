@@ -88,6 +88,8 @@ final class Population {
         /** TODO 73's rest ({@link Shifts}): the hours of sleep it owes, and its Sleep bar the day step last read (50 + 10 E). */
         double sleepDebt;
         transient double sleepBar = 100;
+        /** The 182nd: its leisure today, the day model's ({@link Shifts#leisure}). */
+        transient double leisure;
 
         /** Its heads busy at {@link #doing}, at most its heads. */
         int busy() { int n = 0; for (int v : doing.values()) n += Math.max(0, v); return Math.min(heads, n); }
