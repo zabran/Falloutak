@@ -87,6 +87,15 @@ class DiplomacyTest extends MockGame {
     }
 
     @Test
+    void aTradePactCanTaxTheGoodsInsteadOfTheTolls() {
+        Reputation.values.put(V, 30);
+        assertTrue(Diplomacy.propose(US, V, "trade", "", "", 0.5, 0.02).contains("a tax of 2 %"));
+        assertEquals(20, Diplomacy.charge(US, V, 30, 1000), "2 % of the goods' worth instead of the toll");
+        assertEquals(5, Diplomacy.toll(US, V, 9), "no goods' worth known: the toll's share");
+        assertEquals(30, Diplomacy.charge(US, P, 30, 1000), "no pact: the toll whole");
+    }
+
+    @Test
     void aCoalitionsMembersHoldItsTargetAnEnemyWithoutTheFearBonus() {
         us[0] = 250;   // under half of it each, together a match
         for (String f : List.of(V, P, I)) { Reputation.values.put(f, 20); Diplomacy.st.danger.put(Diplomacy.dk(US, f), 60.0); }
@@ -443,7 +452,7 @@ class DiplomacyTest extends MockGame {
         click("Diplomacy");
         click(Diplomacy.name(V));
         click("Propose: trade");
-        click("Propose it", "t", "none");
+        click("Propose it", "t", "tolls: none");
         assertTrue(Diplomacy.has(US, V, "trade"));
         assertEquals(0, Diplomacy.treaty(US, V, "trade").tolls, 1e-9, "the tolls chosen: none");
         Reputation.gmPage(gm);

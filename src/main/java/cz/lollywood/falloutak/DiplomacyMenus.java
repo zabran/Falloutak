@@ -75,7 +75,7 @@ final class DiplomacyMenus {
         for (Diplomacy.Treaty t : Diplomacy.treaties(US, f)) {
             Diplomacy.Terms k = Diplomacy.TERMS.get(t.kind);
             lines.add(line("The " + t.kind + " treaty since day " + t.from + (t.until >= 0 ? ", until day " + t.until : "") + (t.endsAt >= 0 ? ", ends day " + t.endsAt : "")
-                    + (t.note.isEmpty() ? "" : " (" + t.note + ")") + (t.kind.equals("trade") ? ", tolls " + Diplomacy.pct(t.tolls) : "") + ". Broken: " + sign(k.victim()) + " / everyone who hears " + sign(k.heard()) + " / our danger +" + k.danger(), NamedTextColor.YELLOW));
+                    + (t.note.isEmpty() ? "" : " (" + t.note + ")") + (t.kind.equals("trade") ? ", " + Diplomacy.terms(t) : "") + ". Broken: " + sign(k.victim()) + " / everyone who hears " + sign(k.heard()) + " / our danger +" + k.danger(), NamedTextColor.YELLOW));
             if (!rules) continue;
             if (t.endsAt < 0 && t.until < 0)
                 b.add(btn("End the " + t.kind, k.notice() > 0 ? "at a month's notice" : k.endCost() != 0 ? "its reputation " + sign(k.endCost()) : "no cost",
@@ -106,10 +106,14 @@ final class DiplomacyMenus {
 
     static void proposal(Player p, String f, String kind) {
         if (kind.equals("trade")) {   // the 177th: the tolls adjustable
-            Menus.ask(p, "Propose: trade", "The share of the tolls each side still pays the other on the road.", List.of(Menus.choice("t", "The tolls", List.of("half", "none", "all"))),
+            Menus.ask(p, "Propose: trade", "What each side still pays the other on the road: a share of the tolls, or a tax of the goods' worth instead (as a customs post).",
+                    List.of(Menus.choice("t", "The terms", List.of("tolls: half", "tolls: none", "tolls: all", "a tax of the goods' worth")),
+                            Ui.In.numberRange("x", Component.text("The tax (% of the goods' worth)"), 0, 25).step(1f).initial(2f).width(300).build()),
                     form("Propose it", "its sum decides", (v, x) -> {
-                        double t = switch (v.getText("t")) { case "none" -> 0; case "all" -> 1; default -> 0.5; };
-                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t));
+                        String c = v.getText("t");
+                        double t = c.endsWith("none") ? 0 : c.endsWith("all") ? 1 : 0.5;
+                        double tax = c.startsWith("a tax") ? v.getFloat("x") / 100.0 : -1;
+                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t, tax));
                         faction(x, f);
                     }), x -> faction(x, f));
             return;

@@ -159,7 +159,7 @@ final class Tribute {
         }
         double sh = share(r);
         int worth = (int) Math.round(sh * carried(pl, m));
-        if (sh <= TOLL_SHARE) worth = Diplomacy.toll(Diplomacy.US, key, worth);   // 06c §2: a trade pact halves the toll
+        if (sh <= TOLL_SHARE) worth = Diplomacy.charge(Diplomacy.US, key, worth, carried(pl, m));   // 06c §2: a trade pact's toll share or tax
         int c = cost(sh, held(), Reputation.of(key));
         asked.put(key, wk);
         if (sh > TOLL_SHARE) for (Diplomacy.Treaty t : Diplomacy.treaties(Diplomacy.US, key))   // goods seized from a trade partner

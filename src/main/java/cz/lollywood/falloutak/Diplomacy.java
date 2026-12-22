@@ -83,6 +83,9 @@ final class Diplomacy {
         int from, until = -1, endsAt = -1;
         /** A trade pact's toll, the share of the toll still paid both ways (the 177th: adjustable; 0 none, 0.5 half, 1 all). */
         double tolls = 0.5;
+        /** Or a tax of the goods' worth instead of the tolls (the 178th: *"percental tax instead of tolls"*, as the caravan run's customs
+         *  and a power's pass, `11-TRADE` §2): −1 none (the tolls), else 0 … 1. */
+        double tax = -1;
     }
 
     /** §4: a tributary keeps its rule and wars and pays 15 %; a vassal pays 10-25 % (the deal), joins the overlord's wars, none of its own. */
@@ -97,7 +100,7 @@ final class Diplomacy {
     static final class Coalition { String target = ""; List<String> members = new ArrayList<>(); int formed; }
 
     /** A proposal to the players (a world faction's), open until its day. */
-    static final class Offer { String id = "", from = "", to = "", kind = ""; int until; double tolls = 0.5; }
+    static final class Offer { String id = "", from = "", to = "", kind = ""; int until; double tolls = 0.5, tax = -1; }
 
     static final class State {
         Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>(),
@@ -265,10 +268,19 @@ final class Diplomacy {
     static boolean allied(String a, String b) { return has(a, b, "alliance"); }
 
     /** A toll between the two: a trade pact's share of it (rounded up), else all. */
-    static int toll(String a, String b, int due) {
+    static int toll(String a, String b, int due) { return charge(a, b, due, Double.NaN); }
+
+    /** What a toll or a customs between the two comes to: a trade pact's tax of the goods' {@code worth} (the 178th), or its share of the
+     *  toll {@code due}; no pact, all of it. A tax with the goods' worth unknown (NaN) charges the toll's share. */
+    static int charge(String a, String b, int due, double worth) {
         Treaty t = treaty(a, b, "trade");
-        return t == null ? due : (int) Math.ceil(due * Society.clamp(t.tolls, 0, 1) - 1e-9);
+        if (t == null) return due;
+        if (t.tax >= 0 && !Double.isNaN(worth)) return (int) Math.ceil(worth * Society.clamp(t.tax, 0, 1) - 1e-9);
+        return (int) Math.ceil(due * Society.clamp(t.tolls, 0, 1) - 1e-9);
     }
+
+    /** A trade pact's terms in words. */
+    static String terms(Treaty t) { return t.tax >= 0 ? "a tax of " + pct(t.tax) + " of the goods' worth" : "tolls " + pct(t.tolls); }
 
     /** Why the two cannot sign it, or null: the acceptor's reputation with the proposer, one of a kind at a time. */
     static String cannot(String from, String to, String kind) {
@@ -296,15 +308,17 @@ final class Diplomacy {
         return false;
     }
 
-    static String propose(String from, String to, String kind, String note, String by) { return propose(from, to, kind, note, by, 0.5); }
+    static String propose(String from, String to, String kind, String note, String by) { return propose(from, to, kind, note, by, 0.5, -1); }
+
+    static String propose(String from, String to, String kind, String note, String by, double tolls) { return propose(from, to, kind, note, by, tolls, -1); }
 
     /** A proposal: to the players an offer for them; otherwise the acceptor's sum decides (a favour spent when only it made the yes). */
-    static String propose(String from, String to, String kind, String note, String by, double tolls) {
+    static String propose(String from, String to, String kind, String note, String by, double tolls, double tax) {
         String why = cannot(from, to, kind);
         if (why != null) return "! " + why;
         if (to.equals(US)) {
             Offer o = new Offer();
-            o.id = "o" + st.nextId++; o.from = from; o.to = to; o.kind = kind; o.until = day() + 7; o.tolls = tolls;
+            o.id = "o" + st.nextId++; o.from = from; o.to = to; o.kind = kind; o.until = day() + 7; o.tolls = tolls; o.tax = tax;
             st.offers.add(o);
             save();
             Menus.tellGm("diplomacy: " + name(from) + " offers the players a " + kind + " treaty");
@@ -313,9 +327,10 @@ final class Diplomacy {
         double bare = acceptance(from, to, kind, false), full = acceptance(from, to, kind, true);
         if (full < 0) return name(to) + " refuses the " + kind + " treaty (" + Txt.f(Math.round(full)) + ")";
         if (bare < 0) favour(to, from, -1);
-        sign(from, to, kind, note).tolls = tolls;
+        Treaty s = sign(from, to, kind, note);
+        s.tolls = tolls; s.tax = tax;
         save();
-        return name(to) + " signs the " + kind + " treaty with " + name(from) + (kind.equals("trade") ? " (tolls " + pct(tolls) + ")" : "")
+        return name(to) + " signs the " + kind + " treaty with " + name(from) + (kind.equals("trade") ? " (" + terms(s) + ")" : "")
                 + " (" + Txt.f(Math.round(full)) + (bare < 0 ? ", a favour spent" : "") + ") " + by;
     }
 
@@ -789,7 +804,8 @@ final class Diplomacy {
         if (!yes) { save(); return "You refused " + name(o.from) + "'s " + o.kind + " treaty"; }
         String why = cannot(o.from, o.to, o.kind);
         if (why != null) { save(); return "! " + why; }
-        sign(o.from, o.to, o.kind, "").tolls = o.tolls;
+        Treaty s = sign(o.from, o.to, o.kind, "");
+        s.tolls = o.tolls; s.tax = o.tax;
         save();
         Menus.tellGm("diplomacy: " + by + " signed " + name(o.from) + "'s " + o.kind + " treaty");
         return "Signed: the " + o.kind + " treaty with " + name(o.from);
