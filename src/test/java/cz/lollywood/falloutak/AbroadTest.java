@@ -135,11 +135,11 @@ class AbroadTest extends MockGame {
     void roznasGoneAppointerMakesEveryGroupRiseAndTheCoupEndsTheGrievance() {
         String R = "community:rozna";
         system(R, "appointed", 300, "crafters", 60, "farmers", 40);
-        Diplomacy.seedLoyal(rows("[[\"community:rozna\", \"*\", \"regime\", -30, \"appointed by a company that is gone\"]]"));
-        assertEquals(-30, Abroad.loyalty(R, "crafters"), 1e-9);
+        Diplomacy.seedLoyal(rows("[[\"community:rozna\", \"*\", \"regime\", -20, \"the company that appointed it is gone\"]]"));
+        assertEquals(-20, Abroad.loyalty(R, "crafters"), 1e-9);
         List<String> out = Abroad.month(ZERO);
         assertTrue(String.join(" ", out).contains("A COUP in"), out.toString());
-        assertEquals(Abroad.NEW_REGIME, Abroad.loyalty(R, "farmers"), 1e-9, "the old regime's grievance ends with it");
+        assertEquals(-10 + Abroad.NEW_REGIME, Abroad.loyalty(R, "farmers"), 1e-9, "the old regime's grievance ends with it; appointed −10 stays (the GM's to change)");
         assertEquals("Rožná's uranium miners", Diplomacy.name(R));
     }
 
@@ -148,7 +148,7 @@ class AbroadTest extends MockGame {
         String B = P;   // a faction of the test world (the Rebels are on the real map only)
         system(B, "council", 100, "fighters", 50, "unskilled", 20, "held inmates", 30);
         double free = Diplomacy.strength(B);
-        Diplomacy.seedLoyal(rows("[[\"community:pickers\", \"held inmates\", \"held\", -50, \"held\"], [\"community:pickers\", \"unskilled\", \"start\", -30, \"a plot waiting\"]]"));
+        Diplomacy.seedLoyal(rows("[[\"community:pickers\", \"held inmates\", \"held\", -50, \"held\"], [\"community:pickers\", \"unskilled\", \"start\", -40, \"a plot waiting\"]]"));
         Abroad.month(ZERO);
         Abroad.WorldPlot p = Abroad.plot(B);
         assertNotNull(p, "the unskilled plot");
@@ -157,6 +157,25 @@ class AbroadTest extends MockGame {
         system(B, "council", 100, "fighters", 50, "unskilled", 20);
         assertEquals(Diplomacy.strength(B), free, 1e-9, "the held add nothing to its strength");
     }
+
+    @Test
+    void theWorldsLawsActOnLoyaltyAndATheocracysPeopleHoldTheFaith() {   // 221, the 181st
+        Diplomacy.FactionSystem s = system(P, "theocracy", 100, "farmers", 50, "fighters", 50);
+        s.laws.put("faith", "one faith");
+        s.laws.put("justice", "death");
+        Abroad.month(ZERO);
+        assertEquals(15 + 10 - 5, Abroad.loyalty(P, "farmers"), 1e-9, "the faithful's theocracy +15 and one faith +10; the death penalty −5 for the food's");
+        assertEquals(15 + 10 + 5 - 5, Abroad.loyalty(P, "fighters"), 1e-9, "the fighters like the hard justice +5; the volunteers' service −5");
+        assertNull(Abroad.plot(P), "no plot in a believing theocracy");
+        s.government = "assembly";
+        s.laws.put("faith", "free");
+        Abroad.month(ZERO);
+        assertEquals(10 - 5, Abroad.loyalty(P, "farmers"), 1e-9, "an assembly +10, no faith lines once free");
+        assertEquals("food,faith", Abroad.interests(withFaith(), "farmers"));
+        assertEquals("faith", Abroad.interests(withFaith(), "dependants"));
+    }
+
+    private static Diplomacy.FactionSystem withFaith() { Diplomacy.FactionSystem s = new Diplomacy.FactionSystem(); s.government = "theocracy"; return s; }
 
     @Test
     void anAttackOnTheBrewersSanctuaryIsSeenByEveryone() {

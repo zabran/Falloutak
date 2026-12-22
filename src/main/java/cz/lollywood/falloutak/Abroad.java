@@ -103,6 +103,7 @@ final class Abroad {
         for (Map<String, List<Society.Line>> m : Diplomacy.st.wtoward.values()) for (List<Society.Line> l : m.values()) Society.expire(l, now);
         for (String f : Diplomacy.all()) {
             if (f.equals(US) || !Diplomacy.st.systems.containsKey(f)) continue;
+            politics(f);   // 221: its government and laws on its groups' loyalty
             for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) {
                 if (g.job().equals("dependants")) continue;
                 double l = loyalty(f, g.job());
@@ -152,6 +153,39 @@ final class Abroad {
         }
         Diplomacy.save();
         return out;
+    }
+
+    // ------------------------------------------------------------------ 221: the world's laws act (the 181st)
+    /**
+     * 221 (the 181st: *"should not this affect only group loyality (and only if they actually do not like the faith and government)? I
+     * would expect that people in theocracies are to some extend all religious"*): a world faction's government and laws on its groups'
+     * loyalty as ours (`06b` §5-§6: each group's interest for or against; {@link Society#governmentLine}, {@link Society#lawsFavour}),
+     * a live line each; in a theocracy or a one-faith faction every group holds the faith besides its job's interest. Its leader's and
+     * the offices' lines are left out (their holders unknown); a held group is not asked.
+     */
+    static void politics(String f) {
+        Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
+        if (sy == null) return;
+        Population tp = new Population();
+        tp.government = sy.government;
+        for (var e : sy.laws.entrySet()) if (Society.LAWS.containsKey(e.getKey())) tp.laws.put(e.getKey(), e.getValue());
+        List<Diplomacy.WorldGroup> gs = Diplomacy.groups(f);
+        double all = 0;
+        for (Diplomacy.WorldGroup g : gs) if (!Diplomacy.held(g.job())) all += clout(g);
+        for (Diplomacy.WorldGroup g : gs) {
+            if (Diplomacy.held(g.job())) continue;
+            String interest = interests(sy, g.job());
+            List<Society.Line> l = loyaltyLines(f, g.job());
+            Society.live(l, "government", "the " + sy.government, Society.governmentLine(tp, interest, all <= 0 ? 0 : clout(g) / all));
+            Society.live(l, "laws", "its laws for or against its " + (interest.isEmpty() ? "people" : interest), Society.lawsFavour(tp, g.job(), interest, false, false));
+        }
+    }
+
+    /** A world group's interests: its job's (`JOB_INTEREST`), and the faith in a theocracy or under one faith (the 181st). */
+    static String interests(Diplomacy.FactionSystem sy, String job) {
+        String i = JOB_INTEREST.getOrDefault(job, "");
+        boolean faithful = sy.government.equals("theocracy") || "one faith".equals(sy.laws.get("faith"));
+        return !faithful ? i : i.isEmpty() ? "faith" : i + ",faith";
     }
 
     // ------------------------------------------------------------------ a leader gone (the 180th)

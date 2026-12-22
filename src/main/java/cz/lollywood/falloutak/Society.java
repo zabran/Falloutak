@@ -274,47 +274,66 @@ final class Society {
      * The political lines of a group, recomputed each day (06b §3, §5, §6; the values mine from the games): the leader, the government,
      * an office or none, the laws for or against its interest, its shift; and the laws' pace (the common store).
      */
-    static void politics(Population pop, Population.Group g, double leaderLeadership, double clout, boolean seated, String interest, boolean short_) {
-        List<Line> l = g.loyaltyLines;
-        live(l, "leader", "the leader's Leadership", pop.leader.isEmpty() ? 0 : leaderLeadership / 10);
-        double gov = switch (pop.government) {
+    /** The government's line on a group of these interests and this clout (06b §5); a world group's too (221). */
+    static double governmentLine(Population pop, String interest, double clout) {
+        return switch (pop.government) {
             case "appointed" -> pop.appointerGone ? -30 : -10;
             case "assembly" -> 10;
             case "council" -> clout < 0.04 ? -10 : 0;
-            case "theocracy" -> interest.equals("faith") ? 15 : -20;
+            case "theocracy" -> has(interest, "faith") ? 15 : -20;
             case "cyberocracy" -> -10;
             default -> 0;
         };
-        live(l, "government", "the " + pop.government + (pop.government.equals("appointed") && pop.appointerGone ? " (its appointer gone)" : ""), gov);
-        live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
+    }
+
+    /** The laws for or against a group of these interests (06b §6; a comma list: a world group of a faith faction holds the faith too, the
+     *  181st); {@code seated} one of it in office, {@code short_} the food short. */
+    static double lawsFavour(Population pop, String group, String interest, boolean seated, boolean short_) {
         double fav = 0;
         String food = law(pop, "food");
-        boolean first = food.equals("workers first") && interest.equals("hours") || food.equals("fighters first") && interest.equals("safety")
-                || food.equals("children first") && interest.equals("families") || food.equals("leaders first") && seated;
+        boolean first = food.equals("workers first") && has(interest, "hours") || food.equals("fighters first") && has(interest, "safety")
+                || food.equals("children first") && has(interest, "families") || food.equals("leaders first") && seated;
         if (!food.equals("equal")) fav += (first ? 5 : -5) * (short_ ? 2 : 1);
-        if (!law(pop, "rations").equals("full") && (interest.equals("food") || interest.equals("families"))) fav -= 10;
+        if (!law(pop, "rations").equals("full") && (has(interest, "food") || has(interest, "families"))) fav -= 10;
         switch (law(pop, "pay")) {
-            case "common store" -> fav += interest.equals("families") ? 10 : interest.equals("hours") ? -10 : 0;
+            case "common store" -> fav += has(interest, "families") ? 10 : has(interest, "hours") ? -10 : 0;
             default -> { }
         }
         String rights = law(pop, "rights");
         if (!rights.equals("none")) fav += Math.min(20, 10 * rights.split(",").length);
         String justice = law(pop, "justice");
-        if (justice.equals("death") || justice.equals("prison")) fav += interest.equals("safety") ? 5 : -5;
+        if (justice.equals("death") || justice.equals("prison")) fav += has(interest, "safety") ? 5 : -5;
         switch (law(pop, "service")) {
-            case "all able" -> fav += interest.equals("safety") ? 5 : interest.equals("hours") ? -5 : 0;
-            case "volunteers" -> fav += interest.equals("safety") ? -5 : 0;
+            case "all able" -> fav += has(interest, "safety") ? 5 : has(interest, "hours") ? -5 : 0;
+            case "volunteers" -> fav += has(interest, "safety") ? -5 : 0;
             default -> { }
         }
         switch (law(pop, "faith")) {
-            case "one faith" -> fav += interest.equals("faith") ? 10 : -10;
-            case "banned" -> fav += interest.equals("faith") ? -20 : 0;
+            case "one faith" -> fav += has(interest, "faith") ? 10 : -10;
+            case "banned" -> fav += has(interest, "faith") ? -20 : 0;
             default -> { }
         }
-        if (law(pop, "trade").equals("the faction only") && interest.equals("trade")) fav -= 10;
-        int shift = pop.shift(g.name);
-        if (interest.equals("hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;
+        if (law(pop, "trade").equals("the faction only") && has(interest, "trade")) fav -= 10;
+        int shift = pop.shift(group);
+        if (has(interest, "hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;
+        return fav;
+    }
+
+    /** Does this comma list of interests hold {@code one}? */
+    static boolean has(String interests, String one) {
+        for (String s : interests.split(",")) if (s.trim().equals(one)) return true;
+        return false;
+    }
+
+    static void politics(Population pop, Population.Group g, double leaderLeadership, double clout, boolean seated, String interest, boolean short_) {
+        List<Line> l = g.loyaltyLines;
+        live(l, "leader", "the leader's Leadership", pop.leader.isEmpty() ? 0 : leaderLeadership / 10);
+        double gov = governmentLine(pop, interest, clout);
+        live(l, "government", "the " + pop.government + (pop.government.equals("appointed") && pop.appointerGone ? " (its appointer gone)" : ""), gov);
+        live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
+        double fav = lawsFavour(pop, g.name, interest, seated, short_);
         live(l, "laws", "the laws for or against its " + interest, fav);
+        int shift = pop.shift(g.name);
         live(g.moodLines, "shift", "a " + shift + "-hour day", -1.5 * (shift - 8));   // 8 h 0; each 2 h −3 (06b §2)
         String r = law(pop, "rations");
         live(g.moodLines, "rations", r + " rations", r.equals("reduced") ? -6 : r.equals("hunger") ? -12 : 0);

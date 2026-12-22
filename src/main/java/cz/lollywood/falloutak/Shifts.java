@@ -8,13 +8,16 @@ import java.util.Set;
  * better to work less and eat less"*; the 180th: *"lets go for that"*): what a group's working day (the shift law, `06b` §6) costs its
  * people's bodies. Pure Java: the tests run it.
  * <ul>
- *   <li><b>the night</b>: the hours off the shift less 6.5 for the rest of the day (meals, washing, the household, the way), at most the
- *   need (8 h; 04 §3), more only to repay a debt. The anchor: nurses on 12-hour shifts slept 5.5 h between them (Geiger-Brown et al.
- *   2012, 80 nurses [R]), so an 8-hour day leaves the full night and 1.5 h to repay; 10 h 7.5; 12 h 5.5; 14 h 3.5 [the line mine];</li>
+ *   <li><b>the night</b> (the 181st: *"this counts eating, travel and other neccessities in the free time"*): a longer day takes most of
+ *   its hours from the leisure, 12 minutes an hour from the sleep (Ikeda et al. 2018, 3 867 day workers: 6.7 h asleep with 14 h off
+ *   work, 5.9 h with 10 [R]; a UK cohort up to 14 minutes an hour [R]), until the waking time off is down to 1.5 h (meals, washing:
+ *   the base's people live where they work and the kitchen feeds them; offshore workers past 33 h of overtime a week, ~16.7 h a day,
+ *   slept under 6 h: Parkes 2015, 551 workers [R]; Marek's own 16-hour days, ~1 h); 10 h 7.6, 12 h 7.2, 14 h 6.8, 16 h 6.4.
+ *   On a day of 8 h or less a debt is repaid, at most 2 h a night [m];</li>
  *   <li><b>the food</b>: the hours away from the 8-hour day at 04 §3's rates an hour (FAO/WHO/UNU 2001's PARs ÷ 1.53, the resting
  *   day's 24 points): the base's light work 1.2, hard labour 2.8 (fields, pens, the mill, the well, the kiln, a building site), the
  *   leisure a longer day takes 1.4 ÷ 1.53, sleep 1 ÷ 1.53. The 8-hour day stays 3 portions (04 §3.3); a 14-hour day in the fields
- *   costs about half again, in the workshop a tenth; a 6-hour day in the fields saves a sixth;</li>
+ *   costs about half again, in the workshop a twelfth; a 6-hour day in the fields saves a sixth;</li>
  *   <li><b>the sleep debt</b> (04 §3, Van Dongen 2003): each night short of the need adds to it, each hour beyond repays one; its stages
  *   where the survival model's average person reaches them (04 §3's table: Minor at ~9 h of debt, Advanced 31, Critical 52, Deadly 71,
  *   as shares of his Sleep bar's 100); each stage a mood line, from Critical the work too [EXAMPLE].</li>
@@ -23,7 +26,7 @@ import java.util.Set;
 final class Shifts {
     private Shifts() {}
 
-    static final double NEED = Rules.SLEEP_NEED, REST = 6.5, POINT = 1.53, PORTION = 8, NORMAL = 8;
+    static final double NEED = Rules.SLEEP_NEED, SLOPE = 0.2, FLOOR = 1.5, CATCH = 2, POINT = 1.53, PORTION = 8, NORMAL = 8;
     static final double LIGHT = 1.2, HARD = 2.8, LEISURE = 1.4 / POINT, SLEEP = 1.0 / POINT;
     /** The buildings whose work is hard labour (04 §3: non-mechanized farm work, carrying water or wood) [the split mine]. */
     static final Set<String> HARD_WORK = Set.of("Field", "Pens", "Mill", "Well", "Kiln");
@@ -35,7 +38,9 @@ final class Shifts {
 
     /** Tonight's sleep after a shift of {@code shift} hours with {@code debt} hours owed. */
     static double night(double shift, double debt) {
-        return Math.max(0, Math.min(24 - Math.max(0, shift) - REST, NEED + Math.max(0, debt)));
+        double s = Math.max(0, shift);
+        double want = s <= NORMAL ? NEED + Math.min(Math.max(0, debt), CATCH) : NEED - SLOPE * (s - NORMAL);
+        return Math.max(0, Math.min(24 - s - FLOOR, want));
     }
 
     /** The debt after a day of this shift. */
