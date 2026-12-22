@@ -46,6 +46,11 @@ final class DiplomacyMenus {
                 b.add(btn("Refuse " + name(o.from) + "'s " + o.kind, "no cost", x -> { say(x, Diplomacy.answer(o, false, x.getName())); page(x); }));
             }
         }
+        for (Abroad.Lean w : new ArrayList<>(Diplomacy.st.wleans)) {   // stage 6b: a world group would join us
+            lines.add(line(name(w.faction) + "'s " + w.job + " (" + Math.round(w.heads) + ") would join us: Rhetorics " + Math.round(Abroad.need(w)) + " wins them over", NamedTextColor.YELLOW));
+            if (rules) b.add(btn("Win over " + name(w.faction) + "'s " + w.job, "your Rhetorics against " + Math.round(Abroad.need(w)) + " (50 + their loyalty ÷ 5); a roll below it",
+                    x -> { tell(x, Abroad.winOver(w, Menus.pl.character(x).skill("Rhetorics"), Menus.pl.rnd)); page(x); }));
+        }
         for (Diplomacy.Subject s : Diplomacy.st.subjects)
             if (s.subject.equals(US) || s.overlord.equals(US))
                 lines.add(line(name(s.subject) + ": " + name(s.overlord) + "'s " + s.kind + ", " + Math.round(s.share * 100) + " %, " + s.band
@@ -169,8 +174,11 @@ final class DiplomacyMenus {
         if (sy != null) {
             lines.add(line("Its system (06d): " + sy.government + "; offices: " + (sy.offices.isEmpty() ? "none" : String.join(", ", sy.offices)) + "; laws: "
                     + (sy.laws.isEmpty() ? "the defaults" : sy.laws.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "))), NamedTextColor.WHITE));
-            StringBuilder gl = new StringBuilder("Its groups (people · level):");
-            for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) gl.append(" ").append(g.job()).append(" ").append(Math.round(g.heads())).append(" · ").append(Txt.f(Math.round(g.level() * 10) / 10.0)).append(";");
+            StringBuilder gl = new StringBuilder("Its groups (people · level · loyalty):");
+            for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) gl.append(" ").append(g.job()).append(" ").append(Math.round(g.heads())).append(" · ").append(Txt.f(Math.round(g.level() * 10) / 10.0))
+                    .append(" · ").append(Math.round(Abroad.loyalty(f, g.job()))).append(";");
+            Abroad.WorldPlot wp = Abroad.plot(f);
+            if (wp != null) gl.append(" A plot: ").append(String.join(", ", wp.jobs)).append(" (").append(Math.round(100 * Abroad.share(wp))).append(" % of its clout, rises at 33 %)");
             lines.add(line(gl.toString(), NamedTextColor.GRAY));
             b.add(btn("Its government (" + sy.government + ")", "after a coup or a change (06b §5)", x -> Menus.ask(x, "A government: " + name(f), "", List.of(Menus.choice("g", "The government", Society.GOVERNMENTS)),
                     form("Keep it", "", (v, y) -> { sy.government = v.getText("g"); Diplomacy.save(); gmFaction(y, f); }), y -> gmFaction(y, f))));
@@ -211,6 +219,10 @@ final class DiplomacyMenus {
                     }
                     gmFaction(y, f);
                 }), y -> gmFaction(y, f))));
+        if (sy != null) b.add(btn("A deed of its to a class", "that job's groups in every faction that hears: a line at half toward it (06c §1)", x -> Menus.ask(x, "A deed to a class: " + name(f), "",
+                List.of(Menus.choice("j", "The class", new ArrayList<>(Abroad.JOB_INTEREST.keySet())), Ui.In.numberRange("d", Component.text("The deed (−50 … +50)"), -50, 50).step(5f).initial(-20f).width(300).build(),
+                        Ui.In.text("why", Component.text("What it did")).initial("").maxLength(120).build()),
+                form("Enter it", "", (v, y) -> { tell(y, Abroad.classDeed(f, v.getText("j"), Math.round(v.getFloat("d")), v.getText("why").trim())); gmFaction(y, f); }), y -> gmFaction(y, f))));
         b.add(btn("It proposes a treaty", "the other's sum decides (to the players: an offer)", x -> Menus.ask(x, "A proposal: " + name(f), "",
                 List.of(Menus.choice("o", "To", names), Menus.choice("k", "The treaty", new ArrayList<>(Diplomacy.TERMS.keySet()))),
                 form("Propose", "", (v, y) -> { say(y, Diplomacy.propose(f, o.get(v.getText("o")), v.getText("k"), "", "(the GM)")); gmFaction(y, f); }), y -> gmFaction(y, f))));

@@ -109,6 +109,10 @@ final class Diplomacy {
         List<String> offices = new ArrayList<>();
         Map<String, String> laws = new TreeMap<>();
         Map<String, Double> jobs = new LinkedHashMap<>();
+        /** The hours its people work a year: the simulation's (the 179th: *"depends on the simulation, which is already planned ... not
+         *  a job for all of them all the time. And when there is little food, it works better to work less and eat less."*); −1 until
+         *  then, {@value Diplomacy#HOURS_A_YEAR} [EXAMPLE]. */
+        double hours = -1;
     }
 
     /** One of a world faction's groups, a job's people as one row (RULED 11-29: *"every member can be resolved with one row"*). */
@@ -121,6 +125,12 @@ final class Diplomacy {
 
     static final class State {
         Map<String, FactionSystem> systems = new TreeMap<>();
+        /** Stage 6b ({@link Abroad}): the world's groups' loyalty lines and their standing with others (by "faction|job"), their plots,
+         *  the groups leaning to us. */
+        Map<String, List<Society.Line>> wloyal = new TreeMap<>();
+        Map<String, Map<String, List<Society.Line>>> wtoward = new TreeMap<>();
+        List<Abroad.WorldPlot> wplots = new ArrayList<>();
+        List<Abroad.Lean> wleans = new ArrayList<>();
         Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>(),
                 heads = new TreeMap<>();
         Map<String, Integer> favours = new TreeMap<>();
@@ -197,15 +207,19 @@ final class Diplomacy {
         return share > 0 ? n * 100 / share : n * HEADS_A_FIGHTER;
     }
 
-    /** XP a working head has today: 1 an hour since day D (`06` §2.1's work, 2250 hours a year). */
-    static double workedXp() { return (YEARS_BEFORE + Math.max(0, day()) / 365.0) * HOURS_A_YEAR * Rules.workXp(true); }
+    /** XP a working head of f has today: 1 an hour since day D (`06` §2.1's work) at its hours a year (the simulation's, else 2250). */
+    static double workedXp(String f) {
+        FactionSystem s = st.systems.get(f);
+        double h = s != null && s.hours >= 0 ? s.hours : HOURS_A_YEAR;
+        return (YEARS_BEFORE + Math.max(0, day()) / 365.0) * h * Rules.workXp(true);
+    }
 
     /** A world faction's groups (stage 6): a row a job, its heads by the job's share of its heads (the fighters the map's live count),
      *  its level by the hours worked since day D (the dependants 1); none without a system or heads. */
     static List<WorldGroup> groups(String f) {
         FactionSystem s = st.systems.get(f);
         if (s == null) return List.of();
-        double h = heads(f), live = fighters(f), lvl = Rules.levelExact(workedXp());
+        double h = heads(f), live = fighters(f), lvl = Rules.levelExact(workedXp(f));
         if (Double.isNaN(h)) return List.of();
         List<WorldGroup> l = new ArrayList<>();
         for (var e : s.jobs.entrySet()) {
@@ -746,6 +760,7 @@ final class Diplomacy {
             if (!b) st.bold.remove(key);
         }
         out.addAll(coalitions(rnd));
+        out.addAll(Abroad.month(rnd));   // stage 6b: the world's groups' plots and coups, the groups leaning to us
         out.addAll(subjects(rnd));
         out.addAll(proposals());
         save();

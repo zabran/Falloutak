@@ -1902,6 +1902,13 @@ final class Menus {
                     (x, s) -> schemeForm(x, gm, kind, against, s.isEmpty() ? null : s), y -> schemeAgainst(y, gm, kind));
             return;
         }
+        if (!against.isEmpty() && Diplomacy.st.systems.containsKey(against) && List.of("murder", "incite", "sway", "back", "coup").contains(kind)) {   // stage 6b
+            List<String> t = Abroad.targets(against, kind);
+            if (t.isEmpty()) { say(p, "! " + Reputation.name(against) + " has nothing to aim it at (no plot to back)"); schemeAgainst(p, gm, kind); return; }
+            pick(p, "Target in " + Reputation.name(against), Society.schemeText(kind), t, s -> s, s -> s.equals(Abroad.LEADER) ? "" : "loyalty " + Math.round(Abroad.loyalty(against, s)),
+                    (x, s) -> schemeForm(x, gm, kind, against, s), y -> schemeAgainst(y, gm, kind));
+            return;
+        }
         if (!against.isEmpty() || kind.equals("own")) { schemeForm(p, gm, kind, against, null); return; }   // the 171st: its own target typed, if any
         Population pop = pl.roster.pop;
         List<String> t = new ArrayList<>();

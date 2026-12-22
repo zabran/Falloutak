@@ -1,0 +1,254 @@
+package cz.lollywood.falloutak;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import static cz.lollywood.falloutak.Diplomacy.US;
+import static cz.lollywood.falloutak.Diplomacy.name;
+
+/**
+ * THE SOCIETY'S STAGE 6b (Lore `06d` §4; the 170th: *"we should have a system for other factions. I can resolve player faction, but
+ * resolving every existing faction in game would be tedious."*): the world's factions inside, on their groups (a row a job,
+ * {@link Diplomacy#groups}):
+ * <ul>
+ *   <li>each group's <b>loyalty</b> to its leader and its <b>standing</b> with others as dated lines (`06b` §3's, base 0);</li>
+ *   <li>a group at {@value #PLOT} or less <b>plots</b>; at a third of the faction's clout the plot rises: <b>the coup</b> by the plot's
+ *   clout (and its backing) against the loyal groups', as ours (`06b` §7);</li>
+ *   <li><b>a scheme of ours against it</b> (murder its leader, incite or sway a group, back its plot, stage a coup) resolved on them;
+ *   sabotage, theft and one's own stay the GM's;</li>
+ *   <li><b>a group won over to us</b> (`06c` §5): its standing with us 50 over its loyalty, then our speaker's Rhetorics against 50 + its
+ *   loyalty ÷ 5 (the captives' rule);</li>
+ *   <li><b>a deed to a class</b> (`06c` §1, 217): that job's groups in every faction that hears get a line at half.</li>
+ * </ul>
+ * Every number as ours in `06b` or [m]; the state in {@link Diplomacy.State}.
+ */
+final class Abroad {
+    private Abroad() {}
+
+    static final double PLOT = -30, THIRD = 1 / 3.0, SWAY = 20, LINE_DAYS = 90, TURMOIL = -10, TURMOIL_DAYS = 30, HEIRLESS = -30,
+            FORCE = -20, FORCE_DAYS = 365, NEW_REGIME = 10, BACKER = 30, TAKEN_REP = -20, LEAN = 50, WIN = 50, FALLEN = 0.1;
+    static final String LEADER = "its leader";
+    /** Which of our groups' interests a job's deed reaches [m]. */
+    static final Map<String, String> JOB_INTEREST = new TreeMap<>(Map.ofEntries(Map.entry("farmers", "food"), Map.entry("gatherers", "food"),
+            Map.entry("hunters", "food"), Map.entry("fighters", "safety"), Map.entry("traders", "trade"), Map.entry("scavengers", "trade"),
+            Map.entry("researchers", "research"), Map.entry("teachers", "families"), Map.entry("healers", "families"),
+            Map.entry("crafters", "hours"), Map.entry("builders", "hours"), Map.entry("unskilled", "hours")));
+
+    /** A plot inside a world faction: its groups (jobs), a backer's share of the clout. */
+    static final class WorldPlot { String faction = "", backer = ""; List<String> jobs = new ArrayList<>(); double backing; boolean backed; }   // backer "" is us: {@code backed} says there is one
+
+    /** A world group leaning to us, its heads and loyalty when it leaned. */
+    static final class Lean { String faction = "", job = ""; double heads, loyalty; }
+
+    /** The plugin's: our population (our groups for a class's deed). */
+    static Supplier<Population> population = () -> null;
+    static Function<Population.Group, String> ourInterest = g -> g.interest;
+
+    static double now() { return Diplomacy.day() * 24.0; }
+
+    static String key(String f, String job) { return f + "|" + job; }
+
+    static List<Society.Line> loyaltyLines(String f, String job) { return Diplomacy.st.wloyal.computeIfAbsent(key(f, job), k -> new ArrayList<>()); }
+
+    static List<Society.Line> towardLines(String f, String job, String to) {
+        return Diplomacy.st.wtoward.computeIfAbsent(key(f, job), k -> new TreeMap<>()).computeIfAbsent(to, k -> new ArrayList<>());
+    }
+
+    /** A world group's loyalty to its leader: its lines (base 0). */
+    static double loyalty(String f, String job) { return Society.sum(Diplomacy.st.wloyal.getOrDefault(key(f, job), List.of()), now()); }
+
+    /** A world group's standing with a faction: its faction's reputation with it + its own lines. */
+    static double standing(String f, String job, String to) {
+        Map<String, List<Society.Line>> m = Diplomacy.st.wtoward.get(key(f, job));
+        return Diplomacy.view(f, to) + (m == null ? 0 : Society.sum(m.getOrDefault(to, List.of()), now()));
+    }
+
+    static Diplomacy.WorldGroup group(String f, String job) {
+        for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) if (g.job().equals(job)) return g;
+        return null;
+    }
+
+    static double clout(Diplomacy.WorldGroup g) { return g.heads() * Math.sqrt(Math.max(1, g.level())) * (g.armed() ? 2 : 1); }
+
+    static WorldPlot plot(String f) { for (WorldPlot p : Diplomacy.st.wplots) if (p.faction.equals(f)) return p; return null; }
+
+    static WorldPlot plotFor(String f) {
+        WorldPlot p = plot(f);
+        if (p == null) { p = new WorldPlot(); p.faction = f; Diplomacy.st.wplots.add(p); }
+        return p;
+    }
+
+    /** The plot's share of the faction's clout: its groups' and its backing. */
+    static double share(WorldPlot p) {
+        double all = 0, in = 0;
+        for (Diplomacy.WorldGroup g : Diplomacy.groups(p.faction)) { double c = clout(g); all += c; if (p.jobs.contains(g.job())) in += c; }
+        return (all <= 0 ? 0 : in / all) + p.backing;
+    }
+
+    // ------------------------------------------------------------------ the month
+    /** Each month: the lines run out; a group at −30 or less joins its faction's plot; a plot at a third of the clout rises; a group whose
+     *  standing with us is 50 over its loyalty leans to us (told, once). */
+    static List<String> month(Random rnd) {
+        List<String> out = new ArrayList<>();
+        double now = now();
+        for (List<Society.Line> l : Diplomacy.st.wloyal.values()) Society.expire(l, now);
+        for (Map<String, List<Society.Line>> m : Diplomacy.st.wtoward.values()) for (List<Society.Line> l : m.values()) Society.expire(l, now);
+        for (String f : Diplomacy.all()) {
+            if (f.equals(US) || !Diplomacy.st.systems.containsKey(f)) continue;
+            for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) {
+                if (g.job().equals("dependants")) continue;
+                double l = loyalty(f, g.job());
+                if (l <= PLOT) { WorldPlot p = plotFor(f); if (!p.jobs.contains(g.job())) { p.jobs.add(g.job()); out.add(name(f) + "'s " + g.job() + " plot against its leader (loyalty " + Math.round(l) + ")"); } }
+                boolean leaning = false;
+                for (Lean x : Diplomacy.st.wleans) if (x.faction.equals(f) && x.job.equals(g.job())) leaning = true;
+                if (!leaning && standing(f, g.job(), US) - l >= LEAN) {
+                    Lean x = new Lean(); x.faction = f; x.job = g.job(); x.heads = g.heads(); x.loyalty = l;
+                    Diplomacy.st.wleans.add(x);
+                    out.add("! " + name(f) + "'s " + g.job() + " (" + Math.round(g.heads()) + ") would join us: win them over on the Diplomacy page");
+                }
+            }
+            WorldPlot p = plot(f);
+            if (p != null && share(p) >= THIRD) out.addAll(coup(p, rnd));
+        }
+        Diplomacy.save();
+        return out;
+    }
+
+    /** A world faction's coup (`06b` §7, as ours): the plot's clout and backing against the loyal groups'. Won: a new leader, the
+     *  plotters +10 a year, its backer +30 with the new rule; lost: a tenth of the plotters fall, the rest forced (−20 a year). */
+    static List<String> coup(WorldPlot p, Random rnd) {
+        List<String> out = new ArrayList<>();
+        Diplomacy.st.wplots.remove(p);
+        double s = Society.clamp(share(p), 0, 1);
+        String f = p.faction;
+        boolean won = rnd.nextDouble() < s;
+        for (String job : p.jobs) {
+            if (won) Society.add(loyaltyLines(f, job), "", "their own new leader", NEW_REGIME, FORCE_DAYS, now());
+            else Society.add(loyaltyLines(f, job), "", "a coup crushed", FORCE, FORCE_DAYS, now());
+        }
+        if (won) {
+            out.add("! A COUP in " + name(f) + ": " + String.join(", ", p.jobs) + " won (" + Math.round(100 * s) + " %): a new leader (the GM names him)"
+                    + (!p.backed ? "" : ", backed by " + name(p.backer)));
+            if (p.backed) out.add(Diplomacy.relate(p.backer, f, (int) BACKER, "backed the coup that won", "the game"));
+        } else {
+            Double h = Diplomacy.st.heads.get(f);
+            double lost = 0;
+            for (String job : p.jobs) { Diplomacy.WorldGroup g = group(f, job); if (g != null) lost += g.heads() * FALLEN; }
+            if (h != null) Diplomacy.st.heads.put(f, Math.max(0, h - lost));
+            out.add("! A coup in " + name(f) + " was crushed (" + Math.round(100 * s) + " %): " + Math.round(lost) + " of the plotters fell"
+                    + (!p.backed ? "" : "; " + name(p.backer) + "'s backing known: " + Diplomacy.relate(p.backer, f, -(int) BACKER, "backed a coup that failed", "the game")));
+        }
+        Diplomacy.save();
+        return out;
+    }
+
+    // ------------------------------------------------------------------ our schemes on them
+    /** A scheme of ours this stage resolves: murder, incite, sway, back or stage a coup in a faction with a system. */
+    static boolean handles(Society.Scheme s) {
+        return !s.against.isEmpty() && Diplomacy.st.systems.containsKey(s.against) && List.of("murder", "incite", "sway", "back", "coup").contains(s.kind);
+    }
+
+    /** The targets of a scheme in another faction: its leader, its groups, its plot. */
+    static List<String> targets(String f, String kind) {
+        List<String> t = new ArrayList<>();
+        if (kind.equals("murder")) t.add(LEADER);
+        else if (kind.equals("back")) { if (plot(f) != null) t.add("its plot"); }
+        else for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) if (!g.job().equals("dependants")) t.add(g.job());
+        return t;
+    }
+
+    /** A scheme of ours (or of a side's) succeeds in another faction; {@code fighters}' force for a backing at {@code level}. */
+    static List<String> succeed(Society.Scheme s) {
+        List<String> out = new ArrayList<>();
+        String f = s.against, side = s.side.isEmpty() ? US : s.side;
+        double t = now();
+        switch (s.kind) {
+            case "murder" -> {
+                Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
+                for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) Society.add(loyaltyLines(f, g.job()), "turmoil", "its leader murdered", TURMOIL, TURMOIL_DAYS, t);
+                out.add("! " + name(f) + "'s leader is murdered (" + Society.who(s) + "): a successor by its " + sy.government + " (the GM names him); its groups " + (int) TURMOIL + " for a month");
+                if (sy.government.equals("strongman") || sy.government.equals("prince"))   // 06b §5: no named heir, a realm of mixed loyalties falls apart
+                    for (Diplomacy.Subject x : Diplomacy.st.subjects) if (x.overlord.equals(f)) out.add(Diplomacy.relate(x.subject, f, (int) HEIRLESS, "its strongman murdered, no heir", "the game"));
+            }
+            case "incite" -> { Society.add(loyaltyLines(f, s.target), "", "incited by " + Society.who(s), -SWAY, LINE_DAYS, t); out.add(name(f) + "'s " + s.target + " are incited against its leader (−20 for 3 months)"); }
+            case "sway" -> { Society.add(towardLines(f, s.target, side), "", "swayed by " + name(side) + "'s agents", SWAY, LINE_DAYS, t); out.add(name(f) + "'s " + s.target + " warm to " + name(side) + " (+20 for 3 months)"); }
+            case "back" -> {
+                WorldPlot p = plot(f);
+                if (p == null) { out.add(name(f) + " has no plot to back now"); break; }
+                double all = 0;
+                for (Diplomacy.WorldGroup g : Diplomacy.groups(f)) all += clout(g);
+                double force = 2.0 * s.fighters * Math.sqrt(Math.max(1, s.level));
+                p.backing += force / Math.max(1e-9, force + all);
+                p.backer = side;
+                p.backed = true;
+                out.add("! " + name(side) + " backs the plot in " + name(f) + " with " + s.fighters + " fighters (+" + Math.round(100 * force / (force + all)) + " % of its clout)");
+            }
+            case "coup" -> {
+                WorldPlot p = plotFor(f);
+                if (!p.jobs.contains(s.target)) p.jobs.add(s.target);
+                if (!p.backed && !side.equals(f)) { p.backer = side; p.backed = true; }
+                out.add("! A staged coup in " + name(f) + ": its " + s.target + " rise now");
+                out.addAll(coup(p, new Random()));
+            }
+            default -> { }
+        }
+        Diplomacy.save();
+        return out;
+    }
+
+    // ------------------------------------------------------------------ a world group won over, a deed to a class
+    /** The need to win a leaning group over: 50 + its loyalty ÷ 5 (the captives' rule). */
+    static double need(Lean x) { return WIN + x.loyalty / 5; }
+
+    /** Our speaker wins the group over (a check, a roll only below the need): it joins us as a group of ours with its heads and their
+     *  work's XP; its faction loses them, −20 with us and the danger of a place taken by their share. */
+    static List<String> winOver(Lean x, double rhetorics, Random rnd) {
+        List<String> out = new ArrayList<>();
+        Diplomacy.st.wleans.remove(x);
+        double ch = Rules.criticalChance(rhetorics, need(x));
+        if (!(Rules.sure(ch) || rnd.nextDouble() * 100 < ch)) {
+            out.add(name(x.faction) + "'s " + x.job + " are not won over (Rhetorics " + Math.round(rhetorics) + " against " + Math.round(need(x)) + ")");
+            Diplomacy.save();
+            return out;
+        }
+        Population pop = population.get();
+        int n = (int) Math.round(x.heads);
+        if (pop != null && n > 0) {
+            Population.Group g = pop.groupOrNew(name(x.faction) + "'s " + x.job);
+            g.heads += n;
+            g.xp += n * Diplomacy.workedXp(x.faction);
+        }
+        double h = Diplomacy.heads(x.faction);
+        if (!Double.isNaN(h)) Diplomacy.st.heads.put(x.faction, Math.max(0, h - n));
+        out.add("! " + n + " of " + name(x.faction) + "'s " + x.job + " join us");
+        out.add(Diplomacy.relate(US, x.faction, (int) TAKEN_REP, "took its " + x.job, "the game"));
+        if (!Double.isNaN(h) && h > 0) out.addAll(Diplomacy.taken(US, x.faction, n / h, "its " + x.job));
+        Diplomacy.save();
+        return out;
+    }
+
+    /** A deed to a class (`06c` §1, 217: traders robbed, slaves freed, farmers burned out): that job's groups in every faction that hears
+     *  get a line toward the doer at half, for 3 months [m]; ours by their interest. */
+    static List<String> classDeed(String actor, String job, int delta, String why) {
+        double half = delta / 2.0, t = now();
+        int n = 0;
+        List<String> hear = new ArrayList<>(Diplomacy.hearers(actor, actor));
+        for (String f : hear) {
+            if (f.equals(US) || !Diplomacy.st.systems.containsKey(f) || group(f, job) == null) continue;
+            Society.add(towardLines(f, job, actor), "", why, half, LINE_DAYS, t);
+            n++;
+        }
+        Population pop = population.get();
+        String interest = JOB_INTEREST.getOrDefault(job, "");
+        if (pop != null && !actor.equals(US) && hear.contains(US) && !interest.isEmpty())
+            for (Population.Group g : pop.groups)
+                if (g.faction.isEmpty() && interest.equals(ourInterest.apply(g))) { Society.add(g.toward.computeIfAbsent(actor, k -> new ArrayList<>()), "", why, half, LINE_DAYS, t); n++; }
+        Diplomacy.save();
+        return List.of("A deed to the " + job + " (" + why + "): " + n + " groups that heard " + Diplomacy.sign(half) + " toward " + name(actor));
+    }
+}

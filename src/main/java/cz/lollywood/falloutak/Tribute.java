@@ -169,6 +169,7 @@ final class Tribute {
         Travel.scene.remove(m);
         if (Talks.tradingWith == m) { Talks.tradingWith = null; Talks.wares.clear(); }
         String rep = c == 0 ? "" : " " + Reputation.change(key, c, "tribute: " + (sh == 1 ? "all they carried" : sh == QUARTER ? "a quarter" : "a toll"), p.getName());
+        if (c < 0 && key.equals("traders")) for (String l : Abroad.classDeed(Diplomacy.US, "traders", c, "traders robbed on the road")) tellGm("diplomacy: " + l);   // 06c §1
         tellGm("tribute: " + p.getName() + "'s party took " + Barter.money(worth) + " of " + m.e.kind().name() + " (" + Txt.f(Math.round(r * 10) / 10.0) + "x)");
         return "They pay " + Barter.money(worth) + " and go their way." + rep;
     }

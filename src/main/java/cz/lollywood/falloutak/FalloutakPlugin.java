@@ -136,6 +136,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.us = () -> Society.power(roster.pop, this::armed);
         Diplomacy.ourRadio = () -> production != null && production.radioKm() > 0;   // the 138th's station working: our radio hears and tells
         Diplomacy.schemes = () -> roster.pop.schemes;
+        Abroad.population = () -> roster.pop;          // stage 6b: a world group won over, a deed to a class
+        Abroad.ourInterest = this::interest;
         Diplomacy.ourLoyalty = (d, why) -> {
             for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty()) Society.add(g.loyaltyLines, "", why, d, Society.SWAY_DAYS, roster.pop.worldHours);
             roster.save();
@@ -746,6 +748,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Population pop = roster.pop;
         if (s.kind.equals("steal") && s.target.startsWith(Society.TECH)) return stealTech(s);
         if (s.kind.equals("back") && s.level < 0) s.level = s.side.isEmpty() ? groupLevel(groupOf(s.schemer)) : Diplomacy.level(s.side);   // the 170th; another faction's: 06c
+        if (Abroad.handles(s)) { pop.schemes.remove(s); List<String> r = Abroad.succeed(s); roster.save(); return r; }   // stage 6b: on its groups
         if (s.kind.equals("own") || !s.against.isEmpty() && !s.kind.equals("uncover")) {   // the 171st: a scheme of one's own, the GM's alert
             pop.schemes.remove(s);
             String m = "! A SCHEME SUCCEEDS" + (s.against.isEmpty() ? "" : " in " + s.against) + ": " + Society.describe(s) + " (" + Society.schemeText(s.kind) + "): the GM plays it out";
