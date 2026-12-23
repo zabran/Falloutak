@@ -52,6 +52,8 @@ final class Prologue {
         if (!p.vit.perHead && p.vit.tablets == 0) Vitamins.box(p, pl.base, true);
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
+        Calendar.set((long) Math.floor(p.prologueStart / 24), Calendar.DAY_D);   // question 228: day D, 15 May 2046
+        Travel.save();
         p.rubble = Production.DIG.way;            // TODO 119: day D brought the stairwell's top down
         p.lockDoors(true);                        // *"at the start, only some of the doors are unlocked"* (the 192nd)
         ShelterAi.reset();

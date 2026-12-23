@@ -193,6 +193,7 @@ final class Travel {
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
+        Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
         searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
@@ -220,6 +221,7 @@ final class Travel {
                 if (o.has("feuds")) o.getAsJsonArray("feuds").forEach(e -> feuds.add(e.getAsString()));
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
+                Calendar.origin = o.has("calendar") ? Long.valueOf(o.get("calendar").getAsLong()) : null;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
                 if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) {
                     int k = at.applyAsInt(Integer.parseInt(e.getKey()));
@@ -284,6 +286,7 @@ final class Travel {
         o.addProperty("i", pi); o.addProperty("j", pj); o.addProperty("season", season); o.addProperty("marched", marched);
         o.addProperty("marchDay", marchDay);
         if (!Double.isNaN(air)) o.addProperty("air", air);
+        if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (wildWasteland) o.addProperty("wild_wasteland", true);
         o.addProperty("tickDay", tickDay);
         o.add("cleared", new Gson().toJsonTree(cleared));
@@ -1150,9 +1153,9 @@ final class Travel {
                 return "Wild Wasteland: " + (wildWasteland ? "ON (the GM's absurd options)" : "off") + ".";
             }
             case "season" -> {
-                if (a.length > 1) for (int k = 0; k < 4; k++) if (WorldMap.SEASONS[k].startsWith(a[1].toLowerCase(Locale.ROOT))) season = k;
+                if (a.length > 1) for (int k = 0; k < 4; k++) if (WorldMap.SEASONS[k].startsWith(a[1].toLowerCase(Locale.ROOT))) Calendar.to(k, Diplomacy.day());
                 save();
-                return "The season: " + WorldMap.SEASONS[season];
+                return "The season: " + Calendar.text(Diplomacy.day());
             }
             case "here" -> {
                 if (a.length < 2 || !here(String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)))) return "! /travel here <place>";
@@ -1288,7 +1291,7 @@ final class Travel {
         if (c.day() != marchDay) { marchDay = c.day(); marched = 0; }
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
         dayWeather(c.day(), pl.rnd);
-        lines.add(line(c.timeText() + " · " + WorldMap.SEASONS[season] + ", " + weather + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
+        lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + ", " + weather + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
         if (Arena.current != null && !Arena.current.over && Arena.current.talk != null && p.hasPermission("falloutak.gm"))
             b.add(btn("GM: they attack now", "the talk on the battle map goes wrong at once: they act first (09d round 5)", x -> { say(x, gmAttack(pl)); }));
         if (!Loot.bodies.isEmpty())
@@ -1410,7 +1413,7 @@ final class Travel {
         else b.add(btn("Look at the world map", "Arag's Czechia, ~28 m a block: up over your party's banner, flying", x -> { say(x, MapView.look(pl, x)); }));
         if (p.hasPermission("falloutak.gm")) {
             b.add(btn("GM: the area's table", "who is here, by share and type (the hidden camps' too)", x -> { say(x, String.join("\n", table())); menu(pl, x); }));
-            b.add(btn("GM: season " + WorldMap.SEASONS[season], "the next season", x -> { season = (season + 1) % 4; save(); menu(pl, x); }));
+            b.add(btn("GM: season " + WorldMap.SEASONS[season], "the seasons turn with the days; this jumps the calendar to the next one's first day", x -> { Calendar.to(season + 1, Diplomacy.day()); save(); menu(pl, x); }));
             b.add(btn("GM: clear 3 km", "every raider base within 3 km of the party is gone (a fight won there)", x -> { say(x, clear(3)); menu(pl, x); }));
             if (tick != null) {
                 b.add(btn("GM: hold 3 km", "a guard post: no camp moves or splits into the ground within 3 km", x -> { say(x, hold(3)); menu(pl, x); }));

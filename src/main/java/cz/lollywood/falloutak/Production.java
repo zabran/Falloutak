@@ -80,6 +80,8 @@ final class Production {
         /** TODO 96, the crop round: what the field remembers of it ({@link #soil}; "" nothing), what a colony of bees adds to it, and
          *  whether only insects set its seed. */
         String crop = "";
+        /** Question 228 (RULED 12-23): the seasons it is sown in outdoors ({@link Fields}; 0 winter .. 3 autumn); empty = any. */
+        List<Integer> sow = new ArrayList<>();
         double insects;
         boolean insect_seed;
         List<Ttr> makes = new ArrayList<>(), inputs = new ArrayList<>();
@@ -203,6 +205,8 @@ final class Production {
          *  a hedge, the lights run along the perimeter), and whether it needs open ground (a field, a pen, a mast, a tower). */
         double[] floor_tiers = {};
         boolean outdoors;
+        /** The 198th: how many of its units one build gives (a field's ten plots); its places and its upkeep are a piece's. */
+        int piece = 1;
         double floor(int tier) { return at(floor_tiers, tier); }
         double waterPerPerson(int tier) { return water_per_person_tiers.length > 0 ? at(water_per_person_tiers, tier) : water_per_person; }
         boolean latrine() { return serves_tiers.length > 0; }
@@ -609,7 +613,7 @@ final class Production {
     static int need(Building b, Recipe r, Ttr i, List<Worker> crew) {
         int n = Research.count(r, i, crew);
         double k = kitchenFuel(b, r, i);
-        return k >= 1 ? n : Math.max(1, (int) Math.ceil(n * k - 1e-9));
+        return (k >= 1 ? n : Math.max(1, (int) Math.ceil(n * k - 1e-9))) * Fields.plots(b);   // the 198th: a plot's, on every plot
     }
 
     static int landing(Ttr m, int tier, int rarity) {
@@ -681,6 +685,10 @@ final class Production {
         int water = 5;
         /** Why it does not move now ("" = it works). */
         String waiting = "";
+        /** The share of a field's crop its crew brought in before the winter ({@link Fields#lifted}). */
+        double share = 1;
+        /** The fields' plan or a part's rotation sowed it ({@link Fields#sow}): with nobody to sow it all year, the winter takes the order back. */
+        boolean planned;
         /**
          * Part 8, round 4 (Marek 11-21: *"it should be build together with the crew. That makes the most sense."*): the researcher
          * who leads a prototype (a worker id, no slot of the room); "" for any other job.
@@ -722,6 +730,11 @@ final class Production {
         int seedGen;
         /** TODO 96: the crops that grew on this field, the last one last ({@link #soil}). */
         List<String> grew = new ArrayList<>();
+        /** The 198th, a field's part ({@link Fields}): it was harvested this year; its own rotation (recipe ids, "" fallow), the next
+         *  one's place in it and the year it last moved on. */
+        boolean bore;
+        List<String> turn = new ArrayList<>();
+        int turnAt, turnYear = -1;
         /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
         double fuelStock = -1;
         /** 184: a generator's fuel and a well's or a filter's water, the day's fractions carried. */
@@ -759,16 +772,17 @@ final class Production {
             if (SITES.contains(kind)) return null;
             Map<Integer, Upkeep> m = UPKEEP.get(kind);
             Upkeep u = m == null ? null : m.get(Math.max(1, Math.min(4, tier)));
+            double n = units / (double) piece(kind);   // a field's plots: a tenth of the piece's each
             if (u == null || units <= 1) return u;
             Map<String, Double> p = new LinkedHashMap<>();
-            u.parts().forEach((k, v) -> p.put(k, v * units));
-            return new Upkeep(u.hours() * units, p);
+            u.parts().forEach((k, v) -> p.put(k, v * n));
+            return new Upkeep(u.hours() * n, p);
         }
 
         /** The hours of one upkeep job: its year's hours over its jobs (the 118th: rarely, but longer the higher the tier). */
         double upkeepNeed() { Upkeep u = upkeepYear(); return u == null ? 0 : u.hours() * upkeepWeeks(tier) / 52.0; }
 
-        int slots() { Kind k = kind(); return k == null ? 1 : k.slots(tier); }
+        int slots() { Kind k = kind(); return k == null ? 1 : k.slots(tier) * (k.piece > 1 ? Math.max(1, (units + k.piece - 1) / k.piece) : 1); }
     }
 
     /** A worker: a PC (his own sheet) or a group's member (his group's statblock, part 6); his group ("" unknown). */
@@ -833,6 +847,15 @@ final class Production {
     final Set<String> known = new TreeSet<>();
     /** The fields' yield in % (the nuclear autumn's failed harvests, part 1; the GM sets it). */
     double harvest = 100;
+
+    /** The 198th, the fields as one land ({@link Fields}): the year's plan (a crop's recipe to its plots), clover after the harvest, how
+     *  many free people are called to the fields while there is work (0 = every part keeps its own crew); what of the plan this year has
+     *  sown, what was said this year, the flowers the bees find, the year's count. */
+    Map<String, Integer> fieldPlan = new LinkedHashMap<>(), fieldSown = new LinkedHashMap<>(), bloom = new LinkedHashMap<>();
+    Set<String> fieldSaid = new java.util.LinkedHashSet<>();
+    boolean fieldClover, fieldWinter, plotted;
+    int fieldHands, fieldYear;
+    long handsDay = Long.MIN_VALUE;
 
     /**
      * SET ASIDE (Marek 12-14, 40th: *"bark tanning takes 90 days - most of it is passive. The building should not be blocked by it, nor the
@@ -1057,8 +1080,9 @@ final class Production {
                     made.add(x.label() + " lengthened to " + Math.round(x.units * WALL_M) + " m");
                     return x;
                 }
-        Building nb = build(kind, tier, kind);
-        made.add("a new " + nb.label());
+        Building nb = build(kind, tier, Fields.KIND.equals(kind) ? Fields.freeName(this) : kind);
+        nb.units = piece(kind);   // the 198th: a field's ten plots
+        made.add("a new " + nb.label() + (nb.units > 1 ? " of " + nb.units + " plots" : ""));
         return nb;
     }
 
@@ -1090,6 +1114,9 @@ final class Production {
         return null;
     }
 
+    /** How many units one build of this kind gives (a field's ten plots), 1 for the rest. */
+    static int piece(String kind) { Kind k = KINDS.get(kind); return k == null ? 1 : Math.max(1, k.piece); }
+
     /** The floor a building takes: its kind's at its tier, × its units (a dormitory's halls, a wall's lengths). */
     static double floorOf(String kind, int tier, int units) {
         Kind k = KINDS.get(kind);
@@ -1113,7 +1140,7 @@ final class Production {
         Recipe r = recipe(b.job.recipe);
         if (r == null || r.builds == null) return 0;
         Building up = b.job.raise.isEmpty() ? null : building(b.job.raise);
-        return Math.max(0, floorOf(r.builds.kind, r.builds.tier, up == null ? 1 : up.units) - (up == null ? 0 : floorOf(up)));
+        return Math.max(0, floorOf(r.builds.kind, r.builds.tier, up == null ? piece(r.builds.kind) : up.units) - (up == null ? 0 : floorOf(up)));
     }
 
     double free(Space s) { return Math.max(0, s.floor - taken(s)); }
@@ -1129,7 +1156,7 @@ final class Production {
     static String floorText(double m2) { return m2 >= 10000 ? Txt.f(m2 / 10000) + " ha" : Txt.f(m2) + " m2"; }
 
     /** Why this kind cannot be built in this space now, or null when it fits; {@code already} the floor it gives back (a raise). */
-    String spaceRefusal(String kind, int tier, Space s, double already) { return spaceRefusal(kind, tier, 1, s, already); }
+    String spaceRefusal(String kind, int tier, Space s, double already) { return spaceRefusal(kind, tier, piece(kind), s, already); }
 
     String spaceRefusal(String kind, int tier, int units, Space s, double already) {
         double need = floorOf(kind, tier, units);
@@ -1398,7 +1425,7 @@ final class Production {
             Building up = toRaise(r, b);
             if (raises(r) && up == null) return "no " + r.builds.kind + " of Tier " + Rules.roman(r.builds.tier - 1) + " is left to raise";
             Space s = space(up == null ? j.space : up.space);
-            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? 1 : up.units, s, up == null ? 0 : floorOf(up));
+            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? piece(r.builds.kind) : up.units, s, up == null ? 0 : floorOf(up));
             if (why != null) return why;
             j.space = s.id;
             j.raise = up == null ? "" : up.id;
@@ -1432,7 +1459,7 @@ final class Production {
                 List<Space> fit = spacesFor(r.builds.kind, r.builds.tier, 0);
                 if (!fit.isEmpty()) s = fit.get(0);
             }
-            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? 1 : up.units, s, up == null ? 0 : floorOf(up));
+            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? piece(r.builds.kind) : up.units, s, up == null ? 0 : floorOf(up));
             if (why != null) return "! " + why;
             space = s.id;
             raise = up == null ? "" : up.id;
@@ -1501,7 +1528,7 @@ final class Production {
         Recipe r = recipe(b.job.recipe);
         if (b.job.inputsTaken && r != null) for (Ttr t : r.inputs) if (!t.tool && (!t.extra || b.job.extra))   // 0.61.0: a named input
             base.addUnits(t.type, t.tier, t.sets_rarity ? b.job.rarity : t.rarity > 0 ? t.rarity : 1,           // back to its own row (salt R2)
-                    b.job.halved ? (t.count + 1) / 2 : t.count);
+                    (b.job.halved ? (t.count + 1) / 2 : t.count) * Fields.plots(b));
         String done = b.name + ": " + (r == null ? "the job" : r.name) + " stopped after " + b.job.done + (b.job.done == 1 ? " run" : " runs");
         if (!b.job.lead.isEmpty()) wf.assign(b.job.lead, "");
         b.job = null;
@@ -2591,7 +2618,12 @@ final class Production {
             double dt = Math.min(1, end - t);
             deliverAside(base, t, out);   // 40th: the cured, the seasoned, the fermented
             long d = (long) Math.floor(t / 24);
-            if (d != day) newDay(d, people, base, out);
+            if (d != day) {
+                Calendar.tick(d);   // question 228: the season turns with the days
+                newDay(d, people, base, out);
+                Fields.day(this, base, out);
+            }
+            Fields.hands(this, base, wf, byId);   // the 198th: the fields' people go where the work is
             long week = (long) Math.floor(t / 168);
             if (week != researchWeek) { if (researchWeek != Long.MIN_VALUE) Research.weekRolls(this, byId, out); researchWeek = week; }
             if (week != geneWeek) { if (geneWeek != Long.MIN_VALUE) geneWeek(base, out); geneWeek = week; }   // 12-08 (7)
@@ -2925,16 +2957,31 @@ final class Production {
             end(b, wf);
             return;
         }
+        boolean land = Fields.outdoors(b, r);   // question 228: the crops under the open sky
         if (!b.job.inputsTaken) {
+            String wait = land ? Fields.waits(r, day) : null;
+            if (wait != null) { b.job.waiting = wait; return; }
+            if (land && free <= 0) { b.job.waiting = "nobody sows it"; return; }
             String miss = takeInputs(b, r, base, t, crew);
             if (miss != null) { b.job.waiting = "needs " + miss; return; }
+            if (land && !r.crop.isEmpty()) bloom.merge(r.crop, Fields.plots(b), Integer::sum);
         }
+        boolean ripe = t + dt >= b.job.startedAt + r.days * 24 - 1e-9;
+        if (land && Math.floorMod(Travel.season, 4) == 0) {   // the winter: what still stands is lost
+            b.job.share = Fields.lifted(b.job.work, need(b, r, hands), ripe);
+            out.add(b.name + ": the winter is here: " + (ripe ? Math.round(100 * b.job.share) + " % of its " + Fields.name(r) + " were in, the rest is lost" : "its " + Fields.name(r) + " froze unripe"));
+            finish(b, r, base, wf, hands, out);
+            return;
+        }
+        double can = need(b, r, hands) * (land && !ripe ? 1 - Fields.HARVEST : 1);   // the harvest waits until it is ripe
+        if (land && !ripe && b.job.work >= can - 1e-9) { b.job.waiting = ""; return; }
         if (free > 0 && b.chargedDay != day && !charge(b, base)) { b.job.waiting = "no power or water left today"; return; }
         if (free <= 0 && r.hours > 0 && b.job.work < need(b, r, hands)) { b.job.waiting = crew.isEmpty() && lead == null ? "no workers" : "no crew at " + r.skill + " " + r.min; return; }
         b.job.waiting = "";
         if (free > 0 && (b.kind() == null || !b.kind().automatic)) b.ranHours += dt;
         if (Research.theory(r)) { Research.theoryHour(this, b, r, crew, free * efficiency(b), dt, wf, out); return; }   // part 8
         b.job.work += free * efficiency(b) * (foreman ? 1.25 : 1) * (b.job.extra ? 1.5 : 1);
+        if (land) b.job.work = Math.min(can, b.job.work);
         if (b.job.work >= need(b, r, hands) - 1e-9) {
             double ready = b.job.startedAt + r.days * 24;
             if (t + dt >= ready - 1e-9) finish(b, r, base, wf, hands, out);
@@ -3053,7 +3100,7 @@ final class Production {
      *  the second piece on (02c). */
     static double need(Building b, Recipe r, List<Worker> crew) {
         if (Research.isJob(r)) return Research.need(r, crew);
-        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r);   // 162 (a)
+        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r) * Fields.plots(b);   // 162 (a); the 198th
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) h *= 2;
         if (b.job != null && b.job.done > 0 && crew.stream().anyMatch(w -> w.perk("Assembly Line"))) h *= 0.5;
         return h;
@@ -3118,7 +3165,7 @@ final class Production {
             if (i.extra) continue;
             int have = i.tool ? (equipment(i) ? Math.min(1, bestTool(base, i)) : base.count(i.type, i.tier, 0)) : 0;
             if (!i.tool) for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers); tt++) have += base.count(i.type, tt, wantRarity(b, i));
-            if (have < (i.tool ? 1 : need(b, r, i, crew))) miss.add(Research.count(r, i, crew) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
+            if (have < (i.tool ? 1 : need(b, r, i, crew))) miss.add((i.tool ? Research.count(r, i, crew) : need(b, r, i, crew)) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
         }
         if (miss.length() > 0) return miss.toString();
         b.job.toolTier = 0;
@@ -3130,7 +3177,8 @@ final class Production {
                 boolean named = i.items != null && !i.items.isEmpty();
                 int rr = named ? i.rarity : 0;
                 boolean open = !named || i.items.stream().anyMatch(base::unlockedName);
-                b.job.extra = open && base.count(i.type, i.tier, rr) >= i.count && base.takeUnits(i.type, i.tier, rr, i.count) > 0;
+                int xn = i.count * Fields.plots(b);
+                b.job.extra = open && base.count(i.type, i.tier, rr) >= xn && base.takeUnits(i.type, i.tier, rr, xn) > 0;
                 continue;
             }
             int used = 99, left = need(b, r, i, crew);
@@ -3180,8 +3228,8 @@ final class Production {
     /**
      * TODO 96, THE CROP ROUND (Lore `07b` §5; RULED 12-03 (2): *"Pollination - yes, production round."*): what a field remembers. The same
      * crop a third season running gives x{@link #TIRED}[2], from the fourth x{@link #TIRED}[3] (potatoes lose nothing for two or three
-     * seasons, then up to a fifth: Lelystad 81 % of a three-course rotation, Shanxi -18 to -21 % [R]); after a legume any other crop
-     * x{@link #LEGUME} (Zhao et al. 2022: +20 % over 462 field trials [R]). Clover after the harvest is no season of its own: it does not
+     * seasons, then up to a fifth: Lelystad 81 % of a three-course rotation, Shanxi -18 to -21 % [X]); after a legume any other crop
+     * x{@link #LEGUME} (Zhao et al. 2022: +20 % over 462 field trials [X]). Clover after the harvest is no season of its own: it does not
      * break a row of potatoes.
      */
     static final double[] TIRED = {1, 1, 0.9, 0.8};
@@ -3340,7 +3388,7 @@ final class Production {
         if (potatoes && j.seedTier >= SEED_CLEAN) b.seedGen = 0;
         double seedF = potatoes ? seedFactor(b.seedGen) : 1;
         for (Ttr m : r.makes) {
-            double n0 = m.count;
+            double n0 = m.count * Fields.plots(b) * j.share;   // the 198th: a plot's, on every plot; what was brought in
             if (potatoes && "Food".equals(m.type)) n0 *= seedF;
             n0 *= grown(b, r, m.type, base);   // TODO 96: the soil and the bees
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
@@ -3350,7 +3398,9 @@ final class Production {
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;
             if (hot) tier0 = 1;
             // indoors under lamps (a grow room, round 7) out of the nuclear autumn's harvest factor; Good Harvest still the gardener's [mine]
-            if (r.harvest) n0 *= surplus(r, "Grow room".equals(b.kind) ? 1 : harvest / 100) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1)
+            // the seed is set aside first, however poor the year [mine: with one harvest a year half a crop would halve the next one's fields]
+            double year = "Grow room".equals(b.kind) || "Seeds".equals(m.type) && harvest > 0 ? 1 : harvest / 100 * (r.eats > 0 ? Fields.nectar(this) : 1);
+            if (r.harvest) n0 *= surplus(r, year) * (crew.stream().anyMatch(w -> w.perk("Good Harvest")) ? 1.5 : 1)
                     * greenThumb(b, wf, crew);   // TODO 52: a gifted PC leading his group's field work (stacks with Good Harvest)
             if ("Chems".equals(m.type) && crew.stream().anyMatch(w -> w.perk("Cook"))) n0 *= 2;
             if (salvage(r) && crew.stream().anyMatch(w -> w.perk("Salvager"))) n0 *= 1.5;
@@ -3386,7 +3436,7 @@ final class Production {
         j.water = 5;
         for (Ttr i : r.inputs) if (i.tool) {   // a tool: its tier's wear a work hour (39th); 52nd: the one taken, for the hours it worked
             int tt = equipment(i) && j.toolTier > 0 ? j.toolTier : i.tier;
-            base.wear(i.type, tt, Math.max(1, r.hours * toolFactor(b, r)) * toolWear(tt));
+            base.wear(i.type, tt, Math.max(1, r.hours * toolFactor(b, r) * Fields.plots(b)) * toolWear(tt));
         }
         if (potatoes) {   // TODO 79: positive selection at the harvest keeps the line, else it falls a generation
             double bio = 0;
@@ -3401,7 +3451,9 @@ final class Production {
         if ("Field".equals(b.kind) && !r.crop.isEmpty()) {   // TODO 96: the field remembers its last six crops
             b.grew.add(r.crop);
             while (b.grew.size() > 6) b.grew.remove(0);
+            if (!r.id.equals(Fields.CLOVER)) b.bore = true;
         }
+        j.share = 1;
         j.seedTier = 0;
         j.done++;
         Research.ran(this, r.id, out);   // part 8 round 4: a way used N times
@@ -3505,7 +3557,7 @@ final class Production {
         StringBuilder sb = new StringBuilder();
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         sb.append(r == null ? "no job" : r.name + (b.job.runs == 0 ? " (until stopped" : " (" + b.job.done + " of " + b.job.runs) + ", this run "
-                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r)))) + " %)"
+                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r) * Fields.plots(b)))) + " %)"
                 + (toolFactor(b, r) < 1 ? " · its tools: " + Txt.f(r.hours * toolFactor(b, r)) + " h of the recipe's " + Txt.f(r.hours) : ""));
         sb.append(" · crew ").append(b.crew.size()).append(b.site ? "" : "/" + b.slots());
         if (b.kind() != null && b.kind().fuel_water > 0 && b.fuelStock >= 0)   // the 119th
@@ -3538,6 +3590,7 @@ final class Production {
         if (p == null) p = new Production();
         p.file = f;
         p.upgradeShelter();
+        Fields.upgrade(p);       // the 198th: an older save's fields get all their plots
         p.upgradeSpaces();   // THE 188th: an older save's buildings get their spaces
         if (p.rubble < 0) p.rubble = p.prologue ? DIG.way : 0;   // TODO 119: a prologue begun before the rubble
         return p;

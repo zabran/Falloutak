@@ -28,6 +28,7 @@ class CropsTest extends MockGame {
         Production.Building field = pr.build("Field", 2, "Field");
         field.grew.addAll(List.of(grew));
         Crew farmer = new Crew(worker("F", "Biology", 25));
+        Travel.season = crop.startsWith("clover") ? 2 : 1;   // question 228: sown in its season
         assertFalse(pr.start(field, recipe(crop), 1, 1, farmer).startsWith("!"));
         news.addAll(pr.advance(121 * 24, 14 * 24, base, farmer, 0));
         assertEquals(grew.length + 1, field.grew.size(), news.toString());
@@ -116,6 +117,7 @@ class CropsTest extends MockGame {
         base.addUnits("Seeds", 2, 1, 1);
         base.addUnits("Gear and tools", 2, 1, 2);
         Crew farmer = new Crew(worker("F", "Biology", 25));
+        Travel.season = 1;
         pr.start(f, recipe("field-grain"), 1, 1, farmer);
         pr.advance(121 * 24, 14 * 24, base, farmer, 0);
         assertEquals(List.of("b", "c", "d", "e", "potatoes", "grain"), f.grew);

@@ -199,6 +199,7 @@ final class Roster implements CommandExecutor {
     List<String> work(double hours) {
         List<String> out = new ArrayList<>();
         if (hours > 0) pop.worldHours += hours;   // the world's clock (the lesson week)
+        Calendar.tick((long) Math.floor(pop.worldHours / 24));   // question 228: the season turns with the days
         for (Map.Entry<String, Double> e : pop.work(hours, pl.producingHeads()).entrySet()) {   // TODO 65: the heads at work too
             Population.Group g = pop.group(e.getKey());
             String up = levelUp(g);

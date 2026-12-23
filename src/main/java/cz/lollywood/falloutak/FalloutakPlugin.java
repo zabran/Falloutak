@@ -187,6 +187,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
+        if (!Calendar.on()) {   // question 228: a new game's date, an older save's by the season its GM had set
+            Calendar.begin((long) Math.floor(roster.pop.worldHours / 24), java.nio.file.Files.isRegularFile(getDataFolder().toPath().resolve("travel.json")));
+            Travel.save();
+        }
+        Calendar.tick((long) Math.floor(roster.pop.worldHours / 24));
         foldHeads();   // TODO 65: the groups as one row each, once
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
         var cosCmd = getCommand("cos");   // TODO 97: the GM grants the CoS shop's options

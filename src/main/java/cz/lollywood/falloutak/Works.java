@@ -35,6 +35,7 @@ final class Works {
                         + Txt.f(r.hours * Production.toolFactor(Production.TOOL_STEPS.get(Production.sector(r.makes.isEmpty() ? null
                         : r.makes.get(0).type)), r.tier, r.tier + 1)) + " h)" : "");
         if (r.days > 0) sb.append(" · at least ").append(Txt.f(r.days)).append(r.days == 1 ? " day" : " days");
+        if (!r.sow.isEmpty()) sb.append(" · all of it a plot of 100 m2 · outdoors sown in ").append(Fields.seasons(r.sow));   // the 198th
         if (at != null && "Field".equals(at.kind) && !r.crop.isEmpty() && pr().grown(at, r, "", pl.base) != 1)
             sb.append(" · HERE ").append(Math.round(100 * pr().grown(at, r, "", pl.base))).append(" % (the soil, the bees)");   // TODO 96
         if (!r.note.isEmpty()) sb.append(" · ").append(r.note);
@@ -59,7 +60,8 @@ final class Works {
             lines.add(line("Set aside: " + a.n + " " + a.type + " " + Rules.roman(a.tier) + " R" + a.rarity + " (" + a.from + "), ready in "
                     + Txt.f(Math.max(0, Math.ceil((a.ready - pr.clock) / 24.0))) + " days", NamedTextColor.AQUA));
         List<Ui.Btn> b = new ArrayList<>();
-        for (Production.Building x : pr.buildings)
+        if (!Fields.parts(pr).isEmpty()) b.add(btn("The fields (" + Fields.plotsText(Fields.total(pr)) + ")", "one land: the year's plan, its hands, what grows where and what grew there last", Works::fields));
+        for (Production.Building x : pr.buildings) if (!Fields.is(x))   // the 198th: the fields have one page
             b.add(btn(x.name + (x.job == null ? "" : " · " + Production.recipe(x.job.recipe).name) + (x.job != null && !x.job.waiting.isEmpty() ? " · waits" : ""),
                     x.label() + ": " + pr.status(x), y -> building(y, x.id)));
         if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
@@ -151,7 +153,7 @@ final class Works {
             for (Production.Space s : pr.spacesFor(r.builds.kind, r.builds.tier, 0)) keys.add(s.id);
         }
         String text = dig ? "A run cuts " + Txt.f(Production.DIG.m2) + " m2 more. Start a new room, or make one of ours bigger."
-                : r.name + " takes " + Txt.f(Production.floorOf(r.builds.kind, r.builds.tier, 1)) + " m2 of floor.";
+                : r.name + " takes " + Txt.f(Production.floorOf(r.builds.kind, r.builds.tier, Production.piece(r.builds.kind))) + " m2 of floor.";
         if (keys.isEmpty()) {
             Production.Kind kd = Production.KINDS.get(r.builds.kind);
             say(p, kd != null && kd.outdoors ? "! " + r.builds.kind + " needs open ground: nothing outdoors can be built while the shelter's door is shut"
@@ -185,7 +187,11 @@ final class Works {
                 + " (" + Production.floorText(pr.free(sp)) + " free)", NamedTextColor.GRAY));
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
-        if ("Field".equals(x.kind)) lines.add(line(pr.soilText(x, pl.base), NamedTextColor.GRAY));   // TODO 96
+        if (Fields.is(x)) {   // TODO 96, the 198th
+            lines.add(line(Fields.line(pr, x), NamedTextColor.GOLD));
+            lines.add(line(pr.soilText(x, pl.base), NamedTextColor.GRAY));
+            if (!x.turn.isEmpty()) lines.add(line("Its own rotation: " + rotationText(x) + "; next: " + Fields.turnText(x) + ". The year's plan leaves it alone.", NamedTextColor.GRAY));
+        }
         if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
             lines.add(line("The store's food: " + Spoil.where(pr, pl.base) + " (the coldest room first, the best food first)", NamedTextColor.GRAY));
         boolean house = Venereal.HOUSE.equals(x.kind);
@@ -209,6 +215,7 @@ final class Works {
             if (Production.fits(x, Production.repairRecipe("Hard armour parts", 1)))
                 b.add(btn("Repair worn parts", "a row of worn parts in the store: the repair kit's points by the crew's skill (round 5)", y -> repairPick(y, x.id)));
         } else if (ours) b.add(btn("Stop the job", "the run's inputs go back to the store; the crew is free again", y -> { say(y, pr.stop(x, pl.workforce(), pl.base)); pr.save(); main(y); }));
+        if (Fields.is(x)) b.add(btn("Its own rotation", "up to " + Fields.TURNS + " years of crops in your own order, sown by itself every spring; the plan leaves this part alone", y -> rotation(y, x.id)));
         b.add(btn("Pick the crew again", "the best free workers fill the free slots (the automatic pick)", y -> {
             List<String> got = pr.pick(x, hands(y));
             say(y, got.isEmpty() ? "Nobody free fits." : "Joined: " + String.join(", ", got));
@@ -239,7 +246,7 @@ final class Works {
                     y -> { for (String s : pr.radio(pl.barter, pl.character(y).skill("Economy"))) say(y, s); building(y, x.id); }));
         if (gm(p) && !x.site) b.add(btn("GM: an event damages it", "a burst pipe, a fire, a quake: its condition falls (round 6: the prologue's events)", y -> gmDamage(y, x.id)));
         if (gm(p) && !x.site) b.add(btn("GM: remove the building", "gone, its job stopped", y -> { pr.remove(x, pl.workforce(), pl.base); pr.save(); main(y); }));
-        menu(p, x.name, lines, b, Works::main);
+        menu(p, x.name, lines, b, Fields.is(x) ? Works::fields : Works::main);
     }
 
     /** A character's evening at a brothel (the 186th): he hears nothing of what passed, the GM all of it. */
@@ -249,6 +256,125 @@ final class Works {
         say(p, "You spend the evening at " + x.name + ".");
         Menus.tellGm(p.getName() + " at " + x.name + (safe ? " (a condom)" : " (no condom)") + ": " + r);
         building(p, x.id);
+    }
+
+    // ------------------------------------------------------------------ the fields as one land (the 198th)
+    /** "potatoes, beans, fallow". */
+    private static String rotationText(Production.Building x) {
+        List<String> l = new ArrayList<>();
+        for (String id : x.turn) { Production.Recipe r = Production.recipe(id); l.add(r == null ? "fallow" : Fields.name(r)); }
+        return String.join(", ", l);
+    }
+
+    /** The fields' page: the date, the land, the plan, the hands and every part with its last crop. */
+    static void fields(Player p) {
+        Production pr = pr();
+        List<Production.Building> parts = Fields.parts(pr);
+        if (parts.isEmpty()) { main(p); return; }
+        long day = Diplomacy.day();
+        int plots = Fields.total(pr), left = Calendar.toWinter(day), crew = 0;
+        for (Production.Building x : parts) crew += x.crew.size();
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(Calendar.text(day) + (left <= 0 ? ": the fields sleep until the spring" : left < 400 ? ", " + left + " days to the winter" : "") + ". The land: " + Fields.plotsText(plots) + " of 100 m2 ("
+                + Production.floorText(plots * Fields.PLOT) + ") in " + parts.size() + (parts.size() == 1 ? " part." : " parts."), NamedTextColor.WHITE));
+        List<String> now = new ArrayList<>();
+        Fields.growing(pr).forEach((k, n) -> now.add(k + " " + n));
+        lines.add(line("On it: " + String.join(", ", now) + ". The ground is " + pr.ground + (pr.harvest != 100 ? ", harvests at " + Math.round(pr.harvest) + " %" : "") + "; "
+                + (pr.bees(pl.base) ? "your bees pollinate it." : "no bees."), NamedTextColor.GRAY));
+        String plan = Fields.planText(pr);
+        lines.add(line(plan.isEmpty() ? "No plan: every part is sown by hand." : "Every spring: " + plan + ".", NamedTextColor.GRAY));
+        lines.add(line(pr.fieldHands <= 0 ? "Its crews are picked by hand, a part at a time." : "Up to " + pr.fieldHands + " free people are called to the fields while there is work; " + crew + " work there now.", NamedTextColor.GRAY));
+        for (Production.Building x : parts) lines.add(line(Fields.line(pr, x), x.job != null && !x.job.waiting.isEmpty() ? NamedTextColor.RED : NamedTextColor.GOLD));
+        boolean obeyed = ShelterPeople.obeyed(pl, p);
+        List<Ui.Btn> b = new ArrayList<>();
+        if (obeyed) {
+            b.add(btn("The year's plan", "how many plots of each crop; the base sows them by itself every spring, each crop where the soil gives it most", Works::fieldPlan));
+            b.add(btn("Hands: " + (pr.fieldHands <= 0 ? "by hand" : "up to " + pr.fieldHands), "how many free people may be called to the fields while there is work", Works::fieldHands));
+            b.add(btn("Make the fields bigger", "ten plots more a run: 40 hours by hand", x -> jobForm(x, null, "Outside", Fields.PREPARE)));
+        }
+        for (Production.Building x : parts) b.add(btn(x.name + " (" + Fields.plotsText(Fields.plots(x)) + ")", Fields.line(pr, x), y -> building(y, x.id)));
+        menu(p, "The fields", lines, b, Works::main);
+    }
+
+    /** The year's plan: a crop a button, its plots by a slider. */
+    static void fieldPlan(Player p) {
+        Production pr = pr();
+        int all = Fields.total(pr), own = 0, planned = 0;
+        for (Production.Building x : Fields.parts(pr)) if (!x.turn.isEmpty()) own += Fields.plots(x);
+        for (int n : pr.fieldPlan.values()) planned += n;
+        double[] y = Fields.year(pr);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("Planned: " + planned + " of " + (all - own) + " plots" + (own > 0 ? " (" + own + " more have their own rotation)" : "") + ".", planned > all - own ? NamedTextColor.RED : NamedTextColor.WHITE));
+        if (y[1] > 0) {
+            int hands = Fields.handsFor(y[1]);
+            lines.add(line("A year of it: about " + Math.round(y[0]) + " portions of food, enough for " + Txt.f(Math.round(y[0] / (3 * 365) * 10) / 10.0) + " people (you are " + pr.people + "), for about "
+                    + Math.round(y[1]) + " hours of work: " + hands + (hands == 1 ? " person" : " people") + " at 8 hours a day.", NamedTextColor.GRAY));
+        }
+        lines.add(line("The seed is taken from the store in the spring and set aside again at the harvest. A plot remembers its crops: the same one a third year running gives less, one after beans or clover more.", NamedTextColor.GRAY));
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Production.Recipe r : Fields.crops(pr)) {
+            int n = pr.fieldPlan.getOrDefault(r.id, 0);
+            b.add(btn((n > 0 ? "" + n + " × " : "") + Fields.name(r), recipeTip(r), x -> planCrop(x, r.id)));
+        }
+        b.add(btn("Clover after the harvest: " + (pr.fieldClover ? "yes" : "no"), "sown into the stubble with the seed the spring will not need: hay, and the next crop +20 %; without bees it gives no seed back",
+                x -> { pr.fieldClover = !pr.fieldClover; pr.save(); fieldPlan(x); }));
+        if (!pr.fieldPlan.isEmpty()) b.add(btn("No plan", "every part is sown by hand again", x -> { pr.fieldPlan.clear(); pr.fieldClover = false; pr.save(); fieldPlan(x); }));
+        menu(p, "The year's plan", lines, b, Works::fields);
+    }
+
+    private static void planCrop(Player p, String id) {
+        Production.Recipe r = Production.recipe(id);
+        int all = Math.max(1, Fields.total(pr()));
+        ask(p, r.name, recipeTip(r), List.of(Ui.In.numberRange("n", Component.text("Plots of 100 m2 every year"), 0, all).step(all > 200 ? 5f : 1f)
+                        .initial((float) Math.min(all, pr().fieldPlan.getOrDefault(id, 0))).width(300).build()),
+                form("Plan it", "sown by itself every year in its season", (v, y) -> {
+                    int n = Math.round(v.getFloat("n"));
+                    if (n > 0) pr().fieldPlan.put(id, n); else pr().fieldPlan.remove(id);
+                    pr().save(); fieldPlan(y);
+                }), Works::fieldPlan);
+    }
+
+    static void fieldHands(Player p) {
+        double[] y = Fields.year(pr());
+        ask(p, "The fields' hands", (y[1] > 0 ? "The plan's work asks for about " + Fields.handsFor(y[1]) + ". " : "") + "While there is work in the fields the free people best at Biology go there, from part to part; when it is done they are free again. 0: "
+                        + "you pick each part's crew yourselves.",
+                List.of(Ui.In.numberRange("n", Component.text("People at most"), 0, 100).step(1f).initial((float) Math.min(100, pr().fieldHands)).width(300).build()),
+                form("Set", "from the next hour", (v, x) -> { pr().fieldHands = Math.round(v.getFloat("n")); pr().handsDay = Long.MIN_VALUE; pr().save(); fields(x); }), Works::fields);
+    }
+
+    /** A part's own rotation: up to {@link Fields#TURNS} years, each a crop or fallow; the first "the plan" ends the row. */
+    static void rotation(Player p, String id) {
+        Production pr = pr();
+        Production.Building x = pr.building(id);
+        if (x == null) { fields(p); return; }
+        List<Production.Recipe> crops = Fields.crops(pr);
+        List<Ui.In> in = new ArrayList<>();
+        for (int i = 0; i < Fields.TURNS; i++) {
+            List<String> o = new ArrayList<>(List.of("the year's plan", "fallow"));
+            for (Production.Recipe r : crops) o.add(Fields.name(r));
+            if (i < x.turn.size()) {   // the choice it has stands first
+                Production.Recipe r = Production.recipe(x.turn.get(i));
+                String cur = r == null ? "fallow" : Fields.name(r);
+                o.remove(cur);
+                o.add(0, cur);
+            }
+            in.add(Menus.choice("y" + i, "Year " + (i + 1), o));
+        }
+        ask(p, "The rotation of " + x.name, "Up to " + Fields.TURNS + " crops in your own order, one a year, over and over. \"The year's plan\" ends the row; in year 1 it gives the part back to the plan. " + pr.soilText(x, pl.base), in,
+                form("Set", "from the next sowing", (v, y) -> {
+                    List<String> turn = new ArrayList<>();
+                    for (int i = 0; i < Fields.TURNS; i++) {
+                        String c = v.getText("y" + i);
+                        if (c == null || c.equals("the year's plan")) break;
+                        String rid = Fields.FALLOW;
+                        for (Production.Recipe r : crops) if (Fields.name(r).equals(c)) rid = r.id;
+                        turn.add(rid);
+                    }
+                    x.turn = turn;
+                    x.turnAt = 0;
+                    pr.save();
+                    building(y, x.id);
+                }), y -> building(y, x.id));
     }
 
     /** The GM's event on a building: its condition falls by the points chosen (round 6) [mine]. */
@@ -359,12 +485,17 @@ final class Works {
     /** THE 188th: the same with the space already picked ({@link #spacePick}). */
     static void jobForm(Player p, String buildingId, String siteKind, String recipeId, String space, String newSpace) {
         Production.Recipe r = Production.RECIPES.get(recipeId);
-        List<Ui.In> in = List.of(
-                Ui.In.numberRange("n", Component.text("Runs (0 = until stopped)"), 0, 50).step(1f).initial(1f).width(300).build(),
+        Production.Building at = pr().building(buildingId);
+        boolean land = Fields.outdoors(at, r);
+        int plots = Fields.plots(at);
+        List<Ui.In> in = new ArrayList<>();
+        if (land && plots > 1) in.add(Ui.In.numberRange("p", Component.text("Plots of 100 m2 (the rest stays free)"), 1, plots).step(1f).initial((float) plots).width(300).build());
+        in.addAll(List.of(
+                Ui.In.numberRange("n", Component.text(land ? "Years (0 = every year until stopped)" : "Runs (0 = until stopped)"), 0, 50).step(1f).initial(1f).width(300).build(),
                 Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build(),
                 Ui.In.bool("t", Component.text("A better tier where short (metal, parts, wood, cloth, fuel, food...): the output unchanged"))
-                        .initial(false).build());
-        ask(p, r.name, recipeTip(r, pr().building(buildingId)), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
+                        .initial(false).build()));
+        ask(p, r.name, recipeTip(r, at), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
             int runs = Math.round(v.getFloat("n")), rar = Math.round(v.getFloat("r"));
             boolean better = v.getBoolean("t");   // 183: the player's choice
             Production pr = pr();
@@ -377,10 +508,14 @@ final class Works {
                 return;
             }
             Production.Building x = pr.building(buildingId);
+            if (land && x != null && x.job == null && plots > 1) {   // the 198th: a part of the land alone
+                int sown = Math.round(v.getFloat("p"));
+                if (sown < Fields.plots(x)) x = Fields.split(pr, x, sown);
+            }
             say(y, pr.start(x, r, runs, rar, hands(y), space, newSpace));
             if (x != null && x.job != null) x.job.betterTiers = better;
             pr.save();
-            building(y, buildingId);
+            building(y, x == null ? buildingId : x.id);
         }), y -> { if (buildingId != null) recipePick(y, buildingId); else site(y, siteKind); });
     }
 
@@ -713,7 +848,7 @@ final class Works {
         for (Production.Kind k : Production.KINDS.values()) if (!Production.SITES.contains(k.kind)) kinds.add(k.kind);
         pick(g, "Build a building", "Its kind, then its tier.", kinds, k -> k, k -> Production.KINDS.get(k).makes + " · " + Production.KINDS.get(k).note,
                 (x, k) -> ask(x, "Build: " + k, "", List.of(Ui.In.numberRange("t", Component.text("Tier"), 1, 4).step(1f).initial(2f).width(300).build()),
-                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), k); pr().house(nb, ""); pr().save();
+                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), Fields.KIND.equals(k) ? Fields.freeName(pr()) : k); nb.units = Production.piece(k); pr().house(nb, ""); pr().save();
                             Production.Space in = pr().space(nb.space); say(y, nb.label() + " built" + (in == null ? ": no room has the floor for it" : " in " + in.name) + "."); gmPage(y); }),
                         Works::gmBuild), Works::gmPage);
     }

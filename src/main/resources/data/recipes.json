@@ -1502,7 +1502,9 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Rendered fat"
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
      ]
     }
    ],
@@ -2454,7 +2456,10 @@
    ],
    "note": "the autumn's soil: +rads; on medium or heavy ground Tier I (the fields' ground, the GM's); × the harvest factor (the nuclear autumn; indoors in a grow room none, part 8 round 7), Good Harvest ×1.5",
    "harvest": true,
-   "crop": "potatoes"
+   "crop": "potatoes",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-grain",
@@ -2497,7 +2502,10 @@
    ],
    "note": "spring barley or oats, the highland's grains (spring wheat fails in the autumn's cool summers): the autumn's soil, +rads; on medium or heavy ground Tier I; x the harvest factor; it keeps dry; the mill makes it the step between",
    "harvest": true,
-   "crop": "grain"
+   "crop": "grain",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-grain-on-potash",
@@ -2555,7 +2563,10 @@
    "better": "potash on the field: the grain takes up a third of the caesium: Food II R2, the mill makes it clean flour",
    "harvest": true,
    "ground": "light",
-   "crop": "grain"
+   "crop": "grain",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-grain-on-skimmed-ground",
@@ -2600,7 +2611,10 @@
    "note": "the top 5 cm carted off once: the step between; the mill makes it clean flour",
    "harvest": true,
    "ground": "light",
-   "crop": "grain"
+   "crop": "grain",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-rape",
@@ -2655,7 +2669,10 @@
    "note": "spring turnip rape, the oil crop of the cold north, cut, threshed and pressed: oil for the pan, the lamp, soap and biodiesel, the cake for the beasts; insects +18 %",
    "harvest": true,
    "crop": "rape",
-   "insects": 0.18
+   "insects": 0.18,
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-beans",
@@ -2702,7 +2719,10 @@
    "note": "broad beans: fewer portions than potatoes, but they feed the soil (the next crop +20 %) and hold a man longer; insects +40 %",
    "harvest": true,
    "crop": "beans",
-   "insects": 0.4
+   "insects": 0.4,
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-flax",
@@ -2721,6 +2741,14 @@
      "count": 5400,
      "items": [
       "Flax fibre"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 20,
+     "items": [
+      "Linseed oil"
      ]
     },
     {
@@ -2748,7 +2776,10 @@
    ],
    "note": "the highland's old crop: pulled, retted, broken and scutched; as much fibre for the work as nettles, behind your own fence",
    "harvest": true,
-   "crop": "flax"
+   "crop": "flax",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "clover-after-the-harvest",
@@ -2795,7 +2826,11 @@
    "note": "sown into the stubble, one cut of hay, the rest turned under: the next crop +20 %; only insects set its seed",
    "harvest": true,
    "crop": "clover",
-   "insect_seed": true
+   "insect_seed": true,
+   "sow": [
+    2,
+    3
+   ]
   },
   {
    "id": "potatoes-under-lamps",
@@ -3076,7 +3111,10 @@
    "better": "potash on the field: the crop takes up a third of the caesium (potash cut it 2-14 times after Chernobyl): Food II R2",
    "harvest": true,
    "ground": "light",
-   "crop": "potatoes"
+   "crop": "potatoes",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "field-potatoes-on-skimmed-ground",
@@ -3124,7 +3162,10 @@
    "note": "the top 5 cm of an unploughed field carted off once (the pile a hot spot): the crop takes up a tenth to a fifth of the caesium; never on medium or heavy ground (the radiation is in the whole soil)",
    "harvest": true,
    "ground": "light",
-   "crop": "potatoes"
+   "crop": "potatoes",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "brine-and-soak",
@@ -3403,7 +3444,11 @@
      ]
     }
    ],
-   "note": "logs and straw in a shaded field: by the base's ground (medium and heavy Tier I, light II, clean half III: the pickers tell the clean ones apart); leached and brined like any Tier II food"
+   "note": "logs and straw in a shaded field: by the base's ground (medium and heavy Tier I, light II, clean half III: the pickers tell the clean ones apart); leached and brined like any Tier II food",
+   "sow": [
+    1,
+    2
+   ]
   },
   {
    "id": "gather-water",
@@ -7747,7 +7792,11 @@
     }
    ],
    "research": "Ephedra",
-   "note": "ma huang from a found living plant (the mother plant kept): 04j §7e"
+   "note": "ma huang from a found living plant (the mother plant kept): 04j §7e",
+   "sow": [
+    1,
+    2
+   ]
   },
   {
    "id": "ephedra-field",
@@ -7785,7 +7834,11 @@
     }
    ],
    "research": "Plantation",
-   "better": "the whole field off the mother plant, not a row of it"
+   "better": "the whole field off the mother plant, not a row of it",
+   "sow": [
+    1,
+    2
+   ]
   },
   {
    "id": "pervitin-kitchen",
@@ -8393,7 +8446,9 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Rendered fat"
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
      ]
     },
     {
@@ -8674,7 +8729,10 @@
     }
    ],
    "note": "a summer in the field, then weeks in a curing shed (Moravia's old tobacco)",
-   "crop": "tobacco"
+   "crop": "tobacco",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "grow-cannabis",
@@ -8711,7 +8769,10 @@
     }
    ],
    "note": "hemp, an old Czech field crop",
-   "crop": "hemp"
+   "crop": "hemp",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "tobacco-plantation",
@@ -8749,7 +8810,10 @@
    ],
    "research": "Plantation",
    "better": "the whole field grown and cured: a hundred times the plot's leaf for four times the work",
-   "crop": "tobacco"
+   "crop": "tobacco",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "hemp-field",
@@ -8787,7 +8851,10 @@
    ],
    "research": "Plantation",
    "better": "the whole field, not a few plants: a hundred times the plot's crop for four times the work",
-   "crop": "hemp"
+   "crop": "hemp",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "press-sugar-pills",
@@ -8862,7 +8929,10 @@
      ]
     }
    ],
-   "note": "the Czech blue poppy"
+   "note": "the Czech blue poppy",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "poppy-field",
@@ -8900,7 +8970,10 @@
     }
    ],
    "research": "Plantation",
-   "better": "the whole field sown, not a corner of it"
+   "better": "the whole field sown, not a corner of it",
+   "sow": [
+    1
+   ]
   },
   {
    "id": "chicory-beds",
@@ -10460,7 +10533,10 @@
     }
    ],
    "note": "a season's crop grown for its seed",
-   "harvest": true
+   "harvest": true,
+   "sow": [
+    1
+   ]
   },
   {
    "id": "tame-and-breed",

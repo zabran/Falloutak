@@ -19,6 +19,10 @@ import static org.junit.jupiter.api.Assertions.*;
  * half comes in Tier III, and the pens drink while the base holds animals.
  */
 class GroundTest {
+    @org.junit.jupiter.api.BeforeEach void spring() { Travel.season = 1; }   // question 228: the fields are sown in spring
+
+    @org.junit.jupiter.api.AfterEach void back() { Travel.season = 3; }
+
     private static Base fieldStore() {
         Base base = new Base(null);
         base.addUnits("Seeds", 2, 1, 1);

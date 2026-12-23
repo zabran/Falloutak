@@ -924,11 +924,13 @@ class ProductionTest {
         base.addUnits("Gear and tools", 2, 1, 1);                                      // 17 weeks of upkeep: without a tool the field breaks (round 5)
         Crew farmer = new Crew(worker("F", "Biology", 15));
         pr.start(field, recipe("field-potatoes"), 1, 1, farmer);
-        pr.advance(121 * 24, 14 * 24, base, farmer, 0);
+        int was = Travel.season;
+        Travel.season = 1;                                                             // question 228: sown in spring
+        try { pr.advance(121 * 24, 14 * 24, base, farmer, 0); } finally { Travel.season = was; }
         // on clean ground half comes in Tier III (09e round 5): 75 + 75 of a 300 harvest at half
         assertEquals(75, base.count("Food", 2, 1));
         assertEquals(75, base.count("Food", 3, 1));
-        assertEquals(0, base.count("Seeds", 2, 1));                                    // the seed lot: 1 x 50 % = 0
+        assertEquals(1, base.count("Seeds", 2, 1));                                    // the seed is set aside first (the 198th)
     }
 
     @Test

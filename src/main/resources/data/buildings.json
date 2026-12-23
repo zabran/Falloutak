@@ -670,15 +670,16 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Biology",
-   "note": "T II, outside: prepared by a project",
+   "note": "T II, outside, in plots of 100 m2: prepared by a project, ten plots a run",
    "water_use": "",
    "water_per_person": 0,
    "condensate": 0,
    "fuel_water": 0,
    "fuel_days": 0,
+   "piece": 10,
    "floor_tiers": [
     0.0,
-    1000.0,
+    100.0,
     0.0,
     0.0
    ],

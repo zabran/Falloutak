@@ -90,6 +90,8 @@ abstract class MockGame {
         server.addWorld(world);
         plugin = MockBukkit.load(FalloutakPlugin.class);
         Ui.recorder = pages::add;
+        Calendar.origin = null;         // question 228: no date unless a test sets one, the season where it was
+        Travel.season = 3;
         Appraisal.base = 0;             // 0.261.0: honest traders, unless a test sets it (AppraisalTest)
         plugin.base.pools.clear();      // the data folder may outlive a test
         plugin.base.unlocked.clear();
@@ -106,6 +108,8 @@ abstract class MockGame {
     @AfterEach
     void down() {
         Ui.recorder = null;
+        Calendar.origin = null;
+        Travel.season = 3;
         Sfx.recorder = null;
         Sfx.f2Loaded.clear();
         MockBukkit.unmock();

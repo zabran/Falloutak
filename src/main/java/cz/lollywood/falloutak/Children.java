@@ -26,8 +26,8 @@ import static cz.lollywood.falloutak.Menus.say;
  *   The group's level is its grown people's: a child does not lower it, an untaught newcomer does, a little;</li>
  *   <li><b>the school</b>: a Nursery I only minds them, a Tier II teaches (the ruled lesson, 1 + its best carer's Leadership ÷ 25 an hour), a
  *   Tier III a quarter more. {@link #learnt}: the hours count in full to 26, half to 39, no more past them: PISA 2022's best systems give 24-27
- *   a week, those over 39 score worse [R, OECD]. Under {@link #SMALL} they have two thirds of the law's hours; before 6 a lesson is worth
- *   half (who starts to read at five is ahead of who starts at seven only till eleven: Suggate 2012 [R, the abstract]);</li>
+ *   a week, those over 39 score worse [X, OECD]. Under {@link #SMALL} they have two thirds of the law's hours; before 6 a lesson is worth
+ *   half (who starts to read at five is ahead of who starts at seven only till eleven: Suggate 2012 [X]);</li>
  *   <li><b>their work</b>: the hours of the group's shift the lessons leave, an hour of theirs worth {@link #hand} of a grown-up's (Lee and Kramer
  *   2008's table after Kramer's Maya villagers, by direct count of what an hour brings [R]), a help on top of the group's own ({@link #help}); they
  *   learn at it as anybody does, 1 XP an hour;</li>
