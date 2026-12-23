@@ -1797,16 +1797,14 @@ final class Menus {
             }
         }
         if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Diplomacy", "the other factions: their numbers for us, the danger they see in us, treaties, offers, coalitions (06c)", DiplomacyMenus::page));
-        if (myName != null && !myName.isBlank())
-            b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
+        if (ShelterPeople.obeyed(pl, p)) schemes(p, b, Menus::faction);   // the 195th: in the shelter this page is only to read till a player leads
+        else lines.add(line(ShelterPeople.NOT_YET, NamedTextColor.RED));
         if (Works.gm(p)) b.add(btn("GM: a scheme (an NPC's, another faction's)", "any schemer, his side and spycraft, the defence's", x -> schemeKind(x, true)));
         for (Society.Scheme s : new ArrayList<>(pop.schemes)) {
             boolean mine = myName != null && myName.equalsIgnoreCase(s.schemer);
             if (rules(p) && s.discovered && s.against.isEmpty() && !mine)
                 b.add(btn("Arrest the schemer (" + s.kind + ", " + s.schemer + ")", "the scheme ends; force on his group when he is one of ours (−20 for a year, every group −10)",
                         x -> { for (String m : Society.arrestSchemer(pop, s, s.side.isEmpty() ? pl.groupOf(s.schemer) : null, pop.worldHours)) { say(x, m); tellGm("society: " + m); } pl.roster.save(); faction(x); }));
-            if (mine || Works.gm(p))
-                b.add(btn("Drop the scheme (" + s.kind + " " + s.target + ")", "its agents stand down", x -> { pop.schemes.remove(s); pl.roster.save(); faction(x); }));
         }
         if (rules(p)) {
             List<String> holders = new ArrayList<>(people);
@@ -1900,14 +1898,28 @@ final class Menus {
     static final String SPYCRAFT = "Spycraft = ½ Sneak + ½ Rhetorics + 15. Each week its success (yours / 10 %, at most 30 %, + 10 % an agent, "
             + "− the defence's / 10 %, at most 90 %) and, a roll of its own, its discovery (5 % + 1 % an agent + (the defence's − yours) / 20 %).";
 
+    /** Where a scheme's pages lead back to: the faction's; in the shelter, till a player leads, *Who leads* (the 195th). */
+    static void schemed(Player p) { if (ShelterPeople.obeyed(pl, p)) faction(p); else ShelterPeople.page(pl, p); }
+
+    /** A player's own schemes: a new one, and dropping one of his (the GM: anybody's). */
+    static void schemes(Player p, List<Ui.Btn> b, Consumer<Player> back) {
+        Population pop = pl.roster.pop;
+        String me = pl.character(p).name;
+        if (me != null && !me.isBlank())
+            b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
+        for (Society.Scheme s : new ArrayList<>(pop.schemes)) if (Works.gm(p) || me != null && me.equalsIgnoreCase(s.schemer))
+            b.add(btn("Drop the scheme (" + s.kind + " " + s.target + ")", "its agents stand down", x -> { pop.schemes.remove(s); pl.roster.save(); back.accept(x); }));
+    }
+
     /** A scheme, step 1: its kind; {@code gm}: the GM's, for any schemer. */
     static void schemeKind(Player p, boolean gm) {
-        pick(p, "A scheme", SPYCRAFT, Society.SCHEMES, k -> k, Society::schemeText, (x, k) -> schemeAgainst(x, gm, k), Menus::faction);
+        pick(p, "A scheme", SPYCRAFT, Society.SCHEMES, k -> k, Society::schemeText, (x, k) -> schemeAgainst(x, gm, k), Menus::schemed);
     }
 
     /** Step 2: against our own people or another faction (it needs an agent placed inside). */
     static void schemeAgainst(Player p, boolean gm, String kind) {
         if (kind.equals("uncover")) { schemeForm(p, gm, kind, "", ""); return; }
+        if (!ShelterPeople.open(pl, p, "outside")) { schemeTarget(p, gm, kind, ""); return; }   // the shelter's door is shut: nobody else to scheme against
         List<String> where = new ArrayList<>();
         where.add("");
         for (Reputation.Faction f : Reputation.factions()) where.add(f.key());
@@ -1962,8 +1974,8 @@ final class Menus {
             }
             default -> { }
         }
-        if (t.isEmpty()) { say(p, "! nothing of ours to aim it at"); faction(p); return; }
-        pick(p, "Target", Society.schemeText(kind), t, s -> lab.getOrDefault(s, s), s -> "", (x, s) -> schemeForm(x, gm, kind, "", s), y -> schemeAgainst(y, gm, kind));
+        if (t.isEmpty()) { say(p, "! nothing of ours to aim it at"); schemed(p); return; }
+        pick(p, "Target", Society.schemeText(kind), t, s -> lab.getOrDefault(s, s), s -> "", (x, s) -> schemeForm(x, gm, kind, "", s), y -> { if (ShelterPeople.open(pl, y, "outside")) schemeAgainst(y, gm, kind); else schemeKind(y, gm); });
     }
 
     /** Step 4: the agents, the placed agent, the fighters; the GM's schemer, side and spycraft. */
@@ -2018,15 +2030,15 @@ final class Menus {
                     if (kind.equals("back")) s.fighters = Math.round(v.getFloat("f"));
                     if (kind.equals("back") && gm) s.level = Math.round(v.getFloat("lv"));
                     String why = Society.start(pop, s, pop.worldHours);
-                    if (why != null) { say(x, "! " + why); faction(x); return; }
+                    if (why != null) { say(x, "! " + why); schemed(x); return; }
                     pl.roster.save();
                     double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft"),
                             def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
                     say(x, "Scheme started: " + Society.describe(s) + " · each week " + Math.round(Society.success(mine, s.agents, def) * 100) + " % success, "
                             + Math.round(Society.discovery(mine, s.agents, def) * 100) + " % found out");
                     tellGm("society: scheme " + Society.describe(s));
-                    faction(x);
-                }), Menus::faction);
+                    schemed(x);
+                }), Menus::schemed);
     }
 
     static void lessonsForm(Player p) {
@@ -2284,6 +2296,7 @@ final class Menus {
                             for (String w : pl.production.advance(min / 60, before, pl.base, pl.workforce(), (int) pl.roster.pop.people.stream().filter(q -> !Caravans.ACTIVITY.equals(q.activity)).count()
                                     + pl.roster.pop.total() - pl.roster.pop.people.size() - (int) onTrips.stream().filter(Population::isHead).count(), hurt)) say(x, w);
                         } finally { pl.production.dayHook = null; }
+                        ShelterPeople.tell(pl, Vitamins.news(pl));   // TODO 2: the last potato, the first bleeding gums
                         if (min >= 1440 - 1e-9 || pl.production.unwashed > 0)   // round 9: in the base, the base's lot
                             for (Who o : everyone()) if (!o.c().outside) o.c().unwashedDays = pl.production.unwashed;
                         for (Who o : everyone()) o.c().baseBadAir = pl.production.badAir();   // 186: the base's air below ground

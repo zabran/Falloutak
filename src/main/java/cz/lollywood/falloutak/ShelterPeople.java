@@ -34,7 +34,8 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>the first issues</b>: each group has a trouble of its own ({@link #TROUBLES}); who solves it has done something for them;</li>
  *   <li><b>the first gathering</b>: strangers follow the one who talks the most and sounds the surest, able or not (MacLaren 2020, Anderson
  *   2012 [R]): a group backs the greatest Rhetorics + what it has with him; more than half of the heads choose (the Copiapó miners' 17 of 33
- *   [R]), else the two strongest again. The coach talks far better than anybody can on day D (the 194th): only deeds outweigh him;</li>
+ *   [R]), else the two strongest again. The coach talks as well as a human can (100; the 195th: *"Skill beyond 100 is superhuman"*), a new character's best talker 40-75: only
+ *   deeds outweigh him;</li>
  *   <li><b>the coach</b>, who talks superbly and can do nothing else: his followers' hands are wasted on his programme but for his Leadership's
  *   %, the leadership eats first, the rations are cut though the food lasts for years, their demands go unheard, the medicines are put aside;</li>
  *   <li><b>into power in any way needed</b>: the groups won one by one (a trouble solved, a talk, a promise, an event met before their eyes),
@@ -68,8 +69,9 @@ final class ShelterPeople {
     static final long XP = 200;
 
     static final String PROGRAMME = "the coach's programme", COACH = "Viktor Úspěšný";
-    /** What he can do: talk. A player's character who only talks starts with 75-125 (Charisma 8-10, every point, both talker's traits). */
-    static final Map<String, Integer> HIS = Map.of("Rhetorics", 150, "Leadership", 20, "Economy", 20);
+    /** What he can do: talk, as well as a human can (100; the 195th: beyond it is superhuman). A new character with Charisma 5-8 and a third of
+     *  his points in it has 35-50, with every point 55-75 (`ShelterPeopleTest`); more only with the talker's traits. */
+    static final Map<String, Integer> HIS = Map.of("Rhetorics", 100, "Leadership", 20, "Economy", 20);
 
     /** A group's first trouble: the skill that solves it, what is wrong, what one does about it. */
     record Trouble(String skill, String says, String done) {}
@@ -173,6 +175,7 @@ final class ShelterPeople {
         if (g.interest.equals("faith")) g.leanings.put("faith", 2);
         if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, template, trades));
         Venereal.arrivals.accept(g, TEN);
+        Vitamins.arrive(pl.production, pl.base, TEN);   // TODO 2: their potatoes and tablets
         trouble(pl, g);
         return "";
     }
@@ -213,10 +216,10 @@ final class ShelterPeople {
     /** The same for one player: the GM's orders always go. */
     static boolean obeyed(FalloutakPlugin pl, Player p) { return obeyed(pl) || p.hasPermission("falloutak.gm"); }
 
-    /** A part of the game is open: "groups" once they have gathered, "orders" once a player leads, "outside" once the door is. */
+    /** A part of the game is open: "groups" (to read) once they have gathered, "outside" once the door is; the orders: {@link #obeyed}. */
     static boolean open(FalloutakPlugin pl, Player p, String what) {
         if (!pl.production.prologue || !st.on || p.hasPermission("falloutak.gm")) return true;
-        return switch (what) { case "groups" -> st.met; case "orders" -> obeyed(pl); default -> false; };
+        return switch (what) { case "groups" -> st.met; default -> false; };
     }
 
     /** Whom a player may pick for a job: everybody once they obey; till then only the characters who work (Actions, Work in the base). */
@@ -233,7 +236,7 @@ final class ShelterPeople {
     }
 
     static final String NOT_YET = "The people take no orders from you: lead the shelter first (The shelter, Who leads).";
-    static final List<String> MET = List.of("* New on your Actions page: Groups. Every group's mood and loyalty and the reason for each point; The faction there shows the laws, the offices and who plots.");
+    static final List<String> MET = List.of("* New on your Actions page: Groups. Every group's mood and loyalty and the reason for each point; The faction there shows the laws, the offices and who plots. Only to read, until one of you leads.");
     static final List<String> LED = List.of("* The people obey you now. New in Production: crews out of the groups; a room nobody keeps only wears out.",
             "* New in Groups: their guards, their skill points, their lessons, the answer to what they demand.",
             "* New in The faction: the leader fills the offices and sets the laws and each group's shift.");
@@ -257,6 +260,8 @@ final class ShelterPeople {
         if (!Cos.created(c) || c.name.isBlank()) return "make your character (Actions, New character…)";
         if (!haul) return "grab your last-minute haul";
         if (c.group == null || pop.group(c.group) == null) return "create your group, ten of the people who came down with you";
+        String food = Vitamins.next(pl);
+        if (!food.isEmpty()) return food;
         if (!st.met) return "the groups choose a leader on day " + (GATHER + 1) + " at the latest: solve what troubles them, talk with them (Who leads)";
         if (st.ruled) return "win the groups over from " + st.coach + ", or find another way to power (Who leads)";
         if (!obeyed(pl)) return pop.leader.isEmpty() ? "nobody leads: call a gathering (Who leads)" : pop.leader + " leads, none of you: The faction shows how that changes";
@@ -576,7 +581,7 @@ final class ShelterPeople {
 
     static boolean promised(Population.Group g) { return g.players.stream().anyMatch(l -> l.key.equals("promise")); }
 
-    /** What he answers a deal by: 50, and a point for each % of the people still behind him. */
+    /** What he answers a deal by: 50, and a point for each % of the people still behind him. He listens once a third of them would have another ({@link #RECALL}). */
     static double deal(FalloutakPlugin pl) { return 50 + 100 * (1 - against(pl)); }
 
     /** The store's record can be shown: somebody reads it (the auditor's account), and there is something in it. */
@@ -657,7 +662,7 @@ final class ShelterPeople {
         lines.add(line(st.ruled ? pop.leader + " leads: he talks well, and that is all he does well." : !pop.leader.isEmpty() ? pop.leader + " leads the shelter."
                 : st.met ? "Nobody leads the shelter." : "Nobody leads yet. They gather when one of you calls them, on day " + (GATHER + 1) + " by themselves.", NamedTextColor.GOLD));
         if (coach(pl) && !st.met) lines.add(line(st.coach + ", a motivational coach, already has a microphone: Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics"))
-                + ". Nobody here can outtalk him; you can only do more for them.", NamedTextColor.GRAY));
+                + ", as good as a human gets. Do more for them than he does.", NamedTextColor.GRAY));
         if (open) {
             Map<String, Integer> t = tally(pl, who);
             if (!t.isEmpty()) lines.add(line("Behind them today: " + told(t) + ".", NamedTextColor.WHITE));
@@ -680,7 +685,8 @@ final class ShelterPeople {
             if (!no.isEmpty()) lines.add(line("Another gathering: " + no + ".", NamedTextColor.GRAY));
             if (record()) b.add(btn("Show everybody the store's record", "the auditor's account has it: what the coach put aside; " + Txt.f(SHOWN) + " to him in every group", x -> { tell(pl, show(pl)); keep(pl); again.accept(x); }));
             double s = Math.max(c.skill("Rhetorics"), c.skill("Economy"));
-            b.add(btn("A deal: he stays the Speaker, you lead", "the better of your Rhetorics and Economy " + Math.round(s) + " against " + Math.round(deal(pl)) + " (50 and the share still behind him), under it a chance; once a week; he is a good Speaker", x -> {
+            if (against(pl) < RECALL - 1e-9) lines.add(line("A deal: he laughs at it while more than two thirds of the people follow him.", NamedTextColor.GRAY));
+            else b.add(btn("A deal: he stays the Speaker, you lead", "the better of your Rhetorics and Economy " + Math.round(s) + " against " + Math.round(deal(pl)) + " (50 and the share still behind him), under it a chance; once a week; he is a good Speaker", x -> {
                 long d = Prologue.day(pl);
                 if (d < st.offered + WEEK) { say(x, "! he thinks it over: again in " + (st.offered + WEEK - d) + " days"); again.accept(x); return; }
                 st.offered = d;
@@ -696,12 +702,13 @@ final class ShelterPeople {
             if (!st.standing.isEmpty() && against(pl) > 0) b.add(btn("Rise against him", "a coup: everyone who backs " + challenger(pl) + ", " + Math.round(100 * against(pl)) + " % of the people; a battle the GM runs, a tenth of each side falls",
                     x -> Menus.ask(x, "Rise against him", "Everyone who backs " + challenger(pl) + " takes the shelter by force. People will die, a tenth of each side, and those who lose are punished.", List.of(),
                             form("Rise now", "", (v, y) -> { List<String> r = rise(pl); for (String l : r) Menus.say(y, l); for (String l : r) tellGm("society: " + l); keep(pl); again.accept(y); }), again)));
-            lines.add(line("Or a scheme (Actions, Groups, The faction), or your own way: tell the GM.", NamedTextColor.GRAY));
+            lines.add(line("Or your own way: tell the GM.", NamedTextColor.GRAY));
         }
+        if (st.met && !obeyed(pl) && mine) Menus.schemes(p, b, again);   // the 195th: Groups and The faction only to read till one of them leads
         Menus.menu(p, "Who leads", lines, b, x -> Prologue.menu(pl, x));
     }
 
-    /** What each candidate is to it: "Viktor Úspěšný 150, Jana 82". */
+    /** What each candidate is to it: "Viktor Úspěšný 100, Jana 82". */
     private static String weighed(FalloutakPlugin pl, Population.Group g, List<String> who) {
         StringBuilder s = new StringBuilder("(");
         for (String w : who) s.append(s.length() == 1 ? "" : ", ").append(w).append(' ').append(Math.round(appeal(pl, g, w)));
@@ -780,7 +787,7 @@ final class ShelterPeople {
             if (!pcs.isEmpty()) b.add(btn("The players take power their own way", "whatever they thought of: who leads now", x -> Menus.pick(x, "Who leads now?", "", pcs, s -> s, s -> "", (y, s) -> { tell(pl, power(pl, s, "their own way")); keep(pl); back.accept(y); }, back)));
         }
         if (coach(pl)) b.add(btn("The coach: " + st.coach + ", Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics")), "his name and how well he talks, yours to change", x -> Menus.ask(x, "The coach", "", List.of(
-                Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 50, 250).step(5f).initial(Math.round(pl.skillOf(st.coach, "Rhetorics"))).width(300).build()),
+                Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 30, 200).step(5f).initial(Math.round(pl.skillOf(st.coach, "Rhetorics"))).width(300).build()),
                 form("Set", "", (v, y) -> { pop(pl).person(st.coach).skills.put("Rhetorics", Math.round(v.getFloat("r"))); rename(pl, v.getText("n").trim()); keep(pl); back.accept(y); }), back)));
     }
 

@@ -18,8 +18,8 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * "last-minute-things". Then there will be mostly RP part where they look into the shelter itself to get to understand it (few
  * minutes)."*; *"we may do the start here and then postpone it to after society+hacking part"*). THE START [mine, EXAMPLE]: the GM's
  * switch puts the shelter's twelve rooms in place and counts its days; while it runs, every player has the shelter page (the rooms,
- * what each does, its condition and crew, the plaques, the AI's notices) and the last-minute haul; scurvy counts only then (TODO 2:
- * *vitamin C only in the shelter prologue*). The year's events are {@link ShelterYear}'s (TODO 120), the AI, its hacking and the door
+ * what each does, its condition and crew, the plaques, the AI's notices) and the last-minute haul; the vitamin C and its rationing are
+ * {@link Vitamins}' (TODO 2: only in the shelter prologue). The year's events are {@link ShelterYear}'s (TODO 120), the AI, its hacking and the door
  * {@link ShelterAi}'s (TODO 119), the people and who leads them {@link ShelterPeople}'s (TODO 118).
  */
 final class Prologue {
@@ -45,7 +45,11 @@ final class Prologue {
         Production p = pl.production;
         if (p.prologue) return "! the prologue runs already (day " + day(pl) + ")";
         int rooms = p.shelter();
-        int stores = p.stockShelter(pl.base);   // the 144th: the base package's 200 t of food
+        Vitamins.State was = p.vit;   // TODO 2: a fresh start, the bottles that are there
+        p.vit = new Vitamins.State();
+        p.vit.bottles = was.bottles;
+        p.vit.loose = was.loose;
+        int stores = p.stockShelter(pl.base, gathering);   // the 144th: the base package's 200 t of food; the potatoes and tablets come with each group
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
         p.rubble = Production.DIG.way;            // TODO 119: day D brought the stairwell's top down
@@ -59,7 +63,7 @@ final class Prologue {
         pl.roster.save();
         p.save();
         return "The prologue starts: day D in the shelter under Jihlava" + (rooms > 0 ? " (" + rooms + " rooms put in place)" : "")
-                + (stores > 0 ? " (the base package's 200 t of food and the vitamin C tablets in the store)" : "")
+                + (stores > 0 ? " (the base package's 200 t of food in the store)" : "")
                 + ". Everyone: make your character, then grab your last-minute haul" + (gathering ? ", then create your group. The shelter's page always says what comes next" : "") + ".";
     }
 
@@ -106,6 +110,7 @@ final class Prologue {
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
         ShelterPeople.buttons(pl, p, lines, b);   // TODO 118
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
+        b.add(btn("The food store", "what there is to eat, how long it lasts and what is missing", x -> Vitamins.page(pl, x)));   // TODO 2
         ShelterAi.buttons(pl, b);                // TODO 119
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
@@ -134,6 +139,7 @@ final class Prologue {
         }), x -> gmMenu(pl, x))));
         if (on) ShelterPeople.gmButtons(pl, lines, b);
         if (on) ShelterYear.gmButtons(pl, g, lines, b);
+        if (on) Vitamins.gmButtons(pl, lines, b);
         if (on) ShelterAi.gmButtons(pl, lines, b);
         if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting, the door stands open (the players open it themselves on The way out)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
         Menus.menu(g, "The prologue", lines, b, Menus::gm);

@@ -110,7 +110,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
                         : Population.isHead(id) ? Population.headGroup(id) : "";
                 if (group == null || group.isBlank()) return 1;
-                return Society.pace(roster.pop.group(group), roster.pop.worldHours);
+                return Society.pace(roster.pop.group(group), roster.pop.worldHours) * Vitamins.work(production);   // TODO 2: the shelter's scurvy
             }
 
             @Override public void assign(String id, String activity) {
@@ -559,6 +559,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         for (String s : l) { int i = s.indexOf(", unmet: "); if (s.startsWith("* ") && i > 0) ShelterPeople.unmet(this, s.substring(2, i)); }
         l.addAll(ShelterAi.day(production, day));   // TODO 119
         l.addAll(ShelterPeople.day(this, day));     // TODO 118
+        l.addAll(Vitamins.news(this));              // TODO 2
         tellShelter(l);
         ShelterYear.save();
         ShelterAi.save();
@@ -673,6 +674,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
+            Vitamins.mood(production, ours);   // TODO 2
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
             for (Population.Group g : ours) g.resistance = Venereal.resistance(roster.statblock(g.name));   // the 187th

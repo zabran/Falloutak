@@ -370,12 +370,12 @@ final class Production {
     /** The characters in the base this pass of time (they wash with the base's soap too). */
     transient int soapPeople;
 
-    /** A portion from the store for a character in the base, the base's order (the best tier first, Tier I last): {tier, rarity} or null. */
-    int[] takeMeal(Base base) {
+    /** A portion from the store for a character in the base, the base's order (the best tier first, Tier I last): {tier, rarity} or null;
+     *  in the shelter the fresh is kept for its days ({@link Vitamins}), {@code fresh}: this one is his share of it. */
+    int[] takeMeal(Base base, boolean fresh) {
         if (base == null) return null;
-        for (int t : new int[]{4, 3, 2, 1})
-            for (int r = 1; r <= 4; r++)
-                if (base.count("Food", t, r) > 0) { base.takeUnits("Food", t, r, 1); return new int[]{t, r}; }
+        for (int[] x : Vitamins.rows(vitKeep && !fresh))
+            if (base.count("Food", x[0], x[1]) > 0) { base.takeUnits("Food", x[0], x[1], 1); return x; }
         return null;
     }
 
@@ -957,16 +957,28 @@ final class Production {
     double rubble = -1;
     /** The 144th: the base package's stores are in the store (put once). */
     boolean shelterStocked;
+    /** TODO 2: the shelter's vitamin C, its plan and the people's scurvy; today it is given out; today the fresh food is kept. */
+    Vitamins.State vit = new Vitamins.State();
+    transient boolean vitDue, vitKeep;
 
     /**
      * The 144th (Marek 12-19, verbatim: *"Put the 200 t in as dry food"* · *"some potatoes, some vitamin C pills, mostly rice+flour,
      * and yes you can add some tins. As for more than 200 t - only when players take more people, we will adjust it later."*): the
-     * base package's 200 t of food (`01-WORLD` §6) and round 9's vitamin C tablets into the store, once. Returns the units put in.
+     * base package's 200 t of food (`01-WORLD` §6) and round 9's vitamin C tablets (bottles of {@link Meds#VITAMIN_C_DAYS}) into the store,
+     * once. Returns the units put in. {@code perHead}: the potatoes and the tablets come with the people instead ({@link Vitamins#arrive}).
      */
-    int stockShelter(Base base) {
+    int stockShelter(Base base) { return stockShelter(base, false); }
+
+    int stockShelter(Base base, boolean perHead) {
         if (shelterStocked || base == null) return 0;
         int n = 0;
-        for (Stock s : SHELTER_STORES) { base.addUnits(s.type, s.tier, s.rarity, s.count, s.names); n += s.count; }
+        vit.perHead = perHead;
+        for (Stock s : SHELTER_STORES) {
+            if (perHead && !(s.type.equals("Food") && !Vitamins.holds(s.tier, s.rarity))) continue;
+            base.addUnits(s.type, s.tier, s.rarity, s.count, s.names);
+            if (s.type.equals("Medicine")) vit.bottles += s.count;
+            n += s.count;
+        }
         shelterStocked = true;
         return n;
     }
@@ -1400,6 +1412,8 @@ final class Production {
         if (b.condition <= 0) return "! " + b.name + " is broken: its crew must repair it first (upkeep)";
         String gr = groundRefusal(b, r);
         if (gr != null) return "! " + gr;
+        String dry = Vitamins.refusal(r, rarity);
+        if (dry != null) return "! " + dry;
         String sp = Travel.springRefusal(r);
         if (sp != null) return "! " + sp;
         if (r.builds != null) {   // THE 188th: it needs floor in a space (a raise gives its own tier's back)
@@ -2762,22 +2776,28 @@ final class Production {
         // [the order mine]
         double shifts = people > 0 ? shiftFood * mealFactor : 0;   // TODO 73's rest: longer shifts eat more, shorter less
         double eat = Math.max(0, MEALS * mealFactor * Math.max(0, people) + shifts), ate = 0;
+        vitDue = prologue && vit.due(d);
+        vitKeep = prologue && vit.keeps();
         if (eat > 1e-9 && !buildings.isEmpty() && base != null) {
             StringJoiner what = new StringJoiner(", ");
-            int left = (int) Math.ceil(eat - 1e-9);
+            int left = (int) Math.ceil(eat - 1e-9), fresh = 0;
             boolean harm = false;
             double tiers = 0;
-            for (int t : new int[]{4, 3, 2, 1})
-                for (int r = 1; r <= 4 && left > 0; r++) {
-                    int n = Math.min(base.count("Food", t, r), left);
+            for (int pass = vitKeep && vitDue ? 0 : 1; pass < 2; pass++)   // TODO 2: on its day a fresh portion each first, then the kitchen's order
+                for (int[] x : Vitamins.rows(vitKeep && pass == 1)) {
+                    int t = x[0], r = x[1];
+                    if (pass == 0 && !Vitamins.holds(t, r)) continue;
+                    int n = Math.min(base.count("Food", t, r), pass == 0 ? Math.min(left, people - fresh) : left);
                     if (n <= 0) continue;
                     base.takeUnits("Food", t, r, n);
                     left -= n;
                     ate += n;
                     tiers += (double) t * n;
+                    if (Vitamins.holds(t, r)) fresh += n;
                     what.add(n + " Food " + Rules.roman(t) + (r > 1 ? " R" + r : ""));
                     if (t <= 2) harm = true;
                 }
+            if (prologue && vit.day(base, people, fresh, vitDue)) out.add("The people sprout the beans by themselves: their scurvy day " + Math.round(vit.days));
             if (left > 0) shortDay = d;   // TODO 14: a captive is talked round only after a whole week fed
             dayFoodTier = ate > 0 ? tiers / ate : 0;
             dayFoodShort = Math.max(0, left) / eat;
@@ -2814,6 +2834,7 @@ final class Production {
         }
         if (base != null && condensateLeft >= 1 - 1e-9) base.addUnits("Water", 2, 1, (int) Math.floor(condensateLeft + 1e-9));
         condensateLeft = 0;
+        if (!prologue) vit.days = Math.max(0, vit.days - 3);   // TODO 2: outside there is fresh food
         if (dayHook != null && !buildings.isEmpty()) dayHook.accept(base);   // the characters in the base eat and drink
         if (base != null) feedHerds(base, out);   // A10: the animals eat
         dayDark = false;

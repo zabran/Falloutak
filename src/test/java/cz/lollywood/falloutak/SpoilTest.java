@@ -135,10 +135,10 @@ class SpoilTest {
         Base base = new Base(null);
         assertEquals(12, pr.shelter());
         int n = pr.stockShelter(base);
-        assertEquals(989808 + 5220 + 6380, n);   // A2: the dry row's real portions (~0.2 kg), 7.8 years for the 116
-        assertEquals(989808, base.count("Food", 3, 4), "rice, flour, dried beans, grain and tins: sealed (R4: R3 is the hot meal, TODO 8)");
+        assertEquals(992995 + 5220 + 71, n);   // A2: the dry row's real portions (~0.2 kg), 7.8 years for the 116
+        assertEquals(992995, base.count("Food", 3, 4), "rice, flour, dried beans, grain and tins: sealed (R4: R3 is the hot meal, TODO 8)");
         assertEquals(5220, base.count("Food", 3, 1), "45 portions of potatoes a person for the 116 bunks (round 9)");
-        assertEquals(6380, base.count("Medicine", 3, 1), "55 vitamin C tablets a person");
+        assertEquals(71, base.count("Medicine", 3, 1), "55 vitamin C tablets a person, in bottles of 90");
         assertEquals(200000, base.count("Food", 3, 4) * Items.unitKg("Food", 3, 4) + base.count("Food", 3, 1) * Items.unitKg("Food", 3, 1)
                 + base.count("Medicine", 3, 1) * Items.unitKg("Medicine", 3, 1), 0.2, "200 t with the tablets, each row by its portion (A2)");
         assertEquals(0.198, Items.unitKg("Food", 3, 4), 1e-9, "a dry portion: 700 kcal of grain or flour");

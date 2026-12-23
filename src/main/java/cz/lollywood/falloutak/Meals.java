@@ -338,7 +338,7 @@ final class Meals {
             c.mealCarry = owed - n;
             c.baseShortFood = false;
             for (int k = 0; k < n + extra; k++) {
-                int[] tr = pr.takeMeal(base);
+                int[] tr = pr.takeMeal(base, pr.vitDue && vitaminC == 0);
                 if (tr == null) {
                     int missed = Math.min(n, n + extra - k);   // the day's own portions not had: the hold gave them, take them back
                     bump(c, Rules.Stat.FOOD, -missed * gain);
@@ -347,7 +347,7 @@ final class Meals {
                     break;
                 }
                 ateTier[tr[0]]++;
-                if (tr[0] >= 3 && !(tr[0] == 3 && tr[1] == 4)) vitaminC++;
+                if (Vitamins.holds(tr[0], tr[1])) vitaminC++;
                 foodLitres += foodWater(tr[0], tr[1]);
                 String r = eat(c, tr[0], tr[1], "", rnd, false);
                 if (r.contains("CAUGHT")) j.add(r.substring(r.indexOf("; ") + 2));
@@ -380,8 +380,8 @@ final class Meals {
         for (int t = 4; t >= 1; t--) if (drankTier[t] > 0) what.add(drankTier[t] + " l of Tier " + Rules.roman(t));
         // 04b §3c (the shelter only, RULED round 10): a portion of Tier III or IV food = a vitamin C day; the 144th: not the shelter's
         // sealed stores (Food III R4: rice, flour, dried beans, grain, tins), round 9's stores having none
-        if (pr.prologue) {   // TODO 2: vitamin C only in the shelter prologue (12-PROLOGUE §2)
-            String sc = Conditions.scurvyDay(c, vitaminC > 0 || c.now() - c.vitaminAt <= 24, rnd);   // 04i: or a vitamin C tablet
+        if (pr.prologue || c.scurvy > 0) {   // TODO 2: vitamin C only in the shelter prologue; or his own tablet, the kitchen's sprouts, its tablet
+            String sc = Conditions.scurvyDay(c, !pr.prologue || vitaminC > 0 || c.now() - c.vitaminAt <= 24 || pr.vit.sprouting(base) || pr.vitDue && pr.vit.give(base, 1) > 0, rnd);
             if (sc != null) j.add(sc);
         }
         double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0) - rads0;
