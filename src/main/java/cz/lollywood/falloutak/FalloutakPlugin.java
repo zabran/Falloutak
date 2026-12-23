@@ -137,7 +137,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.ourRadio = () -> production != null && production.radioKm() > 0;   // the 138th's station working: our radio hears and tells
         Diplomacy.schemes = () -> roster.pop.schemes;
         Abroad.population = () -> roster.pop;          // stage 6b: a world group won over, a deed to a class
-        Abroad.ourInterest = this::interest;
+        Abroad.ourInterest = this::interests;
         Diplomacy.ourLoyalty = (d, why) -> {
             for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty()) Society.add(g.loyaltyLines, "", why, d, Society.SWAY_DAYS, roster.pop.worldHours);
             roster.save();
@@ -675,6 +675,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
             Vitamins.mood(production, ours);   // TODO 2
+            List<String> wants = Wants.day(this, ours);   // the 197th
+            if (production.prologue) tellShelter(wants);
+            out.addAll(wants);
             List<String> young = Children.day(this, ours, Math.min(now, at));   // TODO 191
             if (production.prologue) tellShelter(young);
             out.addAll(young);
@@ -1013,29 +1016,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return false;
     }
 
-    /** Its interest and its strong leanings' (the 183rd): a devout group holds the faith too, one with many children the families. */
-    String interests(Population.Group g) {
-        String i = interest(g);
-        if (g.leaning("faith") == 2 && !Society.has(i, "faith")) i += ",faith";
-        if (g.leaning("kids") == 2 && !Society.has(i, "families")) i += ",families";
-        return i;
-    }
+    /** All that it wants (06b §3, {@link Wants}): what the laws are for or against. */
+    String interests(Population.Group g) { return String.join(",", Wants.of(this, g)); }
 
-    /** A group's interest (06b §3): the GM's, else what most of its heads do: guarding safety, the fields and the kitchen food, a lab research, the children families, else hours [mine]. */
-    String interest(Population.Group g) {
-        if (g.interest != null && !g.interest.isBlank()) return g.interest;
-        Map<String, Integer> by = new HashMap<>();
-        for (var e : g.doing.entrySet()) {
-            String a = e.getKey().toLowerCase(java.util.Locale.ROOT);
-            by.merge(Population.guardActivity(a) ? "safety" : a.contains("child") || a.contains("old") ? "families" : "hours", e.getValue(), Integer::sum);
-        }
-        if (production != null) for (Production.Building b : production.buildings) for (String id : b.crew) {
-            if (!(Population.isHead(id) && Population.headGroup(id).equalsIgnoreCase(g.name))) continue;
-            String k = b.kind == null ? "" : b.kind;
-            by.merge(k.contains("Field") || k.contains("Kitchen") || k.contains("Pens") || k.contains("Grow") ? "food" : k.contains("Lab") ? "research" : "hours", 1, Integer::sum);
-        }
-        return by.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("hours");
-    }
+    /** What it demands and is promised: its strongest want it does not have yet. */
+    String interest(Population.Group g) { return Wants.first(this, g); }
 
     /** The base's state for the live thoughts: today's meals, the best beds, the floor a head, below ground, darkness, washing, the days in. */
     Society.State societyState() {

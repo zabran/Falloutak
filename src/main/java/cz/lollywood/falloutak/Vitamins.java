@@ -20,12 +20,14 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * TODO 2, THE SHELTER'S VITAMIN C AND ITS RATIONING (Lore `04b` §5, `12-PROLOGUE` §3b; only in the prologue, RULED 11-28). Marek 11-15:
  * *"scurvy - perfect test here. I would add some potatos and maybe some vitamins, but in small quantities to make sure they do not need to
  * get away too early (give them at least a year)."*; 12-23, the 196th: *"the pills+potatoes should last at least a year ... so that should not
- * be an issue"*. RULED: 45 portions of potatoes (they keep half a year) and 55 tablets a person, one every 4th day enough; the beans
+ * be an issue"*; the 197th: *"lets only make this happen optimally once players win. So that there is penality - aka slightly suboptimal
+ * usage."* RULED: 45 portions of potatoes (they keep half a year) and 55 tablets a person, one every 4th day enough; the beans
  * sprouted the knowledge test, by a Survival or Medicine check or a player's own knowledge. Mine: the page, the need, what scurvy does to
  * the groups.
  * <ul>
- *   <li><b>the kitchen's ration</b>: a portion of potatoes, then a tablet for everybody every 4th day from day D on, the dry food else: a year and
- *   more ({@link #lasts}); who leads may give it out more often;</li>
+ *   <li><b>the kitchen's ration</b>: a portion of potatoes, then a tablet for everybody, the dry food else. Until a player leads nobody counts it:
+ *   every 3rd day ({@link #UNCOUNTED}), a quarter of it wasted, ~300 days in all; from the day one leads every 4th ({@link #counted}), which is
+ *   enough: a year and more when they win in the first two months; who leads may give it out more often;</li>
  *   <li><b>when it runs low</b> ({@link #LOW} days left) the beans: a check, or the GM's word for what a player knows; nobody has to obey for that;</li>
  *   <li><b>past the end of it</b> the people sicken together, stage by stage ({@link #STAGE_WORK}); the sprouts cure it.</li>
  * </ul>
@@ -46,6 +48,8 @@ final class Vitamins {
     /** The bunks the base package was counted for ({@code shelter_stores}). */
     static final int BUNKS = 116;
     static final List<Integer> PLANS = List.of(4, 2, 1);
+    /** Before a player leads the kitchen gives it out this often, and nobody asks how long it lasts. */
+    static final int UNCOUNTED = 3;
     static final String BEANS = "Beans kept wet in a cloth sprout in four days, and a sprout has the vitamin C that the dry bean has not.";
 
     static final class State {
@@ -152,10 +156,19 @@ final class Vitamins {
 
     static int lasts(FalloutakPlugin pl, int every) { return lasts(fresh(pl.base), pl.production.vit.tablets, mouths(pl), every); }
 
+    /** A player leads and has it counted: every 4th day is enough; how much longer it lasts. */
+    static List<String> counted(FalloutakPlugin pl) {
+        State v = pl.production.vit;
+        if (v.every != UNCOUNTED || v.sprouts) return List.of();
+        int was = lasts(pl, UNCOUNTED);
+        v.every = PLANS.get(0);
+        return List.of("* The vitamin C is counted at last: every 4th day is enough for everybody, so it lasts " + lasts(pl, v.every) + " days more instead of " + was + ".");
+    }
+
     /** The people, and the characters who eat with them. */
     private static int mouths(FalloutakPlugin pl) { return Math.max(1, pl.roster.pop.total() + pl.shelterWorld().here().size()); }
 
-    static String plan(int every) { return switch (every) { case 1 -> "every day"; case 2 -> "every 2nd day"; default -> "every " + every + "th day"; }; }
+    static String plan(int every) { return switch (every) { case 1 -> "every day"; case 2 -> "every 2nd day"; case 3 -> "every 3rd day"; default -> "every " + every + "th day"; }; }
 
     // ------------------------------------------------------------------ the news
     /** What changed since the last look: the "* " lines everybody hears. */
@@ -233,7 +246,8 @@ final class Vitamins {
         if (v.sprouting(pl.base)) lines.add(line("The beans sprout: everybody has vitamin C every day" + (v.days > 0 ? ", and the scurvy passes by three days a day" : "") + ". The tablets keep for years.", NamedTextColor.GREEN));
         else {
             int left = lasts(pl, v.every);
-            lines.add(line("The dry food has no vitamin C: the kitchen gives everybody a portion of potatoes " + plan(v.every) + ", then a tablet. That lasts " + left + " days more; every 4th day is enough.", NamedTextColor.YELLOW));
+            lines.add(line("The dry food has no vitamin C: the kitchen gives everybody a portion of potatoes " + plan(v.every) + ", then a tablet. That lasts " + left + " days more" + (v.every < 4 ? "; every 4th day would be enough and last " + lasts(pl, 4)
+                    + (ShelterPeople.obeyed(pl) ? "" : ": whoever leads must order it") : "") + ".", NamedTextColor.YELLOW));
             if (ShelterPeople.obeyed(pl, p)) for (int e : PLANS) if (e != v.every) b.add(btn("Give it out " + plan(e), "it lasts " + lasts(pl, e) + " days" + (e < 4 ? "; more than anybody needs, but who has scurvy recovers faster" : ""),
                     x -> { v.every = e; ShelterPeople.tell(pl, List.of("* Vitamin C is given out " + plan(e) + " from today.")); keep(pl); page(pl, x); }));
             if (mine && (left <= LOW || s >= 0)) b.add(btn("Where could more of it come from?", "Survival or Medicine " + Txt.f(SPROUT) + " (the better of yours " + Math.round(skill(c)) + "), under it a chance, once a week", x -> {

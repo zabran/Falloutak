@@ -75,9 +75,13 @@ final class Population {
         List<Society.Line> moodLines = new ArrayList<>(), loyaltyLines = new ArrayList<>();
         double idleUntil = -1;
         boolean catharsisDue;
-        /** Stage 3 (`06b` §3, §6): its interest ("" = from what most of it does, {@link Society#interest}) and its laws' pace (the common store's −10 %). */
+        /** Stage 3 (`06b` §3, §6): its interest by the GM's word ("" = {@link Wants}) and its laws' pace (the common store's −10 %). */
         String interest = "";
+        /** What it wants ({@link Wants}: from what its people are and do), the strongest first; null before the first look. */
+        List<String> wants;
         transient double lawPace = 1;
+        /** The 197th: its children's help at its work ({@link Children#help}: the law lets them), a share on top of the grown ones' own. */
+        transient double helpPace = 1;
         /** Stage 4 (`06b` §7, the ladder): its open demand and its end, a strike, last week's loyalty (the jump), the plot it is in. */
         String demand = "";
         double demandUntil = -1;
@@ -136,6 +140,8 @@ final class Population {
     boolean appointerGone;
     final java.util.Map<String, String> offices = new java.util.LinkedHashMap<>(), laws = new java.util.LinkedHashMap<>();
     final java.util.Map<String, Integer> shifts = new java.util.LinkedHashMap<>();
+    /** A school teaches (a Nursery II-III with a carer): the law on lessons is more than paper ({@link Children#day}). */
+    transient boolean schooled;
     /** Stage 4: the plots against the leader (`06b` §7). */
     final List<Society.Plot> plots = new ArrayList<>();
     /** Stage 4b: the schemes by and against the faction (`06b` §8). */

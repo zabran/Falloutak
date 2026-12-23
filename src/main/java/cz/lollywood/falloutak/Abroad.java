@@ -322,7 +322,7 @@ final class Abroad {
         String interest = JOB_INTEREST.getOrDefault(job, "");
         if (pop != null && !actor.equals(US) && hear.contains(US) && !interest.isEmpty())
             for (Population.Group g : pop.groups)
-                if (g.faction.isEmpty() && interest.equals(ourInterest.apply(g))) { Society.add(g.toward.computeIfAbsent(actor, k -> new ArrayList<>()), "", why, half, LINE_DAYS, t); n++; }
+                if (g.faction.isEmpty() && Society.has(ourInterest.apply(g), interest)) { Society.add(g.toward.computeIfAbsent(actor, k -> new ArrayList<>()), "", why, half, LINE_DAYS, t); n++; }
         Diplomacy.save();
         return List.of("A deed to the " + job + " (" + why + "): " + n + " groups that heard " + Diplomacy.sign(half) + " toward " + name(actor));
     }

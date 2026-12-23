@@ -75,8 +75,7 @@ class ShelterPeopleTest extends MockGame {
         c.created = true;
         c.group = "";
         for (String s : List.of("Rhetorics", "Economy")) skill(c, s, 40);
-        String wants = Society.INTERESTS.get(i % Society.INTERESTS.size());   // a families group has three children among its ten (ChildrenTest)
-        assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", TRADES, wants.equals("families") && !families ? "hours" : wants));
+        assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", TRADES, families && i == 4 ? 3 : 0, i == 5 ? 4 : 0));
         all.add(p);
     }
 
@@ -134,7 +133,8 @@ class ShelterPeopleTest extends MockGame {
         assertEquals("", pop.leader, "nobody leads yet");
         assertEquals("assembly", pop.government);
         assertEquals("G1", hero(1).group, "his character is one of them");
-        assertEquals("food", g("G1").interest);
+        assertEquals("safety", plugin.interests(g("G1")), "nobody picks what they want: their first trade is Guns (the 197th)");
+        assertEquals("faith,safety", plugin.interests(g("G5")), "four of its ten believe");
         assertEquals(2, g("G5").leaning("faith"));
         Character ten = plugin.roster.statblock("G1");
         assertEquals(TRADES, new ArrayList<>(ten.tags));
@@ -148,12 +148,12 @@ class ShelterPeopleTest extends MockGame {
     void aGroupIsCreatedOnceWithThreeTrades() {
         dayD(1);
         Character c = hero(1);
-        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", TRADES, "food").startsWith("! you have your group"));
+        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", TRADES, 0, 0).startsWith("! you have your group"));
         c.group = "";
-        assertTrue(ShelterPeople.found(plugin, c, " ", "Human", TRADES, "food").startsWith("! they need a name"));
-        assertTrue(ShelterPeople.found(plugin, c, "G1", "Human", TRADES, "food").startsWith("! there is a group"));
-        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", List.of("Guns", "Guns", "Survival"), "food").startsWith("! three different"));
-        assertEquals("", ShelterPeople.found(plugin, c, "The shopkeepers' guild", "Human", TRADES, "trade"));
+        assertTrue(ShelterPeople.found(plugin, c, " ", "Human", TRADES, 0, 0).startsWith("! they need a name"));
+        assertTrue(ShelterPeople.found(plugin, c, "G1", "Human", TRADES, 0, 0).startsWith("! there is a group"));
+        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", List.of("Guns", "Guns", "Survival"), 0, 0).startsWith("! three different"));
+        assertEquals("", ShelterPeople.found(plugin, c, "The shopkeepers' guild", "Human", TRADES, 0, 0));
         assertNotNull(plugin.roster.statblock("The shopkeepers' guild"), "a name with a space and an apostrophe keeps its statblock");
     }
 
@@ -327,7 +327,7 @@ class ShelterPeopleTest extends MockGame {
         c.group = "";
         assertTrue(ShelterPeople.next(plugin, c, false).startsWith("grab your last-minute haul"));
         assertTrue(ShelterPeople.next(plugin, c, true).startsWith("create your group"));
-        ShelterPeople.found(plugin, c, "G1", "Human", TRADES, "food");
+        ShelterPeople.found(plugin, c, "G1", "Human", TRADES, 0, 0);
         assertTrue(ShelterPeople.next(plugin, c, true).startsWith("the groups choose a leader on day 4"));
         days(4);
         assertTrue(ShelterPeople.next(plugin, c, true).startsWith("win the groups over from " + COACH));
@@ -635,16 +635,16 @@ class ShelterPeopleTest extends MockGame {
             assertTrue(page().text().contains("NEXT: grab your last-minute haul") && page().text().contains("Nobody leads the shelter"), page().text());
             click("Create your group");
             click("Human");
-            click("There they are", "n", "G" + i, "a", "Guns", "b", "Economy", "c", "Survival", "w", "families: the children fed first (3 of the ten are children)");
+            click("There they are", "n", "G" + i, "a", "Guns", "b", "Economy", "c", "Survival", "k", 3f, "f", 0f);
             assertEquals("G" + i, c.group);
         }
-        assertEquals("families", g("G2").interest);
+        assertEquals("families,safety", plugin.interests(g("G2")));
         open(1);
         assertTrue(page().text().contains(COACH + ", a motivational coach") && page().text().contains("Behind them today: " + COACH + " 21 of 21"), page().text());
         click("Stand for leader");
         click("G2 · in trouble");
         ShelterPeople.Trouble t = ShelterPeople.trouble(plugin, g("G2"));
-        assertTrue(page().text().contains("10 people: Guns, Economy, Survival. They want the children fed first.") && page().text().contains("In trouble: " + t.says()), page().text());
+        assertTrue(page().text().contains("10 people: Guns, Economy, Survival. They want the children fed first (30 % are children), more guards and arms (their trades).") && page().text().contains("In trouble: " + t.says()), page().text());
         click("Talk with them");   // Rhetorics 50 against 50: heard for sure
         assertTrue(page().text().contains("With you: Hero1 listened to them +10"), page().text());
         assertTrue(ShelterPeople.talk(plugin, all.get(0).getUniqueId().toString(), "Hero1", 50, g("G3"), 1).startsWith("! one long talk a week"));

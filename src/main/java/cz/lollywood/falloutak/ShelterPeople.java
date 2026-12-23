@@ -133,6 +133,7 @@ final class ShelterPeople {
         reset();
         st.on = on;
         if (!on) return;
+        pl.production.vit.every = Vitamins.UNCOUNTED;   // the 197th: nobody counts it before the players lead
         Population pop = pop(pl);
         pop.government = "assembly";   // strangers with nobody's order over them
         pop.leader = "";
@@ -157,10 +158,11 @@ final class ShelterPeople {
     }
 
     /**
-     * The group a player creates (06 §5, the start package): ten of those who came down, their name, template, three trades and what they
-     * want most ({@link Society#INTERESTS}). His character is one of them; they are not his to order. "" when done, else "! why".
+     * The group a player creates (06 §5, the start package): ten of those who came down, their name, template, three trades, how many of them
+     * are children and how many believe; what they want comes from that ({@link Wants}, the 197th). His character is one of them; they are
+     * not his to order. "" when done, else "! why".
      */
-    static String found(FalloutakPlugin pl, Character c, String name, String template, List<String> trades, String interest) {
+    static String found(FalloutakPlugin pl, Character c, String name, String template, List<String> trades, int children, int believers) {
         String n = name == null ? "" : name.trim();
         if (!Store.validName(n)) return "! they need a name: letters, digits, spaces, ', _ and -";
         if (pop(pl).group(n) != null) return "! there is a group " + n + " already";
@@ -170,13 +172,13 @@ final class ShelterPeople {
         Population.Group g = pop(pl).groupOrNew(n);
         g.heads = TEN;
         c.group = g.name;
-        g.interest = Society.INTERESTS.contains(interest) ? interest : "";
         g.leanings.put("kids", 0);
-        if (g.interest.equals("families")) Children.among(g, now(pl), pl.rnd);   // TODO 191: who wants the children fed first has some, among its ten
-        if (g.interest.equals("faith")) g.leanings.put("faith", 2);
+        Children.among(g, children, now(pl), pl.rnd);   // TODO 191: among its ten, nobody added
+        g.leanings.put("faith", believers >= Wants.GAINS * TEN ? 2 : believers > 0 ? 1 : 0);
         if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, template, trades));
         Venereal.arrivals.accept(g, TEN);
         Vitamins.arrive(pl.production, pl.base, TEN);   // TODO 2: their potatoes and tablets
+        Wants.look(pl, g);
         trouble(pl, g);
         return "";
     }
@@ -248,7 +250,9 @@ final class ShelterPeople {
         if (!st.on || st.told || !obeyed(pl)) return List.of();
         st.told = true;
         st.leadSince = Prologue.day(pl);
-        return LED;
+        List<String> out = new ArrayList<>(LED);
+        out.addAll(Vitamins.counted(pl));   // the 197th: only now somebody counts the vitamin C
+        return out;
     }
 
     /** No group asks for an office yet: nobody of the players leads, or not for {@link #SETTLE} days. */
@@ -588,7 +592,7 @@ final class ShelterPeople {
     }
 
     /** What a group is promised: what it asks for by its interest (06b §7). */
-    static String wish(Population.Group g) { return Society.demandOf(g.interest); }
+    static String wish(FalloutakPlugin pl, Population.Group g) { return Society.demandOf(Wants.first(pl, g)); }
 
     static boolean promised(Population.Group g) { return g.players.stream().anyMatch(l -> l.key.equals("promise")); }
 
@@ -632,7 +636,7 @@ final class ShelterPeople {
         lines.add(line(lead.isEmpty() ? "Nobody leads the shelter." : lead + " leads the shelter.", obeyed(pl) ? NamedTextColor.GREEN : NamedTextColor.RED));
         if (!next.isEmpty()) lines.add(0, line("NEXT: " + next + ".", NamedTextColor.YELLOW));
         if (Cos.created(c) && !c.name.isBlank() && (c.group == null || pop(pl).group(c.group) == null))
-            b.add(btn("Create your group", "ten of the people who came down with you: their name, template, three trades and what they want", x -> foundTemplate(pl, x)));
+            b.add(btn("Create your group", "ten of the people who came down with you: their name, template, three trades, the children and the believers among them", x -> foundTemplate(pl, x)));
         b.add(btn("Who leads", "the groups in the shelter, whom each of them follows, and what you can do about it", x -> page(pl, x)));
     }
 
@@ -640,14 +644,15 @@ final class ShelterPeople {
         List<String> names = new ArrayList<>();
         for (Data.Template t : Forms.choices(p, pl, pl.character(p))) names.add(t.name());
         Menus.pick(p, "Your group · the template", "Ten people, one statblock for all of them.", names, n -> n, Menus::templateTip, (x, t) -> {
-            List<String> skills = new ArrayList<>(), wants = new ArrayList<>();
+            List<String> skills = new ArrayList<>();
             for (Rules.Skill s : Rules.SKILLS) if (!Rules.HIDDEN.contains(s.name()) && !Rules.DERIVED.containsKey(s.name())) skills.add(s.name());
-            for (String i : Society.INTERESTS) wants.add(i + ": " + Society.demandOf(i) + (i.equals("families") ? " (" + Children.FAMILY + " of the ten are children)" : ""));
-            Menus.ask(x, "Your group", "Ten " + t + "s of the people who came down with you. You create them, but they are not yours to order: that takes the shelter's leadership.",
+            Menus.ask(x, "Your group", "Ten " + t + "s of the people who came down with you. You create them, but they are not yours to order: that takes the shelter's leadership. "
+                            + "What they want comes from who they are: from 3 children the children fed first, from 3 believers a place to pray, else what their trades are for (guards and arms, food, the lab, trade, shorter shifts). Children eat less, learn at a school and do no work before the law lets them.",
                     List.of(Ui.In.text("n", Component.text("Their name")).maxLength(32).build(), choice("a", "A trade", skills), choice("b", "Another trade", skills), choice("c", "The third trade", skills),
-                            choice("w", "What they want most", wants)),
+                            Ui.In.numberRange("k", Component.text("Children among them"), 0, Children.MOST_OF_TEN).step(1f).initial(Children.AMONG_TEN).width(300).build(),
+                            Ui.In.numberRange("f", Component.text("Believers among them"), 0, TEN).step(1f).initial(0).width(300).build()),
                     form("There they are", "", (v, y) -> {
-                        String r = found(pl, pl.character(y), v.getText("n"), t, List.of(v.getText("a"), v.getText("b"), v.getText("c")), v.getText("w").split(":")[0]);
+                        String r = found(pl, pl.character(y), v.getText("n"), t, List.of(v.getText("a"), v.getText("b"), v.getText("c")), Math.round(v.getFloat("k")), Math.round(v.getFloat("f")));
                         if (r.isEmpty()) { keep(pl); tellGm("shelter: " + y.getName() + "'s group: " + pl.character(y).group); }
                         say(y, r.isEmpty() ? pl.character(y).group + ": ten of the people in the shelter." : r);
                         Prologue.menu(pl, y);
@@ -736,7 +741,7 @@ final class ShelterPeople {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Character sb = pl.roster.statblock(g.name);
-        lines.add(line(pop.members(g.name) + " people" + (sb == null || sb.tags.isEmpty() ? "" : ": " + String.join(", ", sb.tags)) + ". They want " + wish(g) + ".", NamedTextColor.WHITE));
+        lines.add(line(pop.members(g.name) + " people" + (sb == null || sb.tags.isEmpty() ? "" : ": " + String.join(", ", sb.tags)) + ". They want " + Wants.text(pl, g) + ".", NamedTextColor.WHITE));
         if (!who.isEmpty()) lines.add(line("They back " + backs(pl, g, who) + " " + weighed(pl, g, who) + ".", NamedTextColor.GRAY));
         String with = Society.describe(g.players, now(pl));
         if (!with.isEmpty()) lines.add(line("With you: " + with + ".", NamedTextColor.AQUA));
@@ -762,8 +767,8 @@ final class ShelterPeople {
             keep(pl);
             again.accept(x);
         }));
-        if (st.standing.contains(me) && !promised(g)) b.add(btn("Promise them " + wish(g), "+" + Txt.f(WON) + " with them now; once you lead it is a promise to keep (kept +10, broken −20)", x -> {
-            Society.add(g.players, "promise", "promised " + wish(g), WON, WON_DAYS, now(pl)); programme(pl); keep(pl); tellGm("shelter: " + me + " promised " + g.name + " " + wish(g)); again.accept(x); }));
+        if (st.standing.contains(me) && !promised(g)) b.add(btn("Promise them " + wish(pl, g), "+" + Txt.f(WON) + " with them now; once you lead it is a promise to keep (kept +10, broken −20)", x -> {
+            Society.add(g.players, "promise", "promised " + wish(pl, g), WON, WON_DAYS, now(pl)); programme(pl); keep(pl); tellGm("shelter: " + me + " promised " + g.name + " " + wish(pl, g)); again.accept(x); }));
         Menus.menu(p, g.name, lines, b, x -> page(pl, x));
     }
 

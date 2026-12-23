@@ -57,7 +57,7 @@ class VitaminsTest extends MockGame {
             c.name = "Hero" + i;
             c.created = true;
             c.group = "";
-            assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", List.of("Guns", "Crafting", "Survival"), "food"));
+            assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", List.of("Guns", "Crafting", "Survival"), 0, 0));
             all.add(p);
         }
     }
@@ -106,20 +106,36 @@ class VitaminsTest extends MockGame {
         assertEquals(71 * 90, vit().tablets);
     }
 
-    /** The 196th: *"the pills+potatoes should last at least a year ... so that should not be an issue"*: nobody does a thing, the coach leads, the characters eat too. */
+    /** The 196th: *"the pills+potatoes should last at least a year"*; the 197th: *"lets only make this happen optimally once players win"*. */
     @Test
-    void thePotatoesAndTheTabletsLastTheYearWhateverThePlayersDo() {
-        for (int players : new int[]{1, 6}) {
+    void theVitaminCLastsTheYearOnceThePlayersLeadInTimeAndTheCoachWastesAQuarter() {
+        for (int players : new int[]{1, 6}) for (int won : new int[]{57, 999}) {
             clear();
             dayD(players);
             Character c = plugin.character(all.get(0));
             live(4);
             assertEquals(ShelterPeople.COACH, pop.leader);
+            assertEquals(3, vit().every, "nobody counts it");
+            if (won < 366) {
+                live(won - 5);
+                int left = Vitamins.lasts(plugin, 3);
+                List<String> l = ShelterPeople.power(plugin, "Hero1", "a test");
+                assertTrue(l.stream().anyMatch(x -> x.contains("every 4th day is enough")), l.toString());
+                assertEquals(4, vit().every);
+                assertEquals(left * 4 / 3.0, Vitamins.lasts(plugin, 4), 2);
+            }
             long potatoes = until(() -> heard("The last of the potatoes"), 200);
-            assertTrue(potatoes >= 140 && potatoes <= 185, players + ": the potatoes about half a year, one every 4th day: day " + potatoes);
-            until(() -> Prologue.day(plugin) >= 366, 366);
-            assertTrue(vit().days < 30 && c.scurvy < 30, players + ": " + vit().days + ", " + c.scurvy);
-            assertTrue(news.stream().noneMatch(x -> x.contains("Scurvy")), "no scurvy in the first year");
+            assertTrue(won < 366 ? potatoes >= 125 && potatoes <= 165 : potatoes >= 105 && potatoes <= 135, players + "/" + won + ": the potatoes till day " + potatoes);
+            if (won < 366) {
+                until(() -> Prologue.day(plugin) >= 366, 366);
+                assertTrue(vit().days < 30 && c.scurvy < 30, players + ": " + vit().days + ", " + c.scurvy);
+                assertTrue(news.stream().noneMatch(x -> x.contains("Scurvy")), "no scurvy in the first year");
+            } else {
+                long end = until(() -> heard("The last vitamin C tablet"), 250), ill = until(() -> heard("Minor Scurvy"), 60);
+                assertTrue(end >= 255 && end <= 305 && ill > end + 20 && ill <= 340, players + ": the end on day " + end + ", ill on day " + ill);
+                until(() -> Prologue.day(plugin) >= 366, 366);
+                assertTrue(Vitamins.stage(plugin.production) <= 2, "bad, nobody dies of it within the year: " + vit().days);
+            }
         }
     }
 
@@ -133,7 +149,7 @@ class VitaminsTest extends MockGame {
         assertTrue(heard("The last of the potatoes") && heard("The vitamin C lasts "), news.toString());
         assertTrue(Vitamins.next(plugin).startsWith("the vitamin C runs out"));
         long tablets = until(() -> heard("The last vitamin C tablet"), 70);
-        assertTrue(tablets >= 40 && tablets <= 60, "day " + tablets);
+        assertTrue(tablets >= 30 && tablets <= 45, "day " + tablets);
         long minor = until(() -> heard("Minor Scurvy"), 40);
         assertTrue(minor - tablets >= 25 && minor - tablets <= 35, "thirty days later: " + minor);
         assertEquals(0.95, Vitamins.work(plugin.production), 1e-9);
@@ -156,6 +172,7 @@ class VitaminsTest extends MockGame {
         plugin.base.addUnits("Food", 3, 3, 10);
         live(1);
         assertEquals(0, plugin.base.count("Food", 3, 3), "a hot meal is not kept");
+        vit().every = 4;
         live(7);
         assertTrue(Math.abs(plugin.base.count("Food", 3, 1) - (2700 - 2 * 67)) <= 25, "a portion each, once in four days: " + plugin.base.count("Food", 3, 1));
         assertEquals(50, plugin.base.count("Food", 4, 1), "the rations last");
@@ -230,8 +247,9 @@ class VitaminsTest extends MockGame {
         skill(plugin.character(p), "Survival", 60);
         Prologue.menu(plugin, p);
         click("The food store");
-        assertTrue(page().text().contains("Fresh and kept: 1350. Vitamin C tablets: 1890.") && page().text().contains("a portion of potatoes every 4th day"), page().text());
-        assertNull(page().button("Give it out every 2nd day"), "nobody obeys yet");
+        assertTrue(page().text().contains("Fresh and kept: 1350. Vitamin C tablets: 1890.") && page().text().contains("a portion of potatoes every 3rd day")
+                && page().text().contains("every 4th day would be enough"), page().text());
+        assertNull(page().button("Give it out every 4th day"), "nobody obeys yet");
         assertNull(page().button("Where could more of it come from?"), "there is enough: nobody thinks of it");
         assertEquals("", Vitamins.next(plugin));
         ShelterPeople.power(plugin, "Hero2", "a test");
@@ -282,7 +300,7 @@ class VitaminsTest extends MockGame {
         dayD(1);
         PlayerMock gm = player();
         Prologue.gmMenu(plugin, gm);
-        assertTrue(page().text().contains("Vitamin C: every 4th day"), page().text());
+        assertTrue(page().text().contains("Vitamin C: every 3rd day"), page().text());
         click("They know to sprout the beans");
         assertTrue(vit().sprouts);
         assertNull(page().button("They know to sprout the beans"));

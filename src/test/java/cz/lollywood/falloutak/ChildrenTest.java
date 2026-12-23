@@ -59,9 +59,9 @@ class ChildrenTest extends MockGame {
 
     private void days(int n) { for (int i = 0; i < n; i++) { double was = pop.worldHours; pop.worldHours += 24; plugin.societyDays(was); } }
 
-    /** Who wants the children fed first has some, among its ten: nobody is added. */
+    /** The 197th: children among the ten make a group want them fed first, from 30 % on; nobody is added. */
     @Test
-    void aFamilysTenHasThreeChildrenAndTheOthersNone() {
+    void fromThreeOfTenAGroupWantsTheChildrenFedFirst() {
         Prologue.start(plugin, true);
         for (int i = 1; i <= 2; i++) {
             PlayerMock p = player(0.5, 0.5, false);
@@ -69,7 +69,7 @@ class ChildrenTest extends MockGame {
             c.name = "Hero" + i;
             c.created = true;
             c.group = "";
-            assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", List.of("Guns", "Crafting", "Survival"), i == 1 ? "families" : "food"));
+            assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", List.of("Guns", "Crafting", "Survival"), i == 1 ? 3 : 2, 0));
         }
         Population.Group g = pop.group("G1"), h = pop.group("G2");
         assertEquals(10, pop.members("G1"));
@@ -79,9 +79,25 @@ class ChildrenTest extends MockGame {
         assertEquals(7, pop.idleHeads("G1", Set.of()).size(), "seven to work");
         assertEquals(2, g.leaning("kids"));
         for (Children.Child c : g.young) assertTrue(c.age(0) >= 3 && c.age(0) < 14, "" + c.age(0));
-        assertTrue(h.young.isEmpty() && h.leaning("kids") == 0, "no children, no care for them");
-        assertEquals(17, ShelterPeople.tally(plugin, List.of(ShelterPeople.COACH)).get(ShelterPeople.COACH), "the grown choose");
-        assertEquals(3, Shifts.children(pop, List.of(g, h)), 1e-9);
+        assertEquals("families,safety", plugin.interests(g));
+        assertEquals("safety", plugin.interests(h), "two of ten are no reason");
+        assertEquals(1, h.leaning("kids"));
+        List<String> out = new java.util.ArrayList<>();
+        Children.add(h, 1, 0, 0);
+        out.addAll(Wants.look(plugin, h));   // 3 of 11: 27 %
+        assertTrue(out.isEmpty(), out.toString());
+        Children.add(h, 1, 0, 0);
+        out.addAll(Wants.look(plugin, h));   // 4 of 12
+        assertEquals(List.of("* G2 want the children fed first from now on: 33 % are children."), out);
+        assertEquals("families", plugin.interest(h));
+        pop.laws.put("food", "children first");
+        assertEquals("safety", plugin.interest(h), "it is done: they ask for the next thing");
+        h.young.remove(3); h.young.remove(2); h.heads -= 2; h.doing.put("children", 2);
+        assertTrue(Wants.look(plugin, h).isEmpty() && plugin.interests(h).contains("families"), "20 %: not forgotten yet");
+        h.young.remove(1); h.heads--; h.doing.put("children", 1);
+        assertEquals(List.of("* G2 no longer ask for the children fed first."), Wants.look(plugin, h));
+        assertEquals(15, ShelterPeople.tally(plugin, List.of(ShelterPeople.COACH)).get(ShelterPeople.COACH), "the grown choose");
+        assertEquals(4, Shifts.children(pop, List.of(g, h)), 1e-9);
     }
 
     @Test
@@ -119,17 +135,107 @@ class ChildrenTest extends MockGame {
         assertEquals(0, g.young.stream().mapToDouble(c -> c.xp).sum(), 1e-9, "a nursery room only minds them");
         plugin.production.buildings.remove(one);
         Production.Building two = school("G", 2, 1, 50);
-        assertEquals(48, Children.week(two, Map.of("head:G:1", new Production.Worker("head:G:1", "", plugin.roster.statblock("G")))), 1e-9, "16 h x 3 XP");
+        assertEquals(3, Children.lesson(two, Map.of("head:G:1", new Production.Worker("head:G:1", "", plugin.roster.statblock("G")))), 1e-9, "3 XP an hour");
         days(7);
-        assertEquals(48, g.young.get(0).xp, 1e-6);
-        assertEquals(11, g.young.stream().filter(c -> c.xp > 47).count(), "eleven a carer: all who are six or more");
+        assertEquals(72, g.young.get(0).xp, 1e-6, "24 h x 3 XP");
+        assertEquals(11, g.young.stream().filter(c -> c.xp > 71).count(), "eleven a carer: all who are six or more");
         assertEquals(3, g.young.stream().filter(c -> c.xp == 0).count(), "the little ones play");
         plugin.production.buildings.remove(two);
         Children.add(g, 5, 6.5, pop.worldHours);
         school("G", 3, 1, 50);
         days(7);
-        assertEquals(48 + 60, g.young.get(0).xp, 1e-6, "books and a computer: a quarter more");
+        assertEquals(72 + 90, g.young.get(0).xp, 1e-6, "books and a computer: a quarter more");
         assertEquals(5, g.young.stream().filter(c -> c.xp == 0 && c.age(pop.worldHours) >= 6).count(), "no seat for the youngest five");
+    }
+
+    /** The laws (the 197th): when school begins and ends, how many hours, and from when they work. */
+    @Test
+    void theLawsSayWhenTheyLearnAndWhenTheyWork() {
+        Population.Group g = group("G", 10);
+        plugin.production.build("Kitchen", 3, "Kitchen");
+        Children.add(g, 1, 12, 0);
+        Children.add(g, 1, 8, 0);
+        Children.add(g, 1, 5, 0);
+        days(1);
+        assertEquals(1, g.helpPace, 1e-9, "nobody under fifteen works");
+        assertEquals(0, Children.favour(pop, "families,hours"), 1e-9);
+        assertFalse(pop.schooled);
+        Society.number(pop, "work from", 7);
+        days(7);
+        // 0.73 and 0.6 of a hand on top of ten; the 56 hours of a week each
+        assertEquals(1.133, g.helpPace, 1e-9);
+        double slow = Society.pace(g, pop.worldHours);
+        g.helpPace = 1;
+        g.loyaltyLines.clear();
+        double alone = Society.pace(g, pop.worldHours);
+        g.helpPace = 1.133;
+        assertEquals(1.133 * alone, Society.pace(g, pop.worldHours), 1e-6);
+        assertTrue(slow <= 1.133 * alone + 1e-9);
+        assertEquals(56, g.young.get(0).xp, 1e-6, "an XP an hour, as anybody");
+        assertEquals(-15, Children.favour(pop, "families,hours"), 1e-9);
+        assertEquals(0, Children.favour(pop, "hours"), 1e-9);
+        school("G", 2, 1, 50);
+        days(1);
+        assertTrue(pop.schooled);
+        // 24 h of lessons for the elder, 16 for the younger; the rest of the shift is work
+        assertEquals(24, g.young.get(0).lessons, 1e-9);
+        assertEquals(16, g.young.get(1).lessons, 1e-9);
+        assertEquals(1 + (0.73 * 32 + 0.6 * 40) / 56 / 10, g.helpPace, 1e-9);
+        assertEquals(-10, Children.favour(pop, "families"), 1e-9, "the school is worth something to them");
+        assertEquals(5, Children.favour(pop, "research"), 1e-9);
+        Society.number(pop, "work from", 15);
+        Society.number(pop, "lessons", 50);
+        double was = g.young.get(0).xp;
+        days(7);
+        assertEquals(was + (26 + 6.5) * 3, g.young.get(0).xp, 1e-6, "over 26 h half, over 39 nothing");
+        assertEquals(-10, Children.favour(pop, "families"), 1e-9, "the whole day");
+        Society.number(pop, "school from", 4);
+        Society.number(pop, "lessons", 24);
+        was = g.young.get(2).xp;
+        days(7);
+        assertEquals(was + 16 * 3 * 0.5, g.young.get(2).xp, 1e-6, "too early for much of it");
+        Society.number(pop, "school until", 6);
+        days(1);
+        assertEquals(0, g.young.get(0).lessons, 1e-9, "out of school");
+        assertEquals(-5, Children.favour(pop, "families"), 1e-9);
+    }
+
+    /** Grown is who has a grown body, is out of school and may work. */
+    @Test
+    void whenTheyAreGrownIsTheLaws() {
+        assertEquals(15, Children.grownAt(pop));
+        Society.number(pop, "work from", 10);
+        assertEquals(15, Children.grownAt(pop), "a child at work is still a child");
+        Society.number(pop, "school until", 18);
+        assertEquals(18, Children.grownAt(pop));
+        Population.Group g = group("G", 10);
+        plugin.production.build("Kitchen", 3, "Kitchen");
+        Children.add(g, 1, 16, 0);
+        days(1);
+        assertEquals(1, g.young.size(), "a student of sixteen");
+        assertEquals(1 + 0.93 / 10, g.helpPace, 1e-9, "no school stands: it works the whole day");
+        Society.number(pop, "school until", 15);
+        days(1);
+        assertTrue(g.young.isEmpty());
+        assertEquals(1, g.helpPace, 1e-9);
+    }
+
+    /** The leader's sliders on the faction's page. */
+    @Test
+    void theLawIsSetOnSliders() {
+        group("G", 10);
+        PlayerMock gm = player();
+        Menus.faction(gm);
+        assertTrue(page().text().contains("children: school from 6 to 15, 24 h a week (under 10 16); work from 15."), page().text());
+        click("Law: children · " + Children.laws(pop));
+        click("Set the law", "school_from", 7f, "school_until", 12f, "lessons", 30f, "work_from", 12f);
+        assertEquals("school from 7 to 12, 30 h a week (under 10 20); work from 12", Children.laws(pop));
+        Population q = Store.GSON.fromJson(Store.GSON.toJson(pop), Population.class);
+        assertEquals(30, Society.number(q, "lessons"), "saved");
+        Menus.faction(gm);
+        click("Law: children · " + Children.laws(pop));
+        click("Set the law", "school_from", 9f, "school_until", 6f, "lessons", 30f, "work_from", 12f);
+        assertTrue(Children.laws(pop).startsWith("no school"), Children.laws(pop));
     }
 
     @Test
@@ -161,7 +267,7 @@ class ChildrenTest extends MockGame {
         click("Set", "n", 2f, "a", 12f);
         assertEquals(7, pop.members("H"));
         assertEquals(2, g.young.size());
-        assertTrue(page().text().contains("2 children, 12 to 12 years old; the next works in 3 years"), page().text());
+        assertTrue(page().text().contains("2 children, 12 to 12 years old; the next is grown in 3 years"), page().text());
         click("GM: its children (2)");
         click("Set", "n", -1f, "a", 12f);
         assertEquals(6, pop.members("H"));

@@ -105,7 +105,7 @@ final class Society {
     static double pace(Population.Group g, double now) {
         if (g == null) return 1;
         if (now < g.idleUntil || g.striking) return 0;
-        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace * Shifts.work(g) * Venereal.work(g);   // TODO 73: a deep sleep debt slows it
+        return output(g.mood) * dues(loyalty(g, now)) * g.lawPace * g.helpPace * Shifts.work(g) * Venereal.work(g);   // TODO 73: a deep sleep debt slows it
     }
 
     // ------------------------------------------------------------------ the live thoughts of the players' base
@@ -248,7 +248,33 @@ final class Society {
     /** The shift law's choices (06b §6). */
     static final List<Integer> SHIFTS = List.of(6, 8, 10, 12, 14);
 
-    /** The interests a group may hold (06b §3), the first what most of its people do decides [mine]. */
+    /** A law with a number, set on a slider: its least, its most, its step, its default, its unit. */
+    record Scale(int least, int most, int step, int standard, String unit) { }
+
+    /**
+     * The laws on the children (the 197th: *"lets make it a law when children start working and when they start/end school"*, *"some other
+     * law slider in place for how much are kids forced (how many hours do they need to learn)"*): what they do is {@link Children}'s.
+     */
+    static final java.util.Map<String, Scale> SCALES = new java.util.LinkedHashMap<>();
+    static {
+        SCALES.put("school from", new Scale(4, 12, 1, 6, "years"));
+        SCALES.put("school until", new Scale(6, 18, 1, 15, "years"));
+        SCALES.put("lessons", new Scale(0, 50, 2, 24, "h a week"));
+        SCALES.put("work from", new Scale(6, 18, 1, 15, "years"));
+    }
+
+    /** A law's number: what was set, else its default. */
+    static int number(Population pop, String law) {
+        Scale s = SCALES.get(law);
+        try { return (int) clamp(Integer.parseInt(pop.laws.getOrDefault(law, "" + s.standard())), s.least(), s.most()); } catch (NumberFormatException e) { return s.standard(); }
+    }
+
+    static void number(Population pop, String law, double value) {
+        Scale s = SCALES.get(law);
+        pop.laws.put(law, "" + (int) clamp(Math.round(value), s.least(), s.most()));
+    }
+
+    /** The interests a group may hold (06b §3), from what its people are and do ({@link Wants}). */
     static final List<String> INTERESTS = List.of("hours", "food", "safety", "research", "families", "faith", "trade");
 
     static String law(Population pop, String law) { return pop.laws.getOrDefault(law, LAWS.get(law).get(0)); }
@@ -332,6 +358,7 @@ final class Society {
         }
         if (!law(pop, "disease").equals("voluntary")) fav += (has(interest, "families") ? 5 : 0) - (fond && law(pop, "disease").equals("duty and tracing") ? 5 : 0);
         if (law(pop, "trade").equals("the faction only") && has(interest, "trade")) fav -= 10;
+        fav += Children.favour(pop, interest);   // the 197th: the laws on the children
         int shift = pop.shift(group);
         if (has(interest, "hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;
         return fav;
@@ -350,11 +377,11 @@ final class Society {
         live(l, "government", "the " + pop.government + (pop.government.equals("appointed") && pop.appointerGone ? " (its appointer gone)" : ""), gov);
         live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
         double fav = lawsFavour(pop, g.name, interest, seated, short_);
-        live(l, "laws", "the laws for or against its " + interest, fav);
+        live(l, "laws", "the laws" + (interest.isEmpty() ? "" : " for or against its " + interest.replace(",", ", ")), fav);
         g.moodLines.removeIf(x -> x.live() && x.key.equals("shift"));   // the 182nd: the day's leisure and sleep carry a long shift now
         String r = law(pop, "rations");
         live(g.moodLines, "rations", r + " rations", r.equals("reduced") ? -6 : r.equals("hunger") ? -12 : 0);
-        g.lawPace = law(pop, "pay").equals("common store") && interest.equals("hours") ? 0.9 : 1;   // Plymouth's equal shares [R]
+        g.lawPace = law(pop, "pay").equals("common store") && has(interest, "hours") ? 0.9 : 1;   // Plymouth's equal shares [R]
     }
 
 

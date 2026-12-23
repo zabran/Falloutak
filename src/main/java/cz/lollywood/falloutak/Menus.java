@@ -1621,7 +1621,8 @@ final class Menus {
             sbd.append(", ").append(pop.idleHeads(g.name, taken).size()).append(" idle");
             lines.add(line(sbd.toString(), NamedTextColor.GRAY));
         }
-        String young = Children.line(g, pop.worldHours);   // TODO 191
+        if (n > 0 && g.faction.isEmpty()) lines.add(line(" They want " + Wants.text(pl, g) + ".", NamedTextColor.GRAY));   // the 197th
+        String young = Children.line(pop, g, pop.worldHours);   // TODO 191
         if (!young.isEmpty()) lines.add(line(" " + young + ".", NamedTextColor.GRAY));
         for (Population.Person m : pop.membersOf(g.name))
             lines.add(line(" " + m.name + " · " + m.activity + " (" + Population.workXp(m.activity) + " XP an hour)" + (m.traits.isEmpty() ? "" : " · " + String.join(", ", m.traits)), NamedTextColor.GRAY));
@@ -1736,7 +1737,7 @@ final class Menus {
         lines.add(line(of.length() > 9 ? of.toString() : "Offices: none filled", NamedTextColor.GRAY));
         StringBuilder lw = new StringBuilder("Laws:");
         for (String law : Society.LAWS.keySet()) lw.append(" ").append(law).append(" ").append(Society.law(pop, law)).append(";");
-        lines.add(line(lw.toString(), NamedTextColor.GRAY));
+        lines.add(line(lw + " children: " + Children.laws(pop) + ".", NamedTextColor.GRAY));
         for (Society.Plot pt : pop.plots)   // stage 4: the plots against the leader
             lines.add(line("PLOT for " + Society.goalText(pt) + ": " + String.join(", ", pt.groups) + " · " + Math.round(Society.clout(pt, clout) * 100) + " % of the clout"
                     + (pt.backer.isEmpty() ? "" : " · backed by " + pt.backer)
@@ -1820,6 +1821,7 @@ final class Menus {
                 b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
                         x -> pick(x, "Law: " + law.getKey(), "The faction's law on " + law.getKey() + ".", law.getValue(), s -> s, s -> "",
                                 (y, s) -> { pop.laws.put(law.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
+            b.add(btn("Law: children · " + Children.laws(pop), "when they start and end school, how many hours a week they learn, and from which age they work", x -> Children.lawPage(pl, x, Menus::faction)));
             for (Population.Group g : pop.groups) {
                 if (!g.faction.isEmpty() || pop.members(g.name) <= 0) continue;
                 List<String> hs = new ArrayList<>();

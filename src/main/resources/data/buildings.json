@@ -1873,7 +1873,7 @@
    "automatic": true,
    "produces": {},
    "upkeep_skill": "Crafting",
-   "note": "T I a nursery room, II a classroom with desks and slates, III with books and a computer; its carers its crew, 11 children each [inf]; from II it teaches those of 6 and more, 16 lesson hours a week (TODO 191)",
+   "note": "T I a nursery room, II a classroom with desks and slates, III with books and a computer; its carers its crew, 11 children each [inf]; I only minds them, II teaches (its best carer's lesson), III a quarter more; whom and how long: the law on children (the 197th)",
    "water_use": "",
    "water_per_person": 0,
    "condensate": 0,
