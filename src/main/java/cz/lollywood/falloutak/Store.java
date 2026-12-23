@@ -60,8 +60,9 @@ final class Store {
     // ------------------------------------------------------------------ NPC statblocks (step 2: the workbook's NPC tab)
     private Path npcDir() { return dir.resolveSibling("npcs"); }
 
-    /** A name for a file: letters (any language), digits, _ and -. */
-    static boolean validName(String n) { return n != null && n.matches("[\\p{L}\\p{N}_-]{1,40}"); }
+    /** A name for a file: letters (any language), digits, _ and -, inside it spaces and apostrophes too (a group's name: TODO 118; those who
+     *  join from a faction are "… 's fighters", {@link Abroad}); never a dot or a slash. */
+    static boolean validName(String n) { return n != null && n.length() <= 40 && n.matches("[\\p{L}\\p{N}_-]([\\p{L}\\p{N}_ '’-]*[\\p{L}\\p{N}_'’-])?"); }
 
     java.util.List<String> npcNames() {
         java.util.List<String> l = new java.util.ArrayList<>();

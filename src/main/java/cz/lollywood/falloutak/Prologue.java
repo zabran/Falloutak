@@ -20,7 +20,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * switch puts the shelter's twelve rooms in place and counts its days; while it runs, every player has the shelter page (the rooms,
  * what each does, its condition and crew, the plaques, the AI's notices) and the last-minute haul; scurvy counts only then (TODO 2:
  * *vitamin C only in the shelter prologue*). The year's events are {@link ShelterYear}'s (TODO 120), the AI, its hacking and the door
- * {@link ShelterAi}'s (TODO 119); the society's own start comes later (`TODO.md` 118).
+ * {@link ShelterAi}'s (TODO 119), the people and who leads them {@link ShelterPeople}'s (TODO 118).
  */
 final class Prologue {
     private Prologue() {}
@@ -37,8 +37,11 @@ final class Prologue {
         return 1 + (int) Math.floor(Math.max(0, pl.roster.pop.worldHours - p.prologueStart) / 24);
     }
 
-    /** The GM starts it: the twelve rooms, the first day. */
-    static String start(FalloutakPlugin pl) {
+    /** The GM starts it with his own groups. */
+    static String start(FalloutakPlugin pl) { return start(pl, 0, 0); }
+
+    /** The GM starts it: the twelve rooms, the first day; so many people in all (0: the GM's own groups), so many players expected among them. */
+    static String start(FalloutakPlugin pl, int people, int players) {
         Production p = pl.production;
         if (p.prologue) return "! the prologue runs already (day " + day(pl) + ")";
         int rooms = p.shelter();
@@ -51,10 +54,13 @@ final class Prologue {
         ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
+        ShelterPeople.start(pl, people, players);   // TODO 118
+        ShelterPeople.save();
+        pl.roster.save();
         p.save();
         return "The prologue starts: day D in the shelter under Jihlava" + (rooms > 0 ? " (" + rooms + " rooms put in place)" : "")
                 + (stores > 0 ? " (the base package's 200 t of food and the vitamin C tablets in the store)" : "")
-                + ". Everyone: make your character, then grab your last-minute haul.";
+                + ". Everyone: make your character, then grab your last-minute haul" + (people > 0 ? " and gather your people" : "") + ".";
     }
 
     /** The door opens (the players': {@link ShelterAi#agree}), or the GM ends it. */
@@ -66,6 +72,8 @@ final class Prologue {
         p.ground();   // THE 188th: the door is open, the base has its grounds outside
         p.rubble = 0;
         p.lockDoors(false);
+        ShelterPeople.end(pl);
+        pl.roster.save();
         ShelterAi.reset();
         ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());
@@ -96,6 +104,7 @@ final class Prologue {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
+        ShelterPeople.buttons(pl, p, lines, b);   // TODO 118
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         ShelterAi.buttons(pl, b);                // TODO 119
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
@@ -112,15 +121,22 @@ final class Prologue {
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
         lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then), the year's events (§5: one day in 30, "
                 + "none in the first 14), the network, its AI and the door the players open (§4).", NamedTextColor.GRAY));
-        if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its first day; everyone is told to make a character and grab a haul", x -> {
-            String r = start(pl);
+        int here = 0;
+        for (Player o : Bukkit.getOnlinePlayers()) if (!o.hasPermission("falloutak.gm")) here++;
+        final int players = here;
+        if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its people, its first day; everyone is told to make a character and grab a haul", y -> Menus.ask(y, "Day D",
+                "Everyone in the shelter: ten people a player and the crowd from the shopping centre (" + ShelterPeople.KINDS.size() + " groups at most) in the beds they leave. 0 = the groups are your own.",
+                List.of(Ui.In.numberRange("n", Component.text("People in all (" + ShelterPeople.BEDS + " beds)"), 0, ShelterPeople.MOST).step(1f).initial(ShelterPeople.BEDS).width(300).build(),
+                        Ui.In.numberRange("p", Component.text("Players among them"), 0, 10).step(1f).initial(players).width(300).build()), Menus.form("Start", "", (v, x) -> {
+            String r = start(pl, Math.round(v.getFloat("n")), Math.round(v.getFloat("p")));
             say(x, r);
             if (!r.startsWith("!")) {
                 tellGm("prologue: " + r);
                 for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text(r, NamedTextColor.GOLD));
             }
             gmMenu(pl, x);
-        }));
+        }), x -> gmMenu(pl, x))));
+        if (on) ShelterPeople.gmButtons(pl, lines, b);
         if (on) ShelterYear.gmButtons(pl, g, lines, b);
         if (on) ShelterAi.gmButtons(pl, lines, b);
         if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting, the door stands open (the players open it themselves on The way out)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));

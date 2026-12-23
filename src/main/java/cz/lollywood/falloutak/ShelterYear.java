@@ -228,7 +228,8 @@ final class ShelterYear {
         Production.Building b = w.production().building(o.room);
         List<String> groups = new ArrayList<>();
         if (b != null) for (String id : b.crew) if (Population.isHead(id) && !groups.contains(Population.headGroup(id))) groups.add(Population.headGroup(id));
-        if (groups.isEmpty()) for (Population.Group g : w.pop().groups) if (g.faction.isEmpty() && w.pop().members(g.name) > 0) groups.add(g.name);
+        if (groups.isEmpty()) for (Population.Group g : w.pop().groups)   // TODO 118: nobody sends for those at the coach's programme
+            if (g.faction.isEmpty() && w.pop().members(g.name) > 0 && !g.doing.containsKey(ShelterPeople.PROGRAMME)) groups.add(g.name);
         for (String g : groups) { Character c = w.statblock(g); if (c != null && Rules.check(c.skill(e.skill), need(e))) return g; }
         return null;
     }
@@ -492,7 +493,7 @@ final class ShelterYear {
             b.add(Menus.btn("Meet it: " + e.name, e.meet + ": " + e.skill + " " + Txt.f(need(e)) + " (yours " + Math.round(pl.character(p).skill(e.skill)) + ")" + (e.cost.isEmpty() ? "" : ", " + costText(e)), x -> {
                 List<String> got = meet(w, o, pl.character(x), x.getUniqueId().toString(), pl.rnd);
                 for (String s : got) Menus.say(x, s);
-                if (!got.get(0).startsWith("!")) { pl.roster.award(x, xp(e), "the shelter: " + e.name); Menus.tellGm("shelter: " + x.getName() + " met " + e.name); keep(pl); }
+                if (!got.get(0).startsWith("!")) { pl.roster.award(x, xp(e), "the shelter: " + e.name); Menus.tellGm("shelter: " + x.getName() + " met " + e.name); ShelterPeople.deed(pl, pl.character(x).name, e.name); keep(pl); }
                 Prologue.menu(pl, x);
             }));
             b.add(Menus.btn("Another way: " + e.name, "your own idea: the GM rules what comes of it", x -> Menus.ask(x, "Another way: " + e.name, "What do you do? The GM decides.",

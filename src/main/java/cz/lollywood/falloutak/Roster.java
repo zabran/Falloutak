@@ -80,8 +80,8 @@ final class Roster implements CommandExecutor {
                 if (!gm(s)) return;
                 if (a.length < 2) { say(s, "/npc edit <name>", NamedTextColor.GRAY); return; }
                 if (pl.battle.inBattle(p)) { say(s, "End the battle demo first (/sheet battle).", NamedTextColor.RED); return; }
-                String name = a[1];
-                if (!Store.validName(name)) { say(s, "A name of letters, digits, _ and - only.", NamedTextColor.RED); return; }
+                String name = rest(a, 1);
+                if (!Store.validName(name)) { say(s, "A name of letters, digits, spaces, ', _ and - only.", NamedTextColor.RED); return; }
                 UUID u = p.getUniqueId();
                 if (editing.containsKey(u)) saveNpc(p);
                 else own.put(u, pl.character(p));
@@ -97,13 +97,13 @@ final class Roster implements CommandExecutor {
             case "done" -> { if (s instanceof Player p) { if (!done(p.getUniqueId())) say(s, "You are not editing an NPC.", NamedTextColor.GRAY); else say(s, "Your own sheet is back.", NamedTextColor.GREEN); } }
             case "show" -> {
                 if (!(s instanceof Player p) || a.length < 2) { say(s, "/npc show <name> (a player: it opens the sheet)", NamedTextColor.GRAY); return; }
-                Character c = st.loadNpc(a[1]);
-                if (c == null) { say(s, "No NPC " + a[1] + " (/npc list).", NamedTextColor.RED); return; }
+                Character c = st.loadNpc(rest(a, 1));
+                if (c == null) { say(s, "No NPC " + rest(a, 1) + " (/npc list).", NamedTextColor.RED); return; }
                 SheetView.open(p, c, SheetView.Page.OVERVIEW);
             }
             case "delete" -> {
                 if (!gm(s) || a.length < 2) return;
-                say(s, st.deleteNpc(a[1]) ? "NPC " + a[1] + " set aside (renamed .deleted, nothing lost)." : "No NPC " + a[1] + ".", NamedTextColor.YELLOW);
+                say(s, st.deleteNpc(rest(a, 1)) ? "NPC " + rest(a, 1) + " set aside (renamed .deleted, nothing lost)." : "No NPC " + rest(a, 1) + ".", NamedTextColor.YELLOW);
             }
             default -> say(s, "/npc [list] · edit <name> · save · done · show <name> · delete <name>", NamedTextColor.GRAY);
         }

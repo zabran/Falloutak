@@ -32,6 +32,8 @@ final class Population {
         boolean machine;
         /** What he was (an arena-foes key), his loyalty to it, his attributes (his own sheet), his blood group. */
         String from = "", blood = "";
+        /** Skills of his own over his group's statblock (TODO 118, the shelter's coach): {@link FalloutakPlugin#skillOf}. */
+        java.util.Map<String, Integer> skills = new java.util.LinkedHashMap<>();
         int loyalty;
         int[] a;
         /** The world's hours: taken or last harmed (a week before talking), the last try at talking him round, his blood last taken. */
@@ -82,6 +84,8 @@ final class Population {
         String plot = "";
         /** Stage 4b (06b §8 sway; `06c`'s group-faction layer): its standing with other factions, as lines by the faction's key. */
         java.util.Map<String, List<Society.Line>> toward = new java.util.LinkedHashMap<>();
+        /** TODO 118: a group of the shelter's crowd: what it has with the players who would lead ({@link ShelterPeople}). */
+        List<Society.Line> players = new ArrayList<>();
         /** Stage 5 (`06c` §5): the faction it leans to (its standing 50 over its loyalty) and the hour the lean ends in a defection or a plot. */
         String defectTo = "";
         double defectAt = -1;
@@ -182,7 +186,7 @@ final class Population {
 
     /** Activities that are not work (06 §2.1: *"Idling, sleep, sickness add nothing"*). [the list mine] */
     static final java.util.Set<String> RESTING = java.util.Set.of("", "idling", "idle", "healing", "sleeping", "sleep", "sick", "resting", "rest",
-            "children", "old", "the old", "elderly", "dependants");   // TODO 65: the children and the old eat, no work (`06` §7.1)
+            "children", "old", "the old", "elderly", "dependants", ShelterPeople.PROGRAMME);   // TODO 65: the children and the old eat, no work (`06` §7.1)
     /**
      * Work OUTSIDE the base (Marek 11-20: *"these are all outside of base and most likely on local map. We still have no rules for
      * that at all."*): nothing from the base's clock until the local map has its rules (part 9). [the list mine]

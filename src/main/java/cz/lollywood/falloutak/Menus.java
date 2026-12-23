@@ -1485,10 +1485,10 @@ final class Menus {
 
     static void spawnForm(Player g) {
         ask(g, "Spawn a figurant", "An NPC with its own statblock (saved as /npc <name>), standing where you are; it agrees to anything (you play it). The template next.",
-                List.of(Ui.In.text("n", Component.text("Name (letters, digits, _ -)")).initial("Figurant").maxLength(32).build()),
+                List.of(Ui.In.text("n", Component.text("Name (letters, digits, spaces, _ -)")).initial("Figurant").maxLength(32).build()),
                 form("Next", "pick its template", (v, x) -> {
                     String n = v.getText("n").trim();
-                    if (!Store.validName(n)) { say(x, "! a name of letters, digits, _ and -"); return; }
+                    if (!Store.validName(n)) { say(x, "! a name of letters, digits, spaces, ', _ and -"); return; }
                     pick(x, "Template of " + n, "", new ArrayList<>(Data.TEMPLATES.keySet()), t -> t, Menus::templateTip,
                             (y, t) -> say(y, pl.spawnFigurant(y.getLocation(), n, t)), Menus::spawnForm);
                 }), Menus::gm);
@@ -1713,6 +1713,7 @@ final class Menus {
     }
 
     static void faction(Player p) {
+        ShelterPeople.tell(pl, ShelterPeople.sync(pl));   // TODO 118: the shelter's coach deposed here
         Population pop = pl.roster.pop;
         List<Component> lines = new ArrayList<>();
         lines.add(line("Government: " + pop.government + (pop.appointerGone ? " (its appointer gone)" : "") + " · leader: "

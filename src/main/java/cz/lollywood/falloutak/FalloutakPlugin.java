@@ -145,6 +145,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         };
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
         ShelterAi.load(getDataFolder().toPath());     // TODO 119: the shelter's AI
+        ShelterPeople.load(getDataFolder().toPath()); // TODO 118: who leads the shelter
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
         Venereal.arrivals = this::arrivals;
         Venereal.deaths = this::diseaseDeaths;
@@ -555,10 +556,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** TODO 120: a day of the shelter year; the players hear the "* " lines, the GM all of them. */
     List<String> shelterDay(long day) {
         List<String> l = new ArrayList<>(ShelterYear.day(shelterWorld(), day, rnd));
+        for (String s : l) { int i = s.indexOf(", unmet: "); if (s.startsWith("* ") && i > 0) ShelterPeople.unmet(this, s.substring(2, i)); }
         l.addAll(ShelterAi.day(production, day));   // TODO 119
+        l.addAll(ShelterPeople.day(this, day));     // TODO 118
         tellShelter(l);
         ShelterYear.save();
         ShelterAi.save();
+        ShelterPeople.save();
         return l;
     }
 
@@ -754,6 +758,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     /** A plot's choice if it wins (06b §7) [mine]: its best named leader; the government a strongman when armed groups lead it, else an assembly. */
     String plotLeader(Society.Plot p) {
+        String c = ShelterPeople.plotLeader(this);   // TODO 118: against the shelter's coach the players' candidate
+        if (!c.isEmpty()) return c;
         String best = "";
         double top = -1;
         for (String n : p.groups) for (Population.Person m : roster.pop.membersOf(n)) { double s = skillOf(m.name, "Leadership"); if (s > top) { top = s; best = m.name; } }
@@ -989,6 +995,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Character c = characterNamed(name);   // the 168th: the leader's Leadership from his character, online or not
         if (c != null) return skill.equals("Spycraft") ? Rules.spycraft(c.skill("Sneak"), c.skill("Rhetorics")) : c.skill(skill);
         Population.Person p = roster.pop.person(name);
+        if (p != null && p.skills.containsKey(skill)) return p.skills.get(skill);
         Character sb = p == null || p.group.isBlank() ? null : roster.statblock(p.group);
         return sb == null ? 0 : skill.equals("Spycraft") ? Rules.spycraft(sb.skill("Sneak"), sb.skill("Rhetorics")) : sb.skill(skill);
     }

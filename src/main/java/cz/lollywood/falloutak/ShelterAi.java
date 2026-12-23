@@ -414,7 +414,7 @@ final class ShelterAi implements Listener {
         l.add(me);
         for (Population.Group g : pl.roster.pop.groups) {
             Character sb = g.faction.isEmpty() && pl.roster.pop.members(g.name) > 0 ? pl.roster.statblock(g.name) : null;
-            if (sb == null || Society.loyalty(g, pl.roster.pop.worldHours) < LOYAL || sb.skill(skill) <= me.skill(skill)) continue;
+            if (sb == null || !(ShelterPeople.st.ruled ? ShelterPeople.withUs(pl, g) : Society.loyalty(g, pl.roster.pop.worldHours) >= LOYAL) || sb.skill(skill) <= me.skill(skill)) continue;   // TODO 118: under the coach those who are with the players
             if (best == null || sb.skill(skill) > best.skill(skill)) best = new Hand("group:" + g.name, "the " + g.name, g.name, sb);
         }
         if (best != null) l.add(best);
@@ -609,6 +609,7 @@ final class ShelterAi implements Listener {
             for (int t = 1; t <= 4; t++) { int n = ShelterYear.units(pl.base, type, t); if (n > 0) s.append(s.length() == 0 ? "" : " · ").append(Rules.roman(t)).append(" ").append(n); }
             if (s.length() > 0) l.add(type + ": " + s);
         }
+        if (ShelterPeople.record()) l.add("The record: " + ShelterPeople.st.aside.values().stream().mapToInt(Integer::intValue).sum() + " Medicine signed out \"for the leadership\" since the coach leads. Everybody could see it (Who leads).");
         return l;
     }
 
