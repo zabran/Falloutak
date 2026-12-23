@@ -341,8 +341,7 @@ final class ShelterYear {
                 case "birth" -> {
                     Population.Group g = group(w, rnd);
                     if (g == null) break;
-                    g.heads++;
-                    g.doing.merge("children", 1, Integer::sum);
+                    Children.add(g, 1, 0, now);
                     s.add("a child of the " + g.name);
                 }
                 case "mood" -> {
@@ -378,7 +377,7 @@ final class ShelterYear {
                 case "teach" -> {
                     Population.Group g = group(w, rnd);
                     if (g == null) break;
-                    g.xp += TEACH * Math.max(1, w.pop().members(g.name));
+                    g.xp += TEACH * Math.max(1, w.pop().grown(g.name));
                     s.add("the " + g.name + " know a trade: +" + TEACH + " XP a head");
                 }
                 default -> throw new IllegalArgumentException("an event's op: " + op);

@@ -164,7 +164,7 @@ final class Roster implements CommandExecutor {
      * back: the next one simply comes later. Returns what happened ("" if nothing).
      */
     String levelUp(Population.Group g) {
-        int whole = (int) Math.floor(Population.level(g.xp, pop.members(g.name)) + 1e-9);
+        int whole = (int) Math.floor(Population.level(g.xp, pop.grown(g.name)) + 1e-9);
         if (whole <= g.statLevel) return "";
         Character sb = statblock(g.name);
         if (sb == null) return g.name + " reached level " + whole + " (no statblock yet: /npc edit " + g.name + ")";
@@ -332,7 +332,7 @@ final class Roster implements CommandExecutor {
             say(p, "! the new character cannot be made: " + (dead.dead ? "the member or the group is gone" : "your character is not dead"), NamedTextColor.RED);
             return;
         }
-        int n = pop.members(g.name);
+        int n = pop.grown(g.name);
         double share = n > 0 ? g.xp / n : 0;
         d.xp = Math.round(share);
         d.level = Rules.levelFor(d.xp);
@@ -370,7 +370,7 @@ final class Roster implements CommandExecutor {
     /** A teacher's level: a player's own; a group's statblock teaches at its group's level now; any other NPC at its sheet's. */
     int teacherLevel(String name, Character t) {
         Population.Group tg = org.bukkit.Bukkit.getPlayerExact(name) == null ? pop.group(name) : null;
-        return tg != null ? (int) Math.floor(Population.level(tg.xp, pop.members(tg.name)) + 1e-9) : t.level;
+        return tg != null ? (int) Math.floor(Population.level(tg.xp, pop.grown(tg.name)) + 1e-9) : t.level;
     }
 
     /**
@@ -386,14 +386,14 @@ final class Roster implements CommandExecutor {
         Character t = teacher(teacherName);
         if (t == null) return "! no teacher " + teacherName + " (a player online or an NPC statblock)";
         if (teacherName.equalsIgnoreCase(g.name)) return "! a group cannot teach itself";
-        int tl = teacherLevel(teacherName, t), gl = (int) Math.floor(Population.level(g.xp, pop.members(g.name)) + 1e-9);
+        int tl = teacherLevel(teacherName, t), gl = (int) Math.floor(Population.level(g.xp, pop.grown(g.name)) + 1e-9);
         if (tl <= gl) return "! " + t.name + " (level " + tl + ") is not above " + g.name + " (level " + gl + ")";
         long week = (long) Math.floor(pop.worldHours / 168);
         if (g.lessonWeek != week) { g.lessonWeek = week; g.lessonHours = 0; }
         int h = Math.min(hours, Rules.LESSON_HOURS_A_WEEK - g.lessonHours);
         if (h <= 0) return "! " + g.name + " has had its " + Rules.LESSON_HOURS_A_WEEK + " lesson hours this week";
         double lead = t.skill("Leadership");
-        int students = Math.min(pop.members(g.name), Rules.classSize(lead));
+        int students = Math.min(pop.grown(g.name), Rules.classSize(lead));
         if (students <= 0) return "! " + g.name + " has nobody to teach";
         double gain = students * h * (Rules.lessonXp(lead) - Rules.workXp(true));
         g.lessonHours += h;
@@ -466,7 +466,7 @@ final class Roster implements CommandExecutor {
                 say(s, "Groups (the level = the PCs' table on the XP per member; areas found " + pop.areasFound + "; Actions → Groups):", NamedTextColor.AQUA);
                 if (!pop.factionUnlocked().isEmpty()) say(s, " the whole faction may start with: " + String.join(", ", pop.factionUnlocked()), NamedTextColor.WHITE);
                 for (Population.Group f : pop.groups) {
-                    int n = pop.members(f.name);
+                    int n = pop.grown(f.name);
                     double lv = Population.level(f.xp, n);
                     int whole = (int) Math.floor(lv + 1e-9);
                     say(s, " " + f.name + " · " + n + (n == 1 ? " person" : " people") + " · XP " + Math.round(f.xp)
@@ -491,7 +491,7 @@ final class Roster implements CommandExecutor {
                 try { f.xp = Math.max(0, f.xp + Double.parseDouble(a[2])); } catch (NumberFormatException e) { say(s, "A number, please.", NamedTextColor.RED); return; }
                 String up = levelUp(f);
                 save();
-                say(s, f.name + ": XP " + Math.round(f.xp) + ", level " + Txt.f(Math.round(Population.level(f.xp, pop.members(f.name)) * 100) / 100.0)
+                say(s, f.name + ": XP " + Math.round(f.xp) + ", level " + Txt.f(Math.round(Population.level(f.xp, pop.grown(f.name)) * 100) / 100.0)
                         + (up.isEmpty() ? "" : ". " + up), NamedTextColor.GREEN);
             }
             case "spend" -> {   // 06 §2.2 (Marek 11-20: any player levels a group up)

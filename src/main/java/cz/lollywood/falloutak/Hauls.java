@@ -211,7 +211,7 @@ final class Hauls {
         if (b == null) return "! no such book on the shelf: " + title;
         Population.Group g = pl.roster.pop.group(group);
         if (g == null) return "! no group " + group;
-        int n = pl.roster.pop.members(g.name);
+        int n = pl.roster.pop.grown(g.name);
         if (n <= 0) return "! " + g.name + " has nobody to read";
         String key = "group:" + g.name;
         if (b.readBy.contains(key)) return "! " + g.name + " has read " + title + " already";

@@ -675,6 +675,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
             Vitamins.mood(production, ours);   // TODO 2
+            List<String> young = Children.day(this, ours, Math.min(now, at));   // TODO 191
+            if (production.prologue) tellShelter(young);
+            out.addAll(young);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry
             for (Population.Group g : ours) g.resistance = Venereal.resistance(roster.statblock(g.name));   // the 187th
@@ -929,7 +932,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** A group's level (06 §7), 1 for none. */
     double groupLevel(String group) {
         Population.Group g = roster.pop.group(group);
-        int n = g == null ? 0 : roster.pop.members(g.name);
+        int n = g == null ? 0 : roster.pop.grown(g.name);
         return n <= 0 ? 1 : Population.level(g.xp, n);
     }
 

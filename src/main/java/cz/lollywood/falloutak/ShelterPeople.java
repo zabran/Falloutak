@@ -171,7 +171,8 @@ final class ShelterPeople {
         g.heads = TEN;
         c.group = g.name;
         g.interest = Society.INTERESTS.contains(interest) ? interest : "";
-        if (g.interest.equals("families")) g.leanings.put("kids", 2);
+        g.leanings.put("kids", 0);
+        if (g.interest.equals("families")) Children.among(g, now(pl), pl.rnd);   // TODO 191: who wants the children fed first has some, among its ten
         if (g.interest.equals("faith")) g.leanings.put("faith", 2);
         if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, template, trades));
         Venereal.arrivals.accept(g, TEN);
@@ -312,7 +313,7 @@ final class ShelterPeople {
     static Map<String, Integer> tally(FalloutakPlugin pl, List<String> who) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (String w : who) m.put(w, 0);
-        for (Population.Group g : groups(pl)) { String b = backs(pl, g, who); if (!b.isEmpty()) m.merge(b, pop(pl).members(g.name), Integer::sum); }
+        for (Population.Group g : groups(pl)) { String b = backs(pl, g, who); if (!b.isEmpty()) m.merge(b, pop(pl).grown(g.name), Integer::sum); }
         return m;
     }
 
@@ -641,7 +642,7 @@ final class ShelterPeople {
         Menus.pick(p, "Your group · the template", "Ten people, one statblock for all of them.", names, n -> n, Menus::templateTip, (x, t) -> {
             List<String> skills = new ArrayList<>(), wants = new ArrayList<>();
             for (Rules.Skill s : Rules.SKILLS) if (!Rules.HIDDEN.contains(s.name()) && !Rules.DERIVED.containsKey(s.name())) skills.add(s.name());
-            for (String i : Society.INTERESTS) wants.add(i + ": " + Society.demandOf(i));
+            for (String i : Society.INTERESTS) wants.add(i + ": " + Society.demandOf(i) + (i.equals("families") ? " (" + Children.FAMILY + " of the ten are children)" : ""));
             Menus.ask(x, "Your group", "Ten " + t + "s of the people who came down with you. You create them, but they are not yours to order: that takes the shelter's leadership.",
                     List.of(Ui.In.text("n", Component.text("Their name")).maxLength(32).build(), choice("a", "A trade", skills), choice("b", "Another trade", skills), choice("c", "The third trade", skills),
                             choice("w", "What they want most", wants)),

@@ -1572,7 +1572,7 @@ final class Menus {
         for (Population.Group g : pop.groups) {
             int n = pop.members(g.name);
             Character sb = pl.roster.statblock(g.name);
-            double lv = Population.level(g.xp, n);
+            double lv = Population.level(g.xp, pop.grown(g.name));
             int whole = (int) Math.floor(lv + 1e-9);
             int pts = sb == null ? 0 : sb.unspentSkillPoints;
             b.add(btn(g.name + " · level " + whole + (pts > 0 ? " · " + pts + " points" : ""), n + (n == 1 ? " person" : " people") + ", XP "
@@ -1592,7 +1592,7 @@ final class Menus {
         Character sb = pl.roster.statblock(g.name);
         List<Component> lines = new ArrayList<>();
         int n = pop.members(g.name);
-        lines.add(line(n + (n == 1 ? " person" : " people") + " · XP " + Math.round(g.xp) + " · level " + Txt.f(Math.round(Population.level(g.xp, n) * 100) / 100.0)
+        lines.add(line(n + (n == 1 ? " person" : " people") + " · XP " + Math.round(g.xp) + " · level " + Txt.f(Math.round(Population.level(g.xp, pop.grown(g.name)) * 100) / 100.0)
                 + (sb == null ? " · no statblock yet" : " · statblock level " + g.statLevel + ", " + sb.template), NamedTextColor.WHITE));
         if (n > 0) {   // the society's stage 2 (`06b` §2-§3): its mood and loyalty, each with its lines
             double now = pop.worldHours, loy = Society.loyalty(g, now);
@@ -1621,6 +1621,8 @@ final class Menus {
             sbd.append(", ").append(pop.idleHeads(g.name, taken).size()).append(" idle");
             lines.add(line(sbd.toString(), NamedTextColor.GRAY));
         }
+        String young = Children.line(g, pop.worldHours);   // TODO 191
+        if (!young.isEmpty()) lines.add(line(" " + young + ".", NamedTextColor.GRAY));
         for (Population.Person m : pop.membersOf(g.name))
             lines.add(line(" " + m.name + " · " + m.activity + " (" + Population.workXp(m.activity) + " XP an hour)" + (m.traits.isEmpty() ? "" : " · " + String.join(", ", m.traits)), NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
@@ -1699,6 +1701,7 @@ final class Menus {
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
+        if (Works.gm(p) && g.faction.isEmpty()) Children.gmButton(pl, g, b, y -> group(y, g.name));   // TODO 191
         if (sb != null && sb.unspentSkillPoints > 0 && obeyed)
             b.add(btn("Spend " + sb.unspentSkillPoints + " skill points", "the group's level-up: one statblock for all its people",
                     x -> Forms.spend(x, pl, sb, y -> { pl.roster.putStatblock(g.name, sb); group(y, g.name); })));

@@ -59,6 +59,8 @@ final class Shifts {
     }
 
     static int leaning(Population.Group g, String k) {
+        if (g != null && k.equals("kids") && !g.young.isEmpty())   // TODO 191: the children it has; as many as in Czechia 1, twice 2
+            return g.young.size() / (double) Math.max(1, g.heads - g.young.size()) < 1.5 * CHILDREN ? 1 : 2;
         Integer v = g == null ? null : g.leanings.get(k);
         return Math.max(0, Math.min(2, v != null ? v : LEANINGS.getOrDefault(k, 1)));
     }

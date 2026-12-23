@@ -427,6 +427,7 @@ final class Meals {
     static void npcFactors(Production pr, Population pop, java.util.function.Function<String, Character> statblock,
                            java.util.function.ToDoubleFunction<String> survivalOf, java.util.Set<String> away) {
         java.util.List<Population.Person> all = new java.util.ArrayList<>(pop.people);
+        int small = 0;
         for (Population.Group g : pop.groups) {
             int n = g.heads;
             for (int k = 1; k <= g.heads; k++) if (away.contains(Population.headId(g.name, k))) n--;
@@ -436,8 +437,10 @@ final class Meals {
             like.group = g.name;
             like.species = sb == null ? "Human" : sb.tpl().name();
             for (int k = 0; k < n; k++) all.add(like);
+            small += Math.min(n, g.young.size());   // TODO 191: a child eats less
         }
         npcFactors(pr, all, survivalOf);
+        if (small > 0) pr.mealFactor *= 1 - (1 - Children.EATS) * small / all.size();
     }
 
     /** The chance of at least one hit in q meals of p % each. */

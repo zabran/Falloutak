@@ -65,6 +65,8 @@ final class Population {
         int heads;
         /** Its heads at what is not a building or a trip (guarding, lessons, the children, the old): the count by activity. */
         java.util.Map<String, Integer> doing = new java.util.LinkedHashMap<>();
+        /** TODO 191: the children among its heads, a row each, as many as {@link #doing} says ({@link Children}). */
+        List<Children.Child> young = new ArrayList<>();
         /** Whose group (`06` §7.1): "" the players' faction, else a world faction's name (the society, `06b`). */
         String faction = "";
 
@@ -264,6 +266,9 @@ final class Population {
         Group g = group(group);
         return n + (g == null ? 0 : Math.max(0, g.heads));
     }
+
+    /** A group's grown people: who work, choose and have the group's level (TODO 191). */
+    int grown(String group) { Group g = group(group); return Math.max(0, members(group) - (g == null ? 0 : g.young.size())); }
 
     /** Everyone of the base: every row (captives and stopped robots too) and every group's heads. */
     int total() {

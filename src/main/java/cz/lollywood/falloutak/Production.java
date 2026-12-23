@@ -2362,7 +2362,8 @@ final class Production {
         if (sight > 0) s.append(" · sees ").append(Txt.f(sight)).append(" km");
         if (k.guests(tier) > 0) s.append(" · serves ").append(Txt.f(k.guests(tier))).append(" people in their leisure");   // the mood run
         if (k.guests_per_crew > 0) s.append(" · serves ").append(Txt.f(k.guests_per_crew)).append(" people a crew member");
-        if (k.children_per_crew > 0) s.append(" · minds ").append(Txt.f(k.children_per_crew)).append(" children a carer");
+        if (k.children_per_crew > 0) s.append(" · minds ").append(Txt.f(k.children_per_crew)).append(" children a carer")
+                .append(tier < 2 ? "" : ", teaches them from " + Children.PUPIL + " years on" + (tier >= 3 ? ", a quarter more by its books" : "") + " (its best carer's Leadership)");
         return s.toString();
     }
 

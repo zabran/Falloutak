@@ -75,10 +75,12 @@ class ShelterPeopleTest extends MockGame {
         c.created = true;
         c.group = "";
         for (String s : List.of("Rhetorics", "Economy")) skill(c, s, 40);
-        assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", TRADES, Society.INTERESTS.get(i % Society.INTERESTS.size())));
+        String wants = Society.INTERESTS.get(i % Society.INTERESTS.size());   // a families group has three children among its ten (ChildrenTest)
+        assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", TRADES, wants.equals("families") && !families ? "hours" : wants));
         all.add(p);
     }
 
+    boolean families;
     static final List<String> TRADES = List.of("Guns", "Crafting", "Survival");
 
     private int everybody() { int n = 0; for (Population.Group g : pop.groups) n += pop.members(g.name); return n; }
@@ -133,7 +135,6 @@ class ShelterPeopleTest extends MockGame {
         assertEquals("assembly", pop.government);
         assertEquals("G1", hero(1).group, "his character is one of them");
         assertEquals("food", g("G1").interest);
-        assertEquals(2, g("G4").leaning("kids"), "the families");
         assertEquals(2, g("G5").leaning("faith"));
         Character ten = plugin.roster.statblock("G1");
         assertEquals(TRADES, new ArrayList<>(ten.tags));
@@ -634,12 +635,12 @@ class ShelterPeopleTest extends MockGame {
             assertTrue(page().text().contains("NEXT: grab your last-minute haul") && page().text().contains("Nobody leads the shelter"), page().text());
             click("Create your group");
             click("Human");
-            click("There they are", "n", "G" + i, "a", "Guns", "b", "Economy", "c", "Survival", "w", "families: the children fed first");
+            click("There they are", "n", "G" + i, "a", "Guns", "b", "Economy", "c", "Survival", "w", "families: the children fed first (3 of the ten are children)");
             assertEquals("G" + i, c.group);
         }
         assertEquals("families", g("G2").interest);
         open(1);
-        assertTrue(page().text().contains(COACH + ", a motivational coach") && page().text().contains("Behind them today: " + COACH + " 30 of 30"), page().text());
+        assertTrue(page().text().contains(COACH + ", a motivational coach") && page().text().contains("Behind them today: " + COACH + " 21 of 21"), page().text());
         click("Stand for leader");
         click("G2 · in trouble");
         ShelterPeople.Trouble t = ShelterPeople.trouble(plugin, g("G2"));
@@ -698,6 +699,7 @@ class ShelterPeopleTest extends MockGame {
     /** Whole days with the meals, the rations and the rooms; and whatever they think of him, nobody goes over to a faction outside a shut door. */
     @Test
     void aYearUnderTheCoachKillsNobodyAndNobodyIsForcedToActButHisPeopleTireOfHim() {
+        families = true;
         dayD(5);
         live(30);
         for (Population.Group x : pop.groups) assertTrue(Society.loyalty(x, pop.worldHours) > 0, "after a month nobody is against him: " + x.name + " " + Society.loyalty(x, pop.worldHours));

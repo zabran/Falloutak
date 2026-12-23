@@ -265,7 +265,7 @@ final class Society {
         double sum = 0;
         for (Population.Group g : pop.groups) {
             if (!g.faction.isEmpty()) continue;
-            int n = pop.members(g.name);
+            int n = pop.grown(g.name);
             if (n <= 0) continue;
             double r = n * Math.sqrt(Math.max(1, Population.level(g.xp, n))) * (armed.test(g) ? 2 : 1);
             raw.put(g.name, r);
@@ -802,7 +802,7 @@ final class Society {
         double sum = 0;
         for (Population.Group g : pop.groups) {
             if (!g.faction.isEmpty()) continue;
-            int n = pop.members(g.name);
+            int n = pop.grown(g.name);
             if (n > 0) sum += n * Math.sqrt(Math.max(1, Population.level(g.xp, n))) * (armed.test(g) ? 2 : 1);
         }
         return sum;
