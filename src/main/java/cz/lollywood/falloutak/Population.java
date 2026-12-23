@@ -84,7 +84,7 @@ final class Population {
         String plot = "";
         /** Stage 4b (06b §8 sway; `06c`'s group-faction layer): its standing with other factions, as lines by the faction's key. */
         java.util.Map<String, List<Society.Line>> toward = new java.util.LinkedHashMap<>();
-        /** TODO 118: a group of the shelter's crowd: what it has with the players who would lead ({@link ShelterPeople}). */
+        /** TODO 118: a group in the shelter: what it has with the players who would lead ({@link ShelterPeople}). */
         List<Society.Line> players = new ArrayList<>();
         /** Stage 5 (`06c` §5): the faction it leans to (its standing 50 over its loyalty) and the hour the lean ends in a defection or a plot. */
         String defectTo = "";

@@ -24,33 +24,41 @@ import static cz.lollywood.falloutak.Menus.tellGm;
 /**
  * TODO 118, THE SHELTER'S PEOPLE AND WHO LEADS THEM (Lore `12-PROLOGUE` §3; Marek 12-13, the 30th: *"Then the first issues (getting
  * leadership) ... If they fail, they are ruled by someone incompetent until they get into power in any way needed."*; the 191st: nobody is
- * put there by the AI, the people let him). Every name and number mine, EXAMPLE.
+ * put there by the AI, the people let him). REDONE by the 194th (12-23): *"there is no crowd. The only people in the shelter are these in
+ * groups and players cannot manage them until they get leadership - only after that they are obeyed. Prologue is supposed to work like
+ * tutorial in these things, so players are forced to learn them and they open organically."* Every text and number mine, EXAMPLE.
  * <ul>
- *   <li><b>the people</b>: as many as the shelter has beds (the GM's number, 50-200 expected); each player's character has his ten (his file of
- *   2024: *"10 lidí/PC"*, a group each), the rest are whoever was in the shopping centre on day D: {@link #KINDS}, about a dozen a group;</li>
+ *   <li><b>the people</b>: the groups, ten people for each player, who names them and picks their template and trades (`06` §5): nobody's to
+ *   order before a player leads ({@link #obeyed}); the pages open as they are needed ({@link #open}), each with its line; {@link #next} says
+ *   what comes now;</li>
+ *   <li><b>the first issues</b>: each group has a trouble of its own ({@link #TROUBLES}); who solves it has done something for them;</li>
  *   <li><b>the first gathering</b>: strangers follow the one who talks the most and sounds the surest, able or not (MacLaren 2020, Anderson
- *   2012 [R]): a group of the crowd backs the candidate with the best Rhetorics + what it has with him; a player's ten back whom he says; more
- *   than half of the heads choose (the Copiapó miners' 17 of 33 [R]), else the two strongest again;</li>
+ *   2012 [R]): a group backs the greatest Rhetorics + what it has with him; more than half of the heads choose (the Copiapó miners' 17 of 33
+ *   [R]), else the two strongest again. The coach talks far better than anybody can on day D (the 194th): only deeds outweigh him;</li>
  *   <li><b>the coach</b>, who talks superbly and can do nothing else: his followers' hands are wasted on his programme but for his Leadership's
  *   %, the leadership eats first, the rations are cut though the food lasts for years, their demands go unheard, the medicines are put aside;</li>
- *   <li><b>into power in any way needed</b>: the groups won one by one (a talk, a promise, an event met before their eyes), then another
- *   gathering; the store's record shown (the auditor's account); a deal (he is a good Speaker); a coup or a scheme (`06b` §7-§8); the GM's word.
- *   However he falls, {@link #sync} sees it: his orders end, what he put aside is found.</li>
+ *   <li><b>into power in any way needed</b>: the groups won one by one (a trouble solved, a talk, a promise, an event met before their eyes),
+ *   then another gathering; the store's record shown (the auditor's account); a deal (he is a good Speaker); a coup or a scheme (`06b` §7-§8);
+ *   the GM's word. However he falls, {@link #sync} sees it: his orders end, what he put aside is found.</li>
  * </ul>
  */
 final class ShelterPeople {
     private ShelterPeople() {}
 
-    /** The beds, the most the GM may set, a player's own people, a group of the crowd's about (06b §1: 5-15) and the most groups. */
-    static final int BEDS = 116, MOST = 200, TEN = 10, A_GROUP = 12;
+    /** A player's group: ten people (06 §5, the start package). */
+    static final int TEN = 10;
     /** The first gathering comes by itself after so many days; another one a month after the last, called by a third of the heads (06b §5's recall). */
     static final int GATHER = 3, AGAIN = 30;
+    /** The days a new leader from among the players has before a powerful group (06b §4: a fifth of the clout) minds that it holds no office. */
+    static final int SETTLE = 30;
     static final double RECALL = 1 / 3.0;
+    /** A group's trouble: what the skill must reach (a check, no roll), what it is worth with them. */
+    static final double NEED = 40, HELPED = 40;
     /** A talk's need, its worth and days; a week between one's talks; a promise's; an event met and unmet; the record shown. */
     static final double TALK = 50, WON = 10, WON_DAYS = 60, LOST = -5, LOST_DAYS = 14, DEED = 5, DEED_DAYS = 90, UNMET = -5, UNMET_DAYS = 60, SHOWN = -30, SHOWN_DAYS = 90;
     static final int WEEK = 7;
-    /** Somebody took charge: what it is worth to him and for how long; a player's own people with him; his mornings' cheer. */
-    static final double CHARGE = 10, CHARGE_DAYS = 15, OWN = 30, MORNINGS = 3;
+    /** Somebody took charge: what it is worth to him and for how long; his mornings' cheer; the most of what the players did that stays with the one who leads. */
+    static final double CHARGE = 10, CHARGE_DAYS = 15, MORNINGS = 3, GOODWILL = 20;
     /** It fades: so many lines of it, each a half-month longer (gone at once it would be a blow, 06b §7's jump). */
     static final int FADES = 4;
     /** The days before he cuts the rations; the share of the medicines he puts aside a week, and in all. */
@@ -60,40 +68,38 @@ final class ShelterPeople {
     static final long XP = 200;
 
     static final String PROGRAMME = "the coach's programme", COACH = "Viktor Úspěšný";
-    /** What he can do: talk. */
-    static final Map<String, Integer> HIS = Map.of("Rhetorics", 75, "Leadership", 20, "Economy", 20);
+    /** What he can do: talk. A player's character who only talks starts with 75-125 (Charisma 8-10, every point, both talker's traits). */
+    static final Map<String, Integer> HIS = Map.of("Rhetorics", 150, "Leadership", 20, "Economy", 20);
 
-    /** A group of the crowd: its name, who they are, its interest (06b §3), its trades, its leanings (06f), who of it cannot work and their share. */
-    record Kind(String name, String who, String interest, List<String> trades, Map<String, Integer> leanings, String resting, double share) {}
+    /** A group's first trouble: the skill that solves it, what is wrong, what one does about it. */
+    record Trouble(String skill, String says, String done) {}
 
-    /** Who was in the shopping centre on day D, in the order they fill the shelter. */
-    static final List<Kind> KINDS = List.of(
-            new Kind("The centre's staff", "its guards, technicians and cleaners, on a team-building day with the coach", "safety",
-                    List.of("Engineering", "Crafting", "Athletics"), Map.of("kids", 0), "", 0),
-            new Kind("The family corner", "parents with their children, from the play corner", "families",
-                    List.of("Economy", "Medicine", "Crafting"), Map.of("kids", 2, "gambling", 0, "brothel", 0), "children", 0.4),
-            new Kind("The student crowd", "students and apprentices from the food court", "hours",
-                    List.of("Computer Science", "Athletics", "Pilot"), Map.of("kids", 0, "social", 2, "drink", 2), "", 0),
-            new Kind("The parish choir", "the faithful, who sang on the ground floor", "faith",
-                    List.of("Medicine", "Survival", "Biology"), Map.of("faith", 2, "gambling", 0, "drink", 0, "brothel", 0), "", 0),
-            new Kind("The shopkeepers' guild", "the shops' own people", "trade",
-                    List.of("Economy", "Crafting", "Rhetorics"), Map.of("kids", 1), "", 0),
-            new Kind("The seniors' club", "the pensioners, over a coffee as every day", "food",
-                    List.of("Crafting", "Biology", "Survival"), Map.of("kids", 0, "faith", 1, "drink", 1, "brothel", 0), "the old", 0.5));
-
-    static Kind kind(String group) { for (Kind k : KINDS) if (k.name().equalsIgnoreCase(group)) return k; return null; }
+    /** The first issues, one a group, each for another trade. */
+    static final List<Trouble> TROUBLES = List.of(
+            new Trouble("Crafting", "half of their bunks fell apart on the first night", "mend the bunks with them"),
+            new Trouble("Engineering", "it is pitch dark where they sleep", "find the fuse and move two lamps"),
+            new Trouble("Medicine", "two of them fell on the stairs on day D", "set an ankle and clean the cuts"),
+            new Trouble("Economy", "they are sure the food will not last the week", "count the store with them"),
+            new Trouble("Survival", "one of them has not been seen since the door shut", "search the shelter: he sleeps behind the water tanks"),
+            new Trouble("Athletics", "a fallen locker blocks their door", "lift it away"),
+            new Trouble("Computer Science", "their phones are locked, with every picture of home they have left", "get the pictures out"),
+            new Trouble("Leadership", "two families want the same corner", "settle who sleeps where"),
+            new Trouble("Biology", "they itch and sneeze all night", "find the mouldy mats and throw them out"));
 
     // ------------------------------------------------------------------ the state
     static final class State {
-        /** Everyone in the shelter (0 = the GM sets the groups by hand); the players he expects (their tens kept free until the gathering). */
-        int beds, players;
-        /** A player's group → his character's name; whom it backs, when he says so. */
-        Map<String, String> founders = new LinkedHashMap<>(), voice = new LinkedHashMap<>();
-        List<String> crowd = new ArrayList<>(), standing = new ArrayList<>();
+        /** The gathering, the coach and the pages that open one by one (false: the GM runs the groups his own way, everything open). */
+        boolean on;
+        List<String> standing = new ArrayList<>();
+        /** Each group's trouble by its row in {@link #TROUBLES} (−1 solved); the day a player last solved one. */
+        Map<String, Integer> trouble = new LinkedHashMap<>();
+        Map<String, Long> helped = new LinkedHashMap<>();
         String coach = "";
         /** They have gathered once (the day of the last time); he leads (since), has cut the rations, his record was shown; the XP paid. */
         boolean met, ruled, cut, shown, paid;
-        long metAt, since, offered = -1000;
+        /** The players have been told that they are obeyed. */
+        boolean told;
+        long metAt, since, offered = -1000, leadSince;
         Map<String, Long> talked = new LinkedHashMap<>();
         /** What he put aside of the medicines, and what there was at first, by the store's row. */
         Map<String, Integer> aside = new LinkedHashMap<>(), first = new LinkedHashMap<>();
@@ -120,129 +126,147 @@ final class ShelterPeople {
     private static double now(FalloutakPlugin pl) { return pl.roster.pop.worldHours; }
 
     // ------------------------------------------------------------------ the people
-    /** The prologue begins: so many people in all (0: the GM's own groups), the players expected among them; nobody leads yet. */
-    static void start(FalloutakPlugin pl, int beds, int players) {
+    /** The prologue begins: with the gathering and the coach, or the GM's own way (false); nobody leads yet. */
+    static void start(FalloutakPlugin pl, boolean on) {
         reset();
-        st.beds = Math.max(0, Math.min(MOST, beds));
-        st.players = Math.max(0, players);
-        if (st.beds == 0) return;
+        st.on = on;
+        if (!on) return;
         Population pop = pop(pl);
         pop.government = "assembly";   // strangers with nobody's order over them
         pop.leader = "";
-        settle(pl, false);
-        if (!st.crowd.isEmpty()) {
-            st.coach = COACH;
-            Population.Group g = pop.group(st.crowd.get(0));
-            Population.Person c = new Population.Person();
-            c.name = COACH;
-            c.group = g.name;
-            c.born = 2002;
-            c.skills.putAll(HIS);
-            Character sb = pl.roster.statblock(g.name);
-            if (sb != null) c.hp = c.hpMax = sb.hpMax();
-            pop.people.removeIf(x -> x.name.equalsIgnoreCase(COACH));
-            pop.people.add(c);
-            g.heads = Math.max(1, g.heads - 1);   // he is one of them
-        }
-    }
-
-    /** The players' own groups → their characters: founded here, or the GM's with a character in them. */
-    static Map<String, String> tens(FalloutakPlugin pl) {
-        Map<String, String> m = new LinkedHashMap<>();
-        Population pop = pop(pl);
-        for (Map.Entry<String, String> e : st.founders.entrySet()) if (ours(pop.group(e.getKey()))) m.put(pop.group(e.getKey()).name, e.getValue());
-        for (Character c : pl.characters.values()) {
-            Population.Group g = c.group == null || c.group.isBlank() || c.name.isBlank() ? null : pop.group(c.group);
-            if (ours(g) && !st.crowd.contains(g.name)) m.putIfAbsent(g.name, c.name);
-        }
-        return m;
+        st.coach = COACH;
+        Population.Person c = new Population.Person();   // he came alone: a row of his own, in no group
+        c.name = COACH;
+        c.born = 2002;
+        c.skills.putAll(HIS);
+        c.hp = c.hpMax = Character.blank(COACH, "Human").hpMax();
+        pop.people.removeIf(x -> x.name.equalsIgnoreCase(COACH));
+        pop.people.add(c);
     }
 
     private static boolean ours(Population.Group g) { return g != null && g.faction.isEmpty(); }
 
-    /** How many of the beds are the crowd's: all but the players' and their people's; until they gather, the expected players' too. */
-    static int crowd(FalloutakPlugin pl, boolean gathering) {
-        Map<String, String> tens = tens(pl);
-        int own = tens.size();
-        for (Population.Group g : pop(pl).groups) if (ours(g) && !st.crowd.contains(g.name)) own += pop(pl).members(g.name);
-        return Math.max(0, st.beds - (gathering ? own : Math.max(own, st.players * (TEN + 1))));
-    }
-
-    /** The heads of each group of the crowd: about {@link #A_GROUP} in as many of the {@link #KINDS} as there are people for, the odd ones to the first. */
-    static List<Integer> share(int people) {
-        int n = Math.max(people > 0 ? 1 : 0, Math.min(KINDS.size(), (int) Math.round(people / (double) A_GROUP)));
-        List<Integer> l = new ArrayList<>();
-        for (int i = 0; i < n; i++) l.add(people / n + (i < people % n ? 1 : 0));
-        return l;
-    }
-
-    /** The crowd fills the beds the players' people leave (until they have gathered): made once, then only grown or thinned. */
-    static void settle(FalloutakPlugin pl, boolean gathering) {
-        if (st.met || st.beds == 0) return;
-        Population pop = pop(pl);
-        int people = crowd(pl, gathering);
-        if (st.crowd.isEmpty()) {
-            List<Integer> heads = share(people);
-            for (int i = 0; i < heads.size(); i++) {
-                Kind k = KINDS.get(i);
-                if (pop.group(k.name()) != null) continue;   // the GM's own of that name stays his
-                Population.Group g = pop.groupOrNew(k.name());
-                st.crowd.add(g.name);
-                g.interest = k.interest();
-                g.leanings.putAll(k.leanings());
-                if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, "Human", k.trades(), true));
-                size(pl, g, heads.get(i));
-            }
-            return;
-        }
-        List<Integer> heads = new ArrayList<>();
-        for (int i = 0; i < st.crowd.size(); i++) heads.add(people / st.crowd.size() + (i < people % st.crowd.size() ? 1 : 0));
-        for (int i = 0; i < st.crowd.size(); i++) {
-            Population.Group g = pop.group(st.crowd.get(i));
-            if (g != null) size(pl, g, Math.max(0, heads.get(i) - pop.membersOf(g.name).size()));
-        }
-    }
-
-    /** A group of the crowd at so many heads, those who cannot work among them. */
-    private static void size(FalloutakPlugin pl, Population.Group g, int heads) {
-        if (heads > g.heads) { int n = heads - g.heads; g.heads = heads; Venereal.arrivals.accept(g, n); }
-        else if (heads < g.heads) {
-            List<String> ids = new ArrayList<>();
-            for (int k = g.heads; k > heads; k--) ids.add(Population.headId(g.name, k));
-            pl.removeHeads(ids);
-        }
-        Kind k = kind(g.name);
-        if (k == null || k.resting().isEmpty()) return;
-        int n = (int) Math.round(g.heads * k.share());
-        if (n > 0) g.doing.put(k.resting(), n); else g.doing.remove(k.resting());
-    }
-
-    /** A group's statblock at level 1: average people of the template, three trades, the points in them or left to spend. */
-    static Character block(String name, String template, List<String> trades, boolean spend) {
+    /** A group's statblock at level 1: average people of the template, three trades, the points left to spend. */
+    static Character block(String name, String template, List<String> trades) {
         Character c = Character.blank(name, template);
         c.tags.addAll(trades);
-        int points = c.skillRate();
-        if (!spend) { c.unspentSkillPoints = points; return c; }
-        for (int i = 0; i < points; i++) c.points[Rules.skillIndex(trades.get(i % trades.size()))] += 2;   // a tagged skill's point is worth two
+        c.unspentSkillPoints = c.skillRate();
         return c;
     }
 
-    /** A player's ten people (06 §5, the start package): their group, its name and template and three trades his. "" when done, else "! why". */
-    static String found(FalloutakPlugin pl, Character c, String name, String template, List<String> trades) {
+    /**
+     * The group a player creates (06 §5, the start package): ten of those who came down, their name, template, three trades and what they
+     * want most ({@link Society#INTERESTS}). His character is one of them; they are not his to order. "" when done, else "! why".
+     */
+    static String found(FalloutakPlugin pl, Character c, String name, String template, List<String> trades, String interest) {
         String n = name == null ? "" : name.trim();
         if (!Store.validName(n)) return "! they need a name: letters, digits, spaces, ', _ and -";
         if (pop(pl).group(n) != null) return "! there is a group " + n + " already";
         if (trades.size() != 3 || trades.stream().distinct().count() != 3) return "! three different trades";
         if (c.name == null || c.name.isBlank()) return "! make your character first";
-        if (c.group != null && pop(pl).group(c.group) != null) return "! you have your people: " + c.group;
+        if (c.group != null && pop(pl).group(c.group) != null) return "! you have your group: " + c.group;
         Population.Group g = pop(pl).groupOrNew(n);
         g.heads = TEN;
         c.group = g.name;
-        st.founders.put(g.name, c.name);
-        if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, template, trades, false));
+        g.interest = Society.INTERESTS.contains(interest) ? interest : "";
+        if (g.interest.equals("families")) g.leanings.put("kids", 2);
+        if (g.interest.equals("faith")) g.leanings.put("faith", 2);
+        if (pl.roster.statblock(g.name) == null) pl.roster.putStatblock(g.name, block(g.name, template, trades));
         Venereal.arrivals.accept(g, TEN);
-        if (st.ruled) Society.live(g.loyaltyLines, "own", "they follow " + c.name, OWN);
-        settle(pl, false);
+        trouble(pl, g);
+        return "";
+    }
+
+    /** A group's trouble, drawn on day D among those nobody has yet; null once it is solved or for one that came later. */
+    static Trouble trouble(FalloutakPlugin pl, Population.Group g) {
+        if (!st.trouble.containsKey(g.name)) {
+            if (!st.on || st.met) return null;
+            List<Integer> free = new ArrayList<>();
+            for (int i = 0; i < TROUBLES.size(); i++) if (!st.trouble.containsValue(i)) free.add(i);
+            st.trouble.put(g.name, free.isEmpty() ? pl.rnd.nextInt(TROUBLES.size()) : free.get(pl.rnd.nextInt(free.size())));
+        }
+        int i = st.trouble.get(g.name);
+        return i < 0 ? null : TROUBLES.get(i);
+    }
+
+    /** A player solves it by his skill, a day's work: "" when done, else "! why". */
+    static String solve(FalloutakPlugin pl, String id, String who, double skill, Population.Group g, long day) {
+        Trouble t = trouble(pl, g);
+        if (t == null) return "! nothing troubles them now";
+        if (day <= st.helped.getOrDefault(id, -1000L)) return "! enough for today: one group's trouble a day";
+        if (!Rules.check(skill, NEED)) return "! your " + t.skill() + " " + Math.round(skill) + " is under the " + Txt.f(NEED) + " it needs: one of you may know more";
+        st.helped.put(id, day);
+        solved(pl, g, who);
+        return "";
+    }
+
+    /** It is solved, by a skill or by the players' own way (the GM's word). */
+    static void solved(FalloutakPlugin pl, Population.Group g, String who) {
+        st.trouble.put(g.name, -1);
+        Society.add(g.players, "trouble", who + " helped them when it was bad", HELPED, WON_DAYS, now(pl));
+    }
+
+    // ------------------------------------------------------------------ what opens when
+    /** The people take the players' orders: one of them leads (the 194th: *"only after that they are obeyed"*); out of the prologue as ever. */
+    static boolean obeyed(FalloutakPlugin pl) { return !pl.production.prologue || !st.on || pl.characterNamed(pop(pl).leader) != null; }
+
+    /** The same for one player: the GM's orders always go. */
+    static boolean obeyed(FalloutakPlugin pl, Player p) { return obeyed(pl) || p.hasPermission("falloutak.gm"); }
+
+    /** A part of the game is open: "groups" once they have gathered, "orders" once a player leads, "outside" once the door is. */
+    static boolean open(FalloutakPlugin pl, Player p, String what) {
+        if (!pl.production.prologue || !st.on || p.hasPermission("falloutak.gm")) return true;
+        return switch (what) { case "groups" -> st.met; case "orders" -> obeyed(pl); default -> false; };
+    }
+
+    /** Whom a player may pick for a job: everybody once they obey; till then only the characters who work (Actions, Work in the base). */
+    static Production.Workforce hands(FalloutakPlugin pl, Player p) {
+        Production.Workforce all = pl.workforce();
+        if (obeyed(pl, p)) return all;
+        return new Production.Workforce() {
+            @Override public List<Production.Worker> all() { return all.all().stream().filter(w -> w.id().startsWith("pc:") || pl.production.busyAt(w.id()) != null).toList(); }
+            @Override public void assign(String id, String activity) { all.assign(id, activity); }
+            @Override public void award(String id, long xp, String why) { all.award(id, xp, why); }
+            @Override public double pace(String id) { return all.pace(id); }
+            @Override public double hours(String id) { return all.hours(id); }
+        };
+    }
+
+    static final String NOT_YET = "The people take no orders from you: lead the shelter first (The shelter, Who leads).";
+    static final List<String> MET = List.of("* New on your Actions page: Groups. Every group's mood and loyalty and the reason for each point; The faction there shows the laws, the offices and who plots.");
+    static final List<String> LED = List.of("* The people obey you now. New in Production: crews out of the groups; a room nobody keeps only wears out.",
+            "* New in Groups: their guards, their skill points, their lessons, the answer to what they demand.",
+            "* New in The faction: the leader fills the offices and sets the laws and each group's shift.");
+    static final List<String> OUT = List.of("* New: Travel on your Actions page, Gathering outside in Production, Diplomacy in The faction.");
+
+    /** The first time a player leads, everybody hears what has opened. */
+    private static List<String> opened(FalloutakPlugin pl) {
+        if (!st.on || st.told || !obeyed(pl)) return List.of();
+        st.told = true;
+        st.leadSince = Prologue.day(pl);
+        return LED;
+    }
+
+    /** No group asks for an office yet: nobody of the players leads, or not for {@link #SETTLE} days. */
+    static boolean calm(FalloutakPlugin pl) { return pl.production.prologue && st.on && (!st.told || Prologue.day(pl) < st.leadSince + SETTLE); }
+
+    /** The tutorial's line on the shelter's page: what this player's next step is, "" when he knows his way. */
+    static String next(FalloutakPlugin pl, Character c, boolean haul) {
+        if (!st.on) return "";
+        Population pop = pop(pl);
+        if (!Cos.created(c) || c.name.isBlank()) return "make your character (Actions, New character…)";
+        if (!haul) return "grab your last-minute haul";
+        if (c.group == null || pop.group(c.group) == null) return "create your group, ten of the people who came down with you";
+        if (!st.met) return "the groups choose a leader on day " + (GATHER + 1) + " at the latest: solve what troubles them, talk with them (Who leads)";
+        if (st.ruled) return "win the groups over from " + st.coach + ", or find another way to power (Who leads)";
+        if (!obeyed(pl)) return pop.leader.isEmpty() ? "nobody leads: call a gathering (Who leads)" : pop.leader + " leads, none of you: The faction shows how that changes";
+        for (Population.Group g : groups(pl)) if (!g.demand.isEmpty()) return pop.leader + " answers what " + g.name + " demand: " + g.demand + " (Groups)";
+        if (pl.production.buildings.stream().allMatch(b -> b.crew.isEmpty())) return "put a crew into a room (Production)";
+        List<String> seated = new ArrayList<>();
+        for (String h : pop.offices.values()) seated.add(pl.groupOf(h));
+        for (Map.Entry<String, Double> e : pl.cloutNow().entrySet()) if (e.getValue() >= 0.2 - 1e-9 && !seated.contains(e.getKey()))
+            return pop.leader + " gives one of " + e.getKey() + " an office (Groups, The faction): a powerful group without one turns on you" + (calm(pl) ? " from day " + (st.leadSince + SETTLE) : "");
+        if (pop.offices.isEmpty()) return pop.leader + " fills the first office (Groups, The faction)";
         return "";
     }
 
@@ -258,45 +282,32 @@ final class ShelterPeople {
         return l;
     }
 
-    /** What a candidate is to a group of the crowd: his Rhetorics, and its loyalty (the leader's) or its lines with the players. */
+    /** What a candidate is to a group: his Rhetorics, and its loyalty (the leader's) or its lines with the players. */
     static double appeal(FalloutakPlugin pl, Population.Group g, String who) {
         double talk = pl.skillOf(who, "Rhetorics");
         return talk + (who.equals(st.coach) ? st.ruled ? Society.loyalty(g, now(pl)) : 0 : Society.sum(g.players, now(pl)));
     }
 
-    /** Whom a group backs among these: a player's own as he says (himself when he stands, else the first who does), the crowd's the greatest appeal; a tie the first's, the coach's. */
+    /** Whom a group backs among these: the greatest appeal; a tie the first's, the coach's. */
     static String backs(FalloutakPlugin pl, Population.Group g, List<String> who) {
-        if (who.isEmpty()) return "";
-        String own = tens(pl).get(g.name);
-        if (own != null) {
-            String v = st.voice.get(g.name);
-            if (v != null && who.contains(v)) return v;
-            if (who.contains(own)) return own;
-            for (String w : who) if (!w.equals(st.coach)) return w;
-            return who.get(0);
-        }
         String best = "";
         double top = Double.NEGATIVE_INFINITY;
         for (String w : who) { double a = appeal(pl, g, w); if (a > top + 1e-9) { top = a; best = w; } }
         return best;
     }
 
-    /** Our groups with people, the crowd's and the players'. */
+    /** Our groups with people: everybody in the shelter but the coach and the players. */
     static List<Population.Group> groups(FalloutakPlugin pl) {
         List<Population.Group> l = new ArrayList<>();
         for (Population.Group g : pop(pl).groups) if (ours(g) && pop(pl).members(g.name) > 0) l.add(g);
         return l;
     }
 
-    /** The heads behind each: a group's all as one (06b §1: flat inside), its player's character with them. */
+    /** The heads behind each: a group's all as one (06b §1: flat inside). */
     static Map<String, Integer> tally(FalloutakPlugin pl, List<String> who) {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (String w : who) m.put(w, 0);
-        Map<String, String> tens = tens(pl);
-        for (Population.Group g : groups(pl)) {
-            String b = backs(pl, g, who);
-            if (!b.isEmpty()) m.merge(b, pop(pl).members(g.name) + (tens.containsKey(g.name) ? 1 : 0), Integer::sum);
-        }
+        for (Population.Group g : groups(pl)) { String b = backs(pl, g, who); if (!b.isEmpty()) m.merge(b, pop(pl).members(g.name), Integer::sum); }
         return m;
     }
 
@@ -331,9 +342,6 @@ final class ShelterPeople {
         return all == 0 ? 0 : 1 - t.getOrDefault(st.coach, 0) / (double) all;
     }
 
-    /** Is this group with the players: a player's own that does not back the coach, or one won over. */
-    static boolean withUs(FalloutakPlugin pl, Population.Group g) { return !st.ruled || !backs(pl, g, candidates(pl)).equals(st.coach); }
-
     // ------------------------------------------------------------------ the gathering
     /** Why they do not gather now, "" when they do. */
     static String notNow(FalloutakPlugin pl, long day) {
@@ -352,7 +360,6 @@ final class ShelterPeople {
         List<String> out = new ArrayList<>();
         String no = notNow(pl, day);
         if (!no.isEmpty()) return new ArrayList<>(List.of("! " + no));
-        settle(pl, true);
         List<String> who = candidates(pl);
         Map<String, Integer> t = tally(pl, who);
         out.add("* THE GATHERING, day " + day + ": " + told(t) + ".");
@@ -363,6 +370,7 @@ final class ShelterPeople {
             won = majority(t);
             if (won.isEmpty()) won = two(t).get(0);
         }
+        if (!st.met) out.addAll(MET);
         st.met = true;
         st.metAt = day;
         if (won.isEmpty()) return out;
@@ -388,11 +396,8 @@ final class ShelterPeople {
         st.since = day;
         pop.leader = st.coach;
         pop.laws.put("food", "leaders first");
-        Map<String, String> tens = tens(pl);
-        for (Population.Group g : groups(pl)) {
-            if (tens.containsKey(g.name)) Society.live(g.loyaltyLines, "own", "they follow " + tens.get(g.name), OWN);
-            else for (int i = 1; i <= FADES; i++) Society.add(g.loyaltyLines, "coach" + i, i == 1 ? "somebody took charge at last" : "and he sounds so sure", CHARGE, CHARGE_DAYS * i, now(pl));
-        }
+        for (Population.Group g : groups(pl))
+            for (int i = 1; i <= FADES; i++) Society.add(g.loyaltyLines, "coach" + i, i == 1 ? "somebody took charge at last" : "and he sounds so sure", CHARGE, CHARGE_DAYS * i, now(pl));
         programme(pl);
         return List.of("* " + st.coach + " leads the shelter. His first orders: the leadership eats first, and everybody who believes in him meets for the programme every morning, after lunch and before dinner.");
     }
@@ -402,11 +407,8 @@ final class ShelterPeople {
      * that leave the crews. A group won over, or everyone once he is gone, is free of it.
      */
     static void programme(FalloutakPlugin pl) {
-        Population pop = pop(pl);
         List<String> who = candidates(pl);
-        for (String n : st.crowd) {
-            Population.Group g = pop.group(n);
-            if (g == null) continue;
+        for (Population.Group g : groups(pl)) {
             boolean his = st.ruled && backs(pl, g, who).equals(st.coach);
             g.doing.remove(PROGRAMME);
             int able = Math.max(0, g.heads - g.busy()), wasted = his ? (int) Math.round(able * (1 - pl.skillOf(st.coach, "Leadership") / 100)) : 0;
@@ -422,7 +424,7 @@ final class ShelterPeople {
     /** A day of it; the lines from "* " on are the players' too. */
     static List<String> day(FalloutakPlugin pl, long day) {
         List<String> out = new ArrayList<>();
-        if (st.beds == 0) return out;
+        if (!st.on) return out;
         out.addAll(sync(pl));
         for (Population.Group g : groups(pl)) Society.expire(g.players, now(pl));
         if (!st.met && day > GATHER && !groups(pl).isEmpty()) out.addAll(gather(pl, day));   // people do not wait for ever
@@ -464,15 +466,27 @@ final class ShelterPeople {
         pop(pl).leader = who;
         st.met = true;
         List<String> out = new ArrayList<>(List.of("* " + who + " leads the shelter: " + how + "."));
-        out.addAll(st.ruled ? fell(pl) : after(pl, who));
+        if (st.ruled) out.addAll(fell(pl)); else after(pl, who);
+        out.addAll(opened(pl));
         return out;
     }
 
     /** However the leader changed (the gathering, a coup, a murder, the GM on the faction's page): his time is over. */
     static List<String> sync(FalloutakPlugin pl) {
-        if (!st.ruled || pop(pl).leader.equalsIgnoreCase(st.coach)) return List.of();
-        List<String> out = new ArrayList<>(List.of("* " + st.coach + " leads no more" + (pop(pl).leader.isEmpty() ? ": nobody does, call a gathering." : ": " + pop(pl).leader + " does.")));
+        String lead = pop(pl).leader;
+        if (st.ruled && lead.equalsIgnoreCase(st.coach)) return List.of();
+        if (!st.ruled) {   // the GM's word (the faction's page) before they ever met, or a plot's while nobody led
+            if (!st.on || st.told || lead.isEmpty() || st.met && !obeyed(pl)) return List.of();
+            List<String> out = new ArrayList<>(List.of("* " + lead + " leads the shelter."));
+            if (!st.met) { st.met = true; st.metAt = Prologue.day(pl); out.addAll(MET); }
+            after(pl, lead);
+            out.addAll(opened(pl));
+            keep(pl);
+            return out;
+        }
+        List<String> out = new ArrayList<>(List.of("* " + st.coach + " leads no more" + (lead.isEmpty() ? ": nobody does, call a gathering." : ": " + lead + " does.")));
         out.addAll(fell(pl));
+        out.addAll(opened(pl));
         keep(pl);
         return out;
     }
@@ -486,7 +500,7 @@ final class ShelterPeople {
         st.ruled = false;
         if (Society.law(pop, "food").equals("leaders first")) pop.laws.put("food", "equal");
         if (st.cut && Society.law(pop, "rations").equals("reduced")) pop.laws.put("rations", "full");
-        for (Population.Group g : groups(pl)) g.loyaltyLines.removeIf(l -> l.key.startsWith("coach") || List.of("own", "unmet", "record").contains(l.key));
+        for (Population.Group g : groups(pl)) g.loyaltyLines.removeIf(l -> l.key.startsWith("coach") || List.of("unmet", "record").contains(l.key));
         programme(pl);
         int n = 0;
         for (Map.Entry<String, Integer> e : st.aside.entrySet()) {
@@ -497,34 +511,41 @@ final class ShelterPeople {
         st.aside.clear();
         out.add("* His programme and his orders end: everybody is free to work, all eat alike" + (st.cut ? ", full rations" : "") + "." + (n > 0 ? " Behind his bed they find " + n + " Medicine." : ""));
         st.cut = false;
-        if (!pop.leader.isEmpty()) out.addAll(after(pl, pop.leader, backed));
+        if (!pop.leader.isEmpty()) after(pl, pop.leader, backed);
         return out;
     }
 
-    private static List<String> after(FalloutakPlugin pl, String who) {
+    private static void after(FalloutakPlugin pl, String who) {
         Map<String, String> backed = new LinkedHashMap<>();
         List<String> all = new ArrayList<>(st.standing);
         if (!st.coach.isEmpty()) all.add(0, st.coach);
         for (Population.Group g : groups(pl)) backed.put(g.name, backs(pl, g, all));
-        return after(pl, who, backed);
+        after(pl, who, backed);
     }
 
-    /** The new leader's start: those who wanted him +10 for 60 days, the others −10 for 30; a promise made is now his to keep; the XP once. */
-    private static List<String> after(FalloutakPlugin pl, String who, Map<String, String> backed) {
+    /**
+     * The new leader's start: those who wanted him +10 for 60 days, the others −10 for 30; a quarter of what the players did for a group
+     * stays with a player who leads (at most {@link #GOODWILL}); a promise made is now his to keep; the XP once.
+     */
+    private static void after(FalloutakPlugin pl, String who, Map<String, String> backed) {
         double now = now(pl);
+        boolean player = pl.characterNamed(who) != null;
         for (Population.Group g : groups(pl)) {
             boolean his = backed.getOrDefault(g.name, "").equalsIgnoreCase(who);
             Society.add(g.loyaltyLines, "choice", his ? "our choice" : "not our choice", his ? 10 : -10, his ? 60 : 30, now);
-            if (g.players.removeIf(l -> l.key.equals("promise"))) Society.add(g.loyaltyLines, "promise", "a promise made", WON, WON_DAYS, now);
+            if (player) {
+                if (g.players.removeIf(l -> l.key.equals("promise"))) Society.add(g.loyaltyLines, "promise", "a promise made", WON, WON_DAYS, now);
+                double done = Math.min(GOODWILL, Math.round(Society.sum(g.players, now) / 4));
+                if (done > 0) Society.add(g.loyaltyLines, "goodwill", "what you did for them", done, WON_DAYS, now);
+            }
             g.players.clear();
+            g.lastLoyalty = Double.NaN;   // a new leader is judged from today: his predecessor's credit gone is no blow of his (06b §7's jump)
         }
         st.standing.clear();
-        st.voice.clear();
-        if (!st.paid && pl.characterNamed(who) != null) {
+        if (!st.paid && player) {
             st.paid = true;
-            for (Player p : Bukkit.getOnlinePlayers()) { Character c = pl.character(p); if (!c.away && tens(pl).containsKey(c.group)) pl.roster.award(p, XP, "the shelter's leadership"); }
+            for (Player p : Bukkit.getOnlinePlayers()) { Character c = pl.character(p); if (!c.away && Cos.created(c) && !p.hasPermission("falloutak.gm")) pl.roster.award(p, XP, "the shelter's leadership"); }
         }
-        return List.of();
     }
 
     /** A plot against him wins: the players' candidate leads, when one stands (the rest: the plotters' own, 06b §7). */
@@ -532,13 +553,12 @@ final class ShelterPeople {
 
     /** An event of the year met by a player, before everybody's eyes. */
     static void deed(FalloutakPlugin pl, String who, String what) {
-        for (String n : st.crowd) { Population.Group g = pop(pl).group(n); if (g != null && !pop(pl).leader.equalsIgnoreCase(who)) Society.add(g.players, "", who + ": " + what, DEED, DEED_DAYS, now(pl)); }
+        if (st.on && !obeyed(pl)) for (Population.Group g : groups(pl)) Society.add(g.players, "", who + ": " + what, DEED, DEED_DAYS, now(pl));
     }
 
     /** One came and nobody met it: his to answer for. */
     static void unmet(FalloutakPlugin pl, String what) {
-        if (!st.ruled) return;
-        for (String n : st.crowd) { Population.Group g = pop(pl).group(n); if (g != null) Society.add(g.loyaltyLines, "unmet", "he did nothing: " + what, UNMET, UNMET_DAYS, now(pl)); }
+        if (st.ruled) for (Population.Group g : groups(pl)) Society.add(g.loyaltyLines, "unmet", "he did nothing: " + what, UNMET, UNMET_DAYS, now(pl));
     }
 
     /** A talk with a group (one a player a week): Rhetorics against 50, under it a roll (TODO 61). "" when it went well, else the line ("! …" when it did not take place). */
@@ -551,7 +571,7 @@ final class ShelterPeople {
         return ok ? "" : g.name + " did not listen.";
     }
 
-    /** What the crowd is promised: what each group asks for by its interest (06b §7). */
+    /** What a group is promised: what it asks for by its interest (06b §7). */
     static String wish(Population.Group g) { return Society.demandOf(g.interest); }
 
     static boolean promised(Population.Group g) { return g.players.stream().anyMatch(l -> l.key.equals("promise")); }
@@ -566,7 +586,7 @@ final class ShelterPeople {
         st.shown = true;
         int n = 0;
         for (int v : st.aside.values()) n += v;
-        for (String c : st.crowd) { Population.Group g = pop(pl).group(c); if (g != null) Society.add(g.loyaltyLines, "record", "what he put aside", SHOWN, SHOWN_DAYS, now(pl)); }
+        for (Population.Group g : groups(pl)) Society.add(g.loyaltyLines, "record", "what he put aside", SHOWN, SHOWN_DAYS, now(pl));
         programme(pl);
         return List.of("* The store's record is on every wall: " + n + " Medicine signed out \"for the leadership\", the rations cut while the food lasts " + Math.round(ShelterYear.days(pl.shelterWorld()) / 365) + " years.");
     }
@@ -592,31 +612,37 @@ final class ShelterPeople {
     static void tell(FalloutakPlugin pl, List<String> lines) { pl.tellShelter(lines); for (String s : lines) tellGm("shelter: " + s); }
 
     static void buttons(FalloutakPlugin pl, Player p, List<Component> lines, List<Ui.Btn> b) {
-        if (st.beds == 0) return;
+        if (!st.on) return;
         Character c = pl.character(p);
-        String lead = pop(pl).leader;
-        lines.add(line(lead.isEmpty() ? "Nobody leads the shelter." : lead + " leads the shelter.", lead.isEmpty() || st.ruled ? NamedTextColor.RED : NamedTextColor.GREEN));
+        String lead = pop(pl).leader, next = next(pl, c, pl.production.hauls.containsKey(p.getUniqueId().toString()));
+        lines.add(line(lead.isEmpty() ? "Nobody leads the shelter." : lead + " leads the shelter.", obeyed(pl) ? NamedTextColor.GREEN : NamedTextColor.RED));
+        if (!next.isEmpty()) lines.add(0, line("NEXT: " + next + ".", NamedTextColor.YELLOW));
         if (Cos.created(c) && !c.name.isBlank() && (c.group == null || pop(pl).group(c.group) == null))
-            b.add(btn("Your people", "the ten who came down with you: their name, their template and their three trades", x -> foundTemplate(pl, x)));
+            b.add(btn("Create your group", "ten of the people who came down with you: their name, template, three trades and what they want", x -> foundTemplate(pl, x)));
         b.add(btn("Who leads", "the groups in the shelter, whom each of them follows, and what you can do about it", x -> page(pl, x)));
     }
 
     private static void foundTemplate(FalloutakPlugin pl, Player p) {
         List<String> names = new ArrayList<>();
         for (Data.Template t : Forms.choices(p, pl, pl.character(p))) names.add(t.name());
-        Menus.pick(p, "Your people · the template", "Ten people, one statblock for all of them.", names, n -> n, Menus::templateTip, (x, t) -> {
-            List<String> skills = new ArrayList<>();
+        Menus.pick(p, "Your group · the template", "Ten people, one statblock for all of them.", names, n -> n, Menus::templateTip, (x, t) -> {
+            List<String> skills = new ArrayList<>(), wants = new ArrayList<>();
             for (Rules.Skill s : Rules.SKILLS) if (!Rules.HIDDEN.contains(s.name()) && !Rules.DERIVED.containsKey(s.name())) skills.add(s.name());
-            Menus.ask(x, "Your people", "Ten " + t + "s who follow you. The points of their trades are spent on their page (Actions, Groups).",
-                    List.of(Ui.In.text("n", Component.text("Their name")).maxLength(32).build(), choice("a", "A trade", skills), choice("b", "Another trade", skills), choice("c", "The third trade", skills)),
-                    form("They are with you", "", (v, y) -> {
-                        String r = found(pl, pl.character(y), v.getText("n"), t, List.of(v.getText("a"), v.getText("b"), v.getText("c")));
-                        if (r.isEmpty()) { keep(pl); tellGm("shelter: " + y.getName() + "'s people: " + pl.character(y).group); }
-                        say(y, r.isEmpty() ? pl.character(y).group + ": ten people who follow you." : r);
+            for (String i : Society.INTERESTS) wants.add(i + ": " + Society.demandOf(i));
+            Menus.ask(x, "Your group", "Ten " + t + "s of the people who came down with you. You create them, but they are not yours to order: that takes the shelter's leadership.",
+                    List.of(Ui.In.text("n", Component.text("Their name")).maxLength(32).build(), choice("a", "A trade", skills), choice("b", "Another trade", skills), choice("c", "The third trade", skills),
+                            choice("w", "What they want most", wants)),
+                    form("There they are", "", (v, y) -> {
+                        String r = found(pl, pl.character(y), v.getText("n"), t, List.of(v.getText("a"), v.getText("b"), v.getText("c")), v.getText("w").split(":")[0]);
+                        if (r.isEmpty()) { keep(pl); tellGm("shelter: " + y.getName() + "'s group: " + pl.character(y).group); }
+                        say(y, r.isEmpty() ? pl.character(y).group + ": ten of the people in the shelter." : r);
                         Prologue.menu(pl, y);
                     }), y -> Prologue.menu(pl, y));
         }, x -> Prologue.menu(pl, x));
     }
+
+    /** Nobody of the players leads and the groups may still choose: the talks, the troubles and the candidates are open. */
+    private static boolean choosing(FalloutakPlugin pl) { return !st.met || st.ruled || pop(pl).leader.isEmpty(); }
 
     static void page(FalloutakPlugin pl, Player p) {
         tell(pl, sync(pl));
@@ -627,51 +653,26 @@ final class ShelterPeople {
         Character c = pl.character(p);
         String me = c.name;
         List<String> who = candidates(pl);
-        Map<String, String> tens = tens(pl);
-        boolean mine = tens.containsKey(c.group) && me.equals(tens.get(c.group)), open = !st.met || st.ruled || pop.leader.isEmpty();
+        boolean open = choosing(pl), mine = Cos.created(c) && !me.isBlank();
         lines.add(line(st.ruled ? pop.leader + " leads: he talks well, and that is all he does well." : !pop.leader.isEmpty() ? pop.leader + " leads the shelter."
-                : st.met ? "Nobody leads the shelter." : "Nobody leads yet. They gather when somebody calls them, on day " + (GATHER + 1) + " by themselves.", NamedTextColor.GOLD));
-        if (coach(pl) && !st.met) lines.add(line(st.coach + ", a motivational coach, already has a microphone: Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics")) + ".", NamedTextColor.GRAY));
+                : st.met ? "Nobody leads the shelter." : "Nobody leads yet. They gather when one of you calls them, on day " + (GATHER + 1) + " by themselves.", NamedTextColor.GOLD));
+        if (coach(pl) && !st.met) lines.add(line(st.coach + ", a motivational coach, already has a microphone: Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics"))
+                + ". Nobody here can outtalk him; you can only do more for them.", NamedTextColor.GRAY));
         if (open) {
             Map<String, Integer> t = tally(pl, who);
             if (!t.isEmpty()) lines.add(line("Behind them today: " + told(t) + ".", NamedTextColor.WHITE));
         }
         for (Population.Group g : groups(pl)) {
-            Kind k = kind(g.name);
-            StringBuilder s = new StringBuilder(g.name + ", " + pop.members(g.name) + (tens.containsKey(g.name) ? ", with " + tens.get(g.name) : k == null ? "" : ": " + k.who()));
-            if (open && !who.isEmpty()) {
-                s.append("; back ").append(backs(pl, g, who));
-                if (!tens.containsKey(g.name)) {
-                    s.append(" (");
-                    for (int i = 0; i < who.size(); i++) s.append(i == 0 ? "" : ", ").append(who.get(i)).append(' ').append(Math.round(appeal(pl, g, who.get(i))));
-                    s.append(')');
-                }
-            }
-            if (g.doing.getOrDefault(PROGRAMME, 0) > 0) s.append("; ").append(g.doing.get(PROGRAMME)).append(" of them in the programme");
-            lines.add(line(s.append('.').toString(), NamedTextColor.GRAY));
-            String with = Society.describe(g.players, now(pl));
-            if (!with.isEmpty()) lines.add(line("  with you: " + with, NamedTextColor.AQUA));
+            Trouble t = trouble(pl, g);
+            int at = g.doing.getOrDefault(PROGRAMME, 0);
+            lines.add(line(g.name + ", " + pop.members(g.name) + (open && !who.isEmpty() ? ": back " + backs(pl, g, who) + " " + weighed(pl, g, who) : "") + (at > 0 ? "; " + at + " of them in the programme" : "") + ".", NamedTextColor.GRAY));
+            if (open && mine) b.add(btn(g.name + (t == null ? "" : " · in trouble"), t == null ? "talk with them, promise them what they want" : t.says(), x -> group(pl, x, g.name)));
         }
         Consumer<Player> again = x -> page(pl, x);
         if (open && mine) {
             if (st.standing.contains(me)) b.add(btn("Step back", "you stand no more", x -> { st.standing.remove(me); programme(pl); keep(pl); again.accept(x); }));
-            else b.add(btn("Stand for leader", "your Rhetorics " + Math.round(pl.skillOf(me, "Rhetorics")) + " and what each group has with you, against the others'; two of you split your people", x -> {
+            else b.add(btn("Stand for leader", "your Rhetorics " + Math.round(pl.skillOf(me, "Rhetorics")) + " and what each group has with you all, against the others'; the best talker of you is the best candidate", x -> {
                 st.standing.add(me); programme(pl); keep(pl); tell(pl, List.of("* " + me + " would lead.")); again.accept(x); }));
-            if (who.size() > 1) b.add(btn("Your people back: " + backs(pl, pop.group(c.group), who), c.group + " do as you say", x ->
-                    Menus.pick(x, "Whom do your people back?", "", who, s -> s, s -> "Rhetorics " + Math.round(pl.skillOf(s, "Rhetorics")), (y, s) -> { st.voice.put(tens(pl).containsKey(c.group) ? c.group : "", s); keep(pl); again.accept(y); }, again)));
-        }
-        if (open && mine) for (String n : st.crowd) {
-            Population.Group g = pop.group(n);
-            if (g == null || pop.members(n) <= 0) continue;
-            b.add(btn("Talk with " + n, "your Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + Txt.f(TALK) + ", under it a chance: +" + Txt.f(WON) + " with them for " + Txt.f(WON_DAYS) + " days; one long talk a week", x -> {
-                String r = talk(pl, x.getUniqueId().toString(), me, pl.character(x).skill("Rhetorics"), g, day);
-                if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(TALK, false), "a talk with " + n); programme(pl); }
-                say(x, r.isEmpty() ? n + " listened: +" + Txt.f(WON) + "." : r);
-                keep(pl);
-                again.accept(x);
-            }));
-            if (st.standing.contains(me) && !promised(g)) b.add(btn("Promise " + n + " " + wish(g), "+" + Txt.f(WON) + " with them now; once you lead it is a promise to keep (kept +10, broken −20)", x -> {
-                Society.add(g.players, "promise", "promised " + wish(g), WON, WON_DAYS, now(pl)); programme(pl); keep(pl); tellGm("shelter: " + me + " promised " + n + " " + wish(g)); again.accept(x); }));
         }
         String no = notNow(pl, day);
         if (no.isEmpty()) b.add(btn(st.met ? "Call another gathering" : "Call the gathering", "everybody chooses, now: more than half of the heads", x -> { List<String> r = gather(pl, Prologue.day(pl)); if (r.get(0).startsWith("!")) say(x, r.get(0)); else tell(pl, r); again.accept(x); }));
@@ -692,7 +693,7 @@ final class ShelterPeople {
                 keep(pl);
                 again.accept(x);
             }));
-            if (!st.standing.isEmpty()) b.add(btn("Rise against him", "a coup: everyone who backs " + challenger(pl) + ", " + Math.round(100 * against(pl)) + " % of the people; a battle the GM runs, a tenth of each side falls",
+            if (!st.standing.isEmpty() && against(pl) > 0) b.add(btn("Rise against him", "a coup: everyone who backs " + challenger(pl) + ", " + Math.round(100 * against(pl)) + " % of the people; a battle the GM runs, a tenth of each side falls",
                     x -> Menus.ask(x, "Rise against him", "Everyone who backs " + challenger(pl) + " takes the shelter by force. People will die, a tenth of each side, and those who lose are punished.", List.of(),
                             form("Rise now", "", (v, y) -> { List<String> r = rise(pl); for (String l : r) Menus.say(y, l); for (String l : r) tellGm("society: " + l); keep(pl); again.accept(y); }), again)));
             lines.add(line("Or a scheme (Actions, Groups, The faction), or your own way: tell the GM.", NamedTextColor.GRAY));
@@ -700,29 +701,93 @@ final class ShelterPeople {
         Menus.menu(p, "Who leads", lines, b, x -> Prologue.menu(pl, x));
     }
 
-    /** The GM's part of the prologue's page. */
-    static void gmButtons(FalloutakPlugin pl, List<Component> lines, List<Ui.Btn> b) {
-        if (st.beds == 0) { lines.add(line("The people: the groups are the GM's own.", NamedTextColor.GRAY)); return; }
-        Consumer<Player> back = x -> Prologue.gmMenu(pl, x);
-        int n = 0;
-        for (Population.Group g : groups(pl)) n += pop(pl).members(g.name);
-        lines.add(line("The people: " + n + " and " + tens(pl).size() + " characters of " + st.beds + "; " + (st.ruled ? st.coach + " leads since day " + st.since + ", " + Math.round(100 * against(pl)) + " % against him"
-                : pop(pl).leader.isEmpty() ? "nobody leads" : pop(pl).leader + " leads") + ".", NamedTextColor.GRAY));
-        if (!st.met) b.add(btn("The people: " + st.beds, "everyone in the shelter: the players' tens and the crowd (50-200 expected, " + BEDS + " beds)", x -> Menus.ask(x, "The people", "Until they gather the crowd fills what the players' people leave.",
-                List.of(Ui.In.numberRange("n", Component.text("In all"), 50, MOST).step(1f).initial(st.beds).width(300).build(), Ui.In.numberRange("p", Component.text("Players expected"), 0, 10).step(1f).initial(st.players).width(300).build()),
-                form("Set", "", (v, y) -> { st.beds = Math.round(v.getFloat("n")); st.players = Math.round(v.getFloat("p")); settle(pl, false); keep(pl); back.accept(y); }), back)));
-        if (notNow(pl, Prologue.day(pl)).isEmpty()) b.add(btn("The gathering now", "they choose who leads", x -> { tell(pl, gather(pl, Prologue.day(pl))); back.accept(x); }));
-        if (!st.met || st.ruled) {
-            List<String> pcs = new ArrayList<>(tens(pl).values());
-            if (!pcs.isEmpty()) b.add(btn("The players take power their own way", "whatever they thought of: who leads now", x -> Menus.pick(x, "Who leads now?", "", pcs, s -> s, s -> "", (y, s) -> { tell(pl, power(pl, s, "their own way")); keep(pl); back.accept(y); }, back)));
-        }
-        if (coach(pl)) b.add(btn("The coach's name: " + st.coach, "yours to change", x -> Menus.ask(x, "The coach's name", "", List.of(Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build()),
-                form("Rename", "", (v, y) -> { rename(pl, v.getText("n").trim()); keep(pl); back.accept(y); }), back)));
+    /** What each candidate is to it: "Viktor Úspěšný 150, Jana 82". */
+    private static String weighed(FalloutakPlugin pl, Population.Group g, List<String> who) {
+        StringBuilder s = new StringBuilder("(");
+        for (String w : who) s.append(s.length() == 1 ? "" : ", ").append(w).append(' ').append(Math.round(appeal(pl, g, w)));
+        return s.append(')').toString();
     }
 
-    /** The prologue ends: with the door open nobody has to follow the coach; the crowd's groups stay what they are. */
+    /** One group before a player leads: its trouble, a talk, a promise. */
+    static void group(FalloutakPlugin pl, Player p, String name) {
+        Population pop = pop(pl);
+        Population.Group g = pop.group(name);
+        Character c = pl.character(p);
+        if (g == null || !choosing(pl) || !Cos.created(c) || c.name.isBlank()) { page(pl, p); return; }
+        String me = c.name, id = p.getUniqueId().toString();
+        long day = Prologue.day(pl);
+        List<String> who = candidates(pl);
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        Character sb = pl.roster.statblock(g.name);
+        lines.add(line(pop.members(g.name) + " people" + (sb == null || sb.tags.isEmpty() ? "" : ": " + String.join(", ", sb.tags)) + ". They want " + wish(g) + ".", NamedTextColor.WHITE));
+        if (!who.isEmpty()) lines.add(line("They back " + backs(pl, g, who) + " " + weighed(pl, g, who) + ".", NamedTextColor.GRAY));
+        String with = Society.describe(g.players, now(pl));
+        if (!with.isEmpty()) lines.add(line("With you: " + with + ".", NamedTextColor.AQUA));
+        Consumer<Player> again = x -> group(pl, x, name);
+        Trouble t = trouble(pl, g);
+        if (t != null) {
+            lines.add(line("In trouble: " + t.says() + ".", NamedTextColor.RED));
+            b.add(btn("Help them: " + t.done(), t.skill() + " " + Txt.f(NEED) + " (yours " + Math.round(c.skill(t.skill())) + "), a day's work: +" + Txt.f(HELPED) + " with them for " + Txt.f(WON_DAYS) + " days", x -> {
+                String r = solve(pl, id, me, pl.character(x).skill(t.skill()), g, day);
+                if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(NEED, false), "helping " + g.name); programme(pl); tell(pl, List.of("* " + me + " helped " + g.name + ".")); }
+                else say(x, r);
+                keep(pl);
+                again.accept(x);
+            }));
+            b.add(btn("Help them another way", "your own idea: the GM rules what comes of it", x -> Menus.ask(x, "Another way: " + g.name, "They are in trouble: " + t.says() + ". What do you do? The GM decides.",
+                    List.of(Ui.In.text("i", Component.text("Your idea")).maxLength(200).build()),
+                    form("Tell the GM", "", (v, y) -> { tellGm("shelter: " + y.getName() + " for " + g.name + " (" + t.says() + "): " + v.getText("i")); say(y, "The GM has it."); again.accept(y); }), again)));
+        }
+        b.add(btn("Talk with them", "your Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + Txt.f(TALK) + ", under it a chance: +" + Txt.f(WON) + " with them for " + Txt.f(WON_DAYS) + " days; one long talk a week", x -> {
+            String r = talk(pl, id, me, pl.character(x).skill("Rhetorics"), g, day);
+            if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(TALK, false), "a talk with " + g.name); programme(pl); }
+            say(x, r.isEmpty() ? g.name + " listened: +" + Txt.f(WON) + "." : r);
+            keep(pl);
+            again.accept(x);
+        }));
+        if (st.standing.contains(me) && !promised(g)) b.add(btn("Promise them " + wish(g), "+" + Txt.f(WON) + " with them now; once you lead it is a promise to keep (kept +10, broken −20)", x -> {
+            Society.add(g.players, "promise", "promised " + wish(g), WON, WON_DAYS, now(pl)); programme(pl); keep(pl); tellGm("shelter: " + me + " promised " + g.name + " " + wish(g)); again.accept(x); }));
+        Menus.menu(p, g.name, lines, b, x -> page(pl, x));
+    }
+
+    /** The GM's part of the prologue's page. */
+    static void gmButtons(FalloutakPlugin pl, List<Component> lines, List<Ui.Btn> b) {
+        if (!st.on) { lines.add(line("The people: the groups and who leads them are the GM's own.", NamedTextColor.GRAY)); return; }
+        Consumer<Player> back = x -> Prologue.gmMenu(pl, x);
+        List<Population.Group> all = groups(pl);
+        int n = 0;
+        for (Population.Group g : all) n += pop(pl).members(g.name);
+        lines.add(line("The people: " + n + " in " + all.size() + " groups; " + (st.ruled ? st.coach + " leads since day " + st.since + ", " + Math.round(100 * against(pl)) + " % against him"
+                : pop(pl).leader.isEmpty() ? "nobody leads" : pop(pl).leader + " leads") + ".", NamedTextColor.GRAY));
+        if (notNow(pl, Prologue.day(pl)).isEmpty()) b.add(btn("The gathering now", "they choose who leads", x -> { tell(pl, gather(pl, Prologue.day(pl))); back.accept(x); }));
+        if (choosing(pl)) {
+            for (Population.Group g : all) { Trouble t = trouble(pl, g); if (t != null) b.add(btn("Helped their own way: " + g.name, t.says() + ": +" + Txt.f(HELPED) + " with the players", x -> {
+                solved(pl, g, "you"); programme(pl); tell(pl, List.of("* " + g.name + " have been helped.")); keep(pl); back.accept(x); })); }
+            if (!all.isEmpty()) b.add(btn("What the players did", "anything else a group will remember: with the players, 60 days", x -> {
+                List<String> names = new ArrayList<>(List.of("everybody"));
+                for (Population.Group g : all) names.add(g.name);
+                Menus.ask(x, "What the players did", "It counts when the groups choose who leads.",
+                        List.of(choice("g", "Who saw it", names), Ui.In.text("r", Component.text("What")).maxLength(60).build(), Ui.In.numberRange("v", Component.text("Worth"), -50, 50).step(5f).initial(20).width(300).build()),
+                        form("Set", "", (v, y) -> {
+                            String g = v.getText("g"), r = v.getText("r").isBlank() ? "what you did" : v.getText("r").trim();
+                            for (Population.Group q : all) if (g.equals("everybody") || g.equals(q.name)) Society.add(q.players, "", r, Math.round(v.getFloat("v")), WON_DAYS, now(pl));
+                            programme(pl); keep(pl); back.accept(y);
+                        }), back);
+            }));
+            List<String> pcs = new ArrayList<>();
+            for (Player o : Bukkit.getOnlinePlayers()) { Character c = pl.character(o); if (Cos.created(c) && !c.name.isBlank() && !o.hasPermission("falloutak.gm")) pcs.add(c.name); }
+            if (!pcs.isEmpty()) b.add(btn("The players take power their own way", "whatever they thought of: who leads now", x -> Menus.pick(x, "Who leads now?", "", pcs, s -> s, s -> "", (y, s) -> { tell(pl, power(pl, s, "their own way")); keep(pl); back.accept(y); }, back)));
+        }
+        if (coach(pl)) b.add(btn("The coach: " + st.coach + ", Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics")), "his name and how well he talks, yours to change", x -> Menus.ask(x, "The coach", "", List.of(
+                Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 50, 250).step(5f).initial(Math.round(pl.skillOf(st.coach, "Rhetorics"))).width(300).build()),
+                form("Set", "", (v, y) -> { pop(pl).person(st.coach).skills.put("Rhetorics", Math.round(v.getFloat("r"))); rename(pl, v.getText("n").trim()); keep(pl); back.accept(y); }), back)));
+    }
+
+    /** The prologue ends: with the door open nobody has to follow the coach; the groups stay what they are. */
     static void end(FalloutakPlugin pl) {
         if (st.ruled) { pop(pl).leader = ""; fell(pl); }
+        if (st.on) tell(pl, OUT);
         reset();
         save();
     }

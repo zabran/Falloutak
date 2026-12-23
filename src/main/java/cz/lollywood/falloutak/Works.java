@@ -38,6 +38,9 @@ final class Works {
         return sb.toString();
     }
 
+    /** Whom this player may put to work (the 194th: in the shelter only themselves until one of them leads). */
+    static Production.Workforce hands(Player p) { return ShelterPeople.hands(pl, p); }
+
     // ------------------------------------------------------------------ the page
     static void main(Player p) {
         Production pr = pr();
@@ -45,6 +48,8 @@ final class Works {
         lines.add(line(pr.supply() + (pr.harvest != 100 ? " · harvests at " + Math.round(pr.harvest) + " %" : "")
                 + (!"clean".equals(pr.ground) ? " · the fields on " + pr.ground + " ground" : ""), NamedTextColor.WHITE));
         lines.add(line("A job runs when the GM passes time for everyone: its crew works, the store gives the inputs and takes what is made.", NamedTextColor.GRAY));
+        boolean obeyed = ShelterPeople.obeyed(pl, p);
+        if (!obeyed) lines.add(line("The people take no orders from you yet: only you yourselves can work (Actions, Work in the base).", NamedTextColor.RED));
         if (pr.aside != null) for (Production.Aside a : pr.aside)   // 40th: tanning, seasoning, fermenting wait outside their room
             lines.add(line("Set aside: " + a.n + " " + a.type + " " + Rules.roman(a.tier) + " R" + a.rarity + " (" + a.from + "), ready in "
                     + Txt.f(Math.max(0, Math.ceil((a.ready - pr.clock) / 24.0))) + " days", NamedTextColor.AQUA));
@@ -56,10 +61,10 @@ final class Works {
         b.add(btn("Assemble items to take out", "weapons, armour, rounds, grenades and traps out of the store's parts: instant (round 4)", Works::assemble));
         b.add(btn("The base's space (" + Txt.f(pr.freeFloor()) + " m2 of rooms free)", "the rooms and the ground a building can go into; the digging cuts new rooms", Works::spaces));
         b.add(btn("Work anywhere in the base", "building projects and hand work that need no room", x -> site(x, "Base")));
-        b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
+        if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
         b.add(btn("All known recipes", pr.known.size() + " known beyond the start", Works::recipes));
         b.add(btn("Research", "the research cards (part 8): theory and experiments in a laboratory, the prototype and its test", Labs::main));
-        b.add(btn("Washing water", washing(pr), Works::washForm));
+        if (obeyed) b.add(btn("Washing water", washing(pr), Works::washForm));
         b.add(btn("The gene bank (" + pl.base.banked().size() + ")", "the genes a course can be loaded with (TODO 99)", Works::bank));
         if (!pr.library.isEmpty()) b.add(btn("The base's books (" + pr.library.size() + ")", "XP books: each title read once a person, a group's members into its pool", Hauls::library));
         if (gm(p)) b.add(btn("GM: buildings and recipes", "add the shelter, build or remove a building, unlock a recipe, the harvest", Works::gmPage));
@@ -192,18 +197,19 @@ final class Works {
             lines.add(line(" · led by " + (wk == null ? x.job.lead : wk.label()) + (wk == null || c == null ? "" : ", " + c.science + " " + Math.round(wk.skill(c.science))) + " (the researcher)", NamedTextColor.GRAY));
         }
         List<Ui.Btn> b = new ArrayList<>();
+        boolean ours = ShelterPeople.obeyed(pl, p) || x.crew.stream().allMatch(w -> w.startsWith("pc:"));   // the 194th: the people's own work is not theirs to stop
         if (x.job == null) {
             b.add(btn("Start a job", "the recipes this building can run, the best first", y -> recipePick(y, x.id)));
             if (Production.fits(x, Production.repairRecipe("Hard armour parts", 1)))
                 b.add(btn("Repair worn parts", "a row of worn parts in the store: the repair kit's points by the crew's skill (round 5)", y -> repairPick(y, x.id)));
-        } else b.add(btn("Stop the job", "the run's inputs go back to the store; the crew is free again", y -> { say(y, pr.stop(x, pl.workforce(), pl.base)); pr.save(); main(y); }));
+        } else if (ours) b.add(btn("Stop the job", "the run's inputs go back to the store; the crew is free again", y -> { say(y, pr.stop(x, pl.workforce(), pl.base)); pr.save(); main(y); }));
         b.add(btn("Pick the crew again", "the best free workers fill the free slots (the automatic pick)", y -> {
-            List<String> got = pr.pick(x, pl.workforce());
+            List<String> got = pr.pick(x, hands(y));
             say(y, got.isEmpty() ? "Nobody free fits." : "Joined: " + String.join(", ", got));
             pr.save(); building(y, x.id);
         }));
         b.add(btn("Add a worker", "choose one of the free workers (the players may change the pick)", y -> addWorker(y, x.id)));
-        if (!x.crew.isEmpty()) b.add(btn("Remove a worker", "back to idling", y -> removeWorker(y, x.id)));
+        if (!x.crew.isEmpty() && ours) b.add(btn("Remove a worker", "back to idling", y -> removeWorker(y, x.id)));
         if (house) {   // the 186th: the house's rules, a character's evening there (what passed is the GM's to know)
             b.add(btn("Rule: condoms " + (x.condoms ? "always" : "not asked for"), "always: no condom, no service; a night's risk × 0.2, a box of 100 (a Medicine III) from the store; with none it is shut",
                     y -> { x.condoms = !x.condoms; pr.save(); building(y, x.id); }));
@@ -325,7 +331,7 @@ final class Works {
                     Production.Recipe r = Production.repairRecipe(q.type, q.tier);
                     ask(y, r.name, recipeTip(r), List.of(Ui.In.numberRange("n", Component.text("Runs (0 = until none is worn)"), 0, 50).step(1f).initial(0f).width(300).build()),
                             form("Start", "the repair starts; the pick fills the crew", (v, z) -> {
-                                say(z, pr().start(x, r, Math.round(v.getFloat("n")), q.rarity, pl.workforce()));
+                                say(z, pr().start(x, r, Math.round(v.getFloat("n")), q.rarity, hands(z)));
                                 pr().save();
                                 building(z, x.id);
                             }), w -> repairPick(w, x.id));
@@ -354,7 +360,7 @@ final class Works {
             boolean better = v.getBoolean("t");   // 183: the player's choice
             Production pr = pr();
             if (siteKind != null) {
-                Production.Building s = pr.startAt(siteKind, r, runs, rar, pl.workforce(), space, newSpace);
+                Production.Building s = pr.startAt(siteKind, r, runs, rar, hands(y), space, newSpace);
                 if (s != null && s.job != null) s.job.betterTiers = better;
                 say(y, s == null ? pr.refused : s.name + ": started; " + pr.status(s));
                 pr.save();
@@ -362,7 +368,7 @@ final class Works {
                 return;
             }
             Production.Building x = pr.building(buildingId);
-            say(y, pr.start(x, r, runs, rar, pl.workforce(), space, newSpace));
+            say(y, pr.start(x, r, runs, rar, hands(y), space, newSpace));
             if (x != null && x.job != null) x.job.betterTiers = better;
             pr.save();
             building(y, buildingId);
@@ -374,7 +380,7 @@ final class Works {
         Production.Building x = pr.building(id);
         if (x == null) { main(p); return; }
         Production.Recipe r = x.job == null ? null : Production.recipe(x.job.recipe);
-        Production.Workforce wf = pl.workforce();
+        Production.Workforce wf = hands(p);
         List<Production.Worker> c = r != null ? pr.candidates(r, wf) : pr.upkeepCandidates(x, wf);
         List<String> ids = new ArrayList<>();
         for (Production.Worker w : c) ids.add(w.id());
@@ -382,8 +388,8 @@ final class Works {
         pick(p, "Add a worker: " + x.name, ids.isEmpty() ? "Nobody free fits." : "The free workers, the best at " + sk + " first.", ids,
                 w -> { Production.Worker k = pr.worker(w, wf); return k == null ? w : k.label() + " · " + sk + " " + Math.round(k.skill(sk)); },
                 w -> "into the crew of " + x.name, (y, w) -> {
-                    Production.Worker k = pr.worker(w, pl.workforce());
-                    String m = k == null ? "! gone" : pr.add(x, k, pl.workforce());
+                    Production.Worker k = pr.worker(w, hands(y));
+                    String m = k == null ? "! gone" : pr.add(x, k, hands(y));
                     say(y, m == null ? k.label() + " joins." : "! " + m);
                     pr.save(); building(y, x.id);
                 }, y -> building(y, x.id));
@@ -618,7 +624,7 @@ final class Works {
         pick(p, "Grow a graft: the patient", "It grows from his own blood's cells, so it fits only him (no rejection, no drugs).", who, n -> n, n -> "",
                 (x, n) -> pick(x, "Grow a graft for " + n, "The organ gene from the bank.", organs, g -> g + " (" + Data.gene(g).tier() + ")",
                         g -> Forms.geneTip(Data.gene(g)), (y, g) -> {
-                            say(y, pr().startGraft(pr().building(buildingId), n, g, pl.workforce()));
+                            say(y, pr().startGraft(pr().building(buildingId), n, g, hands(y)));
                             pr().save();
                             building(y, buildingId);
                         }, z -> recipePick(z, buildingId)), y -> recipePick(y, buildingId));

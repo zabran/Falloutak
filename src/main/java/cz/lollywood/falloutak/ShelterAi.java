@@ -412,9 +412,10 @@ final class ShelterAi implements Listener {
         List<Hand> l = new ArrayList<>();
         Hand me = new Hand(p.getUniqueId().toString(), name(pl, p), "", pl.character(p)), best = null;
         l.add(me);
+        if (!ShelterPeople.obeyed(pl)) return l;   // the 194th: nobody works for them before one of them leads
         for (Population.Group g : pl.roster.pop.groups) {
             Character sb = g.faction.isEmpty() && pl.roster.pop.members(g.name) > 0 ? pl.roster.statblock(g.name) : null;
-            if (sb == null || !(ShelterPeople.st.ruled ? ShelterPeople.withUs(pl, g) : Society.loyalty(g, pl.roster.pop.worldHours) >= LOYAL) || sb.skill(skill) <= me.skill(skill)) continue;   // TODO 118: under the coach those who are with the players
+            if (sb == null || Society.loyalty(g, pl.roster.pop.worldHours) < LOYAL || sb.skill(skill) <= me.skill(skill)) continue;
             if (best == null || sb.skill(skill) > best.skill(skill)) best = new Hand("group:" + g.name, "the " + g.name, g.name, sb);
         }
         if (best != null) l.add(best);

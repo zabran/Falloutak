@@ -688,7 +688,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             for (Population.Group g : ours) out.addAll(Society.ladderDay(roster.pop, g, Math.min(now, at), rnd));   // stage 4: the ladder
             if (week) out.addAll(Society.ladder(roster.pop, ours, cloutNow(), this::interest, this::armed, Math.min(now, at), rnd));
             if (week) out.addAll(schemesWeek(Math.min(now, at)));   // stage 4b: the schemes (06b §8)
-            if (week) out.addAll(defectionWeek(ours, Math.min(now, at)));   // stage 5: a group leaning to another faction (06c §5)
+            if (week && !production.prologue) out.addAll(defectionWeek(ours, Math.min(now, at)));   // nobody leaves through a shut door; stage 5: a group leaning to another faction (06c §5)
             if (week) out.addAll(subjectsWeek());                            // stage 5: a subject of ours pays (06c §4, the 177th)
             out.addAll(Society.ultimatums(roster.pop, Math.min(now, at)));
             for (Society.Plot p : new ArrayList<>(roster.pop.plots))   // an ultimatum unanswered in 3 days is refused: the coup
@@ -745,8 +745,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Map<String, Double> clout = Society.clout(pop, this::armed, seats);
         double lead = skillOf(pop.leader, "Leadership");
         boolean short_ = production != null && production.dayFoodShort > 0.1;
+        double most = ShelterPeople.calm(this) ? 0.19 : 1;   // the 194th: with five players each group would be a powerful one from day D
         for (Population.Group g : ours)
-            Society.politics(pop, g, lead, clout.getOrDefault(g.name, 0.0), seats.containsKey(g.name), interests(g), short_);
+            Society.politics(pop, g, lead, Math.min(most, clout.getOrDefault(g.name, 0.0)), seats.containsKey(g.name), interests(g), short_);
     }
 
     /** Today's clout of the players' faction's groups (06b §4). */

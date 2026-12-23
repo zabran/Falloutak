@@ -497,6 +497,7 @@ final class Roster implements CommandExecutor {
             case "spend" -> {   // 06 §2.2 (Marek 11-20: any player levels a group up)
                 if (!(s instanceof Player p)) { say(s, "Only a player can spend (it opens a form).", NamedTextColor.RED); return; }
                 if (a.length < 2) { say(s, "/group spend <group>", NamedTextColor.GRAY); return; }
+                if (!ShelterPeople.obeyed(pl, p)) { say(s, ShelterPeople.NOT_YET, NamedTextColor.RED); return; }
                 Population.Group f = pop.group(a[1]);
                 if (f == null) { say(s, "No group " + a[1] + ".", NamedTextColor.RED); return; }
                 Character sb = statblock(f.name);

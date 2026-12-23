@@ -488,13 +488,14 @@ final class Menus {
         if (pl.production.prologue) b.add(btn("The shelter (day " + Prologue.day(pl) + ")", "the prologue: its rooms, their state, the plaques, the notices", x -> Prologue.menu(pl, x)));   // TODO 105
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D, the prologue: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
-        b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
+        if (ShelterPeople.open(pl, p, "outside"))   // the 194th: the prologue's pages open one by one
+            b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
         b.addAll(Quests.buttons(pl, p));   // TODO 94: what he found and keeps
         b.addAll(Bees.actions(pl, p));   // RULED 12-03 (2): the bees he carries, a colony founded
         b.addAll(Dream.actions(pl, p));   // RULED 12-04 (2): the dream frogs he carries, their sweat
         b.addAll(Geese.actions(pl, p));   // RULED 12-04 (2): the guard geese he carries, into the base's pens
         b.addAll(Taming.actions(pl, p));   // RULED 12-08 (7): the wild animals bound at the base, to tame
-        b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
+        if (ShelterPeople.open(pl, p, "groups")) b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
         String dg = Disguise.faction(c);
         b.add(btn("Disguise" + (dg.isEmpty() ? "" : " (as " + Reputation.name(dg) + ")"), "in another faction's marked pieces you pass as one of them (the 170th-171st)", Menus::disguise));
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
@@ -1579,7 +1580,7 @@ final class Menus {
                     + (sb == null ? "; no statblock yet (the GM: /npc edit " + g.name + ")" : ""), x -> group(x, g.name)));
         }
         b.add(btn("The faction", "its government, leader, offices, laws, shifts and each group's clout (06b)", Menus::faction));
-        b.add(btn("Lessons", "a teacher of a higher level (a character or an NPC) teaches a group: 1 + Leadership / 25 XP a student-hour instead of work's 1, 8 hours a week", Menus::lessonsForm));
+        if (ShelterPeople.obeyed(pl, p)) b.add(btn("Lessons", "a teacher of a higher level (a character or an NPC) teaches a group: 1 + Leadership / 25 XP a student-hour instead of work's 1, 8 hours a week", Menus::lessonsForm));
         menu(p, "Groups", List.of(line("A group's level = its pool / its people, on the characters' table. Work in the base adds 1 XP a "
                 + "member-hour when the GM passes time, and every character's XP goes into his group's pool too.", NamedTextColor.GRAY)), b, Menus::actions);
     }
@@ -1623,7 +1624,9 @@ final class Menus {
         for (Population.Person m : pop.membersOf(g.name))
             lines.add(line(" " + m.name + " · " + m.activity + " (" + Population.workXp(m.activity) + " XP an hour)" + (m.traits.isEmpty() ? "" : " · " + String.join(", ", m.traits)), NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
-        if (g.heads > 0) {   // TODO 67 (RULED 11-29): the players set how many guard; the buildings, the labs, the crews and the lessons have their own pages
+        boolean obeyed = ShelterPeople.obeyed(pl, p);   // the 194th: in the shelter only once one of them leads
+        if (!obeyed) lines.add(line(ShelterPeople.NOT_YET, NamedTextColor.RED));
+        if (g.heads > 0 && obeyed) {   // TODO 67 (RULED 11-29): the players set how many guard; the buildings, the labs, the crews and the lessons have their own pages
             int guards = 0;
             for (var e : g.doing.entrySet()) if (Population.guardActivity(e.getKey())) guards += e.getValue();
             int most = guards + pop.idleHeads(g.name, pl.takenWorkers()).size();
@@ -1696,10 +1699,10 @@ final class Menus {
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
-        if (sb != null && sb.unspentSkillPoints > 0)
+        if (sb != null && sb.unspentSkillPoints > 0 && obeyed)
             b.add(btn("Spend " + sb.unspentSkillPoints + " skill points", "the group's level-up: one statblock for all its people",
                     x -> Forms.spend(x, pl, sb, y -> { pl.roster.putStatblock(g.name, sb); group(y, g.name); })));
-        if (sb != null && sb.perksDue() > 0)
+        if (sb != null && sb.perksDue() > 0 && obeyed)
             b.add(btn("Pick a perk (" + sb.perksDue() + ")", "the group's perk: the gates read its statblock", x -> perkPick(x, sb, y -> { pl.roster.putStatblock(g.name, sb); if (sb.perksDue() == 0) group(y, g.name); })));
         menu(p, "Group " + g.name, lines, b, Menus::groups);
     }
@@ -1753,7 +1756,7 @@ final class Menus {
         List<Ui.Btn> b = new ArrayList<>();
         List<String> people = new ArrayList<>();
         for (Player o : Bukkit.getOnlinePlayers()) { String n = pl.character(o).name; if (n != null && !n.isBlank()) people.add(n); }
-        for (Population.Person m : pop.people) if (!m.captive && !m.machine && !m.group.isBlank()) people.add(m.name);
+        for (Population.Person m : pop.people) if (!m.captive && !m.machine && (!m.group.isBlank() || !m.skills.isEmpty())) people.add(m.name);   // the shelter's coach is in no group
         if (Works.gm(p)) {
             b.add(btn("GM: the government (" + pop.government + ")", "appointed, council, assembly, strongman, prince, monarchy, theocracy, chiefdom, command, cyberocracy, company, households (06b §5)",
                     x -> pick(x, "Government", "The faction's government.", Society.GOVERNMENTS, s -> s, s -> "", (y, s) -> { pop.government = s; pl.roster.save(); faction(y); }, Menus::faction)));
@@ -1793,7 +1796,7 @@ final class Menus {
                         x -> { for (String m : pl.coupOrBattle(pt)) { say(x, m); tellGm("society: " + m); } faction(x); }));
             }
         }
-        b.add(btn("Diplomacy", "the other factions: their numbers for us, the danger they see in us, treaties, offers, coalitions (06c)", DiplomacyMenus::page));
+        if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Diplomacy", "the other factions: their numbers for us, the danger they see in us, treaties, offers, coalitions (06c)", DiplomacyMenus::page));
         if (myName != null && !myName.isBlank())
             b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
         if (Works.gm(p)) b.add(btn("GM: a scheme (an NPC's, another faction's)", "any schemer, his side and spycraft, the defence's", x -> schemeKind(x, true)));

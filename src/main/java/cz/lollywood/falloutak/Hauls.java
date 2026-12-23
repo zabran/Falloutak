@@ -337,7 +337,7 @@ final class Hauls {
         lines.add(line("Read by " + (k.readBy.isEmpty() ? "nobody yet" : readers(k)) + ".", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         if (!k.readBy.contains(reader(p, c))) b.add(btn("Read it (" + c.name + ")", describe(k), x -> { say(x, read(pr(), x, pl.character(x), title)); library(x); }));
-        if (!k.kind().equals(PERK)) for (Population.Group g : pl.roster.pop.groups)
+        if (!k.kind().equals(PERK) && ShelterPeople.obeyed(pl, p)) for (Population.Group g : pl.roster.pop.groups)
             if (!k.readBy.contains("group:" + g.name) && pl.roster.pop.members(g.name) > 0)
                 b.add(btn(g.name + " reads it", pl.roster.pop.members(g.name) + " members × " + xp(k) + " XP into the pool", x -> { say(x, groupRead(pr(), g.name, title)); library(x); }));
         menu(p, title, lines, b, Hauls::library);

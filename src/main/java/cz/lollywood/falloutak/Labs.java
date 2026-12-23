@@ -152,7 +152,7 @@ final class Labs {
         if (ids.isEmpty()) { say(p, "! no free laboratory of Tier " + Rules.roman(r.tier) + " or better"); card(p, c.id); return; }
         pick(p, r.name, "A free laboratory of Tier " + Rules.roman(r.tier) + " or better.", ids, id -> pr().building(id).name + " (Tier " + Rules.roman(pr().building(id).tier) + ")",
                 id -> pr().building(id).label(), (x, id) -> {
-                    String m = pr().start(pr().building(id), r, "theory".equals(what) ? 0 : 1, 1, pl.workforce());
+                    String m = pr().start(pr().building(id), r, "theory".equals(what) ? 0 : 1, 1, Works.hands(x));
                     if (!m.startsWith("!")) Research.project(pr(), c).status = "theory";
                     say(x, m);
                     pr().save();
@@ -163,7 +163,7 @@ final class Labs {
     static void pickProto(Player p, Research.Card c) {
         Production.Recipe r = Research.jobFor(c, "prototype");
         if (Production.SITES.contains(r.building)) {
-            Production.Building s = pr().startAt(r.building, r, 1, 1, pl.workforce());
+            Production.Building s = pr().startAt(r.building, r, 1, 1, Works.hands(p));
             say(p, s == null ? "! nobody free to lead it (" + c.science + " " + c.gate + ") or to build it (" + r.skill + " " + r.min + ")"
                     : s.name + ": " + r.name + " × 1; " + pr().status(s));
             pr().save();
@@ -176,7 +176,7 @@ final class Labs {
         pick(p, r.name, "A free " + r.building + " of Tier " + Rules.roman(r.tier) + " or better; the best free researcher leads it (" + c.science + " " + c.gate
                 + ", no slot), the way's own crew fills the slots (" + r.skill + " " + r.min + ").", ids,
                 id -> pr().building(id).name, id -> pr().building(id).label(), (x, id) -> {
-                    say(x, pr().start(pr().building(id), r, 1, 1, pl.workforce()));
+                    say(x, pr().start(pr().building(id), r, 1, 1, Works.hands(x)));
                     pr().save();
                     card(x, c.id);
                 }, x -> card(x, c.id));

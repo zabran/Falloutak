@@ -37,11 +37,11 @@ final class Prologue {
         return 1 + (int) Math.floor(Math.max(0, pl.roster.pop.worldHours - p.prologueStart) / 24);
     }
 
-    /** The GM starts it with his own groups. */
-    static String start(FalloutakPlugin pl) { return start(pl, 0, 0); }
+    /** The GM starts it with his own groups and leader. */
+    static String start(FalloutakPlugin pl) { return start(pl, false); }
 
-    /** The GM starts it: the twelve rooms, the first day; so many people in all (0: the GM's own groups), so many players expected among them. */
-    static String start(FalloutakPlugin pl, int people, int players) {
+    /** The GM starts it: the twelve rooms, the first day; {@code gathering}: the groups choose who leads them, the coach among them (TODO 118). */
+    static String start(FalloutakPlugin pl, boolean gathering) {
         Production p = pl.production;
         if (p.prologue) return "! the prologue runs already (day " + day(pl) + ")";
         int rooms = p.shelter();
@@ -54,13 +54,13 @@ final class Prologue {
         ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
-        ShelterPeople.start(pl, people, players);   // TODO 118
+        ShelterPeople.start(pl, gathering);   // TODO 118
         ShelterPeople.save();
         pl.roster.save();
         p.save();
         return "The prologue starts: day D in the shelter under Jihlava" + (rooms > 0 ? " (" + rooms + " rooms put in place)" : "")
                 + (stores > 0 ? " (the base package's 200 t of food and the vitamin C tablets in the store)" : "")
-                + ". Everyone: make your character, then grab your last-minute haul" + (people > 0 ? " and gather your people" : "") + ".";
+                + ". Everyone: make your character, then grab your last-minute haul" + (gathering ? ", then create your group. The shelter's page always says what comes next" : "") + ".";
     }
 
     /** The door opens (the players': {@link ShelterAi#agree}), or the GM ends it. */
@@ -121,14 +121,10 @@ final class Prologue {
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
         lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then), the year's events (§5: one day in 30, "
                 + "none in the first 14), the network, its AI and the door the players open (§4).", NamedTextColor.GRAY));
-        int here = 0;
-        for (Player o : Bukkit.getOnlinePlayers()) if (!o.hasPermission("falloutak.gm")) here++;
-        final int players = here;
         if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its people, its first day; everyone is told to make a character and grab a haul", y -> Menus.ask(y, "Day D",
-                "Everyone in the shelter: ten people a player and the crowd from the shopping centre (" + ShelterPeople.KINDS.size() + " groups at most) in the beds they leave. 0 = the groups are your own.",
-                List.of(Ui.In.numberRange("n", Component.text("People in all (" + ShelterPeople.BEDS + " beds)"), 0, ShelterPeople.MOST).step(1f).initial(ShelterPeople.BEDS).width(300).build(),
-                        Ui.In.numberRange("p", Component.text("Players among them"), 0, 10).step(1f).initial(players).width(300).build()), Menus.form("Start", "", (v, x) -> {
-            String r = start(pl, Math.round(v.getFloat("n")), Math.round(v.getFloat("p")));
+                "Everyone in the shelter is in a group: each player creates one, ten people. They obey nobody until they choose who leads, on day " + (ShelterPeople.GATHER + 1) + " at the latest, and the pages open one by one. Without the gathering you run the groups your own way and every page is open.",
+                List.of(Ui.In.bool("g", Component.text("The gathering and the coach")).initial(true).build()), Menus.form("Start", "", (v, x) -> {
+            String r = start(pl, Boolean.TRUE.equals(v.getBoolean("g")));
             say(x, r);
             if (!r.startsWith("!")) {
                 tellGm("prologue: " + r);

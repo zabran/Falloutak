@@ -11,9 +11,13 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** TODO 118: the shelter's people, the first gathering, the coach they let lead and the ways into power ({@link ShelterPeople}; Lore `12-PROLOGUE` §3). */
+/**
+ * TODO 118, redone by the 194th (*"there is no crowd ... players cannot manage them until they get leadership"*): the shelter's groups, their
+ * first troubles, the first gathering, the coach they let lead, the ways into power and the pages that open one by one ({@link ShelterPeople};
+ * Lore `12-PROLOGUE` §3).
+ */
 class ShelterPeopleTest extends MockGame {
-    static final String COACH = ShelterPeople.COACH, STAFF = "The centre's staff", FAMILIES = "The family corner", YOUNG = "The student crowd", FAITHFUL = "The parish choir";
+    static final String COACH = ShelterPeople.COACH;
     final List<PlayerMock> all = new ArrayList<>();
     Population pop;
 
@@ -58,24 +62,29 @@ class ShelterPeopleTest extends MockGame {
         assertEquals(to, c.skill(s), 1e-9);
     }
 
-    /** Day D with so many players, each a character (his Rhetorics 40) and his ten. */
-    private void dayD(int players) { dayD(players, players); }
-
-    private void dayD(int players, int expected) {
-        assertTrue(Prologue.start(plugin, ShelterPeople.BEDS, expected).startsWith("The prologue starts"));
-        for (int i = 1; i <= players; i++) {
-            PlayerMock p = player(0.5, 0.5, false);
-            Character c = plugin.character(p);
-            c.name = "Hero" + i;
-            c.created = true;
-            c.group = "";
-            for (String s : List.of("Rhetorics", "Economy")) skill(c, s, 40);
-            assertEquals("", ShelterPeople.found(plugin, c, "Ten of " + i, "Human", List.of("Guns", "Crafting", "Survival")));
-            all.add(p);
-        }
+    /** Day D with so many players, each a character (Rhetorics and Economy 40) who has created his group of ten, "G1", "G2"... */
+    private void dayD(int players) {
+        assertTrue(Prologue.start(plugin, true).startsWith("The prologue starts"));
+        for (int i = 1; i <= players; i++) join(i);
     }
 
-    private int everybody() { int n = 0; for (Population.Group g : pop.groups) n += pop.members(g.name); return n + all.size(); }
+    private void join(int i) {
+        PlayerMock p = player(0.5, 0.5, false);
+        Character c = plugin.character(p);
+        c.name = "Hero" + i;
+        c.created = true;
+        c.group = "";
+        for (String s : List.of("Rhetorics", "Economy")) skill(c, s, 40);
+        assertEquals("", ShelterPeople.found(plugin, c, "G" + i, "Human", TRADES, Society.INTERESTS.get(i % Society.INTERESTS.size())));
+        all.add(p);
+    }
+
+    static final List<String> TRADES = List.of("Guns", "Crafting", "Survival");
+
+    private int everybody() { int n = 0; for (Population.Group g : pop.groups) n += pop.members(g.name); return n; }
+
+    /** A line with the players for these groups. */
+    private void give(double v, int... groups) { for (int i : groups) Society.add(g("G" + i).players, "", "a test", v, 60, pop.worldHours); }
 
     private void days(int n) { for (int i = 0; i < n; i++) { double was = pop.worldHours; pop.worldHours += 24; plugin.societyDays(was); } }
 
@@ -113,137 +122,227 @@ class ShelterPeopleTest extends MockGame {
 
     // ------------------------------------------------------------------ the people
     @Test
-    void theCrowdIsAboutADozenAGroupInAsManyGroupsAsThereArePeopleFor() {
-        assertEquals(List.of(), ShelterPeople.share(0));
-        assertEquals(List.of(5), ShelterPeople.share(5));
-        assertEquals(List.of(13, 13, 12, 12), ShelterPeople.share(50), "six players: the staff, the parents, the young, the faithful (06b §9)");
-        assertEquals(6, ShelterPeople.share(134).size(), "no more groups than kinds");
-        assertEquals(134, ShelterPeople.share(134).stream().mapToInt(Integer::intValue).sum());
-    }
-
-    @Test
-    void thePlayersTensAndTheCrowdFillTheBeds() {
+    void theOnlyPeopleAreThePlayersGroupsAndTheCoach() {
         dayD(6);
-        assertEquals(116, everybody());
-        assertEquals(List.of(STAFF, FAMILIES, YOUNG, FAITHFUL), ShelterPeople.st.crowd);
-        assertEquals(10, pop.members("Ten of 1"));
-        assertEquals("Ten of 1", hero(1).group);
+        assertEquals(60, everybody(), "ten a player, no crowd (the 194th)");
+        assertEquals(6, pop.groups.size());
+        assertEquals(61, pop.total(), "and the coach, in no group");
+        assertEquals("", pop.person(COACH).group);
+        assertTrue(pop.person(COACH).hp > 0);
         assertEquals("", pop.leader, "nobody leads yet");
         assertEquals("assembly", pop.government);
-        assertEquals(5, g(FAMILIES).doing.get("children"), "4 of 10");
-        assertEquals("faith", g(FAITHFUL).interest);
-        assertEquals(2, g(FAMILIES).leaning("kids"));
-        Character sb = plugin.roster.statblock(STAFF);
-        assertNotNull(sb, "a name with a space and an apostrophe keeps its statblock");
-        assertTrue(sb.skill("Engineering") > sb.skill("Pilot") && sb.unspentSkillPoints == 0);
-        Character ten = plugin.roster.statblock("Ten of 1");
-        assertEquals(List.of("Guns", "Crafting", "Survival"), new ArrayList<>(ten.tags));
-        assertEquals(ten.skillRate(), ten.unspentSkillPoints, "the player spends them");
-        // the coach: one of the staff, his own skills over theirs
-        assertEquals(STAFF, pop.person(COACH).group);
-        assertEquals(75, plugin.skillOf(COACH, "Rhetorics"), 1e-9);
+        assertEquals("G1", hero(1).group, "his character is one of them");
+        assertEquals("food", g("G1").interest);
+        assertEquals(2, g("G4").leaning("kids"), "the families");
+        assertEquals(2, g("G5").leaning("faith"));
+        Character ten = plugin.roster.statblock("G1");
+        assertEquals(TRADES, new ArrayList<>(ten.tags));
+        assertEquals(ten.skillRate(), ten.unspentSkillPoints);
+        assertEquals(150, plugin.skillOf(COACH, "Rhetorics"), 1e-9);
         assertEquals(20, plugin.skillOf(COACH, "Leadership"), 1e-9);
-        assertEquals(sb.skill("Engineering"), plugin.skillOf(COACH, "Engineering"), 1e-9);
+        assertEquals(0, plugin.skillOf(COACH, "Engineering"), 1e-9);
     }
 
     @Test
-    void fewerOrMorePlayersThanExpectedAndTheBedsAreStillFull() {
-        dayD(3, 6);
-        assertEquals(116 - 33, everybody(), "the other three's places wait until they gather");
-        ShelterPeople.gather(plugin, 1);
-        assertEquals(116, everybody());
-        clear();
-        dayD(7, 5);
-        assertEquals(116, everybody(), "two more: the crowd is thinner");
-    }
-
-    @Test
-    void aPlayersPeopleAreFoundedOnceWithThreeTrades() {
+    void aGroupIsCreatedOnceWithThreeTrades() {
         dayD(1);
         Character c = hero(1);
-        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", List.of("Guns", "Crafting", "Survival")).startsWith("! you have your people"));
+        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", TRADES, "food").startsWith("! you have your group"));
         c.group = "";
-        assertTrue(ShelterPeople.found(plugin, c, " ", "Human", List.of("Guns", "Crafting", "Survival")).startsWith("! they need a name"));
-        assertTrue(ShelterPeople.found(plugin, c, STAFF, "Human", List.of("Guns", "Crafting", "Survival")).startsWith("! there is a group"));
-        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", List.of("Guns", "Guns", "Survival")).startsWith("! three different"));
+        assertTrue(ShelterPeople.found(plugin, c, " ", "Human", TRADES, "food").startsWith("! they need a name"));
+        assertTrue(ShelterPeople.found(plugin, c, "G1", "Human", TRADES, "food").startsWith("! there is a group"));
+        assertTrue(ShelterPeople.found(plugin, c, "Others", "Human", List.of("Guns", "Guns", "Survival"), "food").startsWith("! three different"));
+        assertEquals("", ShelterPeople.found(plugin, c, "The shopkeepers' guild", "Human", TRADES, "trade"));
+        assertNotNull(plugin.roster.statblock("The shopkeepers' guild"), "a name with a space and an apostrophe keeps its statblock");
     }
 
     @Test
-    void theGmsOwnGroupsStayHisAndTheOldStartHasNobody() {
+    void theGmsOwnWayHasNoCoachAndEveryPageOpen() {
         assertTrue(Prologue.start(plugin).startsWith("The prologue starts"));
-        assertTrue(pop.groups.isEmpty());
+        assertTrue(pop.people.isEmpty());
         pop.groupOrNew("Mine").heads = 30;
+        PlayerMock p = player(0.5, 0.5, false);
+        assertTrue(ShelterPeople.obeyed(plugin, p));
+        for (String w : List.of("groups", "orders", "outside")) assertTrue(ShelterPeople.open(plugin, p, w), w);
         days(10);
         assertEquals("", pop.leader, "no gathering when the groups are the GM's own");
     }
 
-    // ------------------------------------------------------------------ the first gathering
+    // ------------------------------------------------------------------ the first issues
     @Test
-    void aGroupFollowsTheOneWhoTalksBest() {
-        dayD(5);
-        assertEquals(Map.of(COACH, 116), tally(), "nobody else stands: everybody listens to him");
-        ShelterPeople.st.standing.add("Hero1");
-        assertEquals(61, tally().get(COACH), "the crowd");
-        assertEquals(55, tally().get("Hero1"), "five players and their fifty stand together");
-        skill(hero(1), "Rhetorics", 75);
-        assertEquals(61, tally().get(COACH), "a tie: he had the microphone first");
-        skill(hero(1), "Rhetorics", 76);
-        assertEquals(116, tally().get("Hero1"));
-        skill(hero(1), "Rhetorics", 60);
-        Society.add(g(FAMILIES).players, "a", "", 16, 10, pop.worldHours);
-        assertEquals(55 + pop.members(FAMILIES), tally().get("Hero1"), "won over by a talk and a promise");
-    }
-
-    @Test
-    void sixWhoAgreeHaveMoreThanHalfAndTwoWhoDoNotLoseToTheCoach() {
+    void eachGroupHasAnotherTroubleAndOnePlayerSolvesOneADay() {
         dayD(6);
-        ShelterPeople.st.standing.add("Hero1");
-        assertEquals("Hero1", ShelterPeople.majority(tally()), "66 of 116");
-        ShelterPeople.st.standing.add("Hero2");
-        ShelterPeople.st.voice.put("Ten of 3", "Hero2");
-        assertEquals("", ShelterPeople.majority(tally()));
-        for (int i = 4; i <= 6; i++) ShelterPeople.st.voice.put("Ten of " + i, COACH);   // they trust neither
-        List<String> r = ShelterPeople.gather(plugin, 1);
-        assertTrue(r.get(0).contains("THE GATHERING") && r.get(0).contains(COACH + " 83"), r.toString());
+        assertEquals(6, ShelterPeople.st.trouble.values().stream().distinct().count(), "six different ones");
+        assertEquals(ShelterPeople.TROUBLES.size(), ShelterPeople.TROUBLES.stream().map(ShelterPeople.Trouble::skill).distinct().count(), "each another trade");
+        for (ShelterPeople.Trouble t : ShelterPeople.TROUBLES) assertTrue(Rules.skillIndex(t.skill()) >= 0, t.skill());
+        ShelterPeople.Trouble t = ShelterPeople.trouble(plugin, g("G2"));
+        assertTrue(ShelterPeople.solve(plugin, "a", "Hero1", 39, g("G2"), 1).startsWith("! your " + t.skill() + " 39 is under the 40"), "a check, no roll");
+        assertEquals("", ShelterPeople.solve(plugin, "a", "Hero1", 40, g("G2"), 1), "a refusal costs no day");
+        assertEquals(40, Society.sum(g("G2").players, pop.worldHours), 1e-9);
+        assertNull(ShelterPeople.trouble(plugin, g("G2")));
+        assertTrue(ShelterPeople.solve(plugin, "b", "Hero2", 90, g("G2"), 1).startsWith("! nothing troubles them"));
+        assertTrue(ShelterPeople.solve(plugin, "a", "Hero1", 90, g("G3"), 1).startsWith("! enough for today"));
+        assertEquals("", ShelterPeople.solve(plugin, "a", "Hero1", 90, g("G3"), 2));
+        days(4);
         assertEquals(COACH, pop.leader);
+        assertNotNull(ShelterPeople.trouble(plugin, g("G4")), "he solves nothing: it waits for whoever will");
+        pop.groupOrNew("Later").heads = 10;
+        assertNull(ShelterPeople.trouble(plugin, g("Later")), "who came after day D has none");
     }
 
+    // ------------------------------------------------------------------ the first gathering
+    /** The 194th: *"If they do not do anything significant, Viktor should win easily against them in the first vote"*. */
     @Test
-    void withoutAMajorityTheTwoStrongestGoAgain() {
+    void theCoachWinsEasilyUnlessThePlayersDoSomethingSignificant() {
         dayD(6);
+        assertEquals(Map.of(COACH, 60), tally());
         ShelterPeople.st.standing.addAll(List.of("Hero1", "Hero2"));
-        for (int i = 3; i <= 6; i++) ShelterPeople.st.voice.put("Ten of " + i, i < 5 ? "Hero1" : "Hero2");   // 33, 33 and the crowd's 50
-        List<String> r = ShelterPeople.gather(plugin, 1);
-        assertTrue(r.get(1).contains("again between the two strongest"), r.toString());
-        assertEquals("Hero1", pop.leader, "Hero2's people come over: 66 against 50");
+        skill(hero(1), "Rhetorics", 125);   // the best talker day D can bring: Charisma 10, every point, both talker's traits
+        assertEquals(60, tally().get(COACH), "talking alone wins nobody");
+        // everybody talks once and he promises everything: still nobody
+        for (int i = 1; i <= 6; i++) Society.add(g("G" + i).players, "promise", "", ShelterPeople.WON, 60, pop.worldHours);
+        give(ShelterPeople.WON, 1, 2, 3, 4, 5, 6);
+        assertEquals(60, tally().get(COACH));
+        // an able talker (100) needs the trouble solved, a talk and a promise in four groups of six: a tie, and a tie is the coach's
+        skill(hero(1), "Rhetorics", 100);
+        give(ShelterPeople.HELPED, 1, 2, 3, 4);
+        give(-ShelterPeople.WON, 1, 2, 3, 4);
+        assertEquals(60, tally().get(COACH), "100 + 40 + 10 against 150");
+        give(ShelterPeople.WON, 1, 2, 3, 4);
+        assertEquals(40, tally().get("Hero1"), "helped, talked with and promised: 160 against 150");
+        assertEquals("Hero1", ShelterPeople.majority(tally()));
+        List<String> r = ShelterPeople.gather(plugin, 3);
+        assertTrue(r.get(0).contains("THE GATHERING") && r.get(0).contains(COACH + " 20") && r.get(0).contains("Hero1 40"), r.toString());
+        assertEquals("Hero1", pop.leader);
         assertFalse(ShelterPeople.st.ruled);
-        assertEquals(1, g("Ten of 1").loyaltyLines.stream().filter(l -> l.reason.equals("our choice")).count());
-        assertEquals(1, g(STAFF).loyaltyLines.stream().filter(l -> l.reason.equals("not our choice")).count());
+        assertTrue(g("G1").loyaltyLines.stream().anyMatch(l -> l.reason.equals("our choice")));
+        assertTrue(g("G6").loyaltyLines.stream().anyMatch(l -> l.reason.equals("not our choice")));
+        assertEquals(13, g("G1").loyaltyLines.stream().filter(l -> l.key.equals("goodwill")).mapToDouble(l -> l.value).sum(), 1e-9, "a quarter of what they did for them: 50 / 4");
         assertTrue(ShelterPeople.gather(plugin, 40).get(0).startsWith("! Hero1 leads"));
         days(40);
         assertEquals("Hero1", pop.leader);
-        assertNull(g(STAFF).doing.get(ShelterPeople.PROGRAMME));
+    }
+
+    @Test
+    void withoutAMajorityTheTwoStrongestGoAgainAndATieIsTheCoachs() {
+        dayD(6);
+        ShelterPeople.st.standing.add("Hero1");
+        give(120, 1, 2, 3);   // 30 against 30
+        assertEquals("", ShelterPeople.majority(tally()));
+        List<String> r = ShelterPeople.gather(plugin, 1);
+        assertTrue(r.get(1).contains("again between the two strongest"), r.toString());
+        assertEquals(COACH, pop.leader);
+    }
+
+    // ------------------------------------------------------------------ the pages open one by one
+    @Test
+    void nobodyTakesThePlayersOrdersBeforeOneOfThemLeads() {
+        dayD(5);
+        PlayerMock p = all.get(0);
+        Production.Building shop = plugin.production.buildings.stream().filter(b -> b.name.equals("Maintenance workshop")).findFirst().orElseThrow();
+        assertFalse(ShelterPeople.obeyed(plugin, p));
+        assertFalse(ShelterPeople.open(plugin, p, "groups"));
+        assertTrue(ShelterPeople.hands(plugin, p).all().isEmpty(), "nobody to pick");
+        assertEquals(List.of(), plugin.production.pick(shop, ShelterPeople.hands(plugin, p)));
+        hero(1).working = true;
+        assertEquals(1, plugin.production.pick(shop, ShelterPeople.hands(plugin, p)).size(), "their own hands");
+        assertEquals(1, ShelterAi.hands(plugin, p, "Guns").size(), "nor does anybody at the terminals");
+        for (Population.Group x : pop.groups) Society.add(x.loyaltyLines, "x", "", 80, 60, pop.worldHours);
+        assertEquals(1, ShelterAi.hands(plugin, p, "Guns").size(), "however loyal to the faction");
+        Menus.actions(p);
+        assertNull(page().button("Groups"));
+        assertNull(page().button("Travel (the world map)"));
+        days(4);
+        assertEquals(COACH, pop.leader);
+        assertTrue(ShelterPeople.open(plugin, p, "groups") && !ShelterPeople.open(plugin, p, "orders") && !ShelterPeople.open(plugin, p, "outside"));
+        Menus.actions(p);
+        click("Groups");
+        assertNull(page().button("Lessons"));
+        Menus.group(p, "G1");
+        assertTrue(page().text().contains(ShelterPeople.NOT_YET) && page().text().contains("loyalty"), page().text());
+        assertNull(page().button("Guards: 0"));
+        Works.main(p);
+        assertTrue(page().text().contains("The people take no orders from you yet"));
+        assertNull(page().button("Gathering outside"));
+        List<String> r = ShelterPeople.power(plugin, "Hero2", "a test");
+        assertTrue(r.containsAll(ShelterPeople.LED), "everybody hears what is new: " + r);
+        assertTrue(ShelterPeople.obeyed(plugin, p), "any player gives orders, not only the leader (RULED 11-20)");
+        assertEquals(51, ShelterPeople.hands(plugin, p).all().size());
+        Menus.group(p, "G1");
+        assertNotNull(page().button("Guards: 0"));
+        Menus.faction(p);
+        assertNull(page().button("Diplomacy"), "the door is shut");
+        assertTrue(ShelterPeople.power(plugin, "Hero3", "a test").stream().noneMatch(ShelterPeople.LED::contains), "told once");
+        PlayerMock gm = player();
+        assertTrue(ShelterPeople.open(plugin, gm, "outside"), "the GM sees every page");
+        Prologue.stop(plugin);
+        assertTrue(ShelterPeople.open(plugin, p, "outside"));
+    }
+
+    @Test
+    void theShelterPageSaysWhatComesNext() {
+        dayD(0);
+        PlayerMock p = player(0.5, 0.5, false);
+        all.add(p);
+        Character c = plugin.character(p);
+        c.created = false;
+        assertTrue(ShelterPeople.next(plugin, c, false).startsWith("make your character"));
+        c.created = true;
+        c.name = "Hero1";
+        c.group = "";
+        assertTrue(ShelterPeople.next(plugin, c, false).startsWith("grab your last-minute haul"));
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("create your group"));
+        ShelterPeople.found(plugin, c, "G1", "Human", TRADES, "food");
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("the groups choose a leader on day 4"));
+        days(4);
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("win the groups over from " + COACH));
+        pop.people.clear();
+        pop.leader = "";
+        ShelterPeople.sync(plugin);
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("nobody leads: call a gathering"));
+        ShelterPeople.power(plugin, "Hero1", "a test");
+        g("G1").demand = "better food";
+        assertEquals("Hero1 answers what G1 demand: better food (Groups)", ShelterPeople.next(plugin, c, true));
+        g("G1").demand = "";
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("put a crew into a room"));
+        plugin.production.buildings.get(0).crew.add(Population.headId("G1", 1));
+        assertEquals("Hero1 gives one of G1 an office (Groups, The faction): a powerful group without one turns on you from day " + (Prologue.day(plugin) + 30), ShelterPeople.next(plugin, c, true));
+        for (int i = 2; i <= 8; i++) pop.groupOrNew("G" + i).heads = 10;
+        assertTrue(ShelterPeople.next(plugin, c, true).startsWith("Hero1 fills the first office"), "eight groups, none powerful");
+        pop.offices.put("Doctor", "Hero1");
+        assertEquals("", ShelterPeople.next(plugin, c, true), "he knows his way");
+    }
+
+    /** With five players or fewer each group has a fifth of the clout: a powerful one, which minds an office it does not hold (06b §3-§4). */
+    @Test
+    void fewGroupsAskForOfficesOnlyAMonthAfterAPlayerLeads() {
+        dayD(4);
+        days(24);
+        assertEquals(COACH, pop.leader);
+        for (Population.Group x : pop.groups) assertTrue(x.loyaltyLines.stream().noneMatch(l -> l.key.equals("office")), "not of the coach");
+        ShelterPeople.power(plugin, "Hero1", "a test");
+        List<String> l = new ArrayList<>();
+        for (int i = 0; i < 29; i++) { double was = pop.worldHours; pop.worldHours += 24; l.addAll(plugin.societyDays(was)); }
+        assertTrue(l.stream().noneMatch(x -> x.contains("fell")), "his fall is no blow of theirs: " + l);
+        assertTrue(pop.plots.isEmpty());
+        assertTrue(g("G2").loyaltyLines.stream().noneMatch(x -> x.key.equals("office")));
+        pop.offices.put("Doctor", "Hero1");
+        days(1);
+        assertEquals(-40, g("G2").loyaltyLines.stream().filter(x -> x.key.equals("office")).mapToDouble(x -> x.value).sum(), 1e-9);
+        assertEquals(15, g("G1").loyaltyLines.stream().filter(x -> x.key.equals("office")).mapToDouble(x -> x.value).sum(), 1e-9);
     }
 
     // ------------------------------------------------------------------ the coach leads
     @Test
-    void theCoachWastesHisFollowersHandsAndThePlayersOwnStayTheirs() {
+    void theCoachWastesHisFollowersHands() {
         dayD(5);
         Production.Building shop = plugin.production.buildings.stream().filter(b -> b.name.equals("Maintenance workshop")).findFirst().orElseThrow();
-        int heads = g(YOUNG).heads;
-        for (int k = 1; k <= heads; k++) shop.crew.add(Population.headId(g(YOUNG).name, k));
-        shop.crew.add(Population.headId("Ten of 1", 1));
+        for (int k = 1; k <= 10; k++) shop.crew.add(Population.headId("G2", k));   // the GM's
         days(4);
         assertEquals(COACH, pop.leader);
-        int wasted = (int) Math.round(heads * 0.8);
-        assertEquals(wasted, g(YOUNG).doing.get(ShelterPeople.PROGRAMME), "his Leadership 20: a fifth of the hands works");
-        assertEquals(heads - wasted + 1, shop.crew.size());
-        assertTrue(shop.crew.contains(Population.headId("Ten of 1", 1)));
-        assertEquals(5, g(FAMILIES).doing.get("children"), "the children are not in it");
-        assertEquals((int) Math.round((g(FAMILIES).heads - 5) * 0.8), g(FAMILIES).doing.get(ShelterPeople.PROGRAMME));
+        for (Population.Group x : pop.groups) assertEquals(8, x.doing.get(ShelterPeople.PROGRAMME), "his Leadership 20: a fifth of the hands works");
+        assertEquals(2, shop.crew.size());
         assertEquals(0, Population.workXp(ShelterPeople.PROGRAMME), "nobody learns a thing");
-        assertNull(g("Ten of 1").doing.get(ShelterPeople.PROGRAMME));
-        assertTrue(Society.loyalty(g("Ten of 1"), pop.worldHours) >= 20, "they follow their own: all their work reaches the store");
         assertEquals("leaders first", Society.law(pop, "food"));
         // two weeks later he cuts the rations, though the food lasts for years
         assertEquals("full", Society.law(pop, "rations"));
@@ -253,32 +352,29 @@ class ShelterPeopleTest extends MockGame {
     }
 
     @Test
-    void whoIsWonOverIsFreeOfTheProgrammeAtOnce() {
+    void whoIsWonOverIsFreeOfTheProgrammeAtOnceButObeysNobodyYet() {
         coached();
-        assertTrue(g(FAITHFUL).doing.containsKey(ShelterPeople.PROGRAMME));
         ShelterPeople.st.standing.add("Hero1");
-        Society.add(g(FAITHFUL).players, "x", "", 150, 60, pop.worldHours);
+        give(200, 5);
         ShelterPeople.programme(plugin);
-        assertFalse(g(FAITHFUL).doing.containsKey(ShelterPeople.PROGRAMME));
-        assertTrue(g(STAFF).doing.containsKey(ShelterPeople.PROGRAMME));
-        assertTrue(ShelterPeople.withUs(plugin, g(FAITHFUL)) && !ShelterPeople.withUs(plugin, g(STAFF)));
-        // the terminals: the players' own and those won over may be asked for help, his followers may not
-        List<String> asked = ShelterAi.hands(plugin, all.get(0), "Biology").stream().map(ShelterAi.Hand::group).toList();
-        assertTrue(asked.contains(FAITHFUL), asked.toString());
-        assertFalse(ShelterAi.hands(plugin, all.get(0), "Engineering").stream().anyMatch(h -> h.group().equals(STAFF)));
+        assertFalse(g("G5").doing.containsKey(ShelterPeople.PROGRAMME));
+        assertTrue(g("G1").doing.containsKey(ShelterPeople.PROGRAMME));
+        assertEquals(0.2, ShelterPeople.against(plugin), 1e-9);
+        assertFalse(ShelterPeople.obeyed(plugin));
+        assertEquals(1, ShelterAi.hands(plugin, all.get(0), "Guns").size());
     }
 
     @Test
     void hisCreditFadesInTwoMonthsWithoutABlow() {
         coached();
-        double was = Society.loyalty(g(FAITHFUL), pop.worldHours);
+        double was = Society.loyalty(g("G1"), pop.worldHours);
         for (int w = 0; w < 10; w++) {
             days(7);
-            double is = Society.loyalty(g(FAITHFUL), pop.worldHours);
+            double is = Society.loyalty(g("G1"), pop.worldHours);
             assertTrue(was - is < Society.JUMP, "week " + w + ": " + was + " to " + is);
             was = is;
         }
-        assertEquals(0, g(FAITHFUL).loyaltyLines.stream().filter(l -> l.key.startsWith("coach")).count());
+        assertEquals(0, g("G1").loyaltyLines.stream().filter(l -> l.key.startsWith("coach")).count());
     }
 
     @Test
@@ -296,22 +392,23 @@ class ShelterPeopleTest extends MockGame {
         assertEquals("equal", Society.law(pop, "food"));
         assertEquals("full", Society.law(pop, "rations"));
         for (Population.Group x : pop.groups) assertFalse(x.doing.containsKey(ShelterPeople.PROGRAMME), x.name);
-        assertTrue(g("Ten of 1").loyaltyLines.stream().noneMatch(l -> l.key.equals("own")));
     }
 
     @Test
     void anEventNobodyMeetsIsHisAndOneAPlayerMeetsIsTheirs() {
         coached();
-        double loyal = Society.sum(g(STAFF).loyaltyLines, pop.worldHours);
+        double loyal = Society.sum(g("G1").loyaltyLines, pop.worldHours);
         ShelterPeople.unmet(plugin, "Rats in the food store");
         ShelterPeople.unmet(plugin, "Lice");
-        assertEquals(loyal - 5, Society.sum(g(STAFF).loyaltyLines, pop.worldHours), 1e-9, "one line, the last");
+        assertEquals(loyal - 5, Society.sum(g("G1").loyaltyLines, pop.worldHours), 1e-9, "one line, the last");
         ShelterPeople.deed(plugin, "Hero1", "A pipe bursts");
         ShelterPeople.deed(plugin, "Hero2", "Lice");
-        assertEquals(10, Society.sum(g(STAFF).players, pop.worldHours), 1e-9);
-        assertTrue(g("Ten of 1").players.isEmpty(), "his own need no proof");
+        for (Population.Group x : pop.groups) assertEquals(10, Society.sum(x.players, pop.worldHours), 1e-9);
         days(91);
-        assertTrue(g(STAFF).players.isEmpty(), "forgotten in three months");
+        assertTrue(g("G1").players.isEmpty(), "forgotten in three months");
+        ShelterPeople.power(plugin, "Hero1", "a test");
+        ShelterPeople.deed(plugin, "Hero1", "Lice");
+        assertTrue(g("G1").players.isEmpty(), "they lead: it is their work now");
     }
 
     // ------------------------------------------------------------------ into power in any way needed
@@ -322,17 +419,49 @@ class ShelterPeopleTest extends MockGame {
         assertTrue(ShelterPeople.notNow(plugin, d).startsWith("nobody stands"));
         ShelterPeople.st.standing.add("Hero1");
         assertTrue(ShelterPeople.notNow(plugin, d).startsWith("they gathered"));
+        give(200, 1);
+        assertTrue(ShelterPeople.notNow(plugin, ShelterPeople.st.metAt + 30).startsWith("a third"), "10 of 50");
+        give(200, 2);
         assertEquals("", ShelterPeople.notNow(plugin, ShelterPeople.st.metAt + 30));
-        for (int i = 3; i <= 5; i++) ShelterPeople.st.voice.put("Ten of " + i, COACH);
-        assertTrue(ShelterPeople.notNow(plugin, ShelterPeople.st.metAt + 30).startsWith("a third"), "22 of 116");
-        ShelterPeople.st.voice.clear();
         days(30);
         List<String> r = ShelterPeople.gather(plugin, Prologue.day(plugin));
         assertTrue(r.toString().contains(COACH + " stays"), r.toString());
-        for (String n : List.of(STAFF, FAMILIES)) Society.add(g(n).players, "x", "", 90, 60, pop.worldHours);
+        give(200, 1, 2, 3);
         days(30);
         r = ShelterPeople.gather(plugin, Prologue.day(plugin));
         assertEquals("Hero1", pop.leader, r.toString());
+    }
+
+    /** The day the players would win, doing so much: "t" talks every week, "h" the troubles solved in the first week, "p" promises, "e" an event a month met, "r" the store's record shown on day 40. */
+    private long won(int players, double rhetorics, String doing) {
+        clear();
+        server.getOnlinePlayers().forEach(q -> ((PlayerMock) q).disconnect());
+        dayD(players);
+        days(4);
+        ShelterPeople.st.standing.add("Hero1");
+        skill(hero(1), "Rhetorics", rhetorics);
+        if (doing.contains("p")) for (Population.Group x : pop.groups) Society.add(x.players, "promise", "", ShelterPeople.WON, ShelterPeople.WON_DAYS, pop.worldHours);
+        for (int w = 0; w < 26; w++) {
+            for (int i = 1; i <= players; i++) {
+                if (doing.contains("t")) ShelterPeople.talk(plugin, "p" + i, "Hero" + i, 50, g("G" + (1 + (i + w) % players)), Prologue.day(plugin));
+                if (w == 0 && doing.contains("h")) assertEquals("", ShelterPeople.solve(plugin, "p" + i, "Hero" + i, 60, g("G" + i), Prologue.day(plugin)));
+            }
+            if (w % 4 == 2 && doing.contains("e")) ShelterPeople.deed(plugin, "Hero2", "an event");
+            if (w == 5 && doing.contains("r")) { ShelterAi.st.in.add(ShelterAi.AUDITOR); ShelterPeople.show(plugin); }
+            days(7);
+            if (Prologue.day(plugin) >= ShelterPeople.st.metAt + ShelterPeople.AGAIN && ShelterPeople.majority(tally()).equals("Hero1")) return Prologue.day(plugin);
+        }
+        return -1;
+    }
+
+    /** Swept 12-23 over 3, 5 and 6 players, Rhetorics 50, 75 and 100: nothing done alone wins (weekly talks do for a talker of 100, on day 68-75); all of it together on day 40-61. */
+    @Test
+    void noOneThingBeatsTheCoachAllOfItTogetherDoesInTwoMonths() {
+        assertEquals(-1, won(6, 75, "t"), "talks alone");
+        long d = won(6, 75, "thp");
+        assertTrue(d >= 34 && d <= 64, "talks, troubles and promises: day " + d);
+        d = won(5, 50, "thpr");
+        assertTrue(d >= 34 && d <= 64, "nobody talks well, but they have the store's record: day " + d);
     }
 
     @Test
@@ -344,9 +473,9 @@ class ShelterPeopleTest extends MockGame {
         ShelterAi.st.in.add(ShelterAi.AUDITOR);
         assertTrue(ShelterPeople.record());
         assertTrue(ShelterAi.stock(plugin).stream().anyMatch(x -> x.startsWith("The record: 319 Medicine")));
-        double was = Society.sum(g(STAFF).loyaltyLines, pop.worldHours);
+        double was = Society.sum(g("G1").loyaltyLines, pop.worldHours);
         assertTrue(ShelterPeople.show(plugin).get(0).contains("319 Medicine"));
-        assertEquals(was - 30, Society.sum(g(STAFF).loyaltyLines, pop.worldHours), 1e-9);
+        assertEquals(was - 30, Society.sum(g("G1").loyaltyLines, pop.worldHours), 1e-9);
         assertFalse(ShelterPeople.record(), "once");
     }
 
@@ -355,7 +484,8 @@ class ShelterPeopleTest extends MockGame {
         coached();
         assertEquals(150, ShelterPeople.deal(plugin), 1e-9, "everybody does");
         ShelterPeople.st.standing.add("Hero1");
-        assertEquals(50 + 100 * 61 / 116.0, ShelterPeople.deal(plugin), 1e-9);
+        give(200, 1, 2);
+        assertEquals(110, ShelterPeople.deal(plugin), 1e-9);
         skill(hero(1), "Economy", 160);
         open(1);
         click("A deal: he stays the Speaker, you lead");
@@ -367,20 +497,21 @@ class ShelterPeopleTest extends MockGame {
     void aCoupIsABattleAndItsWinnerIsThePlayersCandidate() {
         coached();
         ShelterPeople.st.standing.add("Hero3");
-        Society.join(pop, g(FAMILIES), "demand");   // a plot of its own already
-        Society.add(g(FAMILIES).players, "x", "", 150, 60, pop.worldHours);
+        Society.join(pop, g("G4"), "demand");   // a plot of its own already
+        give(200, 3, 4);
         List<String> r = ShelterPeople.rise(plugin);
         assertTrue(r.get(0).contains("it is a BATTLE"), r.toString());
         assertEquals(1, pop.plots.size());
         Society.Plot p = pop.plots.get(0);
         assertEquals("leader", p.goal);
-        assertEquals(6, p.groups.size(), "the five tens and the parents");
+        assertEquals(List.of("G3", "G4"), new ArrayList<>(p.groups), "those won over, nobody else");
         plugin.coup(p, true);
         assertEquals("Hero3", pop.leader);
         assertTrue(ShelterPeople.st.ruled, "until somebody looks or the day ends");
         assertTrue(ShelterPeople.sync(plugin).get(0).contains(COACH + " leads no more: Hero3 does"));
         assertFalse(ShelterPeople.st.ruled);
         assertTrue(ShelterPeople.sync(plugin).isEmpty());
+        assertTrue(ShelterPeople.obeyed(plugin));
     }
 
     @Test
@@ -390,6 +521,7 @@ class ShelterPeopleTest extends MockGame {
         pop.leader = "";
         days(1);
         assertFalse(ShelterPeople.st.ruled);
+        assertFalse(ShelterPeople.obeyed(plugin), "nobody leads, nobody obeys");
         assertEquals(Map.of(), tally(), "nobody to follow");
         assertTrue(ShelterPeople.notNow(plugin, Prologue.day(plugin)).startsWith("nobody stands"));
         ShelterPeople.st.standing.add("Hero4");
@@ -398,14 +530,27 @@ class ShelterPeopleTest extends MockGame {
     }
 
     @Test
+    void theGmsLeaderBeforeTheyEverMetIsTheEndOfTheChoice() {
+        dayD(4);
+        pop.leader = "Hero2";
+        List<String> r = ShelterPeople.sync(plugin);
+        assertEquals("* Hero2 leads the shelter.", r.get(0));
+        assertTrue(r.containsAll(ShelterPeople.LED) && r.containsAll(ShelterPeople.MET));
+        assertTrue(ShelterPeople.sync(plugin).isEmpty());
+        days(10);
+        assertEquals("Hero2", pop.leader, "nobody gathers over his head");
+    }
+
+    @Test
     void theOpenDoorEndsHisTime() {
         coached();
         assertTrue(Prologue.stop(plugin).startsWith("The prologue ends"));
         assertEquals("", pop.leader);
-        assertNull(g(STAFF).doing.get(ShelterPeople.PROGRAMME));
+        assertNull(g("G1").doing.get(ShelterPeople.PROGRAMME));
         assertEquals("equal", Society.law(pop, "food"));
-        assertEquals(0, ShelterPeople.st.beds);
-        assertEquals(12, pop.members(FAITHFUL), "the people stay");
+        assertFalse(ShelterPeople.st.on);
+        assertEquals(50, everybody(), "the people stay");
+        assertTrue(ShelterPeople.obeyed(plugin), "out of the shelter as ever");
     }
 
     @Test
@@ -413,85 +558,93 @@ class ShelterPeopleTest extends MockGame {
         coached();
         days(8);
         ShelterPeople.st.standing.add("Hero1");
+        ShelterPeople.solved(plugin, g("G1"), "Hero1");
         ShelterPeople.save();
         ShelterPeople.State was = ShelterPeople.st;
         ShelterPeople.load(plugin.getDataFolder().toPath());
         assertNotSame(was, ShelterPeople.st);
-        assertTrue(ShelterPeople.st.ruled);
+        assertTrue(ShelterPeople.st.on && ShelterPeople.st.ruled);
         assertEquals(was.aside, ShelterPeople.st.aside);
-        assertEquals(was.founders, ShelterPeople.st.founders);
+        assertEquals(was.trouble, ShelterPeople.st.trouble);
+        assertEquals(-1, ShelterPeople.st.trouble.get("G1"));
         assertEquals(List.of("Hero1"), ShelterPeople.st.standing);
         Population q = Store.GSON.fromJson(Store.GSON.toJson(pop), Population.class);
-        assertEquals(75, q.person(COACH).skills.get("Rhetorics"));
+        assertEquals(150, q.person(COACH).skills.get("Rhetorics"));
     }
 
     // ------------------------------------------------------------------ as a player clicks it
     @Test
-    void fromTheirTenPeopleToPowerByClicks() {
+    void fromAGroupToPowerByClicks() {
         PlayerMock gm = player();
         Prologue.gmMenu(plugin, gm);
         click("Start the prologue (day D)");
-        click("Start", "n", 80f, "p", 2f);
-        assertEquals(80, ShelterPeople.st.beds);
-        for (int i = 1; i <= 2; i++) {
+        click("Start", "g", true);
+        assertTrue(ShelterPeople.st.on);
+        for (int i = 1; i <= 3; i++) {
             PlayerMock p = player(0.5, 0.5, false);
             Character c = plugin.character(p);
             c.name = "Hero" + i;
             c.created = true;
             c.group = "";
-            skill(c, "Rhetorics", 50);
+            for (Rules.Skill s : Rules.SKILLS) if (!Rules.DERIVED.containsKey(s.name())) skill(c, s.name(), 50);
             all.add(p);
             Prologue.menu(plugin, p);
-            assertTrue(page().text().contains("Nobody leads the shelter"), page().text());
-            click("Your people");
+            assertTrue(page().text().contains("NEXT: grab your last-minute haul") && page().text().contains("Nobody leads the shelter"), page().text());
+            click("Create your group");
             click("Human");
-            click("They are with you", "n", "Ten of " + i, "a", "Guns", "b", "Economy", "c", "Survival");
-            assertEquals("Ten of " + i, c.group);
+            click("There they are", "n", "G" + i, "a", "Guns", "b", "Economy", "c", "Survival", "w", "families: the children fed first");
+            assertEquals("G" + i, c.group);
         }
-        assertEquals(80, everybody());
+        assertEquals("families", g("G2").interest);
         open(1);
-        assertTrue(page().text().contains(COACH + ", a motivational coach"), page().text());
+        assertTrue(page().text().contains(COACH + ", a motivational coach") && page().text().contains("Behind them today: " + COACH + " 30 of 30"), page().text());
         click("Stand for leader");
-        click("Talk with " + FAMILIES);   // Rhetorics 50 against 50: heard for sure
-        assertTrue(page().text().contains("with you: Hero1 listened to them +10"), page().text());
-        assertTrue(ShelterPeople.talk(plugin, all.get(0).getUniqueId().toString(), "Hero1", 50, g(YOUNG), 1).startsWith("! one long talk a week"));
-        click("Promise " + FAMILIES + " the children fed first");
-        assertNull(page().button("Promise " + FAMILIES + " the children fed first"), "one promise a group");
-        assertTrue(page().text().contains(FAMILIES + ", " + pop.members(FAMILIES) + ": parents with their children, from the play corner; back " + COACH + " (" + COACH + " 75, Hero1 70)"), page().text());
+        click("G2 · in trouble");
+        ShelterPeople.Trouble t = ShelterPeople.trouble(plugin, g("G2"));
+        assertTrue(page().text().contains("10 people: Guns, Economy, Survival. They want the children fed first.") && page().text().contains("In trouble: " + t.says()), page().text());
+        click("Talk with them");   // Rhetorics 50 against 50: heard for sure
+        assertTrue(page().text().contains("With you: Hero1 listened to them +10"), page().text());
+        assertTrue(ShelterPeople.talk(plugin, all.get(0).getUniqueId().toString(), "Hero1", 50, g("G3"), 1).startsWith("! one long talk a week"));
+        click("Promise them the children fed first");
+        assertNull(page().button("Promise them the children fed first"), "one promise a group");
+        click("Help them: " + t.done());
+        assertNull(page().button("Help them: " + t.done()));
+        assertTrue(page().text().contains("They back " + COACH + " (" + COACH + " 150, Hero1 110)"), page().text());
+        open(1);
         click("Call the gathering");
         assertTrue(page().text().contains(COACH + " leads: he talks well"), page().text());
-        // the second player's people may be told to back somebody else
-        open(2);
-        click("Your people back: Hero1");
-        click(COACH);
-        assertEquals(COACH, ShelterPeople.st.voice.get("Ten of 2"));
-        click("Your people back: " + COACH);
-        click("Hero1");
         // the store's record, then the vote a month later
         days(35);
         ShelterAi.st.in.add(ShelterAi.AUDITOR);
-        for (String n : ShelterPeople.st.crowd) Society.add(g(n).players, "x", "a month of work together", 40, 60, pop.worldHours);
+        give(100, 1, 2, 3);
         open(1);
         click("Show everybody the store's record");
         click("Call another gathering");
         assertEquals("Hero1", pop.leader, page().text());
         assertTrue(page().text().contains("Hero1 leads the shelter."), page().text());
-        assertTrue(g(FAMILIES).loyaltyLines.stream().anyMatch(l -> l.reason.equals("a promise made")), "now it is his to keep");
+        assertTrue(g("G2").loyaltyLines.stream().anyMatch(l -> l.reason.equals("a promise made")), "now it is his to keep");
         assertNull(page().button("Stand for leader"));
-        assertTrue(hero(1).xp >= ShelterPeople.XP && hero(2).xp >= ShelterPeople.XP);
+        assertNull(page().button("G2"), "the talks are over: Groups has them now");
+        for (int i = 1; i <= 3; i++) assertTrue(hero(i).xp >= ShelterPeople.XP);
     }
 
     @Test
-    void theGmsPageSetsThePeopleRenamesTheCoachAndGivesThePowerAway() {
+    void theGmsPageCountsWhatThePlayersDidRenamesTheCoachAndGivesThePowerAway() {
         dayD(4);
         PlayerMock gm = player();
         Prologue.gmMenu(plugin, gm);
-        click("The people: 116");
-        click("Set", "n", 90f, "p", 4f);
-        assertEquals(90, everybody());
-        click("The coach's name: " + COACH);
-        click("Rename", "n", "Karel Rychlý");
+        assertTrue(page().text().contains("The people: 40 in 4 groups; nobody leads"), page().text());
+        click("Helped their own way: G1");
+        assertEquals(40, Society.sum(g("G1").players, pop.worldHours), 1e-9);
+        assertNull(page().button("Helped their own way: G1"));
+        click("What the players did");
+        click("Set", "g", "everybody", "r", "a song in the dark", "v", 20f);
+        assertEquals(60, Society.sum(g("G1").players, pop.worldHours), 1e-9);
+        assertEquals(20, Society.sum(g("G4").players, pop.worldHours), 1e-9);
+        click("The coach: " + COACH + ", Rhetorics 150");
+        click("Set", "n", "Karel Rychlý", "r", 120f);
         assertNotNull(pop.person("Karel Rychlý"));
+        assertEquals(120, plugin.skillOf("Karel Rychlý", "Rhetorics"), 1e-9);
         click("The gathering now");
         assertEquals("Karel Rychlý", pop.leader);
         click("The players take power their own way");
@@ -500,15 +653,19 @@ class ShelterPeopleTest extends MockGame {
         assertFalse(ShelterPeople.st.ruled);
     }
 
+    /** Whole days with the meals, the rations and the rooms; and whatever they think of him, nobody goes over to a faction outside a shut door. */
     @Test
     void aYearUnderTheCoachKillsNobodyAndNobodyIsForcedToActButHisPeopleTireOfHim() {
         dayD(5);
-        live(60);   // with the rooms, the meals and the rations
-        days(305);
+        live(30);
+        for (Population.Group x : pop.groups) assertTrue(Society.loyalty(x, pop.worldHours) > 0, "after a month nobody is against him: " + x.name + " " + Society.loyalty(x, pop.worldHours));
+        live(335);
+        assertEquals(366, Prologue.day(plugin));
         assertEquals(COACH, pop.leader, "nobody stood against him");
-        assertTrue(everybody() >= 110, "alive: " + everybody());
-        assertTrue(Society.loyalty(g(FAMILIES), pop.worldHours) < 10 && Society.loyalty(g(STAFF), pop.worldHours) < 20);
-        for (Population.Group x : pop.groups) assertTrue(x.mood > 20, x.name + " " + x.mood);
+        assertTrue(everybody() >= 46, "alive: " + everybody());
+        assertTrue(news.stream().noneMatch(x -> x.contains("DEFECTS") || x.contains("leans to")), "through a shut door");
+        for (Population.Group x : pop.groups) { assertTrue(x.mood > 20, x.name + " " + x.mood); assertTrue(Society.loyalty(x, pop.worldHours) < 10, x.name); }
         assertTrue(news.stream().anyMatch(x -> x.contains("went unanswered")), "their demands go unheard");
+        assertFalse(ShelterPeople.obeyed(plugin), "and still nobody obeys the players");
     }
 }
