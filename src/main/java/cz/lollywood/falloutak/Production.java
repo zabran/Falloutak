@@ -706,6 +706,8 @@ final class Production {
         Map<String, int[]> ill = new LinkedHashMap<>();
         List<Long> rest = new ArrayList<>();
         double condomsLeft;
+        /** The 188th: its workers yesterday, whose illnesses move with them ({@link Venereal#moves}). */
+        List<String> crewWas = new ArrayList<>();
         transient boolean shut;
         Job job;
         /** A site for one job (Base, Outside): gone when the job ends. */

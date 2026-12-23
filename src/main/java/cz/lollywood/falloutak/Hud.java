@@ -61,6 +61,12 @@ public final class Hud {
                 p.sendMessage(net.kyori.adventure.text.Component.text("A new bar of soap (it lasts " + Math.round(Diseases.SOAP_DAYS) + " days).",
                         net.kyori.adventure.text.format.NamedTextColor.GRAY));
             }
+            if (Diseases.nextBox(c)) {   // the 188th: the next box from his pack, at home from the Infirmary's store
+                boolean own = Meds.take(p, "Antiretrovirals", 1) == 1;
+                if (own || !c.outside && pl.production != null && Venereal.infirmary(pl.production) > 0 && Venereal.dose(pl.base))
+                    p.sendMessage(net.kyori.adventure.text.Component.text(Diseases.hold(c) + (own ? " (from your pack)" : " (from the Infirmary)"),
+                            net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            }
             c.soap = (c.washSoap && c.soapDays > 0)
                     || (!c.outside && pl.production != null && pl.production.washSoap && pl.production.soapToday);   // the base's soap
             List<Character> near = new ArrayList<>();

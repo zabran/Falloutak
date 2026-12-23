@@ -162,7 +162,7 @@ class VenerealTest {
         for (int tier : new int[]{2, 3}) {
             World x = new World(100, 100, tier);
             ill(x.house.ill, "Gonorrhoea", 40, 20);
-            int found = Venereal.check(x.house, x.base, tier, 7, new Random(3));
+            int found = Venereal.check(x.house, x.pop, List.of(x.g), x.base, tier, 7, new Random(3));
             assertEquals(tier == 2 ? 20 : 57, found, tier == 2 ? 0 : 5);
             assertEquals(found, x.house.rest.size(), "cured, a week's rest");
             assertEquals(found, x.used(), "a dose a case");
@@ -171,9 +171,9 @@ class VenerealTest {
         World x = new World(100, 100, 3);
         x.base.takeUnits("Medicine", 3, 1, x.stock);
         ill(x.house.ill, "Gonorrhoea", 0, 100);
-        int found = Venereal.check(x.house, x.base, 3, 7, new Random(3));
+        int found = Venereal.check(x.house, x.pop, List.of(x.g), x.base, 3, 7, new Random(3));
         assertEquals(found, Venereal.off(x.house), "no medicine: off duty until it ends");
-        assertEquals(0, Venereal.check(x.house, x.base, 1, 7, new Random(3)), "no doctor's room worth the name");
+        assertEquals(0, Venereal.check(x.house, x.pop, List.of(x.g), x.base, 1, 7, new Random(3)), "no doctor's room worth the name");
     }
 
     @Test
@@ -262,8 +262,9 @@ class VenerealTest {
         double adults = 1_000_000 * (1 - Shifts.CHILDREN);
         assertEquals(0.003, got[0] / adults, 0.0003);
         assertEquals(0.0011, got[1] / adults, 0.0002);
+        assertEquals(0.0005, got[2] / adults, 0.0001);
         assertEquals(got[0], x.clientsIll("Gonorrhoea"));
-        assertArrayEquals(new int[2], Venereal.join(x.g, 1000, new double[2], new Random(1)), "from a place with nobody ill");
+        assertArrayEquals(new int[3], Venereal.join(x.g, 1000, new double[3], new Random(1)), "from a place with nobody ill");
         Venereal.Town t = Venereal.town(new LinkedHashMap<>(), "T", 50000, "free", 1000, 0, new Random(4));
         assertEquals(Venereal.QUARTER, t.people);
         assertEquals(26, t.b.crew.size(), "1.3 %");
@@ -318,7 +319,7 @@ class VenerealTest {
         x.base.takeUnits("Medicine", 3, 1, x.stock);
         ill(x.house.ill, "Gonorrhoea", 40, 20);
         ill(x.house.ill, "Syphilis", 10, 0);
-        assertEquals(70, Venereal.check(x.house, x.base, 4, 7, new Random(3)));
+        assertEquals(70, Venereal.check(x.house, x.pop, List.of(x.g), x.base, 4, 7, new Random(3)));
         assertEquals(0, Venereal.sum(x.house.ill));
         assertEquals(100, Venereal.serving(x.house), "back the same day, no dose");
         for (int tier = 1; tier <= 4; tier++) {

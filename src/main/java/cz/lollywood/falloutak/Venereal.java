@@ -30,8 +30,12 @@ import java.util.StringJoiner;
  *   little), and who is found is off duty; an Infirmary IV finds every case and removes it on the spot, no dose and no rest (the 187th);</li>
  *   <li><b>the faction's laws</b>: "brothel" free, licensed (both rules always) or banned; "disease" voluntary, a duty to be treated, a duty
  *   and tracing (the Czechoslovak act of 1922, §§ 2, 5, 7 and 14 [R]);</li>
- *   <li><b>the cure</b>: a dose of Medicine III a case at a working Infirmary; the ill cost their group mood and work.</li>
+ *   <li><b>the cure</b>: a dose of Medicine III a case at a working Infirmary; the ill cost their group mood and work;</li>
+ *   <li><b>HIV</b> (the 188th, Marek 12-23: *"please add HIV as well"*; {@link #HIV}): a contact 0.04 % to the client, 0.08 % back, × 5.3 with
+ *   a syphilis on either (Boily et al. 2009 [R]); ~10 years unknown, ~1.5 of AIDS, then death; antiretrovirals hold it and stop it passing on,
+ *   a box a case a month; only an Infirmary IV removes it; who is found with it leaves the house.</li>
  * </ul>
+ * A worker's cases move with him: into the house when he starts there, back to his group when he leaves ({@link #moves}).
  */
 final class Venereal {
     private Venereal() {}
@@ -40,7 +44,12 @@ final class Venereal {
      *  one it ran its course in cannot catch it again (a cured one can). */
     record Germ(String name, double toClient, double toWorker, double days, double feltClient, double feltWorker, double immune) { }
 
-    static final List<Germ> GERMS = List.of(new Germ("Gonorrhoea", 0.4, 0.2, 105, 0.9, 0.4, 0), new Germ("Syphilis", 0.365, 0.365, 154, 0.6, 0.3, 5 * 365));
+    /** HIV: its days the ~10.3 years to AIDS of the 11.8 to death (infected at 30: the CASCADE cohorts [X]); nobody feels it before. */
+    static final Germ HIV = new Germ("HIV", 0.0004, 0.0008, 3760, 0, 0, 0);
+    static final List<Germ> GERMS = List.of(new Germ("Gonorrhoea", 0.4, 0.2, 105, 0.9, 0.4, 0), new Germ("Syphilis", 0.365, 0.365, 154, 0.6, 0.3, 5 * 365), HIV);
+    /** HIV: a contact × this with a syphilis's sores on either; AIDS's days to death [m]; a box's days; a transfusion's chance [m]. */
+    static final double SORES = 5.3, AIDS = 550, BLOOD = 0.925;
+    static final int MONTH = 30;
     /** Clients a worker a day; a condom's cut of the chance; condoms a box; a found worker's days off. */
     static final double VISITS = 2, CONDOM = 0.8, BOX = 100, REST = 7;
     /** An average body's poison and disease resistance (every attribute 5, Survival untrained): the germs' found chances are its own. */
@@ -62,19 +71,30 @@ final class Venereal {
     /** A house's workers' resistance: their groups', the mean. */
     static double resistance(Production.Building b, Population pop) {
         double s = 0;
-        for (String id : b.crew) {
-            Population.Person q = pop == null || Population.isHead(id) ? null : pop.person(id);
-            Population.Group g = pop == null ? null : pop.group(Population.isHead(id) ? Population.headGroup(id) : q == null ? "" : q.group);
-            s += g == null ? AVERAGE : g.resistance;
-        }
+        for (String id : b.crew) { Population.Group g = groupOf(id, pop); s += g == null ? AVERAGE : g.resistance; }
         return b.crew.isEmpty() ? AVERAGE : s / b.crew.size();
     }
 
-    // ------------------------------------------------------------------ the counts of a group or a house: {unknowing, felt, off duty (a house's), immune}
+    /** A worker's group, null for one there is no more. */
+    private static Population.Group groupOf(String id, Population pop) {
+        if (pop == null) return null;
+        if (!Population.isHead(id)) { Population.Person q = pop.person(id); return q == null ? null : pop.group(q.group); }
+        Population.Group g = pop.group(Population.headGroup(id));
+        return g == null || Population.headIndex(id) > g.heads ? null : g;
+    }
+
+    // ------------------------------------------------------------------ the counts of a group or a house: {unknowing, felt, off duty (a house's), immune};
+    // HIV's in a group: {unknowing, AIDS, known (he keeps away from the house), held by the drugs}, in a house the unknowing alone
     static int[] of(Map<String, int[]> ill, String germ) { return ill.computeIfAbsent(germ, k -> new int[4]); }
 
     /** Its ill, the unknowing with them. */
-    static int sum(Map<String, int[]> ill) { int n = 0; for (int[] a : ill.values()) n += a[0] + a[1] + a[2]; return n; }
+    static int sum(Map<String, int[]> ill) { int n = 0; for (int[] a : ill.values()) n += a[0] + a[1] + a[2]; return n + of(ill, HIV.name())[3]; }
+
+    /** Those who stay away from the house: who feel ill, and who know of their HIV. */
+    static int away(Map<String, int[]> ill) { return felt(ill) + of(ill, HIV.name())[2]; }
+
+    /** A germ's name inside a sentence. */
+    static String say(String germ) { return germ.equals(HIV.name()) ? germ : germ.toLowerCase(java.util.Locale.ROOT); }
 
     static int felt(Map<String, int[]> ill) { int n = 0; for (int[] a : ill.values()) n += a[1]; return n; }
 
@@ -114,12 +134,13 @@ final class Venereal {
     static List<String> day(Production pr, Population pop, List<Population.Group> ours, Base base, long day, Random rnd) {
         List<String> out = new ArrayList<>();
         int doctor = infirmary(pr);
-        boolean traced = false;
+        boolean traced = false, contacts = false;
         int[] adults = new int[ours.size()];
         for (int i = 0; i < adults.length; i++) adults[i] = adults(pop, ours.get(i));
         for (Production.Building b : pr.buildings) {
             if (!HOUSE.equals(b.kind)) continue;
             b.rest.removeIf(d -> d <= day);
+            moves(b, pop, rnd);
             fit(b);
             b.shut = Society.law(pop, "brothel").equals("banned") || b.condition <= 0;
             double visits = b.shut ? 0 : Math.min(VISITS * serving(b), demand(ours, adults));
@@ -133,6 +154,7 @@ final class Venereal {
         }
         for (Population.Group g : ours) {
             for (Germ m : GERMS) {
+                if (m == HIV) continue;
                 int[] a = of(g.ill, m.name());
                 course(a, m, rnd);
                 int seek = doctor > 0 ? binomial(a[1], law(pop) > 0 ? DUTY : SEEK, rnd) : 0;
@@ -142,6 +164,7 @@ final class Venereal {
         for (Production.Building b : pr.buildings) {
             if (!HOUSE.equals(b.kind)) continue;
             for (Germ m : GERMS) {
+                if (m == HIV) { sicken(b, pop, ours, rnd); continue; }
                 int[] a = of(b.ill, m.name());
                 course(a, m, rnd);
                 int seek = doctor > 0 ? binomial(a[1], law(pop) > 0 ? DUTY : SEEK, rnd) : 0;
@@ -149,10 +172,17 @@ final class Venereal {
                 while (a[2] > 0 && doctor > 0 && cure(base, doctor)) { a[2]--; rest(b, doctor, day); }
             }
             if ((checks(b, pop) && Math.floorMod(day, 7L) == 0) || traced) {
-                int found = check(b, base, doctor, day, rnd);
-                if (found > 0) out.add(b.name + ": the doctor found " + found + " of its workers ill; " + (doctor >= 4 ? "removed" : "off duty"));
+                int hiv = of(b.ill, HIV.name())[0], found = check(b, pop, ours, base, doctor, day, rnd);
+                hiv -= of(b.ill, HIV.name())[0];
+                if (found > 0) out.add(b.name + ": the doctor found " + found + " of its workers ill; " + (doctor >= 4 ? "removed" : "off duty"
+                        + (hiv > 0 ? ", " + hiv + " with HIV: back to their groups, others in their place" : "")));
                 else if (doctor < 2 && checks(b, pop)) out.add(b.name + ": its weekly check needs an Infirmary II (what shows) or III-IV (the laboratory)");
+                contacts |= hiv > 0 && law(pop) == 2;
             }
+        }
+        for (Population.Group g : ours) {
+            int dead = hiv(g.ill, base, doctor, contacts, day, rnd);
+            if (dead > 0) { out.add("! " + g.name + ": " + (dead == 1 ? "one of them dies" : dead + " of them die") + " of AIDS"); deaths.accept(g, dead); }
         }
         for (Population.Group g : ours) {
             g.illShare = Math.min(1, felt(g.ill) / (double) Math.max(1, pop.members(g.name)));
@@ -162,10 +192,70 @@ final class Venereal {
         return out;
     }
 
+    /** HIV's day in a group ({@link #GERMS}' last): the unknowing and the known fall ill with AIDS, who die of it (how many today); an Infirmary IV
+     *  removes the known cases, below it the drugs hold them: a box a case now and each {@link #MONTH} days, without one it grows again;
+     *  {@code contacts}: the law's tracing after a worker was found, the laboratory finds the clients too. */
+    static int hiv(Map<String, int[]> ill, Base base, int doctor, boolean contacts, long day, Random rnd) {
+        int[] a = of(ill, HIV.name());
+        if (a[0] + a[1] + a[2] + a[3] == 0) return 0;
+        int dead = binomial(a[1], 1 / AIDS, rnd);
+        a[1] -= dead;
+        for (int i = 0; i < 3; i += 2) { int n = binomial(a[i], 1 / HIV.days(), rnd); a[i] -= n; a[1] += n; }
+        if (contacts && doctor >= 3) { int n = doctor >= 4 ? a[0] : binomial(a[0], LAB, rnd); a[0] -= n; a[2] += n; }
+        int seek = doctor > 0 ? binomial(a[1], SEEK, rnd) : 0;
+        if (doctor >= 4) { a[1] -= seek; a[2] = a[3] = 0; return dead; }
+        if (Math.floorMod(day, (long) MONTH) == 0) for (int n = a[3]; n > 0; n--) if (doctor == 0 || !dose(base)) { a[3]--; a[2]++; }
+        while (seek-- > 0 && dose(base)) { a[1]--; a[3]++; }
+        while (a[2] > 0 && doctor > 0 && dose(base)) { a[2]--; a[3]++; }
+        return dead;
+    }
+
+    /** A house's HIV: a worker who falls ill with AIDS goes back to his group, another takes his place. */
+    private static void sicken(Production.Building b, Population pop, List<Population.Group> ours, Random rnd) {
+        int[] a = of(b.ill, HIV.name());
+        for (int n = binomial(a[0], 1 / HIV.days(), rnd); n > 0; n--) { a[0]--; back(b, pop, ours, 1, rnd); }
+    }
+
+    /** A worker with HIV leaves the house for his group, as one of its {@code as} (1 AIDS, 2 known). */
+    private static void back(Production.Building b, Population pop, List<Population.Group> ours, int as, Random rnd) {
+        Population.Group g = b.crew.isEmpty() ? null : groupOf(b.crew.get(rnd.nextInt(b.crew.size())), pop);
+        if (g == null && !ours.isEmpty()) g = ours.get(0);
+        if (g != null) of(g.ill, HIV.name())[as]++;
+    }
+
+    /** The workers who came since yesterday bring what they have from their groups, those who left take theirs back. */
+    static void moves(Production.Building b, Population pop, Random rnd) {
+        int crew = b.crewWas.size();
+        for (String id : b.crewWas) {
+            if (b.crew.contains(id)) continue;
+            Population.Group g = groupOf(id, pop);
+            if (g != null) for (Germ m : GERMS) {
+                int[] h = of(b.ill, m.name()), a = of(g.ill, m.name());
+                double r = rnd.nextDouble() * crew;
+                for (int i = 0; i < 4; i++) { if (r < h[i]) { h[i]--; a[i == 2 ? 1 : i]++; break; } r -= h[i]; }
+            }
+            crew--;
+        }
+        for (String id : b.crew) {
+            if (b.crewWas.contains(id)) continue;
+            Population.Group g = groupOf(id, pop);
+            if (g == null) continue;
+            int adults = Math.max(1, adults(pop, g));
+            for (Germ m : GERMS) {
+                int[] h = of(b.ill, m.name()), a = of(g.ill, m.name());
+                double r = rnd.nextDouble() * Math.max(adults, a[0] + a[1] + a[3]);
+                if (r < a[0]) { a[0]--; h[0]++; }
+                else if (m != HIV && r < a[0] + a[1]) { a[1]--; h[1]++; }
+                else if (m != HIV && r < a[0] + a[1] + a[3]) { a[3]--; h[3]++; }
+            }
+        }
+        b.crewWas = new ArrayList<>(b.crew);
+    }
+
     /** The visits the groups want a day: an adult who feels well once a week at a taste of 1, twice at 2. */
     static double demand(List<Population.Group> ours, int[] adults) {
         double d = 0;
-        for (int i = 0; i < adults.length; i++) d += Math.max(0, adults[i] - felt(ours.get(i).ill)) * ours.get(i).leaning("brothel") / 7.0;
+        for (int i = 0; i < adults.length; i++) d += Math.max(0, adults[i] - away(ours.get(i).ill)) * ours.get(i).leaning("brothel") / 7.0;
         return d;
     }
 
@@ -174,17 +264,20 @@ final class Venereal {
         double[] w = new double[ours.size()];
         for (int v = 0; v < n && serving > 0; v++) {
             double all = 0;
-            for (int i = 0; i < w.length; i++) all += w[i] = Math.max(0, adults[i] - felt(ours.get(i).ill)) * ours.get(i).leaning("brothel");
+            for (int i = 0; i < w.length; i++) all += w[i] = Math.max(0, adults[i] - away(ours.get(i).ill)) * ours.get(i).leaning("brothel");
             if (all <= 0) return;
             double r = rnd.nextDouble() * all;
             int k = 0;
             while (k < w.length - 1 && r >= w[k]) r -= w[k++];
             Population.Group g = ours.get(k);
-            double well = Math.max(1, adults[k] - felt(g.ill)), cut = safe ? 1 - CONDOM : 1;
+            double well = Math.max(1, adults[k] - away(g.ill)), safer = safe ? 1 - CONDOM : 1;
+            boolean sores = false;
             for (Germ m : GERMS) {
                 int[] c = of(g.ill, m.name()), x = of(b.ill, m.name());
                 double him = rnd.nextDouble() * well, her = rnd.nextDouble() * serving;   // the ill first, then the immune, the rest can catch it
                 boolean hisIll = him < c[0], herIll = her < x[0] + x[1];
+                double cut = safer * (m == HIV && sores ? SORES : 1);
+                sores |= m.name().equals("Syphilis") && (hisIll || herIll);
                 if (herIll && him >= c[0] + c[3] && rnd.nextDouble() < m.toClient() * cut * takes(g.resistance)) c[rnd.nextDouble() < m.feltClient() ? 1 : 0]++;
                 else if (hisIll && her >= x[0] + x[1] + x[3] && rnd.nextDouble() < m.toWorker() * cut * takes(house)) x[rnd.nextDouble() < m.feltWorker() ? 1 : 0]++;
             }
@@ -192,8 +285,8 @@ final class Venereal {
     }
 
     /** A check of a house's workers: an Infirmary IV finds and removes every case, a III's laboratory finds {@link #LAB} of the ill, a II what
-     *  shows; cured they rest a week, uncured they stay off duty; how many it found. */
-    static int check(Production.Building b, Base base, int doctor, long day, Random rnd) {
+     *  shows; cured they rest a week, uncured they stay off duty, with HIV they leave for their groups; how many it found. */
+    static int check(Production.Building b, Population pop, List<Population.Group> ours, Base base, int doctor, long day, Random rnd) {
         int found = 0;
         if (doctor < 2) return 0;
         for (Germ m : GERMS) {
@@ -201,7 +294,8 @@ final class Venereal {
             int f0 = doctor >= 4 ? a[0] : doctor >= 3 ? binomial(a[0], LAB, rnd) : 0, f1 = doctor == 3 ? binomial(a[1], LAB, rnd) : a[1];
             a[0] -= f0;
             a[1] -= f1;
-            for (int i = 0; i < f0 + f1; i++) if (cure(base, doctor)) rest(b, doctor, day); else a[2]++;
+            if (m == HIV) for (int i = 0; i < f0 && doctor < 4; i++) back(b, pop, ours, 2, rnd);
+            else for (int i = 0; i < f0 + f1; i++) if (cure(base, doctor)) rest(b, doctor, day); else a[2]++;
             found += f0 + f1;
         }
         return found;
@@ -219,7 +313,7 @@ final class Venereal {
     /** The case cured: a dose of today's antibiotics from the store (one does it early, WHO [X]); an Infirmary IV needs none. */
     private static boolean cure(Base base, int doctor) { return doctor >= 4 || dose(base); }
 
-    private static boolean dose(Base base) { return base != null && base.count("Medicine", 3, 1) > 0 && base.takeUnits("Medicine", 3, 1, 1) > 0; }
+    static boolean dose(Base base) { return base != null && base.count("Medicine", 3, 1) > 0 && base.takeUnits("Medicine", 3, 1, 1) > 0; }
 
     /** A cured worker's week off; none after an Infirmary IV. */
     private static void rest(Production.Building b, int doctor, long day) { if (doctor < 4) b.rest.add(day + (long) REST); }
@@ -234,7 +328,7 @@ final class Venereal {
         return true;
     }
 
-    /** The counts never pass the crew there is (workers moved to other work take theirs along). */
+    /** The counts never pass the crew there is (a worker who died took his along). */
     private static void fit(Production.Building b) {
         for (int[] a : b.ill.values()) for (int i : new int[]{3, 0, 1, 2}) while (a[i] > 0 && a[0] + a[1] + a[2] + a[3] > b.crew.size()) a[i]--;
         while (b.rest.size() > b.crew.size()) b.rest.remove(b.rest.size() - 1);
@@ -254,7 +348,11 @@ final class Venereal {
         StringJoiner s = new StringJoiner(", ");
         for (Map.Entry<String, int[]> e : ill.entrySet()) {
             int n = e.getValue()[0] + e.getValue()[1] + e.getValue()[2];
-            if (n > 0) s.add(n + " " + e.getKey().toLowerCase(java.util.Locale.ROOT) + (e.getValue()[0] > 0 ? " (" + e.getValue()[0] + " unknowing)" : ""));
+            int held = e.getKey().equals(HIV.name()) ? e.getValue()[3] : 0;
+            StringJoiner how = new StringJoiner(", ", " (", ")").setEmptyValue("");
+            if (e.getValue()[0] > 0) how.add(e.getValue()[0] + " unknowing");
+            if (held > 0) how.add(held + " held by the drugs");
+            if (n + held > 0) s.add(n + held + " " + say(e.getKey()) + how);
         }
         return s.toString();
     }
@@ -265,11 +363,13 @@ final class Venereal {
     static String visit(Production.Building b, Population pop, Character c, boolean safe, Random rnd) {
         StringJoiner s = new StringJoiner("; ");
         int serving = serving(b);
-        double cut = safe ? 1 - CONDOM : 1;
+        boolean sores = false;
         for (Germ m : GERMS) {
             int[] x = of(b.ill, m.name());
             Diseases.Case k = Diseases.active(c, m.name());
             boolean her = serving > 0 && rnd.nextDouble() < (x[0] + x[1]) / (double) serving;
+            double cut = (safe ? 1 - CONDOM : 1) * (m == HIV && sores ? SORES : 1);
+            sores |= m.name().equals("Syphilis") && (her || catching(k));
             if (her && k == null) s.add("with an ill worker: " + Diseases.expose(c, m.name(), 100 * m.toClient() * cut / (1 - AVERAGE), false, false, rnd));
             else if (!her && serving > x[0] + x[1] + x[3] && catching(k) && rnd.nextDouble() < m.toWorker() * cut * takes(resistance(b, pop))) { x[rnd.nextDouble() < m.feltWorker() ? 1 : 0]++; s.add("a worker catches " + m.name()); }
         }
@@ -277,13 +377,20 @@ final class Venereal {
     }
 
     /** A character's check at the infirmary (the 187th): an Infirmary IV finds every case and removes it, whatever its stage or strain; a III's
-     *  laboratory finds {@link #LAB} of them and cures each with a Medicine III (it types the strain first); "! …" below a III. */
+     *  laboratory finds {@link #LAB} of them and cures each with a Medicine III (it types the strain first), HIV it can only hold; "! …" below a III. */
     static String checkUp(Character c, Base base, int doctor, Random rnd) {
         if (doctor < 3) return "! it takes a laboratory: an Infirmary III or IV";
         StringJoiner s = new StringJoiner("; ");
         for (Germ m : GERMS) {
             Diseases.Case k = Diseases.active(c, m.name());
             if (k == null || doctor == 3 && rnd.nextDouble() >= LAB) continue;
+            if (m == HIV && doctor == 3) {
+                k.known = true;
+                if (k.incubation <= 0) Diseases.setEffect(c, Diseases.ALL.get(m.name()), Math.max(0, k.stage));
+                s.add("HIV: found; no medicine removes it, an Infirmary IV does. " + (k.heldUntil > c.now() ? "The drugs hold it"
+                        : dose(base) ? Diseases.hold(c) + ", the next boxes from your pack or the Infirmary" : "The store has no Medicine III to hold it (a box of antiretrovirals a month)"));
+                continue;
+            }
             if (!cure(base, doctor)) { s.add(m.name() + ": found, but the store has no Medicine III to cure it"); continue; }
             c.diseases.remove(k);
             c.effects.removeIf(e -> e.slot().equals("disease:" + m.name()));
@@ -292,16 +399,28 @@ final class Venereal {
         return s.length() == 0 ? "nothing found" : s.toString();
     }
 
+    /** Fresh blood from one body into another carries what the donor has (the 188th): the GM's line, null when it is clean. */
+    static String blood(Character donor, Character c, Random rnd) {
+        StringJoiner s = new StringJoiner("; ");
+        for (Germ m : GERMS)
+            if (m != GERMS.get(0) && catching(Diseases.active(donor, m.name())) && Diseases.active(c, m.name()) == null)
+                s.add(Diseases.expose(c, m.name(), 100 * BLOOD / (1 - AVERAGE), false, false, rnd));
+        return s.length() == 0 ? null : s.toString();
+    }
+
     // ------------------------------------------------------------------ the towns (the 187th): someone to catch it from
-    /** Adults ill before the war: gonorrhoea 0.3 %, syphilis 0.11 % (the WHO European Region, 2020: PMC10625005 [R]). */
-    static final double[] PREWAR = {0.003, 0.0011};
+    /** Adults ill before the war: gonorrhoea 0.3 %, syphilis 0.11 % (the WHO European Region, 2020: PMC10625005 [R]), HIV 0.05 % (Czechia: 5 629
+     *  found by July 2025, the dead among them [R/inf]); of a house's workers 1 % (over 1 % in 22 of Europe's countries: ECDC [R]). */
+    static final double[] PREWAR = {0.003, 0.0011, 0.0005};
+    static final double HOUSE_HIV = 0.01;
     /** A town's houses: a quarter of at most so many people, so many of them its workers (fitted, 120 towns a share: after six years 20-35 % of
      *  the workers have gonorrhoea and 7-8 % syphilis, surveyed in Cambodia 24 and 14 [R/X]); the longest catching up, days. */
     static final int QUARTER = 2000, CATCH_UP = 6 * 365;
     static final double WORKERS = 0.013;
     /** Of a town's people on the roads, and a man's cases a day there: the region's millions always have it somewhere (a garrison's 11.89 a
-     *  1 000 men in four weeks, Hansard 1883 [R], three in four of them gonorrhoea [mine]). For the towns alone: ours need an ill one. */
+     *  1 000 men in four weeks, Hansard 1883 [R], three in four of them gonorrhoea [mine], HIV too rare to count). For the towns alone: ours need an ill one. */
     static final double TRAVEL = 0.03, AWAY = 0.01189 / 28;
+    private static final double[] AWAY_SHARE = {0.75, 0.25, 0};
 
     /** A town our people stopped at: the ill among its people and its house's workers, kept from visit to visit. */
     static final class Town {
@@ -333,6 +452,8 @@ final class Venereal {
     static Path file;
     /** People who join us from outside (the plugin's: {@link #join} by where they come from). */
     static ObjIntConsumer<Population.Group> arrivals = (g, n) -> { };
+    /** So many of a group died of it (the plugin's: they leave the count, mourned). */
+    static ObjIntConsumer<Population.Group> deaths = (g, n) -> { };
 
     static final class Towns { Map<String, Town> towns = new LinkedHashMap<>(); }
 
@@ -365,6 +486,7 @@ final class Venereal {
             t.day = day - Math.max(0, sinceD);
             t.open(law);
             join(t.g, t.people, PREWAR, rnd);
+            of(t.house, HIV.name())[0] = binomial(t.b.crew.size(), HOUSE_HIV, rnd);
             towns.put(name, t);
         }
         t.open(law);
@@ -373,13 +495,16 @@ final class Venereal {
         boolean licensed = law.equals("licensed");
         for (; t.day < day; t.day++) {
             if (!law.equals("banned")) visits(t.b, List.of(t.g), adults, Math.min(VISITS * serving(t.b), demand(List.of(t.g), adults)), licensed || t.day % 2 == 0, AVERAGE, rnd);
-            for (Germ m : GERMS) {
-                int back = binomial((int) Math.round(TRAVEL * adults[0]), AWAY * (m == GERMS.get(0) ? 0.75 : 0.25), rnd);
+            hiv(t.ill, null, 0, false, t.day, rnd);
+            sicken(t.b, t.pop, List.of(t.g), rnd);
+            for (int j = 0; j < 2; j++) {
+                Germ m = GERMS.get(j);
+                int back = binomial((int) Math.round(TRAVEL * adults[0]), AWAY * AWAY_SHARE[j], rnd);
                 for (int i = 0; i < back; i++) of(t.ill, m.name())[rnd.nextDouble() < m.feltClient() ? 1 : 0]++;
                 course(of(t.ill, m.name()), m, rnd);
                 course(of(t.house, m.name()), m, rnd);
             }
-            if (licensed && t.day % 7 == 0) check(t.b, null, 3, t.day, rnd);
+            if (licensed && t.day % 7 == 0) check(t.b, t.pop, List.of(t.g), null, 3, t.day, rnd);
         }
         return t;
     }
@@ -401,7 +526,7 @@ final class Venereal {
                 int[] a = of(g.ill, m.name()), w = was.get(m.name()), c = of(carried.computeIfAbsent(g.name, k -> new LinkedHashMap<>()), m.name());
                 int got = a[0] + a[1] - w[0] - w[1];
                 for (int i = 0; i < 2; i++) { c[i] += a[i] - w[i]; a[i] = w[i]; }
-                if (got > 0) out.add(name + ": " + got + " of the " + g.name + " caught " + m.name().toLowerCase(java.util.Locale.ROOT) + " from a worker of its house");
+                if (got > 0) out.add(name + ": " + got + " of the " + g.name + " caught " + say(m.name()) + " from a worker of its house");
             }
         }
         return out;
@@ -422,7 +547,7 @@ final class Venereal {
         for (int k = 0; k < got.length; k++) {
             Germ m = GERMS.get(k);
             got[k] = binomial((int) Math.round(n * (1 - Shifts.CHILDREN)), share[k], rnd);
-            for (int i = 0; i < got[k]; i++) of(g.ill, m.name())[rnd.nextDouble() < m.feltClient() ? 1 : 0]++;
+            for (int i = 0; i < got[k]; i++) of(g.ill, m.name())[rnd.nextDouble() < (m == HIV ? AIDS / (AIDS + HIV.days()) : m.feltClient()) ? 1 : 0]++;
         }
         return got;
     }
@@ -430,10 +555,10 @@ final class Venereal {
     /** A town's share of ill adults, by the germs' order. */
     static double[] share(Town t) {
         double[] s = new double[GERMS.size()];
-        for (int k = 0; k < s.length; k++) { int[] a = of(t.ill, GERMS.get(k).name()); s[k] = Math.min(1, (a[0] + a[1]) / (double) Math.max(1, adults(t.pop, t.g))); }
+        for (int k = 0; k < s.length; k++) { int[] a = of(t.ill, GERMS.get(k).name()); s[k] = Math.min(1, (a[0] + a[1] + a[2]) / (double) Math.max(1, adults(t.pop, t.g))); }
         return s;
     }
 
-    /** Can this case be caught from: gonorrhoea all its time, syphilis until it goes latent (its third stage). */
-    static boolean catching(Diseases.Case k) { return k != null && k.incubation <= 0 && !(k.name.equals("Syphilis") && k.stage >= 2); }
+    /** Can this case be caught from: gonorrhoea all its time, syphilis until it goes latent (its third stage), HIV but for a day its drugs hold it. */
+    static boolean catching(Diseases.Case k) { return k != null && k.incubation <= 0 && !(k.name.equals("Syphilis") && k.stage >= 2) && !k.held; }
 }

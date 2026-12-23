@@ -178,7 +178,7 @@ final class Conditions {
             }
         if (c.tbLatent < 0) return null;
         int fl = Diseases.level(Rules.stage(Rules.Stat.FOOD, c.survival.getOrDefault(Rules.Stat.FOOD, c.max(Rules.Stat.FOOD)), c.max(Rules.Stat.FOOD)));
-        double rate = (c.now() - c.tbLatent < 2 * Diseases.YEAR ? TB_EARLY : TB_LATE) * TB_HUNGER[Math.min(fl, 5)];
+        double rate = (c.now() - c.tbLatent < 2 * Diseases.YEAR ? TB_EARLY : TB_LATE) * TB_HUNGER[Math.min(fl, 5)] * Diseases.tuberculosis(c);
         if (rnd.nextDouble() >= rate) return null;
         c.tbLatent = -1;
         Diseases.Case k = Diseases.infect(c, Diseases.ALL.get("Tuberculosis"), rnd);

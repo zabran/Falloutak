@@ -146,7 +146,7 @@ final class Works {
             }
         }
         if (x.kind.equals("Infirmary") && x.tier >= 3 && x.condition > 0)   // the 187th
-            b.add(btn("Have yourself checked for venereal disease", x.tier >= 4 ? "it finds every case and removes it, whatever its stage" : "its laboratory finds 95 % of the cases, hidden ones too; each is cured with a Medicine III", y -> {
+            b.add(btn("Have yourself checked for venereal disease", x.tier >= 4 ? "it finds every case and removes it, whatever its stage" : "its laboratory finds 95 % of the cases, hidden ones too; each is cured with a Medicine III, but HIV only held (a box of antiretrovirals a month)", y -> {
                 String r = Venereal.checkUp(pl.character(y), pl.base, x.tier, pl.rnd);
                 say(y, r);
                 Menus.tellGm(y.getName() + " checked at " + x.name + ": " + r);

@@ -34,7 +34,7 @@ class DiseasesTest {
 
     @Test
     void theDataIsTheSimulationsTable() {
-        assertEquals(21, Diseases.ALL.size(), "16 acute, tuberculosis and Lyme, the 186th's two, cancer");
+        assertEquals(22, Diseases.ALL.size(), "16 acute, tuberculosis and Lyme, the 186th's two, HIV, cancer");
         Diseases.Disease t = of("Typhoid");
         assertEquals(0.039, t.rS(), 1e-12);
         assertEquals(6, t.incLo(), 1e-12);

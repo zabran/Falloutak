@@ -40,7 +40,7 @@ final class Diseases {
                    double rS, double rI, double rRec, String dose, double doseLo, double doseHi, int abxStage, double support,
                    boolean supportSaves, double absorbDays, Map<String, Act> acts, double debride, boolean amputable,
                    double immuneDays, double immuneShare, boolean resist, boolean person, List<String> families, double contagion,
-                   double course, double drug, List<Stage> stages, String real, String caught) {
+                   double course, double drug, double held, List<Stage> stages, String real, String caught) {
         int stageAt(double sev) {
             int i = -1;
             for (int k = 0; k < stages.size(); k++) if (sev >= stages.get(k).from() - 1e-12) i = k;
@@ -81,6 +81,9 @@ final class Diseases {
         public int stage = -1;
         /** The 186th: the strain (0-1), which antibiotics it resists ({@link #resists}). */
         public double strain;
+        /** The 188th, HIV: until this hour its drugs hold it ({@link #hold}; -1 = never taken); a test has named it to him. */
+        public double heldUntil = -1;
+        public boolean known, held;
         /** The worst stage it reached: its last one survived is an evolution point (`GMd-BODIES` §8). */
         public int worst = -1;
     }
@@ -116,7 +119,7 @@ final class Diseases {
                         sq ? 0 : dose.getAsJsonArray().get(0).getAsDouble(), sq ? 1.5 : dose.getAsJsonArray().get(1).getAsDouble(),
                         o.get("abx_stage").getAsInt(), d(o, "support"), o.get("support_saves").getAsBoolean(), d(o, "absorb_days"), acts,
                         d(o, "debride"), o.get("amputable").getAsBoolean(), d(o, "immune_days"), d(o, "immune_share"),
-                        o.get("resist").getAsBoolean(), o.get("person").getAsBoolean(), fam, d(o, "contagion"), d(o, "course"), d(o, "drug"),
+                        o.get("resist").getAsBoolean(), o.get("person").getAsBoolean(), fam, d(o, "contagion"), d(o, "course"), d(o, "drug"), d(o, "held"),
                         st, o.get("real").getAsString(),
                         o.get("catch").getAsString()));
             }
@@ -232,6 +235,34 @@ final class Diseases {
 
     static double resistance(Character c) { return Math.max(0, c.resistances()[2] / 100); }
 
+    // ------------------------------------------------------------------ HIV (the 188th, Marek 12-23: *"please add HIV as well"*; 04b §7)
+    /** What it leaves of the body's defence, by its stage: every other illness's immunity × this [mine]. */
+    static final double[] DEFENCE = {.9, .95, .6, .25};
+    /** Tuberculosis breaks out so many times as often (WHO [R]); while the drugs hold it [m]. */
+    static final double TB_HIV = 14, TB_HELD = 5;
+    /** What he feels until a test names it: a fever, years of nothing, then he wastes away. */
+    static final List<String> UNNAMED = java.util.Arrays.asList("A fever and a sore throat", null, "Wasting away", "Wasting away, one illness after another");
+
+    /** Not told to him by its name: no test has found it. */
+    static boolean hidden(Disease d, Case k) { return d.held() > 0 && !k.known; }
+
+    private static Case hiv(Character c) { Case k = active(c, "HIV"); return k == null || k.incubation > 0 ? null : k; }
+
+    static double defence(Character c) { Case k = hiv(c); return k == null ? 1 : DEFENCE[Math.max(0, Math.min(3, k.stage))]; }
+
+    /** How much more often a latent tuberculosis breaks out. */
+    static double tuberculosis(Character c) { Case k = hiv(c); return k == null ? 1 : k.heldUntil > c.now() ? TB_HELD : TB_HIV; }
+
+    /** A box of antiretrovirals: 30 days more; it holds what it finds in him and gives a carrier's contacts nothing, it removes nothing. */
+    static String hold(Character c) {
+        Case k = active(c, "HIV");
+        if (k != null) { k.heldUntil = Math.max(c.now(), k.heldUntil) + ALL.get("HIV").held() * 24; k.held = true; }
+        return "Antiretrovirals: a month's tablets begun" + (k != null && k.known ? ": HIV is held for " + Math.round((k.heldUntil - c.now()) / 24) + " days" : " (they hold HIV, a test tells who has it)");
+    }
+
+    /** He is on the drugs and the last box ends within a day: the next is taken by itself, as the soap is ({@code Hud}). */
+    static boolean nextBox(Character c) { Case k = active(c, "HIV"); return k != null && k.known && k.heldUntil >= 0 && k.heldUntil - c.now() < 24; }
+
     // ------------------------------------------------------------------ the hour
     /** One game hour of every disease in this body; what changed, or null. */
     static String hour(Character c, Random rnd) {
@@ -246,7 +277,7 @@ final class Diseases {
         String rs = c.stageOf(Rules.Stat.RADS, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), c.max(Rules.Stat.RADS));
         int rl = rs != null && rs.contains("Radiation Poisoning") ? level(rs) : 0;
         double speedBody = (0.5 + 1.5 * res) * (c.sleeping ? 1.1 : 1) * FOOD_IMM[Math.min(fl, 5)] * WATER_IMM[Math.min(wl, 4)]
-                * RAD_IMM[Math.min(rl, 5)] * Math.max(0, 1 + c.other("immunity") / 100);
+                * RAD_IMM[Math.min(rl, 5)] * Math.max(0, 1 + c.other("immunity") / 100) * defence(c);
         List<String> complication = new ArrayList<>();
         for (Iterator<Case> it = c.diseases.iterator(); it.hasNext(); ) {
             Case k = it.next();
@@ -258,7 +289,7 @@ final class Diseases {
                 if (k.incubation > 1e-9) continue;
                 k.incubation = 0;
                 k.sev = 1e-6;
-                out.add(d.name() + ": the first signs");
+                if (!hidden(d, k)) out.add(d.name() + ": the first signs");
             }
             k.ill += 1;
             double virex = d.kind().contains("virus") ? 1 + Math.max(0, c.other("viral_immunity")) / 100 : 1;   // Virex (04j §7c): a virus's immunity ×2
@@ -293,7 +324,10 @@ final class Diseases {
                 out.add(d.name() + ": the antibiotic course is over");
             }
             if (abx && resists(k, k.abxFamily)) abx = false;
-            if (abx && d.drug() > 0) k.sev = Math.max(0.02, k.sev - d.drug() * k.abxRate / 24);   // a few germs live until the course ends
+            boolean held = k.held = d.held() > 0 && k.heldUntil > now;
+            if (d.held() > 0 && !held && k.heldUntil > now - 1) out.add("the last box of antiretrovirals is empty" + (k.known ? ": " + d.name() + " grows again" : ""));
+            if (held) k.sev = Math.min(k.sev, Math.max(0.02, k.sev - d.drug() / 24));   // the 188th: held and mended, never gone
+            else if (abx && d.drug() > 0) k.sev = Math.max(0.02, k.sev - d.drug() * k.abxRate / 24);   // a few germs live until the course ends
             else if (k.immune || abx) k.sev -= d.rRec() * (k.immune ? 1 : k.abxRate) / 24;
             else {
                 double grow = d.rS() * k.dose * (k.acts.containsKey("tend") ? TEND : 1);
@@ -321,7 +355,8 @@ final class Diseases {
             if (ni != k.stage) {
                 k.stage = ni;
                 setEffect(c, d, ni);
-                out.add(d.name() + ": " + s.name() + " (" + stageText(s) + ")");
+                if (!hidden(d, k)) out.add(d.name() + ": " + s.name() + " (" + stageText(s) + ")");
+                else if (UNNAMED.get(ni) != null) out.add(UNNAMED.get(ni) + " (" + stageText(s) + ")");
                 if (d.name().equals("Influenza") && ni == 2) complication.add("Pneumonia");   // 04b §5: Bedridden flu, 5 %
             }
             double wh = s.waterH(), fh = s.foodH();
@@ -434,12 +469,15 @@ final class Diseases {
         String slot = "disease:" + d.name();
         c.effects.removeIf(e -> e.slot().equals(slot));
         Stage s = d.stages().get(i);
+        Case k = active(c, d.name());
+        boolean hidden = k != null && hidden(d, k);
+        if (hidden && UNNAMED.get(i) == null) return;
         int[] mods = s.mods().clone();
         if (i < 2) for (int a = 0; a < 7; a++) if (mods[a] < 0) mods[a] = Math.max(mods[a], Math.min(0, 1 - c.attr(a, false)));
         Map<String, Double> other = new LinkedHashMap<>();
         if (s.hpMax() != 0) other.put("hp_max", s.hpMax());
         if (s.noDrink()) other.put("no_drink", 1.0);
-        c.add(new Character.Effect(d.name() + ": " + s.name(), "disease", slot, false, mods, other, 1e6, null, 100));
+        c.add(new Character.Effect(hidden ? UNNAMED.get(i) : d.name() + ": " + s.name(), "disease", slot, false, mods, other, 1e6, null, 100));
     }
 
     /** Its last stage survived: an evolution point (`GMd-BODIES` §8). */
@@ -473,6 +511,7 @@ final class Diseases {
     static List<String> actions(Disease d, Case k) {
         List<String> l = new ArrayList<>();
         if (k.incubation > 0) { if (d.name().equals("Rabies")) l.add("vaccine"); return l; }
+        if (d.held() > 0) return l;   // the 188th: its boxes and the Infirmary, nothing at the bedside
         if (d.name().equals("Cancer")) {   // 04b §3b: surgery while local, pre-war radio- or chemotherapy until it is terminal
             if (k.stage <= 0) l.add("surgery");
             if (k.stage <= 1) l.add("radiotherapy");
@@ -518,7 +557,7 @@ final class Diseases {
      */
     static final int TEND_STAGE = 15;
     static final Map<String, Integer> CARE = Map.ofEntries(
-            Map.entry("Gonorrhoea", 10), Map.entry("Syphilis", 10),   // the 186th: rest and hygiene, as the mild ones
+            Map.entry("Gonorrhoea", 10), Map.entry("Syphilis", 10), Map.entry("HIV", 10),   // the 186th: rest and hygiene, as the mild ones
             Map.entry("Common cold", 0), Map.entry("Food poisoning", 0),
             Map.entry("Influenza", 10), Map.entry("Dysentery", 10), Map.entry("Hepatitis A", 10), Map.entry("Measles", 10), Map.entry("Lyme disease", 10),
             Map.entry("Cholera", 20), Map.entry("Typhoid", 20), Map.entry("Pneumonia", 20), Map.entry("Wound infection", 20),

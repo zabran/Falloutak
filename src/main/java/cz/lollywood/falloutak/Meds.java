@@ -58,7 +58,7 @@ final class Meds {
     static final Map<String, String> VACCINES = Map.of("Tetanus vaccine", "Tetanus", "TBE vaccine", "Tick-borne encephalitis",
             "Hepatitis A vaccine", "Hepatitis A", "Typhoid vaccine", "Typhoid", "Cholera vaccine", "Cholera", "Rabies vaccine", "Rabies");
     static final List<String> SELF = List.of("Vitamin C tablets", "Blood bag", "Antivenom", "Rehydration salts", "Potassium iodide",
-            "Home ORS", "Blood Pack", "Virex");
+            "Home ORS", "Blood Pack", "Virex", "Antiretrovirals");
     static final double BLOOD_BAG = 0.25, OXYGEN_HOURS = 10, CHLOROFORM_NEED = 40;
     /** `04i` §6a, §6c, `04j` §7c (RULED 11-27) [the numbers mine, EXAMPLE, the table's where it gives them]. */
     static final double BLOOD_PACK = 0.40, TRAUMA_BLOOD = 0.50, SUPER_BLOOD = 0.25, DONOR = 0.25, ATROPINE = 30, VIREX_HOURS = 7 * 24;
@@ -238,6 +238,7 @@ final class Meds {
                         new LinkedHashMap<>(Map.of("viral_immunity", 100.0)), VIREX_HOURS, null, 100));
                 return "Virex: a viral disease's immunity grows twice as fast for a week";
             }
+            case "Antiretrovirals" -> { return Diseases.hold(c); }   // the 188th
             case "Potassium iodide" -> {   // TODO 7: a pack of tablets for the whole group
                 return "Potassium iodide: a pack for the whole group, everyone's thyroid full for a day; it helps only in the days after a new release (none now)";
             }
@@ -407,6 +408,7 @@ final class Meds {
             case "Blood Pack" -> "freeze-dried artificial red cells: Blood +40 %, any group, no cooling";
             case "Lysin" -> "phage lysins: an antibiotic course against any bacterial disease, at full, never aged";
             case "Virex" -> "a broad antiviral: a viral disease's immunity grows twice as fast for a week";
+            case "Antiretrovirals" -> "a box, a month's tablets: they hold HIV while they are taken and stop it passing on,\nthey never remove it (an Infirmary IV does)";
             case "Sphagnum moss" -> "a dressing (first aid's): the dressing's healing rate +1";
             case "Home ORS" -> "boiled water, salt and sugar: the runs' water loss halved for 6 hours";
             case "Maggots" -> "maggots in the wound (a disease's action): the growth × 0.5 while it is local";

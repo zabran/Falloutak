@@ -146,6 +146,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
         Venereal.arrivals = this::arrivals;
+        Venereal.deaths = this::diseaseDeaths;
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
         Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
@@ -606,8 +607,17 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         WorldMap.Place by = shelter ? null : Crews.home();
         Venereal.Town t = by == null ? null : townHouse(by.name());
         int[] ill = Venereal.join(g, n, t == null ? Venereal.PREWAR : Venereal.share(t), rnd);
-        for (int k = 0; k < ill.length; k++) if (ill[k] > 0) Menus.tellGm(ill[k] + " of the " + n + " who joined " + g.name + " came with " + Venereal.GERMS.get(k).name().toLowerCase(java.util.Locale.ROOT));
+        for (int k = 0; k < ill.length; k++) if (ill[k] > 0) Menus.tellGm(ill[k] + " of the " + n + " who joined " + g.name + " came with " + Venereal.say(Venereal.GERMS.get(k).name()));
         if (shelter) ShelterYear.contact();
+    }
+
+    /** The 188th: so many of a group died of an illness: off its count, mourned; its named people are the GM's to choose. */
+    void diseaseDeaths(Population.Group g, int n) {
+        List<String> ids = new ArrayList<>();
+        for (int k = g.heads; k > g.heads - n && k >= 1; k--) ids.add(Population.headId(g.name, k));
+        removeHeads(ids);
+        if (ids.size() < n) Menus.tellGm("! " + g.name + ": " + (n - ids.size()) + " of its named people died of an illness: choose who");
+        for (int k = 0; k < n; k++) Society.death(roster.pop, g.name, roster.pop.worldHours);
     }
 
     /** TODO 65: a worker's id moved (old, new) or dropped (new "") in every list that holds it: the crews, the job leads, the trips. */
@@ -618,6 +628,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         };
         if (production != null) for (Production.Building b : production.buildings) {
             swap.apply(b.crew);
+            swap.apply(b.crewWas);
             if (b.job != null && old.equals(b.job.lead)) b.job.lead = neu;
         }
         for (Crews.Crew c : Crews.crews) swap.apply(c.members);

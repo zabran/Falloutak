@@ -816,7 +816,7 @@ final class Menus {
                 on(x, whoOf(o.entity()));
             }));
         if (!t.dead && !t.inArrest())
-            for (String mn : List.of("Blood bag", "Blood Pack", "Antivenom", "Rehydration salts", "Home ORS", "Virex")) {   // 04i: given by the medic
+            for (String mn : List.of("Blood bag", "Blood Pack", "Antivenom", "Rehydration salts", "Home ORS", "Virex", "Antiretrovirals")) {   // 04i: given by the medic
                 int n = Meds.count(p, mn);
                 if (n <= 0) continue;
                 b.add(btn("Give " + mn + " (" + n + ")", "a dose, on " + o.name(), x -> {
@@ -829,7 +829,8 @@ final class Menus {
             }
         if (!t.dead && !t.inArrest() && t != me)
             b.add(btn("Give your blood", "fresh whole blood (04i §6c): your Blood −25 %, his +25 %; the groups must match (the GM's)", x -> {
-                String r = Meds.transfuse(me, t);
+                String r = Meds.transfuse(me, t), with = r.startsWith("!") ? null : Venereal.blood(me, t, pl.rnd);
+                if (with != null) tellGm(p.getName() + "'s blood into " + o.name() + ": " + with);   // the 188th
                 say(x, r);
                 o.tell(p.getName() + ": " + r, NamedTextColor.GREEN);
                 on(x, whoOf(o.entity()));

@@ -5372,6 +5372,52 @@
    "note": "synthetic rubber (polyisoprene, one of today's) dipped on glass forms, cured and tested: 300, ~2 g each, the forms' losses [m]"
   },
   {
+   "id": "make-antiretrovirals",
+   "name": "Make antiretrovirals",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Chemistry",
+   "min": 90,
+   "hours": 12,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 4,
+     "items": [
+      "Antiretrovirals"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    }
+   ],
+   "research": "Pharmaceutical synthesis",
+   "note": "four boxes, a month's tablets each (~20 g of drugs): they hold HIV while they are taken, they never remove it (04b §7) [m]"
+  },
+  {
    "id": "make-povidone-iodine",
    "name": "Make povidone-iodine",
    "building": "Workshop",

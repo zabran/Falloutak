@@ -1546,6 +1546,76 @@
    "catch": "a night with someone who carries it in its first months"
   },
   {
+   "name": "HIV",
+   "cz": "HIV, AIDS",
+   "kind": "virus (sexual contact, blood)",
+   "bacterial": false,
+   "lethal": true,
+   "max": 100,
+   "inc": [
+    14,
+    28
+   ],
+   "r_s": 0.00023255813953488373,
+   "r_i": 0,
+   "r_rec": 0,
+   "dose": [
+    0.8,
+    1.2
+   ],
+   "abx_stage": 99,
+   "support": 0,
+   "support_saves": false,
+   "absorb_days": 0,
+   "acts": {},
+   "debride": 0,
+   "amputable": false,
+   "immune_days": 0,
+   "immune_share": 0,
+   "resist": true,
+   "person": false,
+   "families": [],
+   "contagion": 0,
+   "course": 0,
+   "drug": 0.0013698630136986301,
+   "held": 30,
+   "stages": [
+    {
+     "from": 0,
+     "name": "First weeks",
+     "mods": {
+      "E": -1
+     }
+    },
+    {
+     "from": 0.0065,
+     "name": "Carrier",
+     "mods": {}
+    },
+    {
+     "from": 0.72,
+     "name": "Wasting",
+     "mods": {
+      "S": -1,
+      "E": -1
+     },
+     "food_h": -0.1
+    },
+    {
+     "from": 0.87,
+     "name": "AIDS",
+     "mods": {
+      "S": -2,
+      "E": -2,
+      "P": -1
+     },
+     "food_h": -0.2
+    }
+   ],
+   "real": "2-4 weeks to a short fever or nothing, then years of nothing while the body's defence wears down; untreated a median of ~12 years to death for one infected at 30; every other illness is worse with it, tuberculosis ~14 times as likely (WHO); the drugs hold it as long as they are taken, nothing in common use removes it",
+   "catch": "a night with someone who carries it (rarely a single one), or his blood"
+  },
+  {
    "name": "Cancer",
    "cz": "rakovina",
    "kind": "the body's own cells (the lifetime's rads)",
