@@ -54,6 +54,7 @@ final class Works {
                     x.label() + ": " + pr.status(x), y -> building(y, x.id)));
         if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
         b.add(btn("Assemble items to take out", "weapons, armour, rounds, grenades and traps out of the store's parts: instant (round 4)", Works::assemble));
+        b.add(btn("The base's space (" + Txt.f(pr.freeFloor()) + " m2 of rooms free)", "the rooms and the ground a building can go into; the digging cuts new rooms", Works::spaces));
         b.add(btn("Work anywhere in the base", "building projects and hand work that need no room", x -> site(x, "Base")));
         b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
         b.add(btn("All known recipes", pr.known.size() + " known beyond the start", Works::recipes));
@@ -95,6 +96,72 @@ final class Works {
                 }), Works::main);
     }
 
+    /** THE 188th (TODO 207): the base's spaces, what stands in each and what is free. */
+    static void spaces(Player p) {
+        Production pr = pr();
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("Every building takes floor in the space it stands in; the digging (Work anywhere in the base → Dig a room) cuts "
+                + Txt.f(Production.DIG.m2) + " m2 of new room out of the rock a run.", NamedTextColor.GRAY));
+        lines.add(line("The rooms: " + Txt.f(pr.freeFloor()) + " m2 free of " + Txt.f(pr.spaces.stream().filter(s -> !s.outdoors).mapToDouble(s -> s.floor).sum())
+                + " m2." + (pr.prologue ? " No open ground while the shelter's door is shut." : ""), NamedTextColor.WHITE));
+        List<Ui.Btn> open = new ArrayList<>();
+        for (Production.Space s : pr.spaces) if (s.sealed) open.add(btn("Break open: " + s.name, "its wall comes down: " + Txt.f(s.floor) + " m2 more", x -> {
+            String m = pr().unseal(pr().space(s.id));
+            pr().save();
+            say(x, m);
+            Menus.tellGm(m);
+            spaces(x);
+        }));
+        if (pr.spaces.isEmpty()) lines.add(line("No spaces yet: the GM puts the shelter in place, or the base stands on open ground.", NamedTextColor.RED));
+        for (Production.Space s : pr.spaces) {
+            StringJoiner in = new StringJoiner(", ");
+            if (!s.use.isEmpty()) in.add(s.use);
+            for (Production.Building x : pr.buildings) if (s.id.equals(x.space)) in.add(x.name + " (" + Txt.f(Production.floorOf(x)) + " m2)");
+            for (Production.Building x : pr.buildings) if (x.job != null && s.id.equals(x.job.space)) in.add(Production.recipe(x.job.recipe).name + " under way");
+            lines.add(line(" · " + s.name + ": " + Production.floorText(s.floor) + (s.sealed ? ", WALLED UP" : ", " + Production.floorText(pr.free(s)) + " free")
+                    + (s.dug ? ", dug by us" : s.outdoors ? ", open ground" : "") + (in.length() == 0 ? "" : " — " + in), NamedTextColor.GRAY));
+        }
+        menu(p, "The base's space", lines, open, Works::main);
+    }
+
+    /** THE 188th: which space a build goes into, or which room the digging makes bigger (the 163rd: *"allow players to select the space"*). */
+    static void spacePick(Player p, String buildingId, String siteKind, String recipeId) {
+        Production pr = pr();
+        Production.Recipe r = Production.RECIPES.get(recipeId);
+        if (r == null) { main(p); return; }
+        boolean dig = Production.DIG_ID.equals(r.id);
+        List<String> keys = new ArrayList<>();
+        if (dig) {
+            keys.add("");
+            for (Production.Space s : pr.spaces) if (!s.outdoors && !s.sealed) keys.add(s.id);
+        } else {
+            // a raise stays where its building stands: the start says what its room lacks
+            if (Production.raises(r)) { jobForm(p, buildingId, siteKind, recipeId, "", ""); return; }
+            if (pr.spaces.isEmpty() && !pr.prologue) pr.ground();
+            for (Production.Space s : pr.spacesFor(r.builds.kind, r.builds.tier, 0)) keys.add(s.id);
+        }
+        String text = dig ? "A run cuts " + Txt.f(Production.DIG.m2) + " m2 more. Start a new room, or make one of ours bigger."
+                : r.name + " takes " + Txt.f(Production.floorOf(r.builds.kind, r.builds.tier, 1)) + " m2 of floor.";
+        if (keys.isEmpty()) {
+            Production.Kind kd = Production.KINDS.get(r.builds.kind);
+            say(p, kd != null && kd.outdoors ? "! " + r.builds.kind + " needs open ground: nothing outdoors can be built while the shelter's door is shut"
+                    : "! " + pr.spaceRefusal(r.builds.kind, r.builds.tier, null, 0) + " — dig one (Work anywhere in the base → Dig a room)");
+            spaces(p);
+            return;
+        }
+        pick(p, dig ? "Where to dig" : "Where to build: " + r.name, text, keys,
+                k -> k.isEmpty() ? "A new room" : pr.space(k).name + " · " + Production.floorText(pr.free(pr.space(k))) + " free of " + Production.floorText(pr.space(k).floor),
+                k -> k.isEmpty() ? "the digging starts a room of its own; you name it" : dig ? "the digging makes " + pr.space(k).name + " bigger" : "it stands in " + pr.space(k).name,
+                (x, k) -> {
+                    if (!k.isEmpty()) { jobForm(x, buildingId, siteKind, recipeId, k, ""); return; }
+                    ask(x, "A new room", "The digging cuts it out of the rock, " + Txt.f(Production.DIG.m2) + " m2 a run.",
+                            List.of(Ui.In.text("n", Component.text("Its name")).initial("A dug room").maxLength(32).build()),
+                            form("Dig", "the job starts; the pick fills the crew", (v, y) -> jobForm(y, buildingId, siteKind, recipeId, "", v.getText("n"))),
+                            y -> spacePick(y, buildingId, siteKind, recipeId));
+                },
+                x -> { if (buildingId != null) recipePick(x, buildingId); else site(x, siteKind); });
+    }
+
     static void building(Player p, String id) {
         Production pr = pr();
         Production.Building x = pr.building(id);
@@ -103,6 +170,9 @@ final class Works {
         Production.Kind k = x.kind();
         lines.add(line(x.label() + (k == null ? "" : " · " + k.makes), NamedTextColor.WHITE));
         lines.add(line(pr.status(x), NamedTextColor.GRAY));
+        Production.Space sp = pr.space(x.space);   // THE 188th (TODO 207)
+        if (sp != null) lines.add(line("It stands in " + sp.name + ", on " + Txt.f(Production.floorOf(x)) + " m2 of its " + Production.floorText(sp.floor)
+                + " (" + Production.floorText(pr.free(sp)) + " free)", NamedTextColor.GRAY));
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
         if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
@@ -266,6 +336,14 @@ final class Works {
     static void jobForm(Player p, String buildingId, String siteKind, String recipeId) {
         Production.Recipe r = Production.RECIPES.get(recipeId);
         if (r != null && r.id.equals(Production.GRAFT) && buildingId != null) { graftForm(p, buildingId); return; }
+        // THE 188th (TODO 207): a build needs a space with the floor free, the digging a room to cut or drive on
+        if (r != null && (r.builds != null || Production.DIG_ID.equals(r.id))) { spacePick(p, buildingId, siteKind, recipeId); return; }
+        jobForm(p, buildingId, siteKind, recipeId, "", "");
+    }
+
+    /** THE 188th: the same with the space already picked ({@link #spacePick}). */
+    static void jobForm(Player p, String buildingId, String siteKind, String recipeId, String space, String newSpace) {
+        Production.Recipe r = Production.RECIPES.get(recipeId);
         List<Ui.In> in = List.of(
                 Ui.In.numberRange("n", Component.text("Runs (0 = until stopped)"), 0, 50).step(1f).initial(1f).width(300).build(),
                 Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build(),
@@ -276,15 +354,15 @@ final class Works {
             boolean better = v.getBoolean("t");   // 183: the player's choice
             Production pr = pr();
             if (siteKind != null) {
-                Production.Building s = pr.startAt(siteKind, r, runs, rar, pl.workforce());
+                Production.Building s = pr.startAt(siteKind, r, runs, rar, pl.workforce(), space, newSpace);
                 if (s != null && s.job != null) s.job.betterTiers = better;
-                say(y, s == null ? "! it could not start" : s.name + ": started; " + pr.status(s));
+                say(y, s == null ? pr.refused : s.name + ": started; " + pr.status(s));
                 pr.save();
                 if (s != null) building(y, s.id); else main(y);
                 return;
             }
             Production.Building x = pr.building(buildingId);
-            say(y, pr.start(x, r, runs, rar, pl.workforce()));
+            say(y, pr.start(x, r, runs, rar, pl.workforce(), space, newSpace));
             if (x != null && x.job != null) x.job.betterTiers = better;
             pr.save();
             building(y, buildingId);
@@ -612,6 +690,7 @@ final class Works {
     static void toggleAboveGround(Production pr) {
         pr.aboveGround = !pr.aboveGround;
         if (!pr.aboveGround) pr.chewed = 0;
+        else if (!pr.prologue) pr.ground();   // the 188th: it has its grounds
     }
 
     static void gmBuild(Player g) {
@@ -619,7 +698,8 @@ final class Works {
         for (Production.Kind k : Production.KINDS.values()) if (!Production.SITES.contains(k.kind)) kinds.add(k.kind);
         pick(g, "Build a building", "Its kind, then its tier.", kinds, k -> k, k -> Production.KINDS.get(k).makes + " · " + Production.KINDS.get(k).note,
                 (x, k) -> ask(x, "Build: " + k, "", List.of(Ui.In.numberRange("t", Component.text("Tier"), 1, 4).step(1f).initial(2f).width(300).build()),
-                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), k); pr().save(); say(y, nb.label() + " built."); gmPage(y); }),
+                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), k); pr().house(nb, ""); pr().save();
+                            Production.Space in = pr().space(nb.space); say(y, nb.label() + " built" + (in == null ? ": no room has the floor for it" : " in " + in.name) + "."); gmPage(y); }),
                         Works::gmBuild), Works::gmPage);
     }
 

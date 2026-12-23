@@ -329,6 +329,7 @@ final class ShelterYear {
                 case "sick" -> off(w, num(a[1]), num(a[2]), "ill", false, rnd, s);
                 case "catch" -> off(w, num(a[1]), num(a[2]), "ill", true, rnd, s);
                 case "hurt" -> { if (rnd.nextDouble() * 100 < Double.parseDouble(a[3])) die(w, rnd, s); else off(w, num(a[1]), num(a[2]), "hurt", false, rnd, s); }
+                case "undig" -> { String c = w.production().caveIn(); if (!c.isEmpty()) s.add(c); }   // the 188th
                 case "die" -> die(w, rnd, s);
                 case "birth" -> {
                     Population.Group g = group(w, rnd);

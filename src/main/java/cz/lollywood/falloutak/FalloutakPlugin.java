@@ -572,7 +572,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             @Override public void die(String headId) { removeHead(headId); }
             @Override public boolean winter() { return Math.floorMod(Travel.season, 4) == 0; }
             @Override public boolean holiday() { return ShelterYear.HOLIDAYS.contains(Prologue.day(FalloutakPlugin.this)); }
-            @Override public boolean digging() { return false; }   // with the digging (TODO 207)
+            @Override public boolean digging() { return production != null && production.digging(); }   // the 188th (TODO 207)
             @Override public void secret(String s) { Menus.tellGm("shelter: " + s); }
         };
     }

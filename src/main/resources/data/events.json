@@ -318,6 +318,7 @@
     "Wood 1 50"
    ],
    "hit": [
+    "undig",
     "hurt 1 30 10"
    ],
    "later": [

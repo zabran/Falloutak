@@ -582,11 +582,13 @@ final class Research {
         boolean pass = free || (roll < 100 && roll <= chance);
         String test = free ? "its first test passes (Prototype)" : "the test: rolled " + roll + " of " + Math.round(Math.min(99, chance)) + " %";
         int rarity = Math.max(1, b.job.madeRarity);
+        String space = b.job.space;   // THE 188th: the prototype building stands where its job booked the floor
+        b.job.space = "";
         if (pass) {
             p.status = "done";
             pr.known.addAll(c.recipes);
             StringJoiner made = new StringJoiner(", ");
-            give(pr, base, r.makes, r.builds, r.makes.isEmpty() ? 0 : r.makes.get(0).tier, rarity, made);
+            give(pr, base, r.makes, r.builds, r.makes.isEmpty() ? 0 : r.makes.get(0).tier, rarity, made, space);
             long xp = cz.lollywood.falloutak.Rules.researchXp(c.tier, c.rarity);
             for (String id : p.researchers) wf.award(id, xp, "research: " + c.name);
             out.add(b.name + ": " + r.name + ": " + test + ": PASSED. The base knows " + c.name + " now (" + c.better + "); "
@@ -597,7 +599,7 @@ final class Research {
             p.failures++;
             if (rarity > 1) {
                 StringJoiner made = new StringJoiner(", ");
-                give(pr, base, r.makes, r.builds, 0, rarity - 1, made);
+                give(pr, base, r.makes, r.builds, 0, rarity - 1, made, space);
                 out.add(b.name + ": " + r.name + ": " + test + ": FAILED. The prototype works, one rarity lower (" + made + "); a new prototype and test are needed");
             } else {
                 Pending pd = new Pending();
@@ -613,9 +615,10 @@ final class Research {
     }
 
     /** What a prototype gives: its outputs at this rarity (a tier given = the GM's ruling, 0 = their own), or its building. */
-    static void give(Production pr, Base base, List<Production.Ttr> makes, Production.Builds builds, int tier, int rarity, StringJoiner made) {
+    static void give(Production pr, Base base, List<Production.Ttr> makes, Production.Builds builds, int tier, int rarity, StringJoiner made, String space) {
         if (builds != null) {
             Production.Building nb = pr.build(builds.kind, tier > 0 ? tier : builds.tier, builds.kind);
+            pr.house(nb, space);
             made.add("a new " + nb.label());
         }
         for (Production.Ttr m : makes) {
@@ -630,7 +633,7 @@ final class Research {
         pr.pending.remove(pd);
         if (nothing) return pd.text + ": nothing comes of it";
         StringJoiner made = new StringJoiner(", ");
-        give(pr, base, pd.makes, pd.builds, tier, rarity, made);
+        give(pr, base, pd.makes, pd.builds, tier, rarity, made, "");
         return pd.text + ": comes out as " + made;
     }
 

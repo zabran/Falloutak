@@ -64,6 +64,7 @@ final class Prologue {
         if (!p.prologue) return "! the prologue is not running";
         int d = day(pl);
         p.prologue = false;
+        p.ground();   // THE 188th: the door is open, the base has its grounds outside
         ShelterYear.reset(pl.shelterWorld());
         ShelterYear.save();
         p.save();

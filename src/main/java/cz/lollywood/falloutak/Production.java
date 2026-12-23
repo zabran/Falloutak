@@ -194,6 +194,11 @@ final class Production {
         double lice(int tier) { double v = at(lice_tiers, tier); return v > 0 ? v : 1; }
         double wound(int tier) { double v = at(wound_tiers, tier); return v > 0 ? v : 1; }
         double radioKm(int tier) { return at(radio_km_tiers, tier); }
+        /** THE 188th (TODO 207, the 163rd: *"link building to space"*): the floor in m2 this kind takes at a tier (0 = none: a wall,
+         *  a hedge, the lights run along the perimeter), and whether it needs open ground (a field, a pen, a mast, a tower). */
+        double[] floor_tiers = {};
+        boolean outdoors;
+        double floor(int tier) { return at(floor_tiers, tier); }
         double waterPerPerson(int tier) { return water_per_person_tiers.length > 0 ? at(water_per_person_tiers, tier) : water_per_person; }
         boolean latrine() { return serves_tiers.length > 0; }
 
@@ -305,6 +310,15 @@ final class Production {
     /** The 144th: the base package's stores ({@code buildings.json} "shelter_stores"): a row, how many, the names it opens. */
     static final class Stock { String type = ""; int tier = 1, rarity = 1, count; List<String> names = new ArrayList<>(); }
     static final List<Stock> SHELTER_STORES = new ArrayList<>();
+    /** THE 188th ({@code buildings.json} "spaces"): the shelter's own rooms as spaces, from the Minecraft build's plan: its key and name,
+     *  the shelter room that stands in it ("" = free floor), what already fills it ("" = free), walled up (it must be opened first). */
+    static final class Plan { String key = "", name = "", room = "", use = ""; double m2; boolean sealed; }
+    static final List<Plan> PLAN = new ArrayList<>();
+    /** THE 188th ({@code buildings.json} "dig"): a run's new floor in m2, the room's height, the work-hours a m3 of rock, the units of
+     *  stone a work-hour the spoil gives, the kg of logs for the props. */
+    static final class DigPlan { double m2 = 10, high = 4, rock_h = 10, stone_h = 50, props = 400; }
+    static DigPlan DIG = new DigPlan();
+    static final String DIG_ID = "dig-a-room";
     /** What is assembled, by {@link Design#key()}; the categories in the data's order; the old types. */
     static final Map<String, Design> DESIGNS = new LinkedHashMap<>();
     static final List<Category> CATEGORIES = new ArrayList<>();
@@ -434,6 +448,8 @@ final class Production {
         if (o != null && o.has("shelter")) for (JsonElement e : o.getAsJsonArray("shelter")) SHELTER.add(g.fromJson(e, Room.class));
         if (o != null && o.has("stations")) { STATIONS.clear(); for (JsonElement e : o.getAsJsonArray("stations")) STATIONS.add(g.fromJson(e, Station.class)); }   // the 139th
         if (o != null && o.has("shelter_stores")) { SHELTER_STORES.clear(); for (JsonElement e : o.getAsJsonArray("shelter_stores")) SHELTER_STORES.add(g.fromJson(e, Stock.class)); }   // the 144th
+        if (o != null && o.has("spaces")) { PLAN.clear(); for (JsonElement e : o.getAsJsonArray("spaces")) PLAN.add(g.fromJson(e, Plan.class)); }   // the 188th
+        if (o != null && o.has("dig")) DIG = g.fromJson(o.get("dig"), DigPlan.class);
         if (o != null && o.has("upkeep_tool")) UPKEEP_TOOL = o.get("upkeep_tool").getAsString();
         if (o != null && o.has("wear")) WEAR = g.fromJson(o.get("wear"), Wear.class);
         JsonObject up = whole("upkeep");
@@ -664,6 +680,10 @@ final class Production {
         String lead = "";
         /** 12-13, 23rd (*"Grown grafts - agreed."*): the grown graft's patient (a character's name) and the banked organ gene; "" else. */
         String patient = "", gene = "";
+        /** THE 188th: the space this build goes into, or the dig enlarges (its id); a name with no id yet = a new room to cut. */
+        String space = "", newSpace = "";
+        /** THE 188th: the standing building this raise works on ({@link Building#id}); "" else. */
+        String raise = "";
     }
 
     /** The grown graft's way (23rd): one run for one patient, never a stored item ({@link #startGraft}). */
@@ -708,6 +728,8 @@ final class Production {
         double condomsLeft;
         /** The 188th: its workers yesterday, whose illnesses move with them ({@link Venereal#moves}). */
         List<String> crewWas = new ArrayList<>();
+        /** THE 188th (TODO 207): the space it stands in ({@link Space#id}); "" for a site or an older save's building. */
+        String space = "";
         transient boolean shut;
         Job job;
         /** A site for one job (Base, Outside): gone when the job ends. */
@@ -906,6 +928,24 @@ final class Production {
 
     /** The wild animals bound at the base, waiting to be tamed. */
     List<Bound> bound = new ArrayList<>();
+    /**
+     * THE 188th (TODO 207; the 162nd named *"mining more space"* among the prologue's missing systems, the 163rd: *"I think we need to
+     * link building to space and in some way allow players to select the space where to build buildings."*): a space the base's
+     * buildings stand in — one of the shelter's own rooms ({@link #PLAN}), a room the players cut out of the rock ({@code dug}), or the
+     * open ground outside. A building takes its kind's floor at its tier ({@link Kind#floor}) × its units; what is left is free.
+     */
+    static final class Space {
+        String id = "", name = "", use = "";
+        /** Its floor in m2, and how much of it its own use fills (the mess hall's tables; what is dug beyond them is free). */
+        double floor, used;
+        boolean outdoors, sealed, dug;
+    }
+
+    final List<Space> spaces = new ArrayList<>();
+    /** The open ground around the base (none in the prologue: the door is shut): the land within 1 km, 314 ha, the near edge of the
+     *  1-2 km a village keeps its fields within (Ohlrau et al., arXiv 1505.05121 [R]). */
+    static final String GROUND = "ground";
+    static final double GROUND_M2 = Math.PI * 1000 * 1000;
     /** TODO 105 (`12-PROLOGUE` §2): the prologue runs (the GM's switch) and its first hour on the world's clock. */
     boolean prologue;
     double prologueStart;
@@ -1015,7 +1055,171 @@ final class Production {
                 n++;
             }
         }
+        shelterSpaces();   // THE 188th (TODO 207): the plan's rooms as spaces, each shelter room in its own
         return n;
+    }
+
+    // ------------------------------------------------------------------ the space (THE 188th, TODO 207)
+    Space space(String id) {
+        for (Space s : spaces) if (s.id.equals(id)) return s;
+        return null;
+    }
+
+    /** The floor a building takes: its kind's at its tier, × its units (a dormitory's halls, a wall's lengths). */
+    static double floorOf(String kind, int tier, int units) {
+        Kind k = KINDS.get(kind);
+        return k == null ? 0 : k.floor(tier) * Math.max(1, units);
+    }
+
+    static double floorOf(Building b) { return b.site ? 0 : floorOf(b.kind, b.tier, b.units); }
+
+    /** The floor taken in a space: what already fills it, every building standing there, and what the builds under way will take. */
+    double taken(Space s) {
+        double n = s.used;
+        for (Building b : buildings) {
+            if (s.id.equals(b.space)) n += floorOf(b);
+            if (b.job != null && s.id.equals(b.job.space)) n += booked(b);
+        }
+        return n;
+    }
+
+    /** The floor a running build has booked: its new building's, or what a raise takes over the standing tier's. */
+    private double booked(Building b) {
+        Recipe r = recipe(b.job.recipe);
+        if (r == null || r.builds == null) return 0;
+        Building up = b.job.raise.isEmpty() ? null : building(b.job.raise);
+        return Math.max(0, floorOf(r.builds.kind, r.builds.tier, up == null ? 1 : up.units) - (up == null ? 0 : floorOf(up)));
+    }
+
+    double free(Space s) { return Math.max(0, s.floor - taken(s)); }
+
+    /** The rooms' free floor (the open ground apart). */
+    double freeFloor() {
+        double n = 0;
+        for (Space s : spaces) if (!s.sealed && !s.outdoors) n += free(s);
+        return n;
+    }
+
+    /** A floor in words: m2, the open ground in ha. */
+    static String floorText(double m2) { return m2 >= 10000 ? Txt.f(m2 / 10000) + " ha" : Txt.f(m2) + " m2"; }
+
+    /** Why this kind cannot be built in this space now, or null when it fits; {@code already} the floor it gives back (a raise). */
+    String spaceRefusal(String kind, int tier, Space s, double already) { return spaceRefusal(kind, tier, 1, s, already); }
+
+    String spaceRefusal(String kind, int tier, int units, Space s, double already) {
+        double need = floorOf(kind, tier, units);
+        if (s == null) return "it needs a space with " + Txt.f(need) + " m2 free (the shelter's rooms, a room you dig, or the open ground)";
+        Kind k = KINDS.get(kind);
+        if (s.sealed) return s.name + " is walled up: open it first";
+        if (s.outdoors && prologue) return "nothing can be built outside while the shelter's door is shut";
+        if (k != null && k.outdoors && !s.outdoors) return kind + " needs open ground, not a room";
+        if (need - already > free(s) + 1e-9)
+            return s.name + " has " + Txt.f(free(s) + already) + " m2 free, " + kind + " (Tier " + Rules.roman(tier) + ") takes " + Txt.f(need);
+        return null;
+    }
+
+    /** The spaces this kind of building would fit in now: the rooms before the open ground, the roomiest first. */
+    List<Space> spacesFor(String kind, int tier, double already) {
+        List<Space> l = new ArrayList<>();
+        for (Space s : spaces) if (spaceRefusal(kind, tier, s, already) == null) l.add(s);
+        l.sort(Comparator.comparing((Space s) -> s.outdoors).thenComparingDouble(s -> -free(s)));
+        return l;
+    }
+
+    /** A building nobody picked a space for (the GM's, a prototype, an older save's): the picked one if it fits, else the roomiest that
+     *  does; above ground the grounds always hold it; in the shelter with no room for it, it stands in none. */
+    void house(Building b, String picked) {
+        if (b.site || !b.space.isEmpty()) return;
+        Space s = space(picked);
+        if (s != null && spaceRefusal(b.kind, b.tier, b.units, s, 0) != null) s = null;
+        if (s == null) for (Space x : spacesFor(b.kind, b.tier, 0)) if (spaceRefusal(b.kind, b.tier, b.units, x, 0) == null) { s = x; break; }
+        if (s == null && !prologue) s = ground();
+        if (s != null) b.space = s.id;
+    }
+
+    /** The shelter's walled-up reserve broken open [mine: an afternoon's work, no job]; "! why" when there is nothing to open. */
+    String unseal(Space s) {
+        if (s == null || !s.sealed) return "! nothing is walled up there";
+        s.sealed = false;
+        return s.name + " is open: " + floorText(free(s)) + " free";
+    }
+
+    Space addSpace(String id, String name, double m2, boolean outdoors, boolean dug) {
+        Space s = new Space();
+        s.id = id;
+        s.name = name;
+        s.floor = m2;
+        s.outdoors = outdoors;
+        s.dug = dug;
+        spaces.add(s);
+        return s;
+    }
+
+    /** The shelter's own rooms as spaces (the plan's), each with its room in it; the rooms already standing are put in theirs. */
+    int shelterSpaces() {
+        int n = 0;
+        for (Plan p : PLAN) {
+            Space s = space(p.key);
+            if (s == null) {
+                s = addSpace(p.key, p.name, p.m2, false, false);
+                s.use = p.use;
+                s.used = p.use.isEmpty() ? 0 : p.m2;
+                s.sealed = p.sealed;
+                n++;
+            }
+            if (!p.room.isEmpty()) for (Building b : buildings) if (b.name.equals(p.room) && b.space.isEmpty()) b.space = s.id;
+        }
+        return n;
+    }
+
+    /** The open ground: outside the shelter the base has its grounds (the prologue has none: the door is shut). */
+    Space ground() {
+        Space s = space(GROUND);
+        return s == null ? addSpace(GROUND, "The open ground", GROUND_M2, true, false) : s;
+    }
+
+    /** A1b's kind of upgrade: an older save gets its spaces (the shelter's rooms, the open ground) and every standing building a home
+     *  in one of them; the ground grows to hold what stands on it. Returns the spaces added. */
+    int upgradeSpaces() {
+        boolean orphan = false;
+        for (Building b : buildings) if (!b.site && b.space.isEmpty()) orphan = true;
+        if (!orphan && !spaces.isEmpty()) return 0;
+        int n = 0;
+        boolean shelter = prologue;
+        for (Building b : buildings) if (shelterRoom(b)) shelter = true;
+        if (shelter) n += shelterSpaces();
+        if (!prologue && space(GROUND) == null) { ground(); n++; }   // the door is open, or the base is not the shelter
+        for (Building b : buildings) house(b, "");
+        return n;
+    }
+
+    /** A digging job runs now (the shelter year's event #11, a cave-in: `12-PROLOGUE` §5). */
+    boolean digging() {
+        for (Building b : buildings) if (b.job != null && DIG_ID.equals(b.job.recipe)) return true;
+        return false;
+    }
+
+    /** The shelter year's event #11 (`12-PROLOGUE` §5: "the tunnel's dig lost"): the run under way starts again, its props gone. */
+    String caveIn() {
+        for (Building b : buildings) if (b.job != null && DIG_ID.equals(b.job.recipe)) {
+            b.job.work = 0;
+            b.job.inputsTaken = false;
+            b.job.startedAt = -1;
+            return "the digging's run is lost, its props with it";
+        }
+        return "";
+    }
+
+    /** A run of the digging: the new floor into its space, a new room cut where it had none. Returns what it did. */
+    String dug(Job j) {
+        Space s = space(j.space);
+        if (s == null) {
+            String name = j.newSpace == null || j.newSpace.isBlank() ? "A dug room" : j.newSpace.trim();
+            s = addSpace("dug" + nextId++, name, 0, false, true);
+            j.space = s.id;
+        }
+        s.floor += DIG.m2;
+        return s.name + ": " + Txt.f(DIG.m2) + " m2 cut out of the rock (" + Txt.f(s.floor) + " m2 in all, " + Txt.f(free(s)) + " free)";
     }
 
     void remove(Building b, Workforce wf, Base base) {
@@ -1129,11 +1333,46 @@ final class Production {
     /** The standing building a raise upgrades: one of its kind a tier below, not itself running the raise. */
     Building toRaise(Recipe r, Building runner) {
         if (!raises(r)) return null;
-        for (Building x : buildings) if (x != runner && x.kind.equals(r.builds.kind) && x.tier == r.builds.tier - 1) return x;
-        return null;
+        if (runner != null && runner.job != null && r.id.equals(runner.job.recipe)) {   // THE 188th: its own, booked at the start
+            Building own = building(runner.job.raise);
+            if (own != null && own.kind.equals(r.builds.kind) && own.tier == r.builds.tier - 1) return own;
+        }
+        Building first = null;
+        for (Building x : buildings) {
+            if (x == runner || !x.kind.equals(r.builds.kind) || x.tier != r.builds.tier - 1 || raising(x)) continue;
+            if (first == null) first = x;
+            if (spaceRefusal(x.kind, r.builds.tier, x.units, space(x.space), floorOf(x)) == null) return x;   // one whose room takes it
+        }
+        return first;
     }
 
-    String start(Building b, Recipe r, int runs, int rarity, Workforce wf) {
+    /** Another job raises it already. */
+    private boolean raising(Building x) {
+        for (Building b : buildings) if (b.job != null && x.id.equals(b.job.raise)) return true;
+        return false;
+    }
+
+    /** The next run of a build that goes on: its floor booked, or why it cannot go on (null = it can). */
+    private String nextBuild(Building b, Recipe r) {
+        Job j = b.job;
+        b.job = null;
+        try {
+            Building up = toRaise(r, b);
+            if (raises(r) && up == null) return "no " + r.builds.kind + " of Tier " + Rules.roman(r.builds.tier - 1) + " is left to raise";
+            Space s = space(up == null ? j.space : up.space);
+            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? 1 : up.units, s, up == null ? 0 : floorOf(up));
+            if (why != null) return why;
+            j.space = s.id;
+            j.raise = up == null ? "" : up.id;
+            return null;
+        } finally { b.job = j; }
+    }
+
+    String start(Building b, Recipe r, int runs, int rarity, Workforce wf) { return start(b, r, runs, rarity, wf, "", ""); }
+
+    /** THE 188th: {@code space} the space a build goes into or the digging enlarges, {@code newSpace} the name of a room to cut anew. */
+    String start(Building b, Recipe r, int runs, int rarity, Workforce wf, String space, String newSpace) {
+        String raise = "";
         if (!known(r)) return "! " + (r == null ? "no such recipe" : r.name + " is not known yet (" + (r.research.isEmpty() ? "found" : "research: " + r.research) + ")");
         if (raises(r) && toRaise(r, b) == null)
             return "! " + r.name + " needs a " + r.builds.kind + " of Tier " + Rules.roman(r.builds.tier - 1) + " to raise";
@@ -1144,7 +1383,28 @@ final class Production {
         if (gr != null) return "! " + gr;
         String sp = Travel.springRefusal(r);
         if (sp != null) return "! " + sp;
+        if (r.builds != null) {   // THE 188th: it needs floor in a space (a raise gives its own tier's back)
+            if (spaces.isEmpty() && !prologue) ground();   // a base that is not the shelter stands on open ground
+            Building up = toRaise(r, b);
+            if (up != null) house(up, "");
+            Space s = space(up != null ? up.space : space);   // a raise stays where its building stands
+            if (s == null && up == null && space.isEmpty()) {   // nobody picked one: the roomiest that fits
+                List<Space> fit = spacesFor(r.builds.kind, r.builds.tier, 0);
+                if (!fit.isEmpty()) s = fit.get(0);
+            }
+            String why = spaceRefusal(r.builds.kind, r.builds.tier, up == null ? 1 : up.units, s, up == null ? 0 : floorOf(up));
+            if (why != null) return "! " + why;
+            space = s.id;
+            raise = up == null ? "" : up.id;
+        }
+        if (DIG_ID.equals(r.id) && !space.isEmpty()) {
+            Space s = space(space);
+            if (s == null || s.outdoors || s.sealed) return "! the digging cuts rooms out of the rock: pick a room to make bigger, or a new one";
+        }
         Job j = new Job();
+        j.space = space;
+        j.raise = raise;
+        j.newSpace = newSpace;
         j.recipe = r.id;
         j.runs = Math.max(0, runs);
         j.rarity = Math.max(1, Math.min(4, rarity));
@@ -1177,11 +1437,18 @@ final class Production {
     }
 
     /** A site job (Base, Outside): its own site, the job started on it. */
-    Building startAt(String kind, Recipe r, int runs, int rarity, Workforce wf) {
+    Building startAt(String kind, Recipe r, int runs, int rarity, Workforce wf) { return startAt(kind, r, runs, rarity, wf, "", ""); }
+
+    /** Why the last site job could not start ("! why"), "" when it did: the site itself is gone. */
+    transient String refused = "";
+
+    /** THE 188th: a site job with the space its build goes into (or the room the digging cuts). */
+    Building startAt(String kind, Recipe r, int runs, int rarity, Workforce wf, String space, String newSpace) {
         Building s = build(kind, 4, kind + ": " + r.name);
         s.site = true;
-        String m = start(s, r, runs, rarity, wf);
-        if (m.startsWith("!")) { buildings.remove(s); return null; }
+        String m = start(s, r, runs, rarity, wf, space, newSpace);
+        refused = m.startsWith("!") ? m : "";
+        if (!refused.isEmpty()) { buildings.remove(s); return null; }
         return s;
     }
 
@@ -2951,8 +3218,18 @@ final class Production {
             if (up != null) {   // the building round: the standing one raised, its name, crew and condition kept
                 up.tier = r.builds.tier;
                 made.add(up.label() + " raised to Tier " + Rules.roman(r.builds.tier));
-            } else place(r.builds.kind, r.builds.tier, made);
+            } else {
+                Building nb = place(r.builds.kind, r.builds.tier, made);
+                String picked = j.space;
+                j.space = "";   // THE 188th: the booking becomes the building, in the space the players picked
+                boolean fresh = nb.space.isEmpty();
+                house(nb, picked);
+                j.space = picked;
+                if (fresh && space(nb.space) != null) made.add("in " + space(nb.space).name);
+            }
+            j.raise = "";
         }
+        if (DIG_ID.equals(r.id)) made.add(dug(j));   // THE 188th (TODO 207): the new floor
         // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
         // should be fine for any T4 use"*: Tier III water or better caps nothing
         Kind kd = b.kind();
@@ -3027,7 +3304,9 @@ final class Production {
         j.inputsTaken = false;
         j.extra = false;
         j.startedAt = -1;
-        if (j.runs > 0 && j.done >= j.runs) end(b, wf);
+        if (j.runs > 0 && j.done >= j.runs) { end(b, wf); return; }
+        String full = r.builds == null ? null : nextBuild(b, r);   // THE 188th: the next one needs its floor too
+        if (full != null) { out.add(b.name + ": " + r.name + " stops: " + full); end(b, wf); }
     }
 
     // ------------------------------------------------------------------ the recipe lists (round 5)
@@ -3152,6 +3431,7 @@ final class Production {
         if (p == null) p = new Production();
         p.file = f;
         p.upgradeShelter();
+        p.upgradeSpaces();   // THE 188th: an older save's buildings get their spaces
         return p;
     }
 
