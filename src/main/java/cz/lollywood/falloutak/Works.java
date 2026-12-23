@@ -61,7 +61,9 @@ final class Works {
                     + Txt.f(Math.max(0, Math.ceil((a.ready - pr.clock) / 24.0))) + " days", NamedTextColor.AQUA));
         List<Ui.Btn> b = new ArrayList<>();
         if (!Fields.parts(pr).isEmpty()) b.add(btn("The fields (" + Fields.plotsText(Fields.total(pr)) + ")", "one land: the year's plan, its hands, what grows where and what grew there last", Works::fields));
-        for (Production.Building x : pr.buildings) if (!Fields.is(x))   // the 198th: the fields have one page
+        List<Production.Building> vs = Vehicles.all(pr);
+        if (!vs.isEmpty() || Travel.map != null && !pr.prologue) b.add(btn("Vehicles (" + vs.size() + ")", "carts, cars and ploughs: where each is, its state, its tank", Vehicles::page));
+        for (Production.Building x : pr.buildings) if (!Fields.is(x) && !Vehicles.is(x))   // the 198th: the fields have one page, TODO 82 the vehicles
             b.add(btn(x.name + (x.job == null ? "" : " · " + Production.recipe(x.job.recipe).name) + (x.job != null && !x.job.waiting.isEmpty() ? " · waits" : ""),
                     x.label() + ": " + pr.status(x), y -> building(y, x.id)));
         if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
@@ -187,6 +189,7 @@ final class Works {
                 + " (" + Production.floorText(pr.free(sp)) + " free)", NamedTextColor.GRAY));
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
+        if (Vehicles.is(x)) lines.add(line(Vehicles.text(x), NamedTextColor.GOLD));   // TODO 82
         if (Fields.is(x)) {   // TODO 96, the 198th
             lines.add(line(Fields.line(pr, x), NamedTextColor.GOLD));
             lines.add(line(pr.soilText(x, pl.base), NamedTextColor.GRAY));
@@ -246,7 +249,7 @@ final class Works {
                     y -> { for (String s : pr.radio(pl.barter, pl.character(y).skill("Economy"))) say(y, s); building(y, x.id); }));
         if (gm(p) && !x.site) b.add(btn("GM: an event damages it", "a burst pipe, a fire, a quake: its condition falls (round 6: the prologue's events)", y -> gmDamage(y, x.id)));
         if (gm(p) && !x.site) b.add(btn("GM: remove the building", "gone, its job stopped", y -> { pr.remove(x, pl.workforce(), pl.base); pr.save(); main(y); }));
-        menu(p, x.name, lines, b, Fields.is(x) ? Works::fields : Works::main);
+        menu(p, x.name, lines, b, Fields.is(x) ? Works::fields : Vehicles.is(x) ? Vehicles::page : Works::main);
     }
 
     /** A character's evening at a brothel (the 186th): he hears nothing of what passed, the GM all of it. */
@@ -302,7 +305,7 @@ final class Works {
         int all = Fields.total(pr), own = 0, planned = 0;
         for (Production.Building x : Fields.parts(pr)) if (!x.turn.isEmpty()) own += Fields.plots(x);
         for (int n : pr.fieldPlan.values()) planned += n;
-        double[] y = Fields.year(pr);
+        double[] y = Fields.year(pr, pl.base);
         List<Component> lines = new ArrayList<>();
         lines.add(line("Planned: " + planned + " of " + (all - own) + " plots" + (own > 0 ? " (" + own + " more have their own rotation)" : "") + ".", planned > all - own ? NamedTextColor.RED : NamedTextColor.WHITE));
         if (y[1] > 0) {
@@ -335,7 +338,7 @@ final class Works {
     }
 
     static void fieldHands(Player p) {
-        double[] y = Fields.year(pr());
+        double[] y = Fields.year(pr(), pl.base);
         ask(p, "The fields' hands", (y[1] > 0 ? "The plan's work asks for about " + Fields.handsFor(y[1]) + ". " : "") + "While there is work in the fields the free people best at Biology go there, from part to part; when it is done they are free again. 0: "
                         + "you pick each part's crew yourselves.",
                 List.of(Ui.In.numberRange("n", Component.text("People at most"), 0, 100).step(1f).initial((float) Math.min(100, pr().fieldHands)).width(300).build()),
@@ -848,7 +851,7 @@ final class Works {
         for (Production.Kind k : Production.KINDS.values()) if (!Production.SITES.contains(k.kind)) kinds.add(k.kind);
         pick(g, "Build a building", "Its kind, then its tier.", kinds, k -> k, k -> Production.KINDS.get(k).makes + " · " + Production.KINDS.get(k).note,
                 (x, k) -> ask(x, "Build: " + k, "", List.of(Ui.In.numberRange("t", Component.text("Tier"), 1, 4).step(1f).initial(2f).width(300).build()),
-                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), Fields.KIND.equals(k) ? Fields.freeName(pr()) : k); nb.units = Production.piece(k); pr().house(nb, ""); pr().save();
+                        form("Build", "it stands", (v, y) -> { Production.Building nb = pr().build(k, Math.round(v.getFloat("t")), Fields.KIND.equals(k) ? Fields.freeName(pr()) : Production.KINDS.get(k).vehicle != null ? Vehicles.freeName(pr(), k) : k); nb.units = Production.piece(k); pr().house(nb, ""); pr().save();
                             Production.Space in = pr().space(nb.space); say(y, nb.label() + " built" + (in == null ? ": no room has the floor for it" : " in " + in.name) + "."); gmPage(y); }),
                         Works::gmBuild), Works::gmPage);
     }

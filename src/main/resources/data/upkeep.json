@@ -73,6 +73,29 @@
     }
    }
   },
+  "Bicycle": {
+   "2": {
+    "hours": 6,
+    "parts": {
+     "Fuel|2|1": 1,
+     "Machinery|2|1": 1
+    }
+   },
+   "3": {
+    "hours": 6,
+    "parts": {
+     "Fuel|2|1": 1,
+     "Machinery|2|1": 1
+    }
+   },
+   "4": {
+    "hours": 6,
+    "parts": {
+     "Fuel|2|1": 1,
+     "Machinery|2|1": 1
+    }
+   }
+  },
   "Biochem lab": {
    "1": {
     "hours": 116.612,
@@ -173,6 +196,32 @@
      "Metal|3|1": 4.0,
      "Textile|3|1": 345.8357,
      "Wood|3|1": 28.5714
+    }
+   }
+  },
+  "Car": {
+   "2": {
+    "hours": 30,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Machinery|2|1": 8,
+     "Power|2|1": 3
+    }
+   },
+   "3": {
+    "hours": 30,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Machinery|2|1": 8,
+     "Power|2|1": 3
+    }
+   },
+   "4": {
+    "hours": 30,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Machinery|2|1": 8,
+     "Power|2|1": 3
     }
    }
   },
@@ -376,6 +425,35 @@
      "Machinery|1|1": 1.15,
      "Metal|1|1": 0.12,
      "Wood|2|1": 2.4
+    }
+   }
+  },
+  "Covered wagon": {
+   "2": {
+    "hours": 20,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Metal|2|1": 6,
+     "Textile|2|1": 10,
+     "Wood|2|1": 25
+    }
+   },
+   "3": {
+    "hours": 20,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Metal|2|1": 6,
+     "Textile|2|1": 10,
+     "Wood|2|1": 25
+    }
+   },
+   "4": {
+    "hours": 20,
+    "parts": {
+     "Fuel|2|1": 5,
+     "Metal|2|1": 6,
+     "Textile|2|1": 10,
+     "Wood|2|1": 25
     }
    }
   },
@@ -661,6 +739,29 @@
     }
    }
   },
+  "Garage": {
+   "2": {
+    "hours": 40,
+    "parts": {
+     "Metal|2|1": 5,
+     "Wood|2|1": 20
+    }
+   },
+   "3": {
+    "hours": 60,
+    "parts": {
+     "Machinery|3|1": 15,
+     "Metal|3|1": 10
+    }
+   },
+   "4": {
+    "hours": 60,
+    "parts": {
+     "Machinery|3|1": 15,
+     "Metal|3|1": 10
+    }
+   }
+  },
   "Gene pens": {
    "1": {
     "hours": 3.788,
@@ -770,6 +871,55 @@
     }
    }
   },
+  "Hand cart": {
+   "1": {
+    "hours": 4,
+    "parts": {
+     "Wood|1|1": 4
+    }
+   },
+   "2": {
+    "hours": 4,
+    "parts": {
+     "Wood|1|1": 4
+    }
+   },
+   "3": {
+    "hours": 4,
+    "parts": {
+     "Wood|1|1": 4
+    }
+   },
+   "4": {
+    "hours": 4,
+    "parts": {
+     "Wood|1|1": 4
+    }
+   }
+  },
+  "Handcar": {
+   "2": {
+    "hours": 10,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Wood|2|1": 5
+    }
+   },
+   "3": {
+    "hours": 10,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Wood|2|1": 5
+    }
+   },
+   "4": {
+    "hours": 10,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Wood|2|1": 5
+    }
+   }
+  },
   "Hedge": {
    "1": {
     "hours": 0.02,
@@ -825,6 +975,78 @@
      "Electronics|3|1": 3.45,
      "Metal|3|1": 34.5,
      "Stone and glass|3|1": 100.32
+    }
+   }
+  },
+  "Horse cart": {
+   "2": {
+    "hours": 12,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Metal|2|1": 3,
+     "Wood|2|1": 12
+    }
+   },
+   "3": {
+    "hours": 12,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Metal|2|1": 3,
+     "Wood|2|1": 12
+    }
+   },
+   "4": {
+    "hours": 12,
+    "parts": {
+     "Fuel|2|1": 3,
+     "Metal|2|1": 3,
+     "Wood|2|1": 12
+    }
+   }
+  },
+  "Horse plough": {
+   "2": {
+    "hours": 10,
+    "parts": {
+     "Metal|2|1": 6
+    }
+   },
+   "3": {
+    "hours": 10,
+    "parts": {
+     "Metal|2|1": 6
+    }
+   },
+   "4": {
+    "hours": 10,
+    "parts": {
+     "Metal|2|1": 6
+    }
+   }
+  },
+  "Horse railcar": {
+   "2": {
+    "hours": 25,
+    "parts": {
+     "Fuel|2|1": 8,
+     "Metal|2|1": 10,
+     "Wood|2|1": 20
+    }
+   },
+   "3": {
+    "hours": 25,
+    "parts": {
+     "Fuel|2|1": 8,
+     "Metal|2|1": 10,
+     "Wood|2|1": 20
+    }
+   },
+   "4": {
+    "hours": 25,
+    "parts": {
+     "Fuel|2|1": 8,
+     "Metal|2|1": 10,
+     "Wood|2|1": 20
     }
    }
   },
@@ -1401,6 +1623,15 @@
     }
    }
   },
+  "Rebuilt electric car": {
+   "4": {
+    "hours": 12,
+    "parts": {
+     "Electronics|3|1": 4.5,
+     "Machinery|3|1": 2
+    }
+   }
+  },
   "Root cellar": {
    "1": {
     "hours": 3.086,
@@ -1496,6 +1727,24 @@
      "Metal|3|1": 37.26,
      "Power|3|1": 94.3,
      "Stone and glass|3|1": 2.64
+    }
+   }
+  },
+  "Steam train": {
+   "3": {
+    "hours": 400,
+    "parts": {
+     "Fuel|2|1": 60,
+     "Machinery|3|1": 20,
+     "Metal|3|1": 60
+    }
+   },
+   "4": {
+    "hours": 400,
+    "parts": {
+     "Fuel|2|1": 60,
+     "Machinery|3|1": 20,
+     "Metal|3|1": 60
     }
    }
   },
@@ -1599,6 +1848,32 @@
     }
    }
   },
+  "Tractor": {
+   "2": {
+    "hours": 40,
+    "parts": {
+     "Fuel|2|1": 10,
+     "Machinery|2|1": 12,
+     "Power|2|1": 4
+    }
+   },
+   "3": {
+    "hours": 40,
+    "parts": {
+     "Fuel|2|1": 10,
+     "Machinery|2|1": 12,
+     "Power|2|1": 4
+    }
+   },
+   "4": {
+    "hours": 40,
+    "parts": {
+     "Fuel|2|1": 10,
+     "Machinery|2|1": 12,
+     "Power|2|1": 4
+    }
+   }
+  },
   "Trench": {
    "1": {
     "hours": 0.179,
@@ -1626,6 +1901,24 @@
      "Metal|3|1": 3.45,
      "Textile|3|1": 0.216,
      "Wood|3|1": 2.4
+    }
+   }
+  },
+  "Truck": {
+   "3": {
+    "hours": 80,
+    "parts": {
+     "Fuel|2|1": 15,
+     "Machinery|2|1": 25,
+     "Power|2|1": 8
+    }
+   },
+   "4": {
+    "hours": 80,
+    "parts": {
+     "Fuel|2|1": 15,
+     "Machinery|2|1": 25,
+     "Power|2|1": 8
     }
    }
   },
@@ -1831,6 +2124,35 @@
      "Machinery|3|1": 53.36,
      "Metal|3|1": 111.09,
      "Stone and glass|3|1": 0.492
+    }
+   }
+  },
+  "Wood-gas car": {
+   "2": {
+    "hours": 60,
+    "parts": {
+     "Fuel|2|1": 6,
+     "Machinery|2|1": 9,
+     "Metal|2|1": 10,
+     "Power|2|1": 3
+    }
+   },
+   "3": {
+    "hours": 60,
+    "parts": {
+     "Fuel|2|1": 6,
+     "Machinery|2|1": 9,
+     "Metal|2|1": 10,
+     "Power|2|1": 3
+    }
+   },
+   "4": {
+    "hours": 60,
+    "parts": {
+     "Fuel|2|1": 6,
+     "Machinery|2|1": 9,
+     "Metal|2|1": 10,
+     "Power|2|1": 3
     }
    }
   },

@@ -147,8 +147,11 @@ final class Caravans {
         return l.indexOf(to) > l.indexOf(from) ? DOWN_KM : UP_KM;
     }
 
-    /** The barges a load needs: its goods, its people and its animals. */
-    static int barges(Trip t) { return (int) Math.ceil((kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals) / BARGE_KG - 1e-9); }
+    /** A cart and its horse on a barge, kg [mine]. */
+    static final double CART_LOAD = 700;
+
+    /** The barges a load needs: its goods, its people, its animals and its carts. */
+    static int barges(Trip t) { return (int) Math.ceil((kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals + CART_LOAD * vehicles(t).size()) / BARGE_KG - 1e-9); }
 
     /** A town's agreement for the routes: "leader" (its rate) or "direct" (the producer, untaxed until noticed), what went untaxed,
      *  the leader's demand (the tax he missed), a closed town. */
@@ -339,6 +342,8 @@ final class Caravans {
         /** Hours since it last set out (it sets out when it reaches {@code every} weeks). */
         double since = Double.MAX_VALUE / 4;
         boolean active = true;
+        /** TODO 82: the vehicles it takes when they are at home ({@link Vehicles}). */
+        List<String> vehicles = new ArrayList<>();
         List<Order> orders = new ArrayList<>();
         int purse;
         List<String> ledger = new ArrayList<>();
@@ -383,6 +388,9 @@ final class Caravans {
         String craft = "", craftOf = "", craftRiver = "";
         Map<String, Integer> raftTimber = new LinkedHashMap<>();
         double craftBuilt;
+        /** TODO 82: the vehicles with it, its km a day by them (0 = on foot). */
+        List<String> vehicles = new ArrayList<>();
+        double kmDay;
         /** The 187th: the venereal diseases its people caught in the towns, theirs until they are home ({@link Venereal#evening}). */
         Map<String, Map<String, int[]>> carried = new LinkedHashMap<>();
     }
@@ -498,6 +506,107 @@ final class Caravans {
 
     static double capacity(int people, int animals) { return people * PERSON_KG + animals * ANIMAL_KG; }
 
+    // ------------------------------------------------------------------ its vehicles (TODO 82, the 31st: *"using car allows you to take
+    // more goods and move faster + run away from most raiders (unless they block the road) etc."*)
+    /** The vehicles a trip has with it. */
+    static List<Production.Building> vehicles(Trip t) { return Vehicles.byId(Menus.pl == null ? null : Menus.pl.production, t.vehicles); }
+
+    /** The route's vehicles that are not broken. */
+    static List<Production.Building> vehicles(Route r) {
+        List<Production.Building> l = Vehicles.byId(Menus.pl == null ? null : Menus.pl.production, r.vehicles);
+        l.removeIf(b -> b.condition <= 0);
+        return l;
+    }
+
+    /** What people, pack animals and vehicles carry together. */
+    static double capacity(Trip t) {
+        double kg = capacity(carriers(t), t.animals);
+        for (Production.Building b : vehicles(t)) if (b.condition > 0) kg += Vehicles.drive(b).load;
+        return kg;
+    }
+
+    /** The km a day of so many people with these vehicles: all of them riding and no pack animals, the slowest one's ({@link Vehicles#ON_ROAD} of
+     *  the way on roads); else the walkers'. */
+    static double kmDay(List<Production.Building> vs, int people, int animals) {
+        if (vs.isEmpty() || Vehicles.seats(vs) < people || animals > 0 && !rails(vs)) return DAY_KM;   // a train takes the animals aboard
+        double v = Double.MAX_VALUE;
+        for (Production.Building b : vs) {
+            Production.Drive d = Vehicles.drive(b);
+            if (d.rail > 0) { v = Math.min(v, d.rail * Production.efficiency(b)); continue; }
+            v = Math.min(v, Production.efficiency(b) / (Vehicles.ON_ROAD / d.road + (1 - Vehicles.ON_ROAD) / d.open));
+        }
+        return Math.max(DAY_KM, v);
+    }
+
+    /** Do they all run on rails. */
+    static boolean rails(List<Production.Building> vs) { return !vs.isEmpty() && vs.stream().allMatch(b -> Vehicles.drive(b).rail > 0); }
+
+    /** Is the route's whole way, town to town and home, by open railway. */
+    static boolean railRoute(Route r) {
+        String at = base(r).name();
+        List<String> l = new ArrayList<>(r.stops);
+        l.add(at);
+        for (String to : l) { if (Rails.way(at, to).isEmpty()) return false; at = to; }
+        return true;
+    }
+
+    /** Is this leg wholly on the company's own line: its train carries anybody for a fare (`06d`). */
+    static List<Rails.Section> company(String from, String to) {
+        List<Rails.Section> w = from == null ? List.of() : Rails.way(from, to);
+        return w.stream().allMatch(Rails.Section::company) ? w : List.of();
+    }
+
+    static boolean motor(List<Production.Building> vs) { return vs.stream().anyMatch(b -> Vehicles.drive(b).motor); }
+
+    /** Its beasts for the fodder: the pack animals and the vehicles' horses. */
+    static int beasts(Trip t) { int n = t.animals; for (Production.Building b : vehicles(t)) n += Vehicles.drive(b).draught; return n; }
+
+    /** What a toll counts as animals: a cart one, a motor two [mine]. */
+    static int tollBeasts(Trip t) { int n = t.animals; for (Production.Building b : vehicles(t)) n += Vehicles.drive(b).motor ? 2 : 1; return n; }
+
+    /** The route's vehicles that can go now, booked for the trip, their fuel for the whole way out of the store; {@code said} gets why one stays. */
+    static void board(FalloutakPlugin pl, Route r, Trip t, List<String> said) {
+        double km = km(r);
+        Character sb = pl.roster.statblock(r.group);
+        double pilot = sb == null ? 0 : sb.skill("Pilot");
+        boolean byRail = r.vehicles.stream().map(pl.production::building).anyMatch(b -> Vehicles.is(b) && Vehicles.drive(b).rail > 0) && railRoute(r);
+        for (Production.Building b : Vehicles.byId(pl.production, r.vehicles)) {
+            Production.Drive d = Vehicles.drive(b);
+            if (d.rail > 0 != byRail) { said.add(b.name + (byRail ? " stays: the others go by rail" : " stays: no mended railway all the way")); continue; }
+            int fuel = !d.motor ? 0 : Math.max(0, (int) Math.ceil(km * d.per100 / 100 - b.fuel - 1e-9)), have = 0;
+            for (int tier = d.fuel_tier; d.motor && tier <= 4; tier++) have += pl.base.count(d.fuel, tier, 0);
+            String no = !Vehicles.home(b) ? "is away" : b.condition <= 0 ? "is broken" : d.draught > Vehicles.horses(pl.production, pl.base) ? "has no horses"
+                    : d.motor && pilot < d.pilot ? "has no driver (Pilot " + d.pilot + ")" : fuel > 0 && Vehicles.electric(d) ? "is not charged for " + Math.round(km) + " km"
+                    : fuel > have ? "lacks " + (fuel - have) + " " + d.fuel + " for the way" : null;
+            if (no != null) { said.add(b.name + " stays: it " + no); continue; }
+            for (int tier = d.fuel_tier; fuel > 0 && tier <= 4; tier++) {
+                int n = Math.min(fuel, pl.base.count(d.fuel, tier, 0));
+                if (n <= 0) continue;
+                pl.base.takeUnits(d.fuel, tier, 0, n);
+                b.fuel += n;
+                fuel -= n;
+            }
+            b.with = Vehicles.TRIP + r.id;
+            t.vehicles.add(b.id);
+        }
+    }
+
+    /** Its vehicles leave it: home, or lost with it on the road. */
+    static void unboard(Trip t, boolean lost) {
+        if (t.vehicles == null || t.vehicles.isEmpty()) return;
+        for (Production.Building b : vehicles(t)) {
+            if (lost) Menus.pl.production.buildings.remove(b);
+            b.with = "";
+        }
+        t.vehicles.clear();
+        Menus.pl.production.save();
+    }
+
+    /** Does a riding caravan drive on past them: always from beasts, from people unless they stand across the road ({@link Vehicles#ROADBLOCK}). */
+    static boolean outruns(Trip t, WorldMap.Encounter e, Random rnd) {
+        return motor(vehicles(t)) && t.kmDay > DAY_KM && (!e.kind().people() || rnd.nextDouble() >= Vehicles.ROADBLOCK);
+    }
+
     static double kg(Map<String, Integer> cargo) {
         double kg = 0;
         for (var e : cargo.entrySet()) { String[] k = e.getKey().split("\\|"); kg += Items.unitKg(k[0], Integer.parseInt(k[1])) * e.getValue(); }
@@ -589,7 +698,12 @@ final class Caravans {
         String crew = (hands > 0 ? ", " + hands + " hired hands" : "") + (soldiers > 0 ? ", " + soldiers + " of " + escortName(r.escort) : "")
                 + (his ? ", the leader of " + r.leader + "'s " + r.people + " people" : "") + (t.wages > 0 ? " (wages " + Barter.money(t.wages) + ")" : "")
                 + (hands < (his ? 0 : r.hands) || soldiers < (r.escort.isEmpty() ? 0 : r.soldiers) ? "; the purse paid no more" : "");
-        double room = capacity(t.members.size() + t.hired, r.animals);
+        List<String> stays = new ArrayList<>();
+        if (r.vehicles != null && base(r) == Crews.home()) board(pl, r, t, stays);   // TODO 82
+        t.kmDay = kmDay(vehicles(t), carriers(t) + t.soldiers, t.animals);
+        for (Production.Building b : vehicles(t)) crew += ", " + b.name;
+        if (!stays.isEmpty()) crew += " (" + String.join("; ", stays) + ")";
+        double room = capacity(t);
         Warehouses.Warehouse from = base(r) == Crews.home() ? null : Warehouses.at(r.from);
         for (Order o : r.orders) {
             if (!o.sell && !"store".equals(o.act)) continue;
@@ -617,11 +731,15 @@ final class Caravans {
         ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
         ps.add(base(r));
-        double d = 0;
+        double d = 0, v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals);   // TODO 82
+        boolean rides = v > DAY_KM;
         for (int k = 1; k < ps.size(); k++) {
             double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
             boolean water = river(ps.get(k - 1).name(), ps.get(k).name()) != null;
-            d += Travel.map.km(fi, fj, ti, tj) / legKmDay(ps.get(k - 1).name(), ps.get(k).name()) + (water ? 0 : hot(fi, fj, ti, tj)[1] / 24);
+            if (rides) water = false;
+            double railKm = rails(vehicles(r)) ? Rails.km(Rails.way(ps.get(k - 1).name(), ps.get(k).name())) : 0;   // TODO 82
+            if (railKm > 0) { d += railKm / v; continue; }
+            d += Travel.map.km(fi, fj, ti, tj) / (water ? legKmDay(ps.get(k - 1).name(), ps.get(k).name()) : v) + (water ? 0 : hot(fi, fj, ti, tj)[1] / 24 * DAY_KM / v);
         }
         return Math.max(1, (int) Math.ceil(d - 1e-9)) + stallDays(r);
     }
@@ -682,16 +800,34 @@ final class Caravans {
         WorldMap.Place to = Travel.map.place(t.path.get(t.leg));
         t.fi = fi; t.fj = fj; t.ti = to.i() + 0.5; t.tj = to.j() + 0.5;
         double km = Travel.map.km(t.fi, t.fj, t.ti, t.tj);
-        t.legHours = Crews.walkHours(km) + hot(t.fi, t.fj, t.ti, t.tj)[1];   // 77th: round the hot patches
+        t.legHours = (Crews.walkHours(km) + hot(t.fi, t.fj, t.ti, t.tj)[1]) * DAY_KM / Math.max(DAY_KM, t.kmDay);   // 77th: round the hot patches; TODO 82: faster by car
         t.walked = 0;
         t.boat = false;
+        if (rails(vehicles(t))) {   // TODO 82: by their own train
+            double by = Rails.km(Rails.way(from == null ? "" : from, to.name()));
+            if (by > 0) t.legHours = 24 * by / t.kmDay;
+            return;
+        }
+        List<Rails.Section> line = company(from, to.name());
+        if (!line.isEmpty() && t.kmDay <= Rails.COMPANY_KM) {   // the Narrow-Gauge's train, its guards aboard
+            double kgs = kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals + CART_LOAD * vehicles(t).size(), by = Rails.km(line);
+            int fare = Rails.fare(kgs, by);
+            if (fare <= t.purse) {
+                t.purse -= fare;
+                t.fares += fare;
+                t.boat = true;
+                t.legHours = 24 * by / Rails.COMPANY_KM;
+                t.log.add("by the Narrow-Gauge's train from " + from + " to " + to.name() + ", " + Barter.money(fare));
+                return;
+            }
+        }
         String rv = river(from, to.name());
-        if (rv == null) return;
+        if (rv == null || t.kmDay > DAY_KM && motor(vehicles(t))) return;   // a motor caravan keeps to the road
         double kmDay = legKmDay(from, to.name()), days = km / kmDay;
         if (t.craft == null) t.craft = "";
         if (kmDay == DOWN_KM) Warehouses.board(t, from, rv);   // 91: your barge or raft at a warehouse here
         boolean own = !t.craft.isEmpty();
-        double load = kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals;
+        double load = kg(t.cargo) + PERSON_LOAD * (carriers(t) + t.soldiers) + ANIMAL_LOAD * t.animals + CART_LOAD * vehicles(t).size();
         double carries = !own ? 0 : t.craft.equals("barge") ? Warehouses.BARGE_LOAD : Warehouses.RAFT_LOAD;
         int crew = !own ? 0 : t.craft.equals("barge") ? Warehouses.BARGE_CREW : Warehouses.RAFT_CREW;
         int n = own ? (int) Math.ceil(Math.max(0, load - carries) / BARGE_KG - 1e-9) : barges(t), boatmen = Math.max(0, crew - carriers(t) - t.soldiers);
@@ -742,6 +878,11 @@ final class Caravans {
         t.clock += d;
         keep(pl, t);
         if (d > 0) danger(pl, t, d, rnd);
+        if (d > 0) for (Production.Building b : vehicles(t)) {   // TODO 82: its wear and its tank, 8 hours of the 24 on the road
+            Production.Drive dr = Vehicles.drive(b);
+            b.ranHours += d / 3;
+            if (dr.motor && t.legHours > 0) b.fuel = Math.max(0, b.fuel - Travel.map.km(t.fi, t.fj, t.ti, t.tj) * d / t.legHours * dr.per100 / 100);
+        }
         if (!trips.contains(t)) return d;
         if (t.walked >= t.legHours - 1e-9) {
             String at = t.path.get(t.leg);
@@ -775,7 +916,7 @@ final class Caravans {
      *  passed, hay in winter and spring. */
     static void keepDay(FalloutakPlugin pl, Trip t) {
         double[] need = need(pl, t);   // {clean portions, a ghoul's portions, litres}
-        if (need[0] + need[1] + need[2] <= 0 && t.animals <= 0) return;
+        if (need[0] + need[1] + need[2] <= 0 && beasts(t) <= 0) return;
         int[] c = at(t);
         WorldMap.Place q = nearestTown(c[0] + 0.5, c[1] + 0.5);
         Barter b = pl.barter;
@@ -809,7 +950,7 @@ final class Caravans {
                 if (q != null) b.move(q.name(), kind, -v);
             }
         }
-        if (Travel.season == 0 || Travel.season == 1) cost += Math.min(Math.max(0, t.purse - Math.ceil(cost - 1e-9)), FODDER * (double) t.animals);
+        if (Travel.season == 0 || Travel.season == 1) cost += Math.min(Math.max(0, t.purse - Math.ceil(cost - 1e-9)), FODDER * (double) beasts(t));
         int paid = (int) Math.ceil(cost - 1e-9);
         t.purse -= paid;
         t.keep += paid;
@@ -907,6 +1048,7 @@ final class Caravans {
         int cond = Travel.conditions(m.terrainAt(c[0], c[1]), 12, Travel.weather);
         for (WorldMap.Encounter e : Travel.drawAll(m.table(c[0], c[1], Travel.season, true), Travel.meetings(hz, rnd), rnd)) {
             if (!trips.contains(t)) return;
+            if ((e.type().equals("fight") || e.type().equals("talk") && Talks.raiderKind(e.kind())) && outruns(t, e, rnd)) { t.log.add("drove on past " + e.text()); continue; }   // TODO 82
             if (e.type().equals("fight")) {
                 boolean sneaking = rnd.nextDouble() < e.kind().stealth();
                 if (scout >= cond + Travel.targetTerm(e.kind(), e.count(), sneaking)) { t.log.add("kept away from " + e.text()); continue; }
@@ -929,8 +1071,8 @@ final class Caravans {
      */
     static String raiders(Trip t, WorldMap.Kind k, double harm, double strength) {
         if (strength >= harm) return k.name() + " weighed the caravan and let it pass";
-        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", pact(t, k, tollOf(carriers(t), t.animals)));
-        if (harm < STRONG * strength) return toll(t, k.name() + " (no fight worth it)", pact(t, k, tollOf(carriers(t), t.animals)));
+        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", pact(t, k, tollOf(carriers(t), tollBeasts(t))));
+        if (harm < STRONG * strength) return toll(t, k.name() + " (no fight worth it)", pact(t, k, tollOf(carriers(t), tollBeasts(t))));
         for (var c : t.cargo.entrySet()) c.setValue((int) Math.floor(c.getValue() * (1 - Crews.TOLL)));
         return k.name() + " took a toll: a quarter of the goods";
     }
@@ -951,7 +1093,7 @@ final class Caravans {
         if ((patrolKind(k) || customsKind(k)) && rt != null && rt.passes != null && rt.passes.containsKey(powerOf(k.key())))
             return k.name() + " let the caravan by on its pass";
         if (customsKind(k)) return toll(t, k.name() + "'s customs", pact(t, k, customs(t.cargo)));
-        if (patrolKind(k)) return toll(t, k.name(), pact(t, k, tollOf(carriers(t), t.animals)));
+        if (patrolKind(k)) return toll(t, k.name(), pact(t, k, tollOf(carriers(t), tollBeasts(t))));
         return null;
     }
 
@@ -975,7 +1117,7 @@ final class Caravans {
     /** A power's road toll for each carrier: {@value Talks#TOLL_A_HEAD} a person, {@value #ANIMAL_TOLLS} times it an animal. */
     static int tollOf(int people, int animals) { return Talks.TOLL_A_HEAD * (people + ANIMAL_TOLLS * animals); }
 
-    static String toll(Trip t, String who) { return toll(t, who, tollOf(carriers(t), t.animals)); }
+    static String toll(Trip t, String who) { return toll(t, who, tollOf(carriers(t), tollBeasts(t))); }
 
     /** A toll due, from the purse, else in goods at their worth (21st: *"they only want goods of some value"*). */
     static String toll(Trip t, String who, int due) {
@@ -1028,6 +1170,7 @@ final class Caravans {
         if (!holds) {
             for (var k : t.cargo.entrySet()) k.setValue((int) Math.floor(k.getValue() * (1 - Crews.LOST_FLEEING)));
             t.purse = (int) Math.floor(t.purse * (1 - Crews.LOST_FLEEING));
+            for (Production.Building b : vehicles(t)) b.condition = Math.max(1, b.condition - Vehicles.OVERRUN);   // shot at, driven into a ditch
             int[] c = at(t);
             while (t.path.size() > t.leg + 1) t.path.remove(t.leg);   // home is the last
             startLeg(t, c[0] + 0.5, c[1] + 0.5, null);
@@ -1035,6 +1178,7 @@ final class Caravans {
         pl.roster.save();
         if (carriers(t) == 0) {
             trips.remove(t);
+            unboard(t, true);
             Route rt = route(t.route);
             if (rt != null) rt.ledger.add(0, "lost on the road: none came back (" + Barter.money(t.purse) + " and the goods gone)");
             tellGm("caravans: " + t.group + "'s caravan: none came back");
@@ -1093,7 +1237,7 @@ final class Caravans {
             t.tolls += (int) Math.round(shareX);   // the passes' share: in place of the tolls
             if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); }
         }
-        double room = Math.max(capacity(carriers(t), t.animals), Warehouses.room(t, town));   // 91: your craft carries more on the water
+        double room = Math.max(capacity(t), Warehouses.room(t, town));   // 91: your craft carries more on the water
         for (Order o : r.orders) {
             if (o.sell || !o.act.isEmpty() || !o.stop.equals(town)) continue;
             if (o.tier > 2 && !Barter.HUBS.containsKey(town) && !made.contains(o.kind()))   // 38th: *"farms should always be willing to sell"*
@@ -1149,6 +1293,7 @@ final class Caravans {
     static String home(FalloutakPlugin pl, Trip t) {
         trips.remove(t);
         if (t.carried != null) Venereal.home(pl.roster.pop, t.carried);   // the 187th
+        unboard(t, false);   // TODO 82
         Route r = route(t.route);
         if (!t.leader.isEmpty()) {   // 28th: *"but then you do not make the profit"*
             int gain = t.purse + worth(t.cargo) - t.startWorth;
@@ -1338,13 +1483,21 @@ final class Caravans {
         Menus.menu(p, "Trade routes", lines, b, x -> Travel.menu(pl, x));
     }
 
+    private static String vehiclesText(Route r) {
+        List<String> l = new ArrayList<>();
+        for (Production.Building b : vehicles(r)) l.add(b.name);
+        double v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals);
+        return l.isEmpty() ? "" : " with " + String.join(", ", l) + (v > DAY_KM ? " (they ride, " + Math.round(v) + " km a day)" : " (on foot beside them)");
+    }
+
     static void routePage(FalloutakPlugin pl, Player p, Route r) {
+        if (r.vehicles == null) r.vehicles = new ArrayList<>();
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Trip t = tripOf(r);
         lines.add(line(r.name + ": " + base(r).name() + " - " + String.join(" - ", r.stops) + " - " + (base(r) == Crews.home() ? "home" : "its warehouse") + " (" + Math.round(km(r)) + " km, about "
                 + days(r) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
-                + " carry " + Math.round(capacity(r.people, r.animals)) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
+                + vehiclesText(r) + " carry " + Math.round(capacity(r.people, r.animals) + vehicles(r).stream().mapToDouble(q -> Vehicles.drive(q).load).sum()) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
                 + (t != null ? "; now " + state(t) : ""), NamedTextColor.GOLD));
         lines.add(line(who(r), NamedTextColor.YELLOW));
         for (Order o : r.orders) lines.add(line("- " + o.text(), NamedTextColor.AQUA));
@@ -1366,6 +1519,12 @@ final class Caravans {
                                     v.getText("way").split(" ")[0], Math.round(v.getFloat("n")), Math.round(v.getFloat("limit"))));
                             routePage(pl, y, r);
                         }), y -> routePage(pl, y, r))));
+        List<Production.Building> own = Vehicles.all(pl.production);
+        if (!own.isEmpty() && base(r) == Crews.home())
+            b.add(btn("Vehicles (" + vehicles(r).size() + ")", "carts carry more; when everybody rides and there are no pack animals the caravan goes at the vehicles' pace and drives on past most raiders", x ->
+                    Menus.pick(x, "Vehicles on " + r.name, "Choose one to add it or take it off. Their fuel for the whole way comes out of the store as they leave; a motor needs a driver in the group.",
+                            own.stream().map(q -> q.id).toList(), id -> (r.vehicles.contains(id) ? "✔ " : "") + pl.production.building(id).name, id -> Vehicles.text(pl.production.building(id)),
+                            (y, id) -> { if (!r.vehicles.remove(id)) r.vehicles.add(id); save(); routePage(pl, y, r); }, y -> routePage(pl, y, r))));
         b.add(btn("Hired hands (" + r.hands + ")", "carry " + Math.round(PERSON_KG) + " kg and guard, " + Barter.money(handDay(r.from)) + " a day each from the purse",
                 x -> Menus.ask(x, "Hired hands on " + r.name, "Paid from the purse when it sets out, for the whole way (" + days(r) + " days); as many as it pays.",
                         List.of(Ui.In.numberRange("n", Component.text("Hands"), 0, MAX_HIRED).step(1f).initial((float) r.hands).width(300).build()),

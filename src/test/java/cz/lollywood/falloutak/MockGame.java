@@ -109,6 +109,9 @@ abstract class MockGame {
     void down() {
         Ui.recorder = null;
         Calendar.origin = null;
+        Rails.mended.clear();           // TODO 82: the railway as nobody mended it
+        Rails.lines = null;
+        Vehicles.cleared.clear();
         Travel.season = 3;
         Sfx.recorder = null;
         Sfx.f2Loaded.clear();

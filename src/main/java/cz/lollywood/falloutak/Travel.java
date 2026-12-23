@@ -193,6 +193,8 @@ final class Travel {
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
+        Vehicles.cleared.clear();
+        Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
@@ -221,6 +223,8 @@ final class Travel {
                 if (o.has("feuds")) o.getAsJsonArray("feuds").forEach(e -> feuds.add(e.getAsString()));
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
+                if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
+                if (o.has("roads")) o.getAsJsonArray("roads").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.cleared.add(k); });
                 Calendar.origin = o.has("calendar") ? Long.valueOf(o.get("calendar").getAsLong()) : null;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
                 if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) {
@@ -287,6 +291,8 @@ final class Travel {
         o.addProperty("marchDay", marchDay);
         if (!Double.isNaN(air)) o.addProperty("air", air);
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
+        if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
+        if (!Vehicles.cleared.isEmpty()) o.add("roads", new Gson().toJsonTree(Vehicles.cleared));   // TODO 82: the stretches somebody cleared
         if (wildWasteland) o.addProperty("wild_wasteland", true);
         o.addProperty("tickDay", tickDay);
         o.add("cleared", new Gson().toJsonTree(cleared));
@@ -323,9 +329,12 @@ final class Travel {
     }
 
     /** The speed factor: Fallout 1's Outdoorsman by the best Survival (+0 to +100 %), halved when anyone carries over his limit. */
-    static double speedFactor(List<Character> cs) {
+    static double speedFactor(List<Character> cs) { return speedFactor(cs, 0); }
+
+    /** The same with a vehicle that takes {@code loadKg} of what they carry over their limits (TODO 82). */
+    static double speedFactor(List<Character> cs, double loadKg) {
         double f = 1 + Math.min(100, Math.max(0, best(cs, "Survival"))) / 100;
-        for (Character c : cs) if (c.loadTier() >= 1) { f *= 0.5; break; }
+        if (loadKg <= 0 || Vehicles.over(cs) > loadKg) for (Character c : cs) if (c.loadTier() >= 1) { f *= 0.5; break; }
         return f;
     }
 
@@ -370,7 +379,12 @@ final class Travel {
      * The party's own term against the enemy's senses (09d round 6, *"Should a party's own size and noise make it easier to spot?" - yes,
      * definitely*): −5 a head over four (at most −30) and its noise [mine, EXAMPLE].
      */
-    static int partyTerm(int size) { return -Math.min(30, 5 * Math.max(0, size - 4)) - PARTY_LOUD; }
+    static int partyTerm(int size) { return partyTerm(size, PARTY_LOUD); }
+
+    /** The same with its vehicle's noise (TODO 82). */
+    static int partyTerm(int size, int loud) { return -Math.min(30, 5 * Math.max(0, size - 4)) - loud; }
+    /** What the party rides or walks beside on this journey, null on foot. */
+    static Vehicles.Ride ride;
 
     /** THE TOLL FIRST (09d round 6): people never attack first unless the party struck them first; their fight is their peaceful meeting. */
     static WorldMap.Encounter tollFirst(WorldMap.Encounter e) {
@@ -480,38 +494,100 @@ final class Travel {
             ti = i + (ti - i) * k / n; tj = j + (tj - j) * k / n; n = k; end = "the sea";
             break;
         }
+        double[][] at = new double[n][];
+        double[] kms = new double[n];
+        for (int k = 0; k < n; k++) { at[k] = new double[]{i + (ti - i) * (k + 0.5) / n, j + (tj - j) * (k + 0.5) / n}; kms[k] = stepKm; }
+        return march(at, kms, ti, tj, end, factor, null, hour0, marchedBefore, push, geiger, rnd);
+    }
+
+    /**
+     * TODO 82: the party rides or walks beside its vehicles ({@link Vehicles.Ride}): the way of the least time for them, along the roads
+     * ({@link Vehicles#path}); the blocked stretches on it cleared once, their work shared; it stops when a tank is empty.
+     */
+    static Walk drive(Vehicles.Ride r, int people, double i, double j, double ti, double tj, double factor, double hour0, double marchedBefore, boolean push, boolean geiger, Random rnd) {
+        lastDetourH = 0;
+        if (r.rails()) return byRail(r, i, j, ti, tj, factor, hour0, marchedBefore, push, geiger, rnd);
+        int[] a = cell(i, j), z = cell(ti, tj);
+        double block = r.heavy() ? Vehicles.CLEAR_H / Math.max(1, Math.min(4, people)) : 0;
+        java.util.function.ToDoubleFunction<int[]> kmh = c -> map.terrainAt(c[0], c[1]).equals("sea") ? 0 : r.kmh(Vehicles.ground(map, c[0], c[1]), map.speed.get(map.terrainAt(c[0], c[1])) * factor);
+        List<int[]> way = Vehicles.path(map, a[0], a[1], z[0], z[1], kmh, Math.max(1, Math.max(r.kmh("road", 8), r.kmh("field", 8))), block);
+        if (way.isEmpty()) {
+            if (a[0] == z[0] && a[1] == z[1]) way = List.of(z);
+            else return new Walk(i, j, 0, 0, null, "no way for it");
+        }
+        double[][] at = new double[way.size()][];
+        double[] kms = new double[way.size()];
+        double pi0 = i, pj0 = j;
+        for (int k = 0; k < at.length; k++) {
+            at[k] = k == at.length - 1 ? new double[]{ti, tj} : new double[]{way.get(k)[0] + 0.5, way.get(k)[1] + 0.5};
+            kms[k] = map.km(pi0, pj0, at[k][0], at[k][1]);
+            pi0 = at[k][0]; pj0 = at[k][1];
+        }
+        return march(at, kms, ti, tj, "arrived", factor, new Drive(r, block), hour0, marchedBefore, push, geiger, rnd);
+    }
+
+    /** By rail: from the town where the party stands to the other, section by section; "no rails" when no open line joins them. */
+    private static Walk byRail(Vehicles.Ride r, double i, double j, double ti, double tj, double factor, double hour0, double marchedBefore, boolean push, boolean geiger, Random rnd) {
+        WorldMap.Place a = map.nearest(i, j), z = map.nearest(ti, tj);
+        List<Rails.Section> way = a == null || z == null || map.km(i, j, a.i() + 0.5, a.j() + 0.5) > Vehicles.NEAR_KM ? List.of() : Rails.way(a.name(), z.name());
+        if (way.isEmpty()) return new Walk(i, j, 0, 0, null, "no rails");
+        List<double[]> at = new ArrayList<>();
+        List<Double> kms = new ArrayList<>();
+        String from = a.name();
+        for (Rails.Section s : way) {
+            String to = s.a().equals(from) ? s.b() : s.a();
+            WorldMap.Place p = map.place(from), q = map.place(to);
+            int n = Math.max(1, (int) Math.ceil(s.km() / 0.5));
+            for (int k = 1; k <= n; k++) { at.add(new double[]{p.i() + 0.5 + (q.i() - p.i()) * k / (double) n, p.j() + 0.5 + (q.j() - p.j()) * k / (double) n}); kms.add(s.km() / n); }
+            from = to;
+        }
+        return march(at.toArray(new double[0][]), kms.stream().mapToDouble(x -> x).toArray(), ti, tj, "arrived", factor, new Drive(r, 0), hour0, marchedBefore, push, geiger, rnd);
+    }
+
+    /** A ride and the hours a blocked stretch costs it. */
+    record Drive(Vehicles.Ride ride, double block) {}
+
+    /** The march along these points, each its km; {@code dr} null on foot. */
+    private static Walk march(double[][] at, double[] kms, double ti, double tj, String end, double factor, Drive dr, double hour0, double marchedBefore, boolean push, boolean geiger, Random rnd) {
+        int n = at.length;
+        Vehicles.Ride ride = dr == null ? null : dr.ride();
+        double range = ride == null ? Double.MAX_VALUE : ride.range();
+        Vehicles.lastCleared = 0;
         double t = 0, window = 0, hazard = 0, km = 0, rads = 0;
-        double[] radsTo = new double[n];                   // the rads taken up to each step (77th)
+        double[] radsTo = new double[n], kmTo = new double[n];   // the rads taken and the km gone up to each step (77th)
         List<double[]> steps = new ArrayList<>();          // per step since the last roll: index, cumulative hazard, end time, hour
         for (int k = 0; k < n; k++) {
-            double ci = i + (ti - i) * (k + 0.5) / n, cj = j + (tj - j) * (k + 0.5) / n;
+            double ci = at[k][0], cj = at[k][1], stepKm = kms[k];
             int[] c = cell(ci, cj);
             if (!map.inside(c[0], c[1])) return new Walk(ci, cj, t, km, null, "the edge of the map");
+            if (km + stepKm > range + 1e-9) return new Walk(k == 0 ? ci : at[k - 1][0], k == 0 ? cj : at[k - 1][1], t, km, null, "the tank is empty", List.of(), rads);
             double h = hour0 + t;
             boolean day = !(((h % 24) + 24) % 24 >= 18 || ((h % 24) + 24) % 24 < 6);
-            double dt = stepKm / (map.speed.get(map.terrainAt(c[0], c[1])) * factor);
+            double walk = map.speed.get(map.terrainAt(c[0], c[1])) * factor, dt = stepKm / Math.max(0.1, ride == null ? walk : ride.kmh(Vehicles.ground(map, c[0], c[1]), walk));
+            if (dr != null && dr.block() > 0 && Vehicles.blocked(map, c[0], c[1])) { dt += dr.block(); Vehicles.cleared.add(c[0] * map.w + c[1]); Vehicles.lastCleared++; }
             double hot = map.spotRads(c[0], c[1], years());
             if (hot >= 1) {
                 if (geiger && map.groundAt(c[0], c[1]) < 3) { lastDetourH += dt * (SPOT_DETOUR - 1); dt *= SPOT_DETOUR; }
                 else rads += hot * dt;
             }
             radsTo[k] = rads;
-            hazard += WorldMap.total(map.table(c[0], c[1], season, day)) * dt;
+            hazard += WorldMap.total(Vehicles.meet(map.table(c[0], c[1], season, day), ride, h)) * dt;
             t += dt; window += dt; km += stepKm;
+            kmTo[k] = km;
             steps.add(new double[]{k, hazard, t, h});
             boolean last = k == n - 1, tired = !push && marchedBefore + t >= MARCH_H - 1e-9;
             if (window >= WINDOW_H - 1e-9 || last || tired) {
                 if (hazard > 0 && rnd.nextDouble() < 1 - Math.exp(-hazard)) {
                     double u = rnd.nextDouble() * hazard;
-                    double[] at = steps.get(steps.size() - 1);
-                    for (double[] s : steps) if (s[1] >= u) { at = s; break; }
-                    int kk = (int) at[0];
-                    double ei = i + (ti - i) * (kk + 0.5) / n, ej = j + (tj - j) * (kk + 0.5) / n;
+                    double[] when = steps.get(steps.size() - 1);
+                    for (double[] s : steps) if (s[1] >= u) { when = s; break; }
+                    int kk = (int) when[0];
+                    double ei = at[kk][0], ej = at[kk][1];
                     int[] ec = cell(ei, ej);
-                    double eh = at[3];
+                    double eh = when[3];
                     boolean eday = !(((eh % 24) + 24) % 24 >= 18 || ((eh % 24) + 24) % 24 < 6);
-                    List<WorldMap.Encounter> all = drawAll(map.table(ec[0], ec[1], season, eday), meetings(hazard, rnd), rnd);
-                    return new Walk(ei, ej, at[2], stepKm * (kk + 1), all.isEmpty() ? null : all.get(0), "an encounter", all, radsTo[kk]);
+                    List<WorldMap.Encounter> all = drawAll(Vehicles.meet(map.table(ec[0], ec[1], season, eday), ride, eh), meetings(hazard, rnd), rnd);
+                    return new Walk(ei, ej, when[2], kmTo[kk], all.isEmpty() ? null : all.get(0), "an encounter", all, radsTo[kk]);
                 }
                 window = 0; hazard = 0; steps.clear();
             }
@@ -533,14 +609,19 @@ final class Travel {
         if (lead.day() != marchDay) { marchDay = lead.day(); marched = 0; }
         if (!push && marched >= MARCH_H - 1e-9) return "! 8 hours marched today: rest, or push on (sleep debt, part 4)";
         boolean counter = geiger(pl, ps);
-        Walk wk = walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs), lead.hourOfDay(), marched, push, counter, rnd);
+        ride = Vehicles.ride(pl.production, cs);   // TODO 82
+        if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
+        boolean rides = ride != null && ride.rides();
+        Walk wk = ride == null ? walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs), lead.hourOfDay(), marched, push, counter, rnd)
+                : drive(ride, cs.size(), pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, ride.load()), lead.hourOfDay(), marched, push, counter, rnd);
+        if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
         Loot.clear();   // the party sets out: the last field's bodies stay behind
         // time passes for the whole party, outside the base
         List<String> news = new ArrayList<>();
         for (Character c : cs) {
             c.outside = true;
-            c.walking = true;   // 04 §3.1, §3.3: a march's hours are walking
-            c.walkKmh = wk.hours() > 0 ? wk.km() / wk.hours() : 0;   // its food by Pandolf (0.116.0)
+            c.walking = !rides;   // 04 §3.1, §3.3: a march's hours are walking; who rides sits
+            c.walkKmh = !rides && wk.hours() > 0 ? wk.km() / wk.hours() : 0;   // its food by Pandolf (0.116.0)
             c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot places walked through, over the march
             String r = Hud.pass(c, wk.hours() * 60);
             c.walking = false;
@@ -566,9 +647,13 @@ final class Travel {
         else out.append(" ").append(switch (wk.why()) {
             case "arrived" -> "Arrived.";
             case "8 hours marched today" -> "8 hours marched today: rest, or push on.";
+            case "the tank is empty" -> "The tank is empty: go on on foot, or bring it fuel.";
+            case "no rails" -> "No mended line leads there from where you stand.";
+            case "no way for it" -> "No way there for what you have with you: leave it here, or choose another place.";
             case "the sea" -> "Stopped at the coast: the sea is not walked (no boats yet); choose a way round it.";
             default -> "Stopped: " + wk.why() + ".";
         });
+        if (Vehicles.lastCleared > 0) out.append("\nYou cleared ").append(Vehicles.lastCleared).append(Vehicles.lastCleared == 1 ? " blocked stretch" : " blocked stretches").append(" of the road: it stays open.");
         if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.clock(lastDetourH * 60)));
         if (stand > 0 && counter) out.append(String.format(Locale.ROOT, "\nThe Geiger counter: %.0f rads an hour here.", stand));
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
@@ -621,7 +706,7 @@ final class Travel {
             boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
-            if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size())) {   // its senses against the same, no roll
+            if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size(), ride == null ? PARTY_LOUD : ride.loud())) {   // its senses against the same, no roll
                 passed.add(e.text());
                 continue;
             }
@@ -1298,6 +1383,7 @@ final class Travel {
             b.add(btn("The field: " + Loot.bodies.size() + " bod" + (Loot.bodies.size() == 1 ? "y" : "ies"), "search, butcher (Survival), treat or take samples (Medicine)",
                     x -> Loot.menu(pl, x)));
         Bees.openButton(pl, p, b);   // RULED 12-03 (2): the beaten hive's queen
+        Vehicles.travel(p, lines, b);   // TODO 82: drive on, take or leave one
         if (!scene.isEmpty()) {
             lines.add(line("On the " + sceneTerrain + ":", NamedTextColor.GRAY));
             for (Met m : scene)

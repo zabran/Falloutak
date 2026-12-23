@@ -4160,6 +4160,266 @@
    "basic": false
   },
   {
+   "id": "motor-workshop",
+   "name": "Motor workshop",
+   "recipes": [
+    "equip-a-motor-workshop"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "vehicles",
+    "metalworking"
+   ],
+   "needs": [
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Garage",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a cart shed",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 3,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "a lift, a compressor and a welder: trucks, and every repair faster",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "engines-without-electronics",
+   "name": "Engines without electronics",
+   "recipes": [
+    "convert-a-car"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "vehicles",
+    "machinery"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "strip-an-old-car"
+    ],
+    "count": 3,
+    "text": "Strip three old cars: engines that never had a computer",
+    "model": "Extract an Artifact → Combustion",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "any combustion car of the last fifty years: a carburettor or a mechanical pump, points or a magneto in place of its dead computer",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "wood-gas-engines",
+   "name": "Wood-gas engines",
+   "recipes": [
+    "convert-a-car-to-wood-gas"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 55,
+   "lab": 2,
+   "lines": [
+    "vehicles",
+    "fuel"
+   ],
+   "needs": [
+    "engines-without-electronics",
+    "wood-gas"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Wood-gas generator",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a wood-gas generator",
+    "model": "Build 2 Shipyards → Steam Power",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 5,
+    "machinery": 3,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "a car on firewood: 30 kg a 100 km, no diesel",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "heavy-vehicles",
+   "name": "Heavy vehicles",
+   "recipes": [
+    "convert-a-truck"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "vehicles",
+    "machinery"
+   ],
+   "needs": [
+    "engines-without-electronics",
+    "motor-workshop"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Car",
+    "tier": 2,
+    "count": 2,
+    "text": "Have two cars that run",
+    "model": "Have 3 Armies → Mobilization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "5 t at 150 km a day: a caravan in one cab",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "steam-traction",
+   "name": "Steam traction",
+   "recipes": [
+    "raise-steam-in-an-old-locomotive"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "vehicles",
+    "metalworking"
+   ],
+   "needs": [
+    "motor-workshop",
+    "iron-from-ore",
+    "precision-parts"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Handcar",
+    "tier": 2,
+    "count": 1,
+    "text": "Build a handcar",
+    "model": "Build an Iron Mine → Iron Working",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 15,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "40 t at 200 km a day on firewood, wherever the line is mended",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "electric-drives",
+   "name": "Electric drives",
+   "recipes": [
+    "rebuild-an-electric-car"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "vehicles",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "microelectronics",
+    "servos-and-turbines",
+    "heavy-water",
+    "workshop-iv"
+   ],
+   "eureka": {
+    "kind": "recipe",
+    "recipes": [
+     "strip-an-electric-car"
+    ],
+    "count": 5,
+    "text": "Strip five electric cars",
+    "model": "Build 3 Power Plants → Electricity",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
+   },
+   "better": "a 2040s car alive again: its inverter, its motor controller and its pack rebuilt, charged at the base",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "diesel-generator",
    "name": "Diesel generator",
    "recipes": [

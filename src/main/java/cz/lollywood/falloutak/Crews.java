@@ -144,7 +144,8 @@ final class Crews {
     // ------------------------------------------------------------------ sending and calling back
     static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days) {
         if (Travel.map == null || home() == null) return "! no world map is loaded";
-        if (!Forage.ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
+        boolean rail = activity.startsWith(Rails.WORK);   // TODO 82: a railway's section
+        if (!rail && !Forage.ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
         WorldMap.Place q = Travel.map.place(placeName);
         if (q == null || km(q) > RANGE_KM) return "! no such place within " + Math.round(RANGE_KM) + " km of the base";
         if (days < 1 || days > MAX_DAYS) return "! 1 to " + MAX_DAYS + " days";
@@ -169,8 +170,11 @@ final class Crews {
         save();
         pl.roster.save();
         return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there) to %s for %d day%s.", n, c.group, c.place, km(q),
-                Hud.clock(c.out * 60), Forage.activityName(activity).toLowerCase(Locale.ROOT), days, days == 1 ? "" : "s");
+                Hud.clock(c.out * 60), task(activity), days, days == 1 ? "" : "s");
     }
+
+    /** What they do there, in words. */
+    static String task(String activity) { return activity.startsWith(Rails.WORK) ? "mend the railway " + activity.substring(Rails.WORK.length()).replace("|", " - ") : Forage.activityName(activity).toLowerCase(Locale.ROOT); }
 
     /** Called back: they stop and walk home (from the road, as far as they came). */
     static String recall(Crew c) {
@@ -186,6 +190,7 @@ final class Crews {
         List<String> out = new ArrayList<>();
         if (Travel.map == null || hours <= 0) return out;
         Travel.renew(Travel.dayNow(pl));   // the land renews; the safe areas' calendar
+        Rails.wear(hours / 24);   // TODO 82
         for (Crew c : new ArrayList<>(crews)) {
             double t = 0;
             while (t < hours - 1e-9 && crews.contains(c)) {
@@ -247,6 +252,14 @@ final class Crews {
     private static void workHour(FalloutakPlugin pl, Crew c, double hourOfDay, Random rnd) {
         Character sb = pl.roster.statblock(c.group);
         if (sb == null) return;
+        if (c.activity.startsWith(Rails.WORK)) {   // TODO 82: the hour of each on the track
+            Rails.Section s = Rails.section(c.activity.substring(Rails.WORK.length()));
+            if (s == null || Rails.mend(s, c.members.size(), pl.base) <= 0) {
+                c.work = 0;
+                c.log.add(s != null && Rails.state(s) >= 99.5 ? "the line is whole" : "no rails and sleepers in the store");
+            } else c.dayHardest = Math.max(c.dayHardest, 10);
+            return;
+        }
         int sector = c.i * Travel.map.w + c.j;
         double[] ground = Forage.ground(Travel.map, c.i, c.j);
         for (String name : new ArrayList<>(c.members)) {
@@ -408,7 +421,7 @@ final class Crews {
     // ------------------------------------------------------------------ the page
     static String state(Crew c) {
         if (c.out > 1e-9) return "walking to " + c.place + " (" + Hud.clock(c.out * 60) + " left)";
-        if (c.work > 1e-9) return Forage.activityName(c.activity).toLowerCase(Locale.ROOT) + " at " + c.place + " (" + Txt.f(Math.ceil(c.work / 24 * 10) / 10)
+        if (c.work > 1e-9) return task(c.activity) + " at " + c.place + " (" + Txt.f(Math.ceil(c.work / 24 * 10) / 10)
                 + " days left)";
         return "coming back from " + c.place + " (" + Hud.clock(c.back * 60) + ")";
     }

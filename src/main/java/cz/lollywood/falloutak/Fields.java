@@ -255,6 +255,7 @@ final class Fields {
             p.fieldYear++;
             p.fieldSown.clear();
             p.fieldSaid.clear();
+            p.tilled.clear();
             for (Building b : parts(p)) {
                 b.bore = false;
                 if (b.job == null || !b.job.planned || b.job.inputsTaken) continue;
@@ -412,6 +413,37 @@ final class Fields {
         for (String id : was) if (!placed.contains(id)) wf.assign(id, "");
     }
 
+    // ------------------------------------------------------------------ the plough
+    /**
+     * TODO 82 (`09f` §1): what a field's work is worth behind the base's implements, 1 by hand: the best first (a tractor, then a plough
+     * behind two horses), each for as many plots a year as it can serve, with its horses free and its fuel in the store; the rest by hand.
+     * {@code ask} only tells, takes nothing.
+     */
+    static double tilth(Production p, Base base, int plots, boolean ask, List<String> out) {
+        List<Building> l = new ArrayList<>();
+        for (Building b : p.buildings) if (b.kind() != null && b.kind().till != null && Vehicles.home(b) && b.condition > 0) l.add(b);
+        l.sort(Comparator.comparingDouble(b -> b.kind().till.work));
+        int left = plots;
+        double sum = 0;
+        for (Building b : l) {
+            Production.Till t = b.kind().till;
+            if (left <= 0) break;
+            if (t.draught > Vehicles.horses(p, base)) continue;
+            int n = Math.min(left, t.plots - (ask ? 0 : p.tilled.getOrDefault(b.id, 0)));
+            if (t.fuel > 0) n = Math.min(n, (int) Math.floor((base == null ? 0 : base.count("Fuel", 3, 0)) / t.fuel + 1e-9));
+            if (n <= 0) continue;
+            if (!ask) {
+                p.tilled.merge(b.id, n, Integer::sum);
+                if (t.fuel > 0) base.takeUnits("Fuel", 3, 0, (int) Math.ceil(n * t.fuel - 1e-9));
+                b.ranHours += n * 0.1;
+                if (out != null) out.add(b.name + " works " + plotsText(n) + ": their work × " + Txt.f(t.work));
+            }
+            sum += n * t.work;
+            left -= n;
+        }
+        return plots <= 0 ? 1 : (sum + left) / plots;
+    }
+
     // ------------------------------------------------------------------ the bees' pasture
     /** What the fields' flowers of this year add to a colony's flow (1 = none): the plots in bloom over the colony's own full year. */
     static double nectar(Production p) {
@@ -422,15 +454,20 @@ final class Fields {
 
     // ------------------------------------------------------------------ what a page says
     /** A year of a plan: {portions of food at this harvest, hours of work}. */
-    static double[] year(Production p) {
+    static double[] year(Production p) { return year(p, null); }
+
+    /** The same, its work behind the base's implements. */
+    static double[] year(Production p, Base base) {
         double food = 0, hours = 0;
+        int plots = 0;
+        for (int n : p.fieldPlan.values()) plots += n;
         for (Map.Entry<String, Integer> e : p.fieldPlan.entrySet()) {
             Recipe r = Production.recipe(e.getKey());
             if (r == null) continue;
             hours += r.hours * e.getValue();
             for (Ttr m : r.makes) if ("Food".equals(m.type) && m.tier > 1) food += m.count * e.getValue() * p.harvest / 100;
         }
-        return new double[]{food, hours};
+        return new double[]{food, hours * tilth(p, base, plots, true, null)};
     }
 
     /** The hands a plan asks for: its harvest in two months of 8-hour days, or the whole of it in seven [mine]. */

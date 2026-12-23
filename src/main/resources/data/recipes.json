@@ -18719,6 +18719,1003 @@
    }
   },
   {
+   "id": "build-a-cart-shed",
+   "name": "Build a cart shed",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 220,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 2400,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 120,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Hand tools"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "count": 1500,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Stone",
+      "Clay"
+     ]
+    }
+   ],
+   "note": "60 m2 of timber frame and boards, a forge of fieldstone and clay, a wheelwright's bench [inf]",
+   "builds": {
+    "kind": "Garage",
+    "tier": 2
+   }
+  },
+  {
+   "id": "equip-a-motor-workshop",
+   "name": "Equip a motor workshop",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 50,
+   "hours": 120,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 700,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 930,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 150,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Motor workshop",
+   "better": "a lift, a compressor and a welder: trucks, and every repair faster",
+   "note": "a two-post lift ~700 kg, a compressor ~100, a tyre changer ~200, a welder ~50, benches [memory]",
+   "builds": {
+    "kind": "Garage",
+    "tier": 3
+   }
+  },
+  {
+   "id": "build-a-hand-cart",
+   "name": "Build a hand cart",
+   "building": "Workbench",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 15,
+   "hours": 12,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 35,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 1,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Scrap metal"
+     ]
+    }
+   ],
+   "note": "two wheels, an axle, a box and shafts",
+   "builds": {
+    "kind": "Hand cart",
+    "tier": 1
+   }
+  },
+  {
+   "id": "mend-a-bicycle",
+   "name": "Mend a bicycle",
+   "building": "Workbench",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 15,
+   "hours": 6,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 2,
+     "count": 30,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Household goods"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 2,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    }
+   ],
+   "note": "one out of two wrecks: a true wheel, brakes, a chain; its tyres packed with rags or hose",
+   "builds": {
+    "kind": "Bicycle",
+    "tier": 2
+   }
+  },
+  {
+   "id": "build-a-horse-cart",
+   "name": "Build a horse cart",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 90,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 180,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 45,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 30,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "two spoked wheels with iron tyres shrunk on, a greased axle, shafts and harness",
+   "builds": {
+    "kind": "Horse cart",
+    "tier": 2
+   }
+  },
+  {
+   "id": "build-a-covered-wagon",
+   "name": "Build a covered wagon",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 40,
+   "hours": 220,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 420,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 90,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 120,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Woven cloth"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "four wheels, a turning fore-carriage, bows and 20 m2 of flax, hemp or nettle canvas",
+   "builds": {
+    "kind": "Covered wagon",
+    "tier": 2
+   }
+  },
+  {
+   "id": "forge-a-horse-plough",
+   "name": "Forge a horse plough",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 35,
+   "hours": 36,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 25,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 45,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a swing plough, a spike harrow and a ridger",
+   "builds": {
+    "kind": "Horse plough",
+    "tier": 2
+   }
+  },
+  {
+   "id": "get-an-old-car-running",
+   "name": "Get an old car running",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 40,
+   "hours": 60,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 2,
+     "count": 1300,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Old car"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 15,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 10,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "a car of the 20th century, no computer for the EMP to kill: a battery, new hoses, points and brakes, and it runs (RULED round 3)",
+   "builds": {
+    "kind": "Car",
+    "tier": 2
+   }
+  },
+  {
+   "id": "get-an-old-tractor-running",
+   "name": "Get an old tractor running",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 40,
+   "hours": 70,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 2,
+     "count": 1900,
+     "rarity": 2,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Old car"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 20,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 15,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 80,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "a Zetor out of a village barn and its trailer: a mechanical diesel, it needs only the battery to start",
+   "builds": {
+    "kind": "Tractor",
+    "tier": 2
+   }
+  },
+  {
+   "id": "convert-a-car",
+   "name": "Convert a car",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 50,
+   "hours": 100,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 3,
+     "count": 1400,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Car"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 15,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 25,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 5,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "research": "Engines without electronics",
+   "better": "any combustion car of the last fifty years: a carburettor or a mechanical pump, points or a magneto in place of its dead computer",
+   "builds": {
+    "kind": "Car",
+    "tier": 2
+   }
+  },
+  {
+   "id": "convert-a-car-to-wood-gas",
+   "name": "Convert a car to wood gas",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 55,
+   "hours": 140,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 3,
+     "count": 1400,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Car"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 15,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 25,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 110,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 50,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "research": "Wood-gas engines",
+   "better": "a car on firewood: 30 kg a 100 km, no diesel",
+   "note": "a gasifier, a cooler and a filter of ~110 kg on its tail, as half a million vehicles ran in Germany by 1945 [X]",
+   "builds": {
+    "kind": "Wood-gas car",
+    "tier": 2
+   }
+  },
+  {
+   "id": "convert-a-truck",
+   "name": "Convert a truck",
+   "building": "Garage",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 60,
+   "hours": 180,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 3,
+     "count": 6000,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Car"
+     ]
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 40,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Lead battery"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 60,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 15,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 150,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "research": "Heavy vehicles",
+   "better": "5 t at 150 km a day: a caravan in one cab",
+   "builds": {
+    "kind": "Truck",
+    "tier": 3
+   }
+  },
+  {
+   "id": "build-a-handcar",
+   "name": "Build a handcar",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Engineering",
+   "min": 35,
+   "hours": 60,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 120,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 90,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 15,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 30,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "a platform on four flanged wheels, a rocker, a crank and a brake",
+   "builds": {
+    "kind": "Handcar",
+    "tier": 2
+   }
+  },
+  {
+   "id": "mend-a-goods-wagon",
+   "name": "Mend a goods wagon",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 40,
+   "hours": 140,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 150,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "count": 20,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Mechanical parts"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "one stands dead at every station: new boards, bearings packed with grease, a shaft for a horse",
+   "builds": {
+    "kind": "Horse railcar",
+    "tier": 2
+   }
+  },
+  {
+   "id": "raise-steam-in-an-old-locomotive",
+   "name": "Raise steam in an old locomotive",
+   "building": "Garage",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 80,
+   "hours": 900,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 2500,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 400,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 200,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 600,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "research": "Steam traction",
+   "better": "40 t at 200 km a day on firewood, wherever the line is mended",
+   "note": "a small tank engine out of a depot or a museum: new boiler tubes, a tested boiler, three goods wagons behind it [inf: ~30 t, a tenth of it renewed]",
+   "builds": {
+    "kind": "Steam train",
+    "tier": 3
+   }
+  },
+  {
+   "id": "rebuild-an-electric-car",
+   "name": "Rebuild an electric car",
+   "building": "Workshop",
+   "tier": 4,
+   "skill": "Engineering",
+   "min": 100,
+   "hours": 160,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 4,
+     "count": 1800,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Electric car"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 4,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Fusion microcell"
+     ]
+    }
+   ],
+   "research": "Electric drives",
+   "better": "a 2040s car alive again: its inverter, its motor controller and its pack rebuilt, charged at the base",
+   "builds": {
+    "kind": "Rebuilt electric car",
+    "tier": 4
+   }
+  },
+  {
    "id": "set-up-a-diesel-generator",
    "name": "Set up a diesel generator",
    "building": "Base",

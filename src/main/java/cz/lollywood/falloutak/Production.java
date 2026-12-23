@@ -96,6 +96,21 @@ final class Production {
         /** Does it open its outputs' names by being known: a start or researched recipe, not a gated one. */
         boolean opensNames() { return gated == null || gated.isEmpty(); }
     }
+    /** TODO 82 (`09f` §1): what a vehicle rides like: km a day (8 hours) on a road, in the open, in forest or ruins; its seats (0 = its people walk
+     *  beside it), its load in kg, the horses or oxen it takes; a motor's fuel by its row, its tank and its use a 100 km; the least Pilot,
+     *  its noise. */
+    static final class Drive {
+        double road, open, rough, load, tank, per100;
+        /** Km a day on a mended railway ({@link Rails}); 0 = it does not run on rails. */
+        double rail;
+        int seats, draught, pilot, loud, fuel_tier = 1;
+        boolean motor;
+        String fuel = "";
+    }
+
+    /** An implement: a field's work hours × this, the plots a year it serves, the horses it takes, its fuel a plot (Fuel III). */
+    static final class Till { double work = 1, fuel; int plots, draught; }
+
     static final class Kind {
         String kind = "", makes = "", upkeep_skill = "Crafting", note = "";
         /** Round 5: "product" = its water goes into what it makes (the best first, its tier caps the product), "cooling" = Tier I first;
@@ -207,6 +222,9 @@ final class Production {
         boolean outdoors;
         /** The 198th: how many of its units one build gives (a field's ten plots); its places and its upkeep are a piece's. */
         int piece = 1;
+        /** TODO 82: a vehicle's ride, what an implement spares in the fields ({@link Vehicles}, {@link Fields#tilth}); null = neither. */
+        Drive vehicle;
+        Till till;
         double floor(int tier) { return at(floor_tiers, tier); }
         double waterPerPerson(int tier) { return water_per_person_tiers.length > 0 ? at(water_per_person_tiers, tier) : water_per_person; }
         boolean latrine() { return serves_tiers.length > 0; }
@@ -687,6 +705,8 @@ final class Production {
         String waiting = "";
         /** The share of a field's crop its crew brought in before the winter ({@link Fields#lifted}). */
         double share = 1;
+        /** TODO 82: a field sown behind a plough: its work × this ({@link Fields#tilth}). */
+        double tilth = 1;
         /** The fields' plan or a part's rotation sowed it ({@link Fields#sow}): with nobody to sow it all year, the winter takes the order back. */
         boolean planned;
         /**
@@ -733,6 +753,10 @@ final class Production {
         /** The 198th, a field's part ({@link Fields}): it was harvested this year; its own rotation (recipe ids, "" fallow), the next
          *  one's place in it and the year it last moved on. */
         boolean bore;
+        /** TODO 82, a vehicle ({@link Vehicles}): its tank, who has it ("" nobody, "party", "trip:<route>"), where it was left on the map (null = home). */
+        double fuel;
+        String with = "";
+        double[] parked;
         List<String> turn = new ArrayList<>();
         int turnAt, turnYear = -1;
         /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
@@ -853,6 +877,8 @@ final class Production {
      *  sown, what was said this year, the flowers the bees find, the year's count. */
     Map<String, Integer> fieldPlan = new LinkedHashMap<>(), fieldSown = new LinkedHashMap<>(), bloom = new LinkedHashMap<>();
     Set<String> fieldSaid = new java.util.LinkedHashSet<>();
+    /** TODO 82: the plots each implement has served this year, by its id. */
+    Map<String, Integer> tilled = new LinkedHashMap<>();
     boolean fieldClover, fieldWinter, plotted;
     int fieldHands, fieldYear;
     long handsDay = Long.MIN_VALUE;
@@ -1080,7 +1106,7 @@ final class Production {
                     made.add(x.label() + " lengthened to " + Math.round(x.units * WALL_M) + " m");
                     return x;
                 }
-        Building nb = build(kind, tier, Fields.KIND.equals(kind) ? Fields.freeName(this) : kind);
+        Building nb = build(kind, tier, Fields.KIND.equals(kind) ? Fields.freeName(this) : bk != null && bk.vehicle != null ? Vehicles.freeName(this, kind) : kind);
         nb.units = piece(kind);   // the 198th: a field's ten plots
         made.add("a new " + nb.label() + (nb.units > 1 ? " of " + nb.units + " plots" : ""));
         return nb;
@@ -2717,12 +2743,30 @@ final class Production {
         return n;
     }
 
+    /** TODO 82 (`09f` §2, RULED round 3: fuel ages, petrol stale in ~a year, diesel in ~2.5): the pre-war fuel's mean life in the store, days. */
+    static final double STALE_DAYS = 600;
+    double staleCarry;
+
+    /** A day of the found pre-war fuel (Fuel III R2): its share goes stale, fit for the lamp and the stove (Fuel II). */
+    private void stale(Base base) {
+        int n = base.count("Fuel", 3, 2);
+        if (n <= 0) return;
+        staleCarry += n / STALE_DAYS;
+        int k = Math.min(n, (int) Math.floor(staleCarry + 1e-9));
+        if (k <= 0) return;
+        staleCarry -= k;
+        base.takeUnits("Fuel", 3, 2, k);
+        base.addUnits("Fuel", 2, 1, k);
+    }
+
     private void newDay(long d, int people, Base base, List<String> out) {
         if (day != Long.MIN_VALUE) {   // 07 §19 (RULED 11-24): the day that passed spoiled the store's food by its rows' pace
             String sp = Spoil.store(this, base);
             if (sp != null) out.add(sp);
+            stale(base);   // TODO 82: the pre-war fuel
         }
         double spare = day == Long.MIN_VALUE ? 0 : Math.max(0, waterCap() - waterUsed);   // the 119th: yesterday's spare clean water (below)
+        if (day != Long.MIN_VALUE) Vehicles.charge(this);   // TODO 82: an electric car takes what is left
         if (day != Long.MIN_VALUE) burnFuel(base, powerUsed, out);   // 184: yesterday's power beyond the free sources, in fuel
         day = d;
         powerUsed = 0;
@@ -2936,6 +2980,8 @@ final class Production {
                 base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool));   // the tool's wear an hour of the work, as a recipe's tool (39th)
                 continue;
             }
+            Building v = Vehicles.GARAGE.equals(b.kind) && b.condition > 0 ? Vehicles.needy(this, base) : null;   // TODO 82: the garage keeps the vehicles
+            if (v != null) { Vehicles.tend(this, v, wd, base, b); continue; }
             if (r == null || b.condition <= 0) {
                 if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * wd); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
                 continue;
@@ -2965,6 +3011,7 @@ final class Production {
             String miss = takeInputs(b, r, base, t, crew);
             if (miss != null) { b.job.waiting = "needs " + miss; return; }
             if (land && !r.crop.isEmpty()) bloom.merge(r.crop, Fields.plots(b), Integer::sum);
+            if (land && r.harvest) b.job.tilth = Fields.tilth(this, base, Fields.plots(b), false, out);   // TODO 82: behind a plough
         }
         boolean ripe = t + dt >= b.job.startedAt + r.days * 24 - 1e-9;
         if (land && Math.floorMod(Travel.season, 4) == 0) {   // the winter: what still stands is lost
@@ -3100,7 +3147,7 @@ final class Production {
      *  the second piece on (02c). */
     static double need(Building b, Recipe r, List<Worker> crew) {
         if (Research.isJob(r)) return Research.need(r, crew);
-        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r) * Fields.plots(b);   // 162 (a); the 198th
+        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r) * Fields.plots(b) * (b.job == null ? 1 : b.job.tilth);   // 162 (a); the 198th; TODO 82
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) h *= 2;
         if (b.job != null && b.job.done > 0 && crew.stream().anyMatch(w -> w.perk("Assembly Line"))) h *= 0.5;
         return h;
@@ -3453,7 +3500,7 @@ final class Production {
             while (b.grew.size() > 6) b.grew.remove(0);
             if (!r.id.equals(Fields.CLOVER)) b.bore = true;
         }
-        j.share = 1;
+        j.share = j.tilth = 1;
         j.seedTier = 0;
         j.done++;
         Research.ran(this, r.id, out);   // part 8 round 4: a way used N times
@@ -3557,7 +3604,7 @@ final class Production {
         StringBuilder sb = new StringBuilder();
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         sb.append(r == null ? "no job" : r.name + (b.job.runs == 0 ? " (until stopped" : " (" + b.job.done + " of " + b.job.runs) + ", this run "
-                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r) * Fields.plots(b)))) + " %)"
+                + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r) * Fields.plots(b) * b.job.tilth))) + " %)"
                 + (toolFactor(b, r) < 1 ? " · its tools: " + Txt.f(r.hours * toolFactor(b, r)) + " h of the recipe's " + Txt.f(r.hours) : ""));
         sb.append(" · crew ").append(b.crew.size()).append(b.site ? "" : "/" + b.slots());
         if (b.kind() != null && b.kind().fuel_water > 0 && b.fuelStock >= 0)   // the 119th
