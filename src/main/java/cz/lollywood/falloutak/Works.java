@@ -22,7 +22,10 @@ final class Works {
 
     static boolean gm(Player p) { return p.hasPermission("falloutak.gm"); }
 
-    static String recipeTip(Production.Recipe r) {
+    static String recipeTip(Production.Recipe r) { return recipeTip(r, null); }
+
+    /** The same for a building: what its soil and the bees make of a crop. */
+    static String recipeTip(Production.Recipe r, Production.Building at) {
         StringBuilder sb = new StringBuilder();
         sb.append(r.repairs.isEmpty() ? "makes " + Production.makesText(r) : "mends worn " + r.repairs + " " + Rules.roman(r.tier))
                 .append(" from ").append(Production.inputsText(r)).append(" · ").append(r.building)
@@ -32,6 +35,8 @@ final class Works {
                         + Txt.f(r.hours * Production.toolFactor(Production.TOOL_STEPS.get(Production.sector(r.makes.isEmpty() ? null
                         : r.makes.get(0).type)), r.tier, r.tier + 1)) + " h)" : "");
         if (r.days > 0) sb.append(" · at least ").append(Txt.f(r.days)).append(r.days == 1 ? " day" : " days");
+        if (at != null && "Field".equals(at.kind) && !r.crop.isEmpty() && pr().grown(at, r, "", pl.base) != 1)
+            sb.append(" · HERE ").append(Math.round(100 * pr().grown(at, r, "", pl.base))).append(" % (the soil, the bees)");   // TODO 96
         if (!r.note.isEmpty()) sb.append(" · ").append(r.note);
         if (!r.atStart()) sb.append(" · RESEARCHED: ").append(r.research).append(" (").append(r.better).append(")");
         sb.append(" · * = sets the rarity, tool = wears, extra = x1.5 faster");
@@ -180,6 +185,7 @@ final class Works {
                 + " (" + Production.floorText(pr.free(sp)) + " free)", NamedTextColor.GRAY));
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
+        if ("Field".equals(x.kind)) lines.add(line(pr.soilText(x, pl.base), NamedTextColor.GRAY));   // TODO 96
         if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
             lines.add(line("The store's food: " + Spoil.where(pr, pl.base) + " (the coldest room first, the best food first)", NamedTextColor.GRAY));
         boolean house = Venereal.HOUSE.equals(x.kind);
@@ -261,8 +267,8 @@ final class Works {
         Production.Building x = pr().building(id);
         if (x == null) { main(p); return; }
         List<Production.Recipe> rs = pr().recipesFor(x);
-        recipeList(p, "Start a job: " + x.name, rs.isEmpty() ? "Nothing known fits this building." : "Hover for what it takes.", rs,
-                (y, r) -> jobForm(y, x.id, null, r), y -> building(y, x.id), y -> recipePick(y, x.id));
+        recipeList(p, "Start a job: " + x.name, rs.isEmpty() ? "Nothing known fits this building." : "Hover for what it takes." + ("Field".equals(x.kind) ? " " + pr().soilText(x, pl.base) : ""), rs,
+                (y, r) -> jobForm(y, x.id, null, r), y -> building(y, x.id), y -> recipePick(y, x.id), x);
     }
 
     static void site(Player p, String kind) {
@@ -283,7 +289,10 @@ final class Works {
      * what it uses, the best first ({@link Production#rank}), the fully outdated ({@link Production#outdatedBy}) hidden unless ticked.
      */
     static void recipeList(Player p, String title, String text, Collection<Production.Recipe> pool, BiConsumer<Player, String> then,
-                           Consumer<Player> back, Consumer<Player> again) {
+                           Consumer<Player> back, Consumer<Player> again) { recipeList(p, title, text, pool, then, back, again, null); }
+
+    static void recipeList(Player p, String title, String text, Collection<Production.Recipe> pool, BiConsumer<Player, String> then,
+                           Consumer<Player> back, Consumer<Player> again, Production.Building at) {
         Query q = query(p);
         Production pr = pr();
         List<Production.Recipe> cur = new ArrayList<>(), old = new ArrayList<>();
@@ -297,7 +306,7 @@ final class Works {
             QUERIES.put(x.getUniqueId(), new Query(v.getText("m"), v.getText("u"), Boolean.TRUE.equals(v.getBoolean("o"))));
             again.accept(x);
         }));
-        for (Production.Recipe r : cur) b.add(btn(r.name + " → " + Production.makesText(r), recipeTip(r), x -> then.accept(x, r.id)));
+        for (Production.Recipe r : cur) b.add(btn(r.name + " → " + Production.makesText(r), recipeTip(r, at), x -> then.accept(x, r.id)));
         if (q.old()) for (Production.Recipe r : old) {
             Production.Recipe by = pr.outdatedBy(r);
             b.add(btn("(outdated) " + r.name + " → " + Production.makesText(r), recipeTip(r) + " · OUTDATED: " + by.name + " (" + by.building + " "
@@ -355,7 +364,7 @@ final class Works {
                 Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build(),
                 Ui.In.bool("t", Component.text("A better tier where short (metal, parts, wood, cloth, fuel, food...): the output unchanged"))
                         .initial(false).build());
-        ask(p, r.name, recipeTip(r), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
+        ask(p, r.name, recipeTip(r, pr().building(buildingId)), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
             int runs = Math.round(v.getFloat("n")), rar = Math.round(v.getFloat("r"));
             boolean better = v.getBoolean("t");   // 183: the player's choice
             Production pr = pr();

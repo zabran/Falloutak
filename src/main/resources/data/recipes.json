@@ -815,7 +815,8 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Nettle fibre"
+      "Nettle fibre",
+      "Flax fibre"
      ]
     }
    ]
@@ -2452,7 +2453,8 @@
     }
    ],
    "note": "the autumn's soil: +rads; on medium or heavy ground Tier I (the fields' ground, the GM's); × the harvest factor (the nuclear autumn; indoors in a grow room none, part 8 round 7), Good Harvest ×1.5",
-   "harvest": true
+   "harvest": true,
+   "crop": "potatoes"
   },
   {
    "id": "field-grain",
@@ -2494,7 +2496,8 @@
     }
    ],
    "note": "spring barley or oats, the highland's grains (spring wheat fails in the autumn's cool summers): the autumn's soil, +rads; on medium or heavy ground Tier I; x the harvest factor; it keeps dry; the mill makes it the step between",
-   "harvest": true
+   "harvest": true,
+   "crop": "grain"
   },
   {
    "id": "field-grain-on-potash",
@@ -2551,7 +2554,8 @@
    "research": "Rad scrubbing",
    "better": "potash on the field: the grain takes up a third of the caesium: Food II R2, the mill makes it clean flour",
    "harvest": true,
-   "ground": "light"
+   "ground": "light",
+   "crop": "grain"
   },
   {
    "id": "field-grain-on-skimmed-ground",
@@ -2595,7 +2599,203 @@
    ],
    "note": "the top 5 cm carted off once: the step between; the mill makes it clean flour",
    "harvest": true,
-   "ground": "light"
+   "ground": "light",
+   "crop": "grain"
+  },
+  {
+   "id": "field-rape",
+   "name": "Field rape",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 44,
+   "days": 100,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 40,
+     "items": [
+      "Rapeseed oil"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 35,
+     "items": [
+      "Oil cake"
+     ]
+    },
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "spring turnip rape, the oil crop of the cold north, cut, threshed and pressed: oil for the pan, the lamp, soap and biodiesel, the cake for the beasts; insects +18 %",
+   "harvest": true,
+   "crop": "rape",
+   "insects": 0.18
+  },
+  {
+   "id": "field-beans",
+   "name": "Field beans",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 15,
+   "hours": 40,
+   "days": 110,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 85,
+     "items": [
+      "Field beans"
+     ]
+    },
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "broad beans: fewer portions than potatoes, but they feed the soil (the next crop +20 %) and hold a man longer; insects +40 %",
+   "harvest": true,
+   "crop": "beans",
+   "insects": 0.4
+  },
+  {
+   "id": "field-flax",
+   "name": "Field flax",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 20,
+   "hours": 76,
+   "days": 100,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 5400,
+     "items": [
+      "Flax fibre"
+     ]
+    },
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "the highland's old crop: pulled, retted, broken and scutched; as much fibre for the work as nettles, behind your own fence",
+   "harvest": true,
+   "crop": "flax"
+  },
+  {
+   "id": "clover-after-the-harvest",
+   "name": "Clover after the harvest",
+   "building": "Field",
+   "tier": 2,
+   "skill": "Biology",
+   "min": 10,
+   "hours": 6,
+   "days": 70,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 75,
+     "items": [
+      "Hay"
+     ]
+    },
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Seeds",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saved seed"
+     ]
+    }
+   ],
+   "note": "sown into the stubble, one cut of hay, the rest turned under: the next crop +20 %; only insects set its seed",
+   "harvest": true,
+   "crop": "clover",
+   "insect_seed": true
   },
   {
    "id": "potatoes-under-lamps",
@@ -2875,7 +3075,8 @@
    "research": "Rad scrubbing",
    "better": "potash on the field: the crop takes up a third of the caesium (potash cut it 2-14 times after Chernobyl): Food II R2",
    "harvest": true,
-   "ground": "light"
+   "ground": "light",
+   "crop": "potatoes"
   },
   {
    "id": "field-potatoes-on-skimmed-ground",
@@ -2922,7 +3123,8 @@
    ],
    "note": "the top 5 cm of an unploughed field carted off once (the pile a hot spot): the crop takes up a tenth to a fifth of the caesium; never on medium or heavy ground (the radiation is in the whole soil)",
    "harvest": true,
-   "ground": "light"
+   "ground": "light",
+   "crop": "potatoes"
   },
   {
    "id": "brine-and-soak",
@@ -8471,7 +8673,8 @@
      ]
     }
    ],
-   "note": "a summer in the field, then weeks in a curing shed (Moravia's old tobacco)"
+   "note": "a summer in the field, then weeks in a curing shed (Moravia's old tobacco)",
+   "crop": "tobacco"
   },
   {
    "id": "grow-cannabis",
@@ -8507,7 +8710,8 @@
      ]
     }
    ],
-   "note": "hemp, an old Czech field crop"
+   "note": "hemp, an old Czech field crop",
+   "crop": "hemp"
   },
   {
    "id": "tobacco-plantation",
@@ -8544,7 +8748,8 @@
     }
    ],
    "research": "Plantation",
-   "better": "the whole field grown and cured: a hundred times the plot's leaf for four times the work"
+   "better": "the whole field grown and cured: a hundred times the plot's leaf for four times the work",
+   "crop": "tobacco"
   },
   {
    "id": "hemp-field",
@@ -8581,7 +8786,8 @@
     }
    ],
    "research": "Plantation",
-   "better": "the whole field, not a few plants: a hundred times the plot's crop for four times the work"
+   "better": "the whole field, not a few plants: a hundred times the plot's crop for four times the work",
+   "crop": "hemp"
   },
   {
    "id": "press-sugar-pills",
@@ -10302,7 +10508,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -10365,7 +10572,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -10428,7 +10636,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -10491,7 +10700,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -10558,7 +10768,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -10670,7 +10881,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -11389,7 +11601,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -11461,7 +11674,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     },
     {
@@ -11832,7 +12046,7 @@
     {
      "type": "Fuel",
      "tier": 2,
-     "count": 3,
+     "count": 30,
      "items": [
       "Rapeseed oil"
      ]
@@ -11918,7 +12132,7 @@
     {
      "type": "Fuel",
      "tier": 3,
-     "count": 2,
+     "count": 4,
      "items": [
       "Biodiesel"
      ]
@@ -11928,7 +12142,7 @@
     {
      "type": "Fuel",
      "tier": 2,
-     "count": 4,
+     "count": 40,
      "rarity": 1,
      "sets_rarity": false,
      "tool": false,
@@ -11963,7 +12177,7 @@
     }
    ],
    "research": "Biodiesel",
-   "better": "rapeseed oil turned into a diesel fuel, as Czechia makes its own from rapeseed [real]"
+   "better": "rapeseed oil turned into a diesel fuel, about a kilo for a kilo, as Czechia makes its own from rapeseed [real]"
   },
   {
    "id": "draw-spider-silk",
@@ -12115,6 +12329,7 @@
       "Whey",
       "Bran",
       "Hay",
+      "Oil cake",
       "Raw meat"
      ]
     },
@@ -12229,7 +12444,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     }
    ],
@@ -12280,7 +12496,8 @@
       "Wild greens",
       "Whey",
       "Bran",
-      "Hay"
+      "Hay",
+      "Oil cake"
      ]
     }
    ],
@@ -16666,7 +16883,7 @@
      ]
     }
    ],
-   "note": "a season's flow, April to September: the colony eats 82 % of what it gathers, the rest is taken: 21 kg of honey to eat, 5 kg kept for wounds (176 doses) and propolis (35), the cappings' wax; the harvest factor (the flowers of the nuclear autumn) below 82 % leaves nothing; the pollination waits for new crops (a production round)",
+   "note": "a season's flow, April to September: the colony eats 82 % of what it gathers, the rest is taken: 21 kg of honey to eat, 5 kg kept for wounds (176 doses) and propolis (35), the cappings' wax; the harvest factor (the flowers of the nuclear autumn) below 82 % leaves nothing; while it stands the bees pollinate the fields (rape, beans, clover seed)",
    "harvest": true,
    "eats": 0.821
   },
@@ -22750,6 +22967,7 @@
      "tool": false,
      "extra": false,
      "items": [
+      "Field beans",
       "Field potatoes",
       "Potash-grown crops",
       "Skimmed-field crops"

@@ -2452,10 +2452,11 @@
    "eureka": {
     "kind": "recipe",
     "recipes": [
-     "harvest-a-trha"
+     "harvest-a-trha",
+     "field-rape"
     ],
     "count": 1,
-    "text": "Harvest a tamed Trhač's rapeseed",
+    "text": "Press rapeseed, a field's or a tamed Trhač's",
     "model": "— (Diesel's own peanut oil, 1900)",
     "auto": true
    },
@@ -2470,7 +2471,7 @@
      "Precision parts"
     ]
    },
-   "better": "rapeseed oil turned into a diesel fuel, as Czechia makes its own from rapeseed [real]",
+   "better": "rapeseed oil turned into a diesel fuel, about a kilo for a kilo, as Czechia makes its own from rapeseed [real]",
    "parked": false,
    "basic": false
   },

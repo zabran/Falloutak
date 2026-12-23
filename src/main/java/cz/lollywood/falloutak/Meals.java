@@ -39,6 +39,7 @@ final class Meals {
      */
     static final Map<String, Boost> BOOSTS = Map.of(
             MEAT_MEAL, new Boost("food:meat", "A meat meal: Strength +1", Rules.S),
+            "Field beans", new Boost("food:beans", "A bean meal: Endurance +1", Rules.E),   // TODO 96: slow to digest [m]; the row's worth as the meat's
             VENISON, new Boost("food:venison", "A delicacy: Perception +1", Rules.P));
     /** A7, TODO 8 (RULED 11-28: *"I would add some temporary attribute boost for them, like with the meat"*, *"The effect may be based
      *  on the meal."*): the proper hot meal (Food III R3) HP +5, the cold bar -10 % of its max, and its dish's attribute +1 for
@@ -190,7 +191,7 @@ final class Meals {
         }
         return switch (tier) {
             case 1 -> "+3 rads and food poisoning " + (raw(home) ? RAW : SPOILED) + " %";
-            case 2 -> home >= 3 ? "stale: food poisoning " + SPOILED + " %, no rads" : "+3 rads";
+            case 2 -> home >= 3 ? "stale: food poisoning " + SPOILED + " %, no rads" : "+3 rads" + (name != null && BOOSTS.containsKey(name) ? "; " + BOOSTS.get(name).what() + " for " + Txt.f(MEAT_HOURS) + " h" : "");
             case 3 -> rarity == 3 ? "clean, a hot meal: HP +" + Txt.f(HOT_HP) + ", warms, " + DISHES.getOrDefault(name, DISHES.get("Bramboračka")).what().replace("A hot meal: ", "") + " for " + Txt.f(HOT_HOURS) + " h"
                     : rarity >= 2 ? "clean, home-preserved: botulism " + KEPT_BOTULISM + " %" : "clean";
             default -> "clean, keeps indefinitely: Food x" + Txt.f(RATION_FOOD) + ", healing x" + Txt.f(1 + RATION_HEAL) + " and Endurance +1 for "

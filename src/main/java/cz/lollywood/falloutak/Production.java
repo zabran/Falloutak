@@ -77,6 +77,11 @@ final class Production {
         /** The 145th: its building's power each day the run lasts, every day of its {@link #days} (the e-fuel unit's 4); 0 = the
          *  building's own draw on the days it works. */
         double power;
+        /** TODO 96, the crop round: what the field remembers of it ({@link #soil}; "" nothing), what a colony of bees adds to it, and
+         *  whether only insects set its seed. */
+        String crop = "";
+        double insects;
+        boolean insect_seed;
         List<Ttr> makes = new ArrayList<>(), inputs = new ArrayList<>();
         Builds builds;
 
@@ -715,6 +720,8 @@ final class Production {
         double hungryDays;
         /** TODO 79: a field's seed potato line, the generations replanted from its own saved seed since clean seed (0 = clean). */
         int seedGen;
+        /** TODO 96: the crops that grew on this field, the last one last ({@link #soil}). */
+        List<String> grew = new ArrayList<>();
         /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
         double fuelStock = -1;
         /** 184: a generator's fuel and a well's or a filter's water, the day's fractions carried. */
@@ -3170,6 +3177,54 @@ final class Production {
     /** The yield of a seed line this many generations from clean seed. */
     static double seedFactor(int gen) { return Math.max(SEED_FLOOR, 1 - SEED_LOSS * gen); }
 
+    /**
+     * TODO 96, THE CROP ROUND (Lore `07b` §5; RULED 12-03 (2): *"Pollination - yes, production round."*): what a field remembers. The same
+     * crop a third season running gives x{@link #TIRED}[2], from the fourth x{@link #TIRED}[3] (potatoes lose nothing for two or three
+     * seasons, then up to a fifth: Lelystad 81 % of a three-course rotation, Shanxi -18 to -21 % [R]); after a legume any other crop
+     * x{@link #LEGUME} (Zhao et al. 2022: +20 % over 462 field trials [R]). Clover after the harvest is no season of its own: it does not
+     * break a row of potatoes.
+     */
+    static final double[] TIRED = {1, 1, 0.9, 0.8};
+    static final double LEGUME = 1.2;
+    static final Set<String> LEGUMES = Set.of("beans", "clover");
+    static final String CATCH = "clover";
+
+    /** The soil's factor for this crop on a field where these grew, the last one last. */
+    static double soil(List<String> grew, String crop) {
+        if (crop == null || crop.isEmpty() || crop.equals(CATCH)) return 1;
+        int row = 0;
+        for (int i = grew.size() - 1; i >= 0 && row < TIRED.length - 1; i--) {
+            if (grew.get(i).equals(CATCH)) continue;
+            if (!grew.get(i).equals(crop)) break;
+            row++;
+        }
+        boolean fed = !grew.isEmpty() && LEGUMES.contains(grew.get(grew.size() - 1)) && !LEGUMES.contains(crop);
+        return TIRED[row] * (fed ? LEGUME : 1);
+    }
+
+    /** A colony of giant bees lives in an apiary here: it pollinates every field of the base. */
+    boolean bees(Base base) {
+        return base != null && base.count("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY) > 0 && buildings.stream().anyMatch(b -> "Apiary".equals(b.kind) && b.condition > 0);
+    }
+
+    /** What the soil and the insects make of a crop's harvest here (1 for its seed, 0 when only insects would have set it). */
+    double grown(Building b, Recipe r, String type, Base base) {
+        if (r.crop.isEmpty()) return 1;
+        boolean field = "Field".equals(b.kind), bees = field && bees(base);   // no bee flies under lamps
+        if ("Seeds".equals(type)) return r.insect_seed && !bees ? 0 : 1;
+        return (field ? soil(b.grew, r.crop) : 1) * (bees ? 1 + r.insects : 1);
+    }
+
+    /** A field's page: what grew on it and what that makes of the next crop. */
+    String soilText(Building b, Base base) {
+        String last = "";
+        for (int i = b.grew.size() - 1; i >= 0 && last.isEmpty(); i--) if (!b.grew.get(i).equals(CATCH)) last = b.grew.get(i);
+        String s = b.grew.isEmpty() ? "Nothing has grown here yet" : "It bore " + String.join(", ", b.grew);
+        if (!last.isEmpty()) s += ": " + last + " again " + Math.round(100 * soil(b.grew, last)) + " %, another crop "
+                + Math.round(100 * soil(b.grew, LEGUMES.contains(last) ? "grain" : last.equals("grain") ? "potatoes" : "grain")) + " %";
+        return s + ". " + (bees(base) ? "Your bees pollinate it: rape +18 %, beans +40 %, clover bears its seed." : "No bees: rape and beans give less than they could, clover no seed.");
+    }
+
     /** The tier an input is counted and taken from: a potato field told to use the better plants the clean seed only. */
     static int fromTier(Recipe r, Ttr i, boolean better) { return better && potatoSeed(r, i) ? SEED_CLEAN : i.tier; }
 
@@ -3287,6 +3342,7 @@ final class Production {
         for (Ttr m : r.makes) {
             double n0 = m.count;
             if (potatoes && "Food".equals(m.type)) n0 *= seedF;
+            n0 *= grown(b, r, m.type, base);   // TODO 96: the soil and the bees
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
             if ("Livestock".equals(m.type) && m.tier == 4) n0 *= 1 - geneShort();   // 12-08 (7): the genetic checks missed, fewer sound young
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]
@@ -3342,6 +3398,10 @@ final class Production {
                     + (kept ? "the healthy plants selected (Biology " + Math.round(bio) + "): the line kept"
                             : "no selection (Biology " + SELECT_NEED + " needed): the next planting at " + Math.round(seedFactor(b.seedGen) * 100) + " %"));
         }
+        if ("Field".equals(b.kind) && !r.crop.isEmpty()) {   // TODO 96: the field remembers its last six crops
+            b.grew.add(r.crop);
+            while (b.grew.size() > 6) b.grew.remove(0);
+        }
         j.seedTier = 0;
         j.done++;
         Research.ran(this, r.id, out);   // part 8 round 4: a way used N times
@@ -3371,6 +3431,7 @@ final class Production {
      */
     static boolean dominates(Recipe b, Recipe a) {
         if (a == null || b == null || a == b || a.harvest != b.harvest || !a.repairs.isEmpty() || !b.repairs.isEmpty()) return false;
+        if (!a.crop.isEmpty() && !a.crop.equals(b.crop)) return false;   // TODO 96: another crop does something else for the field
         if ((a.builds == null) != (b.builds == null)) return false;
         if (a.builds != null && (!a.builds.kind.equals(b.builds.kind) || b.builds.tier < a.builds.tier)) return false;
         if (!a.skill.equals(b.skill) || b.min > a.min || b.hours > a.hours + 1e-9 || b.days > a.days + 1e-9 || b.tier > a.tier) return false;
