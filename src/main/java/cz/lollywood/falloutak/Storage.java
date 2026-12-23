@@ -95,6 +95,8 @@ final class Storage implements Listener {
         String what = pl.base.chestAt(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
         if (what == null || what.equals(Base.MESS)) return;
         e.setCancelled(true);
+        String shut = Works.gm(e.getPlayer()) ? null : ShelterAi.shut(pl.production);   // TODO 119: the shelter's AI
+        if (shut != null) { Menus.say(e.getPlayer(), "! " + shut); return; }
         open(e.getPlayer(), what, 0);
     }
 

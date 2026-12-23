@@ -19,19 +19,14 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * minutes)."*; *"we may do the start here and then postpone it to after society+hacking part"*). THE START [mine, EXAMPLE]: the GM's
  * switch puts the shelter's twelve rooms in place and counts its days; while it runs, every player has the shelter page (the rooms,
  * what each does, its condition and crew, the plaques, the AI's notices) and the last-minute haul; scurvy counts only then (TODO 2:
- * *vitamin C only in the shelter prologue*). The leadership (the society system), the AI (hacking), the year's events and the door
- * come later (`TODO.md` 118-120).
+ * *vitamin C only in the shelter prologue*). The year's events are {@link ShelterYear}'s (TODO 120), the AI, its hacking and the door
+ * {@link ShelterAi}'s (TODO 119); the society's own start comes later (`TODO.md` 118).
  */
 final class Prologue {
     private Prologue() {}
 
     /** The „Financováno z fondů EU“ plaques (Marek 12-11) and where they hang [the places mine]. */
     static final String PLAQUES = "„Financováno z fondů EU“ on the door, the reactor, the water filtration and the food store";
-
-    /** The shelter AI's notices until its system is built (`TODO.md` 119) [mine]. */
-    static final List<String> NOTICES = List.of("Rations are issued by the shelter's management system, by the regulation.",
-            "The door opens by the regulation's schedule; it is locked until then.",
-            "Report every fault to the maintenance workshop.");
 
     static boolean running(Production p) { return p.prologue; }
 
@@ -50,6 +45,9 @@ final class Prologue {
         int stores = p.stockShelter(pl.base);   // the 144th: the base package's 200 t of food
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
+        p.rubble = Production.DIG.way;            // TODO 119: day D brought the stairwell's top down
+        ShelterAi.reset();
+        ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
         p.save();
@@ -58,13 +56,16 @@ final class Prologue {
                 + ". Everyone: make your character, then grab your last-minute haul.";
     }
 
-    /** The GM ends it (the door is the players' later: `TODO.md` 119). */
+    /** The door opens (the players': {@link ShelterAi#agree}), or the GM ends it. */
     static String stop(FalloutakPlugin pl) {
         Production p = pl.production;
         if (!p.prologue) return "! the prologue is not running";
         int d = day(pl);
         p.prologue = false;
         p.ground();   // THE 188th: the door is open, the base has its grounds outside
+        p.rubble = 0;
+        ShelterAi.reset();
+        ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());
         ShelterYear.save();
         p.save();
@@ -84,7 +85,7 @@ final class Prologue {
             l.add(r.name + makes + (b == null ? " (not there)" : ", condition " + Production.pct(b.condition) + " %"));
         }
         l.add("The plaques: " + PLAQUES + ".");
-        for (String n : NOTICES) l.add("Notice: " + n);
+        for (String n : ShelterAi.notices(pl)) l.add("Notice: " + n);
         return l;
     }
 
@@ -94,6 +95,7 @@ final class Prologue {
         List<Ui.Btn> b = new ArrayList<>();
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
+        ShelterAi.buttons(pl, b);                // TODO 119
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         b.add(btn("Production", "the rooms' jobs, crews, upkeep and repairs", Works::main));
@@ -107,7 +109,7 @@ final class Prologue {
         boolean on = pl.production.prologue;
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
         lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then), the year's events (§5: one day in 30, "
-                + "none in the first 14); the AI and the door come later.", NamedTextColor.GRAY));
+                + "none in the first 14), the AI's four floors and the door the players open (§4).", NamedTextColor.GRAY));
         if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its first day; everyone is told to make a character and grab a haul", x -> {
             String r = start(pl);
             say(x, r);
@@ -118,7 +120,8 @@ final class Prologue {
             gmMenu(pl, x);
         }));
         if (on) ShelterYear.gmButtons(pl, g, lines, b);
-        if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting (the players' door comes with TODO 119)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
+        if (on) ShelterAi.gmButtons(pl, lines, b);
+        if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting, the door stands open (the players open it themselves on The way out)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
         Menus.menu(g, "The prologue", lines, b, Menus::gm);
     }
 }

@@ -330,6 +330,7 @@ final class ShelterYear {
                 case "catch" -> off(w, num(a[1]), num(a[2]), "ill", true, rnd, s);
                 case "hurt" -> { if (rnd.nextDouble() * 100 < Double.parseDouble(a[3])) die(w, rnd, s); else off(w, num(a[1]), num(a[2]), "hurt", false, rnd, s); }
                 case "undig" -> { String c = w.production().caveIn(); if (!c.isEmpty()) s.add(c); }   // the 188th
+                case "rubble" -> { if (w.production().prologue) { w.production().rubble = Math.max(0, w.production().rubble) + num(a[1]); s.add(a[1] + " m3 more rubble in the way in"); } }   // TODO 119
                 case "die" -> die(w, rnd, s);
                 case "birth" -> {
                     Population.Group g = group(w, rnd);

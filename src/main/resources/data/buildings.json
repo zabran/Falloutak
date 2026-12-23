@@ -297,7 +297,9 @@
   "high": 4,
   "rock_h": 10,
   "stone_h": 50,
-  "props": 400
+  "props": 400,
+  "way": 72,
+  "way_run": 12
  },
  "upkeep_tool": "Gear and tools",
  "wear": {

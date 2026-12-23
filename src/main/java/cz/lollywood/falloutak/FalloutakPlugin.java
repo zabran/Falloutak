@@ -144,6 +144,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             return "our groups " + Diplomacy.sign(d) + " loyalty for 3 months (" + why + ")";
         };
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
+        ShelterAi.load(getDataFolder().toPath());     // TODO 119: the shelter's AI
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
         Venereal.arrivals = this::arrivals;
         Venereal.deaths = this::diseaseDeaths;
@@ -552,9 +553,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     /** TODO 120: a day of the shelter year; the players hear the "* " lines, the GM all of them. */
     List<String> shelterDay(long day) {
-        List<String> l = ShelterYear.day(shelterWorld(), day, rnd);
+        List<String> l = new ArrayList<>(ShelterYear.day(shelterWorld(), day, rnd));
+        l.addAll(ShelterAi.day(production, roster.pop, day));   // TODO 119
         tellShelter(l);
         ShelterYear.save();
+        ShelterAi.save();
         return l;
     }
 

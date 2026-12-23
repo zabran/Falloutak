@@ -5463,6 +5463,51 @@
    "note": "10 m2 of new floor, 4 m high: 40 m3 of rock at 10 work-hours a m3 (the ILO/ASIST hand norms [X]); the spoil swells ~70 % (FHWA [R]) and is mostly waste: the usable stone is what the same work would gather [m]; 400 kg of logs for the props (the cave-in #11)"
   },
   {
+   "id": "clear-the-way-in",
+   "name": "Clear the way in",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 20,
+   "hours": 48,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "count": 2400
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 120,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Stone tools"
+     ]
+    }
+   ],
+   "note": "TODO 119: 12 m3 of the caved stairwell's rubble at 4 work-hours a m3 (ILO/ASIST's hardest soil [X], broken concrete taken for it [m]); 72 m3 lie there on day D, a tremor brings more; only in the prologue"
+  },
+  {
    "id": "make-povidone-iodine",
    "name": "Make povidone-iodine",
    "building": "Workshop",

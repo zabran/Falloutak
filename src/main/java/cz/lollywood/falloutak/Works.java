@@ -349,6 +349,7 @@ final class Works {
                 Ui.In.numberRange("r", Component.text("Rarity of the marked inputs"), 1, 4).step(1f).initial(1f).width(300).build(),
                 Ui.In.bool("t", Component.text("A better tier where short (metal, parts, wood, cloth, fuel, food...): the output unchanged"))
                         .initial(false).build());
+        if (locked(p, r)) { if (buildingId != null) building(p, buildingId); else main(p); return; }
         ask(p, r.name, recipeTip(r), in, form("Start", "the job starts; the pick fills the crew", (v, y) -> {
             int runs = Math.round(v.getFloat("n")), rar = Math.round(v.getFloat("r"));
             boolean better = v.getBoolean("t");   // 183: the player's choice
@@ -367,6 +368,13 @@ final class Works {
             pr.save();
             building(y, buildingId);
         }), y -> { if (buildingId != null) recipePick(y, buildingId); else site(y, siteKind); });
+    }
+
+    /** TODO 119: the shelter's AI gives out no material for this job; the player is told so. */
+    static boolean locked(Player p, Production.Recipe r) {
+        String why = gm(p) ? null : ShelterAi.refuses(pr(), r);
+        if (why != null) say(p, "! " + why);
+        return why != null;
     }
 
     static void addWorker(Player p, String id) {
@@ -411,6 +419,8 @@ final class Works {
      * assembled out of them when going out would work better."*): the categories, then their items; instant [mine].
      */
     static void assemble(Player p) {
+        String shut = gm(p) ? null : ShelterAi.shut(pr());   // TODO 119
+        if (shut != null) { say(p, "! " + shut); main(p); return; }
         List<String> cats = new ArrayList<>();
         for (Production.Category c : Production.CATEGORIES) cats.add(c.name);
         pick(p, "Assemble to take out", "Instant: the parts come out of the store as the item, at the parts' condition. Back through the Mess "

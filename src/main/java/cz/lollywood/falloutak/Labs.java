@@ -162,6 +162,7 @@ final class Labs {
 
     static void pickProto(Player p, Research.Card c) {
         Production.Recipe r = Research.jobFor(c, "prototype");
+        if (Works.locked(p, r)) { card(p, c.id); return; }   // TODO 119
         if (Production.SITES.contains(r.building)) {
             Production.Building s = pr().startAt(r.building, r, 1, 1, pl.workforce());
             say(p, s == null ? "! nobody free to lead it (" + c.science + " " + c.gate + ") or to build it (" + r.skill + " " + r.min + ")"
