@@ -432,7 +432,7 @@ final class Fields {
         for (Building b : l) {
             Production.Till t = b.kind().till;
             if (left <= 0) break;
-            if (t.draught > Vehicles.free(p, base, t.beast)) continue;
+            if (t.draught > Vehicles.free(p, base, t.beast, Training.Task.DRAW)) continue;
             int n = Math.min(left, t.plots - (ask ? 0 : p.tilled.getOrDefault(b.id, 0)));
             if (t.fuel > 0) n = Math.min(n, (int) Math.floor((base == null ? 0 : base.count("Fuel", 3, 0)) / t.fuel + 1e-9));
             if (n <= 0) continue;

@@ -133,8 +133,10 @@ class VehiclesTest extends MockGame {
     void aCartNeedsItsHorseAndItsPeopleWalkBesideIt() {
         Building cart = build("Horse cart", 2), hand = build("Hand cart", 1);
         Character a = driver(0);
-        assertTrue(Vehicles.take(pr, plugin.base, cart, List.of(a)).startsWith("! Horse cart needs 1 horse or ox, 0 are free"));
+        assertTrue(Vehicles.take(pr, plugin.base, cart, List.of(a)).startsWith("! Horse cart needs 1 horse or ox taught to pull (Trained animals), 0 are free"));
         plugin.base.addUnits("Livestock", 3, 2, 1, List.of("Horses"));
+        assertEquals(0, Vehicles.horses(pr, plugin.base), "the 200th: nobody has taught it");
+        TrainingTest.taught(pr, null, "Horses", Training.Task.DRAW);
         assertEquals(1, Vehicles.horses(pr, plugin.base));
         assertFalse(Vehicles.take(pr, plugin.base, cart, List.of(a)).startsWith("!"));
         assertEquals(0, Vehicles.horses(pr, plugin.base), "it draws the cart now");
@@ -303,6 +305,8 @@ class VehiclesTest extends MockGame {
         Building plough = p.build("Horse plough", 2, "Plough");
         assertEquals(1, Fields.tilth(p, base, 10, true, null), 1e-9, "no horses");
         base.addUnits("Livestock", 3, 2, 2, List.of("Horses"));
+        assertEquals(1, Fields.tilth(p, base, 10, true, null), 1e-9, "not taught to pull");
+        for (int k = 0; k < 2; k++) TrainingTest.taught(p, null, "Horses", Training.Task.DRAW);
         assertEquals(0.5, Fields.tilth(p, base, 10, true, null), 1e-9);
         assertEquals((600 * 0.5 + 600) / 1200, Fields.tilth(p, base, 1200, true, null), 1e-9, "600 plots a year");
         Building tractor = p.build("Tractor", 2, "Tractor");
@@ -381,7 +385,7 @@ class VehiclesTest extends MockGame {
         Caravans.trips.clear();
         for (Population.Person q : plugin.roster.pop.people) q.activity = "Idling";
         plugin.base.addUnits("Fuel", 3, 1, 10);
-        plugin.base.addUnits("Livestock", 3, 2, 1, List.of("Horses"));
+        TrainingTest.taught(plugin, "Horses", Training.Task.DRAW);
         said = Caravans.setOut(plugin, r);
         Caravans.Trip t = Caravans.trips.get(0);
         assertTrue(said.contains(", Car"), said);
@@ -413,10 +417,10 @@ class VehiclesTest extends MockGame {
         Building cart = build("Covered wagon", 2);
         r.vehicles.add(cart.id);
         String said = Caravans.setOut(plugin, r);
-        assertTrue(said.contains("Covered wagon stays: it has no horses"), said);
+        assertTrue(said.contains("Covered wagon stays: it has no horses taught to pull"), said);
         Caravans.trips.clear();
         for (Population.Person q : plugin.roster.pop.people) q.activity = "Idling";
-        plugin.base.addUnits("Livestock", 3, 2, 2, List.of("Horses"));
+        for (int k = 0; k < 2; k++) TrainingTest.taught(plugin, "Horses", Training.Task.DRAW);
         Caravans.setOut(plugin, r);
         Caravans.Trip t = Caravans.trips.get(0);
         assertEquals(50 + 1000, Caravans.capacity(t), 1e-9);
@@ -551,9 +555,9 @@ class VehiclesTest extends MockGame {
         Base base = plugin.base;
         Building saddle = build("Riding saddle", 2), pack = build("Pack saddle", 1), howdah = build("Trhač's howdah", 2), buggy = build("Horse-drawn car", 2);
         Character rider = driver(0);
-        assertTrue(Vehicles.take(pr, base, saddle, List.of(rider)).contains("1 horse or ox, 0 are free"));
-        base.addUnits("Livestock", 3, 2, 2, List.of("Cattle"));
-        assertTrue(Vehicles.oxen(base));
+        assertTrue(Vehicles.take(pr, base, saddle, List.of(rider)).contains("1 horse or ox taught to be ridden (Trained animals), 0 are free"));
+        for (int k = 0; k < 2; k++) TrainingTest.taught(plugin, "Cattle", TrainingTest.WORK);
+        assertTrue(Vehicles.oxen(pr));
         assertEquals("Biology", Vehicles.skill(Vehicles.drive(saddle)));
         assertEquals("Pilot", Vehicles.skill(Vehicles.drive(build("Bicycle", 2))));
         assertFalse(Vehicles.take(pr, base, saddle, List.of(rider)).startsWith("!"));
@@ -563,7 +567,7 @@ class VehiclesTest extends MockGame {
         assertFalse(r.heavy(), "a rider steps round what blocks a road");
         double ox = r.kmh("road", 4);
         assertEquals(50 / 8.0 * 0.5, ox, 1e-9, "a ridden ox");
-        base.addUnits("Livestock", 3, 2, 1, List.of("Horses"));
+        TrainingTest.taught(plugin, "Horses", TrainingTest.WORK);
         assertEquals(50 / 8.0, r.kmh("road", 4), 1e-9, "a horse");
         assertTrue(r.kmh("forest", 4) > Vehicles.kmh(Vehicles.drive(buggy), "forest") * 3, "off the road a rider, not a cart");
         assertEquals(2, Vehicles.horses(pr, base), "one of three is out");
@@ -571,8 +575,8 @@ class VehiclesTest extends MockGame {
         assertEquals(1, Vehicles.horses(pr, base));
         assertEquals(130, Vehicles.ride(pr, List.of(rider)).load(), 1e-9, "the saddlebags and the pack");
         // the Trhač: a beast of its own row and its own driver
-        assertTrue(Vehicles.take(pr, base, howdah, List.of(rider)).contains("a tamed Trhač, 0 are free"));
-        base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
+        assertTrue(Vehicles.take(pr, base, howdah, List.of(rider)).contains("a tamed Trhač taught to be ridden (Trained animals), 0 are free"));
+        TrainingTest.taught(plugin, "Trhač", TrainingTest.WORK);
         Character tamer = driver(0);
         tamer.points[Rules.skillIndex("Biology")] += (int) Math.round(170 - tamer.skill("Biology"));
         Character lout = driver(0);
@@ -580,7 +584,7 @@ class VehiclesTest extends MockGame {
         assertTrue(Vehicles.take(pr, base, howdah, List.of(lout)).contains("Biology 60"));
         for (Building b : List.of(saddle, pack)) b.with = "";
         assertFalse(Vehicles.take(pr, base, howdah, List.of(tamer, lout)).startsWith("!"));
-        assertEquals(0, Vehicles.free(pr, base, Vehicles.TRHAC));
+        assertEquals(0, Vehicles.free(pr, base, Vehicles.TRHAC, Training.Task.DRAW));
         Vehicles.Ride t = Vehicles.ride(pr, List.of(tamer, lout));
         assertTrue(t.rides());
         assertEquals(30 / 8.0, t.kmh("forest", 2), 1e-9, "it breaks its own way through a forest");

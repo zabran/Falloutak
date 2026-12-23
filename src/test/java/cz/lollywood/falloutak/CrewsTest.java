@@ -344,10 +344,10 @@ class CrewsTest extends MockGame {
         // a horse cart fetches it, one round trip a while
         Production.Building cart = pr.build("Horse cart", 2, "Cart");
         String r = Crews.send(plugin, "Scouts", 1, far.name(), Crews.FETCH, 1, java.util.List.of(cart.id));
-        assertTrue(r.contains("Cart stays: it has no horses"), r);
+        assertTrue(r.contains("Cart stays: it has no horses taught to pull"), r);
         Crews.crews.clear();
         pop.people.forEach(p -> p.activity = "Idling");
-        plugin.base.addUnits("Livestock", 3, 2, 1, java.util.List.of("Horses"));
+        TrainingTest.taught(plugin, "Horses", Training.Task.DRAW);
         r = Crews.send(plugin, "Scouts", 1, far.name(), Crews.FETCH, 1, java.util.List.of(cart.id));
         assertTrue(r.contains("with Cart") && r.contains("fetch what was left there"), r);
         assertTrue(cart.with.startsWith(Crews.CREW));

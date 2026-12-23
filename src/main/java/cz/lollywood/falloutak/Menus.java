@@ -265,6 +265,7 @@ final class Menus {
                     x -> { say(x, pl.battle.rage(x, c)); fightActions(x); }));
         }
         pl.battle.wheels.buttons(p, s, b);   // TODO 82, the 199th: get on, run down, get off
+        Training.fightButtons(p, s, b);   // the 200th: his trained animals, sent or called to heel
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
                     + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));
@@ -496,6 +497,7 @@ final class Menus {
         b.addAll(Dream.actions(pl, p));   // RULED 12-04 (2): the dream frogs he carries, their sweat
         b.addAll(Geese.actions(pl, p));   // RULED 12-04 (2): the guard geese he carries, into the base's pens
         b.addAll(Taming.actions(pl, p));   // RULED 12-08 (7): the wild animals bound at the base, to tame
+        Training.actions(pl, p, b);   // the 200th: the animals taught
         if (ShelterPeople.open(pl, p, "groups")) b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
         String dg = Disguise.faction(c);
         b.add(btn("Disguise" + (dg.isEmpty() ? "" : " (as " + Reputation.name(dg) + ")"), "in another faction's marked pieces you pass as one of them (the 170th-171st)", Menus::disguise));

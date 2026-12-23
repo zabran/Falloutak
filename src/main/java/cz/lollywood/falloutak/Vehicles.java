@@ -89,7 +89,8 @@ final class Vehicles {
 
     static boolean is(Building b) { return b != null && b.kind() != null && b.kind().vehicle != null; }
 
-    static Drive drive(Building b) { return b.kind().vehicle; }
+    /** What it is to ride and to carry, with its reworks on it (the 200th). */
+    static Drive drive(Building b) { return Reworks.drive(b); }
 
     static List<Building> all(Production p) {
         List<Building> l = new ArrayList<>();
@@ -120,26 +121,39 @@ final class Vehicles {
     }
 
     // ------------------------------------------------------------------ what draws and drives them
-    /** The horses and oxen that draw nothing now (the big stock's row, once the base has a horse or a cow). */
-    static int horses(Production p, Base base) { return free(p, base, ""); }
+    /** The horses and oxen taught to pull that draw nothing now. */
+    static int horses(Production p, Base base) { return free(p, base, "", Training.Task.DRAW); }
 
-    /** The beasts at home and free: "" the horses and oxen, "Trhač" the tamed ones. */
-    static int free(Production p, Base base, String beast) {
+    /** What this vehicle's animal must have learned (the 200th): a rider's saddle, a pack saddle, else pulling. */
+    static Training.Task task(Drive d) { return d.mount.isEmpty() ? Training.Task.DRAW : d.seats > 0 ? Training.Task.RIDE : Training.Task.PACK; }
+
+    static int free(Production p, Base base, Drive d) { return free(p, base, d.beast, task(d)); }
+
+    /** The beasts at home taught this and free: "" the horses and oxen, "Trhač" the tamed ones; one at another task is not free for a second. */
+    static int free(Production p, Base base, String beast, Training.Task t) {
         boolean big = TRHAC.equals(beast);
-        if (base == null || (big ? !base.unlockedName(TRHAC) : !base.unlockedName("Horses") && !base.unlockedName("Cattle"))) return 0;
-        int n = base.count("Livestock", 3, big ? 3 : 2);
-        for (Building b : all(p)) if (!home(b) && big == TRHAC.equals(drive(b).beast)) n -= drive(b).draught;
-        return Math.max(0, n);
+        int able = 0, all = 0, busy = 0, same = 0;
+        for (Production.Beast b : p.beasts) {
+            if (!b.with.isEmpty() || (big ? !TRHAC.equals(b.kind) : !"Horses".equals(b.kind) && !"Cattle".equals(b.kind))) continue;
+            all++;
+            if (Training.knows(b, t)) able++;
+        }
+        for (Building b : all(p)) if (!home(b) && big == TRHAC.equals(drive(b).beast)) { busy += drive(b).draught; if (task(drive(b)) == t) same += drive(b).draught; }
+        return Math.max(0, Math.min(able - same, all - busy));
     }
 
     static String beasts(Drive d) { return TRHAC.equals(d.beast) ? "a tamed Trhač" : d.draught == 1 ? "1 horse or ox" : d.draught + " horses or oxen"; }
 
-    /** Cattle and no horse: what they draw or carry is slower. */
+    /** Taught oxen and no taught horse: what they draw or carry is slower. */
     static double team(Drive d, boolean oxen) { return d.draught <= 0 || !d.beast.isEmpty() || !oxen ? 1 : d.ride ? OX_RIDDEN : OX; }
 
-    static boolean oxen(Base base) { return base != null && !base.unlockedName("Horses") && base.unlockedName("Cattle"); }
+    static boolean oxen(Production p) {
+        boolean ox = false;
+        if (p != null) for (Production.Beast b : p.beasts) { if ("Horses".equals(b.kind) && !b.tasks.isEmpty()) return false; ox |= "Cattle".equals(b.kind); }
+        return ox;
+    }
 
-    private static boolean oxen() { return pl != null && oxen(pl.base); }
+    private static boolean oxen() { return pl != null && oxen(pl.production); }
 
     /** Who handles it: a machine by Pilot, a beast by Biology (it tames and trains them) [mine]. */
     static String skill(Drive d) { return d.draught > 0 && !d.motor ? "Biology" : "Pilot"; }
@@ -163,7 +177,7 @@ final class Vehicles {
         int fuel = !d.motor ? 0 : Math.max(0, (int) Math.ceil(km * burn / 100 - b.fuel - 1e-9)), have = 0;
         for (int tier = d.fuel_tier; d.motor && tier <= 4; tier++) have += base.count(d.fuel, tier, 0);
         double skill = who == null ? 0 : who.skill(skill(d));
-        String no = !home(b) ? "is away" : b.condition <= 0 ? "is broken" : d.draught > free(p, base, d.beast) ? d.beast.isEmpty() ? "has no horses" : "has no Trhač"
+        String no = !home(b) ? "is away" : b.condition <= 0 ? "is broken" : d.draught > free(p, base, d) ? d.beast.isEmpty() ? "has no horses taught to " + task(d).word : "has no Trhač taught to " + task(d).word
                 : d.pilot > 0 && skill < d.pilot ? "has no driver (" + skill(d) + " " + d.pilot + ")" : fuel > 0 && electric(d) ? "is not charged for " + Math.round(km) + " km"
                 : fuel > have ? "lacks " + (fuel - have) + " " + d.fuel + " for the way" : null;
         if (no != null) return no;
@@ -385,7 +399,7 @@ final class Vehicles {
         Drive d = drive(b);
         if (!here(b)) return "! " + b.name + " does not stand here";
         if (b.condition <= 0) return "! " + b.name + " is broken: it needs a repair at the base first";
-        if (b.parked == null && d.draught > free(p, base, d.beast)) return "! " + b.name + " needs " + beasts(d) + ", " + free(p, base, d.beast) + " are free";
+        if (b.parked == null && d.draught > free(p, base, d)) return "! " + b.name + " needs " + beasts(d) + " taught to " + task(d).word + " (Trained animals), " + free(p, base, d) + " are free";
         double pilot = best(party, skill(d));
         int drivers = 0;
         for (Character c : party) if (!c.dead) drivers++;
@@ -422,7 +436,7 @@ final class Vehicles {
     static String text(Building b) {
         Drive d = drive(b);
         return b.name + ": " + where(b) + ", condition " + Production.pct(b.condition) + " %" + (d.motor ? electric(d) ? ", charged for " + Math.round(range(b)) + " km" : ", " + Txt.f(Math.floor(b.fuel)) + " of "
-                + Txt.f(d.tank) + " " + d.fuel + " in the tank (" + Math.round(range(b)) + " km)" : "") + ". " + about(d) + ".";
+                + Txt.f(d.tank) + " " + d.fuel + " in the tank (" + Math.round(range(b)) + " km)" : "") + ". " + about(d) + "." + (Reworks.text(b).isEmpty() ? "" : " " + Reworks.text(b) + ".");
     }
 
     static String about(Drive d) {
@@ -482,7 +496,7 @@ final class Vehicles {
                 : g.name + " (Tier " + Rules.roman(g.tier) + "), a crew of " + g.crew.size() + ": it keeps " + (shop(g.tier).motors ? "every vehicle" : "the saddles, carts and bicycles") + " at home in order.",
                 g == null ? NamedTextColor.RED : NamedTextColor.WHITE));
         if (g != null) lines.add(line(shopText(g.tier), NamedTextColor.GRAY));
-        lines.add(line("Free to draw and to ride: " + horses(pr, pl.base) + (oxen(pl.base) ? " oxen (three quarters of a horse's pace)" : " horses and oxen") + (pl.base.unlockedName(TRHAC) ? ", " + free(pr, pl.base, TRHAC) + " Trhač" : "") + ". Fuel in the store: " + pl.base.count("Fuel", 3, 0) + " of Tier III, " + pl.base.count("Fuel", 1, 0) + " of firewood's.", NamedTextColor.GRAY));
+        lines.add(line("Horses and oxen free: " + horses(pr, pl.base) + " taught to pull, " + free(pr, pl.base, "", Training.Task.RIDE) + " to be ridden, " + free(pr, pl.base, "", Training.Task.PACK) + " to carry" + (oxen(pr) ? " (oxen: three quarters of a horse's pace)" : "") + (pl.base.unlockedName(TRHAC) ? "; a Trhač to pull: " + free(pr, pl.base, TRHAC, Training.Task.DRAW) : "") + ". Fuel in the store: " + pl.base.count("Fuel", 3, 0) + " of Tier III, " + pl.base.count("Fuel", 1, 0) + " of firewood's.", NamedTextColor.GRAY));
         for (Building x : vs) lines.add(line(text(x), x.condition <= 0 ? NamedTextColor.RED : NamedTextColor.GOLD));
         if (vs.isEmpty()) lines.add(line("No vehicle yet: a hand cart, a bicycle or a saddle at a workbench; carts, old cars and tractors in a garage.", NamedTextColor.GRAY));
         for (Building x : vs) b.add(btn(x.name, where(x) + ": its upkeep and its crew", y -> Works.building(y, x.id)));

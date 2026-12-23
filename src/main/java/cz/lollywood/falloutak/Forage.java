@@ -285,10 +285,16 @@ final class Forage {
     /** As above, a forager in a party of {@code party} (the people with him or the crew's members). */
     static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd,
                      boolean expose, int party) {
+        return haul(c, ground, activity, season, hour0, hours, weather, stock, rnd, expose, party, null);
+    }
+
+    /** As above with the animals beside them: what they multiply of each find ({@link Training#boost}), null = none. */
+    static Haul haul(Character c, double[] ground, String activity, int season, double hour0, int hours, String weather, double stock, Random rnd,
+                     boolean expose, int party, double[] boost) {
         double sv = c.skill("Survival");
         Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock, party);
         int[] n = new int[CATCHES.size()];
-        for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k], rnd);
+        for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k] * (boost == null ? 1 : boost[k]), rnd);
         Map<String, Integer> items = items(n, sv, c.hasPerk("Hunter"));
         List<String> harms = new ArrayList<>(), gm = new ArrayList<>();
         double hf = harm(sv);
@@ -343,12 +349,13 @@ final class Forage {
                 WorldMap.SEASONS[Travel.season], Travel.weather));
         List<String> gm = new ArrayList<>();
         int foragers = 0, party = (int) cs.stream().filter(x -> !x.dead).count() + Vehicles.hands(Vehicles.with(pl.production, Vehicles.PARTY));   // 72nd: the people who can carry or push a find home; the 199th: their cart
+        double[] boost = Training.boost(pl.production, null, (int) cs.stream().filter(x -> !x.dead).count());   // the 200th: their animals' noses
         for (int x = 0; x < ps.size(); x++) {
             Player q = ps.get(x);
             Character c = cs.get(x);
             if (c.dead) continue;
             foragers++;
-            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true, party);
+            Haul h = haul(c, ground, activity, Travel.season, hour0, spent, Travel.weather, stock, rnd, true, party, boost);
             int[] got = h.n();
             Map<String, Integer> its = h.items();
             List<String> odd = new ArrayList<>();

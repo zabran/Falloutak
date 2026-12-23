@@ -545,6 +545,9 @@ final class Talks {
         producer = kind;
     }
 
+    /** The same for a meeting: a truck of theirs brings more (the 200th, {@link Motors#load}). */
+    static void stock(Travel.Met m, Random rnd) { stock(rnd); if (m != null && !m.motor.isEmpty()) Motors.load(rnd); }
+
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {
         wares.clear();

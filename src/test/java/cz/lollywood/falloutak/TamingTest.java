@@ -183,51 +183,6 @@ class TamingTest extends MockGame {
         assertTrue(plugin.base.unlockedName("Wolves"));
     }
 
-    /** RULED 12-08 (8): a big beast trained to fight walks beside its trainer and comes into each fight on his side; fallen, it is gone. */
-    @Test
-    void aTrainedWarBeastFightsBesideItsTrainer() {
-        PlayerMock a = player();
-        Character c = plugin.character(a);
-        assertTrue(Taming.trainable(plugin.base).isEmpty(), "none tamed yet");
-        plugin.base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
-        assertEquals(List.of("Trhač"), Taming.trainable(plugin.base));
-        int need = Taming.trainNeed("Trhač");
-        assertEquals(Taming.need("trhac") + Taming.TRAIN_MARGIN, need);
-        assertEquals(Integer.MAX_VALUE, Taming.trainNeed("Ropák"), "the Ropák makes diesel, not war");
-        int k = Rules.skillIndex("Biology");
-        while (Math.round(c.skill("Biology")) >= need) c.points[k]--;
-        assertTrue(Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology")).startsWith("!"));
-        while (Math.round(c.skill("Biology")) < need) c.points[k]++;
-        String r = Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology"));
-        assertTrue(r.contains("walks beside you"), r);
-        assertEquals(List.of("Trhač"), Taming.leads(a));
-        assertEquals(0, plugin.base.count("Livestock", 3, 3), "out of the base, with him");
-        assertEquals("War Trhač (alive)", Items.title(Taming.BEAST + "Trhač"));
-        // a fight: it comes along on his side
-        Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("creature:wolves"), "fight", 1), true));
-        Travel.sceneTerrain = "field";
-        r = Travel.battleMap(plugin, a, Arena.Mode.TALK);
-        assertFalse(r.startsWith("!"), r);
-        Battle.State s = plugin.battle.state(a);
-        Battle.Target beast = s.fight.targets.values().stream().filter(x -> a.getUniqueId().equals(x.beastOf)).findFirst().orElseThrow();
-        assertEquals("trhac", beast.foe);
-        assertTrue(beast.ally && beast.paid);
-        assertEquals(Npcs.group(Npcs.Side.PARTY), beast.group);
-        // it falls, the wolves are beaten: its lead is gone
-        beast.dead = true;
-        for (Battle.Target x : s.fight.targets.values()) if (!x.ally) { x.dead = true; x.hp = -20; }
-        assertTrue(plugin.battle.checkOver(a, s, c));
-        assertTrue(Taming.leads(s.saved).isEmpty(), "fallen: gone from his gear");
-        server.getScheduler().performTicks(100);
-        assertNull(plugin.battle.state(a), "the fight over, his own gear back");
-        assertTrue(Taming.leads(a).isEmpty(), "fallen: gone");
-        // sent home: back into the base
-        plugin.base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
-        Taming.trainAndTake(plugin.base, a, "Trhač", c.skill("Biology"));
-        assertEquals("Your war trhač goes back to the base.", Taming.sendHome(plugin.base, a, "Trhač"));
-        assertEquals(1, plugin.base.count("Livestock", 3, 3));
-    }
-
     /** The geese, frogs and bees keep their own ways; a hostile meeting is fought, not caught. */
     @Test
     void theirOwnWaysAndTheFightsKeepTheirButtons() {
@@ -257,11 +212,11 @@ class TamingTest extends MockGame {
     @Test
     void dogsGuardAndThePredatorsTakeOnlyTheSmallStock() {
         Base base = new Base(null);
-        assertEquals(0, Taming.guard(base), 1e-9);
+        assertEquals(0, Taming.guard(base, null), 1e-9);
         base.addUnits("Livestock", 2, 2, 1, List.of("Dogs"));
-        assertEquals(0.5, Taming.guard(base), 1e-9, "one dog half a guard");
+        assertEquals(0.5, Taming.guard(base, null), 1e-9, "one dog half a guard");
         base.addUnits("Livestock", Geese.TIER, Geese.RARITY, 5, List.of(Geese.NAME));
-        assertEquals(1, Taming.guard(base), 1e-9, "a dog and five geese");
+        assertEquals(1, Taming.guard(base, null), 1e-9, "a dog and five geese");
         Production open = new Production();
         open.aboveGround = true;
         Base hens = new Base(null);

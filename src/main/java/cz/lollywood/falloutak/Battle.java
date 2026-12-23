@@ -318,7 +318,7 @@ public final class Battle implements Listener {
         boolean down, out, blind, armCrippled, legCrippled, dead;
         int outRounds;
         // his own turn (Raiders): AP, his gun, his stance; skill 50 [EXAMPLE: the Battle tab's two shooters' value, he has none]
-        final int skill;
+        int skill;
         int ap, ammo = SMG.magazine, stance;
         /** His ranged weapon (09d round 5: the raiders' bows beside the pistols, `data/arena-foes.json`), and the rounds or arrows he
          *  carries besides the loaded ones (they hoard: Marek 11-24, *"they will hoard it, it is what ensures that they have dominance"*);
@@ -333,8 +333,14 @@ public final class Battle implements Listener {
         /** RULED 12-08 (8): tamed in this fight (it goes to the base after it); a war beast's tamer (it comes along with him). */
         boolean tamed;
         UUID beastOf;
+        /** The 200th ({@link Training}): which of the trained animals it is; whom its master set it on; at heel by him. */
+        String beastId = "";
+        UUID setOn;
+        boolean heel;
         /** TODO 82, the 199th: the party's vehicle or saddled animal this figure is ({@link Wheels}): it never acts by itself; null = none. */
         Production.Building wheels;
+        /** The 200th ({@link Motors}): the others' vehicle this figure is, the party's once the fight is won; null = none. */
+        Production.Building prize;
         /** A creature of the world map's encounters (09d round 2): its own attack in melee instead of the gun; a HUNTED one that is not
          *  hostile runs from the party (and is gone once it is far enough: escaped). */
         boolean melee, flees, escaped;
@@ -1100,7 +1106,7 @@ public final class Battle implements Listener {
         inv.setHeldItemSlot(0);
         s.kits = 0;
         drones.deploy(p, s, pl.character(p));   // TODO 28: the drones that came along with the company, up beside him
-        deployBeasts(p, s);   // 12-08 (8): the war beasts he leads
+        deployBeasts(p, s);   // 12-08 (8), the 200th: the trained animals he leads
         show(p, s, pl.character(p), null);
     }
 
@@ -3296,7 +3302,7 @@ public final class Battle implements Listener {
     }
 
     /** One in the line of fire counts 1 (F2's −10); the wheeled drone its cover / 10 (TODO 28, 05d §2: *"behind it −30 to be hit"*). */
-    static int inTheWayOf(Target o) { return o != null && o.wheels != null ? Wheels.inTheWay(o) : o != null && !o.dead && o.drone != null && o.drone.cover() > 0 ? o.drone.cover() / 10 : 1; }
+    static int inTheWayOf(Target o) { return o != null && (o.wheels != null || o.prize != null) ? Wheels.inTheWay(o) : o != null && !o.dead && o.drone != null && o.drone.cover() > 0 ? o.drone.cover() / 10 : 1; }
 
     /** A burst's lines through the world (TODO 42): the bodies met, by index into {@code bodies} (0 = the target): {centre, left, right}. */
     record SprayLines(List<LivingEntity> bodies, int[][] lines) {}
@@ -3594,6 +3600,7 @@ public final class Battle implements Listener {
         Fight f = s.fight;
         if (f.over) return true;
         Jammer.sweep(this, f);   // TODO 28, 91: the links now (a jammer, an operator down)
+        Motors.crewless(this, f);   // the 200th: their vehicle with nobody left to drive it
         for (Target t : f.targets.values()) if (!t.outOfIt() && !t.ally && !neutral(f, t)) return false;
         f.over = true;
         drones.spot(f);   // TODO 28: the spotters' glow off
@@ -3615,12 +3622,11 @@ public final class Battle implements Listener {
             q.sendMessage(Component.text(text, NamedTextColor.GREEN));
         }
         settle(f, false);
+        if (f.field != null) for (String m : Motors.won(pl.production, f, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj})) { tell(f, m + ".", NamedTextColor.GREEN); pl.production.save(); }   // the 200th
         for (String m : Taming.afterFight(pl.base, f)) tell(f, m, NamedTextColor.GREEN);   // 12-08 (8): the tamed go to the base
-        for (Target t : f.targets.values()) {   // 12-08 (8): a fallen war beast's lead out of its tamer's gear
-            State sq = t.beastOf == null || !t.dead ? null : states.get(t.beastOf);
-            String n = Taming.beastName(t.foe);
-            if (sq != null && sq.saved != null && n != null && Taming.dropLead(sq.saved, n))
-                tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
+        for (Target t : f.targets.values()) if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
+            Training.fell(pl.production, pl.base, t.beastId);
+            tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
         }
         for (Player q : ps) { State sq = states.get(q.getUniqueId()); if (sq != null) show(q, sq, pl.character(q), "the fight is over"); }
         pl.getServer().getScheduler().runTaskLater(pl, () -> {
@@ -4054,7 +4060,7 @@ public final class Battle implements Listener {
         Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
         for (Map.Entry<UUID, Target> en : new ArrayList<>(ts.entrySet())) {
             Target t = en.getValue();
-            if (!t.machine || t.dead || t.escaped) continue;
+            if (!t.machine || t.dead || t.escaped || Wheels.plain(t)) continue;   // the 200th: a car without a computer feels nothing
             Entity e = pl.getServer().getEntity(en.getKey());
             if (!(e instanceof LivingEntity le)) continue;
             Location at = le.getLocation().clone().add(0, 1, 0);
@@ -4586,7 +4592,11 @@ public final class Battle implements Listener {
         List<Slot> all = new ArrayList<>();
         for (Player q : ps) all.add(new Slot(q.getUniqueId(), pl.character(q).initiative(), true));
         for (UUID u : mine) all.add(new Slot(u, initiative(f.targets.get(u)), true));
-        for (UUID u : ai) all.add(new Slot(u, initiative(f.targets.get(u)), false));
+        for (UUID u : ai) {   // the 200th, Beast Companion: his animal acts right after him
+            Target t = f.targets.get(u);
+            Player m = t.beastOf == null ? null : pl.getServer().getPlayer(t.beastOf);
+            all.add(new Slot(u, m != null && ps.contains(m) && pl.character(m).hasPerk("Beast Companion") ? pl.character(m).initiative() : initiative(t), false));
+        }
         all.sort(Comparator.comparingInt((Slot x) -> -x.key()).thenComparing(x -> !x.party()));
         for (Slot x : all) {
             TurnBlock last = out.isEmpty() ? null : out.get(out.size() - 1);
@@ -4780,27 +4790,45 @@ public final class Battle implements Listener {
                 + "Resolved without killing: their full kill XP. " + r, NamedTextColor.GREEN);
     }
 
-    /** RULED 12-08 (8): the war beasts he leads come into the fight beside him, on the party's side (the AI drives them). */
+    /** RULED 12-08 (8), the 200th: the trained animals he leads that know how to attack come into the fight beside him, on the party's side (the AI drives them). */
     void deployBeasts(Player p, State s) {
         if (s == null || s.fight == null) return;
         int k = 5;
-        for (String n : Taming.leads(s.saved != null ? s.saved : p.getInventory().getContents())) {
-            Arena.Foe foe = Arena.FOES.get(Taming.WAR.get(n));
+        for (Production.Beast own : Training.with(pl.production, p.getUniqueId().toString())) {
+            Training.Kind kd = Training.kind(own);
+            Arena.Foe foe = kd == null || kd.foe() == null || !Training.knows(own, Training.Task.FIGHT) ? null : Arena.FOES.get(kd.foe());
             if (foe == null) continue;
             Location at = PlayerDrones.beside(p, k++);
-            String name = p.getName() + "'s " + n.toLowerCase(java.util.Locale.ROOT);
+            String name = own.name + " (" + kd.one() + ")";
             LivingEntity e = Arena.spawn(p.getWorld(), foe, at, name);
             Target t = Arena.target(foe, name, rnd);
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
             t.beastOf = p.getUniqueId();
+            t.beastId = own.id;
             t.group = Npcs.group(Npcs.Side.PARTY);
             t.field = s.fight.field;
             s.fight.dummies.add(e.getUniqueId());
             s.fight.targets.put(e.getUniqueId(), t);
             label(e, t);
-            p.sendMessage(Component.text("Your war " + n.toLowerCase(java.util.Locale.ROOT) + " came along: it fights beside you.", NamedTextColor.GREEN));
+            p.sendMessage(Component.text(own.name + " came along: it fights beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
         }
+    }
+
+    /** The 200th: its master sets a trained animal on somebody ({@code on}), or calls it to heel, or lets it go ({@link Training#ORDER_AP} AP). */
+    String orderBeast(Player p, UUID beast, UUID on, boolean heel) {
+        State s = state(p);
+        if (s == null || s.fight == null) return "! only in a fight";
+        if (s.enemyTurn) return "! their turn: wait";
+        Target t = s.fight.targets.get(beast), o = on == null ? null : s.fight.targets.get(on);
+        if (t == null || !p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) return "! it is not there to hear you";
+        if (on != null && (o == null || !o.inFight() || o.ally)) return "! nobody to attack there";
+        if (!pay(p, s, pl.character(p), Training.ORDER_AP, "a word to " + t.name)) return "! not enough AP (" + Training.ORDER_AP + ")";
+        t.setOn = on;
+        t.heel = heel;
+        String said = o != null ? t.name + " goes for " + o.name + "." : heel ? t.name + " stays at heel." : t.name + " picks its own prey.";
+        show(p, s, pl.character(p), said);
+        return said;
     }
 
     /** RULED 12-08 (8): the enemy animals within his reach that could be tamed in the fight (Q). */

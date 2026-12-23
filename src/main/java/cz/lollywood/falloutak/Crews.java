@@ -159,6 +159,11 @@ final class Crews {
         return l;
     }
 
+    private static Production prod() { return Menus.pl == null ? null : Menus.pl.production; }
+
+    /** The trained animals with it (the 200th). */
+    static List<Production.Beast> beasts(Crew c) { return Training.with(prod(), CREW + c.id); }
+
     // ------------------------------------------------------------------ its vehicles and what it can bring (TODO 82, the 199th)
     static List<Production.Building> vehicles(Crew c) { return Vehicles.byId(Menus.pl == null ? null : Menus.pl.production, c.vehicles); }
 
@@ -186,7 +191,7 @@ final class Crews {
         if (km < Vehicles.NEAR_KM) return Double.MAX_VALUE;
         double kg = c.members.size() * Caravans.PERSON_KG;
         for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock));
-        return kg;
+        return kg + Training.packs(prod(), CREW + c.id);
     }
 
     /** Takes the dearest a kilo of {@code from} up to {@code kg} into {@code to}; the kg taken. */
@@ -250,6 +255,13 @@ final class Crews {
             String no = Vehicles.drive(b).rail > 0 ? "runs on rails" : Vehicles.book(pl.production, pl.base, b, pl.roster.statblock(group), 2 * km(q), CREW + c.id);
             if (no != null) stay.add(b.name + " stays: it " + no); else c.vehicles.add(b.id);
         }
+        List<String> dogs = new ArrayList<>();   // the 200th: the trained animals it takes
+        for (String id : with) {
+            Production.Beast a = Training.byId(pl.production, id);
+            if (a == null) continue;
+            String no = Training.take(pl.production, a, CREW + c.id, pl.roster.statblock(group).skill("Biology"));
+            if (no.startsWith("!")) stay.add(a.name + " stays: " + no.substring(2)); else dogs.add(a.name);
+        }
         c.kmDay = Caravans.kmDay(vehicles(c), n, 0);
         c.out = c.back = 24 * km(q) / c.kmDay;
         c.work = fetch ? FETCH_H : days * 24.0;
@@ -263,7 +275,7 @@ final class Crews {
         save();
         pl.roster.save();
         return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there%s) to %s%s.%s", n, c.group, c.place, km(q),
-                Hud.clock(c.out * 60), c.vehicles.isEmpty() ? "" : (rides(c) ? ", riding: " : ", with ") + names(c), task(activity), fetch ? "" : " for " + days + " day" + (days == 1 ? "" : "s"),
+                Hud.clock(c.out * 60), c.vehicles.isEmpty() ? "" : (rides(c) ? ", riding: " : ", with ") + names(c), task(activity), (fetch ? "" : " for " + days + " day" + (days == 1 ? "" : "s")) + (dogs.isEmpty() ? "" : ", with " + String.join(", ", dogs)),
                 stay.isEmpty() ? "" : " " + String.join("; ", stay) + ".");
     }
 
@@ -372,7 +384,7 @@ final class Crews {
         int hands = c.members.size() + Vehicles.hands(vehicles(c));   // the 199th: a cart bears what three people cannot
         for (String name : new ArrayList<>(c.members)) {
             Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false,
-                    hands);   // 72nd: the crew carries and pushes its finds home together
+                    hands, Training.boost(pl.production, CREW + c.id, c.members.size()));   // 72nd: the crew carries and pushes its finds home together
             for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
             if (!h.harms().isEmpty()) {
@@ -425,7 +437,7 @@ final class Crews {
         if (e.type().equals("fight")) {
             if ((c.out > 1e-9 || c.work <= 1e-9) && Caravans.outruns(vehicles(c), rides(c), e, rnd)) { c.log.add("left " + e.text() + " behind"); return; }   // the 199th: on the road, riding
             boolean sneaking = rnd.nextDouble() < e.kind().stealth();
-            int diff = cond + Travel.targetTerm(e.kind(), e.count(), sneaking);
+            int diff = Training.hidden(cond, Training.nose(pl.production, CREW + c.id)) + Travel.targetTerm(e.kind(), e.count(), sneaking);
             if (scout >= diff) { c.log.add("kept away from " + e.text() + " (spotted in time)"); return; }
             fallenOn(pl, c, e, rnd);
         } else if (e.type().equals("talk") && Talks.raiderKind(e.kind())) {
@@ -464,6 +476,8 @@ final class Crews {
         Character sb = pl.roster.statblock(c.group);
         double mine = 0;
         for (String name : c.members) mine += harm(sb, pl.roster.pop.person(name));
+        mine += Reworks.harm(sb, vehicles(c));   // the 200th: the guns on their mounts
+        for (Production.Beast a : beasts(c)) if (Training.knows(a, Training.Task.FIGHT)) mine += Arena.target(Arena.FOES.get(Training.kind(a).foe()), a.name, rnd).xp / Rules.KILL_XP;   // the 200th
         double theirs = harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = casualties(r);
@@ -481,7 +495,9 @@ final class Crews {
                 if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
             }
         }
-        for (int k = 0; k < dead.size(); k++) Society.death(pl.roster.pop, c.group, pl.roster.pop.worldHours);   // the society: the base mourns
+        for (Production.Beast a : beasts(c)) if (rnd.nextDouble() < share * DEAD_SHARE) { dead.add(a.name + " the " + Training.kind(a).one()); Training.fell(pl.production, pl.base, a.id); }
+        int people = (int) dead.stream().filter(x -> !x.contains(" the ")).count();
+        for (int k = 0; k < people; k++) Society.death(pl.roster.pop, c.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);
         String losses = (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt));
         String what = String.format(Locale.ROOT, "fallen on by %s (their strength %.1f against yours %.1f)", e.text(), theirs, mine)
@@ -498,6 +514,7 @@ final class Crews {
         if (c.members.isEmpty()) {
             crews.remove(c);
             strand(c);
+            for (Production.Beast a : beasts(c)) Training.home(pl.production, a);   // its animals find their way home
             tellGm("crew " + c.group + " at " + c.place + ": none came back");
         }
     }
@@ -513,6 +530,7 @@ final class Crews {
         crews.remove(c);
         List<String> got = new ArrayList<>();
         String stays = bring(pl, c);
+        for (Production.Beast a : beasts(c)) Training.home(pl.production, a);
         for (var e : c.carried.entrySet()) {
             int n = (int) Math.round(e.getValue());
             if (n <= 0) continue;
@@ -540,7 +558,10 @@ final class Crews {
         if (km < Vehicles.NEAR_KM && !there) return "";
         double can = c.members.size() * Caravans.PERSON_KG;
         if (km < Vehicles.NEAR_KM) can = Double.MAX_VALUE;
-        else for (Production.Building b : vehicles(c)) if (b.condition > 0) can += Vehicles.drive(b).load;
+        else {
+            for (Production.Building b : vehicles(c)) if (b.condition > 0) can += Vehicles.drive(b).load;
+            can += Training.packs(pl.production, CREW + c.id);
+        }
         Map<String, Double> pile = new LinkedHashMap<>(c.carried), home = new LinkedHashMap<>();
         if (there && left.containsKey(c.place)) for (var e : left.remove(c.place).entrySet()) pile.merge(e.getKey(), e.getValue(), Double::sum);
         double rest = kg(pile);
@@ -586,7 +607,7 @@ final class Crews {
     static final int MOST = 8;
     static final String FETCH_TEXT = "Fetch what was left there";
 
-    private static List<Ui.In> inputs(List<String> groups, int max, List<String> where, List<String> acts, List<Production.Building> own) {
+    private static List<Ui.In> inputs(List<String> groups, int max, List<String> where, List<String> acts, List<Production.Building> own, List<Production.Beast> dogs) {
         List<Ui.In> in = new ArrayList<>(List.of(Menus.choice("group", "Group", groups), Ui.In.numberRange("n", Component.text("How many"), 1, max).step(1f).initial(1f).width(300).build(),
                 Menus.choice("place", "Where", where), Menus.choice("activity", "To do", acts),
                 Ui.In.numberRange("days", Component.text("Days there"), 1, MAX_DAYS).step(1f).initial(3f).width(300).build()));
@@ -594,7 +615,16 @@ final class Crews {
             Production.Drive d = Vehicles.drive(own.get(k));
             in.add(Ui.In.bool("v" + k, Component.text("With the " + own.get(k).name + " (" + Math.round(d.load) + " kg" + (d.seats > 0 ? ", " + d.seats + (d.seats == 1 ? " rider" : " people") : "") + ")")).initial(false).build());
         }
+        for (int k = 0; k < dogs.size(); k++) in.add(Ui.In.bool("a" + k, Component.text("With " + Training.text(dogs.get(k), ""))).initial(false).build());   // the 200th
         return in;
+    }
+
+    /** The trained animals at home that are of use to a crew (not those only ridden or put before a cart), at most {@link #MOST}. */
+    static List<Production.Beast> useful(Production p) {
+        List<Production.Beast> l = new ArrayList<>();
+        for (Training.Task t : List.of(Training.Task.HUNT, Training.Task.SEEK, Training.Task.FIGHT, Training.Task.GUARD, Training.Task.PACK))
+            for (Production.Beast b : Training.knowing(p, t, "")) if (!l.contains(b) && l.size() < MOST && !"Horses".equals(b.kind) && !"Cattle".equals(b.kind)) l.add(b);
+        return l;
     }
 
     /** " (180 of the 125 kg they can bring)" once it is more than they can. */
@@ -620,7 +650,7 @@ final class Crews {
                 NamedTextColor.GRAY));
         for (String at : left.keySet()) lines.add(line("Waiting at " + at + ": " + leftText(at), NamedTextColor.GOLD));
         for (Crew c : crews) {
-            lines.add(line(c.group + " (" + c.members.size() + (c.vehicles.isEmpty() ? "" : ", " + names(c)) + "): " + state(c) + "; found: " + carriedText(c) + bringText(c)
+            lines.add(line(c.group + " (" + c.members.size() + (c.vehicles.isEmpty() ? "" : ", " + names(c)) + (beasts(c).isEmpty() ? "" : ", " + String.join(", ", beasts(c).stream().map(a -> a.name).toList())) + "): " + state(c) + "; found: " + carriedText(c) + bringText(c)
                     + (c.log.isEmpty() ? "" : "; " + c.log.get(c.log.size() - 1)), NamedTextColor.YELLOW));
             if (c.out > 1e-9 || c.work > 1e-9)
                 b.add(btn("Call back: " + c.group + " at " + c.place, "they stop and walk home with what they have", x -> { say(x, recall(c)); menu(pl, x); }));
@@ -642,15 +672,17 @@ final class Crews {
             own.removeIf(v -> !Vehicles.home(v) || v.condition <= 0 || Vehicles.drive(v).rail > 0 || Vehicles.drive(v).load <= 0);
             if (own.size() > MOST) own.subList(MOST, own.size()).clear();
             final int max = most;
+            List<Production.Beast> dogs = useful(pl.production);
             b.add(btn("Send a crew", "a group's idle people to a place within " + Math.round(RANGE_KM) + " km, for days",
                     x -> Menus.ask(x, "Send a crew", "Places within " + Math.round(RANGE_KM) + " km of " + h.name() + ", nearest first. They go at once; "
-                            + "the time moves with the GM's Pass time.", inputs(groups, max, where, acts, own),
+                            + "the time moves with the GM's Pass time.", inputs(groups, max, where, acts, own, dogs),
                             Menus.form("Send", "they set out", (v, y) -> {
                                 String act = "hunt";
                                 for (String a : Forage.ACTIVITIES) if (Forage.activityName(a).equals(v.getText("activity"))) act = a;
                                 if (FETCH_TEXT.equals(v.getText("activity"))) act = FETCH;
                                 List<String> with = new ArrayList<>();
                                 for (int k = 0; k < own.size(); k++) if (Boolean.TRUE.equals(v.getBoolean("v" + k))) with.add(own.get(k).id);
+                                for (int k = 0; k < dogs.size(); k++) if (Boolean.TRUE.equals(v.getBoolean("a" + k))) with.add(dogs.get(k).id);
                                 String r = send(pl, v.getText("group"), Math.round(v.getFloat("n")), v.getText("place"), act, Math.round(v.getFloat("days")), with);
                                 say(y, r);
                                 if (!r.startsWith("!")) tellGm("crews: " + r);

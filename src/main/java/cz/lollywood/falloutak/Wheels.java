@@ -52,7 +52,7 @@ final class Wheels {
     static final class Seat {
         final UUID on;
         boolean drives, allowed, wasFlying, jolted;
-        int run, ranRound = -1;
+        int run, ranRound = -1, gunRound = -9;
         Location at;
         Seat(UUID on, boolean drives) { this.on = on; this.drives = drives; }
     }
@@ -85,6 +85,8 @@ final class Wheels {
             t.hp = (int) Math.max(1, Math.round(t.hpMax * v.condition / 100));
         }
         t.wheels = v;
+        t.shooter = false;
+        Motors.arm(t, v);   // the 200th: its gun on the mount
         t.ally = true;
         t.paid = true;
         t.byParty = false;
@@ -100,9 +102,9 @@ final class Wheels {
             Drive d = Vehicles.drive(v);
             if (d.rail > 0 || d.pace <= 0 || v.condition <= 0) continue;
             Player p = party.get(k % party.size());
-            Location at = room(p, k++, d);
+            Location at = room(p.getLocation(), k++, d);
             Battle.Target t = figure(v, b.rnd);
-            LivingEntity e = spawn(p, at, d, v.name);
+            LivingEntity e = spawn(at, d, v.name, true);
             t.field = f.field;
             f.dummies.add(e.getUniqueId());
             f.targets.put(e.getUniqueId(), t);
@@ -113,8 +115,7 @@ final class Wheels {
     }
 
     /** A place behind him (else beside him) where it can stand, the k-th vehicle farther along. */
-    private static Location room(Player p, int k, Drive d) {
-        Location me = p.getLocation();
+    static Location room(Location me, int k, Drive d) {
         Vector fwd = me.getDirection().setY(0);
         if (fwd.lengthSquared() < 1e-9) fwd = new Vector(0, 0, 1);
         fwd.normalize();
@@ -132,11 +133,12 @@ final class Wheels {
     }
 
     /** Its figure: an animal as it is met; a cart or a car an unseen body as wide as it is, wearing a few blocks for its look ({@link #LOOKS}). */
-    private LivingEntity spawn(Player p, Location at, Drive d, String name) {
+    LivingEntity spawn(Location at, Drive d, String name, boolean ours) {
+        org.bukkit.World world = at.getWorld();
         Arena.Foe foe = d.mount.isEmpty() ? null : Arena.FOES.get(d.mount);
-        if (foe != null) return Arena.spawn(p.getWorld(), foe, at, name);
+        if (foe != null) return Arena.spawn(world, foe, at, name);
         // a ravager's body, 1.95 blocks wide and 2.2 high (never a slime: a dead one falls apart into small ones), at the vehicle's size to be hit
-        Entity en = Battle.orElse(() -> p.getWorld().spawnEntity(at, EntityType.RAVAGER), () -> p.getWorld().spawnEntity(at, EntityType.PILLAGER));
+        Entity en = Battle.orElse(() -> world.spawnEntity(at, EntityType.RAVAGER), () -> world.spawnEntity(at, EntityType.PILLAGER));
         LivingEntity e = (LivingEntity) en;
         double size = d.load >= 1000 ? 1.0 : d.load >= 200 ? 0.75 : 0.5;
         Battle.cosmetic(() -> { var a = e.getAttribute(org.bukkit.attribute.Attribute.SCALE); if (a != null) a.setBaseValue(size); });
@@ -146,10 +148,10 @@ final class Wheels {
         Battle.cosmetic(() -> e.setInvulnerable(true));
         Battle.cosmetic(() -> e.setCollidable(false));
         Battle.cosmetic(() -> e.setRemoveWhenFarAway(false));
-        e.customName(Component.text(name, NamedTextColor.GREEN));
+        e.customName(Component.text(name, ours ? NamedTextColor.GREEN : NamedTextColor.RED));
         e.setCustomNameVisible(true);
         for (Box x : look(d)) Battle.cosmetic(() -> {
-            BlockDisplay bd = p.getWorld().spawn(at, BlockDisplay.class, y -> {
+            BlockDisplay bd = world.spawn(at, BlockDisplay.class, y -> {
                 y.setBlock(x.of().createBlockData());
                 y.setTeleportDuration(3);
                 y.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(x.x(), x.y(), x.z()), new org.joml.AxisAngle4f(),
@@ -313,7 +315,7 @@ final class Wheels {
     double perBlock(Battle.State s) {
         Battle.Target t = s.seat == null || s.fight == null ? null : s.fight.targets.get(s.seat.on);
         if (t == null) return 1;
-        double oxen = Vehicles.team(drive(t), Vehicles.oxen(b.pl.base));
+        double oxen = Vehicles.team(drive(t), Vehicles.oxen(b.pl.production));
         return 1 / Math.max(0.5, drive(t).pace * oxen * Production.efficiency(t.wheels));
     }
 
@@ -374,13 +376,17 @@ final class Wheels {
         Map<String, Integer> m = new LinkedHashMap<>();
         Battle.Target t = s == null || s.seat == null || s.fight == null ? null : s.fight.targets.get(s.seat.on);
         if (t == null || t.dead) return m;
-        if (drive(t).cover > 0) m.put("in " + t.name, -drive(t).cover);
+        boolean out = !drive(t).shielded && s.seat.gunRound >= s.fight.round - 1;   // the 200th: who stood at the mount without a shield
+        if (drive(t).cover > 0) m.put(out ? "at " + t.name + "'s gun" : "in " + t.name, -drive(t).cover / (out ? 2 : 1));
         if (s.seat.run >= FAST && s.seat.ranRound >= s.fight.round - 1) m.put("at speed", FAST_HIT);
         return m;
     }
 
     /** One in the line of fire: the vehicle's cover in tens, a wreck's too. */
-    static int inTheWay(Battle.Target t) { return drive(t).cover / 10; }
+    static int inTheWay(Battle.Target t) { return Vehicles.drive(t.wheels != null ? t.wheels : t.prize).cover / 10; }
+
+    /** A car or a cart without a computer: a pulse does nothing to it (only the electric drive has one to lose). */
+    static boolean plain(Battle.Target t) { Building v = t.wheels != null ? t.wheels : t.prize; return v != null && !"Power".equals(Vehicles.drive(v).fuel); }
 
     /**
      * A shot or a bite at a rider missed: did only the vehicle stand in its way (its roll within the cover's share)? Then the vehicle takes that hit's damage;
@@ -483,13 +489,115 @@ final class Wheels {
                 if (!t.dead && !t.machine) { t.down = true; b.label(le, t); log.append(" He lies on the ground."); }
                 b.knockback(p.getLocation(), le, 2, log);
             }
-            log.append(" ").append(mine.name).append(": ").append(harm(f, s.seat == null ? idOf(f, mine) : s.seat.on, (int) Math.round(dmg * RECOIL))).append(".");
+            log.append(" ").append(mine.name).append(": ").append(harm(f, s.seat == null ? idOf(f, mine) : s.seat.on, (int) Math.round(dmg * RECOIL * (d.rammed > 0 ? d.rammed : 1)))).append(".");
         }
         if (s.seat != null) s.seat.run = 0;
         b.tell(f, log.toString(), NamedTextColor.GREEN);
         b.show(p, s, c, roll > chance ? "you miss him" : t.name + " run down");
         b.checkOver(p, s, c);
         return log.toString();
+    }
+
+    // ------------------------------------------------------------------ the gun on the mount (the 200th)
+    static final int RELOAD_AP = 3, CLEAR_AP = 4, NEAREST = 5;
+
+    /** Why he cannot fire it now, or null: it takes both hands, one man at a time. */
+    String gunless(Player p, Battle.State s) {
+        if (s == null || s.seat == null || s.fight == null) return "you are not aboard";
+        Battle.Target t = s.fight.targets.get(s.seat.on);
+        if (t == null || t.dead || Reworks.gun(t.wheels) == null) return "no gun on it";
+        if (s.enemyTurn) return "their turn: wait";
+        if (s.seat.drives && s.seat.run > 0 && s.seat.ranRound == s.fight.round) return "you drove this turn: your hands were on the wheel";
+        for (Player q : aboard(s.fight, s.seat.on)) if (!q.equals(p) && b.state(q).seat.gunRound == s.fight.round) return q.getName() + " is at the gun this round";
+        return null;
+    }
+
+    /** The gunner's own eyes and hands behind the vehicle's gun: his skill, his senses; the mount bears it, a ride on the move shakes it. */
+    private void man(Player p, Battle.State s, Battle.Target t) {
+        Character c = b.pl.character(p);
+        t.skill = (int) Math.round(Battle.weaponSkill(c, t.gun.skill));
+        int[] me = c.attrs(false);
+        for (int k : new int[]{Rules.P, Rules.I, Rules.L}) t.a[k] = me[k];
+        t.moved = s.seat.run > 0 && s.seat.ranRound == s.fight.round;
+        t.steadied = false;
+    }
+
+    /** The enemies he could fire it at, the nearest first. */
+    List<UUID> inSight(Player p, Battle.State s, Battle.Target t) {
+        Entity e = b.pl.getServer().getEntity(s.seat.on);
+        List<UUID> l = new ArrayList<>();
+        if (!(e instanceof LivingEntity le)) return l;
+        for (Map.Entry<UUID, Battle.Target> en : s.fight.targets.entrySet()) {
+            Battle.Target o = en.getValue();
+            if (o.ally || o.dead || o.escaped || o.swarm > 0 || o.outOfIt()) continue;
+            if (b.pl.getServer().getEntity(en.getKey()) instanceof LivingEntity ol && ol.getWorld().equals(le.getWorld()) && Raiders.sees(le, ol, t.gun.range)) l.add(en.getKey());
+        }
+        l.sort(java.util.Comparator.comparingDouble(u -> b.pl.getServer().getEntity(u).getLocation().distanceSquared(le.getLocation())));
+        return l;
+    }
+
+    private void gunButtons(Player p, Battle.State s, Battle.Target t, List<Ui.Btn> l) {
+        if (Reworks.gun(t.wheels) == null || gunless(p, s) != null) return;
+        man(p, s, t);
+        String has = t.gun.name + ", " + t.ammo + " in it, " + t.reserve + " in the box";
+        if (t.jammed) l.add(Menus.btn("Clear the mounted gun's jam", CLEAR_AP + " AP: " + has, x -> { Menus.say(x, serve(x)); Menus.fightActions(x); }));
+        else if (t.ammo < Math.min(t.gun.magazine, t.ammo + t.reserve)) l.add(Menus.btn("A new belt into the mounted gun", RELOAD_AP + " AP: " + has, x -> { Menus.say(x, serve(x)); Menus.fightActions(x); }));
+        if (t.jammed || t.ammo <= 0 || !(b.pl.getServer().getEntity(s.seat.on) instanceof LivingEntity le)) return;
+        int k = 0;
+        for (UUID u : inSight(p, s, t)) {
+            if (k++ >= NEAREST || !(b.pl.getServer().getEntity(u) instanceof LivingEntity ol)) break;
+            Battle.Target o = s.fight.targets.get(u);
+            for (int m = 0; m < t.gun.modes.size(); m++) {
+                Battle.Mode mode = t.gun.modes.get(m);
+                int mm = m, chance = Combat.toHit(b.raiders.aimAt(s.fight, le, t, ol, o, mode)).chance();
+                l.add(Menus.btn("Mounted gun, " + mode.name() + ": " + o.name, mode.ap() + " AP, " + chance + " % to hit; " + has, x -> { Menus.say(x, fire(x, u, mm)); Menus.fightActions(x); }));
+            }
+        }
+    }
+
+    /** A new belt, or the jam out of it. */
+    String serve(Player p) {
+        Battle.State s = b.state(p);
+        String no = gunless(p, s);
+        if (no != null) return "! " + no;
+        Battle.Target t = s.fight.targets.get(s.seat.on);
+        int ap = t.jammed ? CLEAR_AP : RELOAD_AP;
+        if (!t.jammed && t.reserve <= 0) return "! its box is empty";
+        if (!b.pay(p, s, b.pl.character(p), ap, t.jammed ? "clearing the jam" : "a new belt")) return "! not enough AP (" + ap + ")";
+        s.seat.gunRound = s.fight.round;
+        if (t.jammed) { t.jammed = false; return "You clear the " + t.gun.name + "."; }
+        int all = t.ammo + t.reserve;
+        t.ammo = Math.min(t.gun.magazine, all);
+        t.reserve = all - t.ammo;
+        return "A new belt: " + t.ammo + " in it, " + t.reserve + " in the box.";
+    }
+
+    /** He fires the mounted gun at somebody: his skill and AP, the gun's rules ({@link Raiders#fireAt}). */
+    String fire(Player p, UUID at, int mode) {
+        Battle.State s = b.state(p);
+        String no = gunless(p, s);
+        if (no != null) return "! " + no;
+        Battle.Fight f = s.fight;
+        Battle.Target t = f.targets.get(s.seat.on), o = f.targets.get(at);
+        if (o == null || !(b.pl.getServer().getEntity(at) instanceof LivingEntity ol) || !(b.pl.getServer().getEntity(s.seat.on) instanceof LivingEntity le)) return "! nobody there";
+        if (t.jammed) return "! it is jammed";
+        if (t.ammo <= 0) return "! it is empty: a new belt first";
+        if (!inSight(p, s, t).contains(at)) return "! it does not bear on " + o.name;
+        man(p, s, t);
+        Battle.Mode m = t.gun.modes.get(Math.floorMod(mode, t.gun.modes.size()));
+        Character c = b.pl.character(p);
+        if (!b.pay(p, s, c, m.ap(), "the mounted " + t.gun.name)) return "! not enough AP (" + m.ap() + ")";
+        if (o.talking || Battle.neutral(f, o)) b.provoke(f, o.group, p);
+        s.seat.gunRound = f.round;
+        s.attacked = true;
+        s.gunfire = true;
+        Location stood = le.getLocation().clone();
+        int hp = o.hp, had = t.ammo;
+        b.raiders.fireAt(f, p, le, t, ol, o, m, true);
+        le.teleport(stood);   // the vehicle did not turn, its gun did
+        b.show(p, s, c, "the mounted gun: " + (had - t.ammo) + " round(s)");
+        b.checkOver(p, s, c);
+        return p.getName() + " at the mounted " + t.gun.name + ": " + (had - t.ammo) + " round(s), " + o.name + (o.dead || o.hp <= 0 ? " is down." : o.hp < hp ? " −" + (hp - o.hp) + " HP." : " not hurt.");
     }
 
     private static UUID idOf(Battle.Fight f, Battle.Target t) { for (var e : f.targets.entrySet()) if (e.getValue() == t) return e.getKey(); return null; }
@@ -509,9 +617,12 @@ final class Wheels {
             looks.remove(u);
             Building v = t.wheels;
             Drive d = Vehicles.drive(v);
+            Motors.disarm(t, v);
             if (d.mount.isEmpty()) v.condition = Math.max(0, Math.min(v.condition, 100.0 * Math.max(0, t.hp) / t.hpMax));
             else if (t.dead) {
-                if (base != null) base.takeUnits("Livestock", 3, Vehicles.TRHAC.equals(d.beast) ? 3 : 2, 1);
+                Production.Beast dead = Training.under(b.pl.production, d);   // the 200th: one of the taught, its lessons with it
+                if (dead != null) Training.fell(b.pl.production, base, dead.id);
+                else if (base != null) base.takeUnits("Livestock", 3, Vehicles.TRHAC.equals(d.beast) ? 3 : 2, 1);
                 v.condition = Math.max(1, v.condition - Vehicles.OVERRUN);
                 out.add(t.name + ": the " + (Vehicles.TRHAC.equals(d.beast) ? "Trhač" : "animal") + " under it is dead");
             }
@@ -543,6 +654,7 @@ final class Wheels {
             l.add(Menus.btn("Run down " + o.name, RAM_AP + " AP: your " + Vehicles.skill(drive(t)) + ", " + ramChance(skill(b.pl.character(p), drive(t)), o.ac) + " %; up to " + drive(t).ram + " and he lies on the ground",
                     x -> { Menus.say(x, ram(x)); Menus.fightActions(x); }));
         }
+        gunButtons(p, s, t, l);
         l.add(Menus.btn("Get off " + t.name.toLowerCase(Locale.ROOT), BOARD_AP + " AP", x -> { Menus.say(x, leave(x)); Menus.fightActions(x); }));
     }
 }

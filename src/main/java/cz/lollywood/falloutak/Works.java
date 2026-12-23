@@ -223,6 +223,7 @@ final class Works {
                 b.add(btn("Repair worn parts", "a row of worn parts in the store: the repair kit's points by the crew's skill (round 5)", y -> repairPick(y, x.id)));
         } else if (ours) b.add(btn("Stop the job", "the run's inputs go back to the store; the crew is free again", y -> { say(y, pr.stop(x, pl.workforce(), pl.base)); pr.save(); main(y); }));
         if (Fields.is(x)) b.add(btn("Its own rotation", "up to " + Fields.TURNS + " years of crops in your own order, sown by itself every spring; the plan leaves this part alone", y -> rotation(y, x.id)));
+        Reworks.buttons(p, x, b);   // the 200th
         b.add(btn("Pick the crew again", "the best free workers fill the free slots (the automatic pick)", y -> {
             List<String> got = pr.pick(x, hands(y));
             say(y, got.isEmpty() ? "Nobody free fits." : "Joined: " + String.join(", ", got));
@@ -806,6 +807,7 @@ final class Works {
                 x -> { int n = pr.shelter(), u = pr.stockShelter(pl.base);   // the 144th: and the base package's stores, once
                        say(x, (n == 0 ? "The shelter's rooms are there already." : n + " rooms added.")
                                + (u > 0 ? " The base package's 200 t of food and the vitamin C tablets put in the store." : "")); pr.save(); gmPage(x); }));
+        b.add(btn("Give a trained animal", "a head more in the herd that knows its tasks (a lottery's prize, one bought)", x -> Training.gm(Menus.pl, x)));
         b.add(btn("Build a building", "a kind and its tier (by hand: a recipe of the Base makes one too)", Works::gmBuild));
         b.add(btn("Unlock a recipe", "research (part 8), a found schematic: the researched ways", Works::gmUnlock));
         b.add(btn("Harvest factor: " + Math.round(pr.harvest) + " %", "the fields' yield (the nuclear autumn's failed harvests, part 1)", x -> ask(x, "Harvest factor", "",

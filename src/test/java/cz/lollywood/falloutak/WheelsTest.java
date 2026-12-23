@@ -190,7 +190,8 @@ class WheelsTest extends MockGame {
     @Test
     void aHorseShotUnderHimIsOneLessInTheHerd() {
         PlayerMock p = server.addPlayer("Rider");
-        plugin.base.addUnits("Livestock", 3, 2, 3, List.of("Horses"));
+        plugin.base.addUnits("Livestock", 3, 2, 2, List.of("Horses"));
+        Production.Beast horse = TrainingTest.taught(plugin, "Horses", Training.Task.RIDE);
         Building saddle = with("Riding saddle", 2);
         Battle.Fight f = fight(p);
         UUID on = of(f, saddle);
@@ -203,6 +204,7 @@ class WheelsTest extends MockGame {
         plugin.battle.wheels.harm(f, on, 500);
         plugin.battle.stop(p);
         assertEquals(2, plugin.base.count("Livestock", 3, 2));
+        assertNull(Training.byId(plugin.production, horse.id), "the one that was taught");
         assertTrue(saddle.condition < 100 && saddle.parked != null);
     }
 
@@ -289,5 +291,37 @@ class WheelsTest extends MockGame {
             if (d.mount.isEmpty()) assertFalse(Wheels.look(d).isEmpty(), k.kind);
             assertTrue(Wheels.seats(d) >= 1);
         }
+    }
+
+    /** A whole enemy turn against somebody aboard: the car is in their to-hit, and what it stops strikes it. */
+    @Test
+    void theEnemiesShootAtWhoSitsInIt() {
+        PlayerMock p = server.addPlayer("Driver");
+        skill(p, "Pilot", 40);
+        Building car = with("Car", 2);
+        Battle.Fight f = fight(p);
+        UUID on = of(f, car);
+        int y = p.getLocation().getBlockY();
+        flat(f, y);
+        Location mid = new Location(world, f.field.getCenterX(), y, f.field.getCenterZ());
+        server.getEntity(on).teleport(mid);
+        for (UUID u : f.dummies) if (!f.targets.get(u).ally) server.getEntity(u).teleport(mid.clone().add(8, 0, 1));
+        p.teleport(mid.clone().add(1, 0, 0));
+        plugin.battle.wheels.board(p, on);
+        Battle.State s = plugin.battle.state(p);
+        Battle.Target t = f.targets.get(on);
+        while (p.nextMessage() != null) { }
+        int first = t.hp;
+        StringBuilder all = new StringBuilder();
+        for (int round = 0; round < 12 && plugin.battle.inBattle(p) && s.seat != null; round++) {
+            plugin.character(p).hp = 60;
+            plugin.battle.endTurnFor(p);
+            for (int k = 0; k < 200 && s.enemyTurn; k++) server.getScheduler().performTicks(5);
+            for (String m; (m = p.nextMessage()) != null; ) all.append(m).append('\n');
+        }
+        String log = all.toString();
+        if (log.contains("fires at you") || log.contains("attacks you")) assertTrue(log.contains("-40 in Car") || log.contains("\u221240 in Car"), log);
+        else fail("nobody attacked: " + log);
+        assertTrue(!log.contains("It strikes Car") || t.hp <= first, log);
     }
 }

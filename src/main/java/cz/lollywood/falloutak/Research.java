@@ -218,6 +218,9 @@ final class Research {
 
     static boolean isJob(Production.Recipe r) { return r != null && r.id.startsWith("research|"); }
 
+    /** Is a card of this name done? */
+    static boolean done(Production pr, String card) { for (Card c : CARDS.values()) if (c.name.equals(card)) return done(pr, c); return false; }
+
     static Card cardOf(Production.Recipe r) { return isJob(r) ? CARDS.get(r.id.split("\\|")[1]) : null; }
 
     static String what(Production.Recipe r) { return isJob(r) ? r.id.substring(r.id.lastIndexOf('|') + 1) : ""; }

@@ -114,6 +114,18 @@ final class Production {
         int hp, dt, cover, ram;
         double pace;
         String mount = "";
+        /** The 200th ({@link Reworks}): the guns it bears, a shield before the gunner, the share of a ramming's blow it takes itself (0 = as {@link Wheels#RECOIL}). */
+        int guns;
+        boolean shielded;
+        double rammed;
+
+        Drive copy() {
+            Drive d = new Drive();
+            d.road = road; d.open = open; d.rough = rough; d.load = load; d.tank = tank; d.per100 = per100; d.rail = rail; d.seats = seats; d.draught = draught; d.pilot = pilot; d.loud = loud;
+            d.fuel_tier = fuel_tier; d.motor = motor; d.fuel = fuel; d.beast = beast; d.ride = ride; d.hp = hp; d.dt = dt; d.cover = cover; d.ram = ram; d.pace = pace; d.mount = mount;
+            d.guns = guns; d.shielded = shielded; d.rammed = rammed;
+            return d;
+        }
     }
 
     /** An implement: a field's work hours × this, the plots a year it serves, the horses it takes, its fuel a plot (Fuel III). */
@@ -767,6 +779,14 @@ final class Production {
         double[] parked;
         /** The 199th: the tier of the garage it last left ({@link Vehicles#SHOPS}), 0 none: its engine's tuning. */
         int tuned;
+        /** The 200th ({@link Reworks}): what was changed on it, what the garage changes now and its crew's hours left; the gun on its mount (an item's id), its
+         *  condition, the rounds in its box and their load. */
+        List<String> reworks = new ArrayList<>();
+        String rework = "", gun = "", gunAmmo = "";
+        double reworkLeft, gunCond = 100;
+        int gunRounds;
+        transient Drive reworked;
+        transient String reworkedAs;
         List<String> turn = new ArrayList<>();
         int turnAt, turnYear = -1;
         /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
@@ -997,6 +1017,17 @@ final class Production {
 
     /** The wild animals bound at the base, waiting to be tamed. */
     List<Bound> bound = new ArrayList<>();
+
+    /** The 200th ({@link Training}): a head of the herd with a name of its own: its kind (a Livestock name), the tasks it knows, the one it learns (the
+     *  trainer's hours done of {@code lesson}, his id or "" = the pens' keepers), whom it is with ("" = at home, a player's id, a crew's). */
+    static final class Beast {
+        String id = "", name = "", kind = "", learning = "", trainer = "", with = "";
+        double hours, lesson;
+        List<String> tasks = new ArrayList<>();
+    }
+
+    List<Beast> beasts = new ArrayList<>();
+    int beastNext = 1;
     /**
      * THE 188th (TODO 207; the 162nd named *"mining more space"* among the prologue's missing systems, the 163rd: *"I think we need to
      * link building to space and in some way allow players to select the space where to build buildings."*): a space the base's
@@ -2669,8 +2700,8 @@ final class Production {
                     if (cares && b.careWeek >= 0) careWeek(b, base, out);
                     b.careWeek = week;
                     b.careDone = 0;
-                    b.careNeed = cares ? careDay(base, b.kind) * 7 / Math.max(1, buildings.stream().filter(x -> b.kind.equals(x.kind)).count())
-                            * careFactor(b) : 0;
+                    b.careNeed = cares ? (Math.max(0, careDay(base, b.kind) - ("Pens".equals(b.kind) ? Training.herded(this, base, Travel.season) : 0)) * careFactor(b)
+                            + ("Pens".equals(b.kind) ? Training.care(this) : 0)) * 7 / Math.max(1, buildings.stream().filter(x -> b.kind.equals(x.kind)).count()) : 0;   // the 200th: the herding dogs' share, the lessons
                 }
                 if (b.upkeepWeek < 0 || week - b.upkeepWeek >= upkeepWeeks(b.tier)) {   // the 118th: a job every few weeks by the tier
                     if (b.upkeepWeek >= 0 && upkeep(b) > 0 && b.upkeepDone < upkeep(b) - 1e-9) {
@@ -2809,7 +2840,7 @@ final class Production {
         lastFree = freePower() * (1 - fuelShort);
         // TODO 77: the copper foxes denned round the base chewed its lines last night, once it stands above ground (12-03)
         PowerLines.Chew chew = aboveGround ? PowerLines.today() : PowerLines.NONE;
-        double geese = Taming.guard(base);   // TODO 77 (RULED 12-04 (2)): a flock of 10 geese keeps them off, fewer their share; 12-08 (7): two dogs as well
+        double geese = Taming.guard(base, this);   // TODO 77 (RULED 12-04 (2)): a flock of 10 geese keeps them off, fewer their share; 12-08 (7): two dogs as well
         double walls = proofed();   // A1b: the proofed share of the perimeter keeps them out
         chewed = chew.share() * (1 - geese) * (1 - walls);
         if (chewed > 0 && produced("power") > 0)
@@ -2930,6 +2961,7 @@ final class Production {
         if (!prologue) vit.days = Math.max(0, vit.days - 3);   // TODO 2: outside there is fresh food
         if (dayHook != null && !buildings.isEmpty()) dayHook.accept(base);   // the characters in the base eat and drink
         if (base != null) feedHerds(base, out);   // A10: the animals eat
+        Training.day(this, base, out);   // the 200th: their lessons
         dayDark = false;
         for (Building b : buildings)
             if (everyDay(b, base) && !charge(b, base)) {
@@ -2992,6 +3024,7 @@ final class Production {
             }
             Building v = Vehicles.GARAGE.equals(b.kind) && b.condition > 0 ? Vehicles.needy(this, base, b.tier) : null;   // TODO 82: the garage keeps the vehicles
             if (v != null) { Vehicles.tend(this, v, wd, base, b); continue; }
+            if (Vehicles.GARAGE.equals(b.kind) && b.condition > 0 && Reworks.work(this, b, wd, out)) continue;   // the 200th
             if (r == null || b.condition <= 0) {
                 if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * wd); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
                 continue;

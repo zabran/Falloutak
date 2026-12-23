@@ -1355,7 +1355,7 @@ final class Barter implements Listener {
     /** Opens the barter with the scene's traders (their wares drawn once for the scene). */
     Screen open(Player p, Travel.Met m) {
         boolean fresh = Talks.tradingWith != m;
-        if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.threat = 0; Talks.stock(new java.util.Random(pl.rnd.nextLong())); }
+        if (Talks.tradingWith != m) { Talks.tradingWith = m; Talks.bartered = false; Talks.threat = 0; Talks.stock(m, new java.util.Random(pl.rnd.nextLong())); }
         Screen s = new Screen(p, m);
         if (Travel.map != null && !Double.isNaN(Travel.pi) && !Double.isNaN(Travel.pj))
             try { s.land = landAt(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }

@@ -530,7 +530,7 @@ final class Caravans {
     static double kmDay(List<Production.Building> vs, int people, int animals) {
         if (vs.isEmpty() || Vehicles.seats(vs) < people || animals > 0 && !rails(vs)) return DAY_KM;   // a train takes the animals aboard
         double v = Double.MAX_VALUE;
-        boolean oxen = Menus.pl != null && Vehicles.oxen(Menus.pl.base);
+        boolean oxen = Menus.pl != null && Vehicles.oxen(Menus.pl.production);
         for (Production.Building b : vs) {
             Production.Drive d = Vehicles.drive(b);
             double k = Production.efficiency(b) * Vehicles.team(d, oxen) * Vehicles.shop(b.tuned).speed();
@@ -1076,7 +1076,7 @@ final class Caravans {
         Character sb = pl.roster.statblock(t.group);
         double mine = t.hired * Crews.harm(sb, null) + escortHarm(t, rnd);
         for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
-        return mine;
+        return mine + Reworks.harm(sb, vehicles(t));   // the 200th: the guns on their mounts
     }
 
     /** A meeting in peace on the road (raiders who talk: {@link #raiders}): a customs post's share, a patrol's toll. */

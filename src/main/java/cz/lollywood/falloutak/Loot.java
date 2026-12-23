@@ -161,7 +161,7 @@ final class Loot {
         team.clear();
         team.addAll(f.members);
         for (Battle.Target t : f.targets.values())
-            if (t.owner != null || t.tamed || t.beastOf != null || t.wheels != null) continue;   // TODO 28: a player's own drone goes back into his gear, or is lost: never a body to strip [mine]; 12-08 (8): nor the tamed, nor a war beast
+            if (t.owner != null || t.tamed || t.beastOf != null || t.wheels != null || t.prize != null) continue;   // TODO 28: a player's own drone goes back into his gear, or is lost: never a body to strip [mine]; 12-08 (8): nor the tamed, nor a war beast
             else if (!t.escaped && (t.dead || t.dying() || t.asleep || t.outOfIt()) || t.escaped && !t.dead && t.sedatedAt >= 0) {
                 Body x = new Body(t, rnd);
                 if (!t.dead && t.breathStopAt >= 0) { x.breathless = true; x.breathLeft = Math.max(1, t.breathStopAt - f.round); }
@@ -231,7 +231,7 @@ final class Loot {
             b.add(btn("Naloxone, now (from your pack)", "the double dose stopped " + (x.person ? "his" : "its") + " breathing: anything else first and "
                     + (x.person ? "he" : "it") + " dies", q -> { say(q, naloxone(pl, q, x)); body(pl, q, x); }));
         if (x.trail && !x.lost && !x.asleep) {   // first found: the dart's dose drops it a few minutes off
-            b.add(btn("Follow the trail (Survival " + TRAIL_NEED + ")", "your Survival " + Math.round(c.skill("Survival")) + ", 20 minutes: found asleep, or the trail is lost",
+            b.add(btn("Follow the trail (Survival " + trailNeed(pl) + ")", "your Survival " + Math.round(c.skill("Survival")) + ", 20 minutes: found asleep, or the trail is lost",
                     q -> { say(q, track(pl, q, x)); body(pl, q, x); }));
         }
         if (x.trail && !x.asleep || x.taken) {
@@ -443,19 +443,23 @@ final class Loot {
                 + spend(c, minutes);
     }
 
+    /** The trail's need: half with an animal taught to hunt beside them (the 200th). */
+    static int trailNeed(FalloutakPlugin pl) { return pl != null && !Training.knowing(pl.production, Training.Task.HUNT, null).isEmpty() ? TRAIL_NEED / 2 : TRAIL_NEED; }
+
     /** Following the trail of one that ran off darted: Survival against {@value #TRAIL_NEED}; found asleep it counts as beaten (its kill XP). */
     static String track(FalloutakPlugin pl, Player p, Body x) {
         if (!x.trail || x.lost || x.asleep) return "! no trail to follow";
         Character c = pl.character(p);
         long sv = Math.round(c.skill("Survival"));
-        if (sv < TRAIL_NEED) { x.lost = true; return "You lose " + x.name + "'s trail (Survival " + sv + " of " + TRAIL_NEED + "): it wakes somewhere and is gone." + spend(c, 20); }
+        int need = trailNeed(pl);
+        if (sv < need) { x.lost = true; return "You lose " + x.name + "'s trail (Survival " + sv + " of " + need + "): it wakes somewhere and is gone." + spend(c, 20); }
         x.asleep = true;
-        String xp = pl.roster.award(p, TRAIL_NEED, "a darted " + x.name + " tracked (the Survival check, difficulty " + TRAIL_NEED + ")");
+        String xp = pl.roster.award(p, need, "a darted " + x.name + " tracked (the Survival check, difficulty " + need + ")");
         List<Player> on = new ArrayList<>();
         for (java.util.UUID u : team) { Player q = pl.getServer().getPlayer(u); if (q != null) on.add(q); }
         if (on.isEmpty()) on.add(p);
         String kill = pl.roster.killAward(on, List.of(x.xp), x.name + " found asleep");
-        return "You follow " + x.name + "'s trail (Survival " + sv + " of " + TRAIL_NEED + ") and find " + (x.person ? "him" : "it") + " asleep under the dart's dose. "
+        return "You follow " + x.name + "'s trail (Survival " + sv + " of " + need + ") and find " + (x.person ? "him" : "it") + " asleep under the dart's dose. "
                 + xp + " Beaten: " + kill + spend(c, 20);
     }
 

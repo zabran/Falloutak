@@ -211,6 +211,12 @@ final class Raiders {
         if (t != null && t.flees) return pick(f, u, ps, false);   // a runner runs from the nearest, seen or not (F2's _ai_run_away)
         if (t == null || !(e instanceof LivingEntity le)) return near;
         Location at = le.getLocation();
+        if (t.beastOf != null && t.setOn != null) {   // the 200th: whom its master pointed at, until he is down
+            Battle.Target o = f.targets.get(t.setOn);
+            if (o != null && o.inFight() && !o.talking && b.pl.getServer().getEntity(t.setOn) instanceof LivingEntity) return t.setOn;
+            t.setOn = null;
+        }
+        Player master = t.beastOf != null && t.heel ? b.pl.getServer().getPlayer(t.beastOf) : null;
         Object best = near, bestNow = null;
         double bd = near == null || !near.getWorld().equals(at.getWorld()) ? Double.MAX_VALUE : near.getLocation().distanceSquared(at), bn = Double.MAX_VALUE;
         if (near != null && near.getWorld().equals(at.getWorld()) && (t.melee ? Math.sqrt(bd) <= t.reach + 1.0
@@ -221,6 +227,7 @@ final class Raiders {
             if (t.owner != null && o.peaceable) continue;   // TODO 28: the party's own drone never goes for a patrol or a caravan
             Entity oe = b.pl.getServer().getEntity(v);
             if (!(oe instanceof LivingEntity ol) || !ol.getWorld().equals(at.getWorld())) continue;
+            if (master != null && (!master.getWorld().equals(ol.getWorld()) || master.getLocation().distance(ol.getLocation()) > Training.HEEL)) continue;   // the 200th: at heel
             if (!b.perceives(t, le, ol)) continue;   // TODO 26
             double d = ol.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = v; }
@@ -229,6 +236,9 @@ final class Raiders {
         }
         return bestNow != null ? bestNow : best;
     }
+
+    /** The same between two bodies where they stand. */
+    static boolean sees(LivingEntity le, LivingEntity v, int range) { return canShootAt(le.getWorld(), le.getLocation(), le.getEyeHeight(), v, range); }
 
     /** From this spot: the other figure within the weapon's range and no block between the two eyes. */
     private static boolean canShootAt(World w, Location at, double eyeH, LivingEntity v, int range) {

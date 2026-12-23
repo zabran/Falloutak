@@ -95,22 +95,10 @@ final class Taming {
     static final int FIGHT_MARGIN = 50, FIGHT_AP = 6;
     static final double FIGHT_REACH = 3;
 
-    /** RULED 12-08 (8) (*"others are a real beasts when trained to fight"*): the big beasts a tamer trains to fight beside him, and the
-     *  need over its taming's [EXAMPLE]; the Ropák makes diesel instead. */
-    static final Map<String, String> WAR = new LinkedHashMap<>();
-    static {
-        WAR.put("Trhač", "trhac");
-        WAR.put("Krtek", "krtek");
-        WAR.put("Tigers", "tigers");
-        WAR.put("Radmie", "radmie");
-    }
+    /** RULED 12-08 (8) (*"others are a real beasts when trained to fight"*): what a wild one's training to fight takes over its taming ({@link Training}). */
     static final int TRAIN_MARGIN = 20;
-    /** The lead he carries for a war beast: it walks beside him and comes into each fight. */
-    static final String BEAST = "live:War ";
 
     static int fightNeed(String foeKey) { return need(foeKey) + FIGHT_MARGIN; }
-
-    static int trainNeed(String name) { String k = WAR.get(name); return k == null ? Integer.MAX_VALUE : need(k) + TRAIN_MARGIN; }
 
     /** The catch gear he carries (a lasso, a net, bolas), or null. */
     static String gear(Player p) {
@@ -128,8 +116,8 @@ final class Taming {
     /** The dogs and the wolves in the base (Livestock II R2: only they). */
     static int dogs(Base b) { return b == null ? 0 : b.count("Livestock", 2, 2); }
 
-    /** The share of the night's predators and pests the base's guard keeps off: the geese (a flock of 10) and the dogs (a pair). */
-    static double guard(Base b) { return Math.min(1, Geese.atBase(b) / (double) Geese.FLOCK + dogs(b) / (double) DOG_PAIR); }
+    /** The share of the night's predators and pests the base's guard keeps off: the geese (a flock of 10), the dogs (a pair), one taught to guard as two. */
+    static double guard(Base b, Production p) { return Math.min(1, Geese.atBase(b) / (double) Geese.FLOCK + (dogs(b) + (p == null ? 0 : Training.guards(p))) / DOG_PAIR); }
 
     // ------------------------------------------------------------------ taken alive
     /** One taken alive goes to the base bound, waiting to be tamed. */
@@ -205,7 +193,7 @@ final class Taming {
                 + "after the fight it goes to the base (" + into(t.foe).name() + ").";
     }
 
-    /** After a fight: the tamed ones alive go to the base into their rows (a fallen war beast: `Battle.checkOver`, from his saved gear). */
+    /** After a fight: the tamed ones alive go to the base into their rows (a fallen trained one: `Battle.checkOver`). */
     static List<String> afterFight(Base base, Battle.Fight f) {
         List<String> out = new ArrayList<>();
         if (f == null) return out;
@@ -217,65 +205,6 @@ final class Taming {
             }
         }
         return out;
-    }
-
-    // ------------------------------------------------------------------ the war beasts (12-08 (8))
-    static String beastName(String foeKey) {
-        for (Map.Entry<String, String> e : WAR.entrySet()) if (e.getValue().equals(foeKey) || ("krtek".equals(e.getValue()) && "krtek-old".equals(foeKey))) return e.getKey();
-        return null;
-    }
-
-    /** The war beasts the base holds that he could train and take along: a name tamed (open) and a unit of its row. */
-    static List<String> trainable(Base base) {
-        List<String> l = new ArrayList<>();
-        if (base == null || base.count("Livestock", 3, 3) <= 0) return l;
-        for (String n : WAR.keySet()) if (base.unlockedName(n)) l.add(n);
-        return l;
-    }
-
-    /** Trains one of the base's tamed big beasts to fight and takes it along: Biology against {@link #trainNeed} (a check). */
-    static String trainAndTake(Base base, Player p, String name, double biology) {
-        if (!WAR.containsKey(name)) return "! not a beast to fight";
-        if (base == null || !base.unlockedName(name) || base.count("Livestock", 3, 3) <= 0) return "! no tamed " + name.toLowerCase(Locale.ROOT) + " in the base";
-        int need = trainNeed(name);
-        long bio = Math.round(biology);
-        if (bio < need) return "! Biology " + bio + " < " + need + ": it will not fight at your word";
-        base.takeUnits("Livestock", 3, 3, 1);
-        Items.give(p, BEAST + name, 1);
-        return "Biology " + bio + " ≥ " + need + ": your war " + name.toLowerCase(Locale.ROOT) + " walks beside you and comes into each fight on your "
-                + "side (its lead in your pack); send it home from the Actions menu.";
-    }
-
-    static String sendHome(Base base, Player p, String name) {
-        if (base == null) return "! no base";
-        if (!Items.take(p, BEAST + name)) return "! no war " + name.toLowerCase(Locale.ROOT) + " with you";
-        Into in = into(WAR.get(name));
-        base.addUnits("Livestock", in.tier(), in.rarity(), 1, List.of(in.name()));
-        return "Your war " + name.toLowerCase(Locale.ROOT) + " goes back to the base.";
-    }
-
-    /** The war beasts he leads (their names). */
-    static List<String> leads(Player p) { return leads(p.getInventory().getContents()); }
-
-    /** ... in these items (in a fight: his saved gear). */
-    static List<String> leads(org.bukkit.inventory.ItemStack[] items) {
-        List<String> l = new ArrayList<>();
-        for (org.bukkit.inventory.ItemStack it : items) {
-            String id = Items.id(it);
-            if (id != null && id.startsWith(BEAST)) for (int i = 0; i < it.getAmount(); i++) l.add(id.substring(BEAST.length()));
-        }
-        return l;
-    }
-
-    /** A fallen war beast's lead out of these items (his saved gear); false if none. */
-    static boolean dropLead(org.bukkit.inventory.ItemStack[] items, String name) {
-        for (int i = 0; i < items.length; i++)
-            if ((BEAST + name).equals(Items.id(items[i]))) {
-                if (items[i].getAmount() > 1) items[i].setAmount(items[i].getAmount() - 1);
-                else items[i] = null;
-                return true;
-            }
-        return false;
     }
 
     // ------------------------------------------------------------------ tamed at the base
@@ -299,13 +228,13 @@ final class Taming {
     /** What a tamed one is for, in a few words. */
     static String use(Into in) {
         return switch (in.name()) {
-            case "Horses" -> ": the big stock, the antivenom's horse";
+            case "Horses" -> ": the big stock, the antivenom's horse; taught, it pulls, carries or is ridden";
             case "Pigs", "Cattle" -> ": the big stock";
             case "Deer", "Mouflons", "Wild boar" -> ": the enclosure (Breed game in an enclosure)";
             case "Dogs", "Wolves" -> ": the guard (" + DOG_PAIR + " keep the night's predators and pests off)";
-            case "Radmie" -> ": a lot of venom every three weeks (Milk a Radmie); trained, it fights for you";
-            case "Trhač" -> ": its pollen, bristles and rapeseed oil (Harvest a Trhač); trained, it fights for you";
-            case "Krtek", "Tigers" -> ": trained, it fights for you";
+            case "Radmie" -> ": a lot of venom every three weeks (Milk a Radmie); taught, it fights for you";
+            case "Trhač" -> ": its pollen, bristles and rapeseed oil (Harvest a Trhač); taught, it fights for you";
+            case "Krtek", "Tigers" -> ": taught, it fights for you";
             case "Ropák" -> ": diesel from scrap plastics (Feed a Ropák scrap plastics)";
             case "Silk spiders" -> ": its silk (Draw spider silk)";
             default -> in.tier() == 4 ? ": genetically modified, it needs the gene pens (its checks and its dose)" : ": kept caged";
@@ -319,30 +248,13 @@ final class Taming {
         return "You let the " + b.name.toLowerCase(Locale.ROOT) + " go.";
     }
 
-    /** The Actions menu's buttons: the animals bound, the war beasts to train or led. */
+    /** The Actions menu's buttons: the animals bound. */
     static List<Ui.Btn> actions(FalloutakPlugin pl, Player p) {
         List<Ui.Btn> b = new ArrayList<>();
         if (pl.production != null && !pl.production.bound.isEmpty())
             b.add(btn("Wild animals, bound (" + pl.production.bound.size() + ")", "tame them (Biology by their strength) or let them go",
                     x -> page(pl, x)));
-        if (!trainable(pl.base).isEmpty() || !leads(p).isEmpty())
-            b.add(btn("War beasts" + (leads(p).isEmpty() ? "" : " (" + leads(p).size() + " with you)"), "train a tamed big beast to fight beside you, "
-                    + "or send yours home", x -> beastsPage(pl, x)));
         return b;
-    }
-
-    static void beastsPage(FalloutakPlugin pl, Player p) {
-        long bio = Math.round(pl.character(p).skill("Biology"));
-        List<Component> lines = new ArrayList<>();
-        lines.add(line("The big beasts tamed in the base fight beside their trainer; your Biology " + bio + ".", NamedTextColor.WHITE));
-        lines.add(line("Trained, it walks with you and comes into each fight on your side; fallen, it is gone.", NamedTextColor.GRAY));
-        List<Ui.Btn> b = new ArrayList<>();
-        for (String n : trainable(pl.base))
-            b.add(btn("Train a " + n.toLowerCase(Locale.ROOT) + " and take it along (Biology " + trainNeed(n) + ")", bio >= trainNeed(n) ? "you can" : "beyond you",
-                    x -> { say(x, trainAndTake(pl.base, x, n, pl.character(x).skill("Biology"))); pl.save(x.getUniqueId()); beastsPage(pl, x); }));
-        for (String n : new java.util.LinkedHashSet<>(leads(p)))
-            b.add(btn("Send your war " + n.toLowerCase(Locale.ROOT) + " home", "back into the base", x -> { say(x, sendHome(pl.base, x, n)); pl.save(x.getUniqueId()); beastsPage(pl, x); }));
-        Menus.menu(p, "War beasts", lines, b, Menus::actions);
     }
 
     static void page(FalloutakPlugin pl, Player p) {

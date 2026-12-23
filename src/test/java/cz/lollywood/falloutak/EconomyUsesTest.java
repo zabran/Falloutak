@@ -60,7 +60,7 @@ class EconomyUsesTest extends MockGame {
         int before = plugin.barter.worth(s, BarterTest.LEATHER);
         double eco0 = plugin.character(p).skill("Economy"), rep0 = Reputation.of("traders");
         // the ware bought from another market than the leather sold (Rags would share the Textile market the sale floods)
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w) && !"Textile".equals(Barter.typeOf(w))).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
+        String ware = Talks.wares.keySet().stream().filter(w -> !w.startsWith("made:") && plugin.barter.price(s, w) > 0 && !Barter.absolute(w) && !"Textile".equals(Barter.typeOf(w))).min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         plugin.barter.want(s, ware);
         while (plugin.barter.mineSum(s) < plugin.barter.theirsSum(s)) assertTrue(plugin.barter.offer(s, BarterTest.LEATHER, 1));
         assertFalse(plugin.barter.deal(s).startsWith("!"));
@@ -122,7 +122,7 @@ class EconomyUsesTest extends MockGame {
         PlayerMock p = player();
         p.getInventory().addItem(Items.make(BarterTest.LEATHER, 20));
         Barter.Screen s = open(p);
-        String ware = Talks.wares.keySet().stream().filter(w -> plugin.barter.price(s, w) > 0 && !Barter.absolute(w) && Talks.wares.get(w) >= 2)   // two games
+        String ware = Talks.wares.keySet().stream().filter(w -> !w.startsWith("made:") && plugin.barter.price(s, w) > 0 && !Barter.absolute(w) && Talks.wares.get(w) >= 2)   // two games
                 .min((a, b) -> plugin.barter.price(s, a) - plugin.barter.price(s, b)).orElseThrow();
         Talks.gambler = null;
         assertTrue(plugin.barter.gamble(s, new Random(1)).contains("none of them gambles"));

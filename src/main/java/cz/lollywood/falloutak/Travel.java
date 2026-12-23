@@ -77,6 +77,8 @@ final class Travel {
         boolean lucid;
         /** The 170th: the party passed as their own (no toll, no feud's fire). */
         boolean asOwn;
+        /** The 200th ({@link Motors}): the vehicle they came with, "" none. */
+        String motor = "";
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
@@ -612,8 +614,9 @@ final class Travel {
         ride = Vehicles.ride(pl.production, cs);   // TODO 82
         if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
         boolean rides = ride != null && ride.rides();
-        Walk wk = ride == null ? walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs), lead.hourOfDay(), marched, push, counter, rnd)
-                : drive(ride, cs.size(), pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, ride.load()), lead.hourOfDay(), marched, push, counter, rnd);
+        double packs = Training.packs(pl.production, null);   // the 200th: their dogs and goats with packs
+        Walk wk = ride == null ? walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, packs), lead.hourOfDay(), marched, push, counter, rnd)
+                : drive(ride, cs.size(), pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
         if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
         Loot.clear();   // the party sets out: the last field's bodies stay behind
         // time passes for the whole party, outside the base
@@ -695,14 +698,17 @@ final class Travel {
         dayWeather(lead.day(), rnd);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
         double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
+        boolean nose = Menus.pl != null && Training.nose(Menus.pl.production, null), warned = false;   // the 200th: a dog beside them smells what the dark hides
         scene.clear();
         dug.clear();
         sceneDifficulty = cond;
         List<String> passed = new ArrayList<>();
         for (WorldMap.Encounter e : encs) {
             boolean fight = e.type().equals("fight");
-            boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth();
-            int diff = cond + targetTerm(e.kind(), e.count(), sneaking);
+            String motor = Motors.drawn(e, Motors.dice);   // the 200th: heard from far, never sneaking
+            boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth() && motor.isEmpty();
+            int bare = cond + targetTerm(e.kind(), e.count(), sneaking) - (motor.isEmpty() ? 0 : Motors.HEARD), diff = bare - cond + Training.hidden(cond, nose);
+            warned |= fight && scout < bare && scout >= diff;
             boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
@@ -718,9 +724,11 @@ final class Travel {
             m.asOwn = own != null && own;
             m.difficulty = diff;
             m.sneaking = sneaking;
+            m.motor = motor;
             scene.add(m);
             if (fight) sceneDifficulty = Math.max(sceneDifficulty, diff);
         }
+        if (warned) out.append("\n").append("Your animal stops, nose in the wind: it knew of them before you did.");
         if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
         if (!scene.isEmpty()) out.append("\n").append(sceneText());
         out.append(dangerSensed(cs));
@@ -797,7 +805,7 @@ final class Travel {
     static String sceneText() {
         List<String> l = new ArrayList<>();
         for (Met m : scene)
-            l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text()
+            l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text() + (m.motor.isEmpty() ? "" : ", with a " + m.motor.toLowerCase(Locale.ROOT))
                     + (m.hostile() ? " (" + (m.sneaking ? "sneaking" : "in the open") + ", the spotting's difficulty " + m.difficulty + ")" : "") + ".");
         if (anyHostile()) l.add("The weather: " + weather + "; the ground: " + sceneTerrain + ".");
         if (ambushed()) l.add("They act first: to the battle map (" + sceneTerrain + ").");

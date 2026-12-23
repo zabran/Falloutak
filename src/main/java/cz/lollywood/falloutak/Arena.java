@@ -867,6 +867,8 @@ final class Arena {
                 opE = e;   // TODO 91: the group's last figure is its operator, if it has one
                 opT = t;
             }
+            String motor = Motors.of(g.kind());   // the 200th: what they came with
+            if (!motor.isEmpty() && opE != null) Motors.deploy(pl, f, opE, opT, g.kind().key(), motor, g.count(), ops);
             String dn = operatorDrone(g.kind().key(), g.count(), ops);
             if (dn != null && opE != null && operate(pl, f, w, opE, opT, dn, ops) != null) flown.put(gi, dn);
         }
