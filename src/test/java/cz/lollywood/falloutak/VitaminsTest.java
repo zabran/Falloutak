@@ -69,7 +69,9 @@ class VitaminsTest extends MockGame {
             pop.worldHours += 24;
             news.addAll(plugin.societyDays(was));
             plugin.production.mealFactor = 1;
+            plugin.production.dayHook = b -> { for (PlayerMock p : all) Meals.baseDay(plugin.character(p), plugin.production, b, ConditionsTest.always(0.99)); };
             plugin.production.advance(24, was, plugin.base, plugin.workforce(), pop.total(), 0);
+            plugin.production.dayHook = null;
             news.addAll(Vitamins.news(plugin));
         }
     }
@@ -80,71 +82,85 @@ class VitaminsTest extends MockGame {
     private boolean heard(String s) { return news.stream().anyMatch(x -> x.startsWith("* ") && x.contains(s)); }
 
     @Test
-    void everybodyBringsHisShareAndABottleHoldsNinety() {
+    void everybodyBringsHisShareIntoTheKitchensBox() {
         dayD(6);
         assertEquals(6 * 450, plugin.base.count("Food", 3, 1), "45 portions of potatoes a person");
-        assertEquals(6 * 6, plugin.base.count("Medicine", 3, 1), "55 tablets a person, in bottles of 90");
-        assertEquals(3240, vit().tablets(plugin.base));
+        assertEquals(6 * 630, vit().tablets, "55 tablets a person, in whole bottles of 90");
+        assertEquals(0, plugin.base.count("Medicine", 3, 1), "no medicine: nobody treats a fever with them");
         assertEquals(992995, plugin.base.count("Food", 3, 4), "the dry food is the shelter's");
-        plugin.base.addUnits("Medicine", 3, 1, 50);   // a pharmacy's haul in the same row
-        assertEquals(3240, vit().tablets(plugin.base), "is no vitamin C");
-        assertEquals(100, vit().give(plugin.base, 100));
-        assertEquals(84, plugin.base.count("Medicine", 3, 1), "two bottles opened");
-        assertEquals(3140, vit().tablets(plugin.base));
-        assertEquals(3140, vit().give(plugin.base, 9999));
-        assertEquals(50, plugin.base.count("Medicine", 3, 1), "the haul's stays");
+        assertEquals(100, vit().give(100));
+        assertEquals(3680, vit().give(9999));
+        vit().tablets = 200;
+        Prologue.stop(plugin);
+        assertEquals(2, plugin.base.count("Medicine", 3, 1), "the door is open: the whole bottles left are the store's");
         clear();
         Prologue.start(plugin);   // the GM's own way: what the 116 bunks were counted for
         assertEquals(5220, plugin.base.count("Food", 3, 1));
+        assertEquals(71 * 90, vit().tablets);
+        assertEquals(0, plugin.base.count("Medicine", 3, 1));
+        clear();
+        plugin.production.shelter();
+        plugin.production.stockShelter(plugin.base);   // stocked by the GM's button before it
         assertEquals(71, plugin.base.count("Medicine", 3, 1));
-        assertEquals(71, vit().bottles);
+        Prologue.start(plugin, true);
+        assertEquals(71 * 90, vit().tablets);
     }
 
-    /** Nobody rations and nobody knows: they sicken together, an old woman remembers, nobody dies of it. */
+    /** The 196th: *"the pills+potatoes should last at least a year ... so that should not be an issue"*: nobody does a thing, the coach leads, the characters eat too. */
     @Test
-    void eatenAsItComesItIsGoneInTwoMonthsAndThePeopleHelpThemselvesLate() {
+    void thePotatoesAndTheTabletsLastTheYearWhateverThePlayersDo() {
+        for (int players : new int[]{1, 6}) {
+            clear();
+            dayD(players);
+            Character c = plugin.character(all.get(0));
+            live(4);
+            assertEquals(ShelterPeople.COACH, pop.leader);
+            long potatoes = until(() -> heard("The last of the potatoes"), 200);
+            assertTrue(potatoes >= 140 && potatoes <= 185, players + ": the potatoes about half a year, one every 4th day: day " + potatoes);
+            until(() -> Prologue.day(plugin) >= 366, 366);
+            assertTrue(vit().days < 30 && c.scurvy < 30, players + ": " + vit().days + ", " + c.scurvy);
+            assertTrue(news.stream().noneMatch(x -> x.contains("Scurvy")), "no scurvy in the first year");
+        }
+    }
+
+    /** Past the end of it they sicken together; it is told in time. */
+    @Test
+    void whenItRunsOutThePeopleSickenStageByStage() {
         dayD(6);
-        long potatoes = until(() -> heard("The last of the potatoes"), 30);
-        assertTrue(potatoes >= 14 && potatoes <= 18, "day " + potatoes);
-        assertEquals(0, vit().days, 1e-9);
-        assertEquals("the fresh food is gone: count what is left (The food store)", Vitamins.next(plugin));
-        long tablets = until(() -> heard("The last vitamin C tablet"), 80);
-        assertTrue(tablets >= 50 && tablets <= 75, "day " + tablets);   // the coach puts a quarter aside
+        plugin.base.takeUnits("Food", 3, 1, 2700);
+        vit().tablets = 810;   // for 67 mouths: given out 12 times, 48 days
+        live(1);
+        assertTrue(heard("The last of the potatoes") && heard("The vitamin C lasts "), news.toString());
+        assertTrue(Vitamins.next(plugin).startsWith("the vitamin C runs out"));
+        long tablets = until(() -> heard("The last vitamin C tablet"), 70);
+        assertTrue(tablets >= 40 && tablets <= 60, "day " + tablets);
         long minor = until(() -> heard("Minor Scurvy"), 40);
-        assertTrue(minor - tablets >= 28 && minor - tablets <= 31, "thirty days later: " + minor);
+        assertTrue(minor - tablets >= 25 && minor - tablets <= 35, "thirty days later: " + minor);
         assertEquals(0.95, Vitamins.work(plugin.production), 1e-9);
         assertEquals("the people have scurvy: The food store", Vitamins.next(plugin));
         live(1);
         assertTrue(pop.group("G1").moodLines.stream().anyMatch(l -> l.key.equals("scurvy") && l.value == -3));
         until(() -> heard("Advanced Scurvy"), 40);
         assertEquals(0.8, Vitamins.work(plugin.production), 1e-9);
-        double was = Society.sum(pop.group("G1").loyaltyLines, pop.worldHours);
-        long folk = until(() -> heard("An old woman remembers"), 30);
-        assertTrue(folk <= 160, "day " + folk);
-        assertTrue(vit().sprouts && vit().folk);
-        assertTrue(pop.group("G1").loyaltyLines.stream().anyMatch(l -> l.key.equals("scurvy") && l.value == -10), "the leader's name: " + was);
+        Vitamins.sprout(plugin, "");
         until(() -> heard("The scurvy is over"), 30);
         assertEquals(1, Vitamins.work(plugin.production), 1e-9);
-        assertEquals(1, news.stream().filter(x -> x.contains("An old woman")).count(), "told once");
         live(3);
         assertTrue(pop.group("G1").moodLines.stream().noneMatch(l -> l.key.equals("scurvy")), "forgotten");
-        assertEquals(60, pop.groups.stream().mapToInt(g -> pop.members(g.name)).sum());
     }
 
-    /** RULED: *"give them at least a year"*; one every 4th day is enough. */
     @Test
-    void everyFourthDayItLastsTheYear() {
+    void theKitchenKeepsThePotatoesForTheirDayAndServesAHotMealAtOnce() {
         dayD(6);
-        ShelterPeople.power(plugin, "Hero1", "a test");
-        vit().every = 4;
-        int says = Vitamins.lasts(2700, 3240, 61, 4);
-        assertTrue(says >= 320 && says <= 400, "the page's count: " + says);
-        assertTrue(Vitamins.lasts(2700, 3240, 61, 0) < 75 && Vitamins.lasts(2700, 3240, 61, 2) > 150);
-        live(4);
-        assertTrue(plugin.base.count("Food", 3, 1) >= 2700 - 2 * 60 - 61, "a portion each, once in four days: " + plugin.base.count("Food", 3, 1));
-        for (int i = 0; i < 36; i++) { live(10); assertTrue(vit().days < 30, "day " + Prologue.day(plugin) + ": " + vit().days); }
-        assertTrue(news.stream().noneMatch(x -> x.contains("Scurvy")), "no scurvy in the first year");
-        assertFalse(vit().folk);
+        plugin.base.addUnits("Food", 4, 1, 50);
+        plugin.base.addUnits("Food", 3, 3, 10);
+        live(1);
+        assertEquals(0, plugin.base.count("Food", 3, 3), "a hot meal is not kept");
+        live(7);
+        assertTrue(Math.abs(plugin.base.count("Food", 3, 1) - (2700 - 2 * 67)) <= 25, "a portion each, once in four days: " + plugin.base.count("Food", 3, 1));
+        assertEquals(50, plugin.base.count("Food", 4, 1), "the rations last");
+        assertEquals(244, Vitamins.lasts(2700, 1026, 61, 4));
+        assertEquals(61, Vitamins.lasts(2700, 1026, 61, 1));
     }
 
     @Test
@@ -181,10 +197,10 @@ class VitaminsTest extends MockGame {
         assertEquals(fresh - 1, plugin.base.count("Food", 3, 1), "one is his");
         plugin.base.takeUnits("Food", 3, 1, fresh - 1);
         c.scurvy = 20;
-        int tablets = vit().tablets(plugin.base);
+        int tablets = vit().tablets;
         Meals.baseDay(c, pr, plugin.base, ConditionsTest.always(0.99));
         assertEquals(17, c.scurvy, 1e-9);
-        assertEquals(tablets - 1, vit().tablets(plugin.base), "no potatoes: a tablet");
+        assertEquals(tablets - 1, vit().tablets, "no potatoes: a tablet");
         pr.vitDue = false;
         vit().sprouts = true;
         Meals.baseDay(c, pr, plugin.base, ConditionsTest.always(0.99));
@@ -198,7 +214,7 @@ class VitaminsTest extends MockGame {
     @Test
     void aCheckBelowItsNeedIsAChanceOnceAWeek() {
         dayD(1);
-        assertEquals("", Vitamins.check(plugin, "a", 40, Vitamins.COUNT, 1));
+        assertEquals("", Vitamins.check(plugin, "a", 60, Vitamins.SPROUT, 1));
         assertEquals("", Vitamins.check(plugin, "a", 50, Vitamins.SPROUT, 1), "a sure one costs nothing");
         assertEquals("You find nothing. Somebody else may.", Vitamins.check(plugin, "a", 0, Vitamins.SPROUT, 1));
         assertTrue(Vitamins.check(plugin, "a", 0, Vitamins.SPROUT, 5).startsWith("! you have thought about it: again in 3 days"));
@@ -206,36 +222,31 @@ class VitaminsTest extends MockGame {
         assertFalse(Vitamins.check(plugin, "b", 0, Vitamins.SPROUT, 5).startsWith("!"), "another player may");
     }
 
-    /** As the players click it: counted by one, planned by those who lead, the beans once the fresh food is gone. */
+    /** As the players click it: the kitchen's ration, more often for who leads, the beans once it runs low. */
     @Test
-    void countedPlannedAndSproutedByClicks() {
+    void plannedAndSproutedByClicks() {
         dayD(3);
         PlayerMock p = all.get(0);
         skill(plugin.character(p), "Survival", 60);
         Prologue.menu(plugin, p);
         click("The food store");
-        assertTrue(page().text().contains("Fresh and kept: 1350. Vitamin C tablets: 1620."), page().text());
-        assertNull(page().button("Give it out every 4th day"));
-        click("Count it: what is missing here?");
-        assertTrue(vit().counted);
-        assertTrue(page().text().contains("Vitamin C is given out as it comes") && page().text().contains("The people take no orders from you"), page().text());
-        assertNull(page().button("Give it out every 4th day"), "nobody obeys yet");
-        assertNull(page().button("Where could more of it come from?"), "there are potatoes: nobody thinks of it");
-        ShelterPeople.power(plugin, "Hero2", "a test");
-        assertEquals("the vitamin C needs a plan (The food store)", Vitamins.next(plugin));
-        Vitamins.page(plugin, p);
-        click("Give it out every 4th day");
-        assertEquals(4, vit().every);
+        assertTrue(page().text().contains("Fresh and kept: 1350. Vitamin C tablets: 1890.") && page().text().contains("a portion of potatoes every 4th day"), page().text());
+        assertNull(page().button("Give it out every 2nd day"), "nobody obeys yet");
+        assertNull(page().button("Where could more of it come from?"), "there is enough: nobody thinks of it");
         assertEquals("", Vitamins.next(plugin));
+        ShelterPeople.power(plugin, "Hero2", "a test");
+        Vitamins.page(plugin, p);
+        click("Give it out every 2nd day");
+        assertEquals(2, vit().every);
         plugin.base.takeUnits("Food", 3, 1, 1350);
+        vit().tablets = 90;
         Vitamins.page(plugin, p);
         click("Where could more of it come from?");
         assertTrue(vit().sprouts);
         assertTrue(page().text().contains("The beans sprout"), page().text());
         assertNull(page().button("I know what to do"));
-        Vitamins.State was = vit();
         Production q = Store.GSON.fromJson(Store.GSON.toJson(plugin.production), Production.class);
-        assertTrue(q.vit.sprouts && q.vit.counted && q.vit.every == 4 && q.vit.bottles == was.bottles, "saved");
+        assertTrue(q.vit.sprouts && q.vit.every == 2 && q.vit.tablets == 90, "saved");
     }
 
     /** Rice is no potato: the kitchen cannot turn the dry stores into food with vitamin C. */
@@ -257,13 +268,13 @@ class VitaminsTest extends MockGame {
     @Test
     void anotherStartForgetsWhatWasKnown() {
         dayD(1);
-        vit().sprouts = vit().counted = true;
+        vit().sprouts = true;
         vit().days = 40;
         Prologue.stop(plugin);
         assertTrue(Prologue.start(plugin, true).startsWith("The prologue starts"));
-        assertFalse(vit().sprouts || vit().counted);
+        assertFalse(vit().sprouts);
         assertEquals(0, vit().days, 1e-9);
-        assertEquals(6, vit().bottles);
+        assertEquals(630, vit().tablets + 90 * plugin.base.count("Medicine", 3, 1), "nothing lost");
     }
 
     @Test
@@ -271,7 +282,7 @@ class VitaminsTest extends MockGame {
         dayD(1);
         PlayerMock gm = player();
         Prologue.gmMenu(plugin, gm);
-        assertTrue(page().text().contains("Vitamin C: as it comes"), page().text());
+        assertTrue(page().text().contains("Vitamin C: every 4th day"), page().text());
         click("They know to sprout the beans");
         assertTrue(vit().sprouts);
         assertNull(page().button("They know to sprout the beans"));

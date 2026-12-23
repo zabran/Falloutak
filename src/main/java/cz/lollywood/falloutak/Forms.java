@@ -483,7 +483,7 @@ public final class Forms {
                     .step(1f).initial(0f).width(300).labelFormat("%s: +%s points").build());
         }
         show(p, "Skill points: " + c.unspentSkillPoints, List.of(Component.text(
-                        "Points per skill. A % costs 1 point to 100, 2 to 200, 4 above; a tagged skill grows twice as fast. The server prices it and refuses an overspend.")),
+                        "Points per skill. A % costs 1 point to 100, 2 to 200, 4 above, up to 300; a tagged skill grows twice as fast. The server prices it and refuses an overspend.")),
                 in,
                 button("Spend", "price and apply", (v, pp) -> {
                     int total = 0;
@@ -507,9 +507,9 @@ public final class Forms {
                         boolean tag = c.tags.contains(Rules.SKILLS.get(i).name());
                         while (pts > 0) {
                             int price = Rules.pricePerPercent(val);
-                            if (pts < price) break;
+                            if (pts < price || val >= Rules.SKILL_MAX) break;   // the rest stays unspent
                             pts -= price;
-                            double step = tag ? 2 : 1;
+                            double step = Math.min(Rules.SKILL_MAX - val, tag ? 2 : 1);
                             gain += step; val += step;
                         }
                         c.points[i] += gain;

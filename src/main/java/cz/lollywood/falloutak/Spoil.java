@@ -159,6 +159,7 @@ final class Spoil {
             double share = 0;
             for (int i = 0; i <= LEVELS.size(); i++) {
                 double d = days(p.tier, p.rarity, i < LEVELS.size() ? LEVELS.get(i) : "warm");
+                if (i < LEVELS.size() && p.tier == 3 && p.rarity == 1 && Vitamins.keeping(pr)) d = -1;   // TODO 2: day D's potatoes keep their half year whole
                 if (d > 0) share += u[i] / d;
             }
             if (share <= 0) continue;

@@ -94,6 +94,25 @@ class ExperienceTest extends MockGame {
         assertEquals(g0 + gain, c.skills(true)[g], 1e-9);
     }
 
+    /** Marek 12-13 (19th): *"Max should be 300, as is max skill level."* */
+    @Test
+    void aSkillStopsAtThreeHundredAndTheRestStaysUnspent() throws Exception {
+        PlayerMock p = member();
+        Character c = plugin.character(p);
+        int g = Rules.skillIndex("Guns");
+        c.tags.remove("Guns");
+        c.points[g] += 298.5 - c.skills(true)[g];
+        c.unspentSkillPoints = 40;
+        Forms.spend(p, plugin, c);
+        click("Spend", "s" + g, 40f);
+        assertEquals(300, c.skills(true)[g], 1e-9);
+        assertEquals(32, c.unspentSkillPoints, "two steps of 4 points, the rest stays");
+        c.traits.add(new Character.Feat("Hands-On Learner", "trait", ""));
+        assertTrue(c.handsOn("Guns", "s1").endsWith("is at its highest"));
+        c.points[g] += 50;
+        assertEquals(300, c.skill("Guns"), 1e-9, "whatever adds to it");
+    }
+
     @Test
     void checksDiscoveryAndResearch() throws Exception {
         PlayerMock gm = player();

@@ -610,7 +610,7 @@ final class ShelterAi implements Listener {
             for (int t = 1; t <= 4; t++) { int n = ShelterYear.units(pl.base, type, t); if (n > 0) s.append(s.length() == 0 ? "" : " · ").append(Rules.roman(t)).append(" ").append(n); }
             if (s.length() > 0) l.add(type + ": " + s);
         }
-        if (ShelterPeople.record()) l.add("The record: " + ShelterPeople.st.aside.values().stream().mapToInt(Integer::intValue).sum() + " Medicine signed out \"for the leadership\" since the coach leads. Everybody could see it (Who leads).");
+        if (ShelterPeople.record()) l.add("The record: " + ShelterPeople.hoard() + " signed out \"for the leadership\" since the coach leads. Everybody could see it (Who leads).");
         return l;
     }
 

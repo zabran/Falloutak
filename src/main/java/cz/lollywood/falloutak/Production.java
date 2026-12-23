@@ -374,8 +374,9 @@ final class Production {
      *  in the shelter the fresh is kept for its days ({@link Vitamins}), {@code fresh}: this one is his share of it. */
     int[] takeMeal(Base base, boolean fresh) {
         if (base == null) return null;
-        for (int[] x : Vitamins.rows(vitKeep && !fresh))
-            if (base.count("Food", x[0], x[1]) > 0) { base.takeUnits("Food", x[0], x[1], 1); return x; }
+        List<int[]> rows = new ArrayList<>(vitKeep && fresh ? Vitamins.FRESH : List.of());
+        rows.addAll(Vitamins.rows(vitKeep));
+        for (int[] x : rows) if (base.count("Food", x[0], x[1]) > 0) { base.takeUnits("Food", x[0], x[1], 1); return x; }
         return null;
     }
 
@@ -976,7 +977,6 @@ final class Production {
         for (Stock s : SHELTER_STORES) {
             if (perHead && !(s.type.equals("Food") && !Vitamins.holds(s.tier, s.rarity))) continue;
             base.addUnits(s.type, s.tier, s.rarity, s.count, s.names);
-            if (s.type.equals("Medicine")) vit.bottles += s.count;
             n += s.count;
         }
         shelterStocked = true;
@@ -2784,9 +2784,8 @@ final class Production {
             boolean harm = false;
             double tiers = 0;
             for (int pass = vitKeep && vitDue ? 0 : 1; pass < 2; pass++)   // TODO 2: on its day a fresh portion each first, then the kitchen's order
-                for (int[] x : Vitamins.rows(vitKeep && pass == 1)) {
+                for (int[] x : pass == 0 ? Vitamins.FRESH : Vitamins.rows(vitKeep)) {
                     int t = x[0], r = x[1];
-                    if (pass == 0 && !Vitamins.holds(t, r)) continue;
                     int n = Math.min(base.count("Food", t, r), pass == 0 ? Math.min(left, people - fresh) : left);
                     if (n <= 0) continue;
                     base.takeUnits("Food", t, r, n);
@@ -2797,7 +2796,7 @@ final class Production {
                     what.add(n + " Food " + Rules.roman(t) + (r > 1 ? " R" + r : ""));
                     if (t <= 2) harm = true;
                 }
-            if (prologue && vit.day(base, people, fresh, vitDue)) out.add("The people sprout the beans by themselves: their scurvy day " + Math.round(vit.days));
+            if (prologue) vit.day(base, people, fresh, vitDue);
             if (left > 0) shortDay = d;   // TODO 14: a captive is talked round only after a whole week fed
             dayFoodTier = ate > 0 ? tiers / ate : 0;
             dayFoodShort = Math.max(0, left) / eat;

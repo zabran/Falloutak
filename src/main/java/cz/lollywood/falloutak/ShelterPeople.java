@@ -34,10 +34,9 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>the first issues</b>: each group has a trouble of its own ({@link #TROUBLES}); who solves it has done something for them;</li>
  *   <li><b>the first gathering</b>: strangers follow the one who talks the most and sounds the surest, able or not (MacLaren 2020, Anderson
  *   2012 [R]): a group backs the greatest Rhetorics + what it has with him; more than half of the heads choose (the Copiapó miners' 17 of 33
- *   [R]), else the two strongest again. The coach talks as well as a human can (100; the 195th: *"Skill beyond 100 is superhuman"*), a new character's best talker 40-75: only
- *   deeds outweigh him;</li>
+ *   [R]), else the two strongest again. The coach talks better (75; the 196th) than an ordinary new character (35-50): only deeds outweigh him;</li>
  *   <li><b>the coach</b>, who talks superbly and can do nothing else: his followers' hands are wasted on his programme but for his Leadership's
- *   %, the leadership eats first, the rations are cut though the food lasts for years, their demands go unheard, the medicines are put aside;</li>
+ *   %, the leadership eats first, the rations are cut though the food lasts for years, their demands go unheard, tins and medicines are put aside;</li>
  *   <li><b>into power in any way needed</b>: the groups won one by one (a trouble solved, a talk, a promise, an event met before their eyes),
  *   then another gathering; the store's record shown (the auditor's account); a deal (he is a good Speaker); a coup or a scheme (`06b` §7-§8);
  *   the GM's word. However he falls, {@link #sync} sees it: his orders end, what he put aside is found.</li>
@@ -62,16 +61,17 @@ final class ShelterPeople {
     static final double CHARGE = 10, CHARGE_DAYS = 15, MORNINGS = 3, GOODWILL = 20;
     /** It fades: so many lines of it, each a half-month longer (gone at once it would be a blow, 06b §7's jump). */
     static final int FADES = 4;
-    /** The days before he cuts the rations; the share of the medicines he puts aside a week, and in all. */
-    static final int BELTS = 14;
+    /** The days before he cuts the rations; the tins he puts aside a week, and in all; the share of the medicines (the vitamin C is
+     *  the kitchen's, the 196th: it lasts the year whoever leads). */
+    static final int BELTS = 14, TINS_WEEK = 40, TINS_MOST = 400;
     static final double ASIDE = 0.05, ASIDE_MOST = 0.25;
     /** What the leadership is worth in XP, as a hard event ({@link ShelterYear#xp}). */
     static final long XP = 200;
 
     static final String PROGRAMME = "the coach's programme", COACH = "Viktor Úspěšný";
-    /** What he can do: talk, as well as a human can (100; the 195th: beyond it is superhuman). A new character with Charisma 5-8 and a third of
-     *  his points in it has 35-50, with every point 55-75 (`ShelterPeopleTest`); more only with the talker's traits. */
-    static final Map<String, Integer> HIS = Map.of("Rhetorics", 100, "Leadership", 20, "Economy", 20);
+    /** What he can do: talk (75, RULED by the 196th: *"100 would put him at ridiculously high level"*). A new character with Charisma 5-8 and a
+     *  third of his points in it has 35-50, with every point 55-75 (`ShelterPeopleTest`). */
+    static final Map<String, Integer> HIS = Map.of("Rhetorics", 75, "Leadership", 20, "Economy", 20);
 
     /** A group's first trouble: the skill that solves it, what is wrong, what one does about it. */
     record Trouble(String skill, String says, String done) {}
@@ -103,7 +103,7 @@ final class ShelterPeople {
         boolean told;
         long metAt, since, offered = -1000, leadSince;
         Map<String, Long> talked = new LinkedHashMap<>();
-        /** What he put aside of the medicines, and what there was at first, by the store's row. */
+        /** What he put aside, the {@code tins} and the medicines by the store's row, and what of these there was at first. */
         Map<String, Integer> aside = new LinkedHashMap<>(), first = new LinkedHashMap<>();
     }
 
@@ -440,17 +440,18 @@ final class ShelterPeople {
                 out.add("* " + st.coach + ": \"We all tighten our belts!\" The rations are cut. Nobody has counted the store.");
             }
             if (day > st.since && (day - st.since) % WEEK == 0) {
-                int n = aside(pl);
-                if (n > 0) out.add(st.coach + " put " + n + " Medicine aside for the leadership (" + st.aside.values().stream().mapToInt(Integer::intValue).sum() + " in all; the store's record has it)");
+                String got = aside(pl);
+                if (!got.isEmpty()) out.add(st.coach + " put " + got + " aside for the leadership (" + hoard() + " in all; the store's record has it)");
             }
             programme(pl);
         }
         return out;
     }
 
-    /** A week's share of each row of the medicines goes aside, at most a quarter of what there was. */
-    private static int aside(FalloutakPlugin pl) {
-        int all = 0;
+    /** A week's tins, and of each row of the medicines a share, at most a quarter of what there was. What it was. */
+    private static String aside(FalloutakPlugin pl) {
+        int tins = Math.min(Math.min(TINS_WEEK, TINS_MOST - st.aside.getOrDefault("tins", 0)), pl.base.count("Food", 3, 4)), all = 0;
+        if (tins > 0) { pl.base.takeUnits("Food", 3, 4, tins); st.aside.merge("tins", tins, Integer::sum); }
         for (int t = 1; t <= 4; t++) for (int r = 1; r <= 4; r++) {
             int n = pl.base.count("Medicine", t, r);
             if (n <= 0) continue;
@@ -462,7 +463,16 @@ final class ShelterPeople {
             st.aside.merge(key, k, Integer::sum);
             all += k;
         }
-        return all;
+        return told(Math.max(0, tins), all);
+    }
+
+    private static String told(int tins, int medicine) { return (tins > 0 ? tins + " tins" : "") + (tins > 0 && medicine > 0 ? " and " : "") + (medicine > 0 ? medicine + " Medicine" : ""); }
+
+    /** All he has put aside: "120 tins and 3 Medicine", "" for nothing. */
+    static String hoard() {
+        int m = 0;
+        for (Map.Entry<String, Integer> e : st.aside.entrySet()) if (!e.getKey().equals("tins")) m += e.getValue();
+        return told(st.aside.getOrDefault("tins", 0), m);
     }
 
     // ------------------------------------------------------------------ into power
@@ -507,14 +517,14 @@ final class ShelterPeople {
         if (st.cut && Society.law(pop, "rations").equals("reduced")) pop.laws.put("rations", "full");
         for (Population.Group g : groups(pl)) g.loyaltyLines.removeIf(l -> l.key.startsWith("coach") || List.of("unmet", "record").contains(l.key));
         programme(pl);
-        int n = 0;
+        String found = hoard();
         for (Map.Entry<String, Integer> e : st.aside.entrySet()) {
+            if (e.getKey().equals("tins")) { pl.base.addUnits("Food", 3, 4, e.getValue()); continue; }
             String[] a = e.getKey().split(" ");
             pl.base.addUnits("Medicine", Integer.parseInt(a[0]), Integer.parseInt(a[1]), e.getValue());
-            n += e.getValue();
         }
         st.aside.clear();
-        out.add("* His programme and his orders end: everybody is free to work, all eat alike" + (st.cut ? ", full rations" : "") + "." + (n > 0 ? " Behind his bed they find " + n + " Medicine." : ""));
+        out.add("* His programme and his orders end: everybody is free to work, all eat alike" + (st.cut ? ", full rations" : "") + "." + (found.isEmpty() ? "" : " Behind his bed they find " + found + "."));
         st.cut = false;
         if (!pop.leader.isEmpty()) after(pl, pop.leader, backed);
         return out;
@@ -589,11 +599,9 @@ final class ShelterPeople {
 
     static List<String> show(FalloutakPlugin pl) {
         st.shown = true;
-        int n = 0;
-        for (int v : st.aside.values()) n += v;
         for (Population.Group g : groups(pl)) Society.add(g.loyaltyLines, "record", "what he put aside", SHOWN, SHOWN_DAYS, now(pl));
         programme(pl);
-        return List.of("* The store's record is on every wall: " + n + " Medicine signed out \"for the leadership\", the rations cut while the food lasts " + Math.round(ShelterYear.days(pl.shelterWorld()) / 365) + " years.");
+        return List.of("* The store's record is on every wall: " + hoard() + " signed out \"for the leadership\", the rations cut while the food lasts " + Math.round(ShelterYear.days(pl.shelterWorld()) / 365) + " years.");
     }
 
     /** Everyone who backs the players' candidate rises: one plot for a new leader, at once (06b §7: a battle with the players there). */
@@ -662,7 +670,7 @@ final class ShelterPeople {
         lines.add(line(st.ruled ? pop.leader + " leads: he talks well, and that is all he does well." : !pop.leader.isEmpty() ? pop.leader + " leads the shelter."
                 : st.met ? "Nobody leads the shelter." : "Nobody leads yet. They gather when one of you calls them, on day " + (GATHER + 1) + " by themselves.", NamedTextColor.GOLD));
         if (coach(pl) && !st.met) lines.add(line(st.coach + ", a motivational coach, already has a microphone: Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics"))
-                + ", as good as a human gets. Do more for them than he does.", NamedTextColor.GRAY));
+                + ", more than most of you. Do more for them than he does.", NamedTextColor.GRAY));
         if (open) {
             Map<String, Integer> t = tally(pl, who);
             if (!t.isEmpty()) lines.add(line("Behind them today: " + told(t) + ".", NamedTextColor.WHITE));
@@ -708,7 +716,7 @@ final class ShelterPeople {
         Menus.menu(p, "Who leads", lines, b, x -> Prologue.menu(pl, x));
     }
 
-    /** What each candidate is to it: "Viktor Úspěšný 100, Jana 82". */
+    /** What each candidate is to it: "Viktor Úspěšný 75, Jana 82". */
     private static String weighed(FalloutakPlugin pl, Population.Group g, List<String> who) {
         StringBuilder s = new StringBuilder("(");
         for (String w : who) s.append(s.length() == 1 ? "" : ", ").append(w).append(' ').append(Math.round(appeal(pl, g, w)));

@@ -1176,6 +1176,7 @@ public final class Character {
         for (int i = 0; i < v.length; i++)
             v[i] = Rules.SKILLS.get(i).base().applyAsDouble(a) + (Rules.DERIVED.containsKey(Rules.SKILLS.get(i).name()) ? 0 : points[i])
                     + skillBonus(Rules.SKILLS.get(i).name(), permanentOnly);
+        for (int i = 0; i < v.length; i++) v[i] = Math.min(Rules.SKILL_MAX, v[i]);
         for (java.util.Map.Entry<String, String> d : Rules.DERIVED.entrySet()) v[Rules.skillIndex(d.getKey())] += v[Rules.skillIndex(d.getValue())] / 2;   // 28th
         return v;
     }
@@ -2346,7 +2347,8 @@ public final class Character {
         if (!session.equals(handsOnSession)) { handsOnSession = session; handsOnSkills.clear(); }
         if (handsOnSkills.contains(skill)) return "Hands-On Learner: " + skill + " already grew this session";
         if (handsOnSkills.size() >= HANDS_ON_MAX) return "Hands-On Learner: " + HANDS_ON_MAX + " skills already grew this session";
-        double gain = (tags.contains(skill) ? 2.0 : 1.0) / Rules.pricePerPercent(skills(true)[i]);
+        if (skills(true)[i] >= Rules.SKILL_MAX) return "Hands-On Learner: " + skill + " is at its highest";
+        double gain = Math.min(Rules.SKILL_MAX - skills(true)[i], (tags.contains(skill) ? 2.0 : 1.0) / Rules.pricePerPercent(skills(true)[i]));
         points[i] += gain;
         handsOnSkills.add(skill);
         return "Hands-On Learner: " + skill + " +" + Txt.f(Math.round(gain * 100) / 100.0) + " % (" + handsOnSkills.size() + " of " + HANDS_ON_MAX

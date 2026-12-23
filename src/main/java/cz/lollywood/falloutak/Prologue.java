@@ -47,9 +47,9 @@ final class Prologue {
         int rooms = p.shelter();
         Vitamins.State was = p.vit;   // TODO 2: a fresh start, the bottles that are there
         p.vit = new Vitamins.State();
-        p.vit.bottles = was.bottles;
-        p.vit.loose = was.loose;
+        p.vit.tablets = was.tablets;
         int stores = p.stockShelter(pl.base, gathering);   // the 144th: the base package's 200 t of food; the potatoes and tablets come with each group
+        if (!p.vit.perHead && p.vit.tablets == 0) Vitamins.box(p, pl.base, true);
         p.prologue = true;
         p.prologueStart = pl.roster.pop.worldHours;
         p.rubble = Production.DIG.way;            // TODO 119: day D brought the stairwell's top down
@@ -73,6 +73,7 @@ final class Prologue {
         if (!p.prologue) return "! the prologue is not running";
         int d = day(pl);
         p.prologue = false;
+        Vitamins.box(p, pl.base, false);
         p.ground();   // THE 188th: the door is open, the base has its grounds outside
         p.rubble = 0;
         p.lockDoors(false);

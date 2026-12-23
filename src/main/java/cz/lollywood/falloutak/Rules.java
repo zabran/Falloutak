@@ -93,6 +93,9 @@ public final class Rules {
     /** Spycraft from the two skills' values. */
     public static double spycraft(double sneak, double rhetorics) { return sneak / 2 + rhetorics / 2 + 15; }
 
+    /** The highest a skill goes (Marek 12-13, the 19th: *"Max should be 300, as is max skill level."*); the weapon skills made of two follow their own. */
+    public static final int SKILL_MAX = 300;
+
     /** The price in skill points of the next % at this value (Marek 11-13: 1 / 2 / 4 a % to 100, to 200, above; tags x2). */
     public static int pricePerPercent(double value) {
         return value < 100 ? 1 : value < 200 ? 2 : 4;

@@ -381,7 +381,7 @@ final class Meals {
         // 04b §3c (the shelter only, RULED round 10): a portion of Tier III or IV food = a vitamin C day; the 144th: not the shelter's
         // sealed stores (Food III R4: rice, flour, dried beans, grain, tins), round 9's stores having none
         if (pr.prologue || c.scurvy > 0) {   // TODO 2: vitamin C only in the shelter prologue; or his own tablet, the kitchen's sprouts, its tablet
-            String sc = Conditions.scurvyDay(c, !pr.prologue || vitaminC > 0 || c.now() - c.vitaminAt <= 24 || pr.vit.sprouting(base) || pr.vitDue && pr.vit.give(base, 1) > 0, rnd);
+            String sc = Conditions.scurvyDay(c, !pr.prologue || vitaminC > 0 || c.now() - c.vitaminAt <= 24 || pr.vit.sprouting(base) || pr.vitDue && pr.vit.give(1) > 0, rnd);
             if (sc != null) j.add(sc);
         }
         double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0) - rads0;
