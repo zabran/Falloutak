@@ -1,15 +1,22 @@
 package cz.lollywood.falloutak;
 
+import org.bukkit.Material;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** TODO 119: the shelter's systems and the way out, clicked as players would ({@link ShelterAi}). */
+/** TODO 119: the shelter's terminal and the way out, clicked as players would ({@link ShelterAi}). */
 class ShelterAiMenuTest extends MockGame {
     PlayerMock p;
 
@@ -18,9 +25,7 @@ class ShelterAiMenuTest extends MockGame {
         clear();
         assertTrue(Prologue.start(plugin).startsWith("The prologue starts"));
         p = player(0.5, 0.5, false);   // no GM
-        skill(p, "Computer Science", 0);
-        skill(p, "Engineering", 0);
-        skill(p, "Survival", 0);
+        for (String s : List.of("Computer Science", "Engineering", "Survival", "Sneak", "Crafting")) skill(p, s, 0);
     }
 
     @AfterEach
@@ -34,6 +39,7 @@ class ShelterAiMenuTest extends MockGame {
         plugin.roster.save();
         ShelterYear.st = new ShelterYear.State();
         ShelterYear.save();
+        ShelterAi.doors.clear();
         ShelterAi.reset();
         ShelterAi.save();
     }
@@ -45,66 +51,103 @@ class ShelterAiMenuTest extends MockGame {
         assertEquals(to, c.skill(s), 1e-9);
     }
 
-    private void open(PlayerMock who, String system) { Prologue.menu(plugin, who); click("The shelter's systems"); click(system); }
+    private void terminal(PlayerMock who) { Prologue.menu(plugin, who); click("A terminal"); }
 
     private void tomorrow() { plugin.roster.pop.worldHours += 24; }
 
-    private static String code(String key) { return ShelterAi.st.cases.get(key).code; }
+    private static String pw(String account) { return ShelterAi.st.passwords.get(account); }
+
+    @Test
+    void theWholeWayFromTheTestAccountToTheOpenShelter() {
+        for (String s : List.of("Survival", "Crafting", "Engineering", "Computer Science")) skill(p, s, 60);
+        Prologue.menu(plugin, p);
+        assertTrue(page().text().contains("Notice: ŘÁD: No data from the surface."), page().text());
+        click("A terminal");
+        click("test");
+        assertTrue(page().text().contains("Passwords: at least twelve characters") && page().text().contains("Shelter opened 2041"), page().text());
+        click("Back");
+        // the auditor's: written down
+        click("Search the rooms for a password");
+        click("auditor");
+        assertTrue(page().text().contains("You have its password: " + pw("auditor")), page().text());
+        click("Log in", "pw", pw("auditor"));
+        String all = page().text();
+        assertTrue(all.contains("item 14: a steel cabinet") && all.contains("THE LIST: 116 names") && all.contains("The dog's name and then your daughter's"), all);
+        assertTrue(all.contains("Radio: really at 0 %") && all.contains("The spare parts room (communication)"), all);
+        assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Unlock")), "read-only");
+        // the duty officer's: locked away
+        tomorrow();
+        terminal(p);
+        click("Force the cabinet in the command post");
+        click("communication");
+        click("Log in", "pw", pw("communication"));
+        click("Unlock: The spare parts room");
+        assertEquals("", plugin.production.space("parts").locked);
+        assertNotNull(page().button("Unlock: The store room"));
+        assertNull(page().button("Unlock: The security room"), "not his");
+        // the deputy mayor's: from the hints
+        terminal(p);
+        click("leadership");
+        assertFalse(page().text().contains(pw("leadership")));
+        String near = pw("leadership").substring(0, pw("leadership").length() - 1) + "~";
+        click("Log in", "pw", near);
+        assertTrue(page().text().contains(near + " → " + near.substring(0, near.length() - 1) + "_ (as long as the right one)"), page().text());
+        assertTrue(page().text().contains("takes today: 4"), page().text());
+        click("Log in", "pw", pw("leadership"));
+        for (String r : List.of("The store room", "The security room", "The unfinished laboratory", "The prepared grow room")) click("Unlock: " + r);
+        assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Unlock:")), page().labels().toString());
+        assertNull(page().button("Open the bolts"), "never the critical systems");
+        // the contractor's: hacked and unblocked
+        terminal(p);
+        click("maintenance");
+        assertTrue(page().text().contains("Blocked: only the leadership's account"), page().text());
+        tomorrow();
+        page().click("Look the machine over");
+        assertTrue(page().text().contains("version 2.1"), page().text());
+        for (int i = 0; i < 5; i++) { tomorrow(); click("Measure the key on the board"); }
+        click("Log in with the key");
+        assertTrue(said(p).contains("! the account is blocked"));
+        terminal(p);
+        click("leadership");
+        click("Unblock the maintenance account");
+        terminal(p);
+        click("maintenance");
+        click("Log in with the key");
+        assertTrue(page().text().contains("line 1: keep them in for a year"), page().text());
+        click("Open the bolts of the outer door");
+        assertTrue(said(p).contains("the bolts of the outer door are open"));
+        // the stairwell, then their word
+        Works.jobForm(p, null, "Base", Production.WAY_ID, "", "");
+        assertNotNull(page().button("Start"));
+        plugin.production.rubble = 0;
+        ShelterAi.wayOut(plugin, p);
+        click("Open the shelter");
+        assertFalse(plugin.production.prologue);
+        assertTrue(said(p).contains("The shelter opens on day 8"), "a week, for one who can do it all");
+    }
 
     @Test
     void theStoreAndItsJobsAreTheirsFromTheFirstDay() {   // the 191st: nothing people can look into or carry is the AI's
         Prologue.menu(plugin, p);
-        assertTrue(page().text().contains("Notice: ŘÁD: The dose at the street door is deadly"), page().text());
         click("What the store holds");
         assertTrue(page().text().startsWith("The food lasts everyone") && page().text().contains("Food: "), page().text());
-        Works.jobForm(p, null, "Base", "set-up-a-common-room", "store", "");
+        Works.jobForm(p, null, "Base", "set-up-a-common-room", "common", "");
         assertNotNull(page().button("Start"));
-        Works.assemble(p);
-        assertFalse(said(p).contains("ŘÁD"), "it has no say in it");
-        Prologue.menu(plugin, p);
-        click("The shelter's systems (0 of 6 yours)");
-        assertTrue(page().text().contains("It has no hands"), page().text());
-        assertEquals(java.util.List.of("The roof station", "The water treatment's controller", "The air filtration's controller", "The reactor's controller",
-                "The door's controller", "ŘÁD itself", "Search the rooms for a written code"), page().labels());
+        Works.spaces(p);
+        assertTrue(page().text().contains("The unfinished laboratory: 80 m2, LOCKED (the leadership account)"), page().text());
     }
 
     @Test
-    void aSystemIsLookedOverThenItsCodeTyped() {
-        skill(p, "Computer Science", 20);   // half the station's need
-        open(p, "The roof station");
-        assertEquals(java.util.List.of("Look it over"), page().labels());
-        click("Look it over");
-        assertTrue(page().text().contains("Hlásič 3.2") && page().text().contains("Tries left today: 5"), page().text());
-        String code = code("station"), wrong = code.startsWith("0") ? "1111" : "0000";
-        click("Type the code", "code", wrong);
-        assertTrue(page().text().contains(wrong + ": ") && page().text().contains("belong elsewhere") && page().text().contains("Tries left today: 4"), page().text());
-        tomorrow();
-        open(p, "The roof station");
-        assertTrue(page().text().contains(wrong + ": ") && page().text().contains("Tries left today: 5"), "what was learnt stays: " + page().text());
-        long xp = plugin.character(p).xp;
-        click("Type the code", "code", code);
-        assertTrue(page().text().contains("Yours: ") && page().text().contains("The dose is high"), page().text());
-        assertTrue(plugin.character(p).xp >= xp + 40, "the check's difficulty");
-        Prologue.menu(plugin, p);
-        assertTrue(page().text().contains("Notice: The roof station: The dose is high"), page().text());
-    }
-
-    @Test
-    void theDoorIsMeasuredInTheWorkshop() {
-        skill(p, "Computer Science", 40);
-        skill(p, "Engineering", 30);
-        open(p, "The door's controller");
-        click("Look it over");
-        assertTrue(said(p).contains("somebody is looking at the door's controller"), "it notices, and can only talk");
-        click("Open it up and measure");
-        assertTrue(said(p).contains("has done a day's work"), "one step a day");
-        tomorrow();
-        open(p, "The door's controller");
-        click("Open it up and measure");
-        String c = code("door");
-        assertTrue(page().text().contains("Read out of its memory: " + c.charAt(0) + " " + c.charAt(1) + " " + c.charAt(2) + " _ _ _"), page().text());
-        assertNotNull(page().button("Look for a hack for Vrátný 1.0"));
-        assertNotNull(page().button("Write a hack for Vrátný 1.0"));
+    void withoutTheSkillOneOnlyHearsThatItWasWrong() {
+        terminal(p);
+        click("leadership");
+        click("Log in", "pw", "heslo");
+        assertTrue(page().text().contains("heslo: wrong") && page().text().contains("With Computer Science 50 one can tell"), page().text());
+        PlayerMock q = player(1.5, 0.5, false);
+        skill(q, "Computer Science", 50);
+        terminal(q);
+        click("leadership");
+        assertTrue(page().text().contains("heslo → _"), "another reads what he typed: " + page().text());
     }
 
     @Test
@@ -114,85 +157,85 @@ class ShelterAiMenuTest extends MockGame {
         Character sb = new Character();
         Arrays.fill(sb.points, 90);
         plugin.roster.putStatblock("Technicians", sb);
-        open(p, "The reactor's controller");
-        assertEquals(java.util.List.of("Look it over"), page().labels(), "they do not take his orders");
+        terminal(p);
+        assertNull(page().button("Search the rooms for a password (ask"), "they do not take his orders");
         Society.add(g.loyaltyLines, "", "a test", 60, 100, plugin.roster.pop.worldHours);
-        open(p, "The reactor's controller");
-        click("Look it over (ask the Technicians)");
-        assertTrue(ShelterAi.st.cases.get("reactor").known);
-        assertNull(page().button("Open it up and measure"), "sealed");
-        tomorrow();
-        open(p, "The reactor's controller");
-        click("Write a hack for Jiskra 7.4 (ask the Technicians)");
-        assertTrue(page().text().contains("of 10 days' work done"), page().text());
-        skill(p, "Computer Science", 150);
-        open(p, "The reactor's controller");
-        assertNull(page().button("Write a hack for Jiskra 7.4 (ask"), "he is better than they are");
+        terminal(p);
+        click("Search the rooms for a password (ask the Technicians)");
+        assertTrue(ShelterAi.has("auditor"));
+        click("Pick the cabinet in the command post (ask the Technicians)");
+        assertTrue(said(p).contains("! the Technicians: enough for today"));
+        assertFalse(ShelterAi.has("communication"));
     }
 
     @Test
-    void aCodeIsFoundWrittenDownOrInTheManuals() {
-        skill(p, "Survival", 40);
-        Prologue.menu(plugin, p);
-        click("The shelter's systems");
-        click("Search the rooms for a written code");
-        assertEquals(1, ShelterAi.st.open.size());
-        ShelterYear.st.codes = true;
-        open(p, "The reactor's controller");
-        click("The code from the manuals");
-        assertTrue(ShelterAi.st.open.contains("reactor"));
-        assertTrue(page().text().contains("Yours: "), page().text());
+    void theBuildsDoorsStayShutInTheWorldToo() {
+        ShelterAi.doors("{\"worlds\": [\"" + world.getName() + "\"], \"doors\": [{\"space\": \"lab\", \"at\": [[2, 4, 0]]}]}");
+        Block b = world.getBlockAt(2, 4, 0);
+        b.setType(Material.STONE_BUTTON);
+        assertTrue(press(p, b));
+        assertTrue(said(p).contains("! The unfinished laboratory: the lock's light is red (leadership's to open)"));
+        assertFalse(press(player(), b), "the GM's hand opens it");
+        plugin.production.space("lab").locked = "";
+        assertFalse(press(p, b));
+    }
+
+    private boolean press(PlayerMock who, Block b) {
+        PlayerInteractEvent e = new PlayerInteractEvent(who, Action.RIGHT_CLICK_BLOCK, who.getInventory().getItemInMainHand(), b, BlockFace.UP, EquipmentSlot.HAND);
+        server.getPluginManager().callEvent(e);
+        return e.useInteractedBlock() == org.bukkit.event.Event.Result.DENY;
     }
 
     @Test
-    void theDoorOpensWhenMoreThanHalfOfThePlayersWantIt() {
+    void theShelterOpensWhenMoreThanHalfOfThePlayersWantIt() {
         PlayerMock q = player(1.5, 0.5, false), gm = player();
         Prologue.menu(plugin, p);
         click("The way out");
-        assertTrue(page().text().contains("Shut: ŘÁD keeps the bolts shut") && page().text().contains("72 m3 of rubble") && page().text().contains("open in 365 days"), page().text());
-        assertNull(page().button("Open the door"));
-        assertTrue(ShelterAi.agree(plugin, p, true).startsWith("! the door does not open"));
-        ShelterAi.unlock(ShelterAi.sys("door"));
+        assertTrue(page().text().contains("the bolts of the outer door are shut") && page().text().contains("72 m3 of rubble") && page().text().contains("open in 365 days"), page().text());
+        assertNull(page().button("Open the shelter"));
+        assertTrue(ShelterAi.agree(plugin, p, true).startsWith("! there is no way out yet"));
+        ShelterAi.st.bolts = true;
         plugin.production.rubble = 0;
         ShelterAi.wayOut(plugin, p);
-        assertTrue(page().text().contains("ŘÁD: The dose at the street door is deadly"), "it only spooks them");
-        click("Open the door");
+        assertTrue(page().text().contains("By the table in annex 3"), "it only spooks them");
+        click("Open the shelter");
         assertTrue(plugin.production.prologue, "one of two");
-        assertTrue(said(q).contains("wants the door open: 1 of the 2"));
+        assertTrue(said(q).contains("wants to open the shelter: 1 of the 2"));
         click("Rather wait");
-        assertNotNull(page().button("Open the door"));
-        click("Open the door");
+        click("Open the shelter");
         ShelterAi.wayOut(plugin, q);
-        click("Open the door");
+        click("Open the shelter");
         assertFalse(plugin.production.prologue);
         assertNotNull(plugin.production.space(Production.GROUND), "the ground outside is theirs");
-        assertTrue(said(p).contains("The door opens on day 1"));
+        assertTrue(plugin.production.spaces.stream().allMatch(s -> s.locked.isEmpty()), "and every door inside");
         assertTrue(said(gm).contains("365 days before the regulation's year ends"));
-        assertTrue(ShelterAi.st.open.isEmpty() && plugin.production.rubble == 0);
+        assertTrue(ShelterAi.st.in.equals(java.util.Set.of("test")) && plugin.production.rubble == 0);
     }
 
     @Test
-    void theGmSeesTheCodesAndLetsTheirOwnWayCount() {
+    void theGmSeesThePasswordsAndLetsTheirOwnWayCount() {
         PlayerMock gm = player();
         Prologue.gmMenu(plugin, gm);
-        assertTrue(page().text().contains("station " + code("station")) && page().text().contains("door " + code("door")), "to hide them in the build: " + page().text());
-        click("Theirs by their own way: The door's controller");
+        assertTrue(page().text().contains("auditor " + pw("auditor")) && page().text().contains("leadership " + pw("leadership")), "to hide them in the build: " + page().text());
+        click("Their own way: the communication account");
+        click("Forced: The unfinished laboratory");
         click("The way in is clear");
-        assertTrue(ShelterAi.st.open.contains("door") && plugin.production.rubble == 0);
-        assertNull(page().button("Theirs by their own way: The door's controller"));
+        assertTrue(ShelterAi.in("communication") && plugin.production.rubble == 0 && plugin.production.space("lab").locked.isEmpty());
     }
 
     @Test
     void theStateIsKeptOverARestart() {
-        ShelterAi.unlock(ShelterAi.sys("water"));
-        String code = ShelterAi.at(ShelterAi.sys("door"), plugin.rnd).code;
-        ShelterAi.st.open.add("stores");   // a floor of 0.306.0
+        String pw = ShelterAi.password("leadership", plugin.rnd);
+        ShelterAi.st.in.add("auditor");
+        ShelterAi.st.in.add("stores");   // something of an older version
         ShelterAi.save();
         ShelterAi.st = new ShelterAi.State();
         ShelterAi.load(plugin.getDataFolder().toPath());
-        assertEquals(java.util.Set.of("water"), ShelterAi.st.open);
-        assertEquals(code, ShelterAi.at(ShelterAi.sys("door"), plugin.rnd).code, "the code never changes");
+        assertEquals(java.util.Set.of("test", "auditor"), ShelterAi.st.in);
+        assertEquals(pw, ShelterAi.password("leadership", plugin.rnd), "it never changes");
         plugin.production.save();
-        assertEquals(72, Production.load(plugin.getDataFolder().toPath()).rubble);
+        Production back = Production.load(plugin.getDataFolder().toPath());
+        assertEquals(72, back.rubble);
+        assertEquals("leadership", back.space("lab").locked);
     }
 }

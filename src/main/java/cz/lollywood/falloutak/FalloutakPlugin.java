@@ -238,6 +238,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(storage, this);
         chests = new Chests(this);
         getServer().getPluginManager().registerEvents(chests, this);
+        getServer().getPluginManager().registerEvents(new ShelterAi(this), this);   // TODO 119: the shelter's locked doors
         barter = new Barter(this);
         Achievements.loadSessions(this);   // the sessions played (the Death Spell's count, 21st)
         getServer().getPluginManager().registerEvents(barter, this);

@@ -333,7 +333,7 @@ public final class Combat {
 
     // ------------------------------------------------------------------ the weapon's condition: Fallout: New Vegas
     // Marek 11-14: *"Weapon condition - please check FNV one, that one I think works better with repairs."* FNV's rules as the
-    // Fallout Wiki gives them (*Equipment condition*, *Repair (Fallout 3)*, *Weapon repair kit*): a weapon has ITEM HEALTH, its
+    // Fallout Wiki gives them (*Equipment condition*, *Repair (Fallout: New Vegas)*, *Weapon repair kit*): a weapon has ITEM HEALTH, its
     // condition = health / maximum; a gun loses 0.2 health a round fired; damage falls from full at 75 % to half at 0; it is
     // broken on its last health point; repairs combine two of the same item, or use a repair kit, by the repair skill.
 
@@ -356,9 +356,8 @@ public final class Combat {
     public static final double WEAPON_DAMAGED_SHARE = 0.1;
 
     /**
-     * FNV's repair by combining two of the same item (Fallout 3's efficiency, FNV's cap of 100 %): the better one + 5 + 5 % of the
-     * other + 0.15 x the repair skill, in % of condition [the wiki writes no formula, only two worked examples: 20 % with 10 % at
-     * skill 10 = 27 %, at skill 50 = 33 %; this fits both]. Mr. Fixit (02c) doubles what is restored. 162 (a), 96th (*"repair
+     * New Vegas's repair by combining two of the same item (the 192nd: *"I think FNV repair rules work better"*), the wiki's formula: the
+     * better one + 5 + 5 % of the other + 0.15 x the repair skill, in % of condition, up to 100 % whatever the skill. Mr. Fixit (02c) doubles what is restored. 162 (a), 96th (*"repair
      * repairs what it is worth as well"*) and the 97th (*"high skill being able to repair more from same material/kit"*): never more
      * than the spare's condition x the repairer's {@link #repairFactor} on the better one (an unskilled hand: the two together).
      */

@@ -175,7 +175,7 @@ class ArmourTest {
         c.wearArmour(Rules.Part.TORSO, 20);                                       // (20 − 2) × DR 0.25 = 4.5 of the chest's 80 item health
         assertEquals(100 - 4.5 / 80.0 * 100, c.armour.get("Chest").condition(), 1e-2);   // the share is stored as 0.6667
         assertEquals(100, c.armour.get("Legs").condition(), 1e-9);
-        // New Vegas's combining, Fallout 3's efficiency (the wiki's two examples), capped at 100
+        // New Vegas's combining (the wiki's two worked examples), capped at 100
         assertEquals(27, Rules.repairCombine(20, 10, 10), 1e-9);
         assertEquals(33, Rules.repairCombine(20, 10, 50), 1e-9);
         assertEquals(100, Rules.repairCombine(90, 80, 100), 1e-9);

@@ -313,8 +313,7 @@ public final class Rules {
     public static double breathBonus(double athletics, int endurance) { return athletics / 10 + (endurance - 5); }
 
     /**
-     * Repair by combining (New Vegas: up to 100 % whatever the skill; Fallout 3's efficiency, fitted to the wiki's two examples in 05
-     * §5b): the better + 5 + 5 % of the other + 0.15 × the skill.
+     * Repair by combining (New Vegas's: up to 100 % whatever the skill): the better + 5 + 5 % of the other + 0.15 × the skill.
      */
     public static double repairCombine(double a, double b, double skill) {
         return Math.min(100, Math.max(a, b) + 5 + 0.05 * Math.min(a, b) + 0.15 * skill);

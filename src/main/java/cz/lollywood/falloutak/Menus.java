@@ -607,8 +607,8 @@ final class Menus {
     }
 
     /**
-     * Armour repair (05c, New Vegas's: combine with a spare of the same piece, up to 100 % whatever the skill; Fallout 3's efficiency
-     * as fitted in 05 §5b): the better + 5 + 5 % of the other + 0.15 × the skill; the spare is used up. The skill: Crafting, or
+     * Armour repair (05c, New Vegas's: combine with a spare of the same piece, up to 100 % whatever the skill): the
+     * better + 5 + 5 % of the other + 0.15 × the skill; the spare is used up. The skill: Crafting, or
      * Engineering for the powered and electric sets. Not in rounds [mine].
      */
     /** 162 (a), 96th (*"repair repairs what it is worth as well"*): an armour repair kit's points on a piece, at most the kit's worth of

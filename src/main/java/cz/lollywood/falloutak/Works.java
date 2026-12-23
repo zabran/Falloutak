@@ -118,7 +118,7 @@ final class Works {
             if (!s.use.isEmpty()) in.add(s.use);
             for (Production.Building x : pr.buildings) if (s.id.equals(x.space)) in.add(x.name + " (" + Txt.f(Production.floorOf(x)) + " m2)");
             for (Production.Building x : pr.buildings) if (x.job != null && s.id.equals(x.job.space)) in.add(Production.recipe(x.job.recipe).name + " under way");
-            lines.add(line(" · " + s.name + ": " + Production.floorText(s.floor) + (s.sealed ? ", WALLED UP" : ", " + Production.floorText(pr.free(s)) + " free")
+            lines.add(line(" · " + s.name + ": " + Production.floorText(s.floor) + (s.sealed ? ", WALLED UP" : !s.locked.isEmpty() ? ", LOCKED (the " + s.locked + " account)" : ", " + Production.floorText(pr.free(s)) + " free")
                     + (s.dug ? ", dug by us" : s.outdoors ? ", open ground" : "") + (in.length() == 0 ? "" : " — " + in), NamedTextColor.GRAY));
         }
         menu(p, "The base's space", lines, open, Works::main);
@@ -133,7 +133,7 @@ final class Works {
         List<String> keys = new ArrayList<>();
         if (dig) {
             keys.add("");
-            for (Production.Space s : pr.spaces) if (!s.outdoors && !s.sealed) keys.add(s.id);
+            for (Production.Space s : pr.spaces) if (!s.outdoors && !s.sealed && s.locked.isEmpty()) keys.add(s.id);
         } else {
             // a raise stays where its building stands: the start says what its room lacks
             if (Production.raises(r)) { jobForm(p, buildingId, siteKind, recipeId, "", ""); return; }

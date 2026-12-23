@@ -312,7 +312,7 @@ final class Production {
     static final List<Stock> SHELTER_STORES = new ArrayList<>();
     /** THE 188th ({@code buildings.json} "spaces"): the shelter's own rooms as spaces, from the Minecraft build's plan: its key and name,
      *  the shelter room that stands in it ("" = free floor), what already fills it ("" = free), walled up (it must be opened first). */
-    static final class Plan { String key = "", name = "", room = "", use = ""; double m2; boolean sealed; }
+    static final class Plan { String key = "", name = "", room = "", use = "", opens = ""; double m2; boolean sealed; }
     static final List<Plan> PLAN = new ArrayList<>();
     /** THE 188th ({@code buildings.json} "dig"): a run's new floor in m2, the room's height, the work-hours a m3 of rock, the units of
      *  stone a work-hour the spoil gives, the kg of logs for the props. */
@@ -941,6 +941,8 @@ final class Production {
         /** Its floor in m2, and how much of it its own use fills (the mess hall's tables; what is dug beyond them is free). */
         double floor, used;
         boolean outdoors, sealed, dug;
+        /** TODO 119 (the 192nd): locked on day D, the lowest account of the shelter's network that opens it; "" = open. */
+        String locked = "";
     }
 
     final List<Space> spaces = new ArrayList<>();
@@ -1100,7 +1102,7 @@ final class Production {
     /** The rooms' free floor (the open ground apart). */
     double freeFloor() {
         double n = 0;
-        for (Space s : spaces) if (!s.sealed && !s.outdoors) n += free(s);
+        for (Space s : spaces) if (!s.sealed && !s.outdoors && s.locked.isEmpty()) n += free(s);
         return n;
     }
 
@@ -1115,6 +1117,7 @@ final class Production {
         if (s == null) return "it needs a space with " + Txt.f(need) + " m2 free (the shelter's rooms, a room you dig, or the open ground)";
         Kind k = KINDS.get(kind);
         if (s.sealed) return s.name + " is walled up: open it first";
+        if (!s.locked.isEmpty()) return s.name + " is locked: the shelter's network opens it (the " + s.locked + " account)";
         if (s.outdoors && prologue) return "nothing can be built outside while the shelter's door is shut";
         if (k != null && k.outdoors && !s.outdoors) return kind + " needs open ground, not a room";
         if (need - already > free(s) + 1e-9)
@@ -1175,6 +1178,9 @@ final class Production {
         }
         return n;
     }
+
+    /** TODO 119: day D's locked rooms ({@code on}), or every door open. */
+    void lockDoors(boolean on) { for (Plan p : PLAN) { Space s = space(p.key); if (s != null) s.locked = on ? p.opens : ""; } }
 
     /** The open ground: outside the shelter the base has its grounds (the prologue has none: the door is shut). */
     Space ground() {
@@ -1412,9 +1418,11 @@ final class Production {
         }
         if (DIG_ID.equals(r.id) && !space.isEmpty()) {
             Space s = space(space);
+            if (s != null && !s.locked.isEmpty()) return "! " + s.name + " is locked";
             if (s == null || s.outdoors || s.sealed) return "! the digging cuts rooms out of the rock: pick a room to make bigger, or a new one";
         }
         if (WAY_ID.equals(r.id) && !(prologue && rubble > 0)) return "! the way in is clear";
+        if (WAY_ID.equals(r.id) && ShelterAi.noWay() != null) return "! " + ShelterAi.noWay();
         Job j = new Job();
         j.space = space;
         j.raise = raise;
@@ -2144,6 +2152,7 @@ final class Production {
     /** The 138th's radio: the farthest a working radio station hears (its power drawn today, or it draws none), 0 with none. */
     double radioKm() {
         double km = 0;
+        if (!ShelterAi.radio(this)) return 0;   // TODO 119: in the shelter the set is operated by an account
         for (Building b : buildings) {
             Kind k = b.kind();
             if (k == null || k.radioKm(b.tier) <= 0 || b.condition <= 0) continue;
@@ -2164,6 +2173,7 @@ final class Production {
         Building set = null;
         for (Building b : buildings) { Kind k = b.kind(); if (k != null && k.radioKm(b.tier) > 0 && (set == null || b.condition > set.condition)) set = b; }
         if (set == null) return List.of("! no radio station in the base");
+        if (!ShelterAi.radio(this)) return List.of("! the set asks who you are: the communication account operates it (the shelter's page → A terminal)");
         if (set.condition <= 0) return List.of("! " + set.name + " is dead: mend it first (its crew with Tier " + Rules.roman(set.tier) + " tools)");
         Kind k = set.kind();
         if (k.power(set.tier) > 0 && set.chargedDay < day - 1) return List.of("! " + set.name + " has had no power since yesterday");

@@ -1,14 +1,24 @@
 package cz.lollywood.falloutak;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,78 +33,64 @@ import static cz.lollywood.falloutak.Menus.say;
 import static cz.lollywood.falloutak.Menus.tellGm;
 
 /**
- * TODO 119, THE SHELTER'S AI, getting into its systems and the door (Lore `12-PROLOGUE` §4). The 191st (Marek 12-23): an AI holds only the
- * MACHINES it is wired to, never people (*"unless it sends army of robots with guns ... everyone will ignore it"*), and nothing one can look
- * into or carry (*"if we can look inside, we know"*). So it holds the door (31st: *"The AI holding it closed until hacked could be canon"*),
- * its sensors and the makers' controllers, and it talks. Every number EXAMPLE, the names and the texts mine.
+ * TODO 119, THE SHELTER'S NETWORK, its AI and the door (Lore `12-PROLOGUE` §4; Marek 12-23, the 191st and 192nd). *"shelter has a network of
+ * computers + elevated accounts"*: the access terminals, the AI, and two small systems of their own, the reactor's (fusion batteries) and the
+ * air's (a battery for a few hours). What one may do depends on the ACCOUNT one is logged in as, never on hacking a device; an AI holds
+ * machines, never people. Every number EXAMPLE, the names and the texts mine.
  * <ul>
- *   <li><b>each system is its own hardware and software</b> ({@link #SYSTEMS}), in any order; the need by its tier as a stopped machine's
- *   ({@link Machines#need}: III 40, IV 60), the AI itself 100; whoever has the AI has them all;</li>
- *   <li><b>look it over</b> first (what hardware, which version, what is weak about it), then any of: <b>type its code</b> (it never changes,
- *   each try tells something, more to a better skill, five tries a day), <b>measure</b> it (Engineering reads the code's digits out of its
- *   memory), <b>find</b> a hack for that very version on somebody's computer, or <b>write</b> one (days of work);</li>
- *   <li>a code may be <b>written down</b> somewhere (a search, the manuals of event #46, the GM's own hiding places);</li>
- *   <li>a <b>loyal group</b> may be asked to do any step in a player's place; one step a day each.</li>
+ *   <li><b>test</b>: no password, the basic data; <b>auditor</b>: its password is written down somewhere, reads everything; <b>communication</b>:
+ *   its password is locked away, the radio, some of the doors, writes the files but the security's; <b>leadership</b>: its password only hinted
+ *   at in what the auditor may read, every door inside, everything but the critical systems; <b>maintenance</b>: everything (the outer door, the
+ *   reactor and the air shut down for service, the AI edited): hacked, and unblocked from the leadership's account;</li>
+ *   <li><b>a password is a real one</b>, long and of any characters, and never changes; whoever has Computer Science {@link #READ} may see
+ *   which of the characters he typed were right;</li>
+ *   <li><b>the hack</b> (the maintenance account takes a key, no password): the hardware and the software looked over, then the key measured as
+ *   the board uses it, or a hack written for the very version, less work when somebody has one for the version before;</li>
+ *   <li>a loyal group may be asked to do a step in a player's place; one step a day each.</li>
  * </ul>
  */
-final class ShelterAi {
-    private ShelterAi() {}
+final class ShelterAi implements Listener {
+    private final FalloutakPlugin pl;
+
+    ShelterAi(FalloutakPlugin pl) { this.pl = pl; }
 
     /** Czech for an order, a rule, a regulation [the name mine]. */
-    static final String NAME = "ŘÁD";
-    /** The regulation's days inside (31st: *"survive inside for at least a year"*). */
-    static final int YEAR = 365;
+    static final String NAME = "ŘÁD", VERSION = "2.1", BEFORE = "2.0";
+    /** The regulation's days inside (31st: *"survive inside for at least a year"*); the year the shelter was opened (its sign). */
+    static final int YEAR = 365, OPENED = 2041;
 
-    /**
-     * A system: its key and name, its hardware, its software's version, the need, its code's digits (0 = a key too long to type), is the code
-     * written down somewhere, can its memory be read, does somebody here have a hack for the version, the days it takes to write one, the
-     * room it runs ("" none), what it does while it is not theirs, what they get, what they find in it.
-     */
-    record Sys(String key, String name, String hardware, String software, int need, int digits, boolean note, boolean memory, boolean hack, int days,
-               String room, String holds, String opens, String found) {}
+    static final String TEST = "test", AUDITOR = "auditor", COMMUNICATION = "communication", LEADERSHIP = "leadership", MAINTENANCE = "maintenance";
 
-    static final String STATION = "station", DOOR = "door", CORE = "core";
-    static final List<Sys> SYSTEMS = List.of(
-            new Sys(STATION, "The roof station", "a dose meter, a thermometer and two cameras by the antenna mast, one board for all of it", "Hlásič 3.2", 40, 4, false, true, true, 5, "",
-                    NAME + " passes on only its own warnings", "the station's own readings: the dose and what the cameras see",
-                    "The upper camera has filmed the car park for fourteen years. Nobody ever asked for the pictures."),
-            new Sys("water", "The water treatment's controller", "the maker's panel on the filters", "Pramen 5.1", 40, 4, true, true, false, 5, "Water filtration",
-                    "it says a fault only when the thing has stopped, and calls the maker's service", "its service pages: faults seen early, their repairs easier",
-                    "The filter alarm rings by the contract, after so many hours, whatever the filter looks like."),
-            new Sys("air", "The air filtration's controller", "the same maker's panel on the fans", "Dech 5.0", 40, 4, true, true, false, 5, "Air scrubbers",
-                    "it says a fault only when the thing has stopped, and calls the maker's service", "its service pages: faults seen early, their repairs easier",
-                    "Next service: three years after day D. The invoice is attached."),
-            new Sys("reactor", "The reactor's controller", "a sealed cabinet, the maker's seal on every screw", "Jiskra 7.4", 60, 6, false, false, false, 10, "Reactor",
-                    "it says a fault only when the thing has stopped, and calls the maker's service", "its service pages: faults seen early, their repairs easier",
-                    "Two hundred warnings nobody has read. All but three are about the printer."),
-            new Sys(DOOR, "The door's controller", "a plain industrial controller behind a cover in the airlock, older than the shelter", "Vrátný 1.0", 60, 6, false, true, true, 10, "",
-                    NAME + " keeps the bolts shut for the regulation's year", "the bolts; the door itself opens only when you agree to it",
-                    "Accepted on paper; the inspector did not go down, the stairs were wet. And a note: A year, because nobody lives through the first one out there. If you read this, it is yours to decide."),
-            new Sys(CORE, NAME + " itself", "a rack in the command post, its disks encrypted, the key in the board's own memory", NAME + " 2.1", 100, 0, false, true, false, 20, "",
-                    "it follows the regulation, whatever happens outside", "everything it is wired to, and the truth instead of the warnings",
-                    "THE LIST: 116 names, one for each bed: the councillors, the regional office, the contractor's family. Arrived on day D: none. You are entered as visitors, unannounced."));
+    /** An account: its key, whose it is, what it may do. */
+    record Account(String key, String whose, String rights) {}
 
-    static Sys sys(String key) { for (Sys s : SYSTEMS) if (s.key().equals(key)) return s; return null; }
+    /** In the order of their rights. */
+    static final List<Account> ACCOUNTS = List.of(
+            new Account(TEST, "left over from the day the system was handed over, no password", "reads the basic data"),
+            new Account(AUDITOR, "the regional office's inspector, twice a year", "reads everything, writes nothing"),
+            new Account(COMMUNICATION, "the duty officer", "the radio, some of the doors, writes any file but the security's"),
+            new Account(LEADERSHIP, "the deputy mayor", "every door inside, writes any file, unblocks accounts; never the critical systems"),
+            new Account(MAINTENANCE, "the contractor's; blocked since the handover", "everything: the outer door, the reactor and the air shut down for service, " + NAME + " itself"));
+
+    static Account account(String key) { for (Account a : ACCOUNTS) if (a.key().equals(key)) return a; return null; }
 
     // ------------------------------------------------------------------ the state
-    /** What they know of a system: looked over; its code (made at the start, never changed); the tries and what each told; the digits read. */
-    static final class Case {
-        boolean known;
-        String code = "", read = "";
-        List<String> tries = new ArrayList<>();
-        int today;
-        long day;
-        /** The days of work a hack being written has taken so far. */
-        double written;
-    }
-
     static final class State {
-        Map<String, Case> cases = new LinkedHashMap<>();
-        Set<String> open = new LinkedHashSet<>(), agree = new LinkedHashSet<>();
-        /** Whoever has done his step, and the day he did it. */
-        Map<String, Long> busy = new LinkedHashMap<>();
-        /** The regulation's year has run out and been told. */
-        boolean over;
+        /** The passwords (made at the start, never changed), and what the deputy mayor made his of: the dog, the daughter, her year. */
+        Map<String, String> passwords = new LinkedHashMap<>();
+        String dog = "", daughter = "";
+        int year;
+        /** The accounts they are in; the passwords they have found. */
+        Set<String> in = new LinkedHashSet<>(Set.of(TEST)), found = new LinkedHashSet<>(), agree = new LinkedHashSet<>();
+        /** What was typed for each account and, once somebody has read it, which characters were right. */
+        Map<String, List<String>> tries = new LinkedHashMap<>();
+        Map<String, Long> day = new LinkedHashMap<>(), busy = new LinkedHashMap<>();
+        Map<String, Integer> today = new LinkedHashMap<>();
+        /** The maintenance account: looked over, somebody's hack for the version before found, the key's measuring and the hack's writing (1 = done), unblocked. */
+        boolean known, older, unblocked;
+        double measured, written;
+        /** The outer door's bolts are open; the speakers are off; the regulation's year has run out and been told. */
+        boolean bolts, quiet, over;
     }
 
     static State st = new State();
@@ -103,9 +99,12 @@ final class ShelterAi {
     static void load(Path folder) {
         file = folder.resolve("shelter-ai.json");
         st = new State();
+        doors.clear();
+        try { if (Files.isRegularFile(folder.resolve(DOORS))) doors(Store.readText(folder.resolve(DOORS))); } catch (Exception e) { /* no doors to lock */ }
         if (!Files.isRegularFile(file)) return;
-        try { State s = new Gson().fromJson(Store.readText(file), State.class); if (s != null) st = s; } catch (Exception e) { /* a broken file: nothing known yet */ }
-        st.open.removeIf(k -> sys(k) == null);   // 0.306.0's floors are gone
+        try { State s = new Gson().fromJson(Store.readText(file), State.class); if (s != null) st = s; } catch (Exception e) { /* a broken file: logged in as nobody */ }
+        st.in.removeIf(k -> account(k) == null);
+        st.in.add(TEST);
     }
 
     static void save() { if (file != null) Store.save(file, new Gson().toJsonTree(st).getAsJsonObject()); }
@@ -113,198 +112,254 @@ final class ShelterAi {
     /** The prologue begins or ends. */
     static void reset() { st = new State(); }
 
-    /** The system's case, its code drawn when it is first asked for. */
-    static Case at(Sys s, Random rnd) {
-        Case c = st.cases.computeIfAbsent(s.key(), k -> new Case());
-        if (c.code.length() != s.digits()) {
-            StringBuilder b = new StringBuilder();
-            for (int i = 0; i < s.digits(); i++) b.append(rnd.nextInt(10));
-            c.code = b.toString();
+    static boolean in(String account) { return st.in.contains(account); }
+
+    // ------------------------------------------------------------------ the passwords
+    static final List<String> DOGS = List.of("Baryk", "Azor", "Ferda", "Punta", "Alik", "Bobik", "Cezar", "Argo", "Zorro", "Brit", "Rocky", "Bady"),
+            DAUGHTERS = List.of("Klara", "Eliska", "Tereza", "Natalie", "Barbora", "Veronika", "Lucie", "Adela", "Karolina", "Kristyna");
+    static final String SIGNS = "!?#*+@%&=", LETTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private static String random(int n, Random rnd) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(LETTERS.charAt(rnd.nextInt(LETTERS.length()))); return s.toString(); }
+
+    /** An account's password: "" for test (none) and maintenance (a key, nothing one types). */
+    static String password(String account, Random rnd) {
+        if (st.passwords.isEmpty()) {
+            st.passwords.put(AUDITOR, "Revize-" + random(4, rnd) + "-" + random(4, rnd));
+            st.passwords.put(COMMUNICATION, random(4, rnd) + "#" + random(5, rnd) + "." + random(4, rnd));
+            st.dog = DOGS.get(rnd.nextInt(DOGS.size()));
+            st.daughter = DAUGHTERS.get(rnd.nextInt(DAUGHTERS.size()));
+            st.year = OPENED - 12 - rnd.nextInt(20);
+            String sign = String.valueOf(SIGNS.charAt(rnd.nextInt(SIGNS.length())));
+            int at = rnd.nextInt(3);   // where he put the sign: the hints say only that there is one
+            st.passwords.put(LEADERSHIP, st.dog + (at == 0 ? sign : "") + st.daughter + (at == 1 ? sign : "") + st.year + (at == 2 ? sign : ""));
         }
-        return c;
+        return st.passwords.getOrDefault(account, "");
     }
 
-    static boolean open(Sys s) { return st.open.contains(s.key()); }
+    /** They hold this password: found, or on the last page of the manuals (event #46: the auditor's). */
+    static boolean has(String account) { return st.found.contains(account) || account.equals(AUDITOR) && ShelterYear.st.codes; }
 
-    /** Does the AI still keep this one from them: only while the prologue runs. */
-    static boolean holds(Production p, String key) { return p.prologue && !st.open.contains(key); }
-
-    /** They read this room's controller themselves: its faults are seen early (its wear events half as often, their checks {@link #SERVICE} easier). */
-    static boolean serviced(String room) { for (Sys s : SYSTEMS) if (!s.room().isEmpty() && s.room().equals(room) && open(s)) return true; return false; }
-
-    static final double SERVICE = 10;
-
-    /** It is theirs; with the AI itself, all it is wired to. */
-    static void unlock(Sys s) {
-        st.open.add(s.key());
-        if (s.key().equals(CORE)) for (Sys o : SYSTEMS) st.open.add(o.key());
-    }
-
-    // ------------------------------------------------------------------ the steps ("! why" = it cannot be done; the rest is what came of it)
-    /** To see what a machine is takes less than getting into it. */
-    static final double LOOK = 20;
-    /** A search is Survival (12-12, 18th). */
-    static final double SEARCH = 40;
+    /** Computer Science to see which characters were right (the 192nd: *"with CS 50, check which characters were right when entered"*). */
+    static final double READ = 50;
+    /** Wrong passwords an account takes a day. */
     static final int TRIES = 5;
+
+    static boolean reads(double cs) { return Rules.check(cs, READ); }
+
+    /**
+     * A password typed: "" = logged in; else what the terminal says. {@code cs} the Computer Science of whoever types it, {@code power} his
+     * *Power User* (half the time: twice the tries).
+     */
+    static String login(String account, String typed, double cs, boolean power, long day, Random rnd) {
+        if (in(account)) return "! you are logged in already";
+        if (account.equals(MAINTENANCE)) return "! it asks for a key, not for a password";
+        String pw = password(account, rnd), t = typed == null ? "" : typed;
+        if (t.isBlank()) return "! no password";
+        if (st.day.getOrDefault(account, 0L) != day) { st.day.put(account, day); st.today.put(account, 0); }
+        if (st.today.get(account) >= TRIES * (power ? 2 : 1)) return "! the account takes no more passwords today";
+        if (t.equals(pw)) { st.in.add(account); return ""; }
+        st.today.merge(account, 1, Integer::sum);
+        st.tries.computeIfAbsent(account, k -> new ArrayList<>()).add(t);
+        return "Wrong password" + (reads(cs) ? ". " + right(pw, t) : ".");
+    }
+
+    /** Which of the typed characters were right, and whether it is as long as the right one. */
+    static String right(String password, String typed) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < typed.length(); i++) s.append(i < password.length() && typed.charAt(i) == password.charAt(i) ? typed.charAt(i) : '_');
+        return typed + " → " + s + (typed.length() == password.length() ? " (as long as the right one)" : typed.length() < password.length() ? " (the right one is longer)" : " (the right one is shorter)");
+    }
+
+    // ------------------------------------------------------------------ the steps ("! why" = it cannot be done; "" = done)
+    /** A search is Survival (12-12, 18th); the events' easy check. */
+    static final double SEARCH = 40;
+    /** The cabinet with the envelope: a cylinder lock picked, or the cabinet forced with a crowbar and a hammer, loud (`09e` §2, the 70th). */
+    static final double PICK = 75, FORCE = 50;
+    /** The network's machine: seen what it is; its key measured; a hack written from nothing, or from somebody's for the version before. */
+    static final double LOOK = 40, MEASURE = 60, WRITE = 100, ADAPT = 60;
+    /** Their days of work at the need. */
+    static final double MEASURE_DAYS = 5, WRITE_DAYS = 10, ADAPT_DAYS = 5;
+
+    static final String ONCE = "! one step a day each";
 
     static boolean free(String who, long day) { return st.busy.getOrDefault(who, 0L) < day; }
 
-    /** One step a day each. */
-    private static void spend(String who, long day) { st.busy.put(who, day); }
-
-    static double lookNeed(Sys s) { return s.need() - LOOK; }
-
     private static boolean rolls(double skill, double need, Random rnd) { double c = Rules.criticalChance(skill, need); return Rules.sure(c) || rnd.nextDouble() * 100 < c; }
 
-    static final String ONCE = "! one step a day each";
-    static String tired(String name) { return "! " + name + " has done a day's work on the systems today"; }
+    static boolean hacked() { return st.measured >= 1 - 1e-9 || st.written >= 1 - 1e-9; }
 
-    /** Looked over: the hardware, the software's version, what is weak about it. */
-    static String look(Sys s, String who, double cs, long day, Random rnd) {
-        Case c = at(s, rnd);
-        if (c.known) return "! you know what it is";
+    /** The rooms searched for the auditor's password (*"passwords written somewhere"*). */
+    static String search(String who, double survival, long day, Random rnd) {
+        if (has(AUDITOR)) return "! you have the auditor's password";
         if (!free(who, day)) return ONCE;
-        spend(who, day);
-        if (!rolls(cs, lookNeed(s), rnd)) return "A day over it, and it is still a box with a cable.";
-        c.known = true;
-        return s.name() + ": " + weak(s);
-    }
-
-    /** What the look tells. */
-    static String weak(Sys s) {
-        return s.hardware() + "; it runs " + s.software() + ". " + (s.digits() > 0 ? "It asks for a code of " + s.digits() + " digits. " : "It asks for a key nobody types by hand. ")
-                + (s.memory() ? "Its memory can be reached with the workshop's instruments. " : "Its memory is sealed: nothing to measure. ")
-                + (s.hack() ? "An old, common version: somebody here may have a hack for it. " : "Nobody has a hack for this version: it would have to be written. ")
-                + (s.note() ? "The crew used it every day: the code may be written down somewhere." : "");
-    }
-
-    /**
-     * A code typed: "" = it was right. The code never changes and every answer stays on the page; a better skill reads more out of the answer
-     * ({@link #answer}). {@code power}: *Power User*, half the time: twice the tries a day.
-     */
-    static String type(Sys s, String guess, double cs, long day, boolean power, Random rnd) {
-        Case c = at(s, rnd);
-        if (!c.known) return "! look it over first: what does it even ask for?";
-        if (s.digits() == 0) return "! that key is not typed by hand";
-        String g = guess == null ? "" : guess.trim();
-        if (!g.matches("\\d{" + s.digits() + "}")) return "! " + s.digits() + " digits";
-        if (c.day != day) { c.day = day; c.today = 0; }
-        if (c.today >= TRIES * (power ? 2 : 1)) return "! it takes no more codes today";
-        c.today++;
-        if (g.equals(c.code)) { unlock(s); return ""; }
-        String a = g + ": " + answer(c.code, g, cs / s.need());
-        c.tries.add(a);
-        return a;
-    }
-
-    /** What an answer tells: how many digits stand right; from half the need also how many belong elsewhere; from the need on, which ones stand right. */
-    static String answer(String code, String guess, double share) {
-        int right = 0, all = 0;
-        StringBuilder which = new StringBuilder();
-        for (int i = 0; i < code.length(); i++) { boolean r = code.charAt(i) == guess.charAt(i); if (r) right++; which.append(which.length() == 0 ? "" : " ").append(r ? guess.charAt(i) : '_'); }
-        for (char d = '0'; d <= '9'; d++) { char x = d; all += (int) Math.min(code.chars().filter(q -> q == x).count(), guess.chars().filter(q -> q == x).count()); }
-        String n = share >= 1 ? "right: " + which : right + " right";
-        return share >= 0.5 ? n + ", " + (all - right) + " more belong elsewhere" : n;
-    }
-
-    /** Opened up and measured (Engineering, *"making them work is engineering"*): the digits read out of its memory, all at the need, else a share of them. */
-    static String measure(Sys s, String who, double engineering, boolean workshop, long day, Random rnd) {
-        Case c = at(s, rnd);
-        if (!c.known) return "! look it over first";
-        if (!s.memory()) return "! its memory is sealed: nothing to measure";
-        if (!workshop) return "! the workshop's instruments are needed (the maintenance workshop is out of order)";
-        if (!free(who, day)) return ONCE;
-        int k = (int) Math.floor(s.digits() * Math.min(1, engineering / s.need()) + 1e-9);
-        if (s.digits() > 0 && k <= c.read.replace("_", "").length()) return "! nothing more to be read with that skill";
-        spend(who, day);
-        if (s.digits() == 0) {
-            if (!rolls(engineering, s.need(), rnd)) return "A day of measuring: the key goes by too fast to be caught whole.";
-            unlock(s);
-            return "";
-        }
-        if (k >= s.digits()) { unlock(s); return ""; }
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < s.digits(); i++) b.append(i < k ? c.code.charAt(i) : '_');
-        c.read = b.toString();
-        return "Read out of its memory: " + c.read.replace("", " ").trim();
-    }
-
-    /** Everybody's computers and disks searched for a hack for this very version. */
-    static String find(Sys s, String who, double survival, long day, Random rnd) {
-        Case c = at(s, rnd);
-        if (!c.known) return "! look it over first: a hack fits one version only";
-        if (!s.hack()) return "! nobody has one for " + s.software();
-        if (!free(who, day)) return ONCE;
-        spend(who, day);
-        if (!rolls(survival, SEARCH, rnd)) return "A day over other people's disks: holiday photos.";
-        unlock(s);
+        st.busy.put(who, day);
+        password(AUDITOR, rnd);
+        if (!rolls(survival, SEARCH, rnd)) return "Drawers, lockers, the backs of calendars. Nothing today.";
+        st.found.add(AUDITOR);
         return "";
     }
 
-    /** A hack written for it: a day's work of somebody at the need, more the better he is (the crews' own rule, at most x4). */
-    static String write(Sys s, String who, double cs, boolean power, long day, Random rnd) {
-        Case c = at(s, rnd);
-        if (!c.known) return "! look it over first: a hack fits one version only";
-        if (!Rules.check(cs, s.need())) return "! writing one needs Computer Science " + s.need();
+    /** The cabinet in the command post with the duty officer's envelope (*"password locked somewhere"*). */
+    static String cabinet(String who, double skill, boolean force, long day, Random rnd) {
+        if (has(COMMUNICATION)) return "! the cabinet is empty";
         if (!free(who, day)) return ONCE;
-        spend(who, day);
-        c.written += Math.min(4, cs / s.need()) * (power ? 2 : 1);
-        if (c.written >= s.days() - 1e-9) { unlock(s); return ""; }
-        return "The hack for " + s.software() + ": " + Txt.f(Math.round(c.written * 10) / 10.0) + " of " + s.days() + " days' work done";
+        st.busy.put(who, day);
+        password(COMMUNICATION, rnd);
+        if (!rolls(skill, force ? FORCE : PICK, rnd)) return force ? "The whole floor has heard it, and the cabinet still holds." : "The lock does not give.";
+        st.found.add(COMMUNICATION);
+        return "";
     }
 
-    /** The rooms searched for a code written down: one of those the crew used every day; null = nothing found. */
-    static Sys notes(String who, double survival, long day, Random rnd) {
-        spend(who, day);
-        List<Sys> l = SYSTEMS.stream().filter(s -> s.note() && !open(s)).toList();
-        if (l.isEmpty() || !rolls(survival, SEARCH, rnd)) return null;
-        Sys s = l.get(rnd.nextInt(l.size()));
-        unlock(s);
-        return s;
+    /** What the account's machine is: its hardware, its software's version. */
+    static String look(String who, double cs, long day, Random rnd) {
+        if (st.known) return "! you know what it is";
+        if (!free(who, day)) return ONCE;
+        st.busy.put(who, day);
+        if (!rolls(cs, LOOK, rnd)) return "A day over it, and it is still a cabinet that hums.";
+        st.known = true;
+        return "";
     }
 
-    /** The manuals of event #46 have the machines' codes in an appendix. */
-    static boolean coded(Sys s) { return ShelterYear.st.codes && !s.room().isEmpty(); }
+    /** What the look tells. */
+    static String machine() {
+        return "The rack in the command post: " + NAME + " runs on it and keeps the accounts, version " + VERSION + ". Its disks are encrypted, and the key goes through one chip on the board each time it starts: "
+                + "it can be measured there with the workshop's instruments. No hack for " + VERSION + " has ever been seen; one for " + BEFORE + " was going round before day D.";
+    }
 
-    // ------------------------------------------------------------------ what it says, and what is so
-    /** What the AI says: the dose, always the dose; it only spooks them (31st), nothing follows from it. */
+    /** The key measured on the board (Engineering, *"making them work is engineering"*): a day at the need is a fifth of it, less below, more above. */
+    static String measure(String who, double engineering, boolean workshop, long day) {
+        if (!st.known) return "! look the machine over first";
+        if (hacked()) return "! you have the key";
+        if (!workshop) return "! it takes the workshop's instruments (the maintenance workshop is out of order)";
+        if (engineering < MEASURE / 2) return "! it takes at least Engineering " + Txt.f(MEASURE / 2);
+        if (!free(who, day)) return ONCE;
+        st.busy.put(who, day);
+        st.measured = Math.min(1, st.measured + Math.min(4, engineering / MEASURE) / MEASURE_DAYS);
+        return hacked() ? "" : "The key: " + Math.round(st.measured * 100) + " % of it read.";
+    }
+
+    /** Everybody's computers searched for the hack that was going round. */
+    static String older(String who, double survival, long day, Random rnd) {
+        if (!st.known) return "! look the machine over first: a hack fits one version only";
+        if (st.older) return "! you have it";
+        if (!free(who, day)) return ONCE;
+        st.busy.put(who, day);
+        if (!rolls(survival, SEARCH, rnd)) return "A day over other people's disks: holiday photos.";
+        st.older = true;
+        return "";
+    }
+
+    /** A hack written for this very version: from the one for the version before, or from nothing. A plain gate, as production's (11-29). */
+    static String write(String who, double cs, boolean power, long day) {
+        if (!st.known) return "! look the machine over first: a hack fits one version only";
+        if (hacked()) return "! you have the key";
+        double need = st.older ? ADAPT : WRITE;
+        if (!Rules.check(cs, need)) return "! it takes Computer Science " + Txt.f(need) + (st.older ? "" : " from nothing, " + Txt.f(ADAPT) + " with a hack for " + BEFORE + " to start from");
+        if (!free(who, day)) return ONCE;
+        st.busy.put(who, day);
+        st.written = Math.min(1, st.written + Math.min(4, cs / need) * (power ? 2 : 1) / (st.older ? ADAPT_DAYS : WRITE_DAYS));
+        return hacked() ? "" : "The hack for " + VERSION + ": " + Math.round(st.written * 100) + " % done.";
+    }
+
+    /** Into the maintenance account: the key in hand and the account unblocked. */
+    static String maintenance() {
+        if (in(MAINTENANCE)) return "! you are logged in already";
+        if (!st.unblocked) return "! the account is blocked: only the leadership's can unblock it";
+        if (!hacked()) return "! it asks for a key you do not have";
+        st.in.add(MAINTENANCE);
+        return "";
+    }
+
+    // ------------------------------------------------------------------ the doors inside
+    static final String DOORS = "shelter-doors.json", WAY = "way";
+    /** The locked doors' blocks (the door's halves and its buttons), "world x y z" → the space's key ("way" = the outer door). */
+    static final Map<String, String> doors = new HashMap<>();
+
+    /** The private file of the build's doors (written by the Lore tool `falloutak_shelter.py doors`). */
+    static void doors(String json) {
+        JsonObject o = new Gson().fromJson(json, JsonObject.class);
+        for (JsonElement w : o.getAsJsonArray("worlds")) for (JsonElement d : o.getAsJsonArray("doors")) for (JsonElement a : d.getAsJsonObject().getAsJsonArray("at")) {
+            JsonArray p = a.getAsJsonArray();
+            doors.put(w.getAsString() + " " + p.get(0).getAsInt() + " " + p.get(1).getAsInt() + " " + p.get(2).getAsInt(), d.getAsJsonObject().get("space").getAsString());
+        }
+    }
+
+    /** Why this block's door does not open, null when it does. */
+    static String shut(Production p, String world, int x, int y, int z) {
+        String key = p.prologue ? doors.get(world + " " + x + " " + y + " " + z) : null;
+        if (key == null) return null;
+        if (key.equals(WAY)) return st.bolts ? null : "The outer door: its bolts are shut.";
+        Production.Space s = p.space(key);
+        return s == null || s.locked.isEmpty() ? null : s.name + ": the lock's light is red (" + s.locked + "'s to open).";
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = false)
+    public void onDoor(PlayerInteractEvent e) {
+        Block b = e.getClickedBlock();
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK || b == null || pl.production == null) return;
+        String why = shut(pl.production, b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
+        if (why == null || Works.gm(e.getPlayer())) return;
+        e.setCancelled(true);
+        say(e.getPlayer(), "! " + why);
+    }
+
+    /** The rooms still locked that this account opens. */
+    static List<Production.Space> opens(Production p, String account) {
+        List<Production.Space> l = new ArrayList<>();
+        for (Production.Space s : p.spaces) if (s.locked.equals(COMMUNICATION) && !account.equals(AUDITOR) && !account.equals(TEST) || s.locked.equals(LEADERSHIP) && (account.equals(LEADERSHIP) || account.equals(MAINTENANCE))) l.add(s);
+        return l;
+    }
+
+    // ------------------------------------------------------------------ what follows from an account
+    /** The set may be operated: outside the prologue always, in it by the communication account and those above it. */
+    static boolean radio(Production p) { return !p.prologue || in(COMMUNICATION) || in(LEADERSHIP) || in(MAINTENANCE); }
+
+    /** The reactor's and the air's own systems, shut down for service and not only watched: their wear events half as often, the checks {@link #SERVICE} easier. */
+    static boolean serviced(String room) { return in(MAINTENANCE) && (room.equals("Reactor") || room.equals("Air scrubbers")); }
+
+    static final double SERVICE = 10;
+
+    /** What the AI says: it has no eyes outside, it reads from the regulation's table; it only spooks them (31st), nothing follows from it. */
     static String warning(long day) {
-        List<String> l = List.of("The dose at the street door is deadly. The regulation recommends sitting down.",
+        List<String> l = List.of("No data from the surface. By the table in annex 3 the dose outside is deadly. The regulation recommends sitting down.",
                 "No all-clear has been received. Residents are asked not to queue at the door.",
-                "The dose at the street door is deadly. This announcement was approved for the whole year.");
+                "No data from the surface. The table in annex 3 is valid for the whole year.");
         return l.get((int) (day / 7 % l.size()));
     }
 
-    /** What the roof station shows: the dose falls within weeks, the danger is the people (31st: *"a lot people outside with hunger"*). */
-    static String outside(long day) {
-        return day <= 14 ? "The dose is high and falls every day. Nobody in the street."
-                : day <= 60 ? "The dose is down to a small part of the first days'. People everywhere; the shops are empty already."
-                : day <= 180 ? "The dose is low. Fewer fires, more people with guns. They fight over a dead horse."
-                : day <= YEAR ? "The dose is low. The fields were hardly sown. Fewer people every week; those who are left keep together and are armed."
-                : "The dose is low. The car park is empty, the street too.";
+    /** What is on the air (the only thing that reaches them from outside): the danger is the people (31st: *"a lot people outside with hunger"*). */
+    static String air(long day) {
+        return day <= 14 ? "one emergency broadcast over and over, then nothing."
+                : day <= 60 ? "voices asking for food, for water, for people by name. Somebody says the dust is no longer the worst of it."
+                : day <= 180 ? "a village warns every other village about armed people on the road. They were let in, and then they stayed."
+                : day <= YEAR ? "fewer voices every week. Those who still speak speak of their guards and of what a sack of flour costs."
+                : "a few steady voices, places with walls and names. They ask who else is left.";
     }
 
-    /** A day of the prologue: the regulation's year runs out (the bolts open), or once a week a warning while the door is theirs but the AI is not. */
+    /** A day of the prologue: the regulation's year runs out (the bolts open), or once a week a warning once the bolts are open. */
     static List<String> day(Production p, long day) {
         if (!p.prologue) return List.of();
         if (day > YEAR) {
             if (st.over) return List.of();
             st.over = true;
-            unlock(sys(DOOR));
-            return List.of("* " + NAME + ": the regulation's year is over. The bolts of the door are open.");
+            st.bolts = true;
+            return List.of("* " + NAME + ": the regulation's year is over. The bolts of the outer door are open.");
         }
-        return st.open.contains(DOOR) && !st.open.contains(CORE) && day % 7 == 0 ? List.of("* " + NAME + " over the speakers: " + warning(day)) : List.of();
+        return st.bolts && !st.quiet && day % 7 == 0 ? List.of("* " + NAME + " over the speakers: " + warning(day)) : List.of();
     }
 
-    // ------------------------------------------------------------------ the door
-    /** What still keeps the door shut (empty = only the players' word). */
+    // ------------------------------------------------------------------ the way out
+    /** What still keeps them in (empty = only the players' word). The rubble lies behind the outer door. */
     static List<String> bars(Production p) {
         List<String> l = new ArrayList<>();
-        if (holds(p, DOOR)) l.add(NAME + " keeps the bolts shut");
-        if (p.rubble > 0) l.add(Txt.f(p.rubble) + " m3 of rubble lie in the stairwell (" + (int) Math.ceil(p.rubble / Production.DIG.way_run)
+        if (!st.bolts) l.add("the bolts of the outer door are shut");
+        if (p.rubble > 0) l.add(Txt.f(p.rubble) + " m3 of rubble lie in the stairwell behind it (" + (int) Math.ceil(p.rubble / Production.DIG.way_run)
                 + " runs of Clear the way in, Work anywhere in the base)");
         return l;
     }
+
+    /** Why the stairwell cannot be dug out yet, null when it can: nobody gets to it through the shut door. */
+    static String noWay() { return st.bolts ? null : "the rubble lies behind the outer door, and its bolts are shut (the shelter's page → The way out)"; }
 
     /** More than half of those who play. */
     static int needed(int players) { return Math.max(1, players / 2 + 1); }
@@ -320,23 +375,23 @@ final class ShelterAi {
 
     static String name(FalloutakPlugin pl, Player p) { String n = pl.character(p).name; return n == null || n.isBlank() ? p.getName() : n; }
 
-    /** A player says yes, or takes it back; at more than half the door opens. Returns what he is told. */
+    /** A player says yes, or takes it back; at more than half they go out. Returns what he is told. */
     static String agree(FalloutakPlugin pl, Player p, boolean yes) {
-        if (!pl.production.prologue) return "! the door is open already";
+        if (!pl.production.prologue) return "! the shelter is open already";
         List<String> bars = bars(pl.production);
-        if (!bars.isEmpty()) return "! the door does not open: " + String.join("; ", bars);
+        if (!bars.isEmpty()) return "! there is no way out yet: " + String.join("; ", bars);
         String id = p.getUniqueId().toString();
         if (!yes) { st.agree.remove(id); save(); return "You would rather wait."; }
         st.agree.add(id);
         int n = agreed(), need = needed(voters().size());
         if (n < need) {
             save();
-            tell(name(pl, p) + " wants the door open: " + n + " of the " + need + " it takes. (The shelter's page → The way out)");
-            return "You want the door open.";
+            tell(name(pl, p) + " wants to open the shelter: " + n + " of the " + need + " it takes. (The shelter's page → The way out)");
+            return "You want the shelter open.";
         }
         int d = Prologue.day(pl);
-        tell("The door opens on day " + d + ". " + Prologue.stop(pl));
-        tellGm("the shelter's door opened on day " + d + (d <= YEAR ? ", " + (YEAR + 1 - d) + " days before the regulation's year ends: the first year outside is far harder" : ""));
+        tell("The shelter opens on day " + d + ". " + Prologue.stop(pl));
+        tellGm("the shelter opened on day " + d + (d <= YEAR ? ", " + (YEAR + 1 - d) + " days before the regulation's year ends: the first year outside is far harder" : ""));
         return "";
     }
 
@@ -366,30 +421,22 @@ final class ShelterAi {
         return l;
     }
 
-    private interface Step { String run(Hand h); }
+    private interface Step { String run(Hand h, long day); }
 
-    /** A step's buttons: the player's own, a group's in his place. */
-    private static void step(FalloutakPlugin pl, Player p, List<Ui.Btn> b, Sys s, String label, String skill, double need, String tip, Step run) {
+    /** A step's buttons, the player's own and a group's in his place; {@code won} what is told when it is done, its need's XP to who did it. */
+    private static void step(FalloutakPlugin pl, Player p, List<Ui.Btn> b, String label, String skill, double need, String tip, String won, java.util.function.Consumer<Player> again, Step run) {
         for (Hand h : hands(pl, p, skill)) b.add(btn(label + (h.group().isEmpty() ? "" : " (ask " + h.name() + ")"),
                 tip + ": " + (h.group().isEmpty() ? "your " : "their ") + skill + " " + Math.round(h.skill(skill)) + " against " + Txt.f(need) + "; a day's work", x -> {
-                    String r = free(h.id(), Prologue.day(pl)) ? run.run(h) : tired(h.name());
+                    long day = Prologue.day(pl);
+                    String r = free(h.id(), day) ? run.run(h, day) : "! " + h.name() + ": enough for today, one step a day";
                     save();
-                    if (r.isEmpty()) done(pl, x, s, h); else say(x, r);
-                    system(pl, x, s);
+                    if (r.isEmpty()) {
+                        long xp = Rules.checkXp(need, false);
+                        if (h.group().isEmpty()) pl.roster.award(x, xp, label); else pl.roster.pool(h.group(), xp);
+                        tell(h.name() + ": " + won);
+                    } else say(x, r);
+                    again.accept(x);
                 }));
-    }
-
-    /** A system is theirs: told to all, its difficulty's XP to who did it. */
-    private static void done(FalloutakPlugin pl, Player x, Sys s, Hand h) {
-        long xp = Rules.checkXp(s.need(), false);
-        if (h.group().isEmpty()) pl.roster.award(x, xp, s.name()); else pl.roster.pool(h.group(), xp);
-        opened(s, h.name());
-    }
-
-    static void opened(Sys s, String who) {
-        save();
-        tell(s.name() + " is yours (" + who + "): " + s.opens() + ". " + s.found());
-        tellGm("the shelter's systems: " + s.name() + " opened by " + who);
     }
 
     // ------------------------------------------------------------------ the pages
@@ -397,90 +444,162 @@ final class ShelterAi {
     static List<String> notices(FalloutakPlugin pl) {
         List<String> l = new ArrayList<>();
         int d = Prologue.day(pl);
-        if (!st.open.contains(CORE) && d <= YEAR) l.add(NAME + ": " + warning(d));
-        if (st.open.contains(STATION)) l.add("The roof station: " + outside(d));
+        if (!st.quiet && d <= YEAR) l.add(NAME + ": " + warning(d));
+        if (pl.production.radioKm() > 0) l.add("On the air: " + air(d));
         return l;
     }
 
     static void buttons(FalloutakPlugin pl, List<Ui.Btn> b) {
         b.add(btn("What the store holds", "taking stock: every kind of goods by its tier, how long the food lasts", x -> stock(pl, x)));
-        b.add(btn("The shelter's systems (" + st.open.size() + " of " + SYSTEMS.size() + " yours)", "what " + NAME + ", the shelter's AI, is wired to: get into the controllers, or into " + NAME + " itself", x -> systems(pl, x)));
-        b.add(btn("The way out", "the door: what still keeps it shut, who wants it open", x -> wayOut(pl, x)));
+        b.add(btn("A terminal", "the shelter's network: log in, " + st.in.size() + " of " + ACCOUNTS.size() + " accounts yours", x -> terminal(pl, x)));
+        b.add(btn("The way out", "the outer door and the stairwell: what still keeps you in, who wants to go", x -> wayOut(pl, x)));
     }
 
-    static void systems(FalloutakPlugin pl, Player p) {
+    static void terminal(FalloutakPlugin pl, Player p) {
+        password(TEST, pl.rnd);   // they are what they are from the first look
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line(NAME + " runs the shelter's machines by the regulation. It has no hands: whatever people do, it can only talk about it.", NamedTextColor.GOLD));
-        for (Sys s : SYSTEMS) {
-            lines.add(line((open(s) ? "[yours] " + s.name() + ": " + s.opens() : s.name() + ": " + s.holds()) + ".", open(s) ? NamedTextColor.GREEN : NamedTextColor.GRAY));
-            b.add(btn(s.name(), open(s) ? "yours" : at(s, pl.rnd).known ? s.software() + ", need " + s.need() : "nobody has looked at it yet", x -> system(pl, x, s)));
+        lines.add(line("The shelter's network: the terminals, " + NAME + " in the command post, and two small systems of their own, the reactor's (fusion batteries) and the air's (a battery for a few hours).", NamedTextColor.GOLD));
+        for (Account a : ACCOUNTS) {
+            boolean in = in(a.key());
+            lines.add(line((in ? "[logged in] " : "[" + (a.key().equals(MAINTENANCE) ? st.unblocked ? "a key" : "blocked" : "a password") + "] ") + a.key() + ", " + a.whose() + ": " + a.rights() + ".", in ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+            b.add(btn(a.key(), in ? "what it shows and what it may do" : "log in", x -> page(pl, x, a)));
         }
-        if (SYSTEMS.stream().anyMatch(s -> s.note() && !open(s))) for (Hand h : hands(pl, p, "Survival"))
-            b.add(btn("Search the rooms for a written code" + (h.group().isEmpty() ? "" : " (ask " + h.name() + ")"), "a label in a locker, a pencilled number on a pipe: " + (h.group().isEmpty() ? "your " : "their ")
-                    + "Survival " + Math.round(h.skill("Survival")) + " against " + Txt.f(SEARCH) + "; a day's work", x -> {
-                long day = Prologue.day(pl);
-                if (!free(h.id(), day)) { say(x, tired(h.name())); systems(pl, x); return; }
-                Sys s = notes(h.id(), h.skill("Survival"), day, pl.rnd);
-                if (s == null) say(x, "Nothing written anywhere today."); else done(pl, x, s, h);
-                save();
-                systems(pl, x);
-            }));
-        Menus.menu(p, "The shelter's systems", lines, b, x -> Prologue.menu(pl, x));
+        if (!has(AUDITOR) && !in(AUDITOR)) step(pl, p, b, "Search the rooms for a password", "Survival", SEARCH, "somebody always writes it down", "the auditor's password was on the back of a calendar.", x -> terminal(pl, x),
+                (h, day) -> search(h.id(), h.skill("Survival"), day, pl.rnd));
+        if (!has(COMMUNICATION) && !in(COMMUNICATION)) {
+            step(pl, p, b, "Pick the cabinet in the command post", "Sneak", PICK, "a cylinder lock", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
+                    (h, day) -> cabinet(h.id(), h.skill("Sneak"), false, day, pl.rnd));
+            step(pl, p, b, "Force the cabinet in the command post", "Crafting", FORCE, "a crowbar and a hammer, everybody hears it", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
+                    (h, day) -> cabinet(h.id(), h.skill("Crafting"), true, day, pl.rnd));
+        }
+        Menus.menu(p, "A terminal", lines, b, x -> Prologue.menu(pl, x));
     }
 
-    static void system(FalloutakPlugin pl, Player p, Sys s) {
-        Case c = at(s, pl.rnd);
+    static void page(FalloutakPlugin pl, Player p, Account a) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         List<Ui.In> in = new ArrayList<>();
-        long day = Prologue.day(pl);
-        if (open(s)) {
-            lines.add(line("Yours: " + s.opens() + ".", NamedTextColor.GREEN));
-            lines.add(line(s.found(), NamedTextColor.GRAY));
-            if (s.key().equals(STATION)) lines.add(line(outside(day), NamedTextColor.WHITE));
-            Menus.menu(p, s.name(), lines, b, x -> systems(pl, x));
-            return;
-        }
-        lines.add(line("Now " + s.holds() + ".", NamedTextColor.GRAY));
-        if (coded(s)) b.add(btn("The code from the manuals", "the appendix of the rooms' manuals has it", x -> { unlock(s); opened(s, "the manuals"); system(pl, x, s); }));
-        if (!c.known) {
-            lines.add(line("Nobody here knows what it is yet: which hardware, which software, what is weak about it.", NamedTextColor.WHITE));
-            step(pl, p, b, s, "Look it over", "Computer Science", lookNeed(s), "its nameplate, its papers, its version", h -> {
-                String r = look(s, h.id(), h.skill("Computer Science"), day, pl.rnd);
-                if (c.known && s.room().isEmpty() && !s.key().equals(STATION)) tell(NAME + ": somebody is looking at " + (s.key().equals(CORE) ? "me" : "the door's controller") + ". It has been entered in the book of faults.");
-                return r;
-            });
-            Menus.menu(p, s.name(), lines, b, x -> systems(pl, x));
-            return;
-        }
-        lines.add(line(weak(s), NamedTextColor.WHITE));
-        if (!c.read.isEmpty()) lines.add(line("Read out of its memory: " + c.read.replace("", " ").trim(), NamedTextColor.AQUA));
-        for (String t : c.tries) lines.add(line(t, NamedTextColor.YELLOW));
-        if (c.written > 0) lines.add(line("The hack for it: " + Txt.f(Math.round(c.written * 10) / 10.0) + " of " + s.days() + " days' work done.", NamedTextColor.AQUA));
-        if (s.digits() > 0) {
-            boolean power = pl.character(p).hasPerk("Power User");
-            int left = TRIES * (power ? 2 : 1) - (c.day == day ? c.today : 0);
-            lines.add(line("The code never changes; each answer tells something, more to a better Computer Science (half the need, the need: " + s.need() + "). Tries left today: " + Math.max(0, left) + ".", NamedTextColor.GRAY));
-            in.add(Ui.In.text("code", Component.text("Its code, " + s.digits() + " digits")).initial("").maxLength(s.digits()).build());
-            b.add(form("Type the code", "one of today's tries", (v, x) -> {
-                String r = type(s, v.getText("code"), pl.character(x).skill("Computer Science"), Prologue.day(pl), pl.character(x).hasPerk("Power User"), pl.rnd);
+        if (in(a.key())) {
+            for (String s : files(pl, a.key())) lines.add(line(s, NamedTextColor.GRAY));
+            for (Production.Space s : opens(pl.production, a.key())) b.add(btn("Unlock: " + s.name, Txt.f(s.floor) + " m2", x -> { s.locked = ""; pl.production.save(); tell(s.name + " is unlocked."); page(pl, x, a); }));
+            if (a.key().equals(LEADERSHIP) && !st.unblocked) b.add(btn("Unblock the maintenance account", "it still wants its key", x -> { st.unblocked = true; save(); tell("The maintenance account is unblocked."); page(pl, x, a); }));
+            if (!st.quiet && List.of(COMMUNICATION, LEADERSHIP, MAINTENANCE).contains(a.key())) b.add(btn("Turn the announcements off", "the speakers are a file like any other", x -> { st.quiet = true; save(); tell(NAME + " says nothing more over the speakers."); page(pl, x, a); }));
+            if (a.key().equals(MAINTENANCE) && !st.bolts) b.add(btn("Open the bolts of the outer door", "behind it the stairwell and its rubble; the street is shut off by it still", x -> {
+                st.bolts = true;
                 save();
-                if (r.isEmpty()) done(pl, x, s, hands(pl, x, "Computer Science").get(0)); else say(x, r);
-                system(pl, x, s);
+                tell(NAME + ": the bolts of the outer door are open. This is against the regulation. It has been written down.");
+                tellGm("the shelter's outer door unbolted by " + x.getName() + " (the maintenance account)");
+                page(pl, x, a);
             }));
+            Menus.menu(p, "Logged in: " + a.key(), lines, b, x -> terminal(pl, x));
+            return;
         }
-        if (s.memory()) step(pl, p, b, s, "Open it up and measure", "Engineering", s.need(), s.digits() > 0 ? "the digits of its code out of its memory, as many as the skill reaches" : "the key caught as the board reads it",
-                h -> measure(s, h.id(), h.skill("Engineering"), workshop(pl.production), day, pl.rnd));
-        if (s.hack()) step(pl, p, b, s, "Look for a hack for " + s.software(), "Survival", SEARCH, "on everybody's computers and disks", h -> find(s, h.id(), h.skill("Survival"), day, pl.rnd));
-        step(pl, p, b, s, "Write a hack for " + s.software(), "Computer Science", s.need(), s.days() + " days' work in all, less the better one is", h -> write(s, h.id(), h.skill("Computer Science"), h.power(), day, pl.rnd));
-        Menus.menu(p, s.name(), lines, in, b, x -> systems(pl, x), 2);
+        lines.add(line(a.key() + ", " + a.whose() + ": " + a.rights() + ".", NamedTextColor.GRAY));
+        if (a.key().equals(MAINTENANCE)) { hack(pl, p, a, lines, b); return; }
+        String pw = password(a.key(), pl.rnd);
+        double cs = pl.character(p).skill("Computer Science");
+        long day = Prologue.day(pl);
+        if (has(a.key())) lines.add(line("You have its password: " + pw, NamedTextColor.GREEN));
+        for (String t : st.tries.getOrDefault(a.key(), List.of())) lines.add(line(reads(cs) ? right(pw, t) : t + ": wrong", NamedTextColor.YELLOW));
+        int left = TRIES * (pl.character(p).hasPerk("Power User") ? 2 : 1) - (st.day.getOrDefault(a.key(), 0L) == day ? st.today.get(a.key()) : 0);
+        lines.add(line("Passwords it takes today: " + Math.max(0, left) + ". " + (reads(cs) ? "You can tell which characters were right." : "With Computer Science " + Txt.f(READ) + " one can tell which characters were right."), NamedTextColor.GRAY));
+        in.add(Ui.In.text("pw", Component.text("Password")).initial(has(a.key()) ? pw : "").maxLength(40).build());
+        b.add(form("Log in", "big and small letters matter", (v, x) -> {
+            boolean first = !in(a.key());
+            String r = login(a.key(), v.getText("pw"), pl.character(x).skill("Computer Science"), pl.character(x).hasPerk("Power User"), Prologue.day(pl), pl.rnd);
+            save();
+            if (r.isEmpty() && first) {
+                if (!has(a.key())) pl.roster.award(x, Rules.checkXp(READ, false), "the " + a.key() + " password");
+                into(pl, a, name(pl, x));
+            } else say(x, r);
+            page(pl, x, a);
+        }));
+        Menus.menu(p, "Log in: " + a.key(), lines, in, b, x -> terminal(pl, x), 2);
+    }
+
+    static void into(FalloutakPlugin pl, Account a, String who) {
+        tell(who + " is logged in as " + a.key() + ": " + a.rights() + ".");
+        tellGm("the shelter's network: the " + a.key() + " account taken by " + who);
+    }
+
+    private static void hack(FalloutakPlugin pl, Player p, Account a, List<Component> lines, List<Ui.Btn> b) {
+        java.util.function.Consumer<Player> again = x -> page(pl, x, a);
+        lines.add(line((st.unblocked ? "Unblocked. " : "Blocked: only the leadership's account can unblock it. ") + (hacked() ? "You have its key." : "It asks for a key, not for a password."), NamedTextColor.WHITE));
+        if (!st.known) step(pl, p, b, "Look the machine over", "Computer Science", LOOK, "what hardware it is, which version runs on it", "it is known now what keeps the accounts.", again, (h, day) -> look(h.id(), h.skill("Computer Science"), day, pl.rnd));
+        else {
+            lines.add(line(machine(), NamedTextColor.GRAY));
+            if (st.measured > 0 && !hacked()) lines.add(line("The key: " + Math.round(st.measured * 100) + " % of it read.", NamedTextColor.AQUA));
+            if (st.written > 0 && !hacked()) lines.add(line("The hack for " + VERSION + ": " + Math.round(st.written * 100) + " % done.", NamedTextColor.AQUA));
+            if (!hacked()) {
+                step(pl, p, b, "Measure the key on the board", "Engineering", MEASURE, Txt.f(MEASURE_DAYS) + " days at the need, more below it, less above", "the key is read, whole.", again, (h, day) -> measure(h.id(), h.skill("Engineering"), workshop(pl.production), day));
+                if (!st.older) step(pl, p, b, "Look for the hack for " + BEFORE, "Survival", SEARCH, "on everybody's computers and disks", "a hack for " + BEFORE + ", on somebody's old disk.", again, (h, day) -> older(h.id(), h.skill("Survival"), day, pl.rnd));
+                step(pl, p, b, st.older ? "Rewrite the hack for " + VERSION : "Write a hack for " + VERSION, "Computer Science", st.older ? ADAPT : WRITE, Txt.f(st.older ? ADAPT_DAYS : WRITE_DAYS) + " days at the need, less above", "the hack works.", again,
+                        (h, day) -> write(h.id(), h.skill("Computer Science"), h.power(), day));
+            }
+        }
+        if (hacked()) b.add(btn("Log in with the key", st.unblocked ? "everything is yours" : "blocked still", x -> {
+            String r = maintenance();
+            save();
+            if (r.isEmpty()) into(pl, a, name(pl, x)); else say(x, r);
+            page(pl, x, a);
+        }));
+        Menus.menu(p, "Log in: " + a.key(), lines, b, x -> terminal(pl, x));
+    }
+
+    /** What an account shows: the basic data, everything, what it may do. */
+    static List<String> files(FalloutakPlugin pl, String account) {
+        List<String> l = new ArrayList<>();
+        password(account, pl.rnd);
+        switch (account) {
+            case TEST -> {
+                l.add("Day " + Prologue.day(pl) + ". Persons present: " + pl.roster.pop.total() + " (on the list: 0). Reactor: OK. Air: OK. Water: OK. Outer door: " + (st.bolts ? "unbolted" : "shut, by the regulation") + ".");
+                l.add("Shelter opened " + OPENED + ". Financed from EU funds. Handover protocol: signed. The test account is to be deleted after the handover.");
+                l.add("Passwords: at least twelve characters, a capital letter, a number and a special character, no accents. " + TRIES + " wrong ones a day.");
+                l.add("The auditor's password is changed every half a year; to be memorised, NOT written down again.");
+            }
+            case AUDITOR -> {
+                for (String k : List.of("Reactor", "Air scrubbers", "Water filtration", "Radio station")) for (Production.Building x : pl.production.buildings)
+                    if (x.kind.equals(k)) l.add(x.name + ": really at " + Math.round(x.condition) + " %.");
+                l.add("Doors: " + locks(pl.production) + "; the outer one by the maintenance account, or after a year.");
+                l.add("Inventory of the command post, item 14: a steel cabinet, in it a sealed envelope, the communication account's password.");
+                l.add("The regulation, § 9: a year. Beside it, by hand: because nobody lives through the first one out there. Not by law, by common sense.");
+                l.add("THE LIST: 116 names, one for each bed: the councillors, the regional office, the contractor's family. Arrived on day D: none.");
+                l.addAll(mail());
+            }
+            case COMMUNICATION -> {
+                l.add(pl.production.radioKm() > 0 ? "The radio is yours. On the air: " + air(Prologue.day(pl)) : "The radio is yours to operate, once somebody mends it.");
+                l.add("Duty log, the last entry: line to Prague dead. Line to the regional office dead. Went to look at the street. (No entry after that.)");
+            }
+            case LEADERSHIP -> {
+                l.add("Every door inside is yours. The outer door, the reactor, the air and " + NAME + " itself: maintenance only.");
+                l.add("Order 1, a draft: In a crisis the shelter is commanded by the deputy mayor. Order 2, a draft: If he does not come, by whoever the others listen to.");
+            }
+            default -> {
+                l.add("Everything is yours. The reactor and the air can be shut down for a proper service, one at a time: the reactor's own batteries last, the air's only a few hours.");
+                l.add(NAME + "'s orders, line 1: keep them in for a year. Line 2: keep them alive. Nobody has written which one comes first.");
+            }
+        }
+        return l;
+    }
+
+    /** The deputy mayor's mail: his password is only hinted at. */
+    static List<String> mail() {
+        return List.of("Mail to the leadership account, from the vet: " + st.dog + " is due for his vaccination.",
+                "Mail to the leadership account, from the IT office: The dog's name and then your daughter's with her year of birth is not a safe password, not even with a special character somewhere in it. Please change it.",
+                "Mail from the leadership account, to his sister: " + st.daughter + " gave the speech at the opening. " + (OPENED - st.year) + " years old and not nervous at all. I was.");
+    }
+
+    private static String locks(Production p) {
+        List<String> l = new ArrayList<>();
+        for (Production.Space s : p.spaces) if (!s.locked.isEmpty()) l.add(s.name + " (" + s.locked + ")");
+        return l.isEmpty() ? "none locked inside" : String.join(", ", l);
     }
 
     /** The maintenance workshop stands and works. */
     static boolean workshop(Production p) { for (Production.Building b : p.buildings) if (b.kind.equals("Workshop") && b.condition > 0) return true; return false; }
 
-    /** Taking stock: the store by type and tier (nothing the AI could keep from them: they look inside). */
+    /** Taking stock: the store by type and tier (they look inside, nobody keeps it from them). */
     static List<String> stock(FalloutakPlugin pl) {
         List<String> l = new ArrayList<>();
         l.add("The food lasts everyone " + Math.round(ShelterYear.days(pl.shelterWorld())) + " days by today's rations; the regulation's year has "
@@ -504,28 +623,28 @@ final class ShelterAi {
         List<Ui.Btn> b = new ArrayList<>();
         int d = Prologue.day(pl);
         List<String> bars = bars(pl.production);
-        lines.add(line("Day " + d + ". The way out: the airlock, the stairwell, 20 m up to the street.", NamedTextColor.GOLD));
-        for (String s : bars) lines.add(line("Shut: " + s + ".", NamedTextColor.RED));
-        if (holds(pl.production, DOOR)) lines.add(line("By the regulation the bolts open in " + Math.max(0, YEAR + 1 - d) + " days.", NamedTextColor.GRAY));
+        lines.add(line("Day " + d + ". The way out: the airlock, the outer door, the stairwell, 20 m up to the street.", NamedTextColor.GOLD));
+        for (String s : bars) lines.add(line("Still in the way: " + s + ".", NamedTextColor.RED));
+        if (!st.bolts) lines.add(line("By the regulation the bolts open in " + Math.max(0, YEAR + 1 - d) + " days; before that only the maintenance account opens them.", NamedTextColor.GRAY));
         for (String n : notices(pl)) lines.add(line(n, NamedTextColor.AQUA));
         if (bars.isEmpty()) {
             int need = needed(voters().size());
             boolean mine = st.agree.contains(p.getUniqueId().toString());
-            lines.add(line("Nothing keeps it shut but you: " + agreed() + " of the " + need + " it takes want it open. Once open, the shelter's year is over.", NamedTextColor.WHITE));
-            if (!mine) b.add(btn("Open the door", "your word; it opens when more than half of the players online want it", x -> { String r = agree(pl, x, true); if (r.isEmpty()) Menus.actions(x); else { say(x, r); wayOut(pl, x); } }));
+            lines.add(line("Nothing keeps you in but you: " + agreed() + " of the " + need + " it takes want to go. Once the shelter is open, its year is over.", NamedTextColor.WHITE));
+            if (!mine) b.add(btn("Open the shelter", "your word; it opens when more than half of the players online want it", x -> { String r = agree(pl, x, true); if (r.isEmpty()) Menus.actions(x); else { say(x, r); wayOut(pl, x); } }));
             else b.add(btn("Rather wait", "take your word back", x -> { say(x, agree(pl, x, false)); wayOut(pl, x); }));
         }
         Menus.menu(p, "The way out", lines, b, x -> Prologue.menu(pl, x));
     }
 
-    /** The GM's: every code (to hide it in the shelter's build, on a body, in somebody's head), the players' own way in, the rubble. */
+    /** The GM's: the passwords (to hide in the build, on a body, in somebody's head), the players' own way in, the doors, the rubble. */
     static void gmButtons(FalloutakPlugin pl, List<Component> lines, List<Ui.Btn> b) {
-        StringBuilder codes = new StringBuilder();
-        for (Sys s : SYSTEMS) if (s.digits() > 0) codes.append(codes.length() == 0 ? "" : ", ").append(s.key()).append(" ").append(at(s, pl.rnd).code);
+        password(TEST, pl.rnd);
         save();
-        lines.add(line("The systems' codes, to hide where you like: " + codes + ". Theirs: " + (st.open.isEmpty() ? "none" : String.join(", ", st.open)) + "; " + Txt.f(Math.max(0, pl.production.rubble))
-                + " m3 of rubble in the way in", NamedTextColor.GRAY));
-        for (Sys s : SYSTEMS) if (!open(s)) b.add(btn("Theirs by their own way: " + s.name(), "cut out, talked out of somebody, tricked: whatever they did, it worked", x -> { unlock(s); opened(s, "their own way"); Prologue.gmMenu(pl, x); }));
+        lines.add(line("The network's passwords: " + String.join(", ", st.passwords.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()) + ". Logged in: " + String.join(", ", st.in)
+                + (hacked() ? "; the key is theirs" : "") + ". Locked: " + locks(pl.production) + "; the outer door " + (st.bolts ? "unbolted" : "bolted") + "; " + Txt.f(Math.max(0, pl.production.rubble)) + " m3 of rubble", NamedTextColor.GRAY));
+        for (Account a : ACCOUNTS) if (!in(a.key())) b.add(btn("Their own way: the " + a.key() + " account", "talked out of somebody, tricked, found: whatever they did, it worked", x -> { st.in.add(a.key()); save(); into(pl, a, "their own way"); Prologue.gmMenu(pl, x); }));
+        for (Production.Space s : pl.production.spaces) if (!s.locked.isEmpty()) b.add(btn("Forced: " + s.name, "the door gave way", x -> { s.locked = ""; pl.production.save(); tell(s.name + " is open."); Prologue.gmMenu(pl, x); }));
         if (pl.production.rubble > 0) b.add(btn("The way in is clear", "the rubble gone by the players' own way", x -> { pl.production.rubble = 0; pl.production.save(); Prologue.gmMenu(pl, x); }));
     }
 }

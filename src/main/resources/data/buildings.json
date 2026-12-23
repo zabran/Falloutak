@@ -233,7 +233,8 @@
    "m2": 64,
    "room": "",
    "use": "the watch",
-   "sealed": false
+   "sealed": false,
+   "opens": "leadership"
   },
   {
    "key": "wash",
@@ -249,7 +250,8 @@
    "m2": 80,
    "room": "",
    "use": "",
-   "sealed": false
+   "sealed": false,
+   "opens": "leadership"
   },
   {
    "key": "storeroom",
@@ -257,7 +259,8 @@
    "m2": 80,
    "room": "",
    "use": "",
-   "sealed": false
+   "sealed": false,
+   "opens": "communication"
   },
   {
    "key": "common",
@@ -273,7 +276,8 @@
    "m2": 64,
    "room": "",
    "use": "",
-   "sealed": false
+   "sealed": false,
+   "opens": "communication"
   },
   {
    "key": "grow",
@@ -281,7 +285,8 @@
    "m2": 231,
    "room": "",
    "use": "",
-   "sealed": false
+   "sealed": false,
+   "opens": "leadership"
   },
   {
    "key": "reserve",

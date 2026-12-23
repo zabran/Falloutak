@@ -157,10 +157,10 @@ final class ShelterYear {
         back(w, 0);
         boolean codes = st.codes;
         st = new State();
-        st.codes = codes;   // the operator codes stay found (TODO 119)
+        st.codes = codes;   // the manuals stay found (TODO 119)
     }
 
-    /** What meets it: its need, {@link ShelterAi#SERVICE} less in a room whose controller they read themselves (TODO 119). */
+    /** What meets it: its need, {@link ShelterAi#SERVICE} less in a room they may shut down for service (TODO 119). */
     static double need(Event e) { return e.need - (e.check() && ShelterAi.serviced(e.room) ? ShelterAi.SERVICE : 0); }
 
     /** An event's weight today, 0 while its day or its condition has not come. */
@@ -173,6 +173,7 @@ final class ShelterYear {
             case "digging" -> w.digging();
             case "contact" -> day <= st.contact + CONTACT;   // the 187th: *"there must be someone to catch it from first"*
             case "holiday" -> false;   // its own days ({@link #day})
+            case "radio" -> w.production().radioKm() > 0;   // TODO 119: mended, and somebody may operate it
             case "short" -> days(w) < 365 - day;
             case "mood" -> mood(w) >= 50;
             case "grow" -> w.production().buildings.stream().anyMatch(x -> x.kind.equals("Grow room") && x.condition > 0);
@@ -182,7 +183,7 @@ final class ShelterYear {
         double k = e.weight;
         if (w.winter()) k *= e.winter;
         if (e.tag.equals("wear") && b != null && b.condition >= 80) k /= 2;
-        if (e.tag.equals("wear") && ShelterAi.serviced(e.room)) k /= 2;   // TODO 119: its controller is theirs, the faults seen early
+        if (e.tag.equals("wear") && ShelterAi.serviced(e.room)) k /= 2;   // TODO 119: shut down for a proper service
         if (e.tag.equals("dirt") && cleaners(w)) k /= 2;
         if (e.n == 13 && st.cat) k /= 2;
         return st.likelier.containsKey(e.n) ? k * LIKELIER : k;
@@ -372,7 +373,7 @@ final class ShelterYear {
                     s.add((b != null ? b.name : "every room") + " wears half as fast for a month");
                 }
                 case "cat" -> { st.cat = true; s.add("the cat stays: fewer rats"); }
-                case "codes" -> { st.codes = true; s.add("an appendix with the machines' codes"); }
+                case "codes" -> { st.codes = true; s.add("the auditor's password"); }
                 case "teach" -> {
                     Population.Group g = group(w, rnd);
                     if (g == null) break;
