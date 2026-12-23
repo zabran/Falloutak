@@ -1607,8 +1607,8 @@ final class Raiders {
         Vector dir = to.clone().normalize();
         int n = 0;
         for (Entity e : eye.getWorld().getNearbyEntities(eye.clone().add(to.clone().multiply(0.5)), len / 2 + 1, len / 2 + 1, len / 2 + 1)) {
-            if (e.equals(shooter) || e.equals(target) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e)) continue;
-            if (e.getBoundingBox().rayTrace(eye.toVector(), dir, len - 0.3) != null) n++;
+            if (e.equals(shooter) || e.equals(target) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e) || target instanceof Player q && b.sameRide(q, e)) continue;
+            if (e.getBoundingBox().rayTrace(eye.toVector(), dir, len - 0.3) != null) n += Battle.inTheWayOf(b.figure(e));   // TODO 82: a car in the way its cover
         }
         return n;
     }
@@ -1655,6 +1655,7 @@ final class Raiders {
                 + b.shieldObscures(p, s, le.getLocation())   // 05c §11: a holed shield in front of him
                 + b.wallObscures(p, le.getLocation());   // ... or a holed pavise set down in front of him
         sh.huge = c.tpl().huge();   // the Ent (03b §2d): +15 to hit it, obstacles x 2
+        sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82: what he sits in, its speed
         sh.stance = t.stance;
         sh.movePenalty = t.moved && !t.steadied ? -10 : 0;
         sh.range = w.range;
@@ -1752,11 +1753,13 @@ final class Raiders {
             } else hits = r.hit() ? 1 : 0;
             if (hits == 0) {
                 log.append(burst ? "the burst misses you." : "MISS.").append(spray);
+                String body = b.wheels.stops(p, s, r.d100(), th.chance(), (int) Math.round((w.minDmg + b.rnd.nextInt(Math.max(1, w.maxDmg - w.minDmg + 1))) * cf));   // TODO 82
+                log.append(body);
                 result = t.name + " missed you";
                 Sfx.at(p.getLocation(), "bullet.miss");
                 // TODO 87 (RULED 11-30): his missed shot flies on through you; the first on its line its roll allows takes it, his own
                 // side too (F2); his to-hit at a player his aim at him, at one of his own the shot's [mine: F2 works each one's out]
-                LivingEntity x = burst || w.maxDmg <= 0 ? null : b.strayShot(eye, p, le, w, s,
+                LivingEntity x = burst || w.maxDmg <= 0 || !body.isEmpty() ? null : b.strayShot(eye, p, le, w, s,
                         y -> y instanceof Player q && b.state(q) != null ? Combat.toHit(aim(q, b.state(q), b.pl.character(q), le, t, m)).chance() : th.chance());
                 if (x != null) {
                     log.append(" The missed shot flies on.");
@@ -1916,7 +1919,11 @@ final class Raiders {
     private void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
         if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
-        if (!reaches(le.getLocation(), p, t)) { say(p, t.name + " cannot reach you."); return; }
+        if (!reaches(le.getLocation(), p, t)) {
+            String mount = b.wheels.bitten(p, s, le, t);   // TODO 82: up in a howdah, it bites what carries him
+            say(p, mount.isEmpty() ? t.name + " cannot reach you." : mount);
+            return;
+        }
         if (t.unseen) {   // TODO 77, the ghost dog: *"unseen until it bites"*: it shows itself as it bites
             t.unseen = false;
             Battle.cosmetic(() -> le.setInvisible(false));
@@ -1945,6 +1952,7 @@ final class Raiders {
             int g = Battle.guardAc(Battle.weaponSkill(c, held == null ? "Unarmed" : held.skill));
             if (g > 0) sh.extra.put("your guard", -g);
         }
+        sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
         Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
@@ -1957,7 +1965,7 @@ final class Raiders {
             log.append("ITS CRITICAL FAILURE: it stumbles and loses its next turn.");
             result = t.name + ": critical failure";
         } else if (!r.hit()) {
-            log.append("MISS.");
+            log.append("MISS.").append(b.wheels.stops(p, s, r.d100(), th.chance(), t.minDmg + b.rnd.nextInt(Math.max(1, t.maxDmg - t.minDmg + 1))));   // TODO 82
             result = t.name + " missed you";
             Sfx.at(p.getLocation(), "bullet.miss");
         } else {

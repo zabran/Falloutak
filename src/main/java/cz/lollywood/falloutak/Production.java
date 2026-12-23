@@ -106,10 +106,18 @@ final class Production {
         int seats, draught, pilot, loud, fuel_tier = 1;
         boolean motor;
         String fuel = "";
+        /** The 199th, the animals: which beast it takes ("" = a horse or an ox, "Trhač"); a saddle (a rider on its back). */
+        String beast = "";
+        boolean ride;
+        /** The 199th, in a fight ({@link Wheels}): its body's HP whole and what a hit loses in it, the % off a shot at who sits in it or stands behind it,
+         *  its blocks an AP, the most it does to what it runs over; the statblock of the animal it is ("" = a machine or a cart). */
+        int hp, dt, cover, ram;
+        double pace;
+        String mount = "";
     }
 
     /** An implement: a field's work hours × this, the plots a year it serves, the horses it takes, its fuel a plot (Fuel III). */
-    static final class Till { double work = 1, fuel; int plots, draught; }
+    static final class Till { double work = 1, fuel; int plots, draught; String beast = ""; }
 
     static final class Kind {
         String kind = "", makes = "", upkeep_skill = "Crafting", note = "";
@@ -757,6 +765,8 @@ final class Production {
         double fuel;
         String with = "";
         double[] parked;
+        /** The 199th: the tier of the garage it last left ({@link Vehicles#SHOPS}), 0 none: its engine's tuning. */
+        int tuned;
         List<String> turn = new ArrayList<>();
         int turnAt, turnYear = -1;
         /** The 119th: the days of full output its heavy water still holds (-1 = the pre-war charge, set at its first day). */
@@ -1589,7 +1599,7 @@ final class Production {
         if (u == null) return;
         for (Map.Entry<String, Double> e : u.parts().entrySet()) {
             double owe = b.partsCarry.getOrDefault(e.getKey(), 0.0) + e.getValue() * upkeepWeeks(b.tier) / 52.0;
-            int whole = (int) Math.floor(owe + 1e-9);
+            int whole = Math.max(0, (int) Math.floor(owe + 1e-9));   // under 0: parts a good garage saved the last time
             b.partsCarry.put(e.getKey(), owe - whole);
             if (whole > 0) b.partsDue.put(e.getKey(), whole);
         }
@@ -2980,7 +2990,7 @@ final class Production {
                 base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool));   // the tool's wear an hour of the work, as a recipe's tool (39th)
                 continue;
             }
-            Building v = Vehicles.GARAGE.equals(b.kind) && b.condition > 0 ? Vehicles.needy(this, base) : null;   // TODO 82: the garage keeps the vehicles
+            Building v = Vehicles.GARAGE.equals(b.kind) && b.condition > 0 ? Vehicles.needy(this, base, b.tier) : null;   // TODO 82: the garage keeps the vehicles
             if (v != null) { Vehicles.tend(this, v, wd, base, b); continue; }
             if (r == null || b.condition <= 0) {
                 if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * wd); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
@@ -3303,11 +3313,33 @@ final class Production {
     }
 
     /** What the soil and the insects make of a crop's harvest here (1 for its seed, 0 when only insects would have set it). */
-    double grown(Building b, Recipe r, String type, Base base) {
+    double grown(Building b, Recipe r, String type, Base base) { return grown(b, r, type, bees(base)); }
+
+    /** The same with bees or without them, whatever the base has. */
+    static double grown(Building b, Recipe r, String type, boolean hive) {
         if (r.crop.isEmpty()) return 1;
-        boolean field = "Field".equals(b.kind), bees = field && bees(base);   // no bee flies under lamps
+        boolean field = "Field".equals(b.kind), bees = field && hive;   // no bee flies under lamps
         if ("Seeds".equals(type)) return r.insect_seed && !bees ? 0 : 1;
         return (field ? soil(b.grew, r.crop) : 1) * (bees ? 1 + r.insects : 1);
+    }
+
+    /**
+     * The 199th (*"show in that page expected results based on soil+bee use"*): what one plot of this crop gives on this part of the land as {@link #finish}
+     * counts it: the soil's memory, the seed line, the ground, the harvest factor, with bees or without; by "Type|tier|name" (the crew's gifts apart).
+     */
+    Map<String, Double> expect(Building b, Recipe r, boolean hive) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        for (Ttr m : r.makes) {
+            double n = m.count * grown(b, r, m.type, hive);
+            if (potatoField(r) && "Food".equals(m.type)) n *= seedFactor(b.seedGen);
+            if (!("Seeds".equals(m.type) && harvest > 0)) n *= surplus(r, harvest / 100);
+            boolean food = "Food".equals(m.type) && m.tier > 1;
+            String name = m.items == null || m.items.isEmpty() ? "" : m.items.get(0);
+            if (food && hotGround()) out.merge("Food|1|", n, Double::sum);
+            else if (food && groundIndex(ground) == 0 && m.tier == 2) { out.merge("Food|3|", n * CLEAN_T3, Double::sum); out.merge("Food|2|", n * (1 - CLEAN_T3), Double::sum); }
+            else out.merge(m.type + "|" + m.tier + "|" + name, n, Double::sum);
+        }
+        return out;
     }
 
     /** A field's page: what grew on it and what that makes of the next crop. */

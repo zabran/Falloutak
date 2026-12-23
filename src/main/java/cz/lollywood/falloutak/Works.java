@@ -190,9 +190,13 @@ final class Works {
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
         if (Vehicles.is(x)) lines.add(line(Vehicles.text(x), NamedTextColor.GOLD));   // TODO 82
+        if (Vehicles.GARAGE.equals(x.kind)) lines.add(line(Vehicles.shopText(x.tier), NamedTextColor.GOLD));   // the 199th
         if (Fields.is(x)) {   // TODO 96, the 198th
             lines.add(line(Fields.line(pr, x), NamedTextColor.GOLD));
             lines.add(line(pr.soilText(x, pl.base), NamedTextColor.GRAY));
+            String grows = Fields.growingText(pr, pl.base, x);
+            if (!grows.isEmpty()) lines.add(line("Expected: " + grows + ".", NamedTextColor.GREEN));
+            lines.add(line("All of it sown now would give: " + Fields.expectText(pr, pl.base, x) + ".", NamedTextColor.GRAY));
             if (!x.turn.isEmpty()) lines.add(line("Its own rotation: " + rotationText(x) + "; next: " + Fields.turnText(x) + ". The year's plan leaves it alone.", NamedTextColor.GRAY));
         }
         if (k != null && k.keepsFood(x.tier) && pl.base != null)   // the 142nd: the rooms' food today
@@ -286,8 +290,14 @@ final class Works {
                 + (pr.bees(pl.base) ? "your bees pollinate it." : "no bees."), NamedTextColor.GRAY));
         String plan = Fields.planText(pr);
         lines.add(line(plan.isEmpty() ? "No plan: every part is sown by hand." : "Every spring: " + plan + ".", NamedTextColor.GRAY));
+        String year = Fields.yearText(pr, pl.base);   // the 199th: *"show in that page expected results based on soil+bee use"*
+        if (!year.isEmpty()) lines.add(line("Expected of a year of it: " + year + ".", NamedTextColor.GREEN));
         lines.add(line(pr.fieldHands <= 0 ? "Its crews are picked by hand, a part at a time." : "Up to " + pr.fieldHands + " free people are called to the fields while there is work; " + crew + " work there now.", NamedTextColor.GRAY));
-        for (Production.Building x : parts) lines.add(line(Fields.line(pr, x), x.job != null && !x.job.waiting.isEmpty() ? NamedTextColor.RED : NamedTextColor.GOLD));
+        for (Production.Building x : parts) {
+            lines.add(line(Fields.line(pr, x), x.job != null && !x.job.waiting.isEmpty() ? NamedTextColor.RED : NamedTextColor.GOLD));
+            String grows = Fields.growingText(pr, pl.base, x);
+            lines.add(line(grows.isEmpty() ? "   Sown now it would give: " + Fields.expectText(pr, pl.base, x) + "." : "   Expected: " + grows + ".", grows.isEmpty() ? NamedTextColor.GRAY : NamedTextColor.GREEN));
+        }
         boolean obeyed = ShelterPeople.obeyed(pl, p);
         List<Ui.Btn> b = new ArrayList<>();
         if (obeyed) {
@@ -310,8 +320,7 @@ final class Works {
         lines.add(line("Planned: " + planned + " of " + (all - own) + " plots" + (own > 0 ? " (" + own + " more have their own rotation)" : "") + ".", planned > all - own ? NamedTextColor.RED : NamedTextColor.WHITE));
         if (y[1] > 0) {
             int hands = Fields.handsFor(y[1]);
-            lines.add(line("A year of it: about " + Math.round(y[0]) + " portions of food, enough for " + Txt.f(Math.round(y[0] / (3 * 365) * 10) / 10.0) + " people (you are " + pr.people + "), for about "
-                    + Math.round(y[1]) + " hours of work: " + hands + (hands == 1 ? " person" : " people") + " at 8 hours a day.", NamedTextColor.GRAY));
+            lines.add(line("Expected of a year of it, on the ground each crop would get: " + Fields.yearText(pr, pl.base) + ". The work: about " + Math.round(y[1]) + " hours, " + hands + (hands == 1 ? " person" : " people") + " at 8 hours a day.", NamedTextColor.GRAY));
         }
         lines.add(line("The seed is taken from the store in the spring and set aside again at the harvest. A plot remembers its crops: the same one a third year running gives less, one after beans or clover more.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();

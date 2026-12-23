@@ -342,7 +342,7 @@ final class Forage {
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%s, %d h %s (%s, %s):", activityName(activity), spent, Travel.where(),
                 WorldMap.SEASONS[Travel.season], Travel.weather));
         List<String> gm = new ArrayList<>();
-        int foragers = 0, party = (int) cs.stream().filter(x -> !x.dead).count();   // 72nd: the people who can carry or push a find home
+        int foragers = 0, party = (int) cs.stream().filter(x -> !x.dead).count() + Vehicles.hands(Vehicles.with(pl.production, Vehicles.PARTY));   // 72nd: the people who can carry or push a find home; the 199th: their cart
         for (int x = 0; x < ps.size(); x++) {
             Player q = ps.get(x);
             Character c = cs.get(x);

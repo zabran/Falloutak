@@ -224,11 +224,15 @@ final class Fields {
         double bv = 0;
         for (Building b : parts(p)) {
             if (!free(p, b, r)) continue;
-            boolean legume = Production.LEGUMES.contains(r.crop), fed = Production.soil(b.grew, "\n") > 1;
-            double v = Production.soil(b.grew, r.crop) - (r.crop.equals(last(b)) ? 0.01 * Math.min(4, row(b)) : 0) - (legume && fed ? 0.05 : 0);
+            double v = worth(b, r);
             if (best == null || v > bv + 1e-9) { best = b; bv = v; }
         }
         return best;
+    }
+
+    private static double worth(Building b, Recipe r) {
+        boolean legume = Production.LEGUMES.contains(r.crop), fed = Production.soil(b.grew, "\n") > 1;
+        return Production.soil(b.grew, r.crop) - (r.crop.equals(last(b)) ? 0.01 * Math.min(4, row(b)) : 0) - (legume && fed ? 0.05 : 0);
     }
 
     /** This part bears this crop now, one year; its crew comes with the hands ({@link #hands}) or by the players. */
@@ -428,7 +432,7 @@ final class Fields {
         for (Building b : l) {
             Production.Till t = b.kind().till;
             if (left <= 0) break;
-            if (t.draught > Vehicles.horses(p, base)) continue;
+            if (t.draught > Vehicles.free(p, base, t.beast)) continue;
             int n = Math.min(left, t.plots - (ask ? 0 : p.tilled.getOrDefault(b.id, 0)));
             if (t.fuel > 0) n = Math.min(n, (int) Math.floor((base == null ? 0 : base.count("Fuel", 3, 0)) / t.fuel + 1e-9));
             if (n <= 0) continue;
@@ -453,21 +457,128 @@ final class Fields {
     }
 
     // ------------------------------------------------------------------ what a page says
-    /** A year of a plan: {portions of food at this harvest, hours of work}. */
-    static double[] year(Production p) { return year(p, null); }
+    /** The portions of people's food in a crop's results ({@link Production#expect}); on hot ground it is Tier I. */
+    static double food(Map<String, Double> made) {
+        double n = 0;
+        for (Map.Entry<String, Double> e : made.entrySet()) { String[] k = e.getKey().split("\\|", -1); if (k[0].equals("Food") && (Integer.parseInt(k[1]) > 1 || k[2].isEmpty())) n += e.getValue(); }
+        return n;
+    }
 
-    /** The same, its work behind the base's implements. */
-    static double[] year(Production p, Base base) {
-        double food = 0, hours = 0;
-        int plots = 0;
-        for (int n : p.fieldPlan.values()) plots += n;
-        for (Map.Entry<String, Integer> e : p.fieldPlan.entrySet()) {
+    private static void add(Map<String, Double> to, Map<String, Double> made, double n) { made.forEach((k, v) -> to.merge(k, v * n, Double::sum)); }
+
+    /** "2 430 portions of food, 47 Rapeseed oil": the seed set aside left out. */
+    static String madeText(Map<String, Double> made) {
+        StringJoiner j = new StringJoiner(", ");
+        long food = Math.round(food(made));
+        if (food > 0) j.add(Txt.f(food) + (food == 1 ? " portion" : " portions"));
+        for (Map.Entry<String, Double> e : made.entrySet()) {
+            String[] k = e.getKey().split("\\|", -1);
+            if (k[0].equals("Seeds") || k[0].equals("Food") && (Integer.parseInt(k[1]) > 1 || k[2].isEmpty()) || Math.round(e.getValue()) <= 0) continue;
+            j.add(Txt.f(Math.round(e.getValue())) + " " + (k[2].isEmpty() ? k[0] + " " + Rules.roman(Integer.parseInt(k[1])) : k[2]));
+        }
+        return j.length() == 0 ? "nothing" : j.toString();
+    }
+
+    /** What this crop gives on all the plots of a part as its soil and the base's bees are now (the 199th). */
+    static Map<String, Double> expected(Production p, Base base, Building b, Recipe r) {
+        Map<String, Double> m = new LinkedHashMap<>();
+        add(m, p.expect(b, r, p.bees(base)), plots(b));
+        return m;
+    }
+
+    /** "soil 90 %, bees +18 %", "" when neither changes anything. */
+    static String why(Production p, Base base, Building b, Recipe r) {
+        StringJoiner j = new StringJoiner(", ");
+        double soil = Production.soil(b.grew, r.crop);
+        if (soil != 1) j.add("soil " + Math.round(100 * soil) + " %");
+        if (Production.potatoField(r) && b.seedGen > 0) j.add("old seed " + Math.round(100 * Production.seedFactor(b.seedGen)) + " %");
+        if (r.insects > 0) j.add(p.bees(base) ? "bees +" + Math.round(100 * r.insects) + " %" : "no bees: they would add " + Math.round(100 * r.insects) + " %");
+        return j.toString();
+    }
+
+    /** What each crop would give if this part were sown with it now, the most food first (the same crop's other ways, on potash or skimmed ground, left out). */
+    static String expectText(Production p, Base base, Building b) {
+        List<Recipe> l = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (Recipe r : crops(p)) if (p.groundRefusal(b, r) == null && seen.add(r.crop.isEmpty() ? r.id : r.crop)) l.add(r);
+        l.sort(Comparator.comparingDouble(r -> -food(expected(p, base, b, r))));
+        StringJoiner j = new StringJoiner("; ");
+        for (Recipe r : l) { String why = why(p, base, b, r); j.add(name(r) + " " + madeText(expected(p, base, b, r)) + (why.isEmpty() ? "" : " (" + why + ")")); }
+        return j.toString();
+    }
+
+    /** What the crop that grows on this part is expected to give, "" when nothing does. */
+    static String growingText(Production p, Base base, Building b) {
+        Recipe r = b.job == null ? null : Production.recipe(b.job.recipe);
+        if (r == null) return "";
+        String why = why(p, base, b, r);
+        return madeText(expected(p, base, b, r)) + (why.isEmpty() ? "" : " (" + why + ")");
+    }
+
+    /** A year of the plan: what it makes on the ground each crop would get ({@link #best}'s order), the hours of work, what the soil and the bees make
+     *  of the food against fresh ground without bees, and the plots that found no ground. */
+    record Year(Map<String, Double> made, double hours, double food, double soil, double bees, int left) {}
+
+    /** The plan laid on the parts the plan may use, whatever grows there now. */
+    static Year plan(Production p, Base base) {
+        Map<Building, Integer> free = new LinkedHashMap<>();
+        for (Building b : parts(p)) if (b.turn.isEmpty() && b.condition > 0) free.put(b, plots(b));
+        List<Map.Entry<String, Integer>> plan = new ArrayList<>(p.fieldPlan.entrySet());
+        plan.sort(Comparator.comparing(e -> { Recipe r = Production.recipe(e.getKey()); return r != null && Production.LEGUMES.contains(r.crop); }));
+        Map<String, Double> made = new LinkedHashMap<>(), bare = new LinkedHashMap<>(), wild = new LinkedHashMap<>();
+        Building fresh = new Building();
+        fresh.kind = KIND;
+        boolean bees = p.bees(base);
+        double hours = 0;
+        int sown = 0, lacking = 0;
+        for (Map.Entry<String, Integer> e : plan) {
             Recipe r = Production.recipe(e.getKey());
             if (r == null) continue;
-            hours += r.hours * e.getValue();
-            for (Ttr m : r.makes) if ("Food".equals(m.type) && m.tier > 1) food += m.count * e.getValue() * p.harvest / 100;
+            int left = e.getValue();
+            hours += r.hours * left;
+            sown += left;
+            while (left > 0) {
+                Building on = null;
+                double bv = 0;
+                for (Building b : free.keySet()) {
+                    if (free.get(b) <= 0 || !Production.fits(b, r) || p.groundRefusal(b, r) != null) continue;
+                    double v = worth(b, r);
+                    if (on == null || v > bv + 1e-9) { on = b; bv = v; }
+                }
+                if (on == null) break;
+                int n = Math.min(left, free.get(on));
+                add(made, p.expect(on, r, bees), n);
+                add(wild, p.expect(on, r, false), n);
+                add(bare, p.expect(fresh, r, false), n);
+                free.merge(on, -n, Integer::sum);
+                left -= n;
+            }
+            lacking += left;
         }
-        return new double[]{food, hours * tilth(p, base, plots, true, null)};
+        if (p.fieldClover) {
+            Recipe r = Production.recipe(CLOVER);
+            int spare = r == null ? 0 : Math.max(0, base == null ? 0 : (base.count(seedOf(r).get(0).type, seedOf(r).get(0).tier, 0) - seedKept(p, seedOf(r).get(0))) / Math.max(1, seedOf(r).get(0).count));
+            int stubble = 0;
+            for (Map.Entry<String, Integer> e : plan) { Recipe x = Production.recipe(e.getKey()); if (x != null && !Production.LEGUMES.contains(x.crop)) stubble += e.getValue(); }
+            int n = Math.min(stubble, spare);
+            if (n > 0) { add(made, p.expect(fresh, r, bees), n); hours += r.hours * n; }
+        }
+        double b0 = food(bare), w0 = food(wild), m0 = food(made);
+        return new Year(made, hours * tilth(p, base, sown, true, null), m0, w0 - b0, m0 - w0, lacking);
+    }
+
+    /** A year of a plan: {portions of food, hours of work} on the ground, with the bees and behind the implements the base has. */
+    static double[] year(Production p, Base base) { Year y = plan(p, base); return new double[]{y.food(), y.hours()}; }
+
+    /** The plan's year in words: what it makes, whom it feeds, what of it the soil and the bees do. */
+    static String yearText(Production p, Base base) {
+        Year y = plan(p, base);
+        if (y.hours() <= 0) return "";
+        StringJoiner j = new StringJoiner(", ");
+        if (Math.round(y.soil()) != 0) j.add("the soil " + (y.soil() > 0 ? "+" : "−") + Txt.f(Math.abs(Math.round(y.soil()))));
+        if (Math.round(y.bees()) != 0) j.add("your bees +" + Txt.f(Math.round(y.bees())));
+        return madeText(y.made()) + (y.food() > 0 ? ": food for " + Txt.f(Math.round(y.food() / (3 * 365) * 10) / 10.0) + " people (you are " + p.people + ")" : "")
+                + (j.length() == 0 ? "" : "; of the portions " + j + " against fresh ground without bees") + (y.left() > 0 ? ". " + plotsText(y.left()) + " find no ground" : "");
     }
 
     /** The hands a plan asks for: its harvest in two months of 8-hour days, or the whole of it in seven [mine]. */

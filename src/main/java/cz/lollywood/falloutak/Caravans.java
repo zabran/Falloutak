@@ -530,10 +530,11 @@ final class Caravans {
     static double kmDay(List<Production.Building> vs, int people, int animals) {
         if (vs.isEmpty() || Vehicles.seats(vs) < people || animals > 0 && !rails(vs)) return DAY_KM;   // a train takes the animals aboard
         double v = Double.MAX_VALUE;
+        boolean oxen = Menus.pl != null && Vehicles.oxen(Menus.pl.base);
         for (Production.Building b : vs) {
             Production.Drive d = Vehicles.drive(b);
-            if (d.rail > 0) { v = Math.min(v, d.rail * Production.efficiency(b)); continue; }
-            v = Math.min(v, Production.efficiency(b) / (Vehicles.ON_ROAD / d.road + (1 - Vehicles.ON_ROAD) / d.open));
+            double k = Production.efficiency(b) * Vehicles.team(d, oxen) * Vehicles.shop(b.tuned).speed();
+            v = Math.min(v, d.rail > 0 ? d.rail * k : k / (Vehicles.ON_ROAD / d.road + (1 - Vehicles.ON_ROAD) / d.open));
         }
         return Math.max(DAY_KM, v);
     }
@@ -568,25 +569,12 @@ final class Caravans {
     static void board(FalloutakPlugin pl, Route r, Trip t, List<String> said) {
         double km = km(r);
         Character sb = pl.roster.statblock(r.group);
-        double pilot = sb == null ? 0 : sb.skill("Pilot");
         boolean byRail = r.vehicles.stream().map(pl.production::building).anyMatch(b -> Vehicles.is(b) && Vehicles.drive(b).rail > 0) && railRoute(r);
         for (Production.Building b : Vehicles.byId(pl.production, r.vehicles)) {
             Production.Drive d = Vehicles.drive(b);
             if (d.rail > 0 != byRail) { said.add(b.name + (byRail ? " stays: the others go by rail" : " stays: no mended railway all the way")); continue; }
-            int fuel = !d.motor ? 0 : Math.max(0, (int) Math.ceil(km * d.per100 / 100 - b.fuel - 1e-9)), have = 0;
-            for (int tier = d.fuel_tier; d.motor && tier <= 4; tier++) have += pl.base.count(d.fuel, tier, 0);
-            String no = !Vehicles.home(b) ? "is away" : b.condition <= 0 ? "is broken" : d.draught > Vehicles.horses(pl.production, pl.base) ? "has no horses"
-                    : d.motor && pilot < d.pilot ? "has no driver (Pilot " + d.pilot + ")" : fuel > 0 && Vehicles.electric(d) ? "is not charged for " + Math.round(km) + " km"
-                    : fuel > have ? "lacks " + (fuel - have) + " " + d.fuel + " for the way" : null;
+            String no = Vehicles.book(pl.production, pl.base, b, sb, km, Vehicles.TRIP + r.id);
             if (no != null) { said.add(b.name + " stays: it " + no); continue; }
-            for (int tier = d.fuel_tier; fuel > 0 && tier <= 4; tier++) {
-                int n = Math.min(fuel, pl.base.count(d.fuel, tier, 0));
-                if (n <= 0) continue;
-                pl.base.takeUnits(d.fuel, tier, 0, n);
-                b.fuel += n;
-                fuel -= n;
-            }
-            b.with = Vehicles.TRIP + r.id;
             t.vehicles.add(b.id);
         }
     }
@@ -602,9 +590,15 @@ final class Caravans {
         Menus.pl.production.save();
     }
 
-    /** Does a riding caravan drive on past them: always from beasts, from people unless they stand across the road ({@link Vehicles#ROADBLOCK}). */
-    static boolean outruns(Trip t, WorldMap.Encounter e, Random rnd) {
-        return motor(vehicles(t)) && t.kmDay > DAY_KM && (!e.kind().people() || rnd.nextDouble() >= Vehicles.ROADBLOCK);
+    /** Does a riding caravan leave them behind ({@link #outruns(List, boolean, WorldMap.Encounter, Random)}). */
+    static boolean outruns(Trip t, WorldMap.Encounter e, Random rnd) { return outruns(vehicles(t), t.kmDay > DAY_KM, e, rnd); }
+
+    /** A motor always leaves beasts behind, people unless they stand across the road ({@link Vehicles#ROADBLOCK}); riders people on foot half the time
+     *  ({@link Vehicles#OUTRIDE}), no beast: it runs as fast. */
+    static boolean outruns(List<Production.Building> vs, boolean rides, WorldMap.Encounter e, Random rnd) {
+        if (!rides) return false;
+        if (motor(vs)) return !e.kind().people() || rnd.nextDouble() >= Vehicles.ROADBLOCK;
+        return e.kind().people() && rnd.nextDouble() < Vehicles.OUTRIDE;
     }
 
     static double kg(Map<String, Integer> cargo) {
@@ -881,7 +875,7 @@ final class Caravans {
         if (d > 0) for (Production.Building b : vehicles(t)) {   // TODO 82: its wear and its tank, 8 hours of the 24 on the road
             Production.Drive dr = Vehicles.drive(b);
             b.ranHours += d / 3;
-            if (dr.motor && t.legHours > 0) b.fuel = Math.max(0, b.fuel - Travel.map.km(t.fi, t.fj, t.ti, t.tj) * d / t.legHours * dr.per100 / 100);
+            if (dr.motor && t.legHours > 0) b.fuel = Math.max(0, b.fuel - Travel.map.km(t.fi, t.fj, t.ti, t.tj) * d / t.legHours * Vehicles.per100(b) / 100);
         }
         if (!trips.contains(t)) return d;
         if (t.walked >= t.legHours - 1e-9) {

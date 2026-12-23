@@ -27,7 +27,7 @@ class CrewsTest extends MockGame {
         Travel.use(WorldMapTest.fixture());
         Travel.weather = "clear";
         Travel.weatherSet = true;
-        Crews.crews.clear();
+        Crews.crews.clear(); Crews.left.clear();
         Crews.file = null;
         pop = plugin.roster.pop;
         pop.people.clear();
@@ -311,5 +311,115 @@ class CrewsTest extends MockGame {
         clickAndClose("Pass", "h", 30f, "m", 0f);
         assertTrue(Crews.crews.isEmpty(), "30 hours: their day worked and home (the base's own ground)");
         assertEquals(4, Crews.idle(pop, "Scouts").size());
+    }
+
+    /** TODO 82, the 199th: *"using them to haul what foraging crews find" - please add that.* */
+    @Test
+    void aCrewBringsWhatItCanCarryAndItsVehiclesTheRest() {
+        Travel.map.kinds.clear();
+        Production pr = plugin.production;
+        pr.buildings.clear();
+        plugin.base.pools.clear();
+        WorldMap.Place far = Crews.places().stream().filter(q -> Crews.km(q) > 5).findFirst().orElseThrow();
+        double km = Crews.km(far);
+        // on foot: 25 kg each
+        assertFalse(Crews.send(plugin, "Scouts", 2, far.name(), "scavenge", 1).startsWith("!"));
+        Crews.Crew c = Crews.crews.get(0);
+        assertEquals(20, c.kmDay, 1e-9);
+        c.clock = 24;
+        assertEquals(50, Crews.canBring(c, km), 1e-9);
+        String junk = "Salvage|1|1|Junk";
+        double u = Crews.kg(junk);
+        c.out = c.work = c.back = 0;
+        c.carried.put(junk, 200 / u);
+        java.util.List<String> out = Crews.advance(plugin, 1, new Random(1));
+        assertTrue(String.join("", out).contains("too heavy to bring, it waits at " + far.name() + ": 150 kg"), out.toString());
+        assertEquals(50 / u, plugin.base.count("Salvage", 1, 0), 1);
+        assertEquals(150, Crews.kg(Crews.left.get(far.name())), 1e-6);
+        // the dearest a kilo first
+        java.util.Map<String, Double> pile = new java.util.LinkedHashMap<>(java.util.Map.of(junk, 100 / u, "Medicine|3|1|", 3.0)), home = new java.util.LinkedHashMap<>();
+        Crews.load(pile, home, Crews.kg("Medicine|3|1|") * 3);
+        assertEquals(3, home.get("Medicine|3|1|"), 1e-9);
+        assertFalse(home.containsKey(junk));
+        // a horse cart fetches it, one round trip a while
+        Production.Building cart = pr.build("Horse cart", 2, "Cart");
+        String r = Crews.send(plugin, "Scouts", 1, far.name(), Crews.FETCH, 1, java.util.List.of(cart.id));
+        assertTrue(r.contains("Cart stays: it has no horses"), r);
+        Crews.crews.clear();
+        pop.people.forEach(p -> p.activity = "Idling");
+        plugin.base.addUnits("Livestock", 3, 2, 1, java.util.List.of("Horses"));
+        r = Crews.send(plugin, "Scouts", 1, far.name(), Crews.FETCH, 1, java.util.List.of(cart.id));
+        assertTrue(r.contains("with Cart") && r.contains("fetch what was left there"), r);
+        assertTrue(cart.with.startsWith(Crews.CREW));
+        assertEquals(0, Vehicles.horses(pr, plugin.base));
+        int before = plugin.base.count("Salvage", 1, 0);
+        out = Crews.advance(plugin, 24 * 8, new Random(1));
+        assertTrue(Crews.left.isEmpty(), out.toString());
+        assertEquals(150 / u, plugin.base.count("Salvage", 1, 0) - before, 1.01);
+        assertTrue(Vehicles.home(cart));
+        assertTrue(cart.ranHours > 0);
+        assertTrue(Crews.send(plugin, "Scouts", 1, far.name(), Crews.FETCH, 1).startsWith("! nothing of yours"));
+    }
+
+    @Test
+    void aCarTakesTheCrewThereAndGoesBackAndForth() throws Exception {
+        Travel.map.kinds.clear();
+        Production pr = plugin.production;
+        pr.buildings.clear();
+        plugin.base.pools.clear();
+        WorldMap.Place far = Crews.places().stream().filter(q -> Crews.km(q) > 5).findFirst().orElseThrow();
+        double km = Crews.km(far);
+        Production.Building car = pr.build("Car", 2, "Car");
+        sb.points[Rules.skillIndex("Pilot")] += 100;
+        plugin.store.saveNpc("Scouts", sb);
+        plugin.base.addUnits("Fuel", 3, 1, 60);
+        String r = Crews.send(plugin, "Scouts", 3, far.name(), "scavenge", 2, java.util.List.of(car.id));
+        assertTrue(r.contains("riding: Car"), r);
+        Crews.Crew c = Crews.crews.get(0);
+        assertTrue(c.kmDay > 140 && c.out < 3, "there in " + c.out + " h");
+        assertEquals(3 + 3, c.members.size() + Vehicles.hands(java.util.List.of(car)), "a car of 350 kg stands for three more hands");
+        int trips = Crews.trips(car, km, 48);
+        assertTrue(trips >= 5, "" + trips);
+        c.clock = 48;
+        assertEquals(75 + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
+        int fuel = plugin.base.count("Fuel", 3, 0);
+        double u = Crews.kg("Salvage|1|1|Junk");
+        c.out = c.work = c.back = 0;
+        c.carried.put("Salvage|1|1|Junk", 1000 / u);
+        String out = String.join("", Crews.advance(plugin, 1, new Random(1)));
+        assertTrue(out.contains("(2 round trips of their vehicles)"), out);
+        assertEquals(1000 / u, plugin.base.count("Salvage", 1, 0), 1.01);
+        assertEquals(2 * Math.ceil(2 * km * 6.5 / 100 - 1e-9), fuel - plugin.base.count("Fuel", 3, 0), 1e-9, "its trips' fuel");
+        assertTrue(Vehicles.home(car));
+    }
+
+    @Test
+    void whoNeverComesBackLeavesTheCarOnTheRoad() {
+        Production pr = plugin.production;
+        pr.buildings.clear();
+        WorldMap.Place far = Crews.places().stream().filter(q -> Crews.km(q) > 5).findFirst().orElseThrow();
+        Production.Building bike = pr.build("Bicycle", 2, "Bicycle");
+        assertFalse(Crews.send(plugin, "Scouts", 1, far.name(), "hunt", 1, java.util.List.of(bike.id)).startsWith("!"));
+        Crews.Crew c = Crews.crews.get(0);
+        assertTrue(Crews.rides(c));
+        WorldMap.Kind k = Travel.map.kinds.values().stream().filter(x -> x.people()).findFirst().orElseThrow();
+        for (int i = 0; i < 60 && !Crews.crews.isEmpty(); i++) { c.work = 5; c.out = 0; Crews.fallenOn(plugin, c, new WorldMap.Encounter(k, "fight", 60), new Random(i)); }
+        assertTrue(Crews.crews.isEmpty());
+        assertEquals("", bike.with);
+        assertNotNull(bike.parked, "it stands where they fell");
+        assertTrue(bike.condition >= 1 && bike.condition < 100, "" + bike.condition);
+    }
+
+    @Test
+    void whatWaitsThereIsSaved() throws Exception {
+        Path dir = Files.createTempDirectory("crews");
+        Crews.load(dir);
+        Crews.left.put("Westtown", new java.util.LinkedHashMap<>(java.util.Map.of("Salvage|1|1|Junk", 12.5)));
+        Crews.save();
+        Crews.left.clear();
+        Crews.load(dir);
+        assertEquals(12.5, Crews.left.get("Westtown").get("Salvage|1|1|Junk"), 1e-9);
+        assertTrue(Crews.leftText("Westtown").contains("Junk"));
+        Crews.left.clear();
     }
 }

@@ -4205,6 +4205,52 @@
    "basic": true
   },
   {
+   "id": "robotic-garage",
+   "name": "Robotic garage",
+   "recipes": [
+    "equip-a-robotic-garage"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "vehicles",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "motor-workshop",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards",
+    "microelectronics"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Garage",
+    "tier": 3,
+    "count": 1,
+    "text": "Equip a motor workshop",
+    "model": "Build 3 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 3,
+    "machinery_items": []
+   },
+   "better": "arms that find a fault and print the part: repairs two and a half times as fast, fewer parts, thriftier and faster vehicles",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "engines-without-electronics",
    "name": "Engines without electronics",
    "recipes": [

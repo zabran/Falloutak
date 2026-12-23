@@ -921,6 +921,7 @@ final class Arena {
             Quests.onFight(party, kinds, Travel.beaten(f));   // 12-04 (11): a quest's fight step done by the fight won
             current = null; Runnable a = afterAll; afterAll = () -> { }; a.run();
         };
+        if (!inPlace) pl.battle.wheels.deploy(f, party);   // TODO 82, the 199th: what they travel with stands behind them
         f.started = true;
         pl.battle.begin(f);   // 05-BATTLE §1: round 1's order, the side that starts first
         if (!f.enemiesFirst) for (Player q : party) { Battle.State s = pl.battle.state(q); if (s != null) pl.battle.show(q, s, pl.character(q), "round 1: your turn"); }

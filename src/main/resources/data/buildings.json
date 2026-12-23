@@ -2320,7 +2320,7 @@
    "automatic": false,
    "produces": {},
    "upkeep_skill": "Engineering",
-   "note": "T II a cart shed with a wheelwright's bench and a forge; T III a motor workshop: a two-post lift, a compressor, a welder",
+   "note": "T I a lean-to with a bench: saddles, carts and bicycles, slowly; T II a cart shed with a wheelwright's bench and a forge: every vehicle; T III a motor workshop: a two-post lift, a compressor, a welder; T IV a robotic garage: arms, a scanner, printed parts",
    "water_use": "",
    "water_per_person": 0,
    "condensate": 0,
@@ -2330,19 +2330,19 @@
     0,
     0,
     0.5,
-    0
+    2
    ],
    "slots_tiers": [
-    0,
+    2,
     4,
     6,
     6
    ],
    "floor_tiers": [
-    0.0,
+    30.0,
     60.0,
     140.0,
-    0.0
+    180.0
    ],
    "outdoors": true
   },
@@ -2368,7 +2368,11 @@
     "rough": 4,
     "seats": 0,
     "load": 150,
-    "loud": 0
+    "loud": 0,
+    "hp": 25,
+    "dt": 3,
+    "cover": 20,
+    "pace": 1.5
    },
    "floor_tiers": [
     2.0,
@@ -2400,7 +2404,11 @@
     "rough": 10,
     "seats": 1,
     "load": 30,
-    "loud": 0
+    "loud": 0,
+    "hp": 8,
+    "dt": 2,
+    "cover": 0,
+    "pace": 4
    },
    "floor_tiers": [
     0.0,
@@ -2433,7 +2441,240 @@
     "seats": 0,
     "load": 500,
     "draught": 1,
-    "loud": 5
+    "loud": 5,
+    "hp": 50,
+    "dt": 3,
+    "cover": 30,
+    "pace": 2
+   },
+   "floor_tiers": [
+    0.0,
+    8.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Riding saddle",
+   "makes": "one rider, 50 km a day on a horse, off the road too",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II: a saddle, a bridle, two saddlebags",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 50,
+    "open": 45,
+    "rough": 18,
+    "seats": 1,
+    "load": 30,
+    "draught": 1,
+    "ride": true,
+    "loud": 2,
+    "pace": 4,
+    "ram": 10,
+    "mount": "horses"
+   },
+   "floor_tiers": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Pack saddle",
+   "makes": "100 kg on a horse's or an ox's back, where no cart goes",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T I: a sawbuck, a girth and two baskets",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 28,
+    "open": 25,
+    "rough": 15,
+    "seats": 0,
+    "load": 100,
+    "draught": 1,
+    "loud": 2,
+    "pace": 2,
+    "cover": 10,
+    "mount": "horses"
+   },
+   "floor_tiers": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Horse-drawn car",
+   "makes": "four people behind one horse, no engine and no fuel",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II: a car without its engine, a shaft bolted to its axle",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 45,
+    "open": 18,
+    "rough": 4,
+    "seats": 4,
+    "load": 250,
+    "draught": 1,
+    "loud": 5,
+    "hp": 90,
+    "dt": 6,
+    "cover": 40,
+    "pace": 3
+   },
+   "floor_tiers": [
+    0.0,
+    14.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Trhač's howdah",
+   "makes": "four people and 400 kg on a Trhač, through any forest",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II: a padded frame, girths and a rope ladder",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 40,
+    "open": 40,
+    "rough": 30,
+    "seats": 4,
+    "load": 400,
+    "draught": 1,
+    "beast": "Trhač",
+    "pilot": 60,
+    "loud": 15,
+    "pace": 4,
+    "ram": 30,
+    "cover": 30,
+    "mount": "trhac"
+   },
+   "floor_tiers": [
+    0.0,
+    6.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Trhač's wagon train",
+   "makes": "5 t and six people behind one Trhač",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II: three coupled wagons and a timber yoke",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 30,
+    "open": 20,
+    "rough": 6,
+    "seats": 6,
+    "load": 5000,
+    "draught": 1,
+    "beast": "Trhač",
+    "pilot": 60,
+    "loud": 20,
+    "hp": 200,
+    "dt": 4,
+    "cover": 40,
+    "pace": 2
+   },
+   "floor_tiers": [
+    0.0,
+    60.0,
+    0.0,
+    0.0
+   ],
+   "outdoors": true
+  },
+  {
+   "kind": "Trhač's plough",
+   "makes": "a field's work down to a third behind a Trhač, no fuel",
+   "slots": 1,
+   "power": 0,
+   "water": 0,
+   "daily": false,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Crafting",
+   "note": "T II: a gang of five shares on a frame",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "vehicle": {
+    "road": 20,
+    "open": 20,
+    "rough": 10,
+    "seats": 0,
+    "load": 0,
+    "draught": 1,
+    "beast": "Trhač",
+    "loud": 15
+   },
+   "till": {
+    "work": 0.35,
+    "plots": 1500,
+    "draught": 1,
+    "beast": "Trhač",
+    "fuel": 0
    },
    "floor_tiers": [
     0.0,
@@ -2466,7 +2707,11 @@
     "seats": 0,
     "load": 1000,
     "draught": 2,
-    "loud": 10
+    "loud": 10,
+    "hp": 80,
+    "dt": 3,
+    "cover": 30,
+    "pace": 2
    },
    "floor_tiers": [
     0.0,
@@ -2543,7 +2788,12 @@
     "tank": 35,
     "per100": 6.5,
     "pilot": 15,
-    "loud": 20
+    "loud": 20,
+    "hp": 90,
+    "dt": 6,
+    "cover": 40,
+    "pace": 6,
+    "ram": 40
    },
    "floor_tiers": [
     0.0,
@@ -2581,7 +2831,12 @@
     "tank": 90,
     "per100": 30,
     "pilot": 25,
-    "loud": 20
+    "loud": 20,
+    "hp": 90,
+    "dt": 6,
+    "cover": 40,
+    "pace": 5,
+    "ram": 40
    },
    "floor_tiers": [
     0.0,
@@ -2619,7 +2874,12 @@
     "tank": 50,
     "per100": 17,
     "pilot": 15,
-    "loud": 25
+    "loud": 25,
+    "hp": 130,
+    "dt": 8,
+    "cover": 30,
+    "pace": 3,
+    "ram": 30
    },
    "till": {
     "work": 0.25,
@@ -2663,7 +2923,12 @@
     "tank": 160,
     "per100": 21,
     "pilot": 30,
-    "loud": 25
+    "loud": 25,
+    "hp": 180,
+    "dt": 8,
+    "cover": 50,
+    "pace": 4,
+    "ram": 60
    },
    "floor_tiers": [
     0.0,
@@ -2701,7 +2966,12 @@
     "tank": 3.75,
     "per100": 0.75,
     "pilot": 15,
-    "loud": 5
+    "loud": 5,
+    "hp": 90,
+    "dt": 6,
+    "cover": 40,
+    "pace": 7,
+    "ram": 40
    },
    "floor_tiers": [
     0.0,
@@ -2734,7 +3004,10 @@
     "rail": 50,
     "seats": 4,
     "load": 1000,
-    "loud": 5
+    "loud": 5,
+    "hp": 40,
+    "dt": 4,
+    "cover": 20
    },
    "floor_tiers": [
     0.0,
@@ -2768,7 +3041,10 @@
     "seats": 10,
     "load": 5000,
     "draught": 1,
-    "loud": 5
+    "loud": 5,
+    "hp": 150,
+    "dt": 5,
+    "cover": 50
    },
    "floor_tiers": [
     0.0,
@@ -2807,7 +3083,10 @@
     "tank": 2000,
     "per100": 1800,
     "pilot": 30,
-    "loud": 30
+    "loud": 30,
+    "hp": 600,
+    "dt": 15,
+    "cover": 60
    },
    "floor_tiers": [
     0.0,

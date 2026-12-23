@@ -264,6 +264,7 @@ final class Menus {
                             : "not now: " + no,
                     x -> { say(x, pl.battle.rage(x, c)); fightActions(x); }));
         }
+        pl.battle.wheels.buttons(p, s, b);   // TODO 82, the 199th: get on, run down, get off
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
                     + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));

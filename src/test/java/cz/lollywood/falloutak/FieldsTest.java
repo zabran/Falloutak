@@ -315,12 +315,13 @@ class FieldsTest extends MockGame {
             assertTrue(t.contains("12 April 2048, spring, 233 days to the winter. The land: 15 plots of 100 m2 (1500 m2) in 2 parts."), t);
             assertTrue(t.contains("Field, 10 plots. Last crop: potatoes (2 years running). Now: free."), t);
             assertTrue(t.contains("Field 2, 5 plots. Last crop: none yet."), t);
+            assertTrue(t.contains("Sown now it would give: potatoes 2700 portions (soil 90 %); grain 2600 portions"), t);   // the 199th
             click("The year's plan");
             click("potatoes");
             page().click("Plan it", "n", 12f);
             assertEquals(12, pr.fieldPlan.get("field-potatoes"));
             t = page().text();
-            assertTrue(t.contains("Planned: 12 of 15 plots.") && t.contains("about 3600 portions of food, enough for 3.3 people"), t);
+            assertTrue(t.contains("Planned: 12 of 15 plots.") && t.contains("3390 portions: food for 3.1 people") && t.contains("the soil −210 against fresh ground"), t);   // seven of them a third year on the same ground
             click("Clover after the harvest: no");
             assertTrue(pr.fieldClover);
             Works.fields(gm);
@@ -351,5 +352,78 @@ class FieldsTest extends MockGame {
             pr.fieldPlan.clear(); pr.fieldClover = false; pr.fieldHands = 0;
             pr.save();
         }
+    }
+
+    /** The 199th: *"please also show in that page expected results based on soil+bee use."*: what the page promises is what the harvest brings. */
+    @Test
+    void thePageExpectsWhatTheHarvestBrings() {
+        Calendar.set(0, LocalDate.of(2048, 3, 1));
+        for (String[] land : new String[][]{{"clean", "bees", "field-beans", "field-potatoes"}, {"medium", "", "field-grain", "field-rape"}}) {
+            String ground = land[0];
+            boolean bees = !land[1].isEmpty();
+            Production pr = farm(10, 10, 10, 10);
+            pr.ground = ground;
+            pr.harvest = 80;
+            if (bees) pr.build("Apiary", 3, "Apiary");
+            List<Production.Building> f = Fields.parts(pr);
+            f.get(0).grew.addAll(List.of("potatoes", "potatoes", "potatoes"));
+            f.get(0).seedGen = 2;
+            f.get(1).grew.addAll(List.of("grain", "beans"));
+            f.get(2).grew.add("grain");
+            List<String> ids = List.of("field-potatoes", "field-grain", "field-beans", "field-rape");
+            Village v = new Village(8, 60);
+            for (int i = 0; i < 4; i++) {
+                if (!List.of(land).contains(ids.get(i))) continue;
+                for (Production.Building x : pr.buildings) x.condition = 100;   // the years between: the apiary kept up
+                Production.Building b = f.get(i);
+                Production.Recipe r = recipe(ids.get(i));
+                if (pr.groundRefusal(b, r) != null) continue;
+                Base base = store(100);   // its own store: what the crop before left in it would spoil meanwhile
+                if (bees) base.addUnits("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY, 5);   // without its Tier IV medicine a colony dies within half a year
+                java.util.Map<String, Double> want = Fields.expected(pr, base, b, r);
+                java.util.Map<String, Integer> before = new java.util.HashMap<>();
+                for (String k : want.keySet()) { String[] t = k.split("\\|", -1); before.put(k, base.count(t[0], Integer.parseInt(t[1]), 0)); }
+                assertFalse(pr.start(b, r, 1, 1, v).startsWith("!"));
+                run(pr, base, v, 0, 1);
+                before.replaceAll((k, n) -> { String[] t = k.split("\\|", -1); return base.count(t[0], Integer.parseInt(t[1]), 0); });
+                assertFalse(Fields.growingText(pr, base, b).isEmpty());
+                for (int d = 1; d < 170 && b.job != null; d++) run(pr, base, v, d, 1);   // the store counted as it comes in, before any of it spoils
+                assertNull(b.job, b.name + " " + r.id);
+                for (var e : want.entrySet()) {
+                    String[] t = e.getKey().split("\\|", -1);
+                    assertEquals(e.getValue(), base.count(t[0], Integer.parseInt(t[1]), 0) - before.get(e.getKey()), 1.01, ground + (bees ? ", bees, " : ", ") + r.id + " " + e.getKey());
+                }
+            }
+        }
+    }
+
+    @Test
+    void thePagesSayWhatTheSoilAndTheBeesDo() {
+        Production pr = farm(10, 10);
+        pr.people = 10;
+        Base base = store(100);
+        Production.Building a = Fields.parts(pr).get(0), b = Fields.parts(pr).get(1);
+        a.grew.addAll(List.of("potatoes", "potatoes", "potatoes"));
+        b.grew.addAll(List.of("grain", "beans"));
+        String at = Fields.expectText(pr, base, a);
+        assertTrue(at.contains("potatoes 2400 portions (soil 80 %)"), at);
+        assertTrue(at.contains("beans 850 portions (no bees: they would add 40 %)"), at);
+        assertTrue(Fields.expectText(pr, base, b).startsWith("potatoes 3600 portions (soil 120 %)"), Fields.expectText(pr, base, b));
+        pr.fieldPlan.put("field-potatoes", 10);
+        pr.fieldPlan.put("field-beans", 10);
+        Fields.Year y = Fields.plan(pr, base);
+        assertEquals(3600 + 850, y.food(), 1e-6, "the potatoes after the beans, the beans on the tired part");
+        assertEquals(600, y.soil(), 1e-6);
+        assertEquals(0, y.bees(), 1e-6);
+        assertEquals(0, y.left());
+        pr.build("Apiary", 3, "Apiary");
+        base.addUnits("Livestock", Bees.COLONY_TIER, Bees.COLONY_RARITY, 1);
+        y = Fields.plan(pr, base);
+        assertEquals(340, y.bees(), 1e-6);
+        String text = Fields.yearText(pr, base);
+        assertTrue(text.contains("food for 4.4 people (you are 10)") && text.contains("the soil +600, your bees +340"), text);
+        pr.fieldPlan.put("field-grain", 5);
+        assertEquals(5, Fields.plan(pr, base).left());
+        assertTrue(Fields.yearText(pr, base).contains("5 plots find no ground"));
     }
 }

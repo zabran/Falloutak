@@ -333,6 +333,8 @@ public final class Battle implements Listener {
         /** RULED 12-08 (8): tamed in this fight (it goes to the base after it); a war beast's tamer (it comes along with him). */
         boolean tamed;
         UUID beastOf;
+        /** TODO 82, the 199th: the party's vehicle or saddled animal this figure is ({@link Wheels}): it never acts by itself; null = none. */
+        Production.Building wheels;
         /** A creature of the world map's encounters (09d round 2): its own attack in melee instead of the gun; a HUNTED one that is not
          *  hostile runs from the party (and is gone once it is far enough: escaped). */
         boolean melee, flees, escaped;
@@ -470,6 +472,7 @@ public final class Battle implements Listener {
         }
         /** Can still take part: neither dead, dying, beaten (a raider's gun gone) nor escaped. */
         boolean inFight() {
+            if (wheels != null) return false;   // a cart fights nobody and is nobody's prey
             if (machine) return !escaped && !stopped && !dead && (gunWorks() || armWorks());
             return !escaped && !asleep && !gaveUp && (melee ? !dead && !dying() : canFight(this));
         }
@@ -503,6 +506,7 @@ public final class Battle implements Listener {
             if (!dead && jammed) st.add("gun jammed");
             if (!dead && broken) st.add("gun destroyed"); else if (!dead && Combat.broken(gunHealth)) st.add("gun broken"); else if (!dead && dropped) st.add("gun dropped");
             if (!dead && bleeding > 0) st.add("bleeding " + Txt.f(bleeding));
+            if (wheels != null) return name + " · " + Math.max(0, hp) + "/" + hpMax + " HP" + (dead ? machine ? " · a wreck" : " · dead" : "");
             if (!dead && ally) st.add("ALLY");
             return name + " · " + hp + "/" + hpMax + " HP" + (st.isEmpty() ? "" : " · " + String.join(", ", st));
         }
@@ -598,6 +602,8 @@ public final class Battle implements Listener {
         Wall wall;
         /** TODO 28: the flight he is flying now (his drone, his body left standing), or null; his drones up (each figure, its item). */
         PlayerDrones.Flight flight;
+        /** TODO 82, the 199th: his place on a vehicle or an animal, null on foot. */
+        Wheels.Seat seat;
         final Map<UUID, String> launched = new HashMap<>();
         org.bukkit.scheduler.BukkitTask task;
         Deque<Runnable> pending = new ArrayDeque<>();
@@ -713,6 +719,8 @@ public final class Battle implements Listener {
     final Raiders raiders;
     /** TODO 28: the players' own drones in the fight. */
     final PlayerDrones drones;
+    /** TODO 82, the 199th: what the party travels with, in the fight. */
+    final Wheels wheels;
     private final NamespacedKey key;
     private final Map<UUID, State> states = new HashMap<>();
     final Random rnd = new Random();
@@ -723,6 +731,7 @@ public final class Battle implements Listener {
         this.key = new NamespacedKey(pl, "fo_item");
         this.raiders = new Raiders(this);
         this.drones = new PlayerDrones(this);
+        this.wheels = new Wheels(this);
         // the aim is read EVERY TICK (Marek 11-14: *"The aiming body part change activates irregularily."*): Paper fires a move
         // event for turning only past ~10 degrees, so a small or slow change of aim never arrived as an event
         pl.getServer().getScheduler().runTaskTimer(pl, this::tickAim, 1L, 1L);
@@ -1256,6 +1265,7 @@ public final class Battle implements Listener {
         if (s == null) return;
         if (s.env) { p.hideBossBar(s.bar); p.sendMessage(Component.text("The rounds end.", NamedTextColor.AQUA)); return; }
         if (s.flight != null) drones.land(p, s);   // TODO 28: back in his body first
+        if (s.seat != null) wheels.off(p, s);   // TODO 82
         Fight f = s.fight;
         f.players.remove(p.getUniqueId());
         f.done.remove(p.getUniqueId());
@@ -1284,6 +1294,8 @@ public final class Battle implements Listener {
         }
         f.onLeave.accept(p);
         if (last) {
+            for (String m : wheels.settle(f, pl.base, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj}))   // TODO 82
+                for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) q.sendMessage(Component.text(m + ".", NamedTextColor.GOLD)); }
             for (UUID u : f.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null) e.remove(); }
             f.onEnd.run();
         } else if (f.started && !f.over && !f.enemyPhase) partyMaybeDone(f);   // the others need not wait for him
@@ -2494,7 +2506,7 @@ public final class Battle implements Listener {
         for (int k = 0; k < s.legs.size(); k++) {
             Leg l = s.legs.get(k);
             Location end = k + 1 < s.legs.size() ? s.legs.get(k + 1).from() : at;
-            sum += s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c);   // TODO 28: the drone's
+            sum += s.seat != null && s.seat.drives ? blocks(l.from(), end) * wheels.perBlock(s) : s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c);   // TODO 28: the drone's
             if (k > 0) sum += Rules.stanceChangeAp(s.legs.get(k - 1).stance(), l.stance());
         }
         return sum;
@@ -2502,6 +2514,7 @@ public final class Battle implements Listener {
 
     /** Moved since the last action (for the shooting-after-moving penalty): any leg walked at least a block. */
     private boolean moved(State s, Location at) {
+        if (s.seat != null && s.seat.jolted) return true;   // the ride moved under him
         for (int k = 0; k < s.legs.size(); k++) {
             Location end = k + 1 < s.legs.size() ? s.legs.get(k + 1).from() : at;
             if (blocks(s.legs.get(k).from(), end) > 0) return true;
@@ -2612,11 +2625,31 @@ public final class Battle implements Listener {
     boolean pay(Player p, State s, Character c, int ap, String what) {
         if (s.ap < ap) { Sfx.to(p, "ap.lacking"); show(p, s, c, "not enough AP for " + what + " (" + ap + ")"); return false; }
         s.ap -= ap;
+        anchor(p, s);
+        if (s.seat != null) s.seat.jolted = false;
+        return true;
+    }
+
+    /** His movement counts from where he stands now, with the AP he has. */
+    void anchor(Player p, State s) {
         int st = s.stance();
         s.legs.clear();
         s.legs.add(new Leg(st, p.getLocation().toBlockLocation()));
         s.apAtAnchor = s.ap;
-        return true;
+    }
+
+    /** TODO 82: a passenger carried along: no AP of his, but he shoots as after a move. */
+    void carried(Player p, State s) {
+        anchor(p, s);
+        s.steadied = false;
+        if (s.seat != null) s.seat.jolted = true;
+    }
+
+    /** On the ground, at no AP (thrown off a vehicle). */
+    void prone(Player p, State s) {
+        s.legs.clear();
+        s.legs.add(new Leg(2, p.getLocation().toBlockLocation()));
+        s.apAtAnchor = s.ap;
     }
 
     // ------------------------------------------------------------------ where a hit lands on a figure (TODO 34)
@@ -2852,7 +2885,7 @@ public final class Battle implements Listener {
         if (s.fight != null && s.fight.talk != null && s.ap >= apOf(c, w, m)) breakTalk(s.fight, p);
         if (s.fight != null && s.ap >= apOf(c, w, m)) {
             Target ta = s.fight.targets.get(a.target().getUniqueId());
-            if (ta != null && ta.ally && ta.owner == null && !ta.tamed && ta.beastOf == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
+            if (ta != null && ta.ally && ta.owner == null && !ta.tamed && ta.beastOf == null && ta.wheels == null) betray(s.fight, ta.group, p);   // TODO 28: his own drone is no ally to betray
             if (ta != null && neutral(s.fight, ta)) provoke(s.fight, ta.group, p);
         }
         Target sw = s.fight == null ? null : s.fight.targets.get(a.target().getUniqueId());
@@ -3232,7 +3265,7 @@ public final class Battle implements Listener {
         Vector dir = to.clone().normalize();
         int n = 0;
         for (Entity e : p.getWorld().getNearbyEntities(eye.clone().add(to.clone().multiply(0.5)), len / 2 + 1, len / 2 + 1, len / 2 + 1)) {
-            if (e.equals(p) || e.equals(a.target()) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e)) continue;
+            if (e.equals(p) || e.equals(a.target()) || !(e instanceof LivingEntity le) || le.isDead() || Anomalies.figure(e) || sameRide(p, e)) continue;
             RayTraceResult hit = e.getBoundingBox().rayTrace(eye.toVector(), dir, len - 0.3);
             if (hit == null) continue;
             State ps = states.get(p.getUniqueId());   // TODO 28: behind the wheeled drone, its cover (−30) instead of one in the way
@@ -3240,6 +3273,15 @@ public final class Battle implements Listener {
             n += inTheWayOf(o);
         }
         return n;
+    }
+
+    /** TODO 82: what he rides, or who rides with him, is not in his way (his ride's cover is its own term). */
+    boolean sameRide(Player p, Entity e) {
+        State s = states.get(p.getUniqueId());
+        if (s == null || s.seat == null) return false;
+        if (e.getUniqueId().equals(s.seat.on)) return true;
+        State o = e instanceof Player q ? states.get(q.getUniqueId()) : null;
+        return o != null && o.seat != null && o.seat.on.equals(s.seat.on);
     }
 
     /** TODO 28 (05d §2: *"against them: shotguns +20 to hit a flying drone"*) [mine, EXAMPLE]: a 12-gauge at a flyer. */
@@ -3254,7 +3296,7 @@ public final class Battle implements Listener {
     }
 
     /** One in the line of fire counts 1 (F2's −10); the wheeled drone its cover / 10 (TODO 28, 05d §2: *"behind it −30 to be hit"*). */
-    static int inTheWayOf(Target o) { return o != null && !o.dead && o.drone != null && o.drone.cover() > 0 ? o.drone.cover() / 10 : 1; }
+    static int inTheWayOf(Target o) { return o != null && o.wheels != null ? Wheels.inTheWay(o) : o != null && !o.dead && o.drone != null && o.drone.cover() > 0 ? o.drone.cover() / 10 : 1; }
 
     /** A burst's lines through the world (TODO 42): the bodies met, by index into {@code bodies} (0 = the target): {centre, left, right}. */
     record SprayLines(List<LivingEntity> bodies, int[][] lines) {}
@@ -3470,6 +3512,10 @@ public final class Battle implements Listener {
     /** Damage, the crit's effects and the wound on a target dummy; its name shows the state. */
     void hurt(LivingEntity e, Target t, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log) {
         if (t.cloud) { fell(t, dmg, log); label(e, t); return; }   // TODO 77: no blood, no crit: a bat each
+        if (t.wheels != null) {   // TODO 82: a vehicle's body, or the animal under a saddle
+            for (State x : states.values()) if (x.fight != null && x.fight.targets.get(e.getUniqueId()) == t) { log.append(" ").append(t.name).append(": ").append(wheels.harm(x.fight, e.getUniqueId(), dmg)).append("."); return; }
+            return;
+        }
         t.touched = true; t.byParty = true;   // a danger's own hit puts both back (Raiders.cross)
         if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
         t.hp -= dmg;
@@ -3555,7 +3601,7 @@ public final class Battle implements Listener {
         List<Player> ps = players(f);
         if (!ps.contains(p)) ps.add(p);
         List<String> why = new ArrayList<>();
-        for (Target t : f.targets.values())
+        for (Target t : f.targets.values()) if (t.wheels == null)
             why.add(t.name + ": " + (t.escaped ? "got away" : t.dead ? "dead" : t.dying() ? "dying" : t.asleep ? "asleep" : t.gaveUp ? "gave up" : t.out ? "knocked out"
                     : t.entangled == 2 ? "in the net" : t.broken ? "gun destroyed" : "gun broken"));
         boolean alive = false;
@@ -4521,7 +4567,7 @@ public final class Battle implements Listener {
         List<UUID> mine = new ArrayList<>(), ai = new ArrayList<>();
         for (UUID u : f.dummies) {
             Target t = f.targets.get(u);
-            if (t == null || t.dead || t.escaped) continue;
+            if (t == null || t.dead || t.escaped || t.wheels != null) continue;
             if (t.owner == null) ai.add(u);
             else if (t.own != null && t.own.thinks) mine.add(u);   // a player's other drones act in his turn, flown by him
         }
@@ -4568,7 +4614,7 @@ public final class Battle implements Listener {
     /** TODO 114, All Too Easy: his side's dead (players and allies) against the enemies' dead, at each round's start. */
     void allTooEasy(Fight f) {
         int ours = f.died.size(), theirs = 0;
-        for (Target t : f.targets.values()) if (t.dead) { if (t.ally) ours++; else theirs++; }
+        for (Target t : f.targets.values()) if (t.dead && t.wheels == null) { if (t.ally) ours++; else theirs++; }
         for (Player q : players(f)) Achievements.allTooEasy(pl.character(q), ours, theirs);
     }
 
@@ -5046,7 +5092,7 @@ public final class Battle implements Listener {
         Player p = e.getPlayer();
         Character c = pl.character(p);
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
-        if (s.flight != null) return;   // TODO 28: flying his drone, shift takes it down (no stance)
+        if (s.flight != null || s.seat != null) return;   // TODO 28: flying his drone, shift takes it down (no stance); TODO 82: he sits
         Location at = p.getLocation().toBlockLocation();
         int cur = s.stance(), target = (cur + 1) % 3;
         // an undo: the latest earlier leg in that stance with no walking since it began
@@ -5087,6 +5133,10 @@ public final class Battle implements Listener {
             String no = drones.beyond(p, s, e.getTo());
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
+        if (s.seat != null) {   // TODO 82: the driver moves it, on its own blocks an AP
+            String no = wheels.beyond(s, e.getTo());
+            if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
+        }
         if (spent(s, c, to) > s.apAtAnchor + 1e-9) {
             e.setCancelled(true);
             show(p, s, c, "no AP left to go further");
@@ -5094,9 +5144,15 @@ public final class Battle implements Listener {
         }
         setAp(s, c, to);
         if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's
+        if (s.seat != null) wheels.follow(p, s, e.getFrom(), e.getTo());
         show(p, s, c, null);
         if (s.fight != null && !s.fight.over && atEdge(s.fight.field, to)) {
             Fight f = s.fight;
+            if (s.seat != null) {   // TODO 82: everybody aboard is away
+                List<Player> all = wheels.away(p, s);
+                pl.getServer().getScheduler().runTask(pl, () -> { for (Player q : all) if (inBattle(q) && states.get(q.getUniqueId()).fight == f) stop(q); });
+                return;
+            }
             f.fled.add(p.getUniqueId());
             tell(f, p.getName() + " gets away at the edge of the map.", NamedTextColor.YELLOW);
             pl.getServer().getScheduler().runTask(pl, () -> { if (inBattle(p) && states.get(p.getUniqueId()).fight == f) stop(p); });
@@ -5107,6 +5163,7 @@ public final class Battle implements Listener {
     boolean leaveAtEdge(Player p) {
         State s = states.get(p.getUniqueId());
         if (s == null || s.fight == null || s.fight.field == null || s.fight.over) return false;
+        if (s.seat != null) { for (Player q : wheels.away(p, s)) stop(q); return true; }
         s.fight.fled.add(p.getUniqueId());
         stop(p);
         return true;

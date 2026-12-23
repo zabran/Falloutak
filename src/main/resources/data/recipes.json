@@ -18835,6 +18835,494 @@
    }
   },
   {
+   "id": "put-up-a-cart-lean-to",
+   "name": "Put up a cart lean-to",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 15,
+   "hours": 50,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 500,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Hand tools"
+     ]
+    }
+   ],
+   "note": "30 m2 of poles and thatch against a wall, a bench, a rack for the harness: half as fast as the cart shed, no motors",
+   "builds": {
+    "kind": "Garage",
+    "tier": 1
+   }
+  },
+  {
+   "id": "equip-a-robotic-garage",
+   "name": "Equip a robotic garage",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 80,
+   "hours": 160,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 900,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 1100,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 900,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 180,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Robotic garage",
+   "better": "arms that find a fault and print the part: repairs two and a half times as fast, fewer parts, thriftier and faster vehicles",
+   "note": "two robot arms on a rail, a scanner, a metal printer, the lift and the compressor of the motor workshop [inf]",
+   "builds": {
+    "kind": "Garage",
+    "tier": 4
+   }
+  },
+  {
+   "id": "make-a-pack-saddle",
+   "name": "Make a pack saddle",
+   "building": "Workbench",
+   "tier": 1,
+   "skill": "Crafting",
+   "min": 15,
+   "hours": 10,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "count": 6,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 120,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Raw hide",
+      "Nettle fibre",
+      "Flax fibre"
+     ]
+    }
+   ],
+   "note": "a sawbuck of two crosses, a felt pad, a girth, two baskets",
+   "builds": {
+    "kind": "Pack saddle",
+    "tier": 1
+   }
+  },
+  {
+   "id": "make-a-riding-saddle",
+   "name": "Make a riding saddle",
+   "building": "Workbench",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 35,
+   "hours": 40,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 45,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tanned leather"
+     ]
+    },
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "note": "a wooden tree, leather over it, stirrups, a bridle and two saddlebags: ~12 kg",
+   "builds": {
+    "kind": "Riding saddle",
+    "tier": 2
+   }
+  },
+  {
+   "id": "take-the-engine-out-of-a-car",
+   "name": "Take the engine out of a car",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 30,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Salvage",
+     "tier": 4,
+     "count": 1300,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Electric car"
+     ]
+    },
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 25,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 15,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 30,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    }
+   ],
+   "note": "as Canada's farmers did when petrol was past their purse in the 1930s (the Bennett buggy): no motor, no battery, a pole for a horse; any dead car will do, the electric ones stand on every road",
+   "gated": "an electric car found",
+   "builds": {
+    "kind": "Horse-drawn car",
+    "tier": 2
+   }
+  },
+  {
+   "id": "harness-a-trha",
+   "name": "Harness a Trhač",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 45,
+   "hours": 120,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 125,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tanned leather"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 15,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Trhač"
+     ]
+    }
+   ],
+   "note": "a padded frame for four and their bags, two girths, a breast band, a rope ladder, fitted on the beast itself",
+   "gated": "a Trhač tamed",
+   "builds": {
+    "kind": "Trhač's howdah",
+    "tier": 2
+   }
+  },
+  {
+   "id": "couple-a-trha-s-wagon-train",
+   "name": "Couple a Trhač's wagon train",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 50,
+   "hours": 480,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 1300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 280,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 125,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tanned leather"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "count": 150,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Rendered fat",
+      "Rapeseed oil",
+      "Linseed oil"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Trhač"
+     ]
+    }
+   ],
+   "note": "three four-wheeled wagons on drawbars and a timber yoke for a neck of a metre and a half",
+   "gated": "a Trhač tamed",
+   "builds": {
+    "kind": "Trhač's wagon train",
+    "tier": 2
+   }
+  },
+  {
+   "id": "forge-a-trha-s-plough",
+   "name": "Forge a Trhač's plough",
+   "building": "Garage",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 45,
+   "hours": 90,
+   "days": 0,
+   "known": "start",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Wood",
+     "tier": 2,
+     "count": 70,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 160,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "count": 50,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Tanned leather"
+     ]
+    },
+    {
+     "type": "Livestock",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Trhač"
+     ]
+    }
+   ],
+   "note": "five shares on one frame and a harrow behind them",
+   "gated": "a Trhač tamed",
+   "builds": {
+    "kind": "Trhač's plough",
+    "tier": 2
+   }
+  },
+  {
    "id": "build-a-hand-cart",
    "name": "Build a hand cart",
    "building": "Workbench",

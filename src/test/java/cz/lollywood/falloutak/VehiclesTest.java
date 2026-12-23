@@ -72,7 +72,7 @@ class VehiclesTest extends MockGame {
             assertTrue(b.upkeepNeed() > 0, k.kind);
             if (k.vehicle.motor) assertTrue(k.vehicle.tank > 0 && k.vehicle.per100 > 0 && k.vehicle.seats > 0 && !k.vehicle.fuel.isEmpty(), k.kind);
         }
-        assertEquals(13, n);
+        assertEquals(19, n);   // the 199th: + a riding saddle, a pack saddle, a horse-drawn car, a Trhač's howdah, wagon train and plough
         assertTrue(recipe("get-an-old-car-running").atStart(), "RULED: the very old cars need only the battery and the fuel");
         assertEquals("Engines without electronics", recipe("convert-a-car").research);
         assertEquals(2, Research.CARDS.get("engines-without-electronics").tier, "an early card");
@@ -543,5 +543,106 @@ class VehiclesTest extends MockGame {
         Travel.menu(plugin, p);
         click("Leave Car here");
         assertTrue(Vehicles.where(car).contains("Roadside"));
+    }
+
+    /** The 199th: *"We have horses, cattle and Trhač would be seriously great here."* */
+    @Test
+    void aHorseAnOxAndATrhacCarryAndDraw() {
+        Base base = plugin.base;
+        Building saddle = build("Riding saddle", 2), pack = build("Pack saddle", 1), howdah = build("Trhač's howdah", 2), buggy = build("Horse-drawn car", 2);
+        Character rider = driver(0);
+        assertTrue(Vehicles.take(pr, base, saddle, List.of(rider)).contains("1 horse or ox, 0 are free"));
+        base.addUnits("Livestock", 3, 2, 2, List.of("Cattle"));
+        assertTrue(Vehicles.oxen(base));
+        assertEquals("Biology", Vehicles.skill(Vehicles.drive(saddle)));
+        assertEquals("Pilot", Vehicles.skill(Vehicles.drive(build("Bicycle", 2))));
+        assertFalse(Vehicles.take(pr, base, saddle, List.of(rider)).startsWith("!"));
+        Vehicles.Ride r = Vehicles.ride(pr, List.of(rider));
+        assertTrue(r.rides());
+        assertEquals("Biology", r.skill());
+        assertFalse(r.heavy(), "a rider steps round what blocks a road");
+        double ox = r.kmh("road", 4);
+        assertEquals(50 / 8.0 * 0.5, ox, 1e-9, "a ridden ox");
+        base.addUnits("Livestock", 3, 2, 1, List.of("Horses"));
+        assertEquals(50 / 8.0, r.kmh("road", 4), 1e-9, "a horse");
+        assertTrue(r.kmh("forest", 4) > Vehicles.kmh(Vehicles.drive(buggy), "forest") * 3, "off the road a rider, not a cart");
+        assertEquals(2, Vehicles.horses(pr, base), "one of three is out");
+        assertFalse(Vehicles.take(pr, base, pack, List.of(rider)).startsWith("!"));
+        assertEquals(1, Vehicles.horses(pr, base));
+        assertEquals(130, Vehicles.ride(pr, List.of(rider)).load(), 1e-9, "the saddlebags and the pack");
+        // the Trhač: a beast of its own row and its own driver
+        assertTrue(Vehicles.take(pr, base, howdah, List.of(rider)).contains("a tamed Trhač, 0 are free"));
+        base.addUnits("Livestock", 3, 3, 1, List.of("Trhač"));
+        Character tamer = driver(0);
+        tamer.points[Rules.skillIndex("Biology")] += (int) Math.round(170 - tamer.skill("Biology"));
+        Character lout = driver(0);
+        lout.points[Rules.skillIndex("Biology")] += (int) Math.round(20 - lout.skill("Biology"));
+        assertTrue(Vehicles.take(pr, base, howdah, List.of(lout)).contains("Biology 60"));
+        for (Building b : List.of(saddle, pack)) b.with = "";
+        assertFalse(Vehicles.take(pr, base, howdah, List.of(tamer, lout)).startsWith("!"));
+        assertEquals(0, Vehicles.free(pr, base, Vehicles.TRHAC));
+        Vehicles.Ride t = Vehicles.ride(pr, List.of(tamer, lout));
+        assertTrue(t.rides());
+        assertEquals(30 / 8.0, t.kmh("forest", 2), 1e-9, "it breaks its own way through a forest");
+        assertEquals(3, Vehicles.horses(pr, base), "no horse out");
+        List<WorldMap.Row> rows = List.of(new WorldMap.Row(CaravansTest.kind("creature:wolves", "Wolves"), 1, 1), new WorldMap.Row(CaravansTest.kind("raiders:", "Raiders"), 1, 1));
+        List<WorldMap.Row> met = Vehicles.meet(rows, t, 8);
+        assertEquals(0.5, met.get(0).fight(), 1e-9, "the wild beasts give it a wide berth");
+        assertEquals(1, met.get(1).fight(), 1e-9);
+        // its plough
+        howdah.with = "";
+        build("Trhač's plough", 2);
+        assertEquals(0.35, Fields.tilth(pr, base, 100, true, null), 1e-9);
+        // and it serves a caravan's people as a mount serves one
+        assertEquals(20, Caravans.kmDay(List.of(saddle), 2, 0), 1e-9, "one walks");
+        assertTrue(Caravans.kmDay(List.of(saddle), 1, 0) > 45);
+        assertTrue(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4)));
+        assertFalse(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(new WorldMap.Kind("creature:wolves", "Wolves", 1, 1, 1, new double[]{1, 1, 1, 1}, "sight", 5, 1, 10, 0), "fight", 3), WorldMapTest.fixed(0.4)), "a wolf runs as fast");
+        assertFalse(Caravans.outruns(List.of(saddle), false, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4)));
+    }
+
+    /** The 199th: *""One garage" - please add tiers with bonuses."* */
+    @Test
+    void aBetterGarageMendsFasterWithFewerPartsAndTunesTheMotors() {
+        Base base = plugin.base;
+        base.addUnits("Gear and tools", 2, 1, 50);
+        for (String t : List.of("Machinery", "Fuel", "Power", "Metal", "Wood")) base.addUnits(t, 2, 1, 500);
+        double[] hours = new double[5];
+        int[] parts = new int[5];
+        for (int tier = 1; tier <= 4; tier++) {
+            pr.buildings.clear();
+            Building g = build("Garage", tier), car = build("Car", 2), saddle = build("Riding saddle", 2);
+            saddle.condition = car.condition = 50;
+            Building first = Vehicles.needy(pr, base, tier);
+            assertEquals(tier == 1 ? saddle : car, tier == 1 ? first : car);
+            if (tier == 1) { saddle.condition = 100; saddle.upkeepDone = 1000; assertNull(Vehicles.needy(pr, base, 1), "a lean-to leaves the motors alone"); }
+            car.condition = 0;
+            car.upkeepDone = 1000;   // no upkeep due: the hour goes into the repair
+            Vehicles.tend(pr, car, 1, base, g);
+            hours[tier] = car.condition;
+            int before = base.count("Machinery", 2, 0);
+            car.upkeepDone = -1000;
+            for (int k = 0; k < 40; k++) { Production.dueParts(car); car.upkeepDone = -1000; Vehicles.tend(pr, car, 0.01, base, g); }
+            parts[tier] = before - base.count("Machinery", 2, 0);
+            assertEquals(tier, Vehicles.garage(pr));
+        }
+        assertEquals(0.5, hours[1] / hours[2], 1e-9);
+        assertEquals(1.5, hours[3] / hours[2], 1e-9);
+        assertEquals(2.5, hours[4] / hours[2], 1e-9);
+        assertEquals(0.8, parts[3] / (double) parts[2], 0.06, parts[3] + " of " + parts[2]);
+        assertEquals(0.6, parts[4] / (double) parts[2], 0.06, parts[4] + " of " + parts[2]);
+        // the tuning goes with the vehicle
+        Building car = pr.buildings.stream().filter(b -> b.kind.equals("Car")).findFirst().orElseThrow();
+        car.condition = 100;
+        base.addUnits("Fuel", 3, 1, 100);
+        assertFalse(Vehicles.take(pr, base, car, List.of(driver(50))).startsWith("!"));
+        assertEquals(4, car.tuned);
+        assertEquals(6.5 * 0.8, Vehicles.per100(car), 1e-9);
+        assertEquals(100 * car.fuel / 5.2, Vehicles.range(car), 1e-6);
+        assertEquals(200 / 8.0 * 1.25 * 1.1, Vehicles.ride(pr, List.of(driver(50))).kmh("road", 4), 1e-9);
+        assertTrue(Vehicles.shopText(1).contains("Tier II would give") && Vehicles.shopText(1).contains("no motors"), Vehicles.shopText(1));
+        assertTrue(Vehicles.shopText(4).contains("10 % faster") && !Vehicles.shopText(4).contains("would"), Vehicles.shopText(4));
+        assertEquals("Robotic garage", recipe("equip-a-robotic-garage").research);
+        assertTrue(recipe("put-up-a-cart-lean-to").atStart());
     }
 }

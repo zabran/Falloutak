@@ -36,7 +36,11 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   kind's); raiders who talk take a toll, a quarter of the haul;</li>
  *   <li>a member's mishap (a rat's bite, a bad mushroom, a cut): his state and a fifth of his HP, the disease the GM's call (a base person
  *   has no disease model of his own);</li>
- *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1).</li>
+ *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1);</li>
+ *   <li>TODO 82, the 199th (*"using them to haul what foraging crews find"*): away from the base's own ground each brings home what a person carries
+ *   ({@link Caravans#PERSON_KG}); their vehicles ({@link Crew#vehicles}) take their load besides, once on the way home and once for every round trip
+ *   there was time and fuel for while the others worked ({@link #trips}); they ride out if the seats are enough, and more hands bear a big find
+ *   ({@link Vehicles#hands}); the dearest a kilo goes first, the rest waits there ({@link #left}) for the next crew.</li>
  * </ul>
  * The numbers are [mine, EXAMPLE].
  */
@@ -55,6 +59,9 @@ final class Crews {
         double effort;
         /** The day's hardest check of each member (the XP at the day's end). */
         int dayHardest;
+        /** TODO 82: its vehicles, the km a day they make with them. */
+        List<String> vehicles = new ArrayList<>();
+        double kmDay = DAY_KM;
         Map<String, Double> carried = new LinkedHashMap<>();
         List<String> log = new ArrayList<>();
     }
@@ -67,12 +74,17 @@ final class Crews {
     /** A casualty killed (else hurt); the haul lost fleeing; a toll; a mishap's HP [mine, EXAMPLE]. */
     static final double DEAD_SHARE = 1.0 / 3, LOST_FLEEING = 0.5, TOLL = 0.25, MISHAP_HP = 0.2;
     static final int MAX_DAYS = 14;
-    static final String ACTIVITY = "expedition";
+    static final String ACTIVITY = "expedition", CREW = "crew:", FETCH = "fetch";
+    /** Loading up what was left there [mine]. */
+    static final double FETCH_H = 4;
+    /** What crews found and could not carry home, by place: a find's row ({@link Forage#key}) to its units. */
+    static final Map<String, Map<String, Double>> left = new LinkedHashMap<>();
 
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("crews.json");
         crews.clear();
+        left.clear();
         next = 1;
         if (!Files.isRegularFile(file)) return;
         try {
@@ -80,6 +92,11 @@ final class Crews {
             Crew[] a = new Gson().fromJson(o.get("crews"), Crew[].class);
             if (a != null) crews.addAll(List.of(a));
             if (o.has("next")) next = o.get("next").getAsInt();
+            if (o.has("left")) for (var e : o.getAsJsonObject("left").entrySet()) {
+                Map<String, Double> m = new LinkedHashMap<>();
+                for (var x : e.getValue().getAsJsonObject().entrySet()) m.put(x.getKey(), x.getValue().getAsDouble());
+                left.put(e.getKey(), m);
+            }
         } catch (Exception e) { /* a broken file: no crews out */ }
     }
 
@@ -93,6 +110,7 @@ final class Crews {
         JsonObject o = new JsonObject();
         o.add("crews", new Gson().toJsonTree(crews));
         o.addProperty("next", next);
+        if (!left.isEmpty()) o.add("left", new Gson().toJsonTree(left));
         Store.save(file, o);
     }
 
@@ -141,13 +159,82 @@ final class Crews {
         return l;
     }
 
+    // ------------------------------------------------------------------ its vehicles and what it can bring (TODO 82, the 199th)
+    static List<Production.Building> vehicles(Crew c) { return Vehicles.byId(Menus.pl == null ? null : Menus.pl.production, c.vehicles); }
+
+    /** Do they all ride: their pace is then the vehicles'. */
+    static boolean rides(Crew c) { return c.kmDay > DAY_KM; }
+
+    /** The round trips home a vehicle had time for in so many hours at a place so far. */
+    static int trips(Production.Building b, double km, double hours) {
+        double day = Caravans.kmDay(List.of(b), Math.min(1, Vehicles.drive(b).seats), 0);
+        return km < Vehicles.NEAR_KM ? 0 : (int) Math.floor(hours / (24 * 2 * km / day) + 1e-9);
+    }
+
+    /** A find's kilos a unit. */
+    static double kg(String key) {
+        String[] k = key.split("\\|", -1);
+        double own = Production.nameKg(k[0], k[3]);
+        return own > 0 ? own : Items.unitKg(k[0], Integer.parseInt(k[1]));
+    }
+
+    static double kg(Map<String, Double> m) { double s = 0; for (var e : m.entrySet()) s += e.getValue() * kg(e.getKey()); return s; }
+
+    /** What it can bring home in kg: its people's backs, its vehicles' loads once and once more for each round trip ({@link #trips}); no limit on the
+     *  base's own ground (the finds' rates count their half kilometre). */
+    static double canBring(Crew c, double km) {
+        if (km < Vehicles.NEAR_KM) return Double.MAX_VALUE;
+        double kg = c.members.size() * Caravans.PERSON_KG;
+        for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock));
+        return kg;
+    }
+
+    /** Takes the dearest a kilo of {@code from} up to {@code kg} into {@code to}; the kg taken. */
+    static double load(Map<String, Double> from, Map<String, Double> to, double kg) {
+        double got = 0;
+        List<String> keys = new ArrayList<>(from.keySet());
+        keys.sort(Comparator.comparingDouble(k -> -worthKg(k)));
+        for (String k : keys) {
+            double u = kg(k), n = from.get(k), take = u <= 0 ? n : Math.min(n, (kg - got) / u);
+            if (take <= 1e-9) continue;
+            to.merge(k, take, Double::sum);
+            got += take * u;
+            if (n - take < 1e-6) from.remove(k); else from.put(k, n - take);
+        }
+        return got;
+    }
+
+    private static double worthKg(String key) {
+        String[] k = key.split("\\|", -1);
+        return Barter.valueD(Items.storeId(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), k[3])) / Math.max(0.01, kg(key));
+    }
+
+    /** What lies at a place, in words: "320 kg: 60 × Junk". */
+    static String leftText(String place) {
+        Map<String, Double> m = left.getOrDefault(place, Map.of());
+        List<String> l = new ArrayList<>();
+        for (var e : m.entrySet()) if (e.getValue() >= 0.5) l.add(Math.round(e.getValue()) + " × " + e.getKey().substring(e.getKey().lastIndexOf('|') + 1));
+        return l.isEmpty() ? "" : Math.round(kg(m)) + " kg: " + String.join(", ", l);
+    }
+
+    /** They are gone: the vehicles they had stand where they fell. */
+    private static void strand(Crew c) {
+        for (Production.Building b : vehicles(c)) { b.with = ""; b.parked = new double[]{c.i + 0.5, c.j + 0.5}; b.condition = Math.max(1, b.condition - Vehicles.OVERRUN); }
+        if (!c.vehicles.isEmpty()) Menus.pl.production.save();
+    }
+
     // ------------------------------------------------------------------ sending and calling back
-    static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days) {
+    static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days) { return send(pl, group, n, placeName, activity, days, List.of()); }
+
+    /** The same with vehicles of the base (their ids): those that can go. */
+    static String send(FalloutakPlugin pl, String group, int n, String placeName, String activity, int days, List<String> with) {
         if (Travel.map == null || home() == null) return "! no world map is loaded";
         boolean rail = activity.startsWith(Rails.WORK);   // TODO 82: a railway's section
-        if (!rail && !Forage.ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
+        boolean fetch = FETCH.equals(activity);
+        if (!rail && !fetch && !Forage.ACTIVITIES.contains(activity)) return "! hunt, gather or scavenge";
         WorldMap.Place q = Travel.map.place(placeName);
         if (q == null || km(q) > RANGE_KM) return "! no such place within " + Math.round(RANGE_KM) + " km of the base";
+        if (fetch && leftText(q.name()).isEmpty()) return "! nothing of yours lies at " + q.name();
         if (days < 1 || days > MAX_DAYS) return "! 1 to " + MAX_DAYS + " days";
         if (pl.roster.statblock(group) == null) return "! " + group + " has no statblock (the GM's /npc)";
         List<String> free = idleIds(pl.roster.pop, group, pl.takenWorkers());
@@ -158,9 +245,15 @@ final class Crews {
         c.place = q.name();
         c.i = q.i(); c.j = q.j();
         c.activity = activity;
-        c.out = walkHours(km(q));
-        c.work = days * 24.0;
-        c.back = walkHours(km(q));
+        List<String> stay = new ArrayList<>();
+        for (Production.Building b : Vehicles.byId(pl.production, with)) {
+            String no = Vehicles.drive(b).rail > 0 ? "runs on rails" : Vehicles.book(pl.production, pl.base, b, pl.roster.statblock(group), 2 * km(q), CREW + c.id);
+            if (no != null) stay.add(b.name + " stays: it " + no); else c.vehicles.add(b.id);
+        }
+        c.kmDay = Caravans.kmDay(vehicles(c), n, 0);
+        c.out = c.back = 24 * km(q) / c.kmDay;
+        c.work = fetch ? FETCH_H : days * 24.0;
+        if (!c.vehicles.isEmpty()) { pl.production.save(); pl.base.save(); }
         for (int k = 0; k < n; k++) {
             Population.Person p = pl.roster.pop.person(free.get(k));
             if (p != null) p.activity = ACTIVITY;   // a head goes by his id alone (TODO 65)
@@ -169,12 +262,15 @@ final class Crews {
         crews.add(c);
         save();
         pl.roster.save();
-        return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there) to %s for %d day%s.", n, c.group, c.place, km(q),
-                Hud.clock(c.out * 60), task(activity), days, days == 1 ? "" : "s");
+        return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there%s) to %s%s.%s", n, c.group, c.place, km(q),
+                Hud.clock(c.out * 60), c.vehicles.isEmpty() ? "" : (rides(c) ? ", riding: " : ", with ") + names(c), task(activity), fetch ? "" : " for " + days + " day" + (days == 1 ? "" : "s"),
+                stay.isEmpty() ? "" : " " + String.join("; ", stay) + ".");
     }
 
+    static String names(Crew c) { List<String> l = new ArrayList<>(); for (Production.Building b : vehicles(c)) l.add(b.name); return String.join(", ", l); }
+
     /** What they do there, in words. */
-    static String task(String activity) { return activity.startsWith(Rails.WORK) ? "mend the railway " + activity.substring(Rails.WORK.length()).replace("|", " - ") : Forage.activityName(activity).toLowerCase(Locale.ROOT); }
+    static String task(String activity) { return FETCH.equals(activity) ? "fetch what was left there" : activity.startsWith(Rails.WORK) ? "mend the railway " + activity.substring(Rails.WORK.length()).replace("|", " - ") : Forage.activityName(activity).toLowerCase(Locale.ROOT); }
 
     /** Called back: they stop and walk home (from the road, as far as they came). */
     static String recall(Crew c) {
@@ -208,13 +304,14 @@ final class Crews {
         if (c.out > 1e-9) {
             double d = Math.min(dt, c.out);
             c.out -= d; c.walked += d;
+            road(c, d);
             danger(pl, c, d, 12, rnd);
             return d;
         }
         if (c.work > 1e-9) {
             double d = Math.min(dt, c.work);
             double hourOfDay = (WORK_FROM + c.clock) % 24;
-            boolean working = c.clock % 24 < WORK_H;
+            boolean working = c.clock % 24 < WORK_H && !FETCH.equals(c.activity);
             if (working) {
                 c.partHour += d;
                 while (c.partHour >= 1 - 1e-9 && crews.contains(c)) {
@@ -228,18 +325,28 @@ final class Crews {
             c.work -= d;
             if (Math.floor(c.clock / 24) > Math.floor(before / 24)) dayXp(pl, c);
             danger(pl, c, d, hourOfDay, rnd);
-            if (c.work <= 1e-9 && crews.contains(c)) { dayXp(pl, c); c.log.add("worked out their days"); }
+            if (c.work <= 1e-9 && crews.contains(c)) { dayXp(pl, c); c.log.add(FETCH.equals(c.activity) ? "loaded up" : "worked out their days"); }
             return d;
         }
         double d = 0;
         if (c.back > 1e-9) {
             d = Math.min(dt, c.back);
             c.back -= d;
+            road(c, d);
             danger(pl, c, d, 12, rnd);
             if (c.back > 1e-9) return d;
         }
         if (crews.contains(c)) out.add(home(pl, c));
         return d;
+    }
+
+    /** So many hours on the road: the vehicles' wear and fuel. */
+    private static void road(Crew c, double hours) {
+        double km = c.kmDay * hours / 24;
+        for (Production.Building b : vehicles(c)) {
+            b.ranHours += hours / 3;
+            if (Vehicles.drive(b).motor) b.fuel = Math.max(0, b.fuel - km * Vehicles.per100(b) / 100);
+        }
     }
 
     /** The crew's pace: its group's (06b §2-§3: the mood's factor × its dues, 0 in a break or a strike); 1 for no such group. */
@@ -262,9 +369,10 @@ final class Crews {
         }
         int sector = c.i * Travel.map.w + c.j;
         double[] ground = Forage.ground(Travel.map, c.i, c.j);
+        int hands = c.members.size() + Vehicles.hands(vehicles(c));   // the 199th: a cart bears what three people cannot
         for (String name : new ArrayList<>(c.members)) {
             Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false,
-                    c.members.size());   // 72nd: the crew carries and pushes its finds home together
+                    hands);   // 72nd: the crew carries and pushes its finds home together
             for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
             if (!h.harms().isEmpty()) {
@@ -315,6 +423,7 @@ final class Crews {
      */
     static void met(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, double scout, int cond, Random rnd) {
         if (e.type().equals("fight")) {
+            if ((c.out > 1e-9 || c.work <= 1e-9) && Caravans.outruns(vehicles(c), rides(c), e, rnd)) { c.log.add("left " + e.text() + " behind"); return; }   // the 199th: on the road, riding
             boolean sneaking = rnd.nextDouble() < e.kind().stealth();
             int diff = cond + Travel.targetTerm(e.kind(), e.count(), sneaking);
             if (scout >= diff) { c.log.add("kept away from " + e.text() + " (spotted in time)"); return; }
@@ -382,12 +491,13 @@ final class Crews {
         if (!holds) {
             for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - LOST_FLEEING));
             if (c.out > 0) { c.back = c.walked; c.out = 0; }
-            else if (c.work > 0) c.back = walkHours(km(Travel.map.place(c.place) != null ? Travel.map.place(c.place) : home()));
             c.work = 0;
+            for (Production.Building b : vehicles(c)) b.condition = Math.max(1, b.condition - Vehicles.OVERRUN);
         }
         pl.roster.save();
         if (c.members.isEmpty()) {
             crews.remove(c);
+            strand(c);
             tellGm("crew " + c.group + " at " + c.place + ": none came back");
         }
     }
@@ -402,6 +512,7 @@ final class Crews {
     private static String home(FalloutakPlugin pl, Crew c) {
         crews.remove(c);
         List<String> got = new ArrayList<>();
+        String stays = bring(pl, c);
         for (var e : c.carried.entrySet()) {
             int n = (int) Math.round(e.getValue());
             if (n <= 0) continue;
@@ -415,7 +526,46 @@ final class Crews {
         pl.roster.save();
         save();
         return c.group + "'s crew (" + c.members.size() + ") is back from " + c.place + ": " + (got.isEmpty() ? "nothing" : String.join(", ", got))
-                + " into the base's store" + (c.log.isEmpty() ? "." : "; " + String.join("; ", c.log) + ".");
+                + " into the base's store" + stays + (c.log.isEmpty() ? "." : "; " + String.join("; ", c.log) + ".");
+    }
+
+    /**
+     * What it brings of its finds and of what lay there before ({@link #canBring}); the round trips it took are paid in fuel out of the store, and without
+     * it they were not made; the vehicles stand at home. Says what stays there.
+     */
+    private static String bring(FalloutakPlugin pl, Crew c) {
+        WorldMap.Place q = Travel.map.place(c.place);
+        double km = q == null ? 0 : km(q);
+        boolean there = c.clock > 0;   // it came as far as the place
+        if (km < Vehicles.NEAR_KM && !there) return "";
+        double can = c.members.size() * Caravans.PERSON_KG;
+        if (km < Vehicles.NEAR_KM) can = Double.MAX_VALUE;
+        else for (Production.Building b : vehicles(c)) if (b.condition > 0) can += Vehicles.drive(b).load;
+        Map<String, Double> pile = new LinkedHashMap<>(c.carried), home = new LinkedHashMap<>();
+        if (there && left.containsKey(c.place)) for (var e : left.remove(c.place).entrySet()) pile.merge(e.getKey(), e.getValue(), Double::sum);
+        double rest = kg(pile);
+        double got = load(pile, home, can);
+        int made = 0;
+        for (Production.Building b : vehicles(c)) {   // the shuttles, the longest-loading last
+            Production.Drive d = Vehicles.drive(b);
+            if (d.load <= 0 || b.condition <= 0) continue;
+            for (int k = trips(b, km, c.clock); k > 0 && rest - got > 1; k--) {
+                int fuel = !d.motor ? 0 : (int) Math.ceil(2 * km * Vehicles.per100(b) / 100 - 1e-9), have = 0;
+                for (int t = d.fuel_tier; d.motor && t <= 4; t++) have += pl.base.count(d.fuel, t, 0);
+                if (fuel > have) break;
+                for (int t = d.fuel_tier; fuel > 0 && t <= 4; t++) { int x = Math.min(fuel, pl.base.count(d.fuel, t, 0)); if (x > 0) { pl.base.takeUnits(d.fuel, t, 0, x); fuel -= x; } }
+                got += load(pile, home, d.load);
+                b.ranHours += 2 * km / Math.max(1, d.road) * 8;
+                made++;
+            }
+        }
+        c.carried = home;
+        for (Production.Building b : vehicles(c)) b.with = "";
+        if (!c.vehicles.isEmpty()) pl.production.save();
+        String way = made > 0 ? " (" + made + " round trip" + (made == 1 ? "" : "s") + " of their vehicles)" : "";
+        if (kg(pile) < 1) return way;
+        left.computeIfAbsent(c.place, k -> new LinkedHashMap<>()).putAll(pile);
+        return way + "; too heavy to bring, it waits at " + c.place + ": " + leftText(c.place);
     }
 
     // ------------------------------------------------------------------ the page
@@ -432,6 +582,28 @@ final class Crews {
         return l.isEmpty() ? "nothing yet" : String.join(", ", l);
     }
 
+    /** At most so many vehicles are offered on the form. */
+    static final int MOST = 8;
+    static final String FETCH_TEXT = "Fetch what was left there";
+
+    private static List<Ui.In> inputs(List<String> groups, int max, List<String> where, List<String> acts, List<Production.Building> own) {
+        List<Ui.In> in = new ArrayList<>(List.of(Menus.choice("group", "Group", groups), Ui.In.numberRange("n", Component.text("How many"), 1, max).step(1f).initial(1f).width(300).build(),
+                Menus.choice("place", "Where", where), Menus.choice("activity", "To do", acts),
+                Ui.In.numberRange("days", Component.text("Days there"), 1, MAX_DAYS).step(1f).initial(3f).width(300).build()));
+        for (int k = 0; k < own.size(); k++) {
+            Production.Drive d = Vehicles.drive(own.get(k));
+            in.add(Ui.In.bool("v" + k, Component.text("With the " + own.get(k).name + " (" + Math.round(d.load) + " kg" + (d.seats > 0 ? ", " + d.seats + (d.seats == 1 ? " rider" : " people") : "") + ")")).initial(false).build());
+        }
+        return in;
+    }
+
+    /** " (180 of the 125 kg they can bring)" once it is more than they can. */
+    static String bringText(Crew c) {
+        WorldMap.Place q = Travel.map.place(c.place);
+        double can = canBring(c, q == null ? 0 : km(q)), kg = kg(c.carried);
+        return kg > can ? " (" + Math.round(kg) + " kg, they can bring " + Math.round(can) + ")" : "";
+    }
+
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
@@ -444,8 +616,11 @@ final class Crews {
         lines.add(line("From the base at " + h.name() + ": " + crews.size() + " crew" + (crews.size() == 1 ? "" : "s") + " out. They walk a day's 20 km, "
                 + "work 8 hours a day there as you would forage, and bring the haul into the base's store; the time moves with the GM's Pass time.",
                 NamedTextColor.WHITE));
+        lines.add(line("From farther than the town's own ground a person carries home " + Math.round(Caravans.PERSON_KG) + " kg; vehicles and pack animals take their load besides, and go there and back while the others work.",
+                NamedTextColor.GRAY));
+        for (String at : left.keySet()) lines.add(line("Waiting at " + at + ": " + leftText(at), NamedTextColor.GOLD));
         for (Crew c : crews) {
-            lines.add(line(c.group + " (" + c.members.size() + "): " + state(c) + "; carried: " + carriedText(c)
+            lines.add(line(c.group + " (" + c.members.size() + (c.vehicles.isEmpty() ? "" : ", " + names(c)) + "): " + state(c) + "; found: " + carriedText(c) + bringText(c)
                     + (c.log.isEmpty() ? "" : "; " + c.log.get(c.log.size() - 1)), NamedTextColor.YELLOW));
             if (c.out > 1e-9 || c.work > 1e-9)
                 b.add(btn("Call back: " + c.group + " at " + c.place, "they stop and walk home with what they have", x -> { say(x, recall(c)); menu(pl, x); }));
@@ -462,19 +637,21 @@ final class Crews {
             for (WorldMap.Place q : places()) where.add(q.name());
             List<String> acts = new ArrayList<>();
             for (String a : Forage.ACTIVITIES) acts.add(Forage.activityName(a));
+            if (!left.isEmpty()) acts.add(FETCH_TEXT);
+            List<Production.Building> own = Vehicles.all(pl.production);
+            own.removeIf(v -> !Vehicles.home(v) || v.condition <= 0 || Vehicles.drive(v).rail > 0 || Vehicles.drive(v).load <= 0);
+            if (own.size() > MOST) own.subList(MOST, own.size()).clear();
             final int max = most;
             b.add(btn("Send a crew", "a group's idle people to a place within " + Math.round(RANGE_KM) + " km, for days",
                     x -> Menus.ask(x, "Send a crew", "Places within " + Math.round(RANGE_KM) + " km of " + h.name() + ", nearest first. They go at once; "
-                            + "the time moves with the GM's Pass time.", List.of(
-                                    Menus.choice("group", "Group", groups),
-                                    Ui.In.numberRange("n", Component.text("How many"), 1, max).step(1f).initial(1f).width(300).build(),
-                                    Menus.choice("place", "Where", where),
-                                    Menus.choice("activity", "To do", acts),
-                                    Ui.In.numberRange("days", Component.text("Days there"), 1, MAX_DAYS).step(1f).initial(3f).width(300).build()),
+                            + "the time moves with the GM's Pass time.", inputs(groups, max, where, acts, own),
                             Menus.form("Send", "they set out", (v, y) -> {
                                 String act = "hunt";
                                 for (String a : Forage.ACTIVITIES) if (Forage.activityName(a).equals(v.getText("activity"))) act = a;
-                                String r = send(pl, v.getText("group"), Math.round(v.getFloat("n")), v.getText("place"), act, Math.round(v.getFloat("days")));
+                                if (FETCH_TEXT.equals(v.getText("activity"))) act = FETCH;
+                                List<String> with = new ArrayList<>();
+                                for (int k = 0; k < own.size(); k++) if (Boolean.TRUE.equals(v.getBoolean("v" + k))) with.add(own.get(k).id);
+                                String r = send(pl, v.getText("group"), Math.round(v.getFloat("n")), v.getText("place"), act, Math.round(v.getFloat("days")), with);
                                 say(y, r);
                                 if (!r.startsWith("!")) tellGm("crews: " + r);
                                 menu(pl, y);
