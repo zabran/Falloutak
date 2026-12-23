@@ -554,7 +554,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** TODO 120: a day of the shelter year; the players hear the "* " lines, the GM all of them. */
     List<String> shelterDay(long day) {
         List<String> l = new ArrayList<>(ShelterYear.day(shelterWorld(), day, rnd));
-        l.addAll(ShelterAi.day(production, roster.pop, day));   // TODO 119
+        l.addAll(ShelterAi.day(production, day));   // TODO 119
         tellShelter(l);
         ShelterYear.save();
         ShelterAi.save();

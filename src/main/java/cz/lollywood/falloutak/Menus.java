@@ -1768,7 +1768,7 @@ final class Menus {
                         pl.roster.save();
                         faction(y);
                     }, Menus::faction)));
-            b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the shelter's AI hacked)",
+            b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the office or the army that named him)",
                     x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
         }
         if (Works.gm(p)) for (Society.Plot pt : pop.plots) if (pt.coupPending) {   // the 168th: the coup's battle, its result

@@ -160,6 +160,9 @@ final class ShelterYear {
         st.codes = codes;   // the operator codes stay found (TODO 119)
     }
 
+    /** What meets it: its need, {@link ShelterAi#SERVICE} less in a room whose controller they read themselves (TODO 119). */
+    static double need(Event e) { return e.need - (e.check() && ShelterAi.serviced(e.room) ? ShelterAi.SERVICE : 0); }
+
     /** An event's weight today, 0 while its day or its condition has not come. */
     static double weight(World w, Event e, long day) {
         if (st.gone.contains(e.n) || day < e.day || (e.until > 0 && day > e.until) || day < st.last.getOrDefault(e.n, -1000L) + REST) return 0;
@@ -179,6 +182,7 @@ final class ShelterYear {
         double k = e.weight;
         if (w.winter()) k *= e.winter;
         if (e.tag.equals("wear") && b != null && b.condition >= 80) k /= 2;
+        if (e.tag.equals("wear") && ShelterAi.serviced(e.room)) k /= 2;   // TODO 119: its controller is theirs, the faults seen early
         if (e.tag.equals("dirt") && cleaners(w)) k /= 2;
         if (e.n == 13 && st.cat) k /= 2;
         return st.likelier.containsKey(e.n) ? k * LIKELIER : k;
@@ -212,7 +216,7 @@ final class ShelterYear {
             o.next = day + Math.max(1, e.every);
             o.room = room;
             st.open.add(o);
-            out.add("  to meet it: " + e.meet + " (" + e.skill + " " + Txt.f(e.need) + (e.cost.isEmpty() ? "" : ", " + costText(e)) + ")");
+            out.add("  to meet it: " + e.meet + " (" + e.skill + " " + Txt.f(need(e)) + (e.cost.isEmpty() ? "" : ", " + costText(e)) + ")");
         }
         return out;
     }
@@ -224,7 +228,7 @@ final class ShelterYear {
         List<String> groups = new ArrayList<>();
         if (b != null) for (String id : b.crew) if (Population.isHead(id) && !groups.contains(Population.headGroup(id))) groups.add(Population.headGroup(id));
         if (groups.isEmpty()) for (Population.Group g : w.pop().groups) if (g.faction.isEmpty() && w.pop().members(g.name) > 0) groups.add(g.name);
-        for (String g : groups) { Character c = w.statblock(g); if (c != null && Rules.check(c.skill(e.skill), e.need)) return g; }
+        for (String g : groups) { Character c = w.statblock(g); if (c != null && Rules.check(c.skill(e.skill), need(e))) return g; }
         return null;
     }
 
@@ -256,7 +260,7 @@ final class ShelterYear {
     static List<String> meet(World w, Open o, Character c, String id, Random rnd) {
         Event e = event(o.n);
         double s = c.skill(e.skill);
-        if (!Rules.check(s, e.need)) return List.of("! Your " + e.skill + " " + Math.round(s) + " is under the " + Txt.f(e.need) + " it needs.");
+        if (!Rules.check(s, need(e))) return List.of("! Your " + e.skill + " " + Math.round(s) + " is under the " + Txt.f(need(e)) + " it needs.");
         if (!pay(w, e)) return List.of("! The store lacks " + costText(e) + ".");
         List<String> out = new ArrayList<>();
         met(w, o, e, rnd, out);
@@ -368,7 +372,7 @@ final class ShelterYear {
                     s.add((b != null ? b.name : "every room") + " wears half as fast for a month");
                 }
                 case "cat" -> { st.cat = true; s.add("the cat stays: fewer rats"); }
-                case "codes" -> { st.codes = true; s.add("an appendix with the system's operator codes"); }
+                case "codes" -> { st.codes = true; s.add("an appendix with the machines' codes"); }
                 case "teach" -> {
                     Population.Group g = group(w, rnd);
                     if (g == null) break;
@@ -484,7 +488,7 @@ final class ShelterYear {
             Event e = event(o.n);
             Production.Building r = w.production().building(o.room);
             lines.add(Component.text("Unmet: " + e.name + (r == null ? "" : " (" + r.name + ")") + ". " + e.says, NamedTextColor.RED));
-            b.add(Menus.btn("Meet it: " + e.name, e.meet + ": " + e.skill + " " + Txt.f(e.need) + " (yours " + Math.round(pl.character(p).skill(e.skill)) + ")" + (e.cost.isEmpty() ? "" : ", " + costText(e)), x -> {
+            b.add(Menus.btn("Meet it: " + e.name, e.meet + ": " + e.skill + " " + Txt.f(need(e)) + " (yours " + Math.round(pl.character(p).skill(e.skill)) + ")" + (e.cost.isEmpty() ? "" : ", " + costText(e)), x -> {
                 List<String> got = meet(w, o, pl.character(x), x.getUniqueId().toString(), pl.rnd);
                 for (String s : got) Menus.say(x, s);
                 if (!got.get(0).startsWith("!")) { pl.roster.award(x, xp(e), "the shelter: " + e.name); Menus.tellGm("shelter: " + x.getName() + " met " + e.name); keep(pl); }

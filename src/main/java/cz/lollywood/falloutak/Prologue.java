@@ -109,7 +109,7 @@ final class Prologue {
         boolean on = pl.production.prologue;
         lines.add(line(on ? "The prologue runs: day " + day(pl) + " in the shelter." : "The prologue is not running.", NamedTextColor.GOLD));
         lines.add(line("Its start (12-PROLOGUE §2): the twelve rooms, the shelter's days (scurvy counts only then), the year's events (§5: one day in 30, "
-                + "none in the first 14), the AI's four floors and the door the players open (§4).", NamedTextColor.GRAY));
+                + "none in the first 14), the AI's systems and the door the players open (§4).", NamedTextColor.GRAY));
         if (!on) b.add(btn("Start the prologue (day D)", "the shelter's rooms, its first day; everyone is told to make a character and grab a haul", x -> {
             String r = start(pl);
             say(x, r);
