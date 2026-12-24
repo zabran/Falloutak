@@ -168,10 +168,11 @@ final class ShelterPeople {
         if (pop(pl).group(n) != null) return "! there is a group " + n + " already";
         if (trades.size() != 3 || trades.stream().distinct().count() != 3) return "! three different trades";
         if (c.name == null || c.name.isBlank()) return "! make your character first";
-        if (c.group != null && pop(pl).group(c.group) != null) return "! you have your group: " + c.group;
+        boolean second = c.group != null && pop(pl).group(c.group) != null;   // TODO 66: the start package's second group
+        if (second && !Gifts.waits(c, "group")) return "! you have your group: " + c.group;
         Population.Group g = pop(pl).groupOrNew(n);
         g.heads = TEN;
-        c.group = g.name;
+        if (second) Gifts.took(c, "group"); else c.group = g.name;
         g.leanings.put("kids", 0);
         Children.among(g, children, now(pl), pl.rnd);   // TODO 191: among its ten, nobody added
         g.leanings.put("faith", believers >= Wants.GAINS * TEN ? 2 : believers > 0 ? 1 : 0);
@@ -637,6 +638,7 @@ final class ShelterPeople {
         if (!next.isEmpty()) lines.add(0, line("NEXT: " + next + ".", NamedTextColor.YELLOW));
         if (Cos.created(c) && !c.name.isBlank() && (c.group == null || pop(pl).group(c.group) == null))
             b.add(btn("Create your group", "ten of the people who came down with you: their name, template, three trades, the children and the believers among them", x -> foundTemplate(pl, x)));
+        else if (Cos.created(c) && Gifts.waits(c, "group")) b.add(btn("Create your second group", "ten people more: their name, template, three trades", x -> foundTemplate(pl, x)));
         b.add(btn("Who leads", "the groups in the shelter, whom each of them follows, and what you can do about it", x -> page(pl, x)));
     }
 
@@ -653,8 +655,8 @@ final class ShelterPeople {
                             Ui.In.numberRange("f", Component.text("Believers among them"), 0, TEN).step(1f).initial(0).width(300).build()),
                     form("There they are", "", (v, y) -> {
                         String r = found(pl, pl.character(y), v.getText("n"), t, List.of(v.getText("a"), v.getText("b"), v.getText("c")), Math.round(v.getFloat("k")), Math.round(v.getFloat("f")));
-                        if (r.isEmpty()) { keep(pl); tellGm("shelter: " + y.getName() + "'s group: " + pl.character(y).group); }
-                        say(y, r.isEmpty() ? pl.character(y).group + ": ten of the people in the shelter." : r);
+                        if (r.isEmpty()) { keep(pl); tellGm("shelter: " + y.getName() + "'s group: " + v.getText("n").trim()); }
+                        say(y, r.isEmpty() ? v.getText("n").trim() + ": ten of the people in the shelter." : r);
                         Prologue.menu(pl, y);
                     }), y -> Prologue.menu(pl, y));
         }, x -> Prologue.menu(pl, x));

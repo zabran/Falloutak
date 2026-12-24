@@ -77,6 +77,10 @@ final class DiplomacyMenus {
         lines.add(line("Its strength " + num(Diplomacy.strength(f)) + " against our " + num(Diplomacy.strength(US))
                 + (Diplomacy.afraid(f, US) ? "; it is afraid of us (+25 to accept)" : "") + (Diplomacy.favours(f, US) > 0 ? "; it owes us " + Diplomacy.favours(f, US) + " favour(s)" : "")
                 + (Diplomacy.favours(US, f) > 0 ? "; we owe it " + Diplomacy.favours(US, f) : ""), NamedTextColor.GRAY));
+        int envoy = envoy(p, f);
+        String known = Standing.known(Menus.pl.character(p), f, true);
+        if (!known.isEmpty()) lines.add(line(known, NamedTextColor.GREEN));
+        Standing.button(b, Menus.pl, p, f, x -> faction(x, f));
         for (Diplomacy.Treaty t : Diplomacy.treaties(US, f)) {
             Diplomacy.Terms k = Diplomacy.TERMS.get(t.kind);
             lines.add(line("The " + t.kind + " treaty since day " + t.from + (t.until >= 0 ? ", until day " + t.until : "") + (t.endsAt >= 0 ? ", ends day " + t.endsAt : "")
@@ -94,8 +98,8 @@ final class DiplomacyMenus {
         if (rules) {
             for (String kind : Diplomacy.TERMS.keySet()) {
                 if (kind.equals("truce")) continue;
-                String why = Diplomacy.cannot(US, f, kind);
-                double a = Diplomacy.acceptance(US, f, kind, true);
+                String why = Diplomacy.cannot(US, f, kind, envoy);
+                double a = Diplomacy.acceptance(US, f, kind, true, envoy);
                 if (why != null) continue;
                 b.add(btn("Propose: " + kind + " (" + sign(a) + ")", Diplomacy.TERMS.get(kind).text() + "; it accepts at 0 or more (−20 + its reputation ÷ 2 + 10 × (our strength ÷ its − 1) + 20 a favour + 10 its interest + 25 afraid)",
                         x -> proposal(x, f, kind)));
@@ -109,6 +113,9 @@ final class DiplomacyMenus {
         Menus.menu(p, "Diplomacy: " + name(f), lines, b, DiplomacyMenus::page);
     }
 
+    /** The name of whoever proposes with those who rule there ({@link Standing}). */
+    private static int envoy(Player p, String f) { return Reputation.of(f) <= Reputation.ENEMY ? 0 : Standing.own(Menus.pl.character(p), f, true); }
+
     static void proposal(Player p, String f, String kind) {
         if (kind.equals("trade")) {   // the 177th: the tolls adjustable
             Menus.ask(p, "Propose: trade", "What each side still pays the other on the road: a share of the tolls, or a tax of the goods' worth instead (as a customs post).",
@@ -118,16 +125,16 @@ final class DiplomacyMenus {
                         String c = v.getText("t");
                         double t = c.endsWith("none") ? 0 : c.endsWith("all") ? 1 : 0.5;
                         double tax = c.startsWith("a tax") ? v.getFloat("x") / 100.0 : -1;
-                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t, tax));
+                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t, tax, envoy(x, f)));
                         faction(x, f);
                     }), x -> faction(x, f));
             return;
         }
         boolean note = kind.equals("peace bond") || kind.equals("hostages") || kind.equals("promise");
-        if (!note) { say(p, Diplomacy.propose(US, f, kind, "", "(" + p.getName() + ")")); faction(p, f); return; }
+        if (!note) { say(p, Diplomacy.propose(US, f, kind, "", "(" + p.getName() + ")", 0.5, -1, envoy(p, f))); faction(p, f); return; }
         Menus.ask(p, "Propose: " + kind, Diplomacy.TERMS.get(kind).text(), List.of(Ui.In.text("n", Component.text(kind.equals("hostages") ? "The hostages (each side's)"
                         : kind.equals("promise") ? "What it promises" : "The pledges, who holds them")).initial("").maxLength(120).build()),
-                form("Propose it", "its sum decides", (v, x) -> { say(x, Diplomacy.propose(US, f, kind, v.getText("n").trim(), "(" + x.getName() + ")")); faction(x, f); }),
+                form("Propose it", "its sum decides", (v, x) -> { say(x, Diplomacy.propose(US, f, kind, v.getText("n").trim(), "(" + x.getName() + ")", 0.5, -1, envoy(x, f))); faction(x, f); }),
                 x -> faction(x, f));
     }
 

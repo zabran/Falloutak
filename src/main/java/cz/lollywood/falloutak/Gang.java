@@ -194,7 +194,7 @@ final class Gang {
         Location l = p.getLocation();
         for (Spot g : gates) {
             if (!near(g, l.getX(), l.getY(), l.getZ())) continue;
-            Meet m = meet(Reputation.bandOf(KEY), letIn.get(p.getUniqueId()), c.day());
+            Meet m = meet(Standing.band(c, KEY, false), letIn.get(p.getUniqueId()), c.day());
             if (m == Meet.PASS) return;
             long now = System.currentTimeMillis();
             Long last = stopped.get(p.getUniqueId());

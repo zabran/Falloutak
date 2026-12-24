@@ -1036,7 +1036,7 @@ final class Barter implements Listener {
     /** The deal's difference before the thing: his Economy against theirs, +50 he starts it, their reputation (20th). */
     double base(Screen s, boolean selling) {
         double e = pl.character(s.p).skill("Economy") + (selling && firstHour(s) ? MARKET_FIRST : 0) + (Talks.tradingWith == s.m ? Talks.threat : 0);
-        return Talks.diff(e, theirEconomy(), true, Reputation.of(s.m.e.kind().key()));
+        return Talks.diff(e, theirEconomy(), true, Standing.with(pl.character(s.p), s.m.e.kind().key(), s.town != null));
     }
 
     /** A thing's worth (a queen's: Tier IV). */
@@ -1211,7 +1211,7 @@ final class Barter implements Listener {
         }
         Talks.haggles++;
         String faction = s.m.e.kind().key();
-        if (Talks.haggles >= Talks.patience + (Reputation.of(faction) >= PATIENT_REP ? 1 : 0)) {
+        if (Talks.haggles >= Talks.patience + (Standing.with(pl.character(s.p), faction, s.town != null) >= PATIENT_REP ? 1 : 0)) {
             if (rnd.nextBoolean()) {
                 Talks.angry = 1;
                 Talks.ask = ANGRY_DEARER;
@@ -1430,7 +1430,7 @@ final class Barter implements Listener {
         double d = base(s, false);
         s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it; they give no change",
                 "the deal: your Economy " + Math.round(c.skill("Economy")) + " against their " + theirEconomy() + ", +" + Talks.INITIATOR + " you start it, reputation "
-                        + Reputation.of(s.m.e.kind().key()) + " = " + Math.round(d),
+                        + Standing.with(c, s.m.e.kind().key(), s.town != null) + (Standing.own(c, s.m.e.kind().key(), s.town != null) != 0 ? " (your own name in it)" : "") + " = " + Math.round(d),
                 "they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.buyFactor(d)) + " of a thing's worth, pay x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.sellFactor(d))
                         + "; what the land has plenty of is cheaper, what it lacks dearer" + (firstHour(s) ? "; your first sale here: Economy +" + MARKET_FIRST : "")));
         List<String> rs = research(s, c.skill("Economy"));   // TODO 113: market research

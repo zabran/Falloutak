@@ -379,6 +379,7 @@ final class Menus {
         if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)
             b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
         Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
+        if (able && !pl.battle.inBattle(p)) Gifts.button(pl, p, c, b);   // TODO 52: what he bought and has not taken
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "

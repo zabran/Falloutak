@@ -354,20 +354,25 @@ final class Diplomacy {
     static String terms(Treaty t) { return t.tax >= 0 ? "a tax of " + pct(t.tax) + " of the goods' worth" : "tolls " + pct(t.tolls); }
 
     /** Why the two cannot sign it, or null: the acceptor's reputation with the proposer, one of a kind at a time. */
-    static String cannot(String from, String to, String kind) {
+    static String cannot(String from, String to, String kind) { return cannot(from, to, kind, 0); }
+
+    /** ... {@code envoy}: the proposer's own name with those who rule there ({@link Standing}). */
+    static String cannot(String from, String to, String kind, int envoy) {
         Terms k = TERMS.get(kind);
         if (k == null) return "no such treaty";
         if (from.equals(to)) return "not with itself";
         if (has(from, to, kind)) return "they already have one";
-        if (view(to, from) < k.min()) return name(to) + " needs a reputation of " + sign(k.min()) + " for it (has " + sign(view(to, from)) + ")";
+        if (view(to, from) + envoy < k.min()) return name(to) + " needs a reputation of " + sign(k.min()) + " for it (has " + sign(view(to, from) + envoy) + ")";
         return null;
     }
 
     /** §6: the acceptor's sum for the proposer's treaty (≥ 0 accepts): −20 + its reputation ÷ 2 + 10 × (the proposer's strength ÷ its own
      *  − 1, the ratio 0.1 … 4 [m]) + 20 a favour owed + 10 its interest + 25 when afraid (never in a coalition against it, the 177th). */
-    static double acceptance(String from, String to, String kind, boolean useFavours) {
+    static double acceptance(String from, String to, String kind, boolean useFavours) { return acceptance(from, to, kind, useFavours, 0); }
+
+    static double acceptance(String from, String to, String kind, boolean useFavours, int envoy) {
         boolean fear = afraid(to, from) && !enemyOf(to, from);
-        return -20 + view(to, from) / 2.0 + 10 * (ratio(from, to, 0.1, 4) - 1) + (useFavours ? 20 * favours(to, from) : 0)
+        return -20 + (view(to, from) + envoy) / 2.0 + 10 * (ratio(from, to, 0.1, 4) - 1) + (useFavours ? 20 * favours(to, from) : 0)
                 + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0);
     }
 
@@ -384,8 +389,10 @@ final class Diplomacy {
     static String propose(String from, String to, String kind, String note, String by, double tolls) { return propose(from, to, kind, note, by, tolls, -1); }
 
     /** A proposal: to the players an offer for them; otherwise the acceptor's sum decides (a favour spent when only it made the yes). */
-    static String propose(String from, String to, String kind, String note, String by, double tolls, double tax) {
-        String why = cannot(from, to, kind);
+    static String propose(String from, String to, String kind, String note, String by, double tolls, double tax) { return propose(from, to, kind, note, by, tolls, tax, 0); }
+
+    static String propose(String from, String to, String kind, String note, String by, double tolls, double tax, int envoy) {
+        String why = cannot(from, to, kind, envoy);
         if (why != null) return "! " + why;
         if (to.equals(US)) {
             Offer o = new Offer();
@@ -395,7 +402,7 @@ final class Diplomacy {
             Menus.tellGm("diplomacy: " + name(from) + " offers the players a " + kind + " treaty");
             return name(from) + " offers you a " + kind + " treaty (a week to answer, the faction's page)";
         }
-        double bare = acceptance(from, to, kind, false), full = acceptance(from, to, kind, true);
+        double bare = acceptance(from, to, kind, false, envoy), full = acceptance(from, to, kind, true, envoy);
         if (full < 0) return name(to) + " refuses the " + kind + " treaty (" + Txt.f(Math.round(full)) + ")";
         if (bare < 0) favour(to, from, -1);
         Treaty s = sign(from, to, kind, note);

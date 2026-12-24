@@ -92,7 +92,7 @@ class AchievementPicksTest extends MockGame {
         Achievements.met(c, "raiders:pond");
         assertEquals(0, Achievements.talkBonus(c, "raiders:pond"), "met already");
         Reputation.change("raiders:pond", -30, "a test", "GM");
-        assertEquals(15, Achievements.talkBonus(c, "raiders:pond"), "a hostile faction: +15");
+        assertEquals(15 - Standing.BAND, Achievements.talkBonus(c, "raiders:pond"), "a hostile faction: +15, the band −10");
         Reputation.change("raiders:pond", 30, "a test", "GM");
         assertEquals(10, Achievements.recruitBonus(c));
         assertEquals(0, Achievements.recruitBonus(Character.sample("Nobody")));

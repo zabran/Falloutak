@@ -280,6 +280,7 @@ final class Cos {
         Map<String, Option> m = new LinkedHashMap<>();
         WEAPON_OF.clear();
         QUEST_OF.clear();
+        Gifts.OF.clear();
         for (String n : ACC_OF.keySet()) Accessories.EFFECTS.remove(n);
         ACC_OF.clear();
         try {
@@ -300,6 +301,7 @@ final class Cos {
                         strs(o, "unlocks"), strs(o, "group_unlocks"), o.has("attr_points") ? o.get("attr_points").getAsInt() : 0,
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
+                if (o.has("gift")) Gifts.OF.put(str(o, "id"), o.getAsJsonObject("gift"));   // TODO 52, 66: the common list
                 if (o.has("quest")) QUEST_OF.put(str(o, "id"), str(o, "quest"));   // TODO 106
                 if (o.has("weapon")) {   // TODO 98
                     CosWeapon w = weapon(o.getAsJsonObject("weapon"), str(o, "id"));
@@ -526,6 +528,7 @@ final class Cos {
         CosWeapon cw = WEAPON_OF.get(o.id());   // TODO 98: the weapon is handed over by the plugin, the rest by the GM
         List<String> byHand = o.items().stream().filter(n -> cw == null || !n.equals(cw.name())).toList();
         if (cw != null) did.add(cw.name() + " (a " + cw.base() + " of its own) into the pack");
+        if (Gifts.OF.containsKey(o.id())) did.add("to take on his Actions: Your purchases");
         String gm = o.gm() + (byHand.isEmpty() ? "" : (o.gm().isEmpty() ? "" : "; ") + "the GM hands over: " + String.join(", ", byHand));
         c.perks.add(new Character.Feat("CoS: " + o.name(), "CoS shop" + (o.price() == null ? "" : " (" + o.price() + " points)"),
                 (did.isEmpty() ? "" : String.join(", ", did)) + (gm.isEmpty() ? "" : (did.isEmpty() ? "" : "; ") + "the GM: " + gm)));
@@ -566,6 +569,10 @@ final class Cos {
                         case "lesson" -> "his lessons teach x" + Txt.f(v);
                         case "research" -> "research x" + Txt.f(v) + " faster where he works on it";
                         case "insect_biology" -> "Biology +" + Math.round(v) + " % with bees and insects";
+                        case Standing.ELITES -> Diplomacy.sign(v) + " reputation of his own with those who rule and the merchants of a town's market";
+                        case Standing.UNDERWORLD -> Diplomacy.sign(v) + " reputation of his own with raiders and bands";
+                        case Standing.READ_ELITES -> "reads whoever rules: who they are among their own, who stands behind them";
+                        case Standing.READ_UNDERWORLD -> "reads raiders and bands: who they are among their own, who stands behind their leader";
                         case "charge" -> "+" + Math.round(v) + " melee damage a block run at the foe that turn (at most +" + CHARGE_MOST + ")";
                         case "no_knockout" -> "never knocked out";
                         case "no_aim" -> "cannot aim";

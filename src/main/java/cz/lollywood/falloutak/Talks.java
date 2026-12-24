@@ -114,7 +114,7 @@ final class Talks {
             Character c = pl.character(q);
             int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Achievements.talkBonus(c, m.e.kind().key()));
             b.add(btn(q.getName() + " speaks (" + ch + " %" + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics"))
-                    + " + 20 the first sight − 20 they came to fight", x -> say(x, parley(pl, x, m, q))));
+                    + " + 20 the first sight − 20 they came to fight" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : ""), x -> say(x, parley(pl, x, m, q))));
         }
         Menus.menu(p, "Talk to " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
     }
@@ -147,6 +147,9 @@ final class Talks {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line(m.e.text(), NamedTextColor.GOLD));
+        String known = Standing.known(pl.character(p), m.e.kind().key(), false);
+        if (!known.isEmpty()) lines.add(line(known, NamedTextColor.GREEN));
+        Standing.button(b, pl, p, m.e.kind().key(), x -> talkMenu(pl, x, m));
         if (m.asOwn) lines.add(line("They take you for their own (your disguise): no toll, the road is open.", NamedTextColor.GREEN));   // the 170th
         else if (raiderKind(m.e.kind())) {
             int toll = toll(p);
@@ -694,7 +697,7 @@ final class Talks {
     static void tradeMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        Reputation.Band rb = Reputation.bandOf(m.e.kind().key());   // TODO 53: hostile, no trade; the band sets the prices
+        Reputation.Band rb = Standing.band(pl.character(p), m.e.kind().key(), Barter.town() != null);   // TODO 53: hostile, no trade; the band sets the prices
         if (!Reputation.trades(rb)) {
             lines.add(line(m.e.text() + " will not trade with you (" + rb.text + ").", NamedTextColor.RED));
             b.add(btn("Leave them", "they go their way", x -> { Travel.scene.remove(m); tradingWith = null; credit = 0; wares.clear(); Travel.menu(pl, x); }));
