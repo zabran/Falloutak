@@ -563,7 +563,8 @@ class VehiclesTest extends MockGame {
         assertFalse(Vehicles.take(pr, base, saddle, List.of(rider)).startsWith("!"));
         Vehicles.Ride r = Vehicles.ride(pr, List.of(rider));
         assertTrue(r.rides());
-        assertEquals("Biology", r.skill());
+        assertTrue(r.beasts());
+        assertEquals((rider.skill("Pilot") + rider.skill("Biology")) / 2, r.pilot(), 1e-9, "the 204th: half each");
         assertFalse(r.heavy(), "a rider steps round what blocks a road");
         double ox = r.kmh("road", 4);
         assertEquals(50 / 8.0 * 0.5, ox, 1e-9, "a ridden ox");

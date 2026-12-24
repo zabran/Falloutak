@@ -63,10 +63,10 @@ final class Wheels {
     /** The seats a vehicle has in a fight: its own; a cart, a plough or a packed animal takes one who leads it from its box or back. */
     static int seats(Drive d) { return Math.max(1, d.seats); }
 
-    /** The skill he drives it with. */
-    static double skill(Character c, Drive d) { return c.skill(Vehicles.skill(d)); }
+    /** The skill he drives it with ({@link Vehicles#hand}: a beast half Pilot, half Biology). */
+    static double skill(Character c, Drive d) { return Vehicles.hand(c, d); }
 
-    static boolean canDrive(Character c, Drive d) { return skill(c, d) >= d.pilot && !c.unconscious() && !c.dead; }
+    static boolean canDrive(Character c, Drive d) { return c.skill(Vehicles.skill(d)) >= d.pilot && !c.unconscious() && !c.dead; }
 
     /** How high its rider sits, in blocks. */
     static double height(Drive d) {
@@ -245,10 +245,10 @@ final class Wheels {
         Battle.cosmetic(() -> p.setFlying(true));
         sit(p, s, there.size());
         b.anchor(p, s);
-        String m = p.getName() + (drives ? " takes " + ("Biology".equals(Vehicles.skill(drive(t))) ? "the reins of " : "the wheel of ") : " gets on ") + t.name + ".";
+        String m = p.getName() + (drives ? " takes " + (Vehicles.beast(drive(t)) ? "the reins of " : "the wheel of ") : " gets on ") + t.name + ".";
         b.tell(s.fight, m, NamedTextColor.GREEN);
         b.show(p, s, c, drives ? "you drive " + t.name + ": " + Txt.f(Math.round(10 / perBlock(s)) / 10.0) + " blocks an AP" : "aboard " + t.name);
-        return drives ? "You drive it: walk as you would (it keeps to the ground by itself, a block up or down at a time). Your " + Vehicles.skill(drive(t)) + " " + Math.round(skill(c, drive(t))) + ": " + Driving.fight(drive(t), skill(c, drive(t))) + ". The map's edge takes all of you away, unless they follow you."
+        return drives ? "You drive it: walk as you would (it keeps to the ground by itself, a block up or down at a time). Your " + Vehicles.hands(drive(t)) + " " + Math.round(skill(c, drive(t))) + ": " + Driving.fight(drive(t), skill(c, drive(t))) + ". The map's edge takes all of you away, unless they follow you."
                 : lead ? "You sit on it, but you cannot drive it (" + Vehicles.skill(drive(t)) + " " + drive(t).pilot + ")." : "You ride with them.";
     }
 
@@ -495,7 +495,7 @@ final class Wheels {
     /** The share of any hit its body takes: by its driver ({@link Driving#takes}), all of it with nobody at the wheel (the 203rd). */
     double takes(Battle.Fight f, UUID on) {
         List<Player> l = aboard(f, on);
-        return l.isEmpty() || !b.state(l.get(0)).seat.drives ? 1 : Driving.takes(driver(f, on), drive(f.targets.get(on)).motor);
+        return l.isEmpty() || !b.state(l.get(0)).seat.drives ? 1 : Driving.takes(driver(f, on));
     }
 
     /** A hard hit at speed (the 201st): does its driver hold it ({@link Driving#holds})? Else it stands across its way, he loses AP; the words. */
@@ -507,7 +507,7 @@ final class Wheels {
         if (s.seat.run < FAST || s.seat.ranRound < f.round - 1 || Driving.holds(skill, drive(t), lost, t.hpMax)) return "";
         for (Player q : l) b.state(q).seat.run = 0;
         s.apLoss = Math.max(s.apLoss, Driving.SKID_AP);
-        return "; " + l.get(0).getName() + " loses it (" + Vehicles.skill(drive(t)) + " " + Math.round(skill) + "): IT SKIDS, " + Driving.SKID_AP + " AP less next turn";
+        return "; " + l.get(0).getName() + " loses it (" + Vehicles.hands(drive(t)) + " " + Math.round(skill) + "): IT SKIDS, " + Driving.SKID_AP + " AP less next turn";
     }
 
     /** Its end (also by a blast, {@link Battle#hurt}): the riders are thrown. */
@@ -550,7 +550,7 @@ final class Wheels {
     /** What it does to whom it hits after so many blocks: half to all of its {@link Drive#ram}, by the run-up and its driver ({@link Driving#force}, the 202nd). */
     static int ramDamage(Drive d, int run, double skill, java.util.Random rnd) {
         double k = Math.min(1, run / (double) FULL_RUN);
-        return (int) Math.max(1, Math.round(d.ram * Driving.force(skill, d.motor) * (0.5 + 0.5 * rnd.nextDouble()) * (0.4 + 0.6 * k)));
+        return (int) Math.max(1, Math.round(d.ram * Driving.force(skill) * (0.5 + 0.5 * rnd.nextDouble()) * (0.4 + 0.6 * k)));
     }
 
     static int ramChance(double skill, int ac) { return (int) Math.max(5, Math.min(95, Math.round(skill) + 20 - ac)); }
@@ -567,7 +567,7 @@ final class Wheels {
         if (!b.pay(p, s, c, RAM_AP, "running down " + t.name)) return "! not enough AP (" + RAM_AP + ")";
         if (t.talking || Battle.neutral(f, t)) b.provoke(f, t.group, p);
         int chance = Math.max(5, ramChance(skill(c, d), t.ac) - (Driving.fast(t, f.round) ? Driving.swerve(t.pilot) : 0)), roll = b.d100.getAsInt();
-        StringBuilder log = new StringBuilder(p.getName()).append(" drives ").append(mine.name).append(" at ").append(t.name).append(" (").append(Vehicles.skill(d)).append(", ")
+        StringBuilder log = new StringBuilder(p.getName()).append(" drives ").append(mine.name).append(" at ").append(t.name).append(" (").append(Vehicles.beast(d) ? "Pilot and Biology" : "Pilot").append(", ")
                 .append(chance).append(" %, rolled ").append(roll).append("): ");
         s.attacked = true;
         if (roll > chance) log.append(t.machine ? "it swerves aside." : "he jumps aside.");
@@ -742,7 +742,7 @@ final class Wheels {
         UUID at = ahead(p, s);
         if (at != null) {
             Battle.Target o = s.fight.targets.get(at);
-            l.add(Menus.btn("Run down " + o.name, RAM_AP + " AP: your " + Vehicles.skill(drive(t)) + ", " + ramChance(skill(b.pl.character(p), drive(t)), o.ac) + " %; up to " + Math.round(drive(t).ram * Driving.force(skill(b.pl.character(p), drive(t)), drive(t).motor)) + " and he lies on the ground",
+            l.add(Menus.btn("Run down " + o.name, RAM_AP + " AP: your " + (Vehicles.beast(drive(t)) ? "Pilot and Biology" : "Pilot") + ", " + ramChance(skill(b.pl.character(p), drive(t)), o.ac) + " %; up to " + Math.round(drive(t).ram * Driving.force(skill(b.pl.character(p), drive(t)))) + " and he lies on the ground",
                     x -> { Menus.say(x, ram(x)); Menus.fightActions(x); }));
         }
         gunButtons(p, s, t, l);

@@ -155,13 +155,25 @@ final class Vehicles {
 
     private static boolean oxen() { return pl != null && oxen(pl.production); }
 
-    /** Who handles it: a machine by Pilot, a beast by Biology (it tames and trains them) [mine]. */
-    static String skill(Drive d) { return d.draught > 0 && !d.motor ? "Biology" : "Pilot"; }
+    /** Who may handle it, the skill of its need: a machine by Pilot, a beast by Biology (it tames and trains them) [mine]. */
+    static String skill(Drive d) { return beast(d) ? "Biology" : "Pilot"; }
+
+    static boolean beast(Drive d) { return d.draught > 0 && !d.motor; }
+
+    /** How well he handles it ({@link Driving}): his Pilot; with a beast half Pilot, half Biology (the 204th, Marek 12-24: *"another half of it should come from biology"*). */
+    static double hand(Character c, Drive d) { return hand(c, beast(d)); }
+
+    static double hand(Character c, boolean beast) { return beast ? (c.skill("Pilot") + c.skill("Biology")) / 2 : c.skill("Pilot"); }
+
+    static double hand(List<Character> cs, boolean beast) { double s = 0; for (Character c : cs) if (!c.dead) s = Math.max(s, hand(c, beast)); return s; }
+
+    /** The words for that number. */
+    static String hands(Drive d) { return beast(d) ? "Pilot and Biology, half each:" : "Pilot"; }
 
     /** Fallen on and overrun: the condition it loses, by the hand of the group that drives it (the 203rd: all harm it takes). */
     static void overrun(List<Building> vs, String group) {
         Character c = Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.statblock(group);
-        for (Building b : vs) b.condition = Math.max(1, b.condition - OVERRUN * (c == null ? 1 : Driving.takes(c.skill(skill(drive(b))), drive(b).motor)));
+        for (Building b : vs) b.condition = Math.max(1, b.condition - OVERRUN * (c == null ? 1 : Driving.takes(hand(c, drive(b)))));
     }
 
     static boolean trhac(List<Building> vs) { for (Building b : vs) if (TRHAC.equals(drive(b).beast)) return true; return false; }
@@ -270,8 +282,10 @@ final class Vehicles {
     record Ride(List<Building> vs, boolean rides, double pilot) {
         boolean motor() { for (Building b : vs) if (drive(b).motor) return true; return false; }
 
-        /** Pilot, or Biology when beasts alone draw and carry it. */
-        String skill() { for (Building b : vs) if (Vehicles.skill(drive(b)).equals("Pilot")) return "Pilot"; return vs.isEmpty() ? "Pilot" : "Biology"; }
+        /** Beasts alone draw and carry it: then its driver's hand is half Biology ({@link Vehicles#hand}). */
+        boolean beasts() { for (Building b : vs) if (!beast(drive(b))) return false; return !vs.isEmpty(); }
+
+        String skill() { return beasts() ? "Pilot and Biology, half each," : "Pilot"; }
 
         /** On rails: every one of them runs on them. */
         boolean rails() { for (Building b : vs) if (drive(b).rail <= 0) return false; return true; }
@@ -310,7 +324,7 @@ final class Vehicles {
     static Ride ride(Production p, List<Character> cs) {
         List<Building> vs = with(p, PARTY);
         if (vs.isEmpty()) return null;
-        return new Ride(vs, seats(vs) >= cs.size(), best(cs, new Ride(vs, false, 0).skill()));
+        return new Ride(vs, seats(vs) >= cs.size(), hand(cs, new Ride(vs, false, 0).beasts()));
     }
 
     /** The best of the living at a skill. */
@@ -411,7 +425,7 @@ final class Vehicles {
         if (!here(b)) return "! " + b.name + " does not stand here";
         if (b.condition <= 0) return "! " + b.name + " is broken: it needs a repair at the base first";
         if (b.parked == null && d.draught > free(p, base, d)) return "! " + b.name + " needs " + beasts(d) + " taught to " + task(d).word + " (Trained animals), " + free(p, base, d) + " are free";
-        double pilot = best(party, skill(d));
+        double pilot = best(party, skill(d)), hand = hand(party, beast(d));
         int drivers = 0;
         for (Character c : party) if (!c.dead) drivers++;
         if (d.pilot > 0 && pilot < d.pilot) return "! nobody of you can drive " + b.name + ": " + skill(d) + " " + d.pilot + " (your best " + Math.round(pilot) + ")";
@@ -425,7 +439,7 @@ final class Vehicles {
         if (d.motor && b.fuel < 0.05) return "! " + b.name + " has " + (electric(d) ? "no charge: it charges at home from the power the base does not use" : "no fuel: " + d.fuel + " " + Rules.roman(d.fuel_tier) + " or better in the store fills it");
         b.with = PARTY;
         b.parked = null;
-        return "You take " + b.name + (took > 0 ? ", its tank filled with " + took + " " + d.fuel : "") + (d.motor ? " (it drives " + Math.round(range(b, pilot)) + " km)" : "") + ". " + skill(d) + " " + Math.round(pilot) + ": " + Driving.text(d, pilot) + ".";
+        return "You take " + b.name + (took > 0 ? ", its tank filled with " + took + " " + d.fuel : "") + (d.motor ? " (it drives " + Math.round(range(b, hand)) + " km)" : "") + ". " + hands(d) + " " + Math.round(hand) + ": " + Driving.text(d, hand) + ".";
     }
 
     /** It stays where the party stands: at home, or parked on the map. */
@@ -484,7 +498,7 @@ final class Vehicles {
         if (no != null) return "! " + no;
         Player driver = p;
         double bp = -1;
-        for (Player q : ps) { double v = pl.character(q).skill(r.skill()); if (v > bp) { bp = v; driver = q; } }
+        for (Player q : ps) { double v = hand(pl.character(q), r.beasts()); if (v > bp) { bp = v; driver = q; } }
         long xp = 0;
         List<String> what = new ArrayList<>();
         for (Travel.Met m : Travel.scene) if (m.hostile()) { what.add(m.e.text()); if (!m.glimpsed) xp += Travel.dodgeXp(m.difficulty); }
@@ -492,7 +506,7 @@ final class Vehicles {
         Travel.dug.clear();
         if (xp > 0) pl.roster.award(driver, xp, r.motor() ? "an ambush shaken off at the wheel" : "an ambush shaken off at a gallop");
         Menus.tellGm("travel: drove on past " + String.join(", ", what));
-        return "You " + (r.skill().equals("Biology") ? "ride" : "drive") + " on and leave them behind" + (xp > 0 ? ": " + driver.getName() + "'s hand, " + xp + " XP" : "") + ".";
+        return "You " + (r.beasts() ? "ride" : "drive") + " on and leave them behind" + (xp > 0 ? ": " + driver.getName() + "'s hand, " + xp + " XP" : "") + ".";
     }
 
     // ------------------------------------------------------------------ the pages
@@ -510,8 +524,8 @@ final class Vehicles {
         lines.add(line("Horses and oxen free: " + horses(pr, pl.base) + " taught to pull, " + free(pr, pl.base, "", Training.Task.RIDE) + " to be ridden, " + free(pr, pl.base, "", Training.Task.PACK) + " to carry" + (oxen(pr) ? " (oxen: three quarters of a horse's pace)" : "") + (pl.base.unlockedName(TRHAC) ? "; a Trhač to pull: " + free(pr, pl.base, TRHAC, Training.Task.DRAW) : "") + ". Fuel in the store: " + pl.base.count("Fuel", 3, 0) + " of Tier III, " + pl.base.count("Fuel", 1, 0) + " of firewood's.", NamedTextColor.GRAY));
         for (Building x : vs) {
             lines.add(line(text(x), x.condition <= 0 ? NamedTextColor.RED : NamedTextColor.GOLD));
-            double hand = pl.character(p).skill(skill(drive(x)));   // the 201st: what his skill does with it
-            if (drive(x).pilot > 0) lines.add(line("At your hands (" + skill(drive(x)) + " " + Math.round(hand) + "): " + (hand < drive(x).pilot ? "you cannot drive it" : Driving.text(drive(x), hand)) + ".", NamedTextColor.GRAY));
+            double hand = hand(pl.character(p), drive(x)), need = pl.character(p).skill(skill(drive(x)));   // the 201st: what his skill does with it
+            if (drive(x).pilot > 0) lines.add(line("At your hands (" + hands(drive(x)) + " " + Math.round(hand) + "): " + (need < drive(x).pilot ? "you cannot drive it, " + skill(drive(x)) + " " + drive(x).pilot : Driving.text(drive(x), hand)) + ".", NamedTextColor.GRAY));
         }
         if (vs.isEmpty()) lines.add(line("No vehicle yet: a hand cart, a bicycle or a saddle at a workbench; carts, old cars and tractors in a garage.", NamedTextColor.GRAY));
         for (Building x : vs) b.add(btn(x.name, where(x) + ": its upkeep and its crew", y -> Works.building(y, x.id)));
@@ -538,7 +552,7 @@ final class Vehicles {
             lines.add(line("With you: " + j + (r.rides() ? "; you ride." : "; you walk beside " + (r.vs().size() == 1 ? "it" : "them") + "."), NamedTextColor.AQUA));
             if (Travel.anyHostile() && r.rides()) {
                 String no = stopped(r);
-                if (no == null) b.add(btn(r.skill().equals("Biology") ? "Ride on" : "Drive on", "past them, before they reach you", x -> { say(x, driveOn(pl, x)); Travel.menu(pl, x); }));
+                if (no == null) b.add(btn(r.beasts() ? "Ride on" : "Drive on", "past them, before they reach you", x -> { say(x, driveOn(pl, x)); Travel.menu(pl, x); }));
                 else lines.add(line("No driving on: " + no + ".", NamedTextColor.RED));
             }
         }

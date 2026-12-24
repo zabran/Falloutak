@@ -148,10 +148,9 @@ class DrivingTest extends MockGame {
      *  also the change should go up to 300."* */
     @Test
     void aGoodDriverHitsHarderAndSparesHisVehicle() {
-        assertEquals(List.of(60L, 100L, 140L, 180L, 220L, 300L, 300L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 300, 400).map(x -> Math.round(100 * Driving.force(x, true))).toList());
-        assertEquals(List.of(167L, 100L, 71L, 56L, 45L, 33L, 33L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 300, 400).map(x -> Math.round(100 * Driving.takes(x, true))).toList());
-        for (int x = 1; x <= 300; x++) for (boolean motor : new boolean[]{true, false}) assertTrue(Driving.takes(x, motor) < Driving.takes(x - 1, motor) && Driving.force(x, motor) > Driving.force(x - 1, motor), "every point counts, " + x);
-        assertEquals(List.of(1.2, 2.0, 0.5), List.of(Driving.force(100, false), Driving.force(300, false), Driving.takes(300, false)).stream().map(x -> Math.round(10 * x) / 10.0).toList(), "with a beast half the change");
+        assertEquals(List.of(60L, 100L, 140L, 180L, 220L, 300L, 300L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 300, 400).map(x -> Math.round(100 * Driving.force(x))).toList());
+        assertEquals(List.of(167L, 100L, 71L, 56L, 39L, 22L, 5L, 5L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 250, 300, 400).map(x -> Math.round(100 * Driving.takes(x))).toList(), "the 204th: a twentieth at 300");
+        for (int x = 1; x <= 300; x++) assertTrue(Driving.takes(x) < Driving.takes(x - 1) && Driving.force(x) > Driving.force(x - 1), "every point counts, " + x);
         PlayerMock p = server.addPlayer("Driver");
         skill(p, "Pilot", 100);
         Building mine = car();
@@ -182,6 +181,36 @@ class DrivingTest extends MockGame {
         plugin.battle.hurt((LivingEntity) server.getEntity(u), o, 21, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
         assertEquals(hp - 15, o.hp);
         assertTrue(log.toString().contains("Its driver makes 15 of it"), log.toString());
+    }
+
+    /** The 204th, Marek 12-24, on a beast's half: *"yes, because another half of it should come from biology."* */
+    @Test
+    void aBeastIsHalfPilotHalfBiology() {
+        PlayerMock p = server.addPlayer("Rider");
+        Character c = plugin.character(p);
+        skill(p, "Pilot", 100);
+        skill(p, "Biology", 50);
+        Drive horse = Production.KINDS.get("Riding saddle").vehicle, car = Production.KINDS.get("Car").vehicle, bike = Production.KINDS.get("Bicycle").vehicle;
+        assertEquals(75, Vehicles.hand(c, horse), 0.6);
+        assertEquals(100, Vehicles.hand(c, car), 0.6);
+        assertEquals(100, Vehicles.hand(c, bike), 0.6);
+        assertEquals(1.2, Driving.force(Vehicles.hand(c, horse)), 0.01, "half of Pilot's + 0.4, nothing yet of Biology's");
+        skill(p, "Biology", 100);
+        assertEquals(1.4, Driving.force(Vehicles.hand(c, horse)), 0.01, "both: the whole change");
+        skill(p, "Pilot", 300);
+        skill(p, "Biology", 300);
+        assertEquals(0.05, Driving.takes(Vehicles.hand(c, horse)), 0.01);
+        // who may sit on it is Biology's alone; the best hand of a party by both
+        Drive howdah = Production.KINDS.get("Trhač's howdah").vehicle;
+        skill(p, "Biology", 40);
+        assertFalse(Wheels.canDrive(c, howdah), "Biology 60");
+        skill(p, "Biology", 60);
+        assertTrue(Wheels.canDrive(c, howdah));
+        Character tamer = plugin.character(server.addPlayer("Tamer"));
+        tamer.points[Rules.skillIndex("Biology")] += (int) Math.round(120 - tamer.skill("Biology"));
+        assertEquals(Math.max(Vehicles.hand(c, true), Vehicles.hand(tamer, true)), Vehicles.hand(List.of(c, tamer), true), 1e-9);
+        assertEquals("Pilot and Biology, half each:", Vehicles.hands(horse));
+        assertEquals("Pilot", Vehicles.hands(car));
     }
 
     /** The 203rd: all harm it takes, a caravan's and a crew's vehicles overrun too. */
