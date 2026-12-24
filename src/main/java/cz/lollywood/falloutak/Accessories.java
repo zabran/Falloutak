@@ -176,7 +176,7 @@ final class Accessories {
 
     private static List<Effect> effects(Map<String, String> acc) {
         List<Effect> l = new ArrayList<>();
-        if (acc != null) for (String n : acc.values()) { Effect e = EFFECTS.get(n); if (e != null) l.add(e); }
+        if (acc != null) for (String n : acc.values()) { Effect e = EFFECTS.getOrDefault(n, Makes.ON_WEAPON.get(n)); if (e != null) l.add(e); }
         return l;
     }
 
@@ -213,7 +213,9 @@ final class Accessories {
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (args.length >= 3 && args[1].equals("off")) {
             String slot = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            if (slot.equals(Makes.SLOT)) return "! that is how it was made: nobody takes it off";
             Map<String, String> acc = fitted(hand);
+            if (Makes.builtIn(acc, slot)) return "! it was made into it: nobody takes it off";
             String name = acc.remove(slot);
             if (name == null) return "! nothing on its " + slot;
             apply(p, acc);
@@ -229,6 +231,7 @@ final class Accessories {
             if (!fits(a[0], w, gun)) return "! the " + a[0] + " does not fit the " + gun.name;
             if (c.skill("Crafting") < FIT_CRAFTING) return "! fitting needs Crafting " + FIT_CRAFTING + " (you have " + Math.round(c.skill("Crafting")) + ")";
             Map<String, String> acc = fitted(p.getInventory().getItemInMainHand());
+            if (Makes.builtIn(acc, a[1])) return "! its " + a[1].toLowerCase(Locale.ROOT) + " were made into it";
             String old = acc.put(a[1], a[0]);
             it.setAmount(it.getAmount() - 1);
             apply(p, acc);
@@ -237,7 +240,7 @@ final class Accessories {
         }
         Map<String, String> acc = fitted(hand);
         p.sendMessage(Component.text("The " + gun.name + ": " + (acc.isEmpty() ? "nothing fitted" : String.join(", ", acc.values())), NamedTextColor.GOLD));
-        for (Map.Entry<String, String> e : acc.entrySet())
+        for (Map.Entry<String, String> e : acc.entrySet()) if (!e.getKey().equals(Makes.SLOT))
             p.sendMessage(Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/sheet fit off " + e.getKey())));
         int n = 0;
@@ -263,6 +266,7 @@ final class Accessories {
         Map<String, String> on = Upgrades.decode(piece.upgrades());
         if (args.length >= 3 && args[1].equals("off")) {
             String slot = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            if (slot.equals(Makes.SLOT)) return "! that is how it was made: nobody takes it off";
             String name = on.remove(slot);
             if (name == null) return "! nothing in its " + slot;
             rewrite(hand, piece, on);
@@ -283,7 +287,7 @@ final class Accessories {
             return "Fitted the " + a.name + " to " + what + (old != null ? " (the " + old + " came off)" : "") + ".";
         }
         p.sendMessage(Component.text(cap(what) + ": " + (on.isEmpty() ? "no upgrade" : String.join(", ", on.values())), NamedTextColor.GOLD));
-        for (Map.Entry<String, String> e : on.entrySet())
+        for (Map.Entry<String, String> e : on.entrySet()) if (!e.getKey().equals(Makes.SLOT))
             p.sendMessage(Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/sheet fit off " + e.getKey())));
         int n = 0;

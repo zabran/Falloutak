@@ -1175,6 +1175,7 @@ final class Raiders {
         sh.targetProne = s.stance() == 2;
         sh.range = range;
         sh.spotted = spotted(s.fight, t, p, true);   // spotting (Marek 11-30)
+        CosWear.near(sh, s, c, blocks);   // TODO 52
         return Combat.toHit(sh);
     }
 
@@ -1669,6 +1670,7 @@ final class Raiders {
                 + b.wallObscures(p, le.getLocation());   // ... or a holed pavise set down in front of him
         sh.huge = c.tpl().huge();   // the Ent (03b §2d): +15 to hit it, obstacles x 2
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82: what he sits in, its speed
+        CosWear.near(sh, s, c, at.distance(p.getLocation()));   // TODO 52
         sh.stance = t.stance;
         sh.movePenalty = t.moved && !t.steadied ? t.moveHit : 0;
         sh.range = w.range;
@@ -1966,6 +1968,7 @@ final class Raiders {
             if (g > 0) sh.extra.put("your guard", -g);
         }
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82
+        CosWear.near(sh, s, c, le.getLocation().distance(p.getLocation()));   // TODO 52
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
         Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops

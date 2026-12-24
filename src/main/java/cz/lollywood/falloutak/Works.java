@@ -224,6 +224,7 @@ final class Works {
         } else if (ours) b.add(btn("Stop the job", "the run's inputs go back to the store; the crew is free again", y -> { say(y, pr.stop(x, pl.workforce(), pl.base)); pr.save(); main(y); }));
         if (Fields.is(x)) b.add(btn("Its own rotation", "up to " + Fields.TURNS + " years of crops in your own order, sown by itself every spring; the plan leaves this part alone", y -> rotation(y, x.id)));
         Reworks.buttons(p, x, b);   // the 200th
+        Lines.page(pl, p, x, lines, b, y -> building(y, x.id));   // TODO 52
         b.add(btn("Pick the crew again", "the best free workers fill the free slots (the automatic pick)", y -> {
             List<String> got = pr.pick(x, hands(y));
             say(y, got.isEmpty() ? "Nobody free fits." : "Joined: " + String.join(", ", got));
@@ -538,7 +539,7 @@ final class Works {
         if (x == null) { main(p); return; }
         Production.Recipe r = x.job == null ? null : Production.recipe(x.job.recipe);
         Production.Workforce wf = hands(p);
-        List<Production.Worker> c = r != null ? pr.candidates(r, wf) : pr.upkeepCandidates(x, wf);
+        List<Production.Worker> c = r != null ? pr.candidates(x, r, wf, List.of()) : pr.upkeepCandidates(x, wf);
         List<String> ids = new ArrayList<>();
         for (Production.Worker w : c) ids.add(w.id());
         String sk = r != null ? r.skill : x.kind() == null ? "Crafting" : x.kind().upkeep_skill;
@@ -670,14 +671,16 @@ final class Works {
         if (got == null) return "! not enough parts in the store, the better ones too";
         double cond = got[0], q = Production.stepUp(got[1]);
         int units = n * d.makes;
-        if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(new Character.Worn(d.set, d.slot, cond, fit, "", q)));
-        else if (betterItem(d)) Items.giveStack(p, Items.made(d, units, cond, q));
+        StringBuilder hands = new StringBuilder();   // TODO 52: a master's own touch
+        Character me = pl.character(p);
+        if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(Makes.piece(me, d, new Character.Worn(d.set, d.slot, cond, fit, "", q), Diplomacy.day(), i == 0 ? hands : new StringBuilder())));
+        else if (betterItem(d)) Items.giveStack(p, Makes.made(me, d, units, cond, q, Diplomacy.day(), hands));
         else {
             double total = units * q + pl.base.extraCarry.getOrDefault(d.key(), 0.0);
             units = (int) Math.floor(total + 1e-9);
             pl.base.extraCarry.put(d.key(), total - units);
             pl.base.save();
-            Items.giveStack(p, Items.made(d, units, cond));
+            Items.giveStack(p, Makes.made(me, d, units, cond, 1, Diplomacy.day(), hands));
         }
         Sfx.to(p, "store.take");
         List<String> research = new ArrayList<>();
@@ -686,7 +689,7 @@ final class Works {
         return "Assembled from the better parts: " + units + " × " + d.name + (d.armour() ? " (" + d.slot.toLowerCase(java.util.Locale.ROOT) + ")" : "")
                 + (q > 1 + 1e-9 ? (betterItem(d) ? ", +" + Math.round((q - 1) * 100) + " % (" + (d.armour() ? "its DT and DR" : "its damage") + ")"
                 : " (+" + Math.round((q - 1) * 100) + " % of a batch, the rest carried)") : "")
-                + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + ".";
+                + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + "." + hands;
     }
 
     /** n batches out of the store's parts, the worn first. */
@@ -701,15 +704,17 @@ final class Works {
         int mult = d.armour() ? Character.fitMaterial(fit, d.slot) : 1;   // TODO 18: a large body's piece, twice the parts
         double cond = pl.base.assemble(d, n * mult, fresh);
         if (cond < 0) return "! not enough parts in the store" + (mult > 1 ? " (a " + fit + " body: twice the parts)" : "") + ": " + pl.base.missing(d);
-        if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(new Character.Worn(d.set, d.slot, cond, fit)));
-        else Items.giveStack(p, Items.made(d, n * d.makes, cond));
+        StringBuilder hands = new StringBuilder();   // TODO 52: a master's own touch
+        Character me = pl.character(p);
+        if (d.armour()) for (int i = 0; i < n; i++) Items.giveStack(p, Items.piece(Makes.piece(me, d, new Character.Worn(d.set, d.slot, cond, fit), Diplomacy.day(), i == 0 ? hands : new StringBuilder())));
+        else Items.giveStack(p, Makes.made(me, d, n * d.makes, cond, 1, Diplomacy.day(), hands));
         Sfx.to(p, "store.take");
         List<String> research = new ArrayList<>();
         Research.assembled(pl.production, d, n * d.makes, research);   // part 8 round 4: items assembled for going out count
         if (!research.isEmpty()) { pl.production.save(); research.forEach(m -> say(p, m)); }
         return "Assembled: " + n * d.makes + " × " + d.name + (d.armour() ? " (" + d.slot.toLowerCase(java.util.Locale.ROOT) + ")"
                 + (Character.STANDARD.equals(fit) ? "" : ", made for a " + fit + " body" + (mult > 1 ? " from twice the parts" : "")) : "")
-                + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + ".";
+                + (cond < Base.UNDAMAGED ? ", at " + Math.round(cond) + " % (worn parts)" : "") + "." + hands;
     }
 
     // ------------------------------------------------------------------ the GM

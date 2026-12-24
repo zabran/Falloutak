@@ -293,6 +293,8 @@ public final class Battle implements Listener {
         String skin;
         /** A man's shape (people, the humanoid robots, the Jóžins): an unaimed hit lands by the real body's areas ({@link Battle#lands}). */
         boolean humanoid;
+        /** TODO 52: stared down ({@link CosWear#stare}): its rolls are worse already. */
+        boolean stared;
         /** TODO 77: a blind digger (the Krtek): it feels the ground's trembling instead of seeing ({@link Senses#feels}). */
         boolean tremor;
         /** The 114th: his lamp's beam, blocks (a person carries {@link #FOE_BEAM}; 0 none): {@link #lit}. */
@@ -604,7 +606,7 @@ public final class Battle implements Listener {
         int sting, sensed;
         /** {@link Bodies} (TODO 51): the discharges left today; the wings' turns in a row and the last; the light and the display spent, the display's round. */
         int zaps, flights, flewRound = -9, aweRound = -9;
-        boolean smitten, awed;
+        boolean smitten, awed, stared;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
         int apLoss;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
@@ -615,7 +617,7 @@ public final class Battle implements Listener {
          *  name, its item's id, its health now). */
         int carry;
         float faceYaw;
-        String shield, shieldSource;
+        String shield, shieldSource, shieldCos;
         double shieldHealth;
         /** 05c §11: his standing shield set down as a wall (null while he holds it). */
         Wall wall;
@@ -1053,6 +1055,7 @@ public final class Battle implements Listener {
             if (d.category.equals("Shields") && s.shield == null && Data.SHIELDS.containsKey(d.name)) {   // 05c §11: the off hand
                 s.shield = d.name;
                 s.shieldSource = id;
+                s.shieldCos = Items.cosOf(it);   // TODO 52
                 s.shieldHealth = Items.madeCondition(it) / 100.0 * Data.SHIELDS.get(d.name).health();
                 continue;
             }
@@ -1219,20 +1222,36 @@ public final class Battle implements Listener {
             if (s.broken.contains(w.name)) { removeIds(p, id -> id.equals(e.getValue()), 1); p.sendMessage(Component.text("Your " + w.name + " is destroyed.", NamedTextColor.RED)); continue; }
             if (!w.wears || !s.health.containsKey(w.name)) continue;
             double cond = Math.max(0, Math.min(100, s.health.get(w.name) / w.maxHealth * 100));
-            if (removeIds(p, id -> id.equals(e.getValue()), 1) > 0)
-                { ItemStack back = Items.made(d, 1, cond);   // 05d §5: its accessories stay on it
-                    if (s.acc.containsKey(e.getKey()) && !s.acc.get(e.getKey()).isEmpty()) Accessories.set(back, s.acc.get(e.getKey()));
-                    for (ItemStack rest : p.getInventory().addItem(back).values()) p.getWorld().dropItem(p.getLocation(), rest); }
+            recondition(p, e.getValue(), s.cos.get(e.getKey()), cond, s.acc.get(e.getKey()));   // 05d §5: its accessories stay on it
         }
         if (s.shield != null && s.shieldSource != null) {   // 05c §11: the shield goes back at its condition (broken = 0 %, repairable)
             Data.Shield sd = Data.SHIELDS.get(s.shield);
             Production.Design d = Items.made(s.shieldSource);
-            if (sd != null && d != null && removeIds(p, id -> id.equals(s.shieldSource), 1) > 0) {
-                ItemStack back = Items.made(d, 1, Math.max(0, Math.min(100, s.shieldHealth / sd.health() * 100)));
-                for (ItemStack rest : p.getInventory().addItem(back).values()) p.getWorld().dropItem(p.getLocation(), rest);
-            }
+            if (sd != null && d != null) recondition(p, s.shieldSource, s.shieldCos, s.shieldHealth / sd.health() * 100, null);
         }
         drones.settle(p, s);   // TODO 28: his drones back into his gear at their condition and battery, or gone
+    }
+
+    /**
+     * The very item he fought with at the condition it ended with. Until 0.326.0 a new plain one took its place: a CoS weapon lost its name and its
+     * effects after its first fight, a better-made one its quality.
+     */
+    static void recondition(Player p, String id, String cos, double cond, Map<String, String> acc) {
+        var inv = p.getInventory();
+        ItemStack[] all = inv.getContents();
+        for (int i = 0; i < all.length; i++) {
+            ItemStack it = all[i];
+            if (it == null || !id.equals(Items.id(it)) || !java.util.Objects.equals(cos, Items.cosOf(it))) continue;
+            ItemStack one = it.clone();
+            one.setAmount(1);
+            if (acc != null && !acc.isEmpty()) Accessories.set(one, acc);
+            Items.recondition(one, Makes.worn(Accessories.fitted(it), Items.madeCondition(it), Math.max(0, Math.min(100, cond))));   // TODO 52: a tough make
+            if (it.getAmount() <= 1) { inv.setItem(i, one); return; }
+            it.setAmount(it.getAmount() - 1);
+            inv.setItem(i, it);
+            for (ItemStack rest : inv.addItem(one).values()) p.getWorld().dropItem(p.getLocation(), rest);
+            return;
+        }
     }
 
     /** Removes up to n items whose id matches, the lowest tier first. */
@@ -3618,7 +3637,7 @@ public final class Battle implements Listener {
     double cond(State s, Weapon w) { return health(s, w) / w.maxHealth; }
 
     /** RULED 12-04 (4): the weapon's quality, ×1 or more (assembled from better parts: its damage a little more). */
-    static double quality(State s, Weapon w) { return s == null || w == null ? 1 : s.quality.getOrDefault(w.tag, 1.0); }
+    static double quality(State s, Weapon w) { return s == null || w == null ? 1 : s.quality.getOrDefault(w.tag, 1.0) * (Makes.is(s.acc.get(w.tag), Makes.KEEN) ? Makes.KEEN_DAMAGE : 1); }   // TODO 52: a keen make
 
     /** Can this raider still fight? Not dead, not dying, a gun that is neither destroyed nor broken (knocked out he comes to). */
     static boolean canFight(Target t) { return !t.dead && !t.dying() && !t.broken && !Combat.broken(t.gunHealth); }

@@ -782,6 +782,9 @@ final class Production {
         /** The 200th ({@link Reworks}): what was changed on it, what the garage changes now and its crew's hours left; the gun on its mount (an item's id), its
          *  condition, the rounds in its box and their load. */
         List<String> reworks = new ArrayList<>();
+        /** TODO 52 ({@link Lines}): the recipe its production line is for, whose it is (a worker's id), his skill, the hours of his work still to set it up. */
+        String line = "", lineBy = "";
+        double lineSkill, lineLeft;
         String rework = "", gun = "", gunAmmo = "";
         double reworkLeft, gunCond = 100;
         int gunRounds;
@@ -1387,9 +1390,12 @@ final class Production {
     List<Worker> candidates(Recipe r, Workforce wf) { return candidates(r, wf, List.of()); }
 
     /** The same beside a crew already there (Research Swap counts toward the minimum on a shared research job, 22nd). */
-    List<Worker> candidates(Recipe r, Workforce wf, Collection<Worker> with) {
+    List<Worker> candidates(Recipe r, Workforce wf, Collection<Worker> with) { return candidates(null, r, wf, with); }
+
+    /** The same for a building whose production line may carry them ({@link Lines}). */
+    List<Worker> candidates(Building b, Recipe r, Workforce wf, Collection<Worker> with) {
         List<Worker> l = new ArrayList<>();
-        for (Worker w : wf.all()) if (busyAt(w.id()) == null && at(w, r, with) >= r.min) l.add(w);
+        for (Worker w : wf.all()) if (busyAt(w.id()) == null && Lines.at(b, r, at(w, r, with)) >= r.min) l.add(w);
         l.sort(Comparator.comparingDouble((Worker w) -> -at(w, r, with)).thenComparing(Worker::label));
         return l;
     }
@@ -1420,7 +1426,7 @@ final class Production {
     List<String> pick(Building b, Workforce wf) {
         List<String> got = new ArrayList<>();
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
-        List<Worker> c = r != null ? candidates(r, wf, team(b, wf)) : upkeepCandidates(b, wf);
+        List<Worker> c = r != null ? candidates(b, r, wf, team(b, wf)) : upkeepCandidates(b, wf);
         int room = (b.site ? Math.max(1, Math.min(99, c.size())) : b.slots()) - b.crew.size();
         if (b.site && r != null) room = Math.max(0, Math.min(c.size(), 4 - b.crew.size()));   // a site job: up to 4 by itself [mine]
         double free = b.slots() - filled(b, wf);   // the shift law: the slots' hours, three 8-hour heads a slot (06b §6)
@@ -1442,7 +1448,7 @@ final class Production {
         if (busyAt(w.id()) != null) return w.label() + " already works elsewhere";
         if (!b.site && filled(b, wf) + presence(wf.hours(w.id())) > b.slots() + 1e-9) return b.name + " has no free slot (" + b.slots() + ")";
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
-        if (r != null && at(w, r, team(b, wf)) < r.min) return w.label() + " is below the minimum: " + r.skill + " " + r.min;
+        if (r != null && Lines.at(b, r, at(w, r, team(b, wf))) < r.min) return w.label() + " is below the minimum: " + r.skill + " " + r.min;
         b.crew.add(w.id());
         wf.assign(w.id(), activity(b));
         return null;
@@ -3010,6 +3016,7 @@ final class Production {
         List<Worker> crew = new ArrayList<>();
         for (String id : b.crew) crew.add(byId.get(id));
         Worker lead = b.job == null || b.job.lead == null || b.job.lead.isEmpty() ? null : byId.get(b.job.lead);   // round 4
+        if (!b.line.isEmpty()) Lines.pass(b, byId.get(b.lineBy), dt, wf, out);   // TODO 52
         // the animals' care first, then the upkeep's job (with a tool of the tier: round 5; its parts: the 118th), then the job; a broken
         // room or one without a job is
         // repaired by its crew [mine]; without the tool the upkeep waits and the crew works the job
@@ -3035,7 +3042,7 @@ final class Production {
                 if (tool > 0 && b.condition < 100) { b.condition = Math.min(100, b.condition + repairPerHour(b.tier) * wd); base.wear(UPKEEP_TOOL, tool, dt * toolWear(tool)); }   // [EXAMPLE]
                 continue;
             }
-            free += wd * Math.min(4, at(w, r, hands0(crew, lead)) / Math.max(1, r.min));
+            free += wd * Math.min(4, Lines.at(b, r, at(w, r, hands0(crew, lead))) / Math.max(1, r.min));   // TODO 52: a production line
             if (w.perk("Foreman")) foreman = true;
         }
         if (r == null) return;
@@ -3522,6 +3529,7 @@ final class Production {
                     * greenThumb(b, wf, crew);   // TODO 52: a gifted PC leading his group's field work (stacks with Good Harvest)
             if ("Chems".equals(m.type) && crew.stream().anyMatch(w -> w.perk("Cook"))) n0 *= 2;
             if (salvage(r) && crew.stream().anyMatch(w -> w.perk("Salvager"))) n0 *= 1.5;
+            n0 *= Makes.store(crew, m.type);   // TODO 52: a master among them
             // 09e round 5: on clean ground part of a field's Tier II food comes in clean (Tier III), the rest caught the black rain
             boolean clean = "Food".equals(m.type) && "Field".equals(b.kind) && groundIndex(ground) == 0 && tier0 == 2;
             double[][] parts = clean ? new double[][]{{3, n0 * CLEAN_T3}, {2, n0 * (1 - CLEAN_T3)}} : new double[][]{{tier0, n0}};

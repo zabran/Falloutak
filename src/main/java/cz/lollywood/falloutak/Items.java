@@ -226,6 +226,24 @@ final class Items {
         return it;
     }
 
+    /** The same item at another condition: its name, its quality, its accessories and its marks stay ({@link Battle#recondition}). */
+    static ItemStack recondition(ItemStack it, double cond) {
+        if (COND == null) return it;
+        ItemMeta im = it.getItemMeta();
+        List<Component> lore = new ArrayList<>(im.lore() == null ? List.of() : im.lore());
+        lore.removeIf(l -> net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(l).startsWith("condition "));
+        double k = Math.max(0, Math.min(100, cond));
+        if (cond >= Base.UNDAMAGED) im.getPersistentDataContainer().remove(COND);
+        else {
+            im.getPersistentDataContainer().set(COND, PersistentDataType.DOUBLE, k);
+            lore.add(0, Component.text("condition " + Math.round(cond) + " %", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        }
+        im.lore(lore);
+        bar(im, k);
+        it.setItemMeta(im);
+        return it;
+    }
+
     /** RULED 12-04 (4): the item's quality (×1 or more, assembled from better parts: a weapon's damage, a piece's DT and DR). */
     static NamespacedKey QUALITY;
 
@@ -559,7 +577,9 @@ final class Items {
                 im.getPersistentDataContainer().set(FIT, PersistentDataType.STRING, now.fitName());
                 it[i].setItemMeta(im);
             }
-            if (Math.abs(now.condition() - w.condition()) >= 1e-6) setCondition(it[i], now.condition());
+            double to = Makes.worn(Upgrades.decode(w.upgrades()), w.condition(), now.condition());   // TODO 52: a tough make
+            if (to != now.condition()) c.armour.put(now.slot(), now.at(to));
+            if (Math.abs(to - w.condition()) >= 1e-6) setCondition(it[i], to);
         }
     }
 

@@ -77,6 +77,8 @@ final class Travel {
         boolean lucid;
         /** The 170th: the party passed as their own (no toll, no feud's fire). */
         boolean asOwn;
+        /** TODO 52: what somebody slipped them adds to the next word, % (0 none). */
+        int bribe;
         /** The 200th ({@link Motors}): the vehicle they came with, "" none. */
         String motor = "";
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
@@ -1392,6 +1394,7 @@ final class Travel {
             b.add(btn("The field: " + Loot.bodies.size() + " bod" + (Loot.bodies.size() == 1 ? "y" : "ies"), "search, butcher (Survival), treat or take samples (Medicine)",
                     x -> Loot.menu(pl, x)));
         Bees.openButton(pl, p, b);   // RULED 12-03 (2): the beaten hive's queen
+        if (scene.isEmpty()) Music.townButton(pl, p, b, x -> menu(pl, x));   // TODO 52: busking
         Vehicles.travel(p, lines, b);   // TODO 82: drive on, take or leave one
         if (!scene.isEmpty()) {
             lines.add(line("On the " + sceneTerrain + ":", NamedTextColor.GRAY));

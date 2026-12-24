@@ -185,12 +185,20 @@ final class Cos {
             c.cosGiven.add(e);
             got.add(w.name());
         }
+        got.addAll(CosWear.deliver(p, c));   // TODO 52: what he wears
         return got.isEmpty() ? "" : "handed over: " + String.join(", ", got);
     }
 
-    /** A revoke takes the weapon back: every item of an option he no longer has, its accessory too (off, or on another weapon). */
+    /** The grant's entry a mark of {@link Character#cosGiven} belongs to: the entry itself, or it with ":quest", ":gift", ":gene:name", ":wear:name". */
+    static String entryOf(String given) {
+        for (String k : List.of(":quest", ":gift")) if (given.endsWith(k)) return given.substring(0, given.length() - k.length());
+        for (String k : List.of(":gene:", ":wear:")) { int i = given.indexOf(k); if (i > 0) return given.substring(0, i); }
+        return given;
+    }
+
+    /** A revoke takes the weapon and the worn things back: every item of an option he no longer has, its accessory too (off, or on another weapon). */
     static void takeBack(Player p, Character c) {
-        c.cosGiven.removeIf(e -> !c.cos.contains(e.endsWith(":quest") ? e.substring(0, e.length() - 6) : e));
+        c.cosGiven.removeIf(e -> !c.cos.contains(entryOf(e)));   // until 0.326.0 any revoke forgot every gift taken: it could be taken again
         var inv = p.getInventory();
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
@@ -274,13 +282,14 @@ final class Cos {
         return l;
     }
 
-    private static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
+    static String str(JsonObject o, String k) { return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
 
     static Map<String, Option> read(InputStream in) {
         Map<String, Option> m = new LinkedHashMap<>();
         WEAPON_OF.clear();
         QUEST_OF.clear();
         Gifts.OF.clear();
+        CosWear.clear();
         for (String n : ACC_OF.keySet()) Accessories.EFFECTS.remove(n);
         ACC_OF.clear();
         try {
@@ -302,6 +311,7 @@ final class Cos {
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
                 if (o.has("gift")) Gifts.OF.put(str(o, "id"), o.getAsJsonObject("gift"));   // TODO 52, 66: the common list
+                if (o.has("wear")) CosWear.read(str(o, "id"), o.getAsJsonObject("wear"));   // TODO 52: what it gives to wear
                 if (o.has("quest")) QUEST_OF.put(str(o, "id"), str(o, "quest"));   // TODO 106
                 if (o.has("weapon")) {   // TODO 98
                     CosWeapon w = weapon(o.getAsJsonObject("weapon"), str(o, "id"));
@@ -322,14 +332,14 @@ final class Cos {
      * A grant's entry: {@code id[#n][:bound]}; a repeat of a repeatable option is numbered ({@code x-sp#2}), else the second +5 skill
      * points or attribute point counted as the first one applied (found 12-12 by the lists' test).
      */
-    private static int[] mods(JsonObject o) {
+    static int[] mods(JsonObject o) {
         int[] m = new int[7];
         if (o.has("mods"))
             for (var x : o.getAsJsonObject("mods").entrySet()) m[java.util.Arrays.asList(Data.ATTR_KEYS).indexOf(x.getKey())] = x.getValue().getAsInt();
         return m;
     }
 
-    private static Map<String, Double> other(JsonObject o) {
+    static Map<String, Double> other(JsonObject o) {
         Map<String, Double> m = new LinkedHashMap<>();
         if (o.has("other")) for (var x : o.getAsJsonObject("other").entrySet()) m.put(x.getKey(), x.getValue().getAsDouble());
         return m;
@@ -526,8 +536,10 @@ final class Cos {
             if (s != null) did.add(c.giveSet(s, 1000, 1.5, false, false, new java.util.Random(0)).replaceFirst("^! ", "not given: ") + Menus.banked(s));   // TODO 99
         }
         CosWeapon cw = WEAPON_OF.get(o.id());   // TODO 98: the weapon is handed over by the plugin, the rest by the GM
-        List<String> byHand = o.items().stream().filter(n -> cw == null || !n.equals(cw.name())).toList();
+        List<String> wear = CosWear.OF.getOrDefault(o.id(), List.of()).stream().map(CosWear.Thing::name).toList();   // TODO 52: worn, handed over too
+        List<String> byHand = o.items().stream().filter(n -> (cw == null || !n.equals(cw.name())) && !wear.contains(n)).toList();
         if (cw != null) did.add(cw.name() + " (a " + cw.base() + " of its own) into the pack");
+        if (!wear.isEmpty()) did.add(String.join(", ", wear) + " to wear, into the pack");
         if (Gifts.OF.containsKey(o.id())) did.add("to take on his Actions: Your purchases");
         String gm = o.gm() + (byHand.isEmpty() ? "" : (o.gm().isEmpty() ? "" : "; ") + "the GM hands over: " + String.join(", ", byHand));
         c.perks.add(new Character.Feat("CoS: " + o.name(), "CoS shop" + (o.price() == null ? "" : " (" + o.price() + " points)"),
@@ -574,6 +586,14 @@ final class Cos {
                         case Standing.READ_ELITES -> "reads whoever rules: who they are among their own, who stands behind them";
                         case Standing.READ_UNDERWORLD -> "reads raiders and bands: who they are among their own, who stands behind their leader";
                         case "charge" -> "+" + Math.round(v) + " melee damage a block run at the foe that turn (at most +" + CHARGE_MOST + ")";
+                        case Makes.KEY -> "every weapon, piece of armour, shield and batch of rounds he assembles has something of its own (by the day), and what a crew with him makes for the store is " + Math.round((Makes.STORE - 1) * 100) + " % more";
+                        case Lines.KEY -> "sets up production lines: a crew there works at his skill (Engineering ÷ " + Lines.PER + " at once)";
+                        case Music.KEY -> "music: an evening's playing lifts his group (+" + Music.CHEER + " mood for a day) or feeds the party for a day in a settlement (Rhetorics, once a week)";
+                        case "bribe" -> "+" + Math.round(v) + " % to persuade whoever he slips something worth " + Talks.BRIBE_LEAST;
+                        case "stare" -> "a stare: once a fight, " + CosWear.STARE_AP + " AP, a foe within " + CosWear.STARE_REACH + " blocks rolls at −" + CosWear.STARE_LESS + " for an hour";
+                        case "stare_free" -> "the stare as often as he likes";
+                        case "unbent" -> "the anomalies of time and gravity pass him by";
+                        case "near_to_hit" -> "foes within " + Txt.f(CosWear.NEAR) + " blocks " + Math.round(v) + " % to hit him";
                         case "no_knockout" -> "never knocked out";
                         case "no_aim" -> "cannot aim";
                         case "restrain_bonus" -> "+" + Math.round(v) + " % with a trap that holds and to hit with a net, bolas or lasso";

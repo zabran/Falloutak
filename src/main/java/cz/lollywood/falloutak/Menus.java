@@ -264,6 +264,7 @@ final class Menus {
                             : "not now: " + no,
                     x -> { say(x, pl.battle.rage(x, c)); fightActions(x); }));
         }
+        CosWear.buttons(p, s, b);   // TODO 52: the stare
         pl.battle.wheels.buttons(p, s, b);   // TODO 82, the 199th: get on, run down, get off
         Bodies.buttons(p, s, b);   // TODO 51: what his body can do
         Training.fightButtons(p, s, b);   // the 200th: his trained animals, sent or called to heel
@@ -380,6 +381,7 @@ final class Menus {
             b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
         Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
         if (able && !pl.battle.inBattle(p)) Gifts.button(pl, p, c, b);   // TODO 52: what he bought and has not taken
+        if (able && !pl.battle.inBattle(p)) Music.homeButton(pl, c, b);
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "

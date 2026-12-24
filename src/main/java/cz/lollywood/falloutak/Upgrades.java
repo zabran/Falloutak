@@ -43,13 +43,13 @@ final class Upgrades {
     static String encode(Map<String, String> m) {
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, String> e : m.entrySet())
-            if (SLOTS.contains(e.getKey())) b.append(b.length() > 0 ? ";" : "").append(e.getKey()).append('=').append(e.getValue());
+            if (SLOTS.contains(e.getKey()) || e.getKey().equals(Makes.SLOT)) b.append(b.length() > 0 ? ";" : "").append(e.getKey()).append('=').append(e.getValue());
         return b.toString();
     }
 
     private static Iterable<Effect> on(Character.Worn w) {
         java.util.ArrayList<Effect> l = new java.util.ArrayList<>();
-        if (w != null) for (String n : decode(w.upgrades()).values()) { Effect e = EFFECTS.get(n); if (e != null) l.add(e); }
+        if (w != null) for (String n : decode(w.upgrades()).values()) { Effect e = EFFECTS.getOrDefault(n, Makes.ON_PIECE.get(n)); if (e != null) l.add(e); }
         return l;
     }
 

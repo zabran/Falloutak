@@ -76,6 +76,7 @@ public final class Hud {
             String det = pl.anomalies.detect(p, carry);      // the anomaly detector (09c §1.4)
             Bodies.strip(p, c);   // TODO 51: nothing fits some bodies
             c.setArmour(Items.readArmour(p), carry.containsKey("gear:Gas filter"), carry.containsKey("gear:CO filter"));
+            for (String said : CosWear.second(p, c, pl.battle.state(p))) p.sendMessage(Component.text(said, NamedTextColor.GOLD));   // TODO 52: what a purchase gives to wear
             if (pl.dream != null) pl.dream.second(p, c, carry);   // TODO 77: a dream frog's fumes, the Dream (12-04)
             // Marek 11-18: "battle rounds should also be active during taking damage from environment"
             // (not in creative or spectator mode: the GM placing a zone around himself is not caught in it)

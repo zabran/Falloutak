@@ -193,6 +193,8 @@ public final class Character {
     public final List<String> cos = new ArrayList<>(), cosApplied = new ArrayList<>();
     /** TODO 98: the grants whose weapon was handed over; a CoS weapon's uses a day (its re-rolls) and the day they count. */
     public final List<String> cosGiven = new ArrayList<>();
+    /** TODO 52 ({@link Music}): the day he last played for his group, and in a settlement (-1 never). */
+    public long musicHome = -1, musicTown = -1;
     public final Map<String, Integer> cosUses = new HashMap<>();
     public long cosDay = -1;
     /** TODO 98 (Marek 12-12, 16th: a CoS blade's *"rest-only wounds is about stimpacks and similar having no effect"*): the
@@ -238,7 +240,7 @@ public final class Character {
     public transient double nearRads = 0;
     /** The anomaly the body is in (09c, round 9: read from the world each second): its kind, its zone, near its heart; what the world
      *  should show for its last hit (a throw, a lightning); out under the Black Rain. */
-    public transient String anomaly = "", anomalyZone = "", anomalyFx = "";
+    public transient String anomaly = "", anomalyZone = "", anomalyFx = "", anomalyPassed = "";
     public transient boolean anomalyCentre, rainExposed;
     /** Out in bright sun now (set each second by the HUD: the day by the game clock, nothing over the head, no storm). */
     public transient boolean inSun;

@@ -315,7 +315,7 @@ final class Storage implements Listener {
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
             Production.Design d = it == null ? null : Items.made(Items.id(it));
-            if (d != null && d.makes > 1 && !d.armour()) batched.computeIfAbsent(Items.id(it), x -> new ArrayList<>()).add(i);
+            if (d != null && d.makes > 1 && !d.armour() && !Makes.ownRounds(it)) batched.computeIfAbsent(Items.id(it), x -> new ArrayList<>()).add(i);
         }
         for (Map.Entry<String, List<Integer>> e : batched.entrySet()) {
             Production.Design d = Items.made(e.getKey());
@@ -338,7 +338,7 @@ final class Storage implements Listener {
         }
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
-            if (it == null) continue;
+            if (it == null || Items.cosOf(it) != null || Makes.ownRounds(it)) continue;   // a purchase of the shop's is somebody's own: never parts of the store
             int k = Math.max(1, Units.unitsOf(it));   // A9: a thing made before a split counts in today's units
             String id = Items.id(it);
             String[] th = Items.ttrOf(id);
@@ -356,7 +356,10 @@ final class Storage implements Listener {
             Character.Worn w = d == null ? Items.worn(it) : null;
             if (w != null) d = Production.piece(w.set(), w.slot());
             if (d == null || w == null && d.makes > 1) continue;   // nothing the store knows, or a batch's odd units: they stay in the chest
-            for (String acc : Accessories.fitted(it).values()) {   // 161 (a): its accessories and upgrades come apart too (they were lost)
+            Map<String, String> on = Accessories.fitted(it);
+            for (Map.Entry<String, String> one : on.entrySet()) {   // 161 (a): its accessories and upgrades come apart too (they were lost)
+                if (Makes.builtIn(on, one.getKey())) continue;   // TODO 52: made into it for nothing: nothing comes back
+                String acc = one.getValue();
                 ItemStack b = Accessories.back(acc);
                 Production.Design ad = b == null ? null : Items.made(Items.id(b));
                 if (ad != null) { base.disassemble(ad, 1, 100); for (Production.Part p : ad.parts) parts.add(p.type + "|" + p.tier); }

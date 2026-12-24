@@ -140,6 +140,27 @@ final class Talks {
 
     static int toll(Player p) { return TOLL_A_HEAD * Travel.party(p).size(); }
 
+    /** TODO 52, the key {@code bribe} (RULED: *"an item he has for +30 % to persuade"*): what is worth {@link #BRIBE_LEAST} and more, slipped before he speaks, once a talk [the least mine]. */
+    static final int BRIBE_LEAST = 10;
+
+    private static void bribe(FalloutakPlugin pl, Player p, Travel.Met m, List<Ui.Btn> b, List<Component> lines) {
+        int by = (int) Math.round(pl.character(p).other("bribe"));
+        if (m.bribe > 0) lines.add(line("What you slipped them helps: +" + m.bribe + " % to the next word.", NamedTextColor.GREEN));
+        else if (by > 0) b.add(btn("Slip them something", "an item of yours worth " + BRIBE_LEAST + " and more: +" + by + " % to persuade them", x -> bribePick(pl, x, m)));
+    }
+
+    private static void bribePick(FalloutakPlugin pl, Player p, Travel.Met m) {
+        List<Ui.Btn> b = new ArrayList<>();
+        for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
+            int v = takenAt(e.getKey(), pl.character(p), firstCond(p, e.getKey()));
+            if (v >= BRIBE_LEAST) b.add(btn(name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry", x -> {
+                if (m.bribe == 0 && takeOne(x, e.getKey(), null) >= 0) { m.bribe = (int) Math.round(pl.character(x).other("bribe")); say(x, "The " + name(e.getKey()) + " changes hands: they listen better (+" + m.bribe + " %)."); }
+                talkMenu(pl, x, m);
+            }));
+        }
+        Menus.menu(p, "Slip them something", List.of(line(b.isEmpty() ? "You carry nothing worth " + BRIBE_LEAST + "." : "Worth " + BRIBE_LEAST + " and more; it is gone whatever they say.", NamedTextColor.GRAY)), b, x -> talkMenu(pl, x, m));
+    }
+
     /** A peaceful talk's menu: a toll (raiders, bands) or news (patrols); traders go to the barter. */
     static void talkMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
         if (m.e.type().equals("trade")) { tradeMenu(pl, p, m); return; }
@@ -163,8 +184,9 @@ final class Talks {
                     else talkMenu(pl, x, m);
                 }));
             }
+            bribe(pl, p, m, b, lines);
             b.add(btn("Talk your way out", "Rhetorics " + Battle.sign(TOLL_TALK) + "; failed, they turn hostile", x -> {
-                Check k = check(pl.character(x), TOLL_TALK + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Check k = check(pl.character(x), TOLL_TALK + m.bribe + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) {
                     String r = pl.roster.award(x, Math.max(10, -TOLL_TALK), "a toll talked away (the check)");
@@ -177,9 +199,10 @@ final class Talks {
         } else {
             lines.add(line("They stop to talk: news of the roads. What they know of hidden camps costs goods worth " + NEWS_PRICE + " (paid so far: " + newsPaid
                     + "), or a good word.", NamedTextColor.YELLOW));
+            bribe(pl, p, m, b, lines);
             b.add(btn("Hear their news", "what they say freely of the raiders near here (no hidden camps)", x -> { say(x, news(false)); Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x); }));
             b.add(btn("Ask about hidden camps", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, they say only the free news", x -> {
-                Check k = check(pl.character(x), NEWS_TALK + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Check k = check(pl.character(x), NEWS_TALK + m.bribe + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) say(x, "They tell you more (" + k.text() + "): " + news(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "news talked out of a patrol (the check)"));
                 else say(x, "They will not say more (" + k.text() + "): " + news(false));

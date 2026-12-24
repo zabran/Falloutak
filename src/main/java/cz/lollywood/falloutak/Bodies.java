@@ -225,7 +225,7 @@ final class Bodies {
         if (t.scared && t.scare-- <= 0) { t.flees = false; t.scared = false; }
     }
 
-    private static String refused(Battle.State s, int ap) {
+    static String refused(Battle.State s, int ap) {
         return s == null || s.fight == null ? "! only in a fight" : s.enemyTurn ? "! not your turn" : s.ap < ap ? "! " + ap + " AP (you have " + s.ap + ")" : null;
     }
 
@@ -274,7 +274,7 @@ final class Bodies {
     }
 
     /** Those of them near her: a clear line, within the reach. */
-    private static List<Map.Entry<LivingEntity, Battle.Target>> near(Player p, Battle b, Battle.State s, double reach) {
+    static List<Map.Entry<LivingEntity, Battle.Target>> near(Player p, Battle b, Battle.State s, double reach) {
         List<Map.Entry<LivingEntity, Battle.Target>> l = new ArrayList<>();
         for (UUID u : s.fight.dummies) {
             Battle.Target t = s.fight.targets.get(u);

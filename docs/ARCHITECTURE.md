@@ -217,7 +217,8 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Children` | 266 | TODO 191 and the 197th's laws (Lore `06` §7.1, `06b` §6): the children among a group's heads, a row each (`Group.young`, as many as its `doing` says: `sync`), a new group's (`among`), a birth's or the GM's (`add`); the laws (`Society.SCALES`: school from and until, lessons a week, work from; `lawPage` the leader's sliders, `favour` what the groups think of them); their day (`day`): the school's seats and lesson (`seats`, `lesson`: a Nursery from Tier II), what stays of the hours (`learnt`), their help at the group's work (`help`, `hand`: `Group.helpPace` in `Society.pace`); `grownAt` they join the grown, what they learnt the pool; the level, the votes, the clout count the grown (`Population.grown`) |
 | `Combat` | 578 | to-hit, the d100, critical hits and their effects, damage after DT and DR (pure) |
 | `Conditions` | 256 | the conditions with their own clocks: scurvy, trench foot, scabies, latent tuberculosis |
-| `Cos` | 771 | NEW, describe it: The Curse of Strahd point shop's options in the game (TODO 97, 100, 52; `GM.md` §1-§8). |
+| `Cos` | 798 | the point shop's options in the game (TODO 97, 98, 100, 52): the private cos.json's generic keys read into `OPTIONS`, `WEAPON_OF`, `ACC_OF`; a grant (`grant`, `apply`, `applyPending`), the players' lists (`toForm`), the handing over (`deliver`, `takeBack`, `entryOf` = whose mark in `Character.cosGiven`), the words (`numbers`), the small gifts' rules, the rage, the GM's `/cos` |
+| `CosWear` | 220 | what a purchase gives to WEAR (TODO 52; the key `wear` {things, all}): a circlet, a piece, a ring, a shield, its numbers only while on him (`second`, called by `Hud`), bound to its owner (`others`), what the whole set does in a fight (`whole`, `all`: `near` read by `Raiders`' shots and blows), the stare (`stare`, the fight's page), the anomalies that pass him by (`unbent`, read by `Anomalies.apply`) |
 | `Creatures` | 171 | the game's creatures in the world (spawning, their sounds and motion); our own models (`tools/models/*.py` → `models/*.bbmodel`): the Radmie, the Trhač, the eagle-owl |
 | `Crews` | 701 | TODO 95: the crews sent out from the base to forage and scavenge at a place for days (the GM's Pass time walks, works and endangers them: a fight by both sides' strength, `harm`, `casualties`; the haul into the store, as much as their backs and their vehicles bring, `bring`, the rest waiting at the place, `left`); `crews.json` |
 | `Data` | 984 | the rule tables loaded from `data/*.json` (species, effects, items, chems, genes, weapons ...) |
@@ -243,8 +244,10 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Items` | 810 | items in the pack: ids (`live:` a creature carried alive), giving and taking, armour as items, item stacks for the menus |
 | `Jammer` | 175 | the drone jammer and the operators' link (TODO 28, 91, `05d-MACHINES` §2): on or off from the belt, the links swept (a jammer's reach, an operator down) |
 | `Labs` | 219 | the research pages |
+| `Lines` | 94 | production lines (TODO 52; the key `lines`): one recipe in one workshop, `Building.line`, `lineBy`, `lineSkill`, `lineLeft`; set up by 8 hours of his work (`pass`, called by `Production.hour`), then its crew works at his skill (`at`, read by the hour's work and the picks) |
 | `Loot` | 543 | the field after a fight: bodies, gear, what can be taken; `meatId`: a statblock's own meat row (the two-headed venison, Food I R2) |
 | `Machines` | 114 | what a robot leaves (OPEN 22): its Salvage by tier and mass (twice whole), a stopped one kept in the base and woken as a Basic Robot (power, Engineering, Computer Science) |
+| `Makes` | 137 | a master's own touch (TODO 52; the key `maker`): one option an assembled weapon, piece, shield or batch of rounds, a design's the same all day (`today`), kept like an accessory in the slot "Make"; `worn` (a tough one's wear), `store` (+10 % of a crew with him); no pump: built-in accessories and his rounds never come apart (`Storage.sortMess`) |
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
 | `Meals` | 482 | eating and drinking: the pack's portions, a food's boost (`BOOSTS`: cooked meat, the venison), the base's day per person, the base's people's factors |
@@ -253,6 +256,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Menus` | 3036 | every menu: actions, the patient's menu, pass time, the GM's buttons |
 | `Morale` | 118 | the surrender of sapients (05 §5, 0.125.0): a side's power = its able fighters' firepower against the other side's armour; at the enemies' turn (`Raiders.weigh`) a group under a third of the party's gives up, one weaker and unstruck backs off (`Fight.forced` = the GM's attack) |
 | `Motors` | 188 | the others' vehicles, rare (TODO 82, the 200th): `share`/`drawn` (`Travel.Met.motor`), `deploy` beside their group (`Battle.Target.prize`), `crewless`, `won`, the traders' truck (`load`) |
+| `Music` | 70 | an evening's music (TODO 52; the key `music`): at home +5 to his group's mood for a day, in a town a Rhetorics roll once a week for a day's food and +1 with its community |
 | `Narrator` | 165 | the narrator's lines on critical hits and failures |
 | `Npcs` | 208 | the GM's NPC tools: a figurant's side (hostile, neutral, the party's), following a player, joining his faction, the fight where they stand |
 | `Part3` | 357 | the species and modification commands (templates, genes, implants) |

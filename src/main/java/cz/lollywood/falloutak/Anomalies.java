@@ -130,6 +130,12 @@ final class Anomalies {
      */
     void apply(Player p, Character c) {
         Zones.Zone z = c.dead ? null : at(p.getLocation().add(0, 0.5, 0));
+        if (z != null && CosWear.unbent(c, z.anomaly)) {   // TODO 52: it bends the world round him, not him; its heart he may still empty
+            if (!z.id.equals(c.anomalyPassed)) p.sendMessage(Component.text("AN ANOMALY: " + KINDS.get(z.anomaly).name() + " (" + KINDS.get(z.anomaly).tell() + "). It parts round you.", NamedTextColor.LIGHT_PURPLE));
+            c.anomalyPassed = z.id;
+            if (z.centre(p.getWorld()).distanceSquared(p.getLocation().add(0, 0.5, 0)) <= 2.25) heart(p, z);
+            z = null;
+        } else c.anomalyPassed = "";
         String before = c.anomalyZone;
         c.anomalyZone = z == null ? "" : z.id;
         c.anomaly = z == null ? "" : z.anomaly;
@@ -149,14 +155,18 @@ final class Anomalies {
             p.sendMessage(Component.text(s, NamedTextColor.LIGHT_PURPLE));
             pl.zones.save();
         }
-        if (!z.artifact.isEmpty() && c.anomalyCentre) {
-            Items.give(p, "artifact:" + z.artifact, 1);
-            p.sendMessage(Component.text("You take the " + z.artifact + " from the " + k.name() + "'s heart: " + ARTIFACTS.get(z.artifact).text()
-                    + " (it acts from your hotbar).", NamedTextColor.GOLD));
-            z.artifact = "";
-            pl.zones.save();
-        }
+        if (c.anomalyCentre) heart(p, z);
         if (z.anomaly.equals("mirage")) mirage(p, z);
+    }
+
+    /** The artifact at its heart, if there is one, into his pack. */
+    private void heart(Player p, Zones.Zone z) {
+        if (z.artifact.isEmpty()) return;
+        Items.give(p, "artifact:" + z.artifact, 1);
+        p.sendMessage(Component.text("You take the " + z.artifact + " from the " + KINDS.get(z.anomaly).name() + "'s heart: " + ARTIFACTS.get(z.artifact).text()
+                + " (it acts from your hotbar).", NamedTextColor.GOLD));
+        z.artifact = "";
+        pl.zones.save();
     }
 
     /** What a kind does to the sheet while one is inside (one effect in the slot "anomaly"), or null. */
