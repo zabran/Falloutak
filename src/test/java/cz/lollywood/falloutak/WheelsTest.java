@@ -114,7 +114,7 @@ class WheelsTest extends MockGame {
     void theDriverMovesItWithEverybodyAboardAndTheEdgeTakesThemAll() {
         PlayerMock p = server.addPlayer("Driver"), q = server.addPlayer("Rider");
         q.teleport(p.getLocation());
-        skill(p, "Pilot", 40);
+        skill(p, "Pilot", 50);
         Building car = with("Car", 2);
         Battle.Fight f = fight(p);
         assertTrue(plugin.battle.inBattle(q), "the party");
@@ -148,7 +148,7 @@ class WheelsTest extends MockGame {
         assertTrue(t.seat.jolted, "but he shoots as after a move");
         // the cover, and the speed
         for (int k = 0; k < 3; k++) step(p, 1);
-        assertEquals(java.util.Map.of("in Car", -40, "at speed", Wheels.FAST_HIT), plugin.battle.wheels.cover(q, t));
+        assertEquals(java.util.Map.of("in Car", -40, "at speed", -17), plugin.battle.wheels.cover(q, t));
         // off the map together
         for (int k = 0; k < 200 && !f.fled.contains(p.getUniqueId()); k++) { s.ap = 10; s.apAtAnchor = 10; plugin.battle.anchor(p, s); step(p, 1); }
         assertTrue(f.fled.containsAll(List.of(p.getUniqueId(), q.getUniqueId())), "both away");

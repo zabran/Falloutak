@@ -31,7 +31,7 @@ import java.util.*;
  * tab's two shooters' value; the tab gives him a chainsaw and no skill.]
  */
 final class Raiders {
-    private final Battle b;
+    final Battle b;
     Raiders(Battle b) { this.b = b; }
 
     static final int SHOT_AP = Battle.SMG.modes.get(0).ap();
@@ -375,7 +375,7 @@ final class Raiders {
      * destroyed or broken one leaves him nothing; a jam cleared by the check (TODO 37) or, beyond him, his knife drawn; his knife when his
      * hoard is spent; a reload (2 AP) when his magazine is. The lines queued on {@code q}, told by {@code out}.
      */
-    private Ready ready(LivingEntity le, Battle.Target t, UUID u, Deque<Runnable> q, java.util.function.Consumer<String> out) {
+    Ready ready(LivingEntity le, Battle.Target t, UUID u, Deque<Runnable> q, java.util.function.Consumer<String> out) {
         if (t.dropped) {
             if (t.ap < 2) { q.add(() -> out.accept(t.name + " reaches for his dropped gun.")); return Ready.NONE; }
             t.ap -= 2;
@@ -496,8 +496,9 @@ final class Raiders {
         sh.targetAc = o.ac + (o.stance == 1 ? 2 : 0);
         sh.targetDown = o.lying();
         sh.obstacles = inTheWay(eye, ol, le);
+        if (f != null && Driving.fast(o, f.round)) sh.extra.put("at speed", Driving.dodge(o.pilot));   // the 201st
         sh.stance = t.stance;
-        sh.movePenalty = t.moved && !t.steadied ? -10 : 0;
+        sh.movePenalty = t.moved && !t.steadied ? t.moveHit : 0;
         sh.range = w.range;
         return sh;
     }
@@ -651,7 +652,7 @@ final class Raiders {
     }
 
     /** A line of the enemies' turn: the player it is about reads it as it is, the others with his name for "you". */
-    private void say(Player p, String text) {
+    void say(Player p, String text) {
         p.sendMessage(Component.text(text, NamedTextColor.RED));
         Battle.Fight f = b.fightOf(p);
         if (f == null) return;
@@ -813,6 +814,7 @@ final class Raiders {
         if (broke != null) q.add(() -> say(p, broke));
         if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler
         if (leavesGas(t, b.pl.zones.at(le.getEyeLocation())) && leaveGas(p, s, c, le, t, u)) return;   // 172 (a): out of the gas first
+        if (Driving.drives(t) && s.fight != null) { Driving.turn(this, p, s, c, le, t, u); return; }   // the 201st: their vehicle drives
         if (t.swarm > 0) { swarm(p, s, c, le, t); return; }   // TODO 77: the hornet swarm, a cloud
         if (t.flying() && t.melee) { flyer(p, s, c, le, t); return; }   // TODO 28: the FPV, the bomber, the recon (no gun)
         if (t.machine && !t.melee && !t.gunWorks()) {   // TODO 28: its gun off, broken or out of rounds: its own melee
@@ -937,7 +939,7 @@ final class Raiders {
      * the to-hit from where he stands now), pays its AP and queues the next while his AP and rounds last; with 2 AP left after firing he
      * crouches [the crouch mine]. A rocket he would catch himself in, or one of his own, he holds [holding mine; Fallout 2 steps away].
      */
-    private void volley(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, int fired) {
+    void volley(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, int fired) {
         boolean can = b.inBattle(p) && !t.dead && !t.dying() && !t.down && !t.out && !t.frozen && !t.jammed && !t.dropped && !t.broken
                 && !Combat.broken(t.gunHealth) && t.ammo > 0 && !t.melee;
         if (can) {
@@ -1553,7 +1555,7 @@ final class Raiders {
     }
 
     /** Where the others stand (the player, the other raiders): nobody walks into them. */
-    private Set<Path.P> taken(Battle.State s, UUID me, Player p) {
+    Set<Path.P> taken(Battle.State s, UUID me, Player p) {
         Set<Path.P> l = new HashSet<>();
         for (Player q : s.fight == null ? List.of(p) : b.players(s.fight)) {
             Location pl = q.getLocation();
@@ -1570,7 +1572,7 @@ final class Raiders {
     }
 
     /** From this spot: the player within the weapon's range and no block between the two eyes. */
-    private static boolean canShoot(World w, Path.P at, double eyeH, Player p, int range) {
+    static boolean canShoot(World w, Path.P at, double eyeH, Player p, int range) {
         Location eye = new Location(w, at.x() + 0.5, at.y() + eyeH, at.z() + 0.5);
         Vector to = p.getEyeLocation().toVector().subtract(eye.toVector());
         double d = to.length();
@@ -1667,7 +1669,7 @@ final class Raiders {
         sh.huge = c.tpl().huge();   // the Ent (03b §2d): +15 to hit it, obstacles x 2
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82: what he sits in, its speed
         sh.stance = t.stance;
-        sh.movePenalty = t.moved && !t.steadied ? -10 : 0;
+        sh.movePenalty = t.moved && !t.steadied ? t.moveHit : 0;
         sh.range = w.range;
         return sh;
     }
@@ -1822,7 +1824,7 @@ final class Raiders {
     }
 
     /** The distance to the nearest player of the fight. */
-    private double nearest(Battle.State s, Player p, Location at) {
+    double nearest(Battle.State s, Player p, Location at) {
         double d = Double.MAX_VALUE;
         for (Player q : s.fight == null ? List.of(p) : b.players(s.fight))
             if (q.getWorld().equals(at.getWorld())) d = Math.min(d, q.getLocation().distance(at));

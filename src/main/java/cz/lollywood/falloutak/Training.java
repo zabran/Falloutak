@@ -28,11 +28,16 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <ul>
  * <li><b>A check, no roll</b>: the trainer's Biology against the task's need, a wild kind's higher by half its taming's ({@link #need}); to
  *   fight, a wild one's taming need + {@link Taming#TRAIN_MARGIN} (12-08 (8)).</li>
- * <li><b>Time</b>: {@link Task#weeks} at {@value #HOURS} hours a day (Pathfinder's Handle Animal), faster by the skill over the need. It learns on the days
+ * <li><b>Time</b>: {@link Task#weeks} at {@value #HOURS} hours a day (Pathfinder's Handle Animal), faster by the skill over the need ({@link #speed}). It learns on the days
  *   its trainer is where it is: a player in the base or with it on the road, or the pens' keepers (their care grows by the hours). One trainer
- *   teaches {@value #AT_ONCE} at once.</li>
+ *   teaches {@value #AT_ONCE} at once, a skilled one more.</li>
  * <li><b>How much one learns</b>: {@link Kind#most} tasks by its kind (Pathfinder: three tricks or six by the animal's Intelligence).</li>
  * <li><b>Who leads them</b>: 1 + Biology / {@value #LEAD_STEP} animals go with one person; a crew takes its own.</li>
+ * <li><b>Levels</b> (the 201st, Marek 12-24: *"with significantly higher biology, someone could teach the animals faster. Please add some more bonuses from higher
+ *   biology, like also giving the animals higher level."*): one to {@value #LEVELS}, each better at everything it does; its drill takes the trainer's Biology
+ *   {@value #LEVEL_STEP} over its hardest task's need for each level, its weeks the level's number; a fight it lives through is a week of it
+ *   ({@link #lived}). A great trainer teaches up to {@value #FASTEST} times as fast, more at once ({@link #atOnce}), and his word costs no AP
+ *   from {@value #VOICE}.</li>
  * </ul>
  * A trained one stays a head of its row (it eats and needs its room as the others); the herd dies or is slaughtered from the untaught first.
  * [the numbers mine, EXAMPLE, but where a source is named]
@@ -88,7 +93,10 @@ final class Training {
 
     /** The trainer's hours a day with one animal (Pathfinder: 3 a day an animal), how many he teaches at once. */
     static final double HOURS = 3;
-    static final int AT_ONCE = 3, LEAD_STEP = 50;
+    static final int AT_ONCE = 3, LEAD_STEP = 50, LEVELS = 5, LEVEL_STEP = 30, FASTEST = 4, VOICE = 100;
+    /** What a level over the first adds: HP, to-hit points, damage, the finds' gain, the guard's worth, the load, the pace in harness and under a saddle, the heads herded. */
+    static final double L_HP = 0.15, L_HIT = 10, L_DAMAGE = 0.1, L_FIND = 0.2, L_GUARD = 0.25, L_LOAD = 0.1, L_PACE = 0.05, L_HERD = 5;
+    static final String DRILL = "LEVEL";
     /** The daily practice of a working dog and the like (US police dogs ~16 h a month [X]). */
     static final double PRACTICE = 0.5;
     /** A herding dog's reach in heads, and the share of the keepers' hours it saves on the pasture. */
@@ -102,6 +110,9 @@ final class Training {
     /** The AP to point it at somebody or call it to heel; at heel it goes only for who comes this near its master. */
     static final int ORDER_AP = 1;
     static final double HEEL = 4;
+
+    /** A word to it: none from Biology {@value #VOICE} (the 201st). */
+    static int orderAp(double biology) { return Math.round(biology) >= VOICE ? 0 : ORDER_AP; }
 
     private static final Map<String, List<String>> NAMES = Map.of(
             "Dogs", List.of("Rex", "Asta", "Brok", "Bára", "Azor", "Ben", "Alík", "Cita", "Bak", "Dora", "Vořech", "Punťa"),
@@ -144,20 +155,102 @@ final class Training {
         return t == Task.FIGHT ? Taming.need(k.foe) + Taming.TRAIN_MARGIN : t.need + Taming.need(k.foe) / 2;
     }
 
-    /** The trainer's hours a task takes him: its weeks, up to twice as fast at 50 over the need. */
-    static double hours(Kind k, Task t, double biology) { return t.weeks * 7 * HOURS / (1 + Math.min(50, Math.max(0, biology - need(k, t))) / 50); }
+    /** How many times as fast he teaches at so much over the need: twice at 50, four times from 150. */
+    static double speed(double over) { return Math.min(FASTEST, 1 + Math.max(0, over) / 50); }
+
+    /** The trainer's hours a task takes him: its weeks, faster by his skill. */
+    static double hours(Kind k, Task t, double biology) { return t.weeks * 7 * HOURS / speed(biology - need(k, t)); }
+
+    /** How many he teaches at once. */
+    static int atOnce(double biology) { return AT_ONCE + (int) (Math.max(0, biology) / LEAD_STEP); }
+
+    // ------------------------------------------------------------------ the levels (the 201st)
+    /** The hardest thing it knows, by the trainer's need; 0 for one that knows nothing. */
+    static int hardest(Beast b) { int n = 0; for (String t : b.tasks) n = Math.max(n, need(kind(b), Task.valueOf(t))); return n; }
+
+    /** The Biology that brings it to this level. */
+    static int levelNeed(Beast b, int level) { return hardest(b) + LEVEL_STEP * (level - 1); }
+
+    /** The hours of drill to this level: as many weeks as its number, faster by his skill. */
+    static double drill(Beast b, int level, double biology) { return level * 7 * HOURS / speed(biology - levelNeed(b, level)); }
+
+    /** The tasks this one holds: its kind's, one more from level 3 and from 5, never more than its kind can learn. */
+    static int holds(Kind k, Beast b) { return Math.min(k.can.size(), k.most + (b == null ? 0 : b.level >= 5 ? 2 : b.level >= 3 ? 1 : 0)); }
+
+    /** Why it cannot be drilled to its next level, or null. */
+    static String undrilled(Production p, Beast b, String trainer, double biology) {
+        if (b.tasks.isEmpty()) return b.name + " knows nothing yet";
+        if (b.level >= LEVELS) return b.name + " is as good as it gets";
+        if (!b.learning.isEmpty()) return b.name + " is learning already";
+        if (Math.round(biology) < levelNeed(b, b.level + 1)) return "Biology " + Math.round(biology) + " < " + levelNeed(b, b.level + 1) + " for level " + (b.level + 1);
+        return busy(p, trainer) >= atOnce(biology) ? (trainer.isEmpty() ? "the keepers teach " : "you teach ") + atOnce(biology) + " at once" : null;
+    }
+
+    static String drill(Production p, Beast b, String trainer, double biology) {
+        String no = undrilled(p, b, trainer, biology);
+        if (no != null) return "! " + no;
+        b.learning = DRILL;
+        b.trainer = trainer;
+        b.lesson = drill(b, b.level + 1, biology);
+        b.hours = Math.min(b.lesson, b.deeds / speed(biology - levelNeed(b, b.level + 1)));   // what its fights taught it already
+        b.deeds = 0;
+        p.save();
+        return "Biology " + Math.round(biology) + " ≥ " + levelNeed(b, b.level + 1) + ": " + b.name + " is drilled to level " + (b.level + 1) + ": " + days(b.lesson - b.hours) + " days at " + Txt.f(HOURS) + " hours a day.";
+    }
+
+    /** It lived through a fight at somebody's side: a week of drill, as far as he could have taught it; the news, or null. */
+    static String lived(Production p, Beast b, double biology) {
+        if (b == null || b.tasks.isEmpty() || b.level >= LEVELS || Math.round(biology) < levelNeed(b, b.level + 1)) return null;
+        if (DRILL.equals(b.learning)) { b.hours += 7 * HOURS / speed(biology - levelNeed(b, b.level + 1)); return null; }
+        b.deeds += 7 * HOURS;
+        if (b.deeds < (b.level + 1) * 7 * HOURS - 1e-9) return null;
+        b.deeds = 0;
+        b.level++;
+        return b.name + " has learned from its fights: level " + b.level + ".";
+    }
+
+    /** How much better by its level: 1 + {@code step} for each over the first. */
+    static double by(Beast b, double step) { return 1 + step * (Math.max(1, Math.min(LEVELS, b.level)) - 1); }
+
+    /** Its figure in a fight: its kind's, by its level. */
+    static Battle.Target figure(Beast b, String name, java.util.Random r) {
+        Battle.Target t = Arena.target(Arena.FOES.get(kind(b).foe), name, r);
+        if (b.level <= 1) return t;
+        t.hpMax = (int) Math.round(t.hpMax * by(b, L_HP));
+        t.hp = t.hpMax;
+        t.skill += (int) Math.round(L_HIT * (b.level - 1));
+        t.minDmg = (int) Math.round(t.minDmg * by(b, L_DAMAGE));
+        t.maxDmg = (int) Math.round(t.maxDmg * by(b, L_DAMAGE));
+        t.xp = Battle.killXp(t);
+        return t;
+    }
+
+    /** The pace of what is drawn by or saddled on the taught ones: the best of them that are free for it, the last one's level. */
+    static double pace(Production p, Production.Drive d) {
+        if (p == null || d.draught <= 0) return 1;
+        List<Beast> l = new ArrayList<>();
+        for (Beast b : knowing(p, Vehicles.task(d), "")) if (d.beast.isEmpty() ? "Horses".equals(b.kind) || "Cattle".equals(b.kind) : d.beast.equals(b.kind)) l.add(b);
+        l.sort(java.util.Comparator.comparingInt((Beast b) -> -b.level));
+        return l.size() < d.draught ? 1 : by(l.get(d.draught - 1), L_PACE);
+    }
+
+    /** How much of what hides they still suffer with the best nose beside them: a half, a third from level 3, a quarter at 5. */
+    static int nose(int level) { return level <= 0 ? 1 : level >= 5 ? 4 : level >= 3 ? 3 : 2; }
+
+    private static int busy(Production p, String trainer) { int n = 0; for (Beast x : p.beasts) if (!x.learning.isEmpty() && x.trainer.equals(trainer)) n++; return n; }
+
+    /** What it is learning, in words. */
+    static String lesson(Beast b) { return DRILL.equals(b.learning) ? "reach level " + (b.level + 1) : Task.valueOf(b.learning).word; }
 
     /** Why this one cannot be taught that, or null. {@code b} null = a head never taught. */
     static String refused(Production p, Base base, Kind k, Beast b, Task t, String trainer, double biology) {
         if (!k.can.contains(t)) return k.an() + " cannot learn to " + t.word;
         if (b == null && untaught(p, base, k) <= 0) return "no " + k.one() + " in the herd to teach";
         if (b != null && knows(b, t)) return b.name + " knows it";
-        if (b != null && !b.learning.isEmpty()) return b.name + " is learning to " + Task.valueOf(b.learning).word;
-        if (b != null && b.tasks.size() >= k.most) return k.an() + " holds no more than " + k.most + (k.most == 1 ? " task" : " tasks");
+        if (b != null && !b.learning.isEmpty()) return b.name + " is learning to " + lesson(b);
+        if (b != null && b.tasks.size() >= holds(k, b)) return (b.level > 1 ? b.name : k.an()) + " holds no more than " + holds(k, b) + (holds(k, b) == 1 ? " task" : " tasks");
         if (Math.round(biology) < need(k, t)) return "Biology " + Math.round(biology) + " < " + need(k, t);
-        int busy = 0;
-        for (Beast x : p.beasts) if (!x.learning.isEmpty() && x.trainer.equals(trainer)) busy++;
-        return busy >= AT_ONCE ? (trainer.isEmpty() ? "the keepers teach " : "you teach ") + AT_ONCE + " at once" : null;
+        return busy(p, trainer) >= atOnce(biology) ? (trainer.isEmpty() ? "the keepers teach " : "you teach ") + atOnce(biology) + " at once" : null;
     }
 
     /** Begins: a head out of the herd gets its name ({@code b} null), or one that knows something learns more. {@code trainer} a player's id, "" the pens' keepers. */
@@ -210,20 +303,28 @@ final class Training {
             double share = b.trainer.isEmpty() ? b.with.isEmpty() ? keepers(p) : 0 : b.with.equals(b.trainer) || b.with.isEmpty() && atHome.test(b.trainer) ? 1 : 0;
             b.hours += HOURS * share;
             if (b.hours < b.lesson - 1e-9) continue;
+            if (DRILL.equals(b.learning)) {   // the 201st
+                b.level++;
+                b.learning = "";
+                b.hours = b.lesson = 0;
+                out.add(b.name + " the " + k.one() + " has reached level " + b.level + ".");
+                award(b, levelNeed(b, b.level), "reached level " + b.level);
+                continue;
+            }
             Task t = Task.valueOf(b.learning);
             b.tasks.add(b.learning);
             b.learning = "";
             b.hours = b.lesson = 0;
             out.add(b.name + " the " + k.one() + " has learned to " + t.word + ".");
-            award(b, need(k, t), t);
+            award(b, need(k, t), "learned to " + t.word);
         }
     }
 
     /** The trainer's XP: a check of its need (06b §2), once the animal has learned it. */
-    private static void award(Beast b, int need, Task t) {
+    private static void award(Beast b, int need, String what) {
         if (pl == null || pl.roster == null || b.trainer.isEmpty()) return;
         Player q = pl.getServer().getPlayer(UUID.fromString(b.trainer));
-        if (q != null) say(q, b.name + " has learned to " + t.word + ". " + pl.roster.award(q, Math.max(10, need), "an animal taught (the Biology check, difficulty " + need + ")"));
+        if (q != null) say(q, b.name + " has " + what + ". " + pl.roster.award(q, Math.max(10, need), "an animal taught (the Biology check, difficulty " + need + ")"));
     }
 
     /** The share of the keepers' care done last week (their lessons with it), 0 with no pens standing. */
@@ -245,11 +346,12 @@ final class Training {
 
     /** The hours a day the herding dogs save the keepers: on the pasture only (nothing in winter), so many heads a dog. */
     static double herded(Production p, Base base, int season) {
-        int dogs = knowing(p, Task.HERD, "").size();
-        if (base == null || dogs == 0) return 0;
+        double reach = 0;
+        for (Beast b : knowing(p, Task.HERD, "")) reach += HERD_HEADS + L_HERD * (b.level - 1);
+        if (base == null || reach == 0) return 0;
         int goats = base.count("Livestock", 3, 1), big = base.count("Livestock", 3, 2);
         double hours = goats * Production.careHours(3, 1) + big * Production.careHours(3, 2);
-        return goats + big == 0 ? 0 : hours * HERD_SAVES * (1 - Production.FED_SHARE[Math.floorMod(season, 4)]) * Math.min(1, dogs * (double) HERD_HEADS / (goats + big));
+        return goats + big == 0 ? 0 : hours * HERD_SAVES * (1 - Production.FED_SHARE[Math.floorMod(season, 4)]) * Math.min(1, reach / (goats + big));
     }
 
     /** The herd smaller than its taught ones (slaughter, a plague, a fight): those who know the least go first, the ones at home before those away. */
@@ -262,7 +364,7 @@ final class Training {
                 Beast worst = null;
                 for (Beast b : p.beasts) {
                     if (kind(b).tier != r.get(0) || kind(b).rarity != r.get(1)) continue;
-                    if (worst == null || (b.with.isEmpty() ? 0 : 1) * 10 + b.tasks.size() < (worst.with.isEmpty() ? 0 : 1) * 10 + worst.tasks.size()) worst = b;
+                    if (worst == null || (b.with.isEmpty() ? 0 : 1) * 10 + b.tasks.size() + b.level < (worst.with.isEmpty() ? 0 : 1) * 10 + worst.tasks.size() + worst.level) worst = b;
                 }
                 p.beasts.remove(worst);
                 if (out != null) out.add(worst.name + " the " + kind(worst).one() + " is gone with the herd's losses.");
@@ -291,20 +393,24 @@ final class Training {
     /** The guard's worth of the taught ones at home, in untaught dogs, over what they count as heads. */
     static double guards(Production p) {
         double n = 0;
-        for (Beast b : knowing(p, Task.GUARD, "")) n += kind(b).tier == 2 ? 1 : 2;
+        for (Beast b : knowing(p, Task.GUARD, "")) n += (kind(b).tier == 2 ? 1 : 2) * by(b, L_GUARD);
         return n;
     }
 
-    /** Is there a nose with them (null = the players): a guard, a hunter or a finder. */
-    static boolean nose(Production p, String with) { return !knowing(p, Task.GUARD, with).isEmpty() || !knowing(p, Task.HUNT, with).isEmpty() || !knowing(p, Task.SEEK, with).isEmpty(); }
+    /** The best nose with them (null = the players), a guard's, a hunter's or a finder's: its level, 0 none. */
+    static int nose(Production p, String with) {
+        int n = 0;
+        for (Task t : List.of(Task.GUARD, Task.HUNT, Task.SEEK)) for (Beast b : knowing(p, t, with)) n = Math.max(n, b.level);
+        return n;
+    }
 
-    /** What the light, the ground and the weather hide from them with a nose beside them: half. */
-    static int hidden(int conditions, boolean nose) { return nose ? conditions / 2 : conditions; }
+    /** What the light, the ground and the weather hide from them with a nose of this level beside them ({@link #nose(int)}). */
+    static int hidden(int conditions, int nose) { return conditions / nose(nose); }
 
     /** The kg the dogs and goats with them carry (the horses' and oxen's saddles are vehicles of their own). */
     static double packs(Production p, String with) {
         double kg = 0;
-        for (Beast b : knowing(p, Task.PACK, with)) kg += "Dogs".equals(b.kind) ? DOG_KG : "Goats".equals(b.kind) ? GOAT_KG : 0;
+        for (Beast b : knowing(p, Task.PACK, with)) kg += ("Dogs".equals(b.kind) ? DOG_KG : "Goats".equals(b.kind) ? GOAT_KG : 0) * by(b, L_LOAD);
         return kg;
     }
 
@@ -316,8 +422,9 @@ final class Training {
         for (int i = 0; i < r.length; i++) {
             String key = Forage.CATCHES.get(i).key();
             double g = 0;
-            if (key.equals("small") || key.equals("hens")) g = HUNT_GAIN * serves(hunt.size(), people);
-            else for (Beast b : seek) g = Math.max(g, gain(b.kind, key) * serves((int) seek.stream().filter(x -> x.kind.equals(b.kind)).count(), people));
+            if (key.equals("small") || key.equals("hens")) g = HUNT_GAIN * serves(hunt.size(), people) * hunt.stream().mapToDouble(b -> by(b, L_FIND)).average().orElse(1);
+            else for (Beast b : seek) g = Math.max(g, gain(b.kind, key) * serves((int) seek.stream().filter(x -> x.kind.equals(b.kind)).count(), people)
+                    * seek.stream().filter(x -> x.kind.equals(b.kind)).mapToDouble(x -> by(x, L_FIND)).average().orElse(1));
             r[i] = 1 + g;
         }
         return r;
@@ -357,8 +464,8 @@ final class Training {
         List<String> l = new ArrayList<>();
         for (String t : b.tasks) l.add(Task.valueOf(t).word);
         Kind k = kind(b);
-        return b.name + ", " + k.an() + ": " + (l.isEmpty() ? "nothing yet" : String.join(", ", l))
-                + (b.learning.isEmpty() ? "" : "; learning to " + Task.valueOf(b.learning).word + " (" + days(b.lesson - b.hours) + " more days"
+        return b.name + ", " + k.an() + (b.level > 1 ? " of level " + b.level : "") + ": " + (l.isEmpty() ? "nothing yet" : String.join(", ", l))
+                + (b.learning.isEmpty() ? "" : "; learning to " + lesson(b) + " (" + days(b.lesson - b.hours) + " more days"
                 + (b.trainer.isEmpty() ? ", the keepers" : b.trainer.equals(me) ? ", you" : ", its trainer") + ")")
                 + (b.with.isEmpty() ? "" : b.with.equals(me) ? " · with you" : b.with.startsWith(Crews.CREW) ? " · with a crew" : " · with another");
     }
@@ -380,10 +487,10 @@ final class Training {
         long bio = Math.round(pl.character(p).skill("Biology"));
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line("Your Biology " + bio + ": you lead up to " + most(bio) + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
+        lines.add(line("Your Biology " + bio + ": you lead up to " + most(bio) + " and teach " + atOnce(bio) + " at once" + (bio >= VOICE ? ", your word to them costs no AP" : "") + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
         for (Beast a : pr.beasts) {
             lines.add(line(text(a, me), a.with.equals(me) ? NamedTextColor.GREEN : a.learning.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
-            if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, teach it more, give it another name", x -> one(pl, x, a.id)));
+            if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, teach it more, drill it to a higher level, give it another name", x -> one(pl, x, a.id)));
         }
         if (pr.beasts.isEmpty()) lines.add(line("None has been taught anything yet.", NamedTextColor.GRAY));
         for (Kind k : KINDS.values()) {
@@ -441,13 +548,37 @@ final class Training {
         List<Ui.Btn> b = new ArrayList<>();
         if (a.with.isEmpty()) b.add(btn("Take it along", "it goes where you go", x -> { say(x, take(pr, a, x.getUniqueId().toString(), pl.character(x).skill("Biology"))); one(pl, x, id); }));
         else if (a.with.equals(me)) b.add(btn("Send it home", "back to the pens", x -> { say(x, home(pr, a)); one(pl, x, id); }));
-        if (a.learning.isEmpty() && a.tasks.size() < k.most) b.add(btn("Teach it more", a.tasks.size() + " of " + k.most + " tasks", x -> lessons(pl, x, k.name, id)));
+        if (a.learning.isEmpty() && a.tasks.size() < holds(k, a)) b.add(btn("Teach it more", a.tasks.size() + " of " + holds(k, a) + " tasks", x -> lessons(pl, x, k.name, id)));
+        String no = null;
+        for (boolean you : new boolean[]{true, false}) {   // the 201st: its next level
+            double bio = you ? pl.character(p).skill("Biology") : keepersSkill(pl);
+            String who = you ? me : "", why = undrilled(pr, a, who, bio);
+            if (why == null) b.add(btn("Drill it to level " + (a.level + 1) + (you ? ", by you" : ", by the keepers"), days(drill(a, a.level + 1, bio)) + " days: " + gains(a, a.level + 1), x -> { say(x, drill(pr, a, who, bio)); one(pl, x, id); }));
+            else if (you) no = why;
+        }
         if (!a.learning.isEmpty()) b.add(btn("Stop the lessons", "what it has learned of it is lost", x -> { a.learning = ""; a.hours = a.lesson = 0; pr.save(); one(pl, x, id); }));
         b.add(btn("Another name", "what you call it", x -> Menus.ask(x, "A name for " + a.name, "", List.of(Ui.In.text("n", Component.text("Its name")).initial(a.name).maxLength(20).build()),
                 Menus.form("Call it so", "", (v, y) -> { String n = v.getText("n") == null ? "" : v.getText("n").replaceAll("[^\\p{L}\\p{N} .'-]", "").trim(); if (!n.isEmpty()) { a.name = n; pr.save(); } one(pl, y, id); }), y -> one(pl, y, id))));
         List<Component> lines = new ArrayList<>(List.of(line(text(a, me) + ".", NamedTextColor.WHITE)));
+        if (a.level > 1) lines.add(line("Level " + a.level + ": " + gains(a, a.level) + ".", NamedTextColor.AQUA));
+        if (no != null && a.learning.isEmpty() && a.level < LEVELS && !a.tasks.isEmpty()) lines.add(line("Its next level: " + no + ".", NamedTextColor.YELLOW));
         for (String t : a.tasks) lines.add(line("It can " + Task.valueOf(t).word + ": " + Task.valueOf(t).does + ".", NamedTextColor.GRAY));
         Menus.menu(p, a.name, lines, b, x -> page(pl, x));
+    }
+
+    /** What this level is against the first, for what it knows. */
+    static String gains(Beast b, int level) {
+        List<String> l = new ArrayList<>();
+        int n = level - 1;
+        if (knows(b, Task.FIGHT)) l.add("+" + Math.round(100 * L_HP * n) + " % HP, +" + Math.round(L_HIT * n) + " to hit, +" + Math.round(100 * L_DAMAGE * n) + " % damage");
+        if (knows(b, Task.GUARD)) l.add("guards the base as " + Txt.f((kind(b).tier == 2 ? 1 : 2) * (1 + L_GUARD * n) + 1) + " dogs");
+        if (knows(b, Task.GUARD) || knows(b, Task.HUNT) || knows(b, Task.SEEK)) l.add("with it you suffer a " + new String[]{"", "", "half", "third", "quarter"}[nose(level)] + " of what hides an enemy");
+        if (knows(b, Task.HUNT) || knows(b, Task.SEEK)) l.add("finds +" + Math.round(100 * L_FIND * n) + " % of its gain");
+        if (knows(b, Task.HERD)) l.add("herds " + Math.round(HERD_HEADS + L_HERD * n) + " heads");
+        if (knows(b, Task.PACK)) l.add("carries +" + Math.round(100 * L_LOAD * n) + " %");
+        if (knows(b, Task.DRAW) || knows(b, Task.RIDE)) l.add("+" + Math.round(100 * L_PACE * n) + " % pace");
+        if (level >= 3) l.add("room for " + (level >= 5 ? "two more tasks" : "one more task"));
+        return String.join("; ", l);
     }
 
     /** The GM's page: a trained animal given to the base. */
@@ -457,10 +588,12 @@ final class Training {
             b.add(btn(k.name, "a head more, knowing what you tick (up to " + k.most + ")", x -> {
                 List<Ui.In> in = new ArrayList<>();
                 for (Task t : k.can) in.add(Ui.In.bool(t.name(), Component.text("It can " + t.word)).initial(false).build());
+                in.add(Ui.In.numberRange("level", Component.text("Its level"), 1, LEVELS).step(1f).initial(1f).build());
                 Menus.ask(x, "A trained " + k.one(), "", in, Menus.form("Give", "to the base", (v, y) -> {
                     List<Task> ts = new ArrayList<>();
                     for (Task t : k.can) if (Boolean.TRUE.equals(v.getBoolean(t.name()))) ts.add(t);
                     Beast a = give(pl.production, pl.base, k, ts);
+                    if (v.getFloat("level") != null) a.level = Math.max(1, Math.min(LEVELS, Math.round(v.getFloat("level"))));
                     pl.production.save();
                     say(y, text(a, "") + ": in the base.");
                     tellGm("a trained animal for the base: " + text(a, ""));
@@ -476,8 +609,9 @@ final class Training {
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             Battle.Target t = e.getValue();
             if (!p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) continue;
-            b.add(btn(t.name + ": attack ...", ORDER_AP + " AP: it goes for the one you point at until he is down", x -> targets(x, e.getKey())));
-            b.add(btn(t.name + (t.heel ? ": go" : ": heel"), ORDER_AP + " AP: " + (t.heel ? "it picks its own prey again" : "it stays by you and goes only for who comes within " + Txt.f(HEEL) + " blocks"),
+            int ap = orderAp(pl.character(p).skill("Biology"));
+            b.add(btn(t.name + ": attack ...", ap + " AP: it goes for the one you point at until he is down", x -> targets(x, e.getKey())));
+            b.add(btn(t.name + (t.heel ? ": go" : ": heel"), ap + " AP: " + (t.heel ? "it picks its own prey again" : "it stays by you and goes only for who comes within " + Txt.f(HEEL) + " blocks"),
                     x -> { say(x, pl.battle.orderBeast(x, e.getKey(), null, !t.heel)); Menus.fightActions(x); }));
         }
     }

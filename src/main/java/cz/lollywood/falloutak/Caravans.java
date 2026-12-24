@@ -368,6 +368,8 @@ final class Caravans {
         String route = "", group = "";
         List<String> members = new ArrayList<>(), path = new ArrayList<>();
         int leg, animals, purse, startPurse;
+        /** Its driver's Pilot (the 201st). */
+        double pilot;
         /** The leg's ends (sector centres) and its hours, the hours walked on it. */
         double fi, fj, ti, tj, legHours, walked, hazard, window, clock;
         Map<String, Integer> cargo = new LinkedHashMap<>();
@@ -527,14 +529,20 @@ final class Caravans {
 
     /** The km a day of so many people with these vehicles: all of them riding and no pack animals, the slowest one's ({@link Vehicles#ON_ROAD} of
      *  the way on roads); else the walkers'. */
-    static double kmDay(List<Production.Building> vs, int people, int animals) {
+    static double kmDay(List<Production.Building> vs, int people, int animals) { return kmDay(vs, people, animals, 0); }
+
+    /** Who drives a route's vehicles: its group's hand. */
+    static double driver(Route r) { return Menus.pl == null || Menus.pl.roster == null || r.vehicles == null || r.vehicles.isEmpty() ? 0 : Menus.pl.roster.statblock(r.group).skill("Pilot"); }
+
+    static double kmDay(List<Production.Building> vs, int people, int animals, double pilot) {
         if (vs.isEmpty() || Vehicles.seats(vs) < people || animals > 0 && !rails(vs)) return DAY_KM;   // a train takes the animals aboard
         double v = Double.MAX_VALUE;
         boolean oxen = Menus.pl != null && Vehicles.oxen(Menus.pl.production);
         for (Production.Building b : vs) {
             Production.Drive d = Vehicles.drive(b);
-            double k = Production.efficiency(b) * Vehicles.team(d, oxen) * Vehicles.shop(b.tuned).speed();
-            v = Math.min(v, d.rail > 0 ? d.rail * k : k / (Vehicles.ON_ROAD / d.road + (1 - Vehicles.ON_ROAD) / d.open));
+            double k = Production.efficiency(b) * Vehicles.team(d, oxen) * Training.pace(Menus.pl == null ? null : Menus.pl.production, d) * Vehicles.shop(b.tuned).speed();
+            double p = d.motor ? pilot : 0;   // the 201st
+            v = Math.min(v, d.rail > 0 ? d.rail * k : k / (Vehicles.ON_ROAD / d.road / Driving.pace("road", p) + (1 - Vehicles.ON_ROAD) / d.open / Driving.pace("field", p)));
         }
         return Math.max(DAY_KM, v);
     }
@@ -590,14 +598,14 @@ final class Caravans {
         Menus.pl.production.save();
     }
 
-    /** Does a riding caravan leave them behind ({@link #outruns(List, boolean, WorldMap.Encounter, Random)}). */
-    static boolean outruns(Trip t, WorldMap.Encounter e, Random rnd) { return outruns(vehicles(t), t.kmDay > DAY_KM, e, rnd); }
+    /** Does a riding caravan leave them behind ({@link #outruns(List, boolean, WorldMap.Encounter, Random, double)}). */
+    static boolean outruns(Trip t, WorldMap.Encounter e, Random rnd) { return outruns(vehicles(t), t.kmDay > DAY_KM, e, rnd, t.pilot); }
 
-    /** A motor always leaves beasts behind, people unless they stand across the road ({@link Vehicles#ROADBLOCK}); riders people on foot half the time
+    /** A motor always leaves beasts behind, people unless they stand across the road and its driver finds no way round ({@link Driving#roadblock}); riders people on foot half the time
      *  ({@link Vehicles#OUTRIDE}), no beast: it runs as fast. */
-    static boolean outruns(List<Production.Building> vs, boolean rides, WorldMap.Encounter e, Random rnd) {
+    static boolean outruns(List<Production.Building> vs, boolean rides, WorldMap.Encounter e, Random rnd, double pilot) {
         if (!rides) return false;
-        if (motor(vs)) return !e.kind().people() || rnd.nextDouble() >= Vehicles.ROADBLOCK;
+        if (motor(vs)) return !e.kind().people() || rnd.nextDouble() >= Driving.roadblock(pilot);
         return e.kind().people() && rnd.nextDouble() < Vehicles.OUTRIDE;
     }
 
@@ -694,7 +702,8 @@ final class Caravans {
                 + (hands < (his ? 0 : r.hands) || soldiers < (r.escort.isEmpty() ? 0 : r.soldiers) ? "; the purse paid no more" : "");
         List<String> stays = new ArrayList<>();
         if (r.vehicles != null && base(r) == Crews.home()) board(pl, r, t, stays);   // TODO 82
-        t.kmDay = kmDay(vehicles(t), carriers(t) + t.soldiers, t.animals);
+        t.pilot = pl.roster.statblock(r.group).skill("Pilot");   // the 201st: its driver
+        t.kmDay = kmDay(vehicles(t), carriers(t) + t.soldiers, t.animals, t.pilot);
         for (Production.Building b : vehicles(t)) crew += ", " + b.name;
         if (!stays.isEmpty()) crew += " (" + String.join("; ", stays) + ")";
         double room = capacity(t);
@@ -725,7 +734,7 @@ final class Caravans {
         ps.add(base(r));
         for (String s : r.stops) ps.add(Travel.map.place(s));
         ps.add(base(r));
-        double d = 0, v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals);   // TODO 82
+        double d = 0, v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals, driver(r));   // TODO 82
         boolean rides = v > DAY_KM;
         for (int k = 1; k < ps.size(); k++) {
             double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
@@ -875,7 +884,7 @@ final class Caravans {
         if (d > 0) for (Production.Building b : vehicles(t)) {   // TODO 82: its wear and its tank, 8 hours of the 24 on the road
             Production.Drive dr = Vehicles.drive(b);
             b.ranHours += d / 3;
-            if (dr.motor && t.legHours > 0) b.fuel = Math.max(0, b.fuel - Travel.map.km(t.fi, t.fj, t.ti, t.tj) * d / t.legHours * Vehicles.per100(b) / 100);
+            if (dr.motor && t.legHours > 0) b.fuel = Math.max(0, b.fuel - Travel.map.km(t.fi, t.fj, t.ti, t.tj) * d / t.legHours * Vehicles.per100(b, t.pilot) / 100);
         }
         if (!trips.contains(t)) return d;
         if (t.walked >= t.legHours - 1e-9) {
@@ -1480,7 +1489,7 @@ final class Caravans {
     private static String vehiclesText(Route r) {
         List<String> l = new ArrayList<>();
         for (Production.Building b : vehicles(r)) l.add(b.name);
-        double v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals);
+        double v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals, driver(r));
         return l.isEmpty() ? "" : " with " + String.join(", ", l) + (v > DAY_KM ? " (they ride, " + Math.round(v) + " km a day)" : " (on foot beside them)");
     }
 

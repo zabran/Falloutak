@@ -54,7 +54,7 @@ final class Vehicles {
     static final double KRTEK = 2;
     /** One road sector in so many is blocked at first, and the work to clear it: a wreck freed and pushed aside ~1 h (`fallout_find_costs.py`). */
     static final int BLOCK_OF = 60;
-    static final double CLEAR_H = 1, NEAR_KM = 1, PILOT_SPEED = 0.5;
+    static final double CLEAR_H = 1, NEAR_KM = 1;
     /** A caravan's roads: so much of a leg on them, the rest across [mine]; raiders who stand across the road; what it wears when overrun. */
     static final double ON_ROAD = 0.75, ROADBLOCK = 0.25, OVERRUN = 25;
     /** The 199th: an ox's pace against a horse's before a cart, and under a rider (oxen ~24 km a day, horses ~32 [X: NPS]) [inf]; the beasts that still
@@ -163,6 +163,9 @@ final class Vehicles {
     /** What it burns a 100 km as its garage tuned it. */
     static double per100(Building b) { return drive(b).per100 * shop(b.tuned).fuel; }
 
+    /** ... and as its driver drives it (the 201st, {@link Driving#thrift}). */
+    static double per100(Building b, double pilot) { return per100(b) * Driving.thrift(pilot); }
+
     /** The hands its load is worth to a find too heavy for a few people: a crew's or a party's (72nd's {@link Forage#PARTY}). */
     static int hands(List<Building> vs) { double kg = 0; for (Building b : vs) kg += drive(b).load; return (int) Math.floor(kg / HAND_KG + 1e-9); }
 
@@ -173,7 +176,7 @@ final class Vehicles {
     static String book(Production p, Base base, Building b, Character who, double km, String with) {
         Drive d = drive(b);
         int tuned = garage(p);
-        double burn = d.per100 * shop(tuned).fuel;
+        double burn = d.per100 * shop(tuned).fuel * Driving.thrift(who == null ? 0 : who.skill("Pilot"));
         int fuel = !d.motor ? 0 : Math.max(0, (int) Math.ceil(km * burn / 100 - b.fuel - 1e-9)), have = 0;
         for (int tier = d.fuel_tier; d.motor && tier <= 4; tier++) have += base.count(d.fuel, tier, 0);
         double skill = who == null ? 0 : who.skill(skill(d));
@@ -224,6 +227,8 @@ final class Vehicles {
     /** The km its tank still drives; no motor needs none. */
     static double range(Building b) { Drive d = drive(b); return !d.motor || d.per100 <= 0 ? Double.MAX_VALUE : 100 * b.fuel / per100(b); }
 
+    static double range(Building b, double pilot) { return range(b) == Double.MAX_VALUE ? Double.MAX_VALUE : range(b) / Driving.thrift(pilot); }
+
     // ------------------------------------------------------------------ the garage
     static Building needy(Production p, Base base) { return needy(p, base, 2); }
 
@@ -272,13 +277,13 @@ final class Vehicles {
 
         int loud() { int l = 0; for (Building b : vs) l = Math.max(l, drive(b).loud); return l; }
 
-        double range() { double r = Double.MAX_VALUE; for (Building b : vs) r = Math.min(r, Vehicles.range(b)); return r; }
+        double range() { double r = Double.MAX_VALUE; for (Building b : vs) r = Math.min(r, Vehicles.range(b, pilot)); return r; }
 
         /** Its speed on this terrain, km an hour: the slowest vehicle's, no faster than the walkers' beside a cart; a good driver faster. */
         double kmh(String terrain, double walk) {
             double v = Double.MAX_VALUE;
             boolean rails = rails(), oxen = oxen();
-            for (Building b : vs) v = Math.min(v, (rails ? drive(b).rail / 8 : Vehicles.kmh(drive(b), terrain)) * Production.efficiency(b) * team(drive(b), oxen) * shop(b.tuned).speed * (drive(b).motor ? 1 + PILOT_SPEED * Math.min(100, Math.max(0, pilot)) / 100 : 1));
+            for (Building b : vs) v = Math.min(v, (rails ? drive(b).rail / 8 : Vehicles.kmh(drive(b), terrain)) * Production.efficiency(b) * team(drive(b), oxen) * Training.pace(pl == null ? null : pl.production, drive(b)) * shop(b.tuned).speed * (drive(b).motor ? Driving.pace(rails ? "road" : terrain, pilot) : 1));
             return rides ? v : Math.min(v, walk);
         }
     }
@@ -380,7 +385,7 @@ final class Vehicles {
     static void drove(Ride r, double km, double hours) {
         for (Building b : r.vs()) {
             Drive d = drive(b);
-            if (d.motor) b.fuel = Math.max(0, b.fuel - km * per100(b) / 100);
+            if (d.motor) b.fuel = Math.max(0, b.fuel - km * per100(b, r.pilot()) / 100);
             b.ranHours += hours;
         }
     }
@@ -414,7 +419,7 @@ final class Vehicles {
         if (d.motor && b.fuel < 0.05) return "! " + b.name + " has " + (electric(d) ? "no charge: it charges at home from the power the base does not use" : "no fuel: " + d.fuel + " " + Rules.roman(d.fuel_tier) + " or better in the store fills it");
         b.with = PARTY;
         b.parked = null;
-        return "You take " + b.name + (took > 0 ? ", its tank filled with " + took + " " + d.fuel : "") + (d.motor ? " (it drives " + Math.round(range(b)) + " km)" : "") + ".";
+        return "You take " + b.name + (took > 0 ? ", its tank filled with " + took + " " + d.fuel : "") + (d.motor ? " (it drives " + Math.round(range(b, pilot)) + " km)" : "") + ". " + skill(d) + " " + Math.round(pilot) + ": " + Driving.text(d, pilot) + ".";
     }
 
     /** It stays where the party stands: at home, or parked on the map. */
@@ -497,7 +502,11 @@ final class Vehicles {
                 g == null ? NamedTextColor.RED : NamedTextColor.WHITE));
         if (g != null) lines.add(line(shopText(g.tier), NamedTextColor.GRAY));
         lines.add(line("Horses and oxen free: " + horses(pr, pl.base) + " taught to pull, " + free(pr, pl.base, "", Training.Task.RIDE) + " to be ridden, " + free(pr, pl.base, "", Training.Task.PACK) + " to carry" + (oxen(pr) ? " (oxen: three quarters of a horse's pace)" : "") + (pl.base.unlockedName(TRHAC) ? "; a Trhač to pull: " + free(pr, pl.base, TRHAC, Training.Task.DRAW) : "") + ". Fuel in the store: " + pl.base.count("Fuel", 3, 0) + " of Tier III, " + pl.base.count("Fuel", 1, 0) + " of firewood's.", NamedTextColor.GRAY));
-        for (Building x : vs) lines.add(line(text(x), x.condition <= 0 ? NamedTextColor.RED : NamedTextColor.GOLD));
+        for (Building x : vs) {
+            lines.add(line(text(x), x.condition <= 0 ? NamedTextColor.RED : NamedTextColor.GOLD));
+            double hand = pl.character(p).skill(skill(drive(x)));   // the 201st: what his skill does with it
+            if (drive(x).pilot > 0) lines.add(line("At your hands (" + skill(drive(x)) + " " + Math.round(hand) + "): " + (hand < drive(x).pilot ? "you cannot drive it" : Driving.text(drive(x), hand)) + ".", NamedTextColor.GRAY));
+        }
         if (vs.isEmpty()) lines.add(line("No vehicle yet: a hand cart, a bicycle or a saddle at a workbench; carts, old cars and tractors in a garage.", NamedTextColor.GRAY));
         for (Building x : vs) b.add(btn(x.name, where(x) + ": its upkeep and its crew", y -> Works.building(y, x.id)));
         if (g != null) b.add(btn("The garage: " + g.name, "what is built there, its crew", y -> Works.building(y, g.id)));
@@ -519,7 +528,7 @@ final class Vehicles {
         Ride r = ride(pr, cs);
         if (r != null) {
             StringJoiner j = new StringJoiner(", ");
-            for (Building x : r.vs()) j.add(x.name + (drive(x).motor ? " (" + Math.round(range(x)) + " km left)" : ""));
+            for (Building x : r.vs()) j.add(x.name + (drive(x).motor ? " (" + Math.round(range(x, r.pilot())) + " km left)" : ""));
             lines.add(line("With you: " + j + (r.rides() ? "; you ride." : "; you walk beside " + (r.vs().size() == 1 ? "it" : "them") + "."), NamedTextColor.AQUA));
             if (Travel.anyHostile() && r.rides()) {
                 String no = stopped(r);

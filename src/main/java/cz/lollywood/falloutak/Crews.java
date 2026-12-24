@@ -62,6 +62,8 @@ final class Crews {
         /** TODO 82: its vehicles, the km a day they make with them. */
         List<String> vehicles = new ArrayList<>();
         double kmDay = DAY_KM;
+        /** Its driver's Pilot (the 201st). */
+        double pilot;
         Map<String, Double> carried = new LinkedHashMap<>();
         List<String> log = new ArrayList<>();
     }
@@ -171,8 +173,8 @@ final class Crews {
     static boolean rides(Crew c) { return c.kmDay > DAY_KM; }
 
     /** The round trips home a vehicle had time for in so many hours at a place so far. */
-    static int trips(Production.Building b, double km, double hours) {
-        double day = Caravans.kmDay(List.of(b), Math.min(1, Vehicles.drive(b).seats), 0);
+    static int trips(Production.Building b, double km, double hours, double pilot) {
+        double day = Caravans.kmDay(List.of(b), Math.min(1, Vehicles.drive(b).seats), 0, pilot);
         return km < Vehicles.NEAR_KM ? 0 : (int) Math.floor(hours / (24 * 2 * km / day) + 1e-9);
     }
 
@@ -190,7 +192,7 @@ final class Crews {
     static double canBring(Crew c, double km) {
         if (km < Vehicles.NEAR_KM) return Double.MAX_VALUE;
         double kg = c.members.size() * Caravans.PERSON_KG;
-        for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock));
+        for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock, c.pilot));
         return kg + Training.packs(prod(), CREW + c.id);
     }
 
@@ -262,7 +264,8 @@ final class Crews {
             String no = Training.take(pl.production, a, CREW + c.id, pl.roster.statblock(group).skill("Biology"));
             if (no.startsWith("!")) stay.add(a.name + " stays: " + no.substring(2)); else dogs.add(a.name);
         }
-        c.kmDay = Caravans.kmDay(vehicles(c), n, 0);
+        c.pilot = pl.roster.statblock(group).skill("Pilot");
+        c.kmDay = Caravans.kmDay(vehicles(c), n, 0, c.pilot);
         c.out = c.back = 24 * km(q) / c.kmDay;
         c.work = fetch ? FETCH_H : days * 24.0;
         if (!c.vehicles.isEmpty()) { pl.production.save(); pl.base.save(); }
@@ -357,7 +360,7 @@ final class Crews {
         double km = c.kmDay * hours / 24;
         for (Production.Building b : vehicles(c)) {
             b.ranHours += hours / 3;
-            if (Vehicles.drive(b).motor) b.fuel = Math.max(0, b.fuel - km * Vehicles.per100(b) / 100);
+            if (Vehicles.drive(b).motor) b.fuel = Math.max(0, b.fuel - km * Vehicles.per100(b, c.pilot) / 100);
         }
     }
 
@@ -435,7 +438,7 @@ final class Crews {
      */
     static void met(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, double scout, int cond, Random rnd) {
         if (e.type().equals("fight")) {
-            if ((c.out > 1e-9 || c.work <= 1e-9) && Caravans.outruns(vehicles(c), rides(c), e, rnd)) { c.log.add("left " + e.text() + " behind"); return; }   // the 199th: on the road, riding
+            if ((c.out > 1e-9 || c.work <= 1e-9) && Caravans.outruns(vehicles(c), rides(c), e, rnd, c.pilot)) { c.log.add("left " + e.text() + " behind"); return; }   // the 199th: on the road, riding
             boolean sneaking = rnd.nextDouble() < e.kind().stealth();
             int diff = Training.hidden(cond, Training.nose(pl.production, CREW + c.id)) + Travel.targetTerm(e.kind(), e.count(), sneaking);
             if (scout >= diff) { c.log.add("kept away from " + e.text() + " (spotted in time)"); return; }
@@ -477,7 +480,7 @@ final class Crews {
         double mine = 0;
         for (String name : c.members) mine += harm(sb, pl.roster.pop.person(name));
         mine += Reworks.harm(sb, vehicles(c));   // the 200th: the guns on their mounts
-        for (Production.Beast a : beasts(c)) if (Training.knows(a, Training.Task.FIGHT)) mine += Arena.target(Arena.FOES.get(Training.kind(a).foe()), a.name, rnd).xp / Rules.KILL_XP;   // the 200th
+        for (Production.Beast a : beasts(c)) if (Training.knows(a, Training.Task.FIGHT)) mine += Training.figure(a, a.name, rnd).xp / Rules.KILL_XP;   // the 200th
         double theirs = harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = casualties(r);
@@ -495,7 +498,10 @@ final class Crews {
                 if (p != null) { p.state = "wounded"; if (p.hpMax > 0) p.hp = Math.max(1, p.hp / 2); }
             }
         }
-        for (Production.Beast a : beasts(c)) if (rnd.nextDouble() < share * DEAD_SHARE) { dead.add(a.name + " the " + Training.kind(a).one()); Training.fell(pl.production, pl.base, a.id); }
+        for (Production.Beast a : beasts(c)) {
+            if (rnd.nextDouble() < share * DEAD_SHARE) { dead.add(a.name + " the " + Training.kind(a).one()); Training.fell(pl.production, pl.base, a.id); }
+            else if (Training.knows(a, Training.Task.FIGHT)) { String news = Training.lived(pl.production, a, sb.skill("Biology")); if (news != null) c.log.add(news); }   // the 201st
+        }
         int people = (int) dead.stream().filter(x -> !x.contains(" the ")).count();
         for (int k = 0; k < people; k++) Society.death(pl.roster.pop, c.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);
@@ -570,8 +576,8 @@ final class Crews {
         for (Production.Building b : vehicles(c)) {   // the shuttles, the longest-loading last
             Production.Drive d = Vehicles.drive(b);
             if (d.load <= 0 || b.condition <= 0) continue;
-            for (int k = trips(b, km, c.clock); k > 0 && rest - got > 1; k--) {
-                int fuel = !d.motor ? 0 : (int) Math.ceil(2 * km * Vehicles.per100(b) / 100 - 1e-9), have = 0;
+            for (int k = trips(b, km, c.clock, c.pilot); k > 0 && rest - got > 1; k--) {
+                int fuel = !d.motor ? 0 : (int) Math.ceil(2 * km * Vehicles.per100(b, c.pilot) / 100 - 1e-9), have = 0;
                 for (int t = d.fuel_tier; d.motor && t <= 4; t++) have += pl.base.count(d.fuel, t, 0);
                 if (fuel > have) break;
                 for (int t = d.fuel_tier; fuel > 0 && t <= 4; t++) { int x = Math.min(fuel, pl.base.count(d.fuel, t, 0)); if (x > 0) { pl.base.takeUnits(d.fuel, t, 0, x); fuel -= x; } }

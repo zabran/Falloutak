@@ -444,7 +444,7 @@ final class Loot {
     }
 
     /** The trail's need: half with an animal taught to hunt beside them (the 200th). */
-    static int trailNeed(FalloutakPlugin pl) { return pl != null && !Training.knowing(pl.production, Training.Task.HUNT, null).isEmpty() ? TRAIL_NEED / 2 : TRAIL_NEED; }
+    static int trailNeed(FalloutakPlugin pl) { return pl != null && !Training.knowing(pl.production, Training.Task.HUNT, null).isEmpty() ? Training.hidden(TRAIL_NEED, Training.nose(pl.production, null)) : TRAIL_NEED; }
 
     /** Following the trail of one that ran off darted: Survival against {@value #TRAIL_NEED}; found asleep it counts as beaten (its kill XP). */
     static String track(FalloutakPlugin pl, Player p, Body x) {

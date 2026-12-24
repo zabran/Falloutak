@@ -698,7 +698,8 @@ final class Travel {
         dayWeather(lead.day(), rnd);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
         double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
-        boolean nose = Menus.pl != null && Training.nose(Menus.pl.production, null), warned = false;   // the 200th: a dog beside them smells what the dark hides
+        int nose = Menus.pl == null ? 0 : Training.nose(Menus.pl.production, null);
+        boolean warned = false;   // the 200th: a dog beside them smells what the dark hides
         scene.clear();
         dug.clear();
         sceneDifficulty = cond;

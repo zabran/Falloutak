@@ -378,8 +378,8 @@ class CrewsTest extends MockGame {
         Crews.Crew c = Crews.crews.get(0);
         assertTrue(c.kmDay > 140 && c.out < 3, "there in " + c.out + " h");
         assertEquals(3 + 3, c.members.size() + Vehicles.hands(java.util.List.of(car)), "a car of 350 kg stands for three more hands");
-        int trips = Crews.trips(car, km, 48);
-        assertTrue(trips >= 5, "" + trips);
+        int trips = Crews.trips(car, km, 48, c.pilot);
+        assertTrue(c.pilot >= 100 && trips > Crews.trips(car, km, 48, 0), "a good driver goes oftener: " + trips);
         c.clock = 48;
         assertEquals(75 + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
         int fuel = plugin.base.count("Fuel", 3, 0);
@@ -389,7 +389,7 @@ class CrewsTest extends MockGame {
         String out = String.join("", Crews.advance(plugin, 1, new Random(1)));
         assertTrue(out.contains("(2 round trips of their vehicles)"), out);
         assertEquals(1000 / u, plugin.base.count("Salvage", 1, 0), 1.01);
-        assertEquals(2 * Math.ceil(2 * km * 6.5 / 100 - 1e-9), fuel - plugin.base.count("Fuel", 3, 0), 1e-9, "its trips' fuel");
+        assertEquals(2 * Math.ceil(2 * km * 6.5 * Driving.thrift(c.pilot) / 100 - 1e-9), fuel - plugin.base.count("Fuel", 3, 0), 1e-9, "its trips' fuel");
         assertTrue(Vehicles.home(car));
     }
 

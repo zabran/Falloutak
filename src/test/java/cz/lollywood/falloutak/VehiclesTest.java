@@ -104,7 +104,7 @@ class VehiclesTest extends MockGame {
         assertTrue(Vehicles.take(pr, plugin.base, car, List.of(d)).startsWith("! Car has no fuel"));
         plugin.base.addUnits("Fuel", 3, 1, 50);
         String s = Vehicles.take(pr, plugin.base, car, List.of(d, walker));
-        assertTrue(s.contains("its tank filled with 35 Fuel (it drives 538 km)"), s);
+        assertTrue(s.contains("its tank filled with 35 Fuel (it drives 573 km). Pilot 30: +15 % faster on a road, +30 % off it"), s);
         assertEquals(15, plugin.base.count("Fuel", 3, 0));
         assertEquals("party", car.with);
         Vehicles.Ride r = Vehicles.ride(pr, List.of(d, walker));
@@ -396,7 +396,7 @@ class VehiclesTest extends MockGame {
         assertEquals(8, plugin.base.count("Fuel", 3, 0), "the fuel for the whole way");
         // past the raiders unless they stand across the road; from beasts always
         WorldMap.Encounter raid = new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 6), boar = new WorldMap.Encounter(Travel.map.kinds.get("creature:boar"), "fight", 3);
-        assertTrue(Caravans.outruns(t, raid, WorldMapTest.fixed(0.3)));
+        assertTrue(t.pilot > 0 && Caravans.outruns(t, raid, WorldMapTest.fixed(0.49)));
         assertFalse(Caravans.outruns(t, raid, WorldMapTest.fixed(0.1)), "a road block");
         assertTrue(Caravans.outruns(t, boar, WorldMapTest.fixed(0.1)));
         assertEquals(2, Caravans.tollBeasts(t), "a motor's toll is two animals'");
@@ -538,7 +538,7 @@ class VehiclesTest extends MockGame {
         Travel.menu(plugin, p);
         click("Take a vehicle");
         click("Car");
-        assertTrue(page().text().contains("With you: Car (538 km left); you ride."), page().text());
+        assertTrue(page().text().contains("With you: Car (585 km left); you ride."), page().text());
         String s = Travel.go(plugin, p, "Roadside", false, WorldMapTest.fixed(0.999999));
         assertTrue(s.contains("Arrived."), s);
         assertTrue(car.fuel < 35 && car.fuel > 33, "about 10 km: " + car.fuel);
@@ -600,9 +600,9 @@ class VehiclesTest extends MockGame {
         // and it serves a caravan's people as a mount serves one
         assertEquals(20, Caravans.kmDay(List.of(saddle), 2, 0), 1e-9, "one walks");
         assertTrue(Caravans.kmDay(List.of(saddle), 1, 0) > 45);
-        assertTrue(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4)));
-        assertFalse(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(new WorldMap.Kind("creature:wolves", "Wolves", 1, 1, 1, new double[]{1, 1, 1, 1}, "sight", 5, 1, 10, 0), "fight", 3), WorldMapTest.fixed(0.4)), "a wolf runs as fast");
-        assertFalse(Caravans.outruns(List.of(saddle), false, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4)));
+        assertTrue(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4), 50));
+        assertFalse(Caravans.outruns(List.of(saddle), true, new WorldMap.Encounter(new WorldMap.Kind("creature:wolves", "Wolves", 1, 1, 1, new double[]{1, 1, 1, 1}, "sight", 5, 1, 10, 0), "fight", 3), WorldMapTest.fixed(0.4), 50), "a wolf runs as fast");
+        assertFalse(Caravans.outruns(List.of(saddle), false, new WorldMap.Encounter(CaravansTest.kind("raiders:", "Raiders"), "fight", 3), WorldMapTest.fixed(0.4), 50));
     }
 
     /** The 199th: *""One garage" - please add tiers with bonuses."* */

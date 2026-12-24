@@ -279,7 +279,8 @@ public final class Battle implements Listener {
         final String name;
         /** The whole body's DT and DR: one value, or (TODO 34) the parts' mean by their areas from the front (a blast, a cone, the
          *  kill XP's yardstick and morale read it). */
-        final int hpMax, ac, dt;
+        int hpMax;   // the 201st: a trained animal's by its level
+        final int ac, dt;
         final double dr;
         /** TODO 34 (RULED 11-28 night: *"add different armor values"*): DT and DR by the part hit (in {@link Rules.Part}'s order; null
          *  = {@link #dt}, {@link #dr} everywhere): a person's own pieces ({@link #worn}), a creature's hide or scales by part. */
@@ -337,6 +338,11 @@ public final class Battle implements Listener {
         String beastId = "";
         UUID setOn;
         boolean heel;
+        /** The 201st ({@link Driving}): their vehicle's driver (his Pilot, 0 nobody), one who runs people down; the blocks it ran and in which round, the round it last ran
+         *  somebody down; what a move takes off its shots; its HP at its last turn. */
+        double pilot;
+        boolean reckless;
+        int run, ranRound = -9, ramRound = -9, moveHit = -10, hpSeen;
         /** TODO 82, the 199th: the party's vehicle or saddled animal this figure is ({@link Wheels}): it never acts by itself; null = none. */
         Production.Building wheels;
         /** The 200th ({@link Motors}): the others' vehicle this figure is, the party's once the fight is won; null = none. */
@@ -2624,8 +2630,14 @@ public final class Battle implements Listener {
     static String sign(int v) { return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v); }
 
     private int movePenalty(State s, Weapon w, Location at) {
-        return moved(s, at) && !s.steadied && !w.melee() ? (w.twoHanded ? -20 : -10) : 0;
+        return moved(s, at) && !s.steadied && !w.melee() ? riding(s, w.twoHanded ? -20 : -10) : 0;
     }
+
+    /** The 201st: on a moving ride the penalty is as its driver holds it ({@link Driving#steady}). */
+    private int riding(State s, int penalty) { return s.seat == null || s.fight == null ? penalty : (int) Math.round(penalty * Driving.steady(wheels.driver(s.fight, s.seat.on))); }
+
+    /** The round of the fight this figure is in. */
+    private int roundOf(Target t) { for (State x : states.values()) if (x.fight != null && x.fight.targets.containsValue(t)) return x.fight.round; return 0; }
 
     /** An action: pays its AP; the movement before it can no longer be refunded (Marek 11-13). */
     boolean pay(Player p, State s, Character c, int ap, String what) {
@@ -3231,6 +3243,7 @@ public final class Battle implements Listener {
         if (restrainToHit(c, w) != 0) sh.extra.put("restraints (Web master)", restrainToHit(c, w));
         if (shotgunAtFlyer(tg, w) != 0) sh.extra.put("a shotgun at a flyer", shotgunAtFlyer(tg, w));   // TODO 28
         if (nemesis(c, tg)) sh.extra.put("Nemesis", 15);
+        if (s.fight != null && Driving.fast(tg, s.fight.round)) sh.extra.put("at speed", Driving.dodge(tg.pilot));   // the 201st: its driver
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
         if (m.aimed()) sh.extra.put("aimed (targeting eyes, Steady, propranolol)", (int) Math.round(c.other("aimed")));
         if (c.other("to_hit") != 0) sh.extra.put(Cos.raging(c) ? "rage, Twitchy" : "Twitchy", (int) Math.round(c.other("to_hit")));   // the trait as a gene (03c §8); a rage
@@ -3532,6 +3545,7 @@ public final class Battle implements Listener {
         if (fx.crippledLeg()) t.legCrippled = true;
         if (t.machine) {   // TODO 28: no blood, no heart; wrecked at 0 HP
             if (fx.dies() || t.hp <= 0) { t.dead = true; log.append(" WRECKED."); }
+            else if (t.prize != null) log.append(Driving.struck(t, dmg, roundOf(t)));   // the 201st: does its driver hold it
             label(e, t);
             Sfx.at(e.getLocation(), t.dead ? "robot.wreck" : "robot.hurt");
             return;
@@ -3627,6 +3641,10 @@ public final class Battle implements Listener {
         for (Target t : f.targets.values()) if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
             Training.fell(pl.production, pl.base, t.beastId);
             tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
+        } else if (t.beastOf != null && !f.demo) {   // the 201st: what it lived through teaches it
+            Player m = pl.getServer().getPlayer(t.beastOf);
+            String news = m == null ? null : Training.lived(pl.production, Training.byId(pl.production, t.beastId), pl.character(m).skill("Biology"));
+            if (news != null) tell(f, news, NamedTextColor.GREEN);
         }
         for (Player q : ps) { State sq = states.get(q.getUniqueId()); if (sq != null) show(q, sq, pl.character(q), "the fight is over"); }
         pl.getServer().getScheduler().runTaskLater(pl, () -> {
@@ -3943,7 +3961,7 @@ public final class Battle implements Listener {
         sh.senses = c.senses();
         sh.extra.put("prosthetic arm", c.armToHit(false));
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
-        sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? -10 : 0;
+        sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? riding(s, -10) : 0;
         sh.range = range;
         Combat.ToHit th = Combat.toHit(sh);
         boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
@@ -4801,7 +4819,7 @@ public final class Battle implements Listener {
             Location at = PlayerDrones.beside(p, k++);
             String name = own.name + " (" + kd.one() + ")";
             LivingEntity e = Arena.spawn(p.getWorld(), foe, at, name);
-            Target t = Arena.target(foe, name, rnd);
+            Target t = Training.figure(own, name, rnd);   // the 201st: by its level
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
             t.beastOf = p.getUniqueId();
@@ -4823,7 +4841,8 @@ public final class Battle implements Listener {
         Target t = s.fight.targets.get(beast), o = on == null ? null : s.fight.targets.get(on);
         if (t == null || !p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) return "! it is not there to hear you";
         if (on != null && (o == null || !o.inFight() || o.ally)) return "! nobody to attack there";
-        if (!pay(p, s, pl.character(p), Training.ORDER_AP, "a word to " + t.name)) return "! not enough AP (" + Training.ORDER_AP + ")";
+        int ap = Training.orderAp(pl.character(p).skill("Biology"));
+        if (!pay(p, s, pl.character(p), ap, "a word to " + t.name)) return "! not enough AP (" + ap + ")";
         t.setOn = on;
         t.heel = heel;
         String said = o != null ? t.name + " goes for " + o.name + "." : heel ? t.name + " stays at heel." : t.name + " picks its own prey.";
@@ -5163,6 +5182,7 @@ public final class Battle implements Listener {
         }
         if (s.seat != null) {   // TODO 82: the driver moves it, on its own blocks an AP
             String no = wheels.beyond(s, e.getTo());
+            if (no == null && s.seat.drives && s.fight != null && atEdge(s.fight.field, to)) no = Driving.held(this, p, s);   // the 201st: who follows him
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
         if (spent(s, c, to) > s.apAtAnchor + 1e-9) {
@@ -5191,7 +5211,7 @@ public final class Battle implements Listener {
     boolean leaveAtEdge(Player p) {
         State s = states.get(p.getUniqueId());
         if (s == null || s.fight == null || s.fight.field == null || s.fight.over) return false;
-        if (s.seat != null) { for (Player q : wheels.away(p, s)) stop(q); return true; }
+        if (s.seat != null) { if (Driving.held(this, p, s) != null) return false; for (Player q : wheels.away(p, s)) stop(q); return true; }
         s.fight.fled.add(p.getUniqueId());
         stop(p);
         return true;

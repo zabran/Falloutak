@@ -1023,6 +1023,9 @@ final class Production {
     static final class Beast {
         String id = "", name = "", kind = "", learning = "", trainer = "", with = "";
         double hours, lesson;
+        /** The 201st ({@link Training#LEVELS}): how good it is at all it does; the hours of drill its fights were worth toward the next. */
+        int level = 1;
+        double deeds;
         List<String> tasks = new ArrayList<>();
     }
 

@@ -19,7 +19,7 @@ import java.util.UUID;
  * big enough to keep a workshop and a still ({@value #SEAT} fighters), one meeting in a hundred; small bands, villages' patrols and the Union's machines never. While
  * the old diesel still burned (its first {@value #OLD_FUEL} years) twice as often.</li>
  * <li><b>Met</b>: heard from far (seen in time far sooner, never sneaking); the traders' truck brings three times the goods.</li>
- * <li><b>In a fight</b> it stands with them, its gun on the mount and its gunner behind it: it does not move, it fires as a gunner does; a wreck fires no more; when none of
+ * <li><b>In a fight</b> it is with them, its gun on the mount, its gunner behind it and a driver at its wheel ({@link Driving#turn}); a wreck fires no more; when none of
  * its people can fight on, its driver gives up, or drives off if they ran.</li>
  * <li><b>Won</b>: not a wreck, it is the party's, where it stands, as the fight left it.</li>
  * </ul>
@@ -120,7 +120,7 @@ final class Motors {
     /** Before the fight's end is asked: a vehicle whose people are all out of it, gives up, or gets away with those who ran. */
     static void crewless(Battle b, Battle.Fight f) {
         for (Battle.Target t : f.targets.values()) {
-            if (t.prize == null || t.dead || t.stopped || t.escaped) continue;
+            if (t.prize == null || t.dead || t.stopped || t.escaped || t.flees && Driving.chased(b, f)) continue;
             boolean able = false, ran = false, any = false;
             for (Battle.Target o : f.targets.values()) {
                 if (o == t || o.group != t.group || o.prize != null) continue;
@@ -129,8 +129,9 @@ final class Motors {
                 able |= !o.outOfIt() && !o.flees;
             }
             if (able || !any) continue;
-            if (ran) t.escaped = true; else t.stopped = true;
-            b.tell(f, t.name + (ran ? " drives off with those who ran." : ": none of them is left to drive it. Its engine dies."), NamedTextColor.YELLOW);
+            boolean chase = ran && Driving.chased(b, f);   // the 201st: somebody of the party at a wheel can still catch it
+            if (chase) t.flees = true; else if (ran) t.escaped = true; else t.stopped = true;
+            b.tell(f, t.name + (chase ? " picks up those who ran and drives for the edge of the map: after it!" : ran ? " drives off with those who ran." : ": none of them is left to drive it. Its engine dies."), NamedTextColor.YELLOW);
         }
     }
 
@@ -176,6 +177,9 @@ final class Motors {
         t.byParty = false;
         t.talking = of.talking;
         t.peaceable = of.peaceable;
+        t.pilot = Driving.pilot(kindKey);   // the 201st: somebody at its wheel
+        t.reckless = kindKey.startsWith("raiders:");
+        t.hpSeen = t.hp;
         UUID id = e.getUniqueId();
         f.dummies.add(id);
         f.targets.put(id, t);

@@ -1,6 +1,7 @@
 package cz.lollywood.falloutak;
 
 import cz.lollywood.falloutak.Production.Beast;
+import cz.lollywood.falloutak.Production.Building;
 import cz.lollywood.falloutak.Training.Kind;
 import cz.lollywood.falloutak.Training.Task;
 import org.junit.jupiter.api.AfterEach;
@@ -66,7 +67,9 @@ class TrainingTest extends MockGame {
         // Pathfinder's weeks at three hours a day, up to twice as fast
         assertEquals(4 * 7 * 3, Training.hours(dog, Task.GUARD, 30), 1e-9);
         assertEquals(4 * 7 * 3 / 1.5, Training.hours(dog, Task.GUARD, 55), 1e-9);
-        assertEquals(2 * 7 * 3 / 2.0, Training.hours(dog, Task.PACK, 300) * 2, 1e-9, "no faster than twice");
+        assertEquals(4 * 7 * 3 / 2.0, Training.hours(dog, Task.GUARD, 80), 1e-9, "twice as fast at 50 over");
+        assertEquals(4 * 7 * 3 / 3.0, Training.hours(dog, Task.GUARD, 130), 1e-9);
+        assertEquals(4 * 7 * 3 / 4.0, Training.hours(dog, Task.GUARD, 300), 1e-9, "no faster than four times");
         assertTrue(Training.days(Training.hours(dog, Task.FIGHT, 45)) + Training.days(Training.hours(dog, Task.SEEK, 45)) < 120, "a military dog's school: 120 days");
     }
 
@@ -99,10 +102,10 @@ class TrainingTest extends MockGame {
         assertEquals("", b.learning);
         assertTrue(out.contains("Rex the dog has learned to guard."), out.toString());
         assertTrue(Training.begin(p, base, dog, b, Task.GUARD, me, 60).contains("knows it"));
-        // three at once a trainer, three tasks a dog
-        base.addUnits("Livestock", 2, 2, 3, List.of("Dogs"));
-        for (int k = 0; k < 3; k++) assertFalse(Training.begin(p, base, dog, null, Task.PACK, me, 60).startsWith("!"));
-        assertEquals("! you teach 3 at once", Training.begin(p, base, dog, b, Task.HUNT, me, 60));
+        // three at once a trainer, four from Biology 50; three tasks a dog
+        base.addUnits("Livestock", 2, 2, 4, List.of("Dogs"));
+        for (int k = 0; k < 4; k++) assertFalse(Training.begin(p, base, dog, null, Task.PACK, me, 60).startsWith("!"));
+        assertEquals("! you teach 4 at once", Training.begin(p, base, dog, b, Task.HUNT, me, 60));
         assertFalse(Training.begin(p, base, dog, b, Task.HUNT, "", 60).startsWith("!"), "the keepers");
         b.learning = "";
         b.tasks.addAll(List.of("HUNT", "HERD"));
@@ -176,14 +179,16 @@ class TrainingTest extends MockGame {
 
     @Test
     void aNoseBesideThemHalvesWhatTheNightHides() {
-        assertEquals(40, Training.hidden(40, false));
-        assertEquals(20, Training.hidden(40, true));
+        assertEquals(List.of(40, 20, 20, 13, 13, 10), java.util.stream.IntStream.rangeClosed(0, 5).mapToObj(k -> Training.hidden(40, k)).toList(), "a half, a third from level 3, a quarter at 5");
         PlayerMock a = player();
         Beast owl = taught(plugin, "Eagle-owls", Task.HUNT);
-        assertFalse(Training.nose(plugin.production, null), "at home it smells nothing for them");
+        assertEquals(0, Training.nose(plugin.production, null), "at home it smells nothing for them");
         assertTrue(Training.take(plugin.production, owl, a.getUniqueId().toString(), 10).contains("goes with you"));
-        assertTrue(Training.nose(plugin.production, null));
+        assertEquals(1, Training.nose(plugin.production, null));
         assertEquals(Loot.TRAIL_NEED / 2, Loot.trailNeed(plugin));
+        owl.level = 5;
+        assertEquals(Loot.TRAIL_NEED / 4, Loot.trailNeed(plugin));
+        owl.level = 1;
         assertEquals(1, Training.most(49));
         assertEquals(3, Training.most(100));
         Beast rex = taught(plugin, "Dogs", Task.PACK);
@@ -276,6 +281,99 @@ class TrainingTest extends MockGame {
         assertNull(plugin.battle.state(a));
     }
 
+    /** The 201st, Marek 12-24: *"with significantly higher biology, someone could teach the animals faster. Please add some more bonuses from higher biology, like also
+     *  giving the animals higher level."* */
+    @Test
+    void aGreatTrainerBringsThemToHigherLevels() {
+        Production p = plugin.production;
+        Beast dog = taught(plugin, "Dogs", Task.GUARD, Task.FIGHT);
+        assertEquals(45, Training.hardest(dog), "to attack is the hardest it knows");
+        assertEquals(List.of(75, 105, 135, 165), List.of(2, 3, 4, 5).stream().map(l -> Training.levelNeed(dog, l)).toList());
+        assertEquals("Biology 74 < 75 for level 2", Training.undrilled(p, dog, "", 74));
+        assertTrue(Training.drill(p, dog, "", 74).startsWith("! Biology 74"));
+        // two weeks at 3 hours a day, twice as fast at 50 over
+        assertEquals(2 * 7 * 3, Training.drill(dog, 2, 75), 1e-9);
+        assertEquals(2 * 7 * 3 / 2.0, Training.drill(dog, 2, 125), 1e-9);
+        assertTrue(Training.drill(p, dog, "", 75).contains("is drilled to level 2: 14 days"));
+        assertTrue(Training.text(dog, "").contains("learning to reach level 2"), Training.text(dog, ""));
+        assertTrue(Training.undrilled(p, dog, "", 300).contains("is learning already"));
+        Building pens = p.build("Pens", 2, "Pens");
+        List<String> out = new ArrayList<>();
+        for (int k = 0; k < 13; k++) Training.day(p, plugin.base, out);
+        assertEquals(1, dog.level, out.toString());
+        Training.day(p, plugin.base, out);
+        assertEquals(2, dog.level, out.toString());
+        assertTrue(out.stream().anyMatch(x -> x.contains("has reached level 2")), out.toString());
+        assertEquals("", dog.learning);
+        p.buildings.remove(pens);
+        // a level holds one more task from 3, two at 5; never more than its kind can learn
+        Beast wolf = taught(plugin, "Wolves", Task.GUARD, Task.FIGHT);
+        Kind w = Training.kind(wolf);
+        assertTrue(Training.refused(p, plugin.base, w, wolf, Task.HUNT, "", 300).contains("no more than 2"));
+        wolf.level = 3;
+        assertNull(Training.refused(p, plugin.base, w, wolf, Task.HUNT, "", 300));
+        assertEquals(3, Training.holds(w, wolf));
+        wolf.level = 5;
+        assertEquals(3, Training.holds(w, wolf), "it can learn no more than three");
+        assertTrue(Training.undrilled(p, wolf, "", 999).contains("as good as it gets"));
+        // how many at once, whose word is free
+        assertEquals(List.of(3, 4, 5, 6), List.of(49, 50, 100, 150).stream().map(Training::atOnce).toList());
+        assertEquals(1, Training.orderAp(99));
+        assertEquals(0, Training.orderAp(100));
+    }
+
+    @Test
+    void aHigherLevelIsBetterAtAllItDoes() {
+        Production p = new Production();
+        Base base = new Base(null);
+        base.addUnits("Livestock", 2, 2, 1, List.of("Dogs"));
+        Beast dog = taught(p, null, "Dogs", Task.GUARD, Task.FIGHT, Task.PACK, Task.HERD);
+        Battle.Target one = Training.figure(dog, "Rex", new Random(4));
+        double guard = Training.guards(p), kg = Training.packs(p, "");
+        dog.level = 5;
+        Battle.Target five = Training.figure(dog, "Rex", new Random(4));
+        assertEquals(Math.round(one.hpMax * 1.6), five.hpMax);
+        assertEquals(five.hpMax, five.hp);
+        assertEquals(one.skill + 40, five.skill);
+        assertEquals(Math.round(one.maxDmg * 1.4), five.maxDmg);
+        assertTrue(five.xp > one.xp, "a stronger one: it counts for more beside a crew");
+        assertEquals(2 * guard, Training.guards(p), 1e-9);
+        assertEquals(1.4 * kg, Training.packs(p, ""), 1e-9);
+        base.addUnits("Livestock", 3, 1, 80, List.of("Goats"));
+        assertEquals(80 * 0.2 * 0.5 * 40 / 80, Training.herded(p, base, 2), 1e-9, "forty heads, not twenty");
+        assertTrue(Training.gains(dog, 5).contains("+60 % HP, +40 to hit, +40 % damage"), Training.gains(dog, 5));
+        Beast hunter = taught(p, null, "Dogs", Task.HUNT);
+        hunter.level = 3;
+        assertEquals(1 + 0.5 * 1.4, Training.boost(p, "", 2)[Forage.idx("small")], 1e-9);
+        // in harness: two for a wagon, the slower of them; one untaught team is nobody's
+        Production.Drive cart = Production.KINDS.get("Covered wagon").vehicle;
+        assertEquals(2, cart.draught);
+        assertEquals(1, Training.pace(p, cart), 1e-9);
+        taught(p, null, "Horses", Task.DRAW).level = 5;
+        assertEquals(1, Training.pace(p, cart), 1e-9, "one horse is no team");
+        taught(p, null, "Horses", Task.DRAW).level = 3;
+        assertEquals(1.1, Training.pace(p, cart), 1e-9);
+        assertEquals(1, Training.pace(p, Production.KINDS.get("Car").vehicle), 1e-9);
+    }
+
+    @Test
+    void whatItLivesThroughTeachesItAsFarAsItsMasterCould() {
+        Production p = new Production();
+        Beast dog = taught(p, null, "Dogs", Task.FIGHT);
+        assertNull(Training.lived(p, dog, 74));
+        assertEquals(0, dog.deeds, 1e-9, "he could teach it no more: nor does the fight");
+        assertNull(Training.lived(p, dog, 75));
+        assertEquals("Rex has learned from its fights: level 2.", Training.lived(p, dog, 75));
+        assertEquals(2, dog.level);
+        for (int k = 0; k < 9; k++) Training.lived(p, dog, 75);
+        assertEquals(2, dog.level);
+        assertNull(Training.lived(p, dog, 105));
+        // its fights shorten the drill
+        assertTrue(Training.drill(p, dog, "", 105).contains("14 days"), "three weeks less one");
+        assertNull(Training.lived(p, dog, 105));
+        assertEquals(2 * 21, dog.hours, 1e-9);
+    }
+
     @Test
     void aBeastCompanionActsRightAfterItsMaster() {
         PlayerMock a = player();
@@ -306,8 +404,8 @@ class TrainingTest extends MockGame {
         c.members.addAll(List.of("A", "B"));
         assertEquals(2, Crews.beasts(c).size());
         assertEquals(2 * Caravans.PERSON_KG + Training.GOAT_KG, Crews.canBring(c, 20), 1e-9);
-        assertTrue(Training.nose(plugin.production, Crews.CREW + "crew7"));
-        assertFalse(Training.nose(plugin.production, null), "not with the players");
+        assertEquals(1, Training.nose(plugin.production, Crews.CREW + "crew7"));
+        assertEquals(0, Training.nose(plugin.production, null), "not with the players");
         assertEquals(1, Vehicles.horses(plugin.production, plugin.base));
         assertTrue(Training.text(horse, "").contains("carry, pull, be ridden"));
     }
