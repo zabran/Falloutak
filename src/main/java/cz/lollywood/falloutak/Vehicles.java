@@ -158,6 +158,12 @@ final class Vehicles {
     /** Who handles it: a machine by Pilot, a beast by Biology (it tames and trains them) [mine]. */
     static String skill(Drive d) { return d.draught > 0 && !d.motor ? "Biology" : "Pilot"; }
 
+    /** Fallen on and overrun: the condition it loses, by the hand of the group that drives it (the 203rd: all harm it takes). */
+    static void overrun(List<Building> vs, String group) {
+        Character c = Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.statblock(group);
+        for (Building b : vs) b.condition = Math.max(1, b.condition - OVERRUN * (c == null ? 1 : Driving.takes(c.skill(skill(drive(b))), drive(b).motor)));
+    }
+
     static boolean trhac(List<Building> vs) { for (Building b : vs) if (TRHAC.equals(drive(b).beast)) return true; return false; }
 
     /** What it burns a 100 km as its garage tuned it. */

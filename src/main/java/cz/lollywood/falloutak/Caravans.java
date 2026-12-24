@@ -1173,7 +1173,7 @@ final class Caravans {
         if (!holds) {
             for (var k : t.cargo.entrySet()) k.setValue((int) Math.floor(k.getValue() * (1 - Crews.LOST_FLEEING)));
             t.purse = (int) Math.floor(t.purse * (1 - Crews.LOST_FLEEING));
-            for (Production.Building b : vehicles(t)) b.condition = Math.max(1, b.condition - Vehicles.OVERRUN);   // shot at, driven into a ditch
+            Vehicles.overrun(vehicles(t), t.group);   // shot at, driven into a ditch
             int[] c = at(t);
             while (t.path.size() > t.leg + 1) t.path.remove(t.leg);   // home is the last
             startLeg(t, c[0] + 0.5, c[1] + 0.5, null);

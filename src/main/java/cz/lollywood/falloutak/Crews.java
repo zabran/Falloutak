@@ -226,7 +226,8 @@ final class Crews {
 
     /** They are gone: the vehicles they had stand where they fell. */
     private static void strand(Crew c) {
-        for (Production.Building b : vehicles(c)) { b.with = ""; b.parked = new double[]{c.i + 0.5, c.j + 0.5}; b.condition = Math.max(1, b.condition - Vehicles.OVERRUN); }
+        Vehicles.overrun(vehicles(c), c.group);
+        for (Production.Building b : vehicles(c)) { b.with = ""; b.parked = new double[]{c.i + 0.5, c.j + 0.5}; }
         if (!c.vehicles.isEmpty()) Menus.pl.production.save();
     }
 
@@ -514,7 +515,7 @@ final class Crews {
             for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - LOST_FLEEING));
             if (c.out > 0) { c.back = c.walked; c.out = 0; }
             c.work = 0;
-            for (Production.Building b : vehicles(c)) b.condition = Math.max(1, b.condition - Vehicles.OVERRUN);
+            Vehicles.overrun(vehicles(c), c.group);
         }
         pl.roster.save();
         if (c.members.isEmpty()) {

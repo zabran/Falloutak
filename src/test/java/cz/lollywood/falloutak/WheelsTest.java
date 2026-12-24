@@ -172,7 +172,7 @@ class WheelsTest extends MockGame {
         assertEquals("", plugin.battle.wheels.stops(p, s, 95, 30, 20), "wide of both");
         assertEquals("", plugin.battle.wheels.stops(p, s, 100, 90, 20), "a 100 always misses");
         String r = plugin.battle.wheels.stops(p, s, 60, 30, 20);
-        assertTrue(r.contains("It strikes Car: 14 HP, 76 of 90 left"), r);
+        assertTrue(r.contains("It strikes Car: 15 HP, 75 of 90 left"), r + ": 14 past its plates, by a hand of 40 (the 203rd)");
         assertEquals("it does nothing to it", plugin.battle.wheels.harm(f, on, 5));
         Character c = plugin.character(p);
         int hp = c.hp;

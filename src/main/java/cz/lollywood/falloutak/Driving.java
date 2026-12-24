@@ -21,7 +21,7 @@ import java.util.UUID;
  * <ul>
  * <li><b>The hand</b>: the vehicle's need ({@link Drive#pilot}) only lets him drive it; over it everything goes by his skill (Pilot at a machine, Biology on a beast):
  * its blocks an AP ({@link #hand}), how hard it is to hit at speed ({@link #dodge}, GURPS has a vehicle dodge by half the driver's skill [memory]), how steadily
- * those aboard shoot on the move ({@link #steady}), what a hit on the move does to its body ({@link #takes}) and what it does to whom it runs down ({@link #force}), whether a hard hit throws it into a skid ({@link #holds}), whether another can run it down
+ * those aboard shoot on the move ({@link #steady}), how much of any harm its body takes ({@link #takes}) and what it does to whom it runs down ({@link #force}), both on to a skill of {@value #MASTER} (the 203rd), whether a hard hit throws it into a skid ({@link #holds}), whether another can run it down
  * ({@link #swerve}); on the map its pace, most of all off the road ({@link #pace}; Fallout Tactics' Pilot is its speed [X]), its fuel ({@link #thrift}:
  * trained drivers save 5-13 % [X: EPA, eco-driving studies]), and a caravan's way past a roadblock ({@link #roadblock}).</li>
  * <li><b>The chase</b> is the battle map: the others' vehicle has a driver of its own ({@link Battle.Target#pilot}) and moves in its turn ({@link #turn}): beaten or unarmed it runs
@@ -34,7 +34,7 @@ final class Driving {
     private Driving() {}
 
     /** Blocks an AP against its kind's: 0.6 at no skill, as it is at 50, 1.4 at 100, 1.8 at 150 and over; a beast has legs of its own, 1.2 at most. */
-    static final double SLOW = 0.6, PER = 0.8, MOST = 150, BEAST_MOST = 1.2;
+    static final double SLOW = 0.6, PER = 0.8, MOST = 150, BEAST_MOST = 1.2, MASTER = 300;
     /** The map's pace: so much faster at 100 on a road, off it; the fuel a driver of 100 saves. */
     static final double ROAD = 0.5, ROUGH = 1.0, THRIFT = 0.2;
     static final int DODGE_LEAST = 5, DODGE_MOST = 45, CATCH = 30, SKID_AP = 4, NEAR = 24, SWING = 2;
@@ -55,16 +55,14 @@ final class Driving {
     /** What a moving one's driver takes off the chance to run it down. */
     static int swerve(double skill) { return (int) Math.round(Math.max(0, skill) / 3); }
 
-    /** What he does to whom he runs down, against the vehicle's own {@link Drive#ram}: as his blocks an AP go ({@link #hand}): the 202nd. */
-    static double force(double skill, boolean motor) { return hand(skill, motor); }
+    /** What he does to whom he runs down, against the vehicle's own {@link Drive#ram} (the 202nd): 0.6 at no skill, 1 at 50, 1.4 at 100, 3 at {@value #MASTER}; with a beast half of that change. */
+    static double force(double skill, boolean motor) { double k = SLOW + PER * Math.min(MASTER, Math.max(0, skill)) / 100; return motor ? k : (1 + k) / 2; }
 
-    /** The share of a hit that its body takes while it moves (the 202nd): he turns its hard side to it. A quarter more at no skill, all of it at 50, half from 150; a beast 0.8 at least. */
-    static double takes(double skill, boolean motor) { double k = Math.max(0.5, Math.min(1.25, 1.25 - skill / 200)); return motor ? k : Math.max(0.8, k); }
+    /** The share of all harm that its body takes under him, standing too (the 203rd, Marek 12-24: *"lets simplify it to all damge it takes. also the change should go up to 300."*): as many times less as he does more. */
+    static double takes(double skill, boolean motor) { return 1 / force(skill, motor); }
 
-    /** What is left of a hit on one of their vehicles, by its driver while it moves. */
-    static int taken(Battle.Target t, int dmg, int round) {
-        return dmg <= 0 || !drives(t) || t.run <= 0 || t.ranRound < round - 1 ? dmg : (int) Math.round(dmg * takes(t.pilot, Vehicles.drive(t.prize).motor));
-    }
+    /** What is left of a hit on one of their vehicles, by its driver. */
+    static int taken(Battle.Target t, int dmg) { return dmg <= 0 || !drives(t) ? dmg : (int) Math.round(dmg * takes(t.pilot, Vehicles.drive(t.prize).motor)); }
 
     static double pace(String terrain, double skill) { return 1 + (terrain.equals("road") ? ROAD : ROUGH) * Math.min(100, Math.max(0, skill)) / 100; }
 
@@ -80,7 +78,7 @@ final class Driving {
     }
 
     static String fight(Drive d, double skill) {
-        return Txt.f(Math.round(10 * d.pace * hand(skill, d.motor)) / 10.0) + " blocks an AP, " + dodge(skill) + " % to be hit after " + Wheels.FAST + " blocks, its body takes " + Math.round(100 * takes(skill, d.motor)) + " % of a hit on the move"
+        return Txt.f(Math.round(10 * d.pace * hand(skill, d.motor)) / 10.0) + " blocks an AP, " + dodge(skill) + " % to be hit after " + Wheels.FAST + " blocks, its body takes " + Math.round(100 * takes(skill, d.motor)) + " % of every hit"
                 + (d.ram > 0 ? ", running down does " + Math.round(100 * force(skill, d.motor)) + " %" : "") + ", shots on the move at " + Math.round(100 * steady(skill)) + " % of their penalty";
     }
 
@@ -253,7 +251,7 @@ final class Driving {
         log.append("RUN DOWN, ").append(dmg).append(" HP.");
         b.hitPlayer(v, vs, vc, le.getLocation(), dmg, Combat.critEffects(Rules.Part.TORSO, 0, vc.attrs(false)), false, 0, log, "dirty");
         if (!vc.dead && b.inBattle(v)) { b.prone(v, vs); log.append(" On the ground."); }
-        t.hp = Math.max(1, t.hp - taken(t, Math.max(0, (int) Math.round(dmg * Wheels.RECOIL * (d.rammed > 0 ? d.rammed : 1)) - t.dt), f.round));
+        t.hp = Math.max(1, t.hp - taken(t, Math.max(0, (int) Math.round(dmg * Wheels.RECOIL * (d.rammed > 0 ? d.rammed : 1)) - t.dt)));
         b.label(le, t);
         return log.toString();
     }

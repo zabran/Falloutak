@@ -94,7 +94,7 @@ class DrivingTest extends MockGame {
         assertEquals(2, Driving.pace("field", 250), 1e-9, "no more than twice");
         assertEquals(0.8, Driving.thrift(100), 1e-9);
         assertEquals(List.of(0.5, 0.25, 0.05), List.of(0, 50, 200).stream().map(x -> Math.round(100 * Driving.roadblock(x)) / 100.0).toList());
-        assertTrue(Driving.text(car, 100).contains("+50 % faster on a road, +100 % off it, −20 % fuel; in a fight 8.4 blocks an AP, -33 % to be hit after 8 blocks, its body takes 75 % of a hit on the move, running down does 140 %"), Driving.text(car, 100));
+        assertTrue(Driving.text(car, 100).contains("+50 % faster on a road, +100 % off it, −20 % fuel; in a fight 8.4 blocks an AP, -33 % to be hit after 8 blocks, its body takes 71 % of every hit, running down does 140 %"), Driving.text(car, 100));
     }
 
     @Test
@@ -144,12 +144,14 @@ class DrivingTest extends MockGame {
         assertFalse(plugin.battle.wheels.harm(f, on, t.dt + 20).contains("SKIDS"), "a good one holds it");
     }
 
-    /** The 202nd: *"lets also increase damage recieved by the vehical and dealt by the vehical (driving into them) by Pilot."* */
+    /** The 202nd: *"lets also increase damage recieved by the vehical and dealt by the vehical (driving into them) by Pilot."* · the 203rd: *"lets simplify it to all damge it takes.
+     *  also the change should go up to 300."* */
     @Test
     void aGoodDriverHitsHarderAndSparesHisVehicle() {
-        assertEquals(List.of(1.25, 1.0, 0.75, 0.5, 0.5), List.of(Driving.takes(0, true), Driving.takes(50, true), Driving.takes(100, true), Driving.takes(150, true), Driving.takes(300, true)));
-        assertEquals(0.8, Driving.takes(200, false), 1e-9, "a horse is a horse");
-        assertEquals(1.4, Driving.force(100, true), 1e-9);
+        assertEquals(List.of(60L, 100L, 140L, 180L, 220L, 300L, 300L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 300, 400).map(x -> Math.round(100 * Driving.force(x, true))).toList());
+        assertEquals(List.of(167L, 100L, 71L, 56L, 45L, 33L, 33L), java.util.stream.Stream.of(0, 50, 100, 150, 200, 300, 400).map(x -> Math.round(100 * Driving.takes(x, true))).toList());
+        for (int x = 1; x <= 300; x++) for (boolean motor : new boolean[]{true, false}) assertTrue(Driving.takes(x, motor) < Driving.takes(x - 1, motor) && Driving.force(x, motor) > Driving.force(x - 1, motor), "every point counts, " + x);
+        assertEquals(List.of(1.2, 2.0, 0.5), List.of(Driving.force(100, false), Driving.force(300, false), Driving.takes(300, false)).stream().map(x -> Math.round(10 * x) / 10.0).toList(), "with a beast half the change");
         PlayerMock p = server.addPlayer("Driver");
         skill(p, "Pilot", 100);
         Building mine = car();
@@ -159,23 +161,45 @@ class DrivingTest extends MockGame {
         plugin.battle.wheels.board(p, on);
         Battle.State s = plugin.battle.state(p);
         Battle.Target t = f.targets.get(on), o = f.targets.get(u);
-        plugin.battle.wheels.harm(f, on, t.dt + 20);
-        assertEquals(t.hpMax - 20, t.hp, "it stands: all of it");
+        assertEquals(0, s.seat.run, "it stands");
+        plugin.battle.wheels.harm(f, on, t.dt + 21);
+        assertEquals(t.hpMax - 15, t.hp, 1, "standing too: 21 / 1.4");
         s.seat.run = 3;
         s.seat.ranRound = f.round;
-        plugin.battle.wheels.harm(f, on, t.dt + 20);
-        assertEquals(t.hpMax - 35, t.hp, 1, "on the move three quarters");
+        plugin.battle.wheels.harm(f, on, t.dt + 21);
+        assertEquals(t.hpMax - 30, t.hp, 1, "and on the move the same");
+        plugin.battle.wheels.leave(p);
+        plugin.battle.wheels.harm(f, on, t.dt + 21);
+        assertEquals(t.hpMax - 51, t.hp, 1, "nobody at the wheel: all of it");
         // theirs the same, by its own driver
         o.pilot = 100;
-        assertEquals(20, Driving.taken(o, 20, f.round));
-        o.run = 5;
-        o.ranRound = f.round;
-        assertEquals(15, Driving.taken(o, 20, f.round));
+        assertEquals(15, Driving.taken(o, 21));
+        o.stopped = true;
+        assertEquals(21, Driving.taken(o, 21), "its driver gone");
+        o.stopped = false;
         int hp = o.hp;
         StringBuilder log = new StringBuilder();
-        plugin.battle.hurt((LivingEntity) server.getEntity(u), o, 20, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
+        plugin.battle.hurt((LivingEntity) server.getEntity(u), o, 21, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
         assertEquals(hp - 15, o.hp);
-        assertTrue(log.toString().contains("On the move its driver makes 15 of it"), log.toString());
+        assertTrue(log.toString().contains("Its driver makes 15 of it"), log.toString());
+    }
+
+    /** The 203rd: all harm it takes, a caravan's and a crew's vehicles overrun too. */
+    @Test
+    void anOverrunVehicleLosesLessUnderAGoodHand() {
+        Building fair = car(), good = car(), none = car();
+        Character a = plugin.character(server.addPlayer("A")), b = plugin.character(server.addPlayer("B"));
+        a.points[Rules.skillIndex("Pilot")] += (int) Math.round(50 - a.skill("Pilot"));
+        b.points[Rules.skillIndex("Pilot")] += (int) Math.round(150 - b.skill("Pilot"));
+        plugin.roster.putStatblock("Fair hands", a);
+        plugin.roster.putStatblock("Good hands", b);
+        for (Building x : List.of(fair, good, none)) x.condition = 100;
+        Vehicles.overrun(List.of(fair), "Fair hands");
+        Vehicles.overrun(List.of(good), "Good hands");
+        Vehicles.overrun(List.of(none), "nobody we know");
+        assertEquals(100 - Vehicles.OVERRUN, fair.condition, 0.3);
+        assertEquals(100 - Vehicles.OVERRUN / 1.8, good.condition, 0.3);
+        assertEquals(100 - Vehicles.OVERRUN, none.condition, 1e-9);
     }
 
     @Test

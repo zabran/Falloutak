@@ -3540,8 +3540,8 @@ public final class Battle implements Listener {
         t.touched = true; t.byParty = true;   // a danger's own hit puts both back (Raiders.cross)
         if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
         if (t.prize != null) {   // the 202nd: its driver turns its hard side to it
-            int left = Driving.taken(t, dmg, roundOf(t));
-            if (left != dmg) { log.append(" On the move its driver makes ").append(left).append(" of it."); dmg = left; }
+            int left = Driving.taken(t, dmg);
+            if (left != dmg) { log.append(" Its driver makes ").append(left).append(" of it."); dmg = left; }
         }
         t.hp -= dmg;
         if (fx.knockedDown()) t.down = true;

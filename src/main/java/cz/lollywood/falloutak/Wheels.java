@@ -492,12 +492,10 @@ final class Wheels {
         return n <= 0 ? "it does nothing to it" : n + " HP, " + Math.max(0, t.hp) + " of " + t.hpMax + " left" + (t.dead ? t.machine ? ": A WRECK" : ": IT FALLS DEAD" : "") + skid;
     }
 
-    /** The share of a hit its body takes: by its driver while it moves ({@link Driving#takes}), all of it standing (the 202nd). */
+    /** The share of any hit its body takes: by its driver ({@link Driving#takes}), all of it with nobody at the wheel (the 203rd). */
     double takes(Battle.Fight f, UUID on) {
         List<Player> l = aboard(f, on);
-        if (l.isEmpty() || !b.state(l.get(0)).seat.drives) return 1;
-        Seat s = b.state(l.get(0)).seat;
-        return s.run <= 0 || s.ranRound < f.round - 1 ? 1 : Driving.takes(driver(f, on), drive(f.targets.get(on)).motor);
+        return l.isEmpty() || !b.state(l.get(0)).seat.drives ? 1 : Driving.takes(driver(f, on), drive(f.targets.get(on)).motor);
     }
 
     /** A hard hit at speed (the 201st): does its driver hold it ({@link Driving#holds})? Else it stands across its way, he loses AP; the words. */
