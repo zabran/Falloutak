@@ -682,6 +682,8 @@ public final class Battle implements Listener {
         /** Everyone who took part; the battle map's ground (a player at its edge gets away); who got away, who died; the XP settled. */
         final List<UUID> members = new ArrayList<>();
         org.bukkit.util.BoundingBox field;
+        /** The 202nd: the land the field is a part of: a chase over its edge goes on there ({@link Chase}); null: none. */
+        Chase.Land land;
         final Set<UUID> fled = new HashSet<>(), died = new HashSet<>();
         /** TODO 28: the players whose drone jammer is on ({@link Jammer}). */
         final Set<UUID> jammers = new HashSet<>();
@@ -3537,6 +3539,10 @@ public final class Battle implements Listener {
         }
         t.touched = true; t.byParty = true;   // a danger's own hit puts both back (Raiders.cross)
         if (dmg > 0) t.hurtSinceTurn = true;   // TODO 26
+        if (t.prize != null) {   // the 202nd: its driver turns its hard side to it
+            int left = Driving.taken(t, dmg, roundOf(t));
+            if (left != dmg) { log.append(" On the move its driver makes ").append(left).append(" of it."); dmg = left; }
+        }
         t.hp -= dmg;
         if (fx.knockedDown()) t.down = true;
         if (fx.knockedOut() && !t.machine) { t.out = true; t.outRounds = 1; }   // TODO 28: a machine is not knocked out
@@ -5173,6 +5179,15 @@ public final class Battle implements Listener {
         if (s == null) return;
         Player p = e.getPlayer();
         Character c = pl.character(p);
+        boolean lifted = false;   // the 202nd: over a block up ahead of the car, before he runs into it
+        if (s.seat != null && s.seat.drives && !s.enemyTurn) {
+            Location up = wheels.climb(s, e.getFrom(), e.getTo());
+            if (up != null) {
+                e.setTo(up);
+                lifted = true;
+                if (blocks(e.getFrom().toBlockLocation(), up.toBlockLocation()) == 0) return;
+            }
+        }
         if (!e.hasChangedBlock()) return;   // looking around: the aim is read each tick (tickAim)
         if (s.enemyTurn) { e.setCancelled(true); show(p, s, c, "the raiders' turn: wait"); return; }
         Location to = e.getTo().toBlockLocation();
@@ -5182,7 +5197,7 @@ public final class Battle implements Listener {
         }
         if (s.seat != null) {   // TODO 82: the driver moves it, on its own blocks an AP
             String no = wheels.beyond(s, e.getTo());
-            if (no == null && s.seat.drives && s.fight != null && atEdge(s.fight.field, to)) no = Driving.held(this, p, s);   // the 201st: who follows him
+            if (no == null && s.seat.drives && s.fight != null && atEdge(s.fight.field, to)) no = Chase.atEdge(this, p, s, to);   // the 201st: who follows him; the 202nd: the land goes on
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
         if (spent(s, c, to) > s.apAtAnchor + 1e-9) {
@@ -5192,7 +5207,8 @@ public final class Battle implements Listener {
         }
         setAp(s, c, to);
         if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's
-        if (s.seat != null) wheels.follow(p, s, e.getFrom(), e.getTo());
+        if (s.seat != null) { wheels.follow(p, s, e.getFrom(), e.getTo()); Location level = lifted ? null : wheels.level(s, e.getTo()); if (level != null) e.setTo(level); }
+        if (s.fight != null && s.fight.land != null) Chase.border(p, s.fight, e.getFrom(), to);
         show(p, s, c, null);
         if (s.fight != null && !s.fight.over && atEdge(s.fight.field, to)) {
             Fight f = s.fight;
@@ -5211,7 +5227,7 @@ public final class Battle implements Listener {
     boolean leaveAtEdge(Player p) {
         State s = states.get(p.getUniqueId());
         if (s == null || s.fight == null || s.fight.field == null || s.fight.over) return false;
-        if (s.seat != null) { if (Driving.held(this, p, s) != null) return false; for (Player q : wheels.away(p, s)) stop(q); return true; }
+        if (s.seat != null) { if (Chase.atEdge(this, p, s, p.getLocation()) != null) return false; for (Player q : wheels.away(p, s)) stop(q); return true; }
         s.fight.fled.add(p.getUniqueId());
         stop(p);
         return true;

@@ -248,7 +248,7 @@ final class Wheels {
         String m = p.getName() + (drives ? " takes " + ("Biology".equals(Vehicles.skill(drive(t))) ? "the reins of " : "the wheel of ") : " gets on ") + t.name + ".";
         b.tell(s.fight, m, NamedTextColor.GREEN);
         b.show(p, s, c, drives ? "you drive " + t.name + ": " + Txt.f(Math.round(10 / perBlock(s)) / 10.0) + " blocks an AP" : "aboard " + t.name);
-        return drives ? "You drive it: walk as you would (hold your height). Your " + Vehicles.skill(drive(t)) + " " + Math.round(skill(c, drive(t))) + ": " + Driving.fight(drive(t), skill(c, drive(t))) + ". The map's edge takes all of you away, unless they follow you."
+        return drives ? "You drive it: walk as you would (it keeps to the ground by itself, a block up or down at a time). Your " + Vehicles.skill(drive(t)) + " " + Math.round(skill(c, drive(t))) + ": " + Driving.fight(drive(t), skill(c, drive(t))) + ". The map's edge takes all of you away, unless they follow you."
                 : lead ? "You sit on it, but you cannot drive it (" + Vehicles.skill(drive(t)) + " " + drive(t).pilot + ")." : "You ride with them.";
     }
 
@@ -278,8 +278,8 @@ final class Wheels {
             Location g = e.getLocation().clone();
             g.setYaw(p.getLocation().getYaw());
             for (int[] o : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {0, 0}}) {
-                Location x = g.clone().add(o[0], 0, o[1]);
-                if (x.getBlock().isPassable() && x.clone().add(0, 1, 0).getBlock().isPassable()) { down = x; break; }
+                Location x = ground(g.clone().add(o[0], 0, o[1]), g.getBlockY(), 1);
+                if (x != null) { x.setPitch(g.getPitch()); down = x; break; }
             }
         }
         p.teleport(down);
@@ -349,25 +349,69 @@ final class Wheels {
     /** Why he cannot go there aboard, or null: a passenger does not steer; the vehicle needs ground under it and room. */
     String beyond(Battle.State s, Location to) {
         if (!s.seat.drives) return "you ride with them: only the driver moves it (Q to get off)";
-        if (ground(to) == null) return "no way for it there";
+        Entity e = b.pl.getServer().getEntity(s.seat.on);
+        if (e != null && under(e, to) == null) return "no way for it there: a wall, a drop or a slope over a block at a time";
         return null;
     }
 
-    /** The ground under (or just over) a place where the vehicle can stand, or null: a drop or a wall. */
-    static Location ground(Location to) {
-        Block x = to.getBlock();
-        for (int y = 1; y >= -5; y--) {
-            Block f = x.getRelative(0, y, 0);
-            if (f.isPassable() && f.getRelative(0, 1, 0).isPassable() && f.getRelative(0, -1, 0).getType().isSolid()) return new Location(to.getWorld(), to.getX(), f.getY(), to.getZ(), to.getYaw(), 0);
+    /** The ground at a place where a vehicle can stand, the nearest to the height {@code y0} it stands at now, at most {@code n} blocks up or down; null: a wall or a drop. */
+    static Location ground(Location to, int y0, int n) {
+        for (int k = 0; k <= 2 * n; k++) {
+            int y = y0 + (k % 2 == 1 ? (k + 1) / 2 : -k / 2);
+            Block f = to.getWorld().getBlockAt(to.getBlockX(), y, to.getBlockZ());
+            if (f.isPassable() && f.getRelative(0, 1, 0).isPassable() && f.getRelative(0, -1, 0).getType().isSolid()) return new Location(to.getWorld(), to.getX(), y, to.getZ(), to.getYaw(), 0);
         }
         return null;
     }
 
+    /** The ground it would stand on at {@code to}: a block up or down for each block of its way (the 202nd, Marek: *"it must be possible to drive 1 block up/down"*). */
+    private static Location under(Entity e, Location to) {
+        Location at = e.getLocation();
+        return ground(to, at.getBlockY(), Math.max(1, Math.abs(to.getBlockX() - at.getBlockX()) + Math.abs(to.getBlockZ() - at.getBlockZ())));
+    }
+
+    /** His own place lifted before a block up ahead of him (he would run into it), or null: nothing to climb. */
+    Location climb(Battle.State s, Location from, Location to) {
+        Entity e = b.pl.getServer().getEntity(s.seat.on);
+        Battle.Target t = s.fight == null ? null : s.fight.targets.get(s.seat.on);
+        if (e == null || t == null) return null;
+        double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        if (Math.hypot(dx, dz) < 1e-4) { Vector look = to.getDirection(); dx = look.getX(); dz = look.getZ(); }
+        double l = Math.max(1e-9, Math.hypot(dx, dz)), ax = to.getX() + AHEAD * dx / l, az = to.getZ() + AHEAD * dz / l;
+        int y0 = e.getLocation().getBlockY();
+        for (double[] c : new double[][]{{ax, to.getZ()}, {to.getX(), az}, {ax, az}}) {
+            Location g = ground(new Location(to.getWorld(), c[0], y0, c[1]), y0, 1);
+            if (g == null || g.getBlockY() <= y0 || to.getY() >= g.getY()) continue;
+            Location up = to.clone();
+            up.setY(g.getY() + height(drive(t)));
+            return up;
+        }
+        return null;
+    }
+
+    /** How far ahead of its driver a block up is looked for. */
+    static final double AHEAD = 0.8;
+
+    /** His own place at his seat's height over the ground it stands on now, or null: he is there. */
+    Location level(Battle.State s, Location to) {
+        Entity e = b.pl.getServer().getEntity(s.seat.on);
+        Battle.Target t = s.fight == null ? null : s.fight.targets.get(s.seat.on);
+        if (e == null || t == null) return null;
+        double y = e.getLocation().getY() + height(drive(t));
+        if (Math.abs(to.getY() - y) < LEVEL) return null;
+        Location l = to.clone();
+        l.setY(y);
+        return l;
+    }
+
+    /** So far off his seat's height he is put back. */
+    static final double LEVEL = 0.3;
+
     /** The vehicle where its driver is now, and everybody else aboard; how far it ran this turn. */
     void follow(Player p, Battle.State s, Location from, Location to) {
         Entity e = b.pl.getServer().getEntity(s.seat.on);
-        Location g = ground(to);
-        if (e == null || g == null) return;
+        Location g = e == null ? null : under(e, to);
+        if (g == null) return;
         if (s.seat.ranRound != s.fight.round) { s.seat.ranRound = s.fight.round; s.seat.run = 0; }
         s.seat.run += Math.abs(from.getBlockX() - to.getBlockX()) + Math.abs(from.getBlockZ() - to.getBlockZ());
         Vector way = to.toVector().subtract(from.toVector()).setY(0);
@@ -439,12 +483,21 @@ final class Wheels {
     String harm(Battle.Fight f, UUID on, int damage) {
         Battle.Target t = f.targets.get(on);
         int n = Math.max(0, damage - t.dt);
+        n = (int) Math.round(n * takes(f, on));
         t.hp -= n;
         String skid = t.hp <= 0 ? "" : skids(f, on, t, n);
         if (t.hp <= 0) wreck(f, on);
         Entity e = b.pl.getServer().getEntity(on);
         if (e instanceof LivingEntity le) { b.label(le, t); Sfx.at(le.getLocation(), t.machine ? "robot.hurt" : "hurt.male"); }
         return n <= 0 ? "it does nothing to it" : n + " HP, " + Math.max(0, t.hp) + " of " + t.hpMax + " left" + (t.dead ? t.machine ? ": A WRECK" : ": IT FALLS DEAD" : "") + skid;
+    }
+
+    /** The share of a hit its body takes: by its driver while it moves ({@link Driving#takes}), all of it standing (the 202nd). */
+    double takes(Battle.Fight f, UUID on) {
+        List<Player> l = aboard(f, on);
+        if (l.isEmpty() || !b.state(l.get(0)).seat.drives) return 1;
+        Seat s = b.state(l.get(0)).seat;
+        return s.run <= 0 || s.ranRound < f.round - 1 ? 1 : Driving.takes(driver(f, on), drive(f.targets.get(on)).motor);
     }
 
     /** A hard hit at speed (the 201st): does its driver hold it ({@link Driving#holds})? Else it stands across its way, he loses AP; the words. */
@@ -496,10 +549,10 @@ final class Wheels {
         return best;
     }
 
-    /** What it does to whom it hits after so many blocks: half to all of its {@link Drive#ram}, by the run-up. */
-    static int ramDamage(Drive d, int run, java.util.Random rnd) {
+    /** What it does to whom it hits after so many blocks: half to all of its {@link Drive#ram}, by the run-up and its driver ({@link Driving#force}, the 202nd). */
+    static int ramDamage(Drive d, int run, double skill, java.util.Random rnd) {
         double k = Math.min(1, run / (double) FULL_RUN);
-        return (int) Math.max(1, Math.round(d.ram * (0.5 + 0.5 * rnd.nextDouble()) * (0.4 + 0.6 * k)));
+        return (int) Math.max(1, Math.round(d.ram * Driving.force(skill, d.motor) * (0.5 + 0.5 * rnd.nextDouble()) * (0.4 + 0.6 * k)));
     }
 
     static int ramChance(double skill, int ac) { return (int) Math.max(5, Math.min(95, Math.round(skill) + 20 - ac)); }
@@ -521,7 +574,7 @@ final class Wheels {
         s.attacked = true;
         if (roll > chance) log.append(t.machine ? "it swerves aside." : "he jumps aside.");
         else {
-            int dmg = Math.max(0, ramDamage(d, s.seat.run, b.rnd) - t.dtAt(Rules.Part.TORSO));
+            int dmg = Math.max(0, ramDamage(d, s.seat.run, skill(c, d), b.rnd) - t.dtAt(Rules.Part.TORSO));
             log.append("RUN DOWN, ").append(dmg).append(" HP.");
             Entity e = b.pl.getServer().getEntity(at);
             if (e instanceof LivingEntity le) {
@@ -691,7 +744,7 @@ final class Wheels {
         UUID at = ahead(p, s);
         if (at != null) {
             Battle.Target o = s.fight.targets.get(at);
-            l.add(Menus.btn("Run down " + o.name, RAM_AP + " AP: your " + Vehicles.skill(drive(t)) + ", " + ramChance(skill(b.pl.character(p), drive(t)), o.ac) + " %; up to " + drive(t).ram + " and he lies on the ground",
+            l.add(Menus.btn("Run down " + o.name, RAM_AP + " AP: your " + Vehicles.skill(drive(t)) + ", " + ramChance(skill(b.pl.character(p), drive(t)), o.ac) + " %; up to " + Math.round(drive(t).ram * Driving.force(skill(b.pl.character(p), drive(t)), drive(t).motor)) + " and he lies on the ground",
                     x -> { Menus.say(x, ram(x)); Menus.fightActions(x); }));
         }
         gunButtons(p, s, t, l);

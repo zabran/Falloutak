@@ -474,10 +474,28 @@ final class Arena {
         coverZ = Math.max(8, Math.min(ESCAPE, sz - d - 14));
         int x0 = slot(terrain) * SLOT, z0 = 0;
         Random r = new Random(seed);
+        lay(w, terrain, r, x0, z0, new int[]{MARGIN, MARGIN, MARGIN, MARGIN}, java.util.Set.of());
+        return spots(w, terrain, x0, z0, r);
+    }
+
+    /**
+     * The 202nd, {@link Chase}: the next stretch of a fight's land, {@code i} and {@code k} stretches from its first, open to those built beside it. A road runs on
+     * east and west; north and south of it lie fields.
+     */
+    static void stretch(Chase.Land l, int i, int k, java.util.Set<UUID> keep) {
+        int[] m = new int[4];
+        int[][] by = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (int n = 0; n < 4; n++) m[n] = l.stretches.contains(Chase.key(i + by[n][0], k + by[n][1])) ? 0 : MARGIN;
+        size = l.size;
+        lay(l.w, l.terrain.equals("road") && k != 0 ? "field" : l.terrain, new Random(l.seed * 31 + 7919L * i + 104729L * k), l.x0 + i * l.size, l.z0 + k * l.size, m, keep);
+    }
+
+    /** The ground and what stands on it, its margins {@code g} to the west, east, north and south (0: the land goes on there); {@code keep}: figures that stay. */
+    private static void lay(World w, String terrain, Random r, int x0, int z0, int[] g, java.util.Set<UUID> keep) {
         // clear: the air above, the ground below, a barrier round it (nobody walks off the map)
-        for (int x = x0 - MARGIN; x < x0 + size + MARGIN; x++)
-            for (int z = z0 - MARGIN; z < z0 + size + MARGIN; z++) {
-                boolean edge = x == x0 - MARGIN || z == z0 - MARGIN || x == x0 + size + MARGIN - 1 || z == z0 + size + MARGIN - 1;
+        for (int x = x0 - g[0]; x < x0 + size + g[1]; x++)
+            for (int z = z0 - g[2]; z < z0 + size + g[3]; z++) {
+                boolean edge = g[0] > 0 && x == x0 - g[0] || g[2] > 0 && z == z0 - g[2] || g[1] > 0 && x == x0 + size + g[1] - 1 || g[3] > 0 && z == z0 + size + g[3] - 1;
                 for (int y = Y - 4; y < Y + H; y++) {
                     Material m = y < Y - 1 ? (y == Y - 4 ? Material.BEDROCK : Material.DIRT) : y == Y - 1 ? ground(terrain, r, x - x0, z - z0) : Material.AIR;
                     if (edge && y >= Y && y < Y + 4) m = Material.BARRIER;
@@ -486,7 +504,7 @@ final class Arena {
             }
         for (Entity e : w.getEntities()) {   // what the last fight left (dropped items, figures)
             Location l = e.getLocation();
-            if (!(e instanceof Player) && l.getX() >= x0 - MARGIN && l.getX() < x0 + size + MARGIN && l.getZ() >= z0 - MARGIN && l.getZ() < z0 + size + MARGIN) e.remove();
+            if (!(e instanceof Player) && !keep.contains(e.getUniqueId()) && l.getX() >= x0 - g[0] && l.getX() < x0 + size + g[1] && l.getZ() >= z0 - g[2] && l.getZ() < z0 + size + g[3]) e.remove();
         }
         switch (terrain) {
             case "road" -> road(w, r, x0, z0);
@@ -494,7 +512,6 @@ final class Arena {
             case "town" -> town(w, r, x0, z0);
             default -> field(w, r, x0, z0);
         }
-        return spots(w, terrain, x0, z0, r);
     }
 
     private static Material ground(String terrain, Random r, int x, int z) {
@@ -732,6 +749,7 @@ final class Arena {
 
     /** The fight on a battle map now (one at a time), and where each player was. */
     static Battle.Fight current;
+    private static Chase.Land land;
     static final Map<UUID, Location> back = new HashMap<>();
     static Runnable afterAll = () -> { };
 
@@ -771,6 +789,7 @@ final class Arena {
                 : build(w, terrain, seed, sizeFor(groups.size(), reach), startDistance(reach));
         if (on == null && camp != null) lay = Camps.onMap(pl, w, lay, camp.layout(), camp.tier(), camp.owner());
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map" + (camp != null ? " (their camp)" : "");
+        land = new Chase.Land(w, lay.terrain(), seed, lay.x0(), lay.z0(), lay.size(), on != null ? on.u().size() : 0, on == null);   // the 202nd: a chase goes on over it
         return run(pl, party, groups, mode, seed, done, talk, talkKey, years, w, lay, where, false);
     }
 
@@ -822,6 +841,7 @@ final class Arena {
         f.ambush = mode == Mode.AMBUSH;   // 05d round 5: the unaware
         for (Group g : groups) if (g.flees() || g.kind().people() && Talks.talks(g.kind())) f.negotiable = true;   // TODO 114: Students in Temptation
         f.field = lay.box();
+        f.land = inPlace ? null : land;
         current = f;
         afterAll = done;
         // the enemies: an ambush or a hunt finds them in the open in the north half, an ambush on the party round it
@@ -1169,11 +1189,15 @@ final class Arena {
     }
 
     /** The map's edge shown as a world border to the player (09d round 5: *"If the border will be visible, it should be fine."*). */
-    static void border(Player q, Layout lay) {
+    static void border(Player q, Layout lay) { border(q, lay.box(), lay.centre(q.getWorld())); }
+
+    /** The same of a field a chase has grown ({@link Chase#square}), for somebody who stands at {@code at}. */
+    static void border(Player q, org.bukkit.util.BoundingBox field, Location at) {
+        double[] sq = Chase.square(field, at.getX(), at.getZ());
         Battle.cosmetic(() -> {
             org.bukkit.WorldBorder b = Bukkit.createWorldBorder();
-            b.setCenter(lay.x0() + lay.size() / 2.0, lay.z0() + lay.size() / 2.0);
-            b.setSize(lay.size());
+            b.setCenter(sq[0], sq[1]);
+            b.setSize(sq[2]);
             b.setWarningDistance(0);
             q.setWorldBorder(b);
         });

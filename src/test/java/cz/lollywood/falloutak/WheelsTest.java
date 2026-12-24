@@ -241,8 +241,9 @@ class WheelsTest extends MockGame {
         assertEquals("! nobody right ahead of you, or no run-up (4 blocks this turn)", plugin.battle.wheels.ram(p));
         // the numbers: half to all of it, by the run-up
         Random rnd = new Random(3);
-        for (int k = 0; k < 200; k++) { int n = Wheels.ramDamage(Production.KINDS.get("Car").vehicle, 16, rnd); assertTrue(n >= 20 && n <= 40, "" + n); }
-        assertTrue(Wheels.ramDamage(Production.KINDS.get("Car").vehicle, 4, rnd) <= 22);
+        for (int k = 0; k < 200; k++) { int n = Wheels.ramDamage(Production.KINDS.get("Car").vehicle, 16, 50, rnd); assertTrue(n >= 20 && n <= 40, "" + n); }
+        assertTrue(Wheels.ramDamage(Production.KINDS.get("Car").vehicle, 4, 50, rnd) <= 22);
+        for (int k = 0; k < 200; k++) { int n = Wheels.ramDamage(Production.KINDS.get("Car").vehicle, 16, 100, rnd); assertTrue(n >= 28 && n <= 56, "the 202nd, a good driver: " + n); }
         assertEquals(95, Wheels.ramChance(120, 10));
     }
 

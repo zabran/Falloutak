@@ -21,12 +21,12 @@ import java.util.UUID;
  * <ul>
  * <li><b>The hand</b>: the vehicle's need ({@link Drive#pilot}) only lets him drive it; over it everything goes by his skill (Pilot at a machine, Biology on a beast):
  * its blocks an AP ({@link #hand}), how hard it is to hit at speed ({@link #dodge}, GURPS has a vehicle dodge by half the driver's skill [memory]), how steadily
- * those aboard shoot on the move ({@link #steady}), whether a hard hit throws it into a skid ({@link #holds}), whether another can run it down
+ * those aboard shoot on the move ({@link #steady}), what a hit on the move does to its body ({@link #takes}) and what it does to whom it runs down ({@link #force}), whether a hard hit throws it into a skid ({@link #holds}), whether another can run it down
  * ({@link #swerve}); on the map its pace, most of all off the road ({@link #pace}; Fallout Tactics' Pilot is its speed [X]), its fuel ({@link #thrift}:
  * trained drivers save 5-13 % [X: EPA, eco-driving studies]), and a caravan's way past a roadblock ({@link #roadblock}).</li>
  * <li><b>The chase</b> is the battle map: the others' vehicle has a driver of its own ({@link Battle.Target#pilot}) and moves in its turn ({@link #turn}): beaten or unarmed it runs
  * for the edge, the raiders' runs people down and shoots driving by, an army's truck stands off and comes after whoever drives away.</li>
- * <li><b>The edge</b> lets nobody go whom a faster vehicle still follows within {@value #CATCH} blocks, either side ({@link #held}, {@link #cutOff}).</li>
+ * <li><b>The edge</b>: whom a vehicle no slower still follows within {@value #CATCH} blocks, either side ({@link #held}, {@link #cutOff}), the land goes on for ({@link Chase}).</li>
  * </ul>
  * [the numbers mine, EXAMPLE]
  */
@@ -55,6 +55,17 @@ final class Driving {
     /** What a moving one's driver takes off the chance to run it down. */
     static int swerve(double skill) { return (int) Math.round(Math.max(0, skill) / 3); }
 
+    /** What he does to whom he runs down, against the vehicle's own {@link Drive#ram}: as his blocks an AP go ({@link #hand}): the 202nd. */
+    static double force(double skill, boolean motor) { return hand(skill, motor); }
+
+    /** The share of a hit that its body takes while it moves (the 202nd): he turns its hard side to it. A quarter more at no skill, all of it at 50, half from 150; a beast 0.8 at least. */
+    static double takes(double skill, boolean motor) { double k = Math.max(0.5, Math.min(1.25, 1.25 - skill / 200)); return motor ? k : Math.max(0.8, k); }
+
+    /** What is left of a hit on one of their vehicles, by its driver while it moves. */
+    static int taken(Battle.Target t, int dmg, int round) {
+        return dmg <= 0 || !drives(t) || t.run <= 0 || t.ranRound < round - 1 ? dmg : (int) Math.round(dmg * takes(t.pilot, Vehicles.drive(t.prize).motor));
+    }
+
     static double pace(String terrain, double skill) { return 1 + (terrain.equals("road") ? ROAD : ROUGH) * Math.min(100, Math.max(0, skill)) / 100; }
 
     static double thrift(double skill) { return 1 - THRIFT * Math.min(100, Math.max(0, skill)) / 100; }
@@ -69,7 +80,8 @@ final class Driving {
     }
 
     static String fight(Drive d, double skill) {
-        return Txt.f(Math.round(10 * d.pace * hand(skill, d.motor)) / 10.0) + " blocks an AP, " + dodge(skill) + " % to be hit after " + Wheels.FAST + " blocks, shots on the move at " + Math.round(100 * steady(skill)) + " % of their penalty";
+        return Txt.f(Math.round(10 * d.pace * hand(skill, d.motor)) / 10.0) + " blocks an AP, " + dodge(skill) + " % to be hit after " + Wheels.FAST + " blocks, its body takes " + Math.round(100 * takes(skill, d.motor)) + " % of a hit on the move"
+                + (d.ram > 0 ? ", running down does " + Math.round(100 * force(skill, d.motor)) + " %" : "") + ", shots on the move at " + Math.round(100 * steady(skill)) + " % of their penalty";
     }
 
     // ------------------------------------------------------------------ the others at the wheel
@@ -86,6 +98,12 @@ final class Driving {
 
     /** Who follows him too close to get away over the edge, or null: their vehicle within {@value #CATCH} blocks that makes no fewer blocks a turn than his. */
     static String held(Battle b, Player p, Battle.State s) {
+        Battle.Target t = follower(b, p, s);
+        return t == null ? null : t.name + " stays on your tail (" + blocks(t, Rules.ap(t.a)) + " blocks a turn, you " + mine(b, p, s) + ")";
+    }
+
+    /** That vehicle, or null. */
+    static Battle.Target follower(Battle b, Player p, Battle.State s) {
         if (s == null || s.seat == null || s.fight == null) return null;
         Entity me = b.pl.getServer().getEntity(s.seat.on);
         if (me == null) return null;
@@ -95,8 +113,7 @@ final class Driving {
             if (!drives(t) || t.flees || t.talking || Battle.neutral(s.fight, t)) continue;
             Entity e = b.pl.getServer().getEntity(en.getKey());
             if (e == null || !e.getWorld().equals(me.getWorld()) || e.getLocation().distance(me.getLocation()) > CATCH) continue;
-            int theirs = blocks(t, Rules.ap(t.a));
-            if (theirs >= mine) return t.name + " stays on your tail (" + theirs + " blocks a turn, you " + mine + "): get " + CATCH + " blocks ahead of it, or wreck it";
+            if (blocks(t, Rules.ap(t.a)) >= mine) return t;
         }
         return null;
     }
@@ -155,7 +172,10 @@ final class Driving {
                 Location l = le.getLocation();
                 if (!Raiders.edge(t, l.getBlockX(), l.getBlockZ())) { r.say(p, t.name + " drives " + n + " blocks for the edge."); return; }
                 Player by = cutOff(b, f, l, t);
-                if (by != null) { r.say(p, t.name + " reaches the edge, but " + by.getName() + " is on its tail and cuts it off."); return; }
+                if (by != null) {   // the 202nd: the land goes on; at its very end the better hand wins
+                    if (Chase.on(b, f, l)) { b.tell(f, t.name + " drives on with " + by.getName() + " on its tail: THE CHASE GOES ON, the land with it.", NamedTextColor.YELLOW); return; }
+                    if (b.wheels.driver(f, b.state(by).seat.on) >= t.pilot) { r.say(p, t.name + " reaches the end of the map, but " + by.getName() + " is the better driver and cuts it off."); return; }
+                }
                 t.escaped = true;
                 r.say(p, t.name + " GETS AWAY over the edge of the map.");
                 b.wheels.gone(u);
@@ -229,11 +249,11 @@ final class Driving {
         int chance = Wheels.ramChance(t.pilot, Rules.ac(vc.attrs(false)) + vc.armourAc()), roll = b.d100.getAsInt();
         StringBuilder log = new StringBuilder(t.name).append(" drives at ").append(v.getName()).append(" (").append(chance).append(" %, rolled ").append(roll).append("): ");
         if (roll > chance) return log.append(v.getName()).append(" jumps aside.").toString();
-        int dmg = Math.max(0, Wheels.ramDamage(d, run, b.rnd) - vc.dtAt(Rules.Part.TORSO, "Normal"));
+        int dmg = Math.max(0, Wheels.ramDamage(d, run, t.pilot, b.rnd) - vc.dtAt(Rules.Part.TORSO, "Normal"));
         log.append("RUN DOWN, ").append(dmg).append(" HP.");
         b.hitPlayer(v, vs, vc, le.getLocation(), dmg, Combat.critEffects(Rules.Part.TORSO, 0, vc.attrs(false)), false, 0, log, "dirty");
         if (!vc.dead && b.inBattle(v)) { b.prone(v, vs); log.append(" On the ground."); }
-        t.hp = Math.max(1, t.hp - Math.max(0, (int) Math.round(dmg * Wheels.RECOIL * (d.rammed > 0 ? d.rammed : 1)) - t.dt));
+        t.hp = Math.max(1, t.hp - taken(t, Math.max(0, (int) Math.round(dmg * Wheels.RECOIL * (d.rammed > 0 ? d.rammed : 1)) - t.dt), f.round));
         b.label(le, t);
         return log.toString();
     }

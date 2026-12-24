@@ -94,7 +94,7 @@ class DrivingTest extends MockGame {
         assertEquals(2, Driving.pace("field", 250), 1e-9, "no more than twice");
         assertEquals(0.8, Driving.thrift(100), 1e-9);
         assertEquals(List.of(0.5, 0.25, 0.05), List.of(0, 50, 200).stream().map(x -> Math.round(100 * Driving.roadblock(x)) / 100.0).toList());
-        assertTrue(Driving.text(car, 100).contains("+50 % faster on a road, +100 % off it, −20 % fuel; in a fight 8.4 blocks an AP, -33 % to be hit after 8 blocks"), Driving.text(car, 100));
+        assertTrue(Driving.text(car, 100).contains("+50 % faster on a road, +100 % off it, −20 % fuel; in a fight 8.4 blocks an AP, -33 % to be hit after 8 blocks, its body takes 75 % of a hit on the move, running down does 140 %"), Driving.text(car, 100));
     }
 
     @Test
@@ -142,6 +142,40 @@ class DrivingTest extends MockGame {
         s.seat.run = 12;
         t.hp = t.hpMax;
         assertFalse(plugin.battle.wheels.harm(f, on, t.dt + 20).contains("SKIDS"), "a good one holds it");
+    }
+
+    /** The 202nd: *"lets also increase damage recieved by the vehical and dealt by the vehical (driving into them) by Pilot."* */
+    @Test
+    void aGoodDriverHitsHarderAndSparesHisVehicle() {
+        assertEquals(List.of(1.25, 1.0, 0.75, 0.5, 0.5), List.of(Driving.takes(0, true), Driving.takes(50, true), Driving.takes(100, true), Driving.takes(150, true), Driving.takes(300, true)));
+        assertEquals(0.8, Driving.takes(200, false), 1e-9, "a horse is a horse");
+        assertEquals(1.4, Driving.force(100, true), 1e-9);
+        PlayerMock p = server.addPlayer("Driver");
+        skill(p, "Pilot", 100);
+        Building mine = car();
+        Battle.Fight f = fight(p, "raiders:", "Car");
+        UUID on = find(f, t -> t.wheels == mine), u = find(f, t -> t.prize != null);
+        p.teleport(server.getEntity(on).getLocation().clone().add(1, 0, 0));
+        plugin.battle.wheels.board(p, on);
+        Battle.State s = plugin.battle.state(p);
+        Battle.Target t = f.targets.get(on), o = f.targets.get(u);
+        plugin.battle.wheels.harm(f, on, t.dt + 20);
+        assertEquals(t.hpMax - 20, t.hp, "it stands: all of it");
+        s.seat.run = 3;
+        s.seat.ranRound = f.round;
+        plugin.battle.wheels.harm(f, on, t.dt + 20);
+        assertEquals(t.hpMax - 35, t.hp, 1, "on the move three quarters");
+        // theirs the same, by its own driver
+        o.pilot = 100;
+        assertEquals(20, Driving.taken(o, 20, f.round));
+        o.run = 5;
+        o.ranRound = f.round;
+        assertEquals(15, Driving.taken(o, 20, f.round));
+        int hp = o.hp;
+        StringBuilder log = new StringBuilder();
+        plugin.battle.hurt((LivingEntity) server.getEntity(u), o, 20, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
+        assertEquals(hp - 15, o.hp);
+        assertTrue(log.toString().contains("On the move its driver makes 15 of it"), log.toString());
     }
 
     @Test
@@ -215,12 +249,14 @@ class DrivingTest extends MockGame {
         if (server.getEntity(u) == null) return;
         p.teleport(edge.clone().add(edge.getX() < f.field.getCenterX() ? 10 : -10, 0, 0));
         assertEquals(p, Driving.cutOff(plugin.battle, f, edge, t));
+        double wide = f.field.getWidthX() * f.field.getWidthZ();
         turn(f, p, u);
-        assertFalse(t.escaped, "cut off");
-        // a worse driver lets it go
+        assertFalse(t.escaped, "the 202nd: the chase goes on");
+        assertEquals(2 * wide, f.field.getWidthX() * f.field.getWidthZ(), "over as much land again");
+        // a worse driver lets it go at the next edge
         skill(p, "Pilot", 20);
         assertNull(Driving.cutOff(plugin.battle, f, edge, t));
-        turn(f, p, u);
+        for (int k = 0; k < 15 && !t.escaped; k++) turn(f, p, u);
         assertTrue(t.escaped);
         assertTrue(Motors.won(pr, f, null).isEmpty(), "nothing of it is yours");
     }
