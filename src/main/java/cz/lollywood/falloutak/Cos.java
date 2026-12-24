@@ -555,6 +555,18 @@ final class Cos {
                         case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                         case "ap_shovel" -> Math.round(v) + " AP a blow with a shovel";
                         case "harvest_lead" -> "+" + Math.round(v * 100) + " % the harvest of every field and grow room his group works while he works at the base";
+                        case "reload_ap" -> Math.round(v) + " AP a reload";
+                        case "ac" -> "AC +" + Math.round(v);
+                        case "ac_bare" -> "AC +" + Math.round(v) + " while he wears no armour";
+                        case "ap_unarmed" -> Math.round(v) + " AP an unarmed blow";
+                        case "melee_dmg" -> "+" + Math.round(v) + " damage a melee blow";
+                        case "sneak_dark" -> "Sneak +" + Math.round(v) + " % in the dark";
+                        case "sneak_below" -> "Sneak +" + Math.round(v) + " % below ground";
+                        case "dark_step" -> "from shadow to shadow at " + Math.round(100 * v) + " % of the AP";
+                        case "lesson" -> "his lessons teach x" + Txt.f(v);
+                        case "research" -> "research x" + Txt.f(v) + " faster where he works on it";
+                        case "insect_biology" -> "Biology +" + Math.round(v) + " % with bees and insects";
+                        case "charge" -> "+" + Math.round(v) + " melee damage a block run at the foe that turn (at most +" + CHARGE_MOST + ")";
                         case "no_knockout" -> "never knocked out";
                         case "no_aim" -> "cannot aim";
                         case "restrain_bonus" -> "+" + Math.round(v) + " % with a trap that holds and to hit with a net, bolas or lasso";
@@ -567,6 +579,39 @@ final class Cos {
             sb.append(sb.isEmpty() ? "" : ", ").append(w);
         }
         return sb.toString();
+    }
+
+    // ------------------------------------------------------------------ the gifts' small rules (TODO 52, RULED 11-18 and 12-12), by their generic keys
+    /** A place is dark to this light and under. The most a charge adds. */
+    static final int DARK = 4, CHARGE_MOST = 8, COVER = 4;
+
+    /** The dark: the light where his head is. */
+    static boolean dark(org.bukkit.Location l) { return l.getWorld() != null && l.clone().add(0, 1, 0).getBlock().getLightLevel() <= DARK; }
+
+    /** Below ground: {@value #COVER} blocks and more of the land over his head. */
+    static boolean below(org.bukkit.Location l) { return l.getWorld() != null && l.getWorld().getHighestBlockYAt(l) - l.getBlockY() - 1 >= COVER && Battle.orElse(() -> (int) l.getBlock().getLightFromSky(), () -> 0) == 0; }
+
+    /** What the dark and the ground over him add to his Sneak. */
+    static double sneak(Character c, org.bukkit.Location l) {
+        double d = c.other("sneak_dark"), b = c.other("sneak_below");
+        return (d != 0 && dark(l) ? d : 0) + (b != 0 && below(l) ? b : 0);
+    }
+
+    /** His AP share for a way that begins and ends in the dark. */
+    static double darkStep(Character c, org.bukkit.Location from, org.bukkit.Location to) { double k = c.other("dark_step"); return k > 0 && dark(from) && dark(to) ? k : 1; }
+
+    /** A charge's damage: so much for each block he came nearer to this foe since his turn began. */
+    static int charge(Character c, Battle.Weapon w, org.bukkit.Location began, org.bukkit.Location now, org.bukkit.Location foe) {
+        double k = c.other("charge");
+        if (k <= 0 || !w.melee() || began == null || !began.getWorld().equals(foe.getWorld())) return 0;
+        return (int) Math.max(0, Math.min(CHARGE_MOST, Math.round(k * Math.floor(began.distance(foe) - now.distance(foe) + 0.5))));
+    }
+
+    /** The best researcher's gift in this crew, 1 without. */
+    static double research(java.util.Collection<Production.Worker> crew) {
+        double k = 1;
+        for (Production.Worker w : crew) if (w != null && w.sheet() != null) k = Math.max(k, w.sheet().other("research"));
+        return k;
     }
 
     // ------------------------------------------------------------------ a rage (TODO 52, Berserk RULED 12-12)

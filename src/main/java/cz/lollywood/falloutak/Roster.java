@@ -396,13 +396,14 @@ final class Roster implements CommandExecutor {
         double lead = t.skill("Leadership");
         int students = Math.min(pop.grown(g.name), Rules.classSize(lead));
         if (students <= 0) return "! " + g.name + " has nobody to teach";
-        double gain = students * h * (Rules.lessonXp(lead) - Rules.workXp(true));
+        double hour = Rules.lessonXp(lead) * Math.max(1, t.other("lesson"));   // TODO 52: a gift of his
+        double gain = students * h * (hour - Rules.workXp(true));
         g.lessonHours += h;
         String up = pool(g.name, gain);
         Player tp = org.bukkit.Bukkit.getPlayerExact(teacherName);
         String mine = tp != null ? award(tp, (long) h * Rules.workXp(true), "teaching")
                 : pop.group(teacherName) != null ? teacherName + "'s pool +" + h + appended(pool(teacherName, h * Rules.workXp(true))) : t.name + " (an NPC)";
-        return t.name + " (level " + tl + ") taught " + students + " of " + g.name + " (level " + gl + ") for " + h + " h (" + Txt.f(Rules.lessonXp(lead))
+        return t.name + " (level " + tl + ") taught " + students + " of " + g.name + " (level " + gl + ") for " + h + " h (" + Txt.f(hour)
                 + " XP a student-hour instead of 1): the pool +" + Math.round(gain) + appended(up) + ". " + mine
                 + ". Lesson hours left this week: " + (Rules.LESSON_HOURS_A_WEEK - g.lessonHours) + ".";
     }

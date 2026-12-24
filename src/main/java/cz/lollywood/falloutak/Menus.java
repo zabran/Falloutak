@@ -265,6 +265,7 @@ final class Menus {
                     x -> { say(x, pl.battle.rage(x, c)); fightActions(x); }));
         }
         pl.battle.wheels.buttons(p, s, b);   // TODO 82, the 199th: get on, run down, get off
+        Bodies.buttons(p, s, b);   // TODO 51: what his body can do
         Training.fightButtons(p, s, b);   // the 200th: his trained animals, sent or called to heel
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
@@ -377,6 +378,7 @@ final class Menus {
             b.add(btn("Issti antibody: choose its venom", "one venomous kind, for good", Evolution::antibodyPick));
         if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)
             b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
+        Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "
@@ -831,6 +833,7 @@ final class Menus {
                     on(x, whoOf(o.entity()));
                 }));
             }
+        Bodies.on(p, o, b);   // TODO 51
         if (!t.dead && !t.inArrest() && t != me)
             b.add(btn("Give your blood", "fresh whole blood (04i §6c): your Blood −25 %, his +25 %; the groups must match (the GM's)", x -> {
                 String r = Meds.transfuse(me, t), with = r.startsWith("!") ? null : Venereal.blood(me, t, pl.rnd);
@@ -2253,7 +2256,7 @@ final class Menus {
                         // Marek 11-24: in the base he eats and drinks from its store by his own needs (Meals.baseDay at each day): his
                         // bars hold while the store had his meals last time; the base's soap covers him on a day it had soap
                         boolean inBase = all && !o.c().outside && !pl.production.buildings.isEmpty();
-                        o.c().baseFood = inBase && !o.c().baseShortFood;
+                        o.c().baseFood = inBase && !o.c().baseShortFood && !Bodies.bloodOnly(o.c());
                         o.c().baseWater = inBase && !o.c().baseShortWater && Meals.cannotDrink(o.c()) == null;
                         if (inBase && pl.production.washSoap && pl.production.soapToday) o.c().soap = true;
                         String r = Hud.pass(o.c(), min);

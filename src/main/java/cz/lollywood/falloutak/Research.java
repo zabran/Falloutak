@@ -516,6 +516,7 @@ final class Research {
         for (Production.Worker w : crew) if (!p.researchers.contains(w.id())) p.researchers.add(w.id());
         p.weekHours += dt;
         double left = theoryLeft(pr, c);
+        points *= Cos.research(crew);   // TODO 52
         points *= pr.libraryFactor();   // the 138th: +1 % a book on the shelf while a library stands
         p.theory += Math.min(points, left);
         if (theoryLeft(pr, c) <= 1e-9) {
@@ -552,7 +553,7 @@ final class Research {
 
     /** The work an experiment or a prototype run needs (the prototype: Tinkerer −25 %). */
     static double need(Production.Recipe r, List<Production.Worker> crew) {
-        return prototype(r) && perk(null, crew, "Tinkerer") ? r.hours * 0.75 : r.hours;
+        return (prototype(r) && perk(null, crew, "Tinkerer") ? r.hours * 0.75 : r.hours) / Cos.research(crew);
     }
 
     /** Lab Rat: half the experiment's apparatus (rounded up). */

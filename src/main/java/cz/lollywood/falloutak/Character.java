@@ -514,6 +514,10 @@ public final class Character {
     /** The organs at work (26th): the wrist sting's day and uses, no hunger stage this day (Vampire mitochondria), the Issti antibody's
      *  venomous kind, the pouch's items (ids: only a strip search finds them). */
     public int evoStingDay = -1, evoStings;
+    /** {@link Bodies} (TODO 51): the discharge's day and uses; when he last drank blood, that it was his last meal; since when he stands rooted and when he is free (-1), his leaves in days. */
+    public int zapDay = -1, zaps;
+    public double bloodAt = -1e9, rootedAt = -1, rootsOut = -1, leafDays;
+    public boolean bloodMeal;
     public boolean evoFed = true;
     public String evoVenom = "";
     public final List<String> pouch = new ArrayList<>();
@@ -1275,13 +1279,13 @@ public final class Character {
      * E / 3 + Medicine / 50 + Survival / 20 (at least 1) + the template's (the revenant +3) + the effects' + the survival stages'
      * (radiation −3/−5/−10/−10, 04 §3.8 RULED 11-15); at 0 rest heals nothing (RULED 11-19). Below 0 only in Fatal Radiation Poisoning
      * (Marek 11-19: *"I think we do need the negative healing here"*): then the body LOSES that many HP every 8 hours, resting or not
-     * ({@link Hud#heal}); every other stage stops at 0. The vampire's +3 when fed is shown, not counted.
+     * ({@link Hud#heal}); every other stage stops at 0. The vampire's +3 while fed (TODO 51, {@link Bodies#fed}).
      */
     public int healingRate() {
         if (glowing()) return Rules.glowRate(shedRate() * 8, other("healing_half") > 0);   // round 9: by the rads it sheds (shown: at this rate)
         double[] sk = skills();
         int raw = Rules.healingRate(attrs(false), sk[Rules.skillIndex("Medicine")], sk[Rules.skillIndex("Survival")]) + tpl().healingRate()
-                + (int) Math.round(other("healing_rate") + stageOther("healing_rate")) - Production.hygieneHealing(unwashedDays);
+                + (Bodies.fed(this) ? Bodies.fedHealing(this) : 0) + (int) Math.round(other("healing_rate") + stageOther("healing_rate")) - Production.hygieneHealing(unwashedDays);
         if (raw > 0 && other("healing_half") > 0) raw /= 2;   // the husk's, carried by a glowing one that went through it (03b §7b)
         return raw < 0 && stages().contains(FATAL_RADIATION) ? raw : Math.max(0, raw);
     }
@@ -1469,10 +1473,10 @@ public final class Character {
         String act = activity();
         return switch (st) {
             // 04 §3.1: the sweat costs as much water (the workbook's own 1:1)
-            case WATER -> power || baseWater ? 0 : (h - th[2]) * t.waterFactor() * (1 + other("water_need"));   // an artifact's price (the ember: x1.25)
+            case WATER -> power || baseWater || Bodies.rooted(this) ? 0 : (h - th[2]) * t.waterFactor() * (1 + other("water_need"));   // an artifact's price (the ember: x1.25)
             // 04 §3.3 (RULED 11-15): food by the activity and the shivering, slowed by the Starvation stage
             case FOOD -> baseFood && !power ? 0 : -Rules.FOOD_ADAPT[Rules.fallingLevel(fraction(Rules.Stat.FOOD))]
-                    * (activityFood(act) + th[3] / Rules.SHIVER_MAX) * t.foodFactor() * (1 + other("food_need"));   // a synthetic body: its power; the green heart x1.25
+                    * (activityFood(act) + th[3] / Rules.SHIVER_MAX) * t.foodFactor() * (1 + other("food_need")) * (Bodies.rooted(this) ? Bodies.rootFood(this) : 1);   // a synthetic body: its power; the green heart x1.25; TODO 51: rooted
             case SLEEP -> h < 0 ? h * t.sleepFactor() * (1 + other("sleep_need"))   // the need (DEC2: x0.75; Mentats x1.5, 04i §6a); a synthetic body: its memory
                     : Math.min(h * (other("rest_double") > 0 ? 2 : 1),   // Nightcap (04j §7c): 4 hours of sleep count as 8
                                Math.max(0, max(Rules.Stat.SLEEP) - sleepDebt - survival.getOrDefault(Rules.Stat.SLEEP, 0.0)));   // 04 §3.4: only to the maximum minus the debt
@@ -3131,7 +3135,7 @@ public final class Character {
 
     /** The armour's AC: each piece's share of its set's (Fallout's AC adds to the wearer's; condition does not touch it [mine]). */
     public int armourAc() {
-        int s = 0;
+        int s = (int) Math.round(other("ac") + (armour.isEmpty() ? other("ac_bare") : 0));   // TODO 52: a gift of his; or while he wears no armour
         for (Worn w : armour.values()) { Data.Armour a = setOf(w); if (a != null) s += a.pieceAc(w.slot()); }
         return s;
     }

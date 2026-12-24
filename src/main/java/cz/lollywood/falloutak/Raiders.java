@@ -810,6 +810,7 @@ final class Raiders {
         }
         // the mirage and the echo: his head (round 10: "Raiders inside could get insanity effect")
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
+        Bodies.wearsOff(t);   // TODO 51: a flash, a fright
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
         if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler
@@ -1375,7 +1376,7 @@ final class Raiders {
     static String morale(Battle.Target t) {
         if (t.flees || t.runAway <= 0 || t.dead || t.dying()) return null;
         boolean low = t.hp < t.runAway / 100.0 * t.hpMax;
-        if (!low && !t.blind && !t.legCrippled) return null;
+        if (!low && (!t.blind || t.dazzled) && !t.legCrippled) return null;
         t.flees = true;
         return t.name + " breaks and runs (" + (low ? "HP " + t.hp + " of " + t.hpMax + ", under its " + t.runAway + " %"
                 : t.blind ? "blinded" : "a leg crippled") + ")";

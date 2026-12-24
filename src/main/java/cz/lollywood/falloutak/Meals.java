@@ -167,6 +167,7 @@ final class Meals {
     static String cannotEat(Character c) {
         if (c.dead) return "dead";
         if ("power".equals(c.tpl().needs())) return "a synthetic body eats nothing: its food is its power (a charging point)";
+        if (Bodies.bloodOnly(c)) return "your body takes only blood";
         return null;
     }
 
@@ -212,6 +213,7 @@ final class Meals {
         double surv = 1 + c.skill("Survival") / 100;
         double got = PORTION * surv * (tier >= 4 ? RATION_FOOD : 1);
         bump(c, Rules.Stat.FOOD, got);
+        c.bloodMeal = false;   // TODO 51: blood again after it
         StringJoiner j = new StringJoiner("; ");
         double wg = water ? foodWater(tier, rarity) * LITRE * surv : 0;   // A7, TODO 3: its own water less its salt's thirst
         if (wg != 0) bump(c, Rules.Stat.WATER, wg);
@@ -354,6 +356,7 @@ final class Meals {
                 if (r.contains("CAUGHT")) j.add(r.substring(r.indexOf("; ") + 2));
             }
         }
+        if (Bodies.bloodOnly(c)) { String h = Bodies.homeDay(c, pr); if (h != null) j.add(h); }   // TODO 51
         String noDrink = cannotDrink(c);
         if (noDrink == null) {
             double gain = LITRE * surv * plainWaterShare(c), need = dayNeed(c, Rules.Stat.WATER) / Math.max(1e-9, LITRE * surv);
@@ -473,7 +476,7 @@ final class Meals {
         }
     }
 
-    private static void bump(Character c, Rules.Stat st, double v) {
+    static void bump(Character c, Rules.Stat st, double v) {
         c.survival.put(st, Math.max(0, Math.min(c.max(st), c.survival.getOrDefault(st, c.max(st)) + v)));
     }
 }

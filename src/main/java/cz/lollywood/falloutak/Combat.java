@@ -431,7 +431,8 @@ public final class Combat {
     public static double damageExact(double base, double critMult, double ammoDamageMod, double ammoPenetration, int dt, double dr, boolean bypass) {
         double dm = Math.max(1, critMult) * (1 + ammoDamageMod);
         double dtE = dt / (bypass ? 5.0 : 1.0);
-        double drE = Math.max(0, Math.min(1, (1 - ammoPenetration) * dr / (bypass ? 5.0 : 1.0)));
+        double drE = dr < 0 ? Math.max(-1, dr)   // TODO 51: a body it harms more (bark in a fire: twice; the necroat's thin skin)
+                : Math.max(0, Math.min(1, (1 - ammoPenetration) * dr / (bypass ? 5.0 : 1.0)));
         return Math.max(0, (base * dm - dtE) * (1 - drE));
     }
 

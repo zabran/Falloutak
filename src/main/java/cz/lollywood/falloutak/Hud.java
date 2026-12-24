@@ -42,7 +42,7 @@ public final class Hud {
             Battle.State bs = pl.battle.state(p);
             c.setLoad(bs != null && bs.saved != null ? Items.weight(bs.saved) : Items.weight(p, c));
             boolean gmSpeed = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
-            float speed = gmSpeed ? Math.max(0.2f, p.getWalkSpeed()) : switch (c.loadTier()) { case 0 -> 0.2f; case 1, 2 -> 0.1f; default -> 0f; };
+            float speed = gmSpeed ? Math.max(0.2f, p.getWalkSpeed()) : switch (c.loadTier()) { case 0 -> Bodies.rooted(c) ? 0f : 0.2f; case 1, 2 -> Bodies.rooted(c) ? 0f : 0.1f; default -> 0f; };
             if (Math.abs(p.getWalkSpeed() - speed) > 1e-4) Battle.cosmetic(() -> p.setWalkSpeed(speed));
             c.submerged = headInWater(p);   // the air is read from the world; Oxygen moves only with game time (03b §3c)
             // the sun (round 15): the day by the game clock, nothing over the head, no storm in the world
@@ -74,6 +74,7 @@ public final class Hud {
                 if (q != p && q.getLocation().distanceSquared(p.getLocation()) <= 64) near.add(pl.character(q));
             c.nearby = near;
             String det = pl.anomalies.detect(p, carry);      // the anomaly detector (09c §1.4)
+            Bodies.strip(p, c);   // TODO 51: nothing fits some bodies
             c.setArmour(Items.readArmour(p), carry.containsKey("gear:Gas filter"), carry.containsKey("gear:CO filter"));
             if (pl.dream != null) pl.dream.second(p, c, carry);   // TODO 77: a dream frog's fumes, the Dream (12-04)
             // Marek 11-18: "battle rounds should also be active during taking damage from environment"
@@ -263,6 +264,7 @@ public final class Hud {
         c.radiationRolls(rads0, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), java.util.concurrent.ThreadLocalRandom.current());   // 03d §5
         c.therapyHour();   // 03d §2, §10
         Evolution.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // GMd-BODIES §8: the evolving organs' points and growth
+        Bodies.hour(c);   // TODO 51: the roots and the leaves
         Evolution.organsHour(c);   // the organs at work: a full day's food heals, a missing limb regrows
         if (!c.evoGrown.isEmpty() && Menus.pl != null && Menus.pl.base != null) { Menus.pl.base.addToBank(c.evoGrown); c.evoGrown.clear(); }
         String graft = c.graftHour(java.util.concurrent.ThreadLocalRandom.current());   // 03e §4, 09e §6: the grafts' drugs and rejection

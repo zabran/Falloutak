@@ -1928,6 +1928,8 @@ final class Production {
     boolean aboveGround;
     /** 12-08 (6): the night's predators' share of a free-ranging small-stock head, carried to the next night. */
     double preyCarry;
+    /** TODO 51: the half litres of blood the herd can give now ({@link Bodies#herdDay}). */
+    double herdBlood;
     /** 12-08 (6): the share of the unsheltered small stock the night's predators take [EXAMPLE: ~3 % a week]. */
     static double PREY_NIGHT = 0.004;
 
@@ -2862,6 +2864,7 @@ final class Production {
         // RULED 12-08 (6): the free-ranging small stock above ground with nothing to shut it in for the night (a coop or pens) loses a
         // share to the foxes, the martens, the eagle-owl and the lock raccoons (`09d`); the geese keep some off [EXAMPLE]
         if (aboveGround && base != null && !sheltered()) {
+            Bodies.herdDay(this, base);   // TODO 51
             double n = base.count("Livestock", 2, 1) * PREY_NIGHT * (1 - geese) + preyCarry;
             int k = (int) Math.floor(n + 1e-9);
             preyCarry = Math.max(0, n - k);

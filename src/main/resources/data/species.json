@@ -1037,6 +1037,9 @@
    "senses": "night vision",
    "fall_factor": 0.5,
    "notes": "retractable claws: unarmed +3 damage; half falling damage; the heat stage one step sooner",
+   "other": {
+    "unarmed_dmg": 3
+   },
    "genes": [
     {
      "name": "Cat frame",
@@ -1084,6 +1087,9 @@
      "load": 10,
      "text": "retractable keratin claws: unarmed +3 (the catfolk's)",
      "free": false,
+     "other": {
+      "unarmed_dmg": 3
+     },
      "adult": false
     },
     {
@@ -1122,6 +1128,9 @@
    "isolation": 0.5,
    "bonus_damage": 0,
    "notes": "the discharge: 1d6 Lightning at touch + an Endurance roll against a round's stun (2d6 against a robot or android), 3 a day, each an hour of food",
+   "other": {
+    "discharge": 1
+   },
    "genes": [
     {
      "name": "Electric organ",
@@ -1131,6 +1140,9 @@
      "text": "the discharge: 1d6 Lightning at touch + an Endurance roll against a round's stun, 3 a day (Pikachu's)",
      "free": false,
      "real": "the electric eel's electrocytes",
+     "other": {
+      "discharge": 1
+     },
      "adult": false
     },
     {
@@ -1230,6 +1242,11 @@
    ],
    "food_factor": 2.0,
    "notes": "a giant (~2.5 m) with bark: fire damage x 2; leaves; enrooting (no food once its leaves are grown); HP 73-100",
+   "other": {
+    "rooting": 1,
+    "fire_res": -100,
+    "bare": 1
+   },
    "genes": [
     {
      "name": "Giant",
@@ -1262,7 +1279,11 @@
      "real": "osteoderms as in crocodiles",
      "dt": 5,
      "dr": 0.2,
-     "iso": 0.3
+     "iso": 0.3,
+     "other": {
+      "fire_res": -100,
+      "bare": 1
+     }
     },
     {
      "name": "Leaves",
@@ -1272,6 +1293,9 @@
      "text": "enrooting; with the moss hair: food x0.85 by day, sleep x0.75 beside the enrooting (the Ent's)",
      "free": false,
      "real": "chlorophyll",
+     "other": {
+      "rooting": 1
+     },
      "adult": false
     },
     {
@@ -1452,6 +1476,9 @@
    "death_window": 2.0,
    "sun": "pain",
    "notes": "mostly ordinary food, blood at most half of it",
+   "other": {
+    "blood_food": 1
+   },
    "genes": [
     {
      "name": "Half blood gut",
@@ -1460,6 +1487,9 @@
      "load": 0,
      "text": "blood up to half the food (the dhampir's)",
      "free": false,
+     "other": {
+      "blood_food": 1
+     },
      "adult": false
     },
     {
@@ -1566,6 +1596,9 @@
    "at_death": "torpor",
    "sun": "protoporphyria",
    "notes": "blood only, ~1.5 l a day; fed (a feeding in 24 h): healing rate +3; at clinical death torpor while not burned",
+   "other": {
+    "blood_food": 2
+   },
    "genes": [
     {
      "name": "Blood gut",
@@ -1576,6 +1609,9 @@
      "free": false,
      "real": "the vampire bat's",
      "poison": 0.5,
+     "other": {
+      "blood_food": 2
+     },
      "adult": false
     },
     {
@@ -2238,6 +2274,12 @@
     "Sneak": -10
    },
    "notes": "her grace taken back (03f §2c, a quest): the wings fly; the healing touch, the smite of light, be not afraid; no master: immune to charm, mind control and possession",
+   "other": {
+    "fly": 10,
+    "awe": 1,
+    "smite": 1,
+    "healing_touch": 1
+   },
    "genes": [
     {
      "name": "Hollow bones",
@@ -2264,6 +2306,10 @@
      "skills": {
       "Sneak": -10
      },
+     "other": {
+      "fly": 10,
+      "awe": 1
+     },
      "adult": false
     },
     {
@@ -2274,6 +2320,9 @@
      "text": "the smite of light: a 3-hex cone, an Endurance roll or blinded for a round, once a fight (the graced form's)",
      "free": false,
      "real": "deep-sea fish and fireflies make light",
+     "other": {
+      "smite": 1
+     },
      "adult": false
     },
     {
@@ -2284,6 +2333,9 @@
      "text": "the healing touch: a minute, 2d10 HP or a dying man back at 1 HP, 10 % of her Blood (the graced form's)",
      "free": false,
      "real": "saliva's histatin speeds wound closure (Oudhoff et al. 2008)",
+     "other": {
+      "healing_touch": 1
+     },
      "adult": false
     },
     {

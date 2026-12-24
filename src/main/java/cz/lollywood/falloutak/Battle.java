@@ -258,6 +258,7 @@ public final class Battle implements Listener {
         int ap = master(c, w) ? Math.max(1, m.ap() - 1) : m.ap();
         if (w.skilledAt > 0 && c != null && weaponSkill(c, w.skill) >= w.skilledAt) ap = Math.max(1, ap - 1);   // 169 (b): a master swings it ready
         double sh = shovel(w) ? c.other("ap_shovel") : 0;   // TODO 52 (Marek 12-12: "fighting with specifically shovels should also use -1 AP")
+        if (c != null && w.skill.equals("Unarmed")) sh += c.other("ap_unarmed");   // TODO 52
         return sh == 0 ? ap : Math.max(1, ap + (int) Math.round(sh));
     }
 
@@ -438,6 +439,9 @@ public final class Battle implements Listener {
         boolean held, frozen;
         /** His gun jammed (05 §9, round 11): his next turn begins by clearing it. */
         boolean jammed;
+        /** TODO 51 ({@link Bodies#wearsOff}): blinded by a light, put to flight by a display, for so many turns of his. */
+        boolean dazzled, scared;
+        int dazzle, scare;
         /** TODO 81: his fusion gun's heat in this fight. */
         final Combat.Heat heat = new Combat.Heat();
         /** Its body's mass (TODO 41: its HP and its poison bar grow with it), a man's unless its statblock says. */
@@ -598,6 +602,9 @@ public final class Battle implements Listener {
         double chi = -1;
         /** GMd-BODIES §8: the wrist sting's poison while a sting is left today (0 none); the sensing sense's readings this fight. */
         int sting, sensed;
+        /** {@link Bodies} (TODO 51): the discharges left today; the wings' turns in a row and the last; the light and the display spent, the display's round. */
+        int zaps, flights, flewRound = -9, aweRound = -9;
+        boolean smitten, awed;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
         int apLoss;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
@@ -966,9 +973,9 @@ public final class Battle implements Listener {
 
     /** The AC his CoS weapon gives while he holds it (the best of his two hands). */
     static int cosAc(State s) {
-        int ac = 0;
+        int ac = 0, spread = Bodies.spread(s);   // TODO 51: she stands spread
         if (s != null) for (String id : s.cos.values()) { Cos.CosWeapon cw = Cos.WEAPON_OF.get(id); if (cw != null) ac = Math.max(ac, cw.ac()); }
-        return ac;
+        return ac + spread;
     }
 
     /** Its damage factor under the open night sky (Minecraft's night, the sky's full light above him). */
@@ -1364,7 +1371,7 @@ public final class Battle implements Listener {
         int per = w.skill.equals("Unarmed") ? 25 : 50;   // round 5: the fist's damage is its technique (300 = +10)
         int sk = c != null && !w.skill.isEmpty() ? (int) Math.max(0, Math.floor((weaponSkill(c, w.skill) - 50) / per)) : 0;
         int spines = c != null && w.skill.equals("Unarmed") ? (int) Math.round(c.other("unarmed_dmg")) : 0;   // forearm spines (GMd-BODIES §8)
-        return str + sk + chiDamage(c, w) + spines;
+        return str + sk + chiDamage(c, w) + spines + (c != null && w.melee() ? (int) Math.round(c.other("melee_dmg")) : 0);   // TODO 52
     }
 
     /**
@@ -1493,7 +1500,8 @@ public final class Battle implements Listener {
     static int reloadAp(Character c, int str, Weapon w, boolean fast, boolean fouled) { return reloadAp(c, str, w, fast, fouled, w.magazine); }
 
     static int reloadAp(Character c, int str, Weapon w, boolean fast, boolean fouled, int rounds) {
-        return reloadAp(c != null && !w.skill.isEmpty() ? weaponSkill(c, w.skill) : -1, str, w, fast, fouled, rounds);
+        int ap = reloadAp(c != null && !w.skill.isEmpty() ? weaponSkill(c, w.skill) : -1, str, w, fast, fouled, rounds);
+        return c == null || ap >= NO_COCK ? ap : Math.max(1, ap + (int) Math.round(c.other("reload_ap")));   // TODO 52
     }
 
     /** The same by the skill itself (-1: not known: a trained man's; the worth sim's fighters pass their own). */
@@ -2416,7 +2424,7 @@ public final class Battle implements Listener {
                 stance = qs.stance();
                 sound = qs.loud ? Senses.LOUD : qs.muffled ? Senses.MUFFLED
                         : qs.attacked || qs.turnFrom != null && blocks(qs.turnFrom, o) > 0 ? Senses.MOVED : Senses.SILENT;
-                if (qs.sneaking) sneak = pl.character(q).skill("Sneak");
+                if (qs.sneaking) sneak = pl.character(q).skill("Sneak") + Cos.sneak(pl.character(q), o);
             }
         }
         double phiH = Rules.bearing(hisYaw, o.getX(), o.getZ(), a.getX(), a.getZ());
@@ -2510,7 +2518,7 @@ public final class Battle implements Listener {
     }
 
     // ------------------------------------------------------------------ movement: legs since the last action
-    private double stepCost(int stance, Character c) { return Rules.stepAp(stance, Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor(); }   // round 11: overloaded, half speed
+    private double stepCost(int stance, Character c) { return Bodies.rooted(c) ? 1000 : Rules.stepAp(stance, Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor(); }   // round 11: overloaded, half speed
 
     private static int blocks(Location a, Location b) { return Math.abs(a.getBlockX() - b.getBlockX()) + Math.abs(a.getBlockZ() - b.getBlockZ()); }
 
@@ -2520,7 +2528,7 @@ public final class Battle implements Listener {
         for (int k = 0; k < s.legs.size(); k++) {
             Leg l = s.legs.get(k);
             Location end = k + 1 < s.legs.size() ? s.legs.get(k + 1).from() : at;
-            sum += s.seat != null && s.seat.drives ? blocks(l.from(), end) * wheels.perBlock(s) : s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c);   // TODO 28: the drone's
+            sum += s.seat != null && s.seat.drives ? blocks(l.from(), end) * wheels.perBlock(s) : s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c) * Cos.darkStep(c, l.from(), end);   // TODO 28: the drone's
             if (k > 0) sum += Rules.stanceChangeAp(s.legs.get(k - 1).stance(), l.stance());
         }
         return sum;
@@ -2553,6 +2561,8 @@ public final class Battle implements Listener {
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
         if (w.skill.equals("Unarmed") && s.sting > 0)   // GMd-BODIES §8: the wrist sting, an unarmed blow with its poison
             l.add(new Mode(Evolution.STING, w.modes.isEmpty() ? 3 : w.modes.get(0).ap(), 0, 0, false));
+        if (w.skill.equals("Unarmed") && s.zaps > 0)   // TODO 51: the electric organ
+            l.add(new Mode(Bodies.DISCHARGE, w.modes.isEmpty() ? 3 : w.modes.get(0).ap(), 0, 0, false));
         if (fouled(s, w)) l.add(new Mode(CLEAN + " (" + CLEAN_AP + " AP)", CLEAN_AP, 0, 0, false));   // 05d round 7: black powder
         if (w.swing != null) for (Mode x : w.swing.modes)   // 97th: the throwing blade swung in hand, never spent
             l.add(new Mode(x.name() + IN_HAND_MARK, x.ap(), x.toHit(), 0, x.aimed()));
@@ -2596,7 +2606,7 @@ public final class Battle implements Listener {
         Weapon w = weapon(id);
         Component bar;
         if (w != null) {
-            s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
+            s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c); s.zaps = Bodies.zapsLeft(c);
             Mode m = mode(s, w, at);
             int pen = movePenalty(s, w, at);
             Aim a = aim(p, reach(s, c, w));
@@ -2849,7 +2859,7 @@ public final class Battle implements Listener {
 
     private void act(Player p, State s, Character c, Weapon w) {
         Location at = p.getLocation().toBlockLocation();
-        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
+        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c); s.zaps = Bodies.zapsLeft(c);
         Mode m = mode(s, w, at);
         if (m.name().startsWith("Steady")) {
             if (pay(p, s, c, 1, "steadying")) { Sfx.to(p, "steady"); s.steadied = true; s.mode.put(w.name, 0); show(p, s, c, "steadied: no moving penalty"); }
@@ -2970,6 +2980,8 @@ public final class Battle implements Listener {
         int[] sprayHits = null;
         boolean stray = false;   // TODO 87: a missed single shot flies on
         if (m.name().equals(Evolution.STING)) Evolution.stingUsed(c);   // three a day, hit or miss
+        boolean eel = m.name().equals(Bodies.DISCHARGE);   // TODO 51
+        if (eel) Bodies.zapUsed(c);
         if (!w.melee() && shots == 0) {
             log.append("JAMMED: the round sticks in the chamber, nothing fires (the round lost; firing again clears it if 30 + Crafting / 2 reaches ")
                     .append(Combat.jamNeed(cond(s, w))).append(").");
@@ -3034,7 +3046,7 @@ public final class Battle implements Listener {
                 for (int i = 0; i < hits; i++) {
                     Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
                     landed.merge(hitAt, 1, Integer::sum);
-                    double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w)) * Combat.conditionDamage(cond(s, w))
+                    double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
                             * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
                             * powerDamage(w, m.power())   // TODO 108: the power setting
                             * cosNight(p, cw)   // TODO 98: under the open night sky
@@ -3042,7 +3054,8 @@ public final class Battle implements Listener {
                     if (r.crit() && cw != null) for (int k = 0; k < cw.critDice(); k++) base += 1 + rnd.nextInt(Math.max(1, cw.critSides()));   // its crit dice
                     if (r.crit() && ca != null) for (int k = 0; k < ca.critDice(); k++) base += 1 + rnd.nextInt(Math.max(1, ca.critSides()));   // its accessory's
                     double[] am = ammoMods(s, w);
-                    boolean arc = w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
+                    if (eel) base = Bodies.zap(tg != null && tg.machine, rnd);
+                    boolean arc = eel || w.damageType.equals("Electrical");   // 05d §2e: through the Isolation, not the armour (a person's: none)
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
                     int dtv = tg != null && !arc ? tg.dtAt(hitAt, w.damageType) : 0;   // TODO 77: a fire weapon through his Fire armour
                     if (piercing(c, w)) dtv = (int) Math.round(dtv / 5.0);   // round 5: Unarmed 150 pierces (Fallout 2's Force Punch)
@@ -5055,7 +5068,7 @@ public final class Battle implements Listener {
     }
 
     private void nextMode(Player p, State s, Character c, Weapon w) {
-        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c);
+        s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c); s.zaps = Bodies.zapsLeft(c);
         List<Mode> ms = modes(s, w, p.getLocation().toBlockLocation());
         int i = Math.min(s.mode.getOrDefault(w.name, 0), ms.size() - 1);
         s.mode.put(w.name, (i + 1) % ms.size());

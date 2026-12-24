@@ -87,7 +87,7 @@ final class Bees {
         if (!youngSeason(Travel.season)) return "! the colony keeps no drones now: they are raised in spring and summer";
         if (c.beeDrones >= DRONES) return "! you have " + c.beeDrones + " drones already";
         int need = need(DRONE_FOE);
-        long bio = Math.round(c.skill("Biology"));
+        long bio = Math.round(c.skill("Biology") + c.other("insect_biology"));   // TODO 52: a gift of his
         if (bio < need) return "! Biology " + bio + " < " + need + ": the drones will not follow you";
         c.beeDrones = DRONES;
         pl.save(p.getUniqueId());
@@ -146,7 +146,7 @@ final class Bees {
         if (!open()) return "! no hive lies open here";
         if (!c.beeQueen.isEmpty()) return "! you carry a queen already";
         int need = need(QUEEN_FOE);
-        long bio = Math.round(c.skill("Biology"));
+        long bio = Math.round(c.skill("Biology") + c.other("insect_biology"));   // TODO 52: a gift of his
         if (bio < need) return "! Biology " + bio + " < " + need + ": she will not take to you (someone else may try)";
         c.beeQueen = LAYING;
         openI = openJ = Double.NaN;
