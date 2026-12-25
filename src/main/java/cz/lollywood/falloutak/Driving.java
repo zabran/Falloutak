@@ -250,7 +250,7 @@ final class Driving {
         Drive d = Vehicles.drive(t.prize);
         int chance = Wheels.ramChance(t.pilot, Rules.ac(vc.attrs(false)) + vc.armourAc()), roll = b.d100.getAsInt();
         StringBuilder log = new StringBuilder(t.name).append(" drives at ").append(v.getName()).append(" (").append(chance).append(" %, rolled ").append(roll).append("): ");
-        if (roll > chance) return log.append(v.getName()).append(" jumps aside.").toString();
+        if (roll > chance || Feats.proc(vc, Feats.EVADE)) return log.append(v.getName()).append(" jumps aside.").toString();
         int dmg = Math.max(0, Wheels.ramDamage(d, run, t.pilot, b.rnd) - vc.dtAt(Rules.Part.TORSO, "Normal"));
         log.append("RUN DOWN, ").append(dmg).append(" HP.");
         b.hitPlayer(v, vs, vc, le.getLocation(), dmg, Combat.critEffects(Rules.Part.TORSO, 0, vc.attrs(false)), false, 0, log, "dirty");

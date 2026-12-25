@@ -184,7 +184,7 @@ final class ShelterAi implements Listener {
 
     static boolean free(String who, long day) { return st.busy.getOrDefault(who, 0L) < day; }
 
-    private static boolean rolls(double skill, double need, Random rnd) { double c = Rules.criticalChance(skill, need); return Rules.sure(c) || rnd.nextDouble() * 100 < c; }
+    private static boolean rolls(double skill, double need, Random rnd) { double c = Rules.criticalChance(skill, need); return Rules.sure(c) || rnd.nextDouble() * 100 < c || Feats.breaks(Feats.hand); }
 
     static boolean hacked() { return st.measured >= 1 - 1e-9 || st.written >= 1 - 1e-9; }
 
@@ -429,7 +429,7 @@ final class ShelterAi implements Listener {
         for (Hand h : hands(pl, p, skill)) b.add(btn(label + (h.group().isEmpty() ? "" : " (ask " + h.name() + ")"),
                 tip + ": " + (h.group().isEmpty() ? "your " : "their ") + skill + " " + Math.round(h.skill(skill)) + " against " + Txt.f(need) + "; a day's work", x -> {
                     long day = Prologue.day(pl);
-                    String r = free(h.id(), day) ? run.run(h, day) : "! " + h.name() + ": enough for today, one step a day";
+                    String r = free(h.id(), day) ? Feats.by(h.group().isEmpty() ? pl.character(x) : null, () -> run.run(h, day)) : "! " + h.name() + ": enough for today, one step a day";
                     save();
                     if (r.isEmpty()) {
                         long xp = Rules.checkXp(need, false);
@@ -470,7 +470,7 @@ final class ShelterAi implements Listener {
                 (h, day) -> search(h.id(), h.skill("Survival"), day, pl.rnd));
         if (!has(COMMUNICATION) && !in(COMMUNICATION)) {
             step(pl, p, b, "Pick the cabinet in the command post", "Sneak", PICK, "a cylinder lock", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
-                    (h, day) -> cabinet(h.id(), h.skill("Sneak"), false, day, pl.rnd));
+                    (h, day) -> cabinet(h.id(), h.skill("Sneak") + Feats.fingers(h.c()), false, day, pl.rnd));
             step(pl, p, b, "Force the cabinet in the command post", "Crafting", FORCE, "a crowbar and a hammer, everybody hears it", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
                     (h, day) -> cabinet(h.id(), h.skill("Crafting"), true, day, pl.rnd));
         }

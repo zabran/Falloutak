@@ -209,6 +209,8 @@ public final class Character {
     public final List<Risen.One> risen = new ArrayList<>();
     /** TODO 230 ({@link Hack}): the kinds of machine he has once got into (Backdoor opens them again). */
     public final java.util.Set<String> hacked = new java.util.LinkedHashSet<>();
+    /** The 212th ({@link Flesh}): when somebody last saw him eat or cut up a man (his clock's hours; -1 never). */
+    public double fleshSeen = -1;
     public double risenReady;
     public boolean risenGood;
     /** Where he played last in a settlement and for whom; the day each faction last thought better of him for it. */
@@ -401,6 +403,11 @@ public final class Character {
 
     public boolean hasPerk(String perk) { for (Feat t : perks) if (t.name().equals(perk) || t.name().startsWith(perk + ": ")) return true; return false; }
 
+    /** TODO 59, *Fixer*: the item his man is to find: the next trader has it. */
+    public String wanted = "";
+    /** TODO 59 ({@link Feats}): what was used this session ("perk@session" -> times). */
+    public final Map<String, Integer> featUses = new LinkedHashMap<>();
+
     /** A luck proc's roll: its chance in %, the d100, whether it came (part 2's procs; 04d §4). */
     public record Luck(int chance, int roll, boolean ok) {}
 
@@ -434,13 +441,16 @@ public final class Character {
     }
 
     /** Perks to pick: one a perk level of the template's rate, less those taken. */
-    public int perksDue() { return templatePerkRate <= 0 ? 0 : Math.max(0, level / templatePerkRate - levelPerks()); }
+    public int perksDue() { return perkRate() <= 0 ? 0 : Math.max(0, level / perkRate() - levelPerks()); }
+
+    /** A perk every so many levels: the template's, one more with the trait Skilled (TODO 59); 0 = none ever. */
+    public int perkRate() { return templatePerkRate <= 0 ? 0 : templatePerkRate + (has("Skilled") ? 1 : 0); }
 
     /** The perks this character may pick now: the gate met (permanent values), not taken, not parked (parts 7-8). */
     public List<Data.Perk> perksOpen() {
         double[] v = skills(true);
         List<Data.Perk> l = new ArrayList<>();
-        for (Data.Perk p : Data.PERKS.values()) if (!p.parked() && !hasPerk(p.name()) && Rules.gateMet(v, p)) l.add(p);
+        for (Data.Perk p : Data.PERKS.values()) if (!p.parked() && !hasPerk(p.name()) && Rules.gateMet(v, p) && !(p.name().equals("Comprehension") && has("Doomsday Prepper"))) l.add(p);
         return l;
     }
 
@@ -449,7 +459,7 @@ public final class Character {
      * raiders"); Tag! tags the skill named; Here and Now gives the XP to the next level. Returns what happened, "!" when refused.
      */
     public String takePerk(Data.Perk p, String bound) {
-        if (perksDue() <= 0) return "! no perk to pick now (one every " + templatePerkRate + " levels)";
+        if (perksDue() <= 0) return "! no perk to pick now (one every " + perkRate() + " levels)";
         if (p.parked()) return "! " + p.name() + " waits for part 8 (research)";
         if (hasPerk(p.name())) return "! " + p.name() + " is taken already";
         if (!Rules.gateMet(skills(true), p)) return "! the gate is not met: " + p.gate();
@@ -728,7 +738,7 @@ public final class Character {
         if (Rules.sure(ch)) { sb.append(": the course sure (Medicine × the place × the tier ≥ 100)"); if (sick) courseSickness(tier, what, 1); return null; }
         int d = 1 + rnd.nextInt(100);
         sb.append(": the course ").append(Math.round(ch)).append(" %, rolled ").append(d);
-        if (d <= ch) { if (sick) courseSickness(tier, what, 1); return null; }
+        if (Feats.passes(this, d, ch)) { if (d > ch) sb.append(", LUCKY BREAK"); if (sick) courseSickness(tier, what, 1); return null; }
         int f = 1 + rnd.nextInt(100);
         if (f <= 70) { if (sick) courseSickness(tier, what, 1); return ": FAILED (" + f + "), the course wasted (its fever all the same)"; }
         if (f <= 95) { courseSickness(tier, what, 2); return ": FAILED (" + f + "), the body fights the course: wasted, its sickness twice as long"; }
@@ -889,7 +899,7 @@ public final class Character {
                 if (!t.active() || t.hours <= 0) continue;
                 double ch = 10 * st * (resist ? 0.5 : 1) * (shield && !t.g().slot().equals("Radiation") ? 0.5 : 1);
                 int d = 1 + rnd.nextInt(100);
-                if (d > ch) continue;
+                if (d > ch || Feats.escapes(this)) continue;
                 if (st <= 2 || made) { it.remove(); news.add("radiation (stage " + st + ", " + Math.round(ch) + " %, rolled " + d + ") switched the " + t.gene + " therapy off"); }
                 else if (d <= 5) { it.remove(); news.add("radiation twisted the " + t.gene + " therapy into a mutation: " + rollMutation(rnd)); }
                 else { t.state = "twisted"; news.add("radiation (stage " + st + ", rolled " + d + ") twisted the " + t.gene + " therapy: only its drawback for the rest of its time"); }
@@ -1170,7 +1180,7 @@ public final class Character {
     /** Critical or Deadly Hypothermia, awake (04j §7g): each hour an Endurance check, failed = he falls asleep where he is. */
     public String freezingHour(Random r) {
         if (sleeping || dead || inArrest() || !freezing()) return null;
-        if (r.nextDouble() < stayAwake(attr(Rules.E, false))) return null;
+        if (r.nextDouble() < stayAwake(attr(Rules.E, false)) || Feats.breaks(this)) return null;
         sleeping = true;
         working = false;
         restRun = 0;
@@ -1335,7 +1345,7 @@ public final class Character {
     /** 0 = none, 1 = the dark halved (the elf, low-light eyes), 2 = night vision (catfolk, vampire, Coldvein): the best one counts. */
     public int senses() {
         int s = Rules.senses(tpl().senses());
-        return Math.max(s, (int) Math.round(Math.max(0, other("senses"))));
+        return Math.max(Math.max(s, hasPerk("Night Vision") ? 1 : 0), (int) Math.round(Math.max(0, other("senses"))));   // TODO 59: the perk, the dark as at dusk
     }
 
     public static final String[] DAMAGE_TYPES = {"Normal", "Rad", "Poison/Disease", "Fire", "Heat", "Isolation"};
@@ -1823,7 +1833,7 @@ public final class Character {
                 else if (drug > 0 && Math.abs(h % MONTH) < 1e-9) {
                     double rate = drug >= 2 ? o.getOrDefault("graft_prewar", 0.0) : o.getOrDefault("graft_made", 0.0);
                     int d = 1 + rnd.nextInt(100);
-                    if (d <= rate) why = "the month's rejection roll, " + d + " of " + Math.round(rate) + " % (" + (drug >= 2 ? "the pre-war drug" : "the made drug") + ")";
+                    if (d <= rate && !Feats.escapes(this)) why = "the month's rejection roll, " + d + " of " + Math.round(rate) + " % (" + (drug >= 2 ? "the pre-war drug" : "the made drug") + ")";
                 }
             }
             if (e.slot().startsWith("limb:"))
@@ -1923,12 +1933,13 @@ public final class Character {
             other.put("rads_per_hour", -k * (50 + skill("Medicine")) / s.hours());
         }
         int n = nextStage(ch, i);
+        double hours = s.hours() * (i == 0 && hasPerk("Pharmacist") ? 2 : 1);   // TODO 59: what he takes lasts twice as long
         int[] mods = s.mods().clone();
         if (i == 0 && oldFriend(ch)) {   // Old Friend (02c): the effect x1.5 (a switch such as a sleep stage off stays one)
             for (int k = 0; k < mods.length; k++) mods[k] = (int) (Math.signum(mods[k]) * Math.round(Math.abs(mods[k]) * 1.5));
             other.replaceAll((k, v) -> OLD_FRIEND_SWITCHES.contains(k) ? v : v * 1.5);
         }
-        return new Effect(ch.name() + STAGE_NAMES[i], "chem", "chem:" + ch.name(), false, mods, other, s.hours(),
+        return new Effect(ch.name() + STAGE_NAMES[i], "chem", "chem:" + ch.name(), false, mods, other, hours,
                 n < 0 ? null : ch.name() + STAGE_NAMES[n], 100);
     }
 
@@ -1993,7 +2004,7 @@ public final class Character {
             if (cur != null && cur.name().endsWith("(dependence)")) { addictions.add(ch.name()); sb.append("in dependence: ADDICTED again at once. "); }
             else if (ch.chance() > 0 && !(ch.perDay() && usedToday)) {
                 double p = Rules.addictionChance(ch.chance(), has("Chem Reliant"), has("Chem Resistant"), recent) * Math.max(0, 1 + other("addiction"));   // the Mood Stimulator (03b §3b)
-                boolean got = rnd.nextDouble() < p;
+                boolean got = rnd.nextDouble() < p && !Feats.escapes(this);
                 if (got) addictions.add(ch.name());
                 sb.append("addiction roll ").append(Math.round(p * 100)).append(" %").append(recent > 0 ? " (" + recent + " earlier dose(s) in 7 days)" : "")
                         .append(got ? ": ADDICTED. " : ": not addicted. ");
@@ -2357,13 +2368,15 @@ public final class Character {
             boolean sure = Rules.sure(ch);
             int d = sure ? 0 : 1 + rnd.nextInt(100);
             sb.append(" ").append(i).append(". ").append(sure ? "sure" : Math.round(ch) + " %, rolled " + d);
-            if (sure || d <= ch) { revived(); cues.add("revived"); return sb.append(": the heart beats again (HP ").append(hp).append(").").toString(); }
+            if (sure || Feats.passes(this, d, ch)) { revived(); cues.add("revived"); return sb.append(": the heart beats again (HP ").append(hp).append(").").toString(); }
         }
         return sb.append(": no rhythm.").toString();
     }
 
     /** Skill points a level: 2 × I + the template's, + the Neural Link's memory (T II +1, III +2, IV +3; 03b §3b). */
-    public int skillRate() { return Rules.skillPointsPerLevel(attrs(true), templateSkillPoints) + (int) Math.round(other("skill_points_level", true)); }
+    public int skillRate() {
+        return Rules.skillPointsPerLevel(attrs(true), templateSkillPoints) + (int) Math.round(other("skill_points_level", true)) + (has("Delayed Gratification") ? level >= 11 ? 4 : -2 : 0);   // TODO 59
+    }
 
     /**
      * XP earned (part 6, `06b`): added, and at each threshold of the table ({@link Rules#xpForLevel}) the level rises and that
@@ -2410,7 +2423,7 @@ public final class Character {
             int pts = skillRate() + Achievements.levelPoints(this, level);   // TODO 114: Genius Child
             unspentSkillPoints += pts;
             sb.append(" Level ").append(level).append(": +").append(pts).append(" skill points");
-            if (templatePerkRate > 0 && level % templatePerkRate == 0) sb.append(" and a perk");
+            if (perkRate() > 0 && level % perkRate() == 0) sb.append(" and a perk");
             sb.append('.');
         }
         return sb.toString().trim();
@@ -2974,7 +2987,7 @@ public final class Character {
     private String burst(int k, double ch, Random rnd) {
         if (eardrumHealsAt[k] > now()) return null;
         int d = 1 + rnd.nextInt(100);
-        if (d > ch) return null;
+        if (d > ch || Feats.escapes(this)) return null;
         eardrumHealsAt[k] = now() + Rules.eardrumHealHours(1 + rnd.nextInt(4));
         addPain(10);
         boolean lasting = 1 + rnd.nextInt(100) <= Rules.LASTING_EAR_LOSS;
@@ -2998,7 +3011,7 @@ public final class Character {
     public String lastingRoll(int chance, Random rnd) {
         if (deafProof()) return "never deafened (the Audio Implant)";
         int d = 1 + rnd.nextInt(100);
-        if (d > chance) return "the hearing holds (" + chance + " %, rolled " + d + ")";
+        if (d > chance || Feats.escapes(this)) return "the hearing holds (" + chance + " %, rolled " + d + ")";
         lastingEarLoss = true;
         return "one ear's hearing is lost for good (" + chance + " %, rolled " + d + "): P −1 until an Audio Implant";
     }
@@ -3429,6 +3442,7 @@ public final class Character {
         gasFilter |= oldCoFilter;   // the 151st: one filter; a CO filter carried from before counts as it
         armour.clear();
         armour.putAll(worn);
+        if (has("Death Wish")) armour.values().removeIf(w -> { Data.Armour a = setOf(w); return a != null && a.dt("Normal") > 0; });   // TODO 59: clothes only, a plate on him protects nothing
         boolean small = wearing.contains("Small gas mask");
         wearing.remove("Gas mask");
         wearing.remove("Hazard suit");

@@ -241,6 +241,7 @@ final class Society {
         LAWS.put("justice", List.of("fines", "work", "prison", "exile", "death"));
         LAWS.put("service", List.of("volunteers", "one in ten", "all able"));
         LAWS.put("faith", List.of("free", "one faith", "banned"));
+        LAWS.put(Flesh.LAW, List.of(Flesh.BURIED, Flesh.EATEN));                                     // the 212th ({@link Flesh})
         LAWS.put("brothel", List.of("free", "licensed", "banned"));                                  // the 186th ({@link Venereal})
         LAWS.put("disease", List.of("voluntary", "duty to be treated", "duty and tracing"));
     }
@@ -357,6 +358,7 @@ final class Society {
             default -> { }
         }
         if (!law(pop, "disease").equals("voluntary")) fav += (has(interest, "families") ? 5 : 0) - (fond && law(pop, "disease").equals("duty and tracing") ? 5 : 0);
+        if (law(pop, Flesh.LAW).equals(Flesh.EATEN)) fav += has(interest, "faith") ? Flesh.FAITH : Flesh.LOYALTY;   // the 212th
         if (law(pop, "trade").equals("the faction only") && has(interest, "trade")) fav -= 10;
         fav += Children.favour(pop, interest);   // the 197th: the laws on the children
         int shift = pop.shift(group);
@@ -557,7 +559,7 @@ final class Society {
     /** The Speaker talks a demand down: Rhetorics against its difficulty (50 + |loyalty| [EXAMPLE]), a roll below the need (TODO 61-62). */
     static List<String> talkDown(Population.Group g, double rhetorics, double now, Random rnd) {
         double need = 50 + Math.abs(loyalty(g, now)), p = Math.min(1, rhetorics / need);
-        boolean ok = rnd.nextDouble() < p;
+        boolean ok = rnd.nextDouble() < p || Feats.breaks(Feats.hand);
         if (ok) g.demand = "";
         else add(g.loyaltyLines, "talk", "talked at, not heard", -5, 14, now);
         return List.of(ok ? g.name + " is talked round (" + Math.round(p * 100) + " %)" : g.name + " will not be talked round (" + Math.round(p * 100) + " %)");
@@ -796,14 +798,17 @@ final class Society {
      * The week's rolls of every scheme (06b §8): success and discovery, each its own roll; a found scheme stays found. {@code spycraft}
      * a name's (Sneak + Rhetorics) ÷ 2; {@code ourDefence} the best of our Spymaster and Guard Captain.
      */
+    static java.util.function.Function<String, Character> named = n -> null;   // a player's character by his name (FalloutakPlugin)
+
     static List<Roll> roll(Population pop, Random rnd, java.util.function.ToDoubleFunction<String> spycraft, double ourDefence) {
         List<Roll> out = new ArrayList<>();
         for (Scheme s : new ArrayList<>(pop.schemes)) {
             double me = s.skill >= 0 ? s.skill : spycraft.applyAsDouble(s.schemer) + s.slip;
             double def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? ourDefence : FOREIGN_DEFENCE;
             double p = success(me, s.agents, def), q = discovery(me, s.agents, def);
-            boolean done = rnd.nextDouble() < p;
-            boolean found = !s.discovered && rnd.nextDouble() < q;
+            Character who = s.side.isEmpty() ? named.apply(s.schemer) : null;   // the 212th: the luck of a player's character
+            boolean done = rnd.nextDouble() < p || Feats.breaks(who);
+            boolean found = !s.discovered && rnd.nextDouble() < q && !Feats.escapes(who);
             if (found) s.discovered = true;
             out.add(new Roll(s, p, done, q, found));
         }

@@ -106,7 +106,7 @@ final class Risen {
     /** An order: his Medicine against how many he holds. Null = it obeys; else it is wild now: what the fight is told. */
     static String order(Character c, Battle.Target t, Random rnd) {
         int ch = chance(c.skill("Medicine"), c.risen.size()), r = 1 + rnd.nextInt(100);
-        if (r <= ch) return null;
+        if (Feats.passes(c, r, ch)) return null;
         lose(c, t.beastId);
         t.ally = false;
         t.beastOf = null;
@@ -130,7 +130,7 @@ final class Risen {
         pl.base.save();
         Battle.removeIds(p, Risen::isDose, 1);
         double ch = Rules.criticalChance(c.skill("Medicine"), NEED);
-        boolean ok = Rules.sure(ch) || rnd.nextDouble() * 100 < ch;
+        boolean ok = Rules.sure(ch) || rnd.nextDouble() * 100 < ch || Feats.breaks(c);
         c.risenReady = now(pl) + WEEK;
         c.risenGood = ok;   // he sees it when he opens the dish
         return "The dose is in the dish. In a week you will know.";

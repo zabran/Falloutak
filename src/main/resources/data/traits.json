@@ -45,7 +45,9 @@
    "drawback": "−25 % damage (Tactics)",
    "status": "in",
    "mods": {},
-   "other": {}
+   "other": {
+    "crit": 10
+   }
   },
   {
    "name": "Trigger Discipline",
@@ -155,7 +157,8 @@
     "skill:Rhetorics": -10,
     "skill:Gambling": -10,
     "skill:Guns": -10,
-    "skill:Leadership": -10
+    "skill:Leadership": -10,
+    "skill_points_level": -5
    }
   },
   {
@@ -166,7 +169,9 @@
    "drawback": "the perk rate one level slower (a human every 4)",
    "status": "in",
    "mods": {},
-   "other": {}
+   "other": {
+    "skill_points_level": 5
+   }
   },
   {
    "name": "Good Natured",
@@ -240,7 +245,8 @@
    "status": "in",
    "mods": {},
    "other": {
-    "hp_max": -2
+    "hp_max": -2,
+    "skill_points_level": 3
    }
   },
   {
@@ -253,14 +259,15 @@
    "mods": {},
    "other": {
     "poison_res": 25,
-    "rad_res": 25
+    "rad_res": 25,
+    "fire_res": 25
    }
   },
   {
    "name": "Absent-Minded Genius",
    "from": "",
    "group": "Research and production",
-   "bonus": "+1 I; your research's inspirations give 20 % instead of 10 %, and the weekly roll for one ×1.5 (part 8, RULED round 2)",
+   "bonus": "+1 I; your research's inspirations give 20 % instead of 10 %, and the weekly roll for one ×1.5",
    "drawback": "−2 P, −5 Initiative",
    "status": "in",
    "mods": {},
@@ -270,7 +277,7 @@
    "name": "Perfectionist",
    "from": "",
    "group": "Research and production",
-   "bonus": "what you make comes out one rarity higher (Marek: we have no quality steps)",
+   "bonus": "what you make comes out one rarity higher",
    "drawback": "it takes twice as long",
    "status": "in",
    "mods": {},
@@ -280,7 +287,7 @@
    "name": "Tinkerer",
    "from": "",
    "group": "Research and production",
-   "bonus": "a third experiment on each research project (experiments up to 30 %), prototypes take 25 % less time (part 8, RULED round 2)",
+   "bonus": "a third experiment on each research project (experiments up to 30 %), prototypes take 25 % less time",
    "drawback": "−10 Rhetorics and Economy (you talk only about the machine)",
    "status": "in",
    "mods": {},
@@ -290,7 +297,7 @@
    "name": "Hands-On Learner",
    "from": "",
    "group": "Research and production",
-   "bonus": "a skill you use successfully when it matters gains +1 skill point (Marek; up to 3 skills a session, each once, the GM names them; a PC's own: dying loses it, a group cannot take it)",
+   "bonus": "a skill you use successfully when it matters gains +1 skill point",
    "drawback": "−3 skill points a level",
    "status": "in",
    "mods": {},
@@ -309,7 +316,8 @@
     "intelligence": 1
    },
    "other": {
-    "skill:Medicine": 15
+    "skill:Medicine": 15,
+    "addiction": 0.5
    }
   },
   {
@@ -373,7 +381,7 @@
    "name": "Jinxed",
    "from": "F; Unlucky in WL2, God's Mistake in Trudograd",
    "group": "Luck",
-   "bonus": "everyone near you fumbles more often, foes too; Bloody Mess for RP: deaths around you are messier (Marek)",
+   "bonus": "everyone near you fumbles more often, foes too; Bloody Mess for RP: deaths around you are messier",
    "drawback": "so do you",
    "status": "in",
    "mods": {},
@@ -487,7 +495,9 @@
    "drawback": "−15 % XP",
    "status": "in",
    "mods": {},
-   "other": {}
+   "other": {
+    "xp": -0.15
+   }
   },
   {
    "name": "Mysophobic",
@@ -534,7 +544,7 @@
    "from": "WL3",
    "group": "Oddities",
    "bonus": "scavenging gives one more roll of raw materials",
-   "drawback": "one quick slot fewer (Marek: \"we do not have hotbar slots established yet, but it could work.\")",
+   "drawback": "one quick slot fewer",
    "status": "in",
    "mods": {},
    "other": {}

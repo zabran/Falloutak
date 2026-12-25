@@ -127,8 +127,8 @@ final class CaptiveMenus {
                     x -> wakePick(x, m, need)));
         String hack = Hack.state(pop, m.from);   // TODO 230
         if (hack != null) lines.add(line(hack, NamedTextColor.GRAY));
-        else b.add(btn("Write a hack for its kind", "your Computer Science " + Math.round(pc.skill("Computer Science")) + " against " + Hack.writeNeed(m.from) + "; " + Txt.f(Hack.days(m.from, pc.hasPerk("Power User"))) + " days of evenings: "
-                + Hack.WRITTEN + " easier to get into one in a fight, for all of you", x -> { say(x, Hack.write(pop, pl().character(x), m.from)); pl().roster.save(); machine(x, name); }));
+        else b.add(btn("Write a hack for this very model", "your Computer Science " + Math.round(pc.skill("Computer Science")) + " against " + Hack.writeNeed(pop, m.from) + (Hack.adapts(pop, m.from) ? " (from the one for its sister model)" : "") + "; " + Txt.f(Hack.days(pop, m.from, pc)) + " days of evenings: "
+                + "then anybody of you takes one over at once in a fight, whatever he knows of computers", x -> { say(x, Hack.write(pop, pl().character(x), m.from)); pl().roster.save(); machine(x, name); }));
         b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + " R2) into the store; it is gone", x -> {
             pl().base.putThing(Machines.SALVAGE, tier, Machines.RARITY, Machines.wreckName(tier), n);
             pop.people.remove(m);

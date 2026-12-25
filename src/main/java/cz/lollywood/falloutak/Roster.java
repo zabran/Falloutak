@@ -173,7 +173,7 @@ final class Roster implements CommandExecutor {
         for (int l = g.statLevel + 1; l <= whole; l++) {
             g.pointsAt.putIfAbsent(l, sb.points.clone());   // before this level's points are spent (a new PC redoes his last 2)
             pts += sb.skillRate();
-            if (sb.templatePerkRate > 0 && l % sb.templatePerkRate == 0) perks.add(l);
+            if (sb.perkRate() > 0 && l % sb.perkRate() == 0) perks.add(l);
         }
         sb.level = whole;
         sb.unspentSkillPoints += pts;

@@ -879,6 +879,7 @@ final class Arena {
                 t.field = lay.box();
                 t.group = gi;
                 t.peaceable = peaceable(g.kind(), foe.key());
+                t.net = t.machine && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak
                 t.byParty = false;
                 t.talking = talk != null && g.kind().key().equals(talkKey);
                 if (n == 0 && foe.key().equals("wolves") && Talks.alphaKind(g.kind())) { t.alpha = true; t.genes = true; }   // TODO 107: the pack's sapient alpha (the Pirates')
@@ -938,6 +939,12 @@ final class Arena {
             for (Player q : party) q.sendMessage(Component.text(laid.size() + " trap(s) you dug wait on their way" + (mode == Mode.HUNT ? " (past the animals, where they will run)" : " (half-way to them)") + ".", NamedTextColor.GOLD));
         }
         Travel.dug.clear();
+        if (Snares.next != null && en > 0 && pn > 0) {   // the 212th: their traps on the way to them
+            java.util.Set<Integer> whose = new java.util.HashSet<>();
+            for (int g = 0; g < groups.size(); g++) if (Snares.theirs(Snares.next.key(), groups.get(g).kind().key())) whose.add(g + 1);
+            f.traps.addAll(Snares.lay(w, lay, px / pn, pz / pn, py / pn, ex / en, ez / en, Snares.next, whose, stand, new Random(seed ^ 0x7A4B5L)));
+        }
+        Snares.next = null;
         f.onLeave = q -> { unborder(q); Location l = back.remove(q.getUniqueId()); if (l != null) q.teleport(l); };
         List<String> kinds = groups.stream().map(g -> g.kind().key()).distinct().toList();
         f.onEnd = () -> {

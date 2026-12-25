@@ -6141,6 +6141,30 @@
    "category": "Alarms",
    "group": "Grenades and traps",
    "skill": "Alarms",
+   "name": "Rewired handset",
+   "tier": 2,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 2,
+     "count": 5
+    },
+    {
+     "type": "Power",
+     "tier": 2,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.6
+  },
+  {
+   "category": "Alarms",
+   "group": "Grenades and traps",
+   "skill": "Alarms",
    "name": "Motion sensor",
    "tier": 3,
    "rarity": 1,
@@ -6213,6 +6237,30 @@
    "category": "Alarms",
    "group": "Grenades and traps",
    "skill": "Alarms",
+   "name": "Software radio",
+   "tier": 3,
+   "rarity": 2,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 30
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 3.0
+  },
+  {
+   "category": "Alarms",
+   "group": "Grenades and traps",
+   "skill": "Alarms",
    "name": "Linked sensor net",
    "tier": 3,
    "rarity": 3,
@@ -6261,6 +6309,30 @@
    "slot": "",
    "set": "",
    "kg": 3.0
+  },
+  {
+   "category": "Alarms",
+   "group": "Grenades and traps",
+   "skill": "Alarms",
+   "name": "Cognitive radio",
+   "tier": 4,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 36
+    },
+    {
+     "type": "Power",
+     "tier": 4,
+     "count": 1
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 1.2
   },
   {
    "category": "Drones",

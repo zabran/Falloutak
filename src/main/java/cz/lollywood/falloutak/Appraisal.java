@@ -129,7 +129,7 @@ final class Appraisal {
             String key = s.p.getUniqueId() + "|" + shown;
             if (!Talks.appraisedBy.add(key)) continue;
             String real = Talks.passedOff.get(shown);
-            if (100 * rnd.nextDouble() < chance(c, shown)) {
+            if (100 * rnd.nextDouble() < chance(c, shown) || Feats.breaks(c)) {
                 Integer n = Talks.wares.remove(shown);
                 if (n != null) Talks.wares.merge(real, n, Integer::sum);
                 Talks.passedOff.remove(shown);

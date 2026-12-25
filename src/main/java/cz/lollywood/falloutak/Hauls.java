@@ -186,6 +186,7 @@ final class Hauls {
     /** A skill book's points into a sheet (a PC's or a group's statblock): only below the tier's cap; "!" when it teaches nothing. */
     static String learnSkill(Character c, Book b) {
         int i = Rules.skillIndex(b.skill);
+        if (c.has("Doomsday Prepper")) return "! " + c.name + " trusts no book (Doomsday Prepper)";   // TODO 59
         if (i < 0 || Rules.DERIVED.containsKey(b.skill)) return "! " + b.title + " teaches no skill a sheet keeps (" + b.skill + ")";
         int cap = SKILL_CAP[Math.max(1, Math.min(4, b.tier))];
         double now = c.skills(true)[i];

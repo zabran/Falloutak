@@ -130,7 +130,7 @@ final class Part3 {
         String head = "Surgery, " + im.name() + ": " + Math.round(med) + " × " + room + " × " + sup + " × " + op + " = " + Txt.f(Math.round(med * room * sup * op * 10) / 10.0)
                 + checkText(chance, d, room, sup, op);
         String always = "\nAlways (part 4): the infection roll (a cut 2 %; cleaned with alcohol, none), the anaesthesia's own risk, Pain without it.";
-        if (sure || d <= chance) {
+        if (sure || Feats.passes(c, d, chance)) {   // the 212th: his own luck on the table
             String why = c.fit(im, t, skillName(a.length > 6 ? a[6] : null));
             return head + (why == null ? "SUCCESS, fitted." : "success, but: " + why) + always;
         }
@@ -181,7 +181,7 @@ final class Part3 {
         String always = "\nAlways (part 4): the infection roll (a cut 2 %), the anaesthesia's own risk"
                 + (g.drugs() ? "; from today a month's anti-rejection course at a time (Tacrolimus the pre-war rate, Azathioprine the made one), "
                 + "Immunity −30 % while taken, two weeks without it = rejected" : "; the corneas need no drugs");
-        if (sure || d <= chance) {
+        if (sure || Feats.passes(c, d, chance)) {
             String why = c.graft(g.organ(), donor, limb, rnd);
             return head + (why == null ? "SUCCESS, the " + g.organ() + " is in." : "success, but: " + why) + always;
         }
@@ -221,7 +221,7 @@ final class Part3 {
         String head = "Graft, the grown " + gene + ": " + Math.round(med) + " × " + rm + " × " + sp + " × " + GROWN_OP + " = "
                 + Txt.f(Math.round(med * rm * sp * GROWN_OP * 10) / 10.0) + checkText(chance, d, rm, sp, GROWN_OP);
         String always = "\nAlways (part 4): the infection roll (a cut 2 %), the anaesthesia's own risk; his own cells: no rejection, no drugs";
-        if (sure || d <= chance) {
+        if (sure || Feats.passes(c, d, chance)) {
             String why = c.graftGene(gene);
             return head + (why == null ? "SUCCESS, the " + gene + " is in for good." : "success, but: " + why) + always;
         }
@@ -275,7 +275,7 @@ final class Part3 {
                 + Txt.f(Math.round(med / 2 * eq * 10) / 10.0) + " against the need " + Math.round(need)
                 + (sure ? ", sure (no roll): " : ": a roll at " + Txt.f(Math.round(chance * 10) / 10.0) + " %, rolled " + d + ": ");
         if (c.has("Medical Marvel")) return "! " + head + "Medical Marvel: nobody can revive you (02c).";
-        if (!sure && d > chance) return "! " + head + c.reviveFailed(Rules.revivalFailure(1 + rnd.nextInt(100), med)) + ".";
+        if (!sure && !Feats.passes(c, d, chance)) return "! " + head + c.reviveFailed(Rules.revivalFailure(1 + rnd.nextInt(100), med)) + ".";
         int price = torpor ? 0 : Rules.brainPrice(min - cpr + cpr / 2, w);
         int floor = Rules.deathFloor(c.attrs(false));
         if (c.hp < floor) c.hp = floor;

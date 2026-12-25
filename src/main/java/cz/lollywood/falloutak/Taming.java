@@ -131,6 +131,9 @@ final class Taming {
         return b.name + " goes to the base bound: tame it there (Actions: Wild animals, Biology " + need(foeKey) + ").";
     }
 
+    /** A world-map kind's wild animal (its statblock key), or null: no person, robot or horror. */
+    static String animal(String kind) { String f = kind != null && kind.startsWith("creature:") ? kind.substring(9) : null; return f != null && tamable(f) ? f : null; }
+
     /** The world-map kind's statblock key, if a single tamable animal (not one with its own way: the geese, the frogs, the bees). */
     static String meetingKey(Travel.Met m) {
         if (m == null || !m.e.type().equals("sight") || Geese.geese(m) || Dream.frogs(m) || Bees.colony(m)) return null;

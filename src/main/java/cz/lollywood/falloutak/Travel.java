@@ -127,7 +127,7 @@ final class Travel {
     /** The spotting check's Survival: the party's best, each with his own bonus against an ambush ({@code ambush_survival}, 12-12). */
     static double scouting(List<Character> cs) {
         double b = 0;
-        for (Character c : cs) if (!c.dead) b = Math.max(b, c.skill("Survival") + c.other("ambush_survival"));
+        for (Character c : cs) if (!c.dead) b = Math.max(b, c.skill("Survival") * (Feats.is(c, "Scout") ? 1.2 : 1) + c.other("ambush_survival"));   // TODO 59: a Scout sees a fifth farther
         return b;
     }
     static String sceneTerrain = "field";
@@ -338,7 +338,7 @@ final class Travel {
     static double speedFactor(List<Character> cs, double loadKg) {
         double f = 1 + Math.min(100, Math.max(0, best(cs, "Survival"))) / 100;
         if (loadKg <= 0 || Vehicles.over(cs) > loadKg) for (Character c : cs) if (c.loadTier() >= 1) { f *= 0.5; break; }
-        return f;
+        return f * Feats.pace(cs);   // TODO 59: Pathfinder
     }
 
     /**
@@ -647,6 +647,7 @@ final class Travel {
         dest = to.name();
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
                 to.name(), where(), lead.timeText()));
+        if (ride == null) { String laid = Snares.march(map, cs, Snares.sectors(fi, fj, pi, pj), rnd); if (!laid.isEmpty()) { out.append(laid).append("\n"); tellGm("travel: traps on the way:" + laid); } }   // the 212th
         if (!wk.encs().isEmpty()) meet(wk.encs(), cs, lead, rnd, out);
         else out.append(" ").append(switch (wk.why()) {
             case "arrived" -> "Arrived.";
@@ -681,7 +682,7 @@ final class Travel {
         for (Character c : cs) if (!k.key().equals(Disguise.faction(c))) return null;
         for (Character c : cs) {
             double p = Disguise.chance(c, day, false);   // the 171st: a check, a roll only below the need
-            if (!Rules.sure(p) && rnd.nextDouble() * 100 >= p) {
+            if (!Rules.sure(p) && rnd.nextDouble() * 100 >= p && !Feats.breaks(c)) {
                 Disguise.caught(c, k.key(), day);
                 String r = Reputation.change(k.key(), -10, "caught in their colours", c.name);
                 out.append("\n").append(k.name()).append(" see through ").append(c.name).append("'s disguise (it held at ").append(Math.round(p)).append(" %): ").append(r);
@@ -692,6 +693,9 @@ final class Travel {
         out.append("\n").append(k.name()).append(" take you for their own.");
         return true;
     }
+
+    /** TODO 59, *Explorer*: what the roads are full of (the wild animals, the raiders, the small bands); the rest is special: traders, patrols, armies, robots, a lair of one. */
+    static boolean generic(WorldMap.Kind k) { return k.key().startsWith("creature:") && Taming.animal(k.key()) != null || Talks.raiderKind(k); }
 
     static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) {
         int[] c0 = cell(pi, pj);
@@ -704,8 +708,11 @@ final class Travel {
         scene.clear();
         dug.clear();
         sceneDifficulty = cond;
-        List<String> passed = new ArrayList<>();
+        List<String> passed = new ArrayList<>(), avoided = new ArrayList<>();
+        boolean friend = Feats.any(cs, "Animal Friend"), explorer = Feats.any(cs, "Explorer");   // TODO 59
         for (WorldMap.Encounter e : encs) {
+            if (explorer && generic(e.kind())) { avoided.add(e.kind().name()); continue; }
+            if (friend && e.type().equals("fight") && Taming.animal(e.kind().key()) != null) e = new WorldMap.Encounter(e.kind(), "sight", e.count());
             boolean fight = e.type().equals("fight");
             String motor = Motors.drawn(e, Motors.dice);   // the 200th: heard from far, never sneaking
             boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth() && motor.isEmpty();
@@ -732,6 +739,7 @@ final class Travel {
         }
         if (warned) out.append("\n").append("Your animal stops, nose in the wind: it knew of them before you did.");
         if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
+        if (!avoided.isEmpty()) out.append("\n").append("Your Explorer knows a way round: ").append(String.join("; ", avoided)).append(".");
         if (!scene.isEmpty()) out.append("\n").append(sceneText());
         out.append(dangerSensed(cs));
         List<String> gm = new ArrayList<>();
@@ -882,9 +890,13 @@ final class Travel {
         WorldMap.OnUnique on = map.unique(pi, pj);
         if (on == null && pl.chests != null) on = Camps.site(pl.chests.store.sites, pi, pj, 0.5);   // TODO 110 (18th): a base's prepared location
         Arena.Camp camp = on == null ? campHere() : null;   // TODO 110 (18th): a group's camp on the map
+        java.util.Set<String> foes = new java.util.HashSet<>();
+        for (Arena.Group x : g) foes.add(x.kind().key());
+        Snares.next = Snares.forFight(map, pi, pj, foes);   // the 212th: whose ground this is
         String r = Arena.fight(pl, party(p), sceneTerrain, g, mode, pl.rnd.nextLong(), Travel::afterFight, talk, talkKey, on, years(), camp);
         if (!r.startsWith("!")) tellGm("travel: " + mode.name().toLowerCase(Locale.ROOT) + (on != null ? " on the map " + on.u().name() + " (" + on.x() + ", " + on.z() + ")"
                 : " on the " + sceneTerrain + " battle map" + (camp != null ? " at their camp (" + camp.layout() + ", its chest owned)" : "")) + ": " + sceneShort());
+        if (r.startsWith("!")) Snares.next = null;
         if (!r.startsWith("!")) {
             talkKind = mode == Arena.Mode.TALK ? talkKey : "";
             clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
@@ -1385,6 +1397,8 @@ final class Travel {
         Character c = pl.character(p);
         if (c.day() != marchDay) { marchDay = c.day(); marched = 0; }
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
+        String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59
+        if (!scout.isEmpty()) lines.add(line(scout, NamedTextColor.GREEN));
         dayWeather(c.day(), pl.rnd);
         lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + ", " + weather + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
         if (Arena.current != null && !Arena.current.over && Arena.current.talk != null && p.hasPermission("falloutak.gm"))

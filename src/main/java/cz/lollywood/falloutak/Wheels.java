@@ -316,7 +316,13 @@ final class Wheels {
         Battle.Target t = s.seat == null || s.fight == null ? null : s.fight.targets.get(s.seat.on);
         if (t == null) return 1;
         double oxen = Vehicles.team(drive(t), Vehicles.oxen(b.pl.production)) * Training.pace(b.pl.production, drive(t));
-        return 1 / Math.max(0.5, drive(t).pace * Driving.hand(driver(s.fight, s.seat.on), drive(t).motor) * oxen * Production.efficiency(t.wheels));
+        return 1 / Math.max(0.5, drive(t).pace * Driving.hand(driver(s.fight, s.seat.on), drive(t).motor) * oxen * Production.efficiency(t.wheels) * (ace(s.fight, s.seat.on) ? 1.25 : 1));
+    }
+
+    /** TODO 59, *Ace*: a vehicle he drives is a quarter faster and 2 AC harder to hit. */
+    boolean ace(Battle.Fight f, UUID on) {
+        List<Player> l = aboard(f, on);
+        return !l.isEmpty() && b.state(l.get(0)).seat.drives && Feats.is(b.pl.character(l.get(0)), "Ace");
     }
 
     /** The skill of whoever drives this figure, 0 nobody (the 201st). */
@@ -448,6 +454,7 @@ final class Wheels {
         Battle.Target t = s == null || s.seat == null || s.fight == null ? null : s.fight.targets.get(s.seat.on);
         if (t == null || t.dead) return m;
         boolean out = !drive(t).shielded && s.seat.gunRound >= s.fight.round - 1;   // the 200th: who stood at the mount without a shield
+        if (ace(s.fight, s.seat.on)) m.put("an Ace at the wheel", -2);
         if (drive(t).cover > 0) m.put(out ? "at " + t.name + "'s gun" : "in " + t.name, -drive(t).cover / (out ? 2 : 1));
         if (s.seat.run >= FAST && s.seat.ranRound >= s.fight.round - 1) m.put("at speed", Driving.dodge(driver(s.fight, s.seat.on)));
         return m;
@@ -570,7 +577,7 @@ final class Wheels {
         StringBuilder log = new StringBuilder(p.getName()).append(" drives ").append(mine.name).append(" at ").append(t.name).append(" (").append(Vehicles.beast(d) ? "Pilot and Biology" : "Pilot").append(", ")
                 .append(chance).append(" %, rolled ").append(roll).append("): ");
         s.attacked = true;
-        if (roll > chance) log.append(t.machine ? "it swerves aside." : "he jumps aside.");
+        if (!Feats.passes(c, roll, chance)) log.append(t.machine ? "it swerves aside." : "he jumps aside.");
         else {
             int dmg = Math.max(0, ramDamage(d, s.seat.run, skill(c, d), b.rnd) - t.dtAt(Rules.Part.TORSO));
             log.append("RUN DOWN, ").append(dmg).append(" HP.");

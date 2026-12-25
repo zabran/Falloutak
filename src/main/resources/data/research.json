@@ -4160,6 +4160,48 @@
    "basic": false
   },
   {
+   "id": "human-cell-culture",
+   "name": "Human cell culture",
+   "recipes": [
+    "culture-human-steaks"
+   ],
+   "science": "Biology",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "food",
+    "medicine"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "automated-barns"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Food",
+    "tier": 3,
+    "count": 100,
+    "text": "100 Food III made in the base",
+    "model": "Build 2 Pastures → Horseback Riding",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 4,
+    "machinery_items": []
+   },
+   "better": "",
+   "parked": false,
+   "basic": true
+  },
+  {
    "id": "motor-workshop",
    "name": "Motor workshop",
    "recipes": [
@@ -8201,7 +8243,8 @@
    "name": "Grenades and traps IV",
    "recipes": [],
    "designs": [
-    "Alarms|Autonomous sentry net"
+    "Alarms|Autonomous sentry net",
+    "Alarms|Cognitive radio"
    ],
    "science": "Engineering",
    "tier": 4,
@@ -9102,7 +9145,8 @@
    "name": "Grenades and traps II R2",
    "recipes": [],
    "designs": [
-    "Alarms|Electric wire"
+    "Alarms|Electric wire",
+    "Alarms|Rewired handset"
    ],
    "science": "Engineering",
    "tier": 2,
@@ -9568,6 +9612,7 @@
    "recipes": [],
    "designs": [
     "Alarms|Drone jammer",
+    "Alarms|Software radio",
     "Alarms|Stun mine",
     "Grenades|Military frag grenade"
    ],

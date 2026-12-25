@@ -1,0 +1,1529 @@
+{
+ "source": "LollyWood-Lore/_tools/fallout_guide.py",
+ "rows": [
+  {
+   "name": "Strength",
+   "cs_name": "Síla",
+   "kind": "attribute",
+   "en": "What you can hold, carry and throw. Every weapon has a minimum: each point you are short of it costs 20 to hit, so with Strength 2 a hunting rifle shoots at −60. Each point: 12.5 kg carried, 1 HP; a burst steadier by 5 a point over the gun's minimum (15 at most).",
+   "cs": "Co udržíte, unesete a dohodíte. Každá zbraň má minimum: každý chybějící bod stojí 20 k zásahu, takže se Sílou 2 se z lovecké pušky střílí s −60. Každý bod: nosnost 12,5 kg, 1 HP; dávka jistější o 5 za bod nad minimem zbraně (nejvýš 15).",
+   "skills": {
+    "Athletics": 2,
+    "Biology": 1
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "adds blowguns, throwing knives and javelins, stun batons, knives, everything worn on the fists; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 3 blocks; a machete's blow −9",
+     "cs": "nově foukačky, vrhací nože a oštěpy, obušky s proudem, nože, vše, co se nosí na pěstích; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 3 bloky; rána mačetou −9"
+    },
+    {
+     "at": 2,
+     "en": "adds .22 rifles and dart guns, the spark gun, crossbows, nets, bolas and slings, a sharpened stick, the shock baton, the big survival knife; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 6 blocks; a machete's blow −7",
+     "cs": "nově malorážky a uspávací pušky, jiskrová pistole, kuše, sítě, bola a praky, zašpičatělý klacek, elektrošokový obušek, velký tábornický nůž; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 6 bloků; rána mačetou −7"
+    },
+    {
+     "at": 3,
+     "en": "adds pistols, laser pistols and arc guns, the firework tube, tomahawks and throwing axes, machetes, hatchets, carbon spears, the vibro-blade, bayonets; still too heavy: assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 9 blocks; a machete's blow −5",
+     "cs": "nově pistole, laserové pistole a obloukové zbraně, ohňostrojová trubka, tomahavky a vrhací sekery, mačety, sekyrky, karbonová kopí, vibračepel, bodáky; dál moc těžké: útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 9 bloků; rána mačetou −5"
+    },
+    {
+     "at": 4,
+     "en": "adds big revolvers and submachine guns, assault rifles, shotguns, plasma and Gauss pistols, bows, the 2040s swords, clubs, spears, the ripper, under-barrel launchers; still too heavy: hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 12 blocks; a machete's blow −2",
+     "cs": "nově velké revolvery a samopaly, útočné pušky, brokovnice, plazmové a Gaussovy pistole, luky, meče ze 40. let, kyje, kopí, ruční pilka (ripper), podvěsné granátomety; dál moc těžké: lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 12 bloků; rána mačetou −2"
+    },
+    {
+     "at": 5,
+     "en": "adds hunting, battle and marksman rifles, combat shotguns, the nail thrower, grenade launchers and recoilless tubes, strong bows (recurve, laminated), forged swords, shovels and light axes, the super sledge; still too heavy: light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks",
+     "cs": "nově lovecké, bitevní a odstřelovačské pušky, bojové brokovnice, hřebíkomet, granátomety a bezzákluzové trubky, silné luky (reflexní, lepené), kované meče, lopaty a lehké sekery, super perlík; dál moc těžké: lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků"
+    },
+    {
+     "at": 6,
+     "en": "adds the .338 sniper rifle, light machine guns, laser, plasma and Gauss rifles, rocket launchers, war axes, flails, war scythes, chainsaws; still too heavy: 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks; a machete's blow +2",
+     "cs": "nově těžká odstřelovačská puška .338, lehké kulomety, laserové, plazmové a Gaussovy pušky, raketomety, válečné sekery, cepy, válečné kosy, motorové pily; dál moc těžké: kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +2"
+    },
+    {
+     "at": 7,
+     "en": "adds 7.62 machine guns, two-handed swords, fire and felling axes, maces; still too heavy: anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks; a machete's blow +5",
+     "cs": "nově kulomety 7,62, obouruční meče, hasičské a dřevorubecké sekery, palcáty; dál moc těžké: protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +5"
+    },
+    {
+     "at": 8,
+     "en": "adds anti-materiel rifles, sledgehammers; still too heavy: 12.7 heavy machine guns; throws 15 blocks; a machete's blow +7",
+     "cs": "nově protimateriálové pušky, perlíky; dál moc těžké: těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +7"
+    },
+    {
+     "at": 9,
+     "en": "adds 12.7 heavy machine guns; throws 15 blocks; a machete's blow +9",
+     "cs": "nově těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +9"
+    },
+    {
+     "at": 10,
+     "en": "adds no weapon: only the tungsten maul (11) is still too heavy; throws 15 blocks; a machete's blow +12",
+     "cs": "žádná nová zbraň: moc těžká zůstává jen wolframová palice (11); dohodí 15 bloků; rána mačetou +12"
+    }
+   ]
+  },
+  {
+   "name": "Perception",
+   "cs_name": "Vnímání",
+   "kind": "attribute",
+   "en": "Who acts first and who sees the other first, and how far you shoot straight: every 2 blocks further without a penalty is a point, a block beyond costs 4 to hit.",
+   "cs": "Kdo je dřív na tahu, kdo koho dřív uvidí a jak daleko střílíte rovně: každý bod je o 2 bloky dál bez postihu, blok za tím stojí 4 k zásahu.",
+   "skills": {
+    "Chemistry": 2,
+    "Pilot": 2,
+    "Medicine": 1,
+    "Survival": 1,
+    "Crafting": 1,
+    "Engineering": 1,
+    "Biology": 1,
+    "Guns": 1,
+    "Leadership": 1
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "Initiative 2; sees 5 blocks, hears 2; a shot at 10 blocks −48, at 20 blocks −88",
+     "cs": "iniciativa 2; vidí 5 bloků, slyší 2; výstřel na 10 bloků −48, na 20 bloků −88"
+    },
+    {
+     "at": 2,
+     "en": "Initiative 4; sees 10 blocks, hears 4; a shot at 10 blocks −40, at 20 blocks −80",
+     "cs": "iniciativa 4; vidí 10 bloků, slyší 4; výstřel na 10 bloků −40, na 20 bloků −80"
+    },
+    {
+     "at": 3,
+     "en": "Initiative 6; sees 15 blocks, hears 6; a shot at 10 blocks −32, at 20 blocks −72",
+     "cs": "iniciativa 6; vidí 15 bloků, slyší 6; výstřel na 10 bloků −32, na 20 bloků −72"
+    },
+    {
+     "at": 4,
+     "en": "Initiative 8; sees 20 blocks, hears 8; a shot at 10 blocks −24, at 20 blocks −64",
+     "cs": "iniciativa 8; vidí 20 bloků, slyší 8; výstřel na 10 bloků −24, na 20 bloků −64"
+    },
+    {
+     "at": 5,
+     "en": "Initiative 10; sees 25 blocks, hears 10; a shot at 10 blocks −16, at 20 blocks −56",
+     "cs": "iniciativa 10; vidí 25 bloků, slyší 10; výstřel na 10 bloků −16, na 20 bloků −56"
+    },
+    {
+     "at": 6,
+     "en": "Initiative 12; sees 30 blocks, hears 12; a shot at 10 blocks −8, at 20 blocks −48",
+     "cs": "iniciativa 12; vidí 30 bloků, slyší 12; výstřel na 10 bloků −8, na 20 bloků −48"
+    },
+    {
+     "at": 7,
+     "en": "Initiative 14; sees 35 blocks, hears 14; a shot at 10 blocks ±0, at 20 blocks −40",
+     "cs": "iniciativa 14; vidí 35 bloků, slyší 14; výstřel na 10 bloků ±0, na 20 bloků −40"
+    },
+    {
+     "at": 8,
+     "en": "Initiative 16; sees 40 blocks, hears 16; a shot at 10 blocks +8, at 20 blocks −32",
+     "cs": "iniciativa 16; vidí 40 bloků, slyší 16; výstřel na 10 bloků +8, na 20 bloků −32"
+    },
+    {
+     "at": 9,
+     "en": "Initiative 18; sees 45 blocks, hears 18; a shot at 10 blocks +16, at 20 blocks −24",
+     "cs": "iniciativa 18; vidí 45 bloků, slyší 18; výstřel na 10 bloků +16, na 20 bloků −24"
+    },
+    {
+     "at": 10,
+     "en": "Initiative 20; sees 50 blocks, hears 20; a shot at 10 blocks +24, at 20 blocks −16",
+     "cs": "iniciativa 20; vidí 50 bloků, slyší 20; výstřel na 10 bloků +24, na 20 bloků −16"
+    }
+   ]
+  },
+  {
+   "name": "Endurance",
+   "cs_name": "Odolnost",
+   "kind": "attribute",
+   "en": "How much you take: 2 HP a point, dying lasts down to minus your Endurance, and most crits that knock down, knock out or cripple ask how much of it you have.",
+   "cs": "Kolik vydržíte: 2 HP za bod, umírání trvá do minus vaší Odolnosti a většina kritických zásahů, které srazí, omráčí nebo zmrzačí, se ptá, kolik jí máte.",
+   "skills": {
+    "Athletics": 2,
+    "Survival": 1,
+    "Biology": 1
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "+2 HP; dead under −1 HP; rads −2 %, poison and disease −5 %; healing +0.3",
+     "cs": "+2 HP; mrtev pod −1 HP; radiace −2 %, jedy a nemoci −5 %; léčení +0,3"
+    },
+    {
+     "at": 2,
+     "en": "+4 HP; dead under −2 HP; rads −4 %, poison and disease −10 %; healing +0.7",
+     "cs": "+4 HP; mrtev pod −2 HP; radiace −4 %, jedy a nemoci −10 %; léčení +0,7"
+    },
+    {
+     "at": 3,
+     "en": "+6 HP; dead under −3 HP; rads −6 %, poison and disease −15 %; healing +1.0",
+     "cs": "+6 HP; mrtev pod −3 HP; radiace −6 %, jedy a nemoci −15 %; léčení +1,0"
+    },
+    {
+     "at": 4,
+     "en": "+8 HP; dead under −4 HP; rads −8 %, poison and disease −20 %; healing +1.3",
+     "cs": "+8 HP; mrtev pod −4 HP; radiace −8 %, jedy a nemoci −20 %; léčení +1,3"
+    },
+    {
+     "at": 5,
+     "en": "+10 HP; dead under −5 HP; rads −10 %, poison and disease −25 %; healing +1.7",
+     "cs": "+10 HP; mrtev pod −5 HP; radiace −10 %, jedy a nemoci −25 %; léčení +1,7"
+    },
+    {
+     "at": 6,
+     "en": "+12 HP; dead under −6 HP; rads −12 %, poison and disease −30 %; healing +2.0",
+     "cs": "+12 HP; mrtev pod −6 HP; radiace −12 %, jedy a nemoci −30 %; léčení +2,0"
+    },
+    {
+     "at": 7,
+     "en": "+14 HP; dead under −7 HP; rads −14 %, poison and disease −35 %; healing +2.3",
+     "cs": "+14 HP; mrtev pod −7 HP; radiace −14 %, jedy a nemoci −35 %; léčení +2,3"
+    },
+    {
+     "at": 8,
+     "en": "+16 HP; dead under −8 HP; rads −16 %, poison and disease −40 %; healing +2.7",
+     "cs": "+16 HP; mrtev pod −8 HP; radiace −16 %, jedy a nemoci −40 %; léčení +2,7"
+    },
+    {
+     "at": 9,
+     "en": "+18 HP; dead under −9 HP; rads −18 %, poison and disease −45 %; healing +3.0",
+     "cs": "+18 HP; mrtev pod −9 HP; radiace −18 %, jedy a nemoci −45 %; léčení +3,0"
+    },
+    {
+     "at": 10,
+     "en": "+20 HP; dead under −10 HP; rads −20 %, poison and disease −50 %; healing +3.3",
+     "cs": "+20 HP; mrtev pod −10 HP; radiace −20 %, jedy a nemoci −50 %; léčení +3,3"
+    }
+   ]
+  },
+  {
+   "name": "Charisma",
+   "cs_name": "Charisma",
+   "kind": "attribute",
+   "en": "Every talk, every price and everybody you lead. Dump it and somebody else must speak, buy and recruit for you.",
+   "cs": "Každý rozhovor, každá cena a každý, koho vedete. Kdo ji zahodí, za toho musí mluvit, nakupovat a nabírat lidi někdo jiný.",
+   "skills": {
+    "Rhetorics": 5,
+    "Economy": 4,
+    "Leadership": 4,
+    "Gambling": 2
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "starts Rhetorics at 5, Economy at 4; your leader's bonus reaches 3 blocks",
+     "cs": "Rétorika začíná na 5, Ekonomie na 4; vaše vedení dosáhne 3 bloků"
+    },
+    {
+     "at": 2,
+     "en": "starts Rhetorics at 10, Economy at 8; your leader's bonus reaches 6 blocks",
+     "cs": "Rétorika začíná na 10, Ekonomie na 8; vaše vedení dosáhne 6 bloků"
+    },
+    {
+     "at": 3,
+     "en": "starts Rhetorics at 15, Economy at 12; your leader's bonus reaches 9 blocks",
+     "cs": "Rétorika začíná na 15, Ekonomie na 12; vaše vedení dosáhne 9 bloků"
+    },
+    {
+     "at": 4,
+     "en": "starts Rhetorics at 20, Economy at 16; your leader's bonus reaches 12 blocks",
+     "cs": "Rétorika začíná na 20, Ekonomie na 16; vaše vedení dosáhne 12 bloků"
+    },
+    {
+     "at": 5,
+     "en": "starts Rhetorics at 25, Economy at 20; your leader's bonus reaches 15 blocks",
+     "cs": "Rétorika začíná na 25, Ekonomie na 20; vaše vedení dosáhne 15 bloků"
+    },
+    {
+     "at": 6,
+     "en": "starts Rhetorics at 30, Economy at 24; your leader's bonus reaches 18 blocks",
+     "cs": "Rétorika začíná na 30, Ekonomie na 24; vaše vedení dosáhne 18 bloků"
+    },
+    {
+     "at": 7,
+     "en": "starts Rhetorics at 35, Economy at 28; your leader's bonus reaches 21 blocks",
+     "cs": "Rétorika začíná na 35, Ekonomie na 28; vaše vedení dosáhne 21 bloků"
+    },
+    {
+     "at": 8,
+     "en": "starts Rhetorics at 40, Economy at 32; your leader's bonus reaches 24 blocks",
+     "cs": "Rétorika začíná na 40, Ekonomie na 32; vaše vedení dosáhne 24 bloků"
+    },
+    {
+     "at": 9,
+     "en": "starts Rhetorics at 45, Economy at 36; your leader's bonus reaches 27 blocks",
+     "cs": "Rétorika začíná na 45, Ekonomie na 36; vaše vedení dosáhne 27 bloků"
+    },
+    {
+     "at": 10,
+     "en": "starts Rhetorics at 50, Economy at 40; your leader's bonus reaches 30 blocks",
+     "cs": "Rétorika začíná na 50, Ekonomie na 40; vaše vedení dosáhne 30 bloků"
+    }
+   ]
+  },
+  {
+   "name": "Intelligence",
+   "cs_name": "Inteligence",
+   "kind": "attribute",
+   "en": "How fast every skill grows: 2 skill points a level for each point, for the whole life of the character. It never helps in a fight by itself.",
+   "cs": "Jak rychle rostou všechny dovednosti: 2 body dovedností za úroveň za každý bod, po celý život postavy. V boji sama nepomůže.",
+   "skills": {
+    "Computer Science": 4,
+    "Engineering": 2,
+    "Medicine": 1
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "7 skill points a level (a human); by level 10: 63",
+     "cs": "7 bodů dovedností za úroveň (člověk); do 10. úrovně 63"
+    },
+    {
+     "at": 2,
+     "en": "9 skill points a level (a human); by level 10: 81",
+     "cs": "9 bodů dovedností za úroveň (člověk); do 10. úrovně 81"
+    },
+    {
+     "at": 3,
+     "en": "11 skill points a level (a human); by level 10: 99",
+     "cs": "11 bodů dovedností za úroveň (člověk); do 10. úrovně 99"
+    },
+    {
+     "at": 4,
+     "en": "13 skill points a level (a human); by level 10: 117",
+     "cs": "13 bodů dovedností za úroveň (člověk); do 10. úrovně 117"
+    },
+    {
+     "at": 5,
+     "en": "15 skill points a level (a human); by level 10: 135",
+     "cs": "15 bodů dovedností za úroveň (člověk); do 10. úrovně 135"
+    },
+    {
+     "at": 6,
+     "en": "17 skill points a level (a human); by level 10: 153",
+     "cs": "17 bodů dovedností za úroveň (člověk); do 10. úrovně 153"
+    },
+    {
+     "at": 7,
+     "en": "19 skill points a level (a human); by level 10: 171",
+     "cs": "19 bodů dovedností za úroveň (člověk); do 10. úrovně 171"
+    },
+    {
+     "at": 8,
+     "en": "21 skill points a level (a human); by level 10: 189",
+     "cs": "21 bodů dovedností za úroveň (člověk); do 10. úrovně 189"
+    },
+    {
+     "at": 9,
+     "en": "23 skill points a level (a human); by level 10: 207",
+     "cs": "23 bodů dovedností za úroveň (člověk); do 10. úrovně 207"
+    },
+    {
+     "at": 10,
+     "en": "25 skill points a level (a human); by level 10: 225",
+     "cs": "25 bodů dovedností za úroveň (člověk); do 10. úrovně 225"
+    }
+   ]
+  },
+  {
+   "name": "Agility",
+   "cs_name": "Obratnost",
+   "kind": "attribute",
+   "en": "How much you do in a turn and how hard you are to hit: an AP for every 2 points, 1 AC a point. Only even numbers bring an AP.",
+   "cs": "Kolik toho za tah stihnete a jak těžko vás trefí: 1 AP za každé 2 body, 1 AC za bod. AP přidají jen sudá čísla.",
+   "skills": {
+    "Sneak": 3,
+    "Guns": 2,
+    "Athletics": 2,
+    "Pilot": 2,
+    "Survival": 1,
+    "Crafting": 1,
+    "Chemistry": 1
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "5 AP a turn: 1 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 1",
+     "cs": "5 AP na tah: 1× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 1"
+    },
+    {
+     "at": 2,
+     "en": "6 AP a turn: 1 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 2",
+     "cs": "6 AP na tah: 1× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 2"
+    },
+    {
+     "at": 3,
+     "en": "6 AP a turn: 1 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 3",
+     "cs": "6 AP na tah: 1× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 3"
+    },
+    {
+     "at": 4,
+     "en": "7 AP a turn: 1 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 4",
+     "cs": "7 AP na tah: 1× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 4"
+    },
+    {
+     "at": 5,
+     "en": "7 AP a turn: 1 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 5",
+     "cs": "7 AP na tah: 1× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 5"
+    },
+    {
+     "at": 6,
+     "en": "8 AP a turn: 2 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 6",
+     "cs": "8 AP na tah: 2× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 6"
+    },
+    {
+     "at": 7,
+     "en": "8 AP a turn: 2 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 7",
+     "cs": "8 AP na tah: 2× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 7"
+    },
+    {
+     "at": 8,
+     "en": "9 AP a turn: 2 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 8",
+     "cs": "9 AP na tah: 2× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 8"
+    },
+    {
+     "at": 9,
+     "en": "9 AP a turn: 2 × a pistol (4 AP) or 1 × a rifle (5 AP), the rest walks; AC 9",
+     "cs": "9 AP na tah: 2× pistole (4 AP) nebo 1× puška (5 AP), zbytek na chůzi; AC 9"
+    },
+    {
+     "at": 10,
+     "en": "10 AP a turn: 2 × a pistol (4 AP) or 2 × a rifle (5 AP), the rest walks; AC 10",
+     "cs": "10 AP na tah: 2× pistole (4 AP) nebo 2× puška (5 AP), zbytek na chůzi; AC 10"
+    }
+   ]
+  },
+  {
+   "name": "Luck",
+   "cs_name": "Štěstí",
+   "kind": "attribute",
+   "en": "It stands behind every roll of yours: what failed comes out after all, what hit you misses, what you find doubles; 1 % to crit a point. Under 5 your critical failures get worse.",
+   "cs": "Stojí za každým vaším hodem: co se nepovedlo, nakonec vyjde, co vás trefilo, mine, co najdete, se zdvojí; 1 % na kritický zásah za bod. Pod 5 jsou horší vaše kritické neúspěchy.",
+   "skills": {
+    "Gambling": 3
+   },
+   "levels": [
+    {
+     "at": 1,
+     "en": "crit 1 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 1 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 2 % each; double loot 0.5 %",
+     "cs": "kritický zásah 1 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 1 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 2 %; dvojitá kořist 0,5 %"
+    },
+    {
+     "at": 2,
+     "en": "crit 2 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 2 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 4 % each; double loot 1 %",
+     "cs": "kritický zásah 2 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 2 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 4 %; dvojitá kořist 1 %"
+    },
+    {
+     "at": 3,
+     "en": "crit 3 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 3 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 6 % each; double loot 1.5 %",
+     "cs": "kritický zásah 3 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 3 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 6 %; dvojitá kořist 1,5 %"
+    },
+    {
+     "at": 4,
+     "en": "crit 4 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 4 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 8 % each; double loot 2 %",
+     "cs": "kritický zásah 4 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 4 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 8 %; dvojitá kořist 2 %"
+    },
+    {
+     "at": 5,
+     "en": "crit 5 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 5 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 10 % each; double loot 2.5 %",
+     "cs": "kritický zásah 5 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 5 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 10 %; dvojitá kořist 2,5 %"
+    },
+    {
+     "at": 6,
+     "en": "crit 6 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 6 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 12 % each; double loot 3 %",
+     "cs": "kritický zásah 6 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 6 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 12 %; dvojitá kořist 3 %"
+    },
+    {
+     "at": 7,
+     "en": "crit 7 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 7 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 14 % each; double loot 3.5 %",
+     "cs": "kritický zásah 7 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 7 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 14 %; dvojitá kořist 3,5 %"
+    },
+    {
+     "at": 8,
+     "en": "crit 8 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 8 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 16 % each; double loot 4 %",
+     "cs": "kritický zásah 8 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 8 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 16 %; dvojitá kořist 4 %"
+    },
+    {
+     "at": 9,
+     "en": "crit 9 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 9 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 18 % each; double loot 4.5 %",
+     "cs": "kritický zásah 9 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 9 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 18 %; dvojitá kořist 4,5 %"
+    },
+    {
+     "at": 10,
+     "en": "crit 10 %; a failed roll comes out after all, an action's AP come back, a hit turns into a crit, a crit gets worse, the harm is the most it can be: 10 % each; a hit on you misses, a crit on you is a plain hit, a sickness, an addiction, a jam or a mine lets you be, healing doubles: 20 % each; double loot 5 %",
+     "cs": "kritický zásah 10 %; neúspěšný hod nakonec vyjde, vrátí se AP akce, zásah se změní v kritický, kritický je o stupeň horší, zranění je největší možné: každé 10 %; zásah do vás mine, kritický do vás je obyčejný, nemoc, závislost, zaseknutí nebo mina vás nechá být, léčení se zdvojí: každé 20 %; dvojitá kořist 5 %"
+    }
+   ]
+  },
+  {
+   "name": "Athletics",
+   "cs_name": "Atletika",
+   "kind": "skill",
+   "en": "The body at work: fists, throws, heavy blades, what you carry and how you fall.",
+   "cs": "Tělo v práci: pěsti, hody, těžké čepele, co unesete a jak padáte.",
+   "weapons": {
+    "en": "Throwing, Unarmed whole; Swords, Grenades two thirds; Hammers, Axes with another skill; Techno Weapons half",
+    "cs": "Házení a Beze zbraně celé; Meče a Granáty ze dvou třetin; Kladiva a Sekery s další dovedností; Techno zbraně z poloviny"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "every point: 0.5 kg carried; every 10: 1 % less harm from blows and bullets, 1 round of breath",
+     "cs": "každý bod: nosnost 0,5 kg; každých 10: o 1 % menší zranění a 1 kolo dechu navíc"
+    },
+    {
+     "at": 20,
+     "en": "a fall of 6 blocks half as bad (20 for each 3 blocks past the third)",
+     "cs": "pád ze 6 bloků bolí napůl (20 za každé 3 bloky nad třetí)"
+    },
+    {
+     "at": 40,
+     "en": "a fall of 6 blocks does nothing (40 for each 3)",
+     "cs": "pád ze 6 bloků nic neudělá (40 za každé 3)"
+    },
+    {
+     "at": 50,
+     "en": "perks: Bonus Move, Quick Recovery, Quick Pockets, Weapon Handling",
+     "cs": "perky: Bonus Move, Quick Recovery, Quick Pockets, Weapon Handling",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "bare hands hit harder: +1 at 75 and every 25 on; you turn blows aside, +1 AC a 10 over 50",
+     "cs": "holé ruce bijí silněji: +1 na 75 a každých dalších 25; odrážíte rány, +1 AC za 10 nad 50"
+    },
+    {
+     "at": 75,
+     "en": "perks: Toughness, Heave Ho!, Bonus HtH Damage, Drunken Master",
+     "cs": "perky: Toughness, Heave Ho!, Bonus HtH Damage, Drunken Master",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Strength, Gain Agility, Action Boy, Dodger, Stonewall",
+     "cs": "perky: Gain Strength, Gain Agility, Action Boy, Dodger, Stonewall",
+     "perk": true
+    },
+    {
+     "at": 125,
+     "en": "perks: Bonus HtH Attacks",
+     "cs": "perky: Bonus HtH Attacks",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "your fists pierce armour: a fifth of its threshold",
+     "cs": "vaše pěsti prorážejí zbroj: jen pětina jejího prahu"
+    },
+    {
+     "at": 150,
+     "en": "perks: Strong Back, Slayer, Lifegiver",
+     "cs": "perky: Strong Back, Slayer, Lifegiver",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Medicine",
+   "cs_name": "Medicína",
+   "kind": "skill",
+   "en": "Healing people: wounds, sickness, operations, the dead brought back in time.",
+   "cs": "Léčení lidí: rány, nemoci, operace, i oživení, když přijdete včas.",
+   "weapons": {
+    "en": "Knives three quarters",
+    "cs": "Nože ze tří čtvrtin"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "every 50: 1 to your own healing; every point: 1 more rad out with a dose of RadAway",
+     "cs": "každých 50: +1 k vlastnímu léčení; každý bod: o 1 rad víc z dávky RadAway"
+    },
+    {
+     "at": 10,
+     "en": "7 recipes (to 20): Brew herbal tea, Press sugar pills, Rag dressings, Rehydration salts, Antiseptic ...",
+     "cs": "7 receptů (do 20): Brew herbal tea, Press sugar pills, Rag dressings, Rehydration salts, Antiseptic ...",
+     "work": true
+    },
+    {
+     "at": 20,
+     "en": "you dress, sew and splint a wound",
+     "cs": "obvážete, sešijete a dáte do dlahy"
+    },
+    {
+     "at": 25,
+     "en": "4 recipes (to 45): Boiled dressings and splints, Willow-bark extract, Mould broth, Weak gene therapy",
+     "cs": "4 recepty (do 45): Boiled dressings and splints, Willow-bark extract, Mould broth, Weak gene therapy",
+     "work": true
+    },
+    {
+     "at": 30,
+     "en": "a beaten enemy kept alive (30 to 50 by how badly he is hurt)",
+     "cs": "poražený nepřítel přežije (30 až 50 podle toho, jak na tom je)"
+    },
+    {
+     "at": 40,
+     "en": "the trauma pack, a drip, chloroform without killing the patient",
+     "cs": "úrazový balíček, kapačka, chloroform, který pacienta nezabije"
+    },
+    {
+     "at": 40,
+     "en": "2 research projects: Mould broth, Gene therapy, simplified",
+     "cs": "2 výzkumné projekty: Mould broth, Gene therapy, simplified",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "atropine against nerve poison",
+     "cs": "atropin proti nervovým jedům"
+    },
+    {
+     "at": 50,
+     "en": "17 recipes (to 70): Collect a blood bag, Gene therapy from a found vector, Refine antitoxin, Make rabies vaccine, Raise antivenom in hens ...",
+     "cs": "17 receptů (do 70): Collect a blood bag, Gene therapy from a found vector, Refine antitoxin, Make rabies vaccine, Raise antivenom in hens ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "6 research projects: Antiserum, Herbal extracts, Phage therapy, Gene extraction ...",
+     "cs": "6 výzkumných projektů: Antiserum, Herbal extracts, Phage therapy, Gene extraction ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Medic!",
+     "cs": "perky: Medic!",
+     "perk": true
+    },
+    {
+     "at": 80,
+     "en": "5 recipes (to 90): Grow TBE vaccine, Grow hepatitis A vaccine, Make stimpaks, Make hydra, Make trauma medicine",
+     "cs": "5 receptů (do 90): Grow TBE vaccine, Grow hepatitis A vaccine, Make stimpaks, Make hydra, Make trauma medicine",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "an operation on skin or a limb is sure in a clinic with Tier III supplies; under it a roll",
+     "cs": "operace kůže nebo končetiny je jistá na klinice s vybavením III; pod tím hod"
+    },
+    {
+     "at": 100,
+     "en": "2 recipes (to 100): Gene therapy, T3 gene, Make hypos",
+     "cs": "2 recepty (do 100): Gene therapy, T3 gene, Make hypos",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "3 research projects: Blood bank, Purified antisera, Tuned gene vectors",
+     "cs": "3 výzkumné projekty: Blood bank, Purified antisera, Tuned gene vectors",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Living Anatomy, Lab Rat, Old Friend",
+     "cs": "perky: Living Anatomy, Lab Rat, Old Friend",
+     "perk": true
+    },
+    {
+     "at": 125,
+     "en": "eyes, ears, lungs and gut sure (heart and spine 143, the brain 167)",
+     "cs": "oči, uši, plíce a střeva jistě (srdce a páteř 143, mozek 167)"
+    },
+    {
+     "at": 150,
+     "en": "2 recipes (to 150): Gene therapy, T4 gene, Grow a graft",
+     "cs": "2 recepty (do 150): Gene therapy, T4 gene, Grow a graft",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "4 research projects: Designer gene vectors, Grown grafts, Infirmary IV, Regenerative medicine",
+     "cs": "4 výzkumné projekty: Designer gene vectors, Grown grafts, Infirmary IV, Regenerative medicine",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Field Surgeon, Flash of Insight",
+     "cs": "perky: Field Surgeon, Flash of Insight",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Computer Science",
+   "cs_name": "Informatika",
+   "kind": "skill",
+   "en": "Computers and what they command: accounts, robots, drones. Nothing for a fist fight.",
+   "cs": "Počítače a to, čemu velí: účty, roboti, drony. V pěstním souboji k ničemu.",
+   "weapons": null,
+   "levels": [
+    {
+     "at": 40,
+     "en": "you see what a system is and which version runs in it; a Tier III robot brought home woken for you (IV: 60), with Engineering",
+     "cs": "poznáte, co je systém zač a jaká verze v něm běží; probudíte přineseného robota III (IV: 60), spolu s Inženýrstvím"
+    },
+    {
+     "at": 50,
+     "en": "on a terminal you see which characters of a password were right; in a fight you read a machine's key, a character a go for every 50",
+     "cs": "na terminálu vidíte, které znaky hesla byly správně; v boji čtete klíč stroje, znak na pokus za každých 50"
+    },
+    {
+     "at": 50,
+     "en": "2 research projects: Implant salvage, Libraries",
+     "cs": "2 výzkumné projekty: Implant salvage, Libraries",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Comprehension, Power User",
+     "cs": "perky: Comprehension, Power User",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "a turned machine obeys for no AP; you can write a hack for a small drone (a rifle drone 106, a security robot 131, a heavy humanoid 178)",
+     "cs": "převzatý stroj poslouchá bez AP; napíšete hack na malý dron (puškový dron 106, strážní robot 131, těžký humanoid 178)"
+    },
+    {
+     "at": 100,
+     "en": "5 research projects: Drones III, Drones III R2, Floodlights and sensors, Radio ...",
+     "cs": "5 výzkumných projektů: Drones III, Drones III R2, Floodlights and sensors, Radio ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Intelligence, Backdoor, Data Miner, Lab Rat, Nerd Rage!",
+     "cs": "perky: Gain Intelligence, Backdoor, Data Miner, Lab Rat, Nerd Rage!",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "three characters a go: a security robot is yours in three",
+     "cs": "tři znaky na pokus: strážní robot je váš za tři"
+    },
+    {
+     "at": 150,
+     "en": "2 research projects: Cybernetics, Microelectronics",
+     "cs": "2 výzkumné projekty: Cybernetics, Microelectronics",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Daemon, Flash of Insight",
+     "cs": "perky: Daemon, Flash of Insight",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Sneak",
+   "cs_name": "Plížení",
+   "kind": "skill",
+   "en": "Not being seen: shots nobody expects, other people's pockets, locks, other people's colours.",
+   "cs": "Nebýt viděn: rány, které nikdo nečeká, cizí kapsy, zámky, cizí barvy.",
+   "weapons": {
+    "en": "Spycraft half",
+    "cs": "Špionáž z poloviny"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "every 10: 1 % to crit, always; a sneaker is compared, never rolled: how deep in their sight you are against your Sneak",
+     "cs": "každých 10: 1 % na kritický zásah, vždy; plížení se porovnává, nehází: jak hluboko jste v jejich dohledu proti vašemu Plížení"
+    },
+    {
+     "at": 50,
+     "en": "perks: Silent Running, Earlier Sequence, Light Step, Thief",
+     "cs": "perky: Silent Running, Earlier Sequence, Light Step, Thief",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "a cylinder lock picked",
+     "cs": "otevřete cylindrický zámek"
+    },
+    {
+     "at": 75,
+     "en": "perks: Tunnel Rat, Pickpocket, Harmless",
+     "cs": "perky: Tunnel Rat, Pickpocket, Harmless",
+     "perk": true
+    },
+    {
+     "at": 90,
+     "en": "a small thing out of an ordinary man's pocket, sure (his Survival + 50 + 5 a kg; under it a roll)",
+     "cs": "drobnost z kapsy obyčejného člověka jistě (jeho Přežití + 50 + 5 za kg; pod tím hod)"
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Agility, Silent Death, Master Thief",
+     "cs": "perky: Gain Agility, Silent Death, Master Thief",
+     "perk": true
+    },
+    {
+     "at": 140,
+     "en": "what he holds in his hand (+50)",
+     "cs": "to, co drží v ruce (+50)"
+    },
+    {
+     "at": 150,
+     "en": "perks: Ghost",
+     "cs": "perky: Ghost",
+     "perk": true
+    },
+    {
+     "at": 240,
+     "en": "what he wears (+150)",
+     "cs": "to, co má na sobě (+150)"
+    }
+   ]
+  },
+  {
+   "name": "Survival",
+   "cs_name": "Přežití",
+   "kind": "skill",
+   "en": "Living outside: food, water, trails, danger seen in time.",
+   "cs": "Život venku: jídlo, voda, stopy, nebezpečí spatřené včas.",
+   "weapons": {
+    "en": "Spears whole; Knives three quarters; Swords, Mines two thirds; Traps with Crafting; Alarms half",
+    "cs": "Kopí celá; Nože ze tří čtvrtin; Meče a Miny ze dvou třetin; Pasti s Řemeslem; Poplachy z poloviny"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "every point: 1 % more out of every meal and litre, 1 % faster on the map (to 100); every 20: 1 to healing; the party's best sees the ambush first",
+     "cs": "každý bod: o 1 % víc z každého jídla a litru, o 1 % rychleji na mapě (do 100); každých 20: +1 k léčení; nejlepší z party vidí přepadení první"
+    },
+    {
+     "at": 5,
+     "en": "76 recipes (to 20): Break up rubble, Set up washtubs, Knap stone heads, Fatten a goat on clean feed, Wound powder ...",
+     "cs": "76 receptů (do 20): Break up rubble, Set up washtubs, Knap stone heads, Fatten a goat on clean feed, Wound powder ...",
+     "work": true
+    },
+    {
+     "at": 10,
+     "en": "junk in the ruins; 15: greens, eggs, bones; 20: herbs, fish, rats, sinew",
+     "cs": "haraburdí v ruinách; 15: zelenina, vejce, kosti; 20: byliny, ryby, krysy, šlachy"
+    },
+    {
+     "at": 25,
+     "en": "mushrooms, hens, hides, household goods, cars to strip",
+     "cs": "houby, slepice, kůže, věci z domácností, auta na díly"
+    },
+    {
+     "at": 25,
+     "en": "11 recipes (to 30): Build stalls, Cook with sauerkraut, Graze big stock on clean pasture, Brew beer, Roof a trench ...",
+     "cs": "11 receptů (do 30): Build stalls, Cook with sauerkraut, Graze big stock on clean pasture, Brew beer, Roof a trench ...",
+     "work": true
+    },
+    {
+     "at": 30,
+     "en": "a drugged one's trail followed",
+     "cs": "jdete po stopě uspaného"
+    },
+    {
+     "at": 40,
+     "en": "motors, pumps and machine wrecks found",
+     "cs": "najdete motory, čerpadla a vraky strojů"
+    },
+    {
+     "at": 50,
+     "en": "perks: Awareness, Pathfinder, Faster Healing, Earlier Sequence, Cautious Nature, Scout, Fortune Finder, Lead Belly",
+     "cs": "perky: Awareness, Pathfinder, Faster Healing, Earlier Sequence, Cautious Nature, Scout, Fortune Finder, Lead Belly",
+     "perk": true
+    },
+    {
+     "at": 60,
+     "en": "3 recipes (to 60): Pack 2040s rations, Pack combat rations, Pack rad-binding rations",
+     "cs": "3 recepty (do 60): Pack 2040s rations, Pack combat rations, Pack rad-binding rations",
+     "work": true
+    },
+    {
+     "at": 75,
+     "en": "Pain up to 75 ignored (always up to your Survival)",
+     "cs": "Bolest do 75 ignorujete (vždy do výše Přežití)"
+    },
+    {
+     "at": 75,
+     "en": "perks: Toughness, Night Vision",
+     "cs": "perky: Toughness, Night Vision",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Perception, Gain Endurance, Rad Child, Scrounger, Home Turf, Explorer, Die Hard",
+     "cs": "perky: Gain Perception, Gain Endurance, Rad Child, Scrounger, Home Turf, Explorer, Die Hard",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Survivalist, Lifegiver",
+     "cs": "perky: Survivalist, Lifegiver",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Crafting",
+   "cs_name": "Řemeslo",
+   "kind": "skill",
+   "en": "Hands that make and mend: half the base's work, bows, traps, a jammed gun.",
+   "cs": "Ruce, které vyrábějí a opravují: půlka práce na základně, luky, pasti, zaseknutá zbraň.",
+   "weapons": {
+    "en": "Bows three quarters; Hammers with Athletics; Traps with Survival",
+    "cs": "Luky ze tří čtvrtin; Kladiva s Atletikou; Pasti s Přežitím"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "a repair kit gives +10 %; 25: +15, 50: +20, 75: +25, 100: +30",
+     "cs": "opravná sada přidá +10 %; 25: +15, 50: +20, 75: +25, 100: +30"
+    },
+    {
+     "at": 5,
+     "en": "52 recipes (to 20): Scrap mechanical parts, Cold-hammer weapon parts, Build a VIP latrine, Fit out a classroom, Sweat solder from boards ...",
+     "cs": "52 receptů (do 20): Scrap mechanical parts, Cold-hammer weapon parts, Build a VIP latrine, Fit out a classroom, Sweat solder from boards ...",
+     "work": true
+    },
+    {
+     "at": 20,
+     "en": "sights, magazines and armour upgrades fitted",
+     "cs": "nasadíte mířidla, zásobníky a vylepšení zbroje"
+    },
+    {
+     "at": 25,
+     "en": "a piece of armour refitted for your body, 25 a tier",
+     "cs": "přešijete kus zbroje na své tělo, 25 za stupeň"
+    },
+    {
+     "at": 25,
+     "en": "74 recipes (to 45): Build a brick cell, Bellows furnace, Season and oil hafts I into II, Burn cement and cast concrete, Reload with hand-made primers ...",
+     "cs": "74 receptů (do 45): Build a brick cell, Bellows furnace, Season and oil hafts I into II, Burn cement and cast concrete, Reload with hand-made primers ...",
+     "work": true
+    },
+    {
+     "at": 42,
+     "en": "a jam cleared in a gun just under three quarters (a wreck: 116)",
+     "cs": "vyčistíte záseky u zbraně těsně pod třemi čtvrtinami (vrak: 116)"
+    },
+    {
+     "at": 50,
+     "en": "a cabinet forced, loudly",
+     "cs": "vypáčíte skříň, hlasitě"
+    },
+    {
+     "at": 50,
+     "en": "17 recipes (to 70): Armour repair kit, Load factory-grade rounds, Rework gun parts I into II, Machine rifled barrels and actions, Make factory primers ...",
+     "cs": "17 receptů (do 70): Armour repair kit, Load factory-grade rounds, Rework gun parts I into II, Machine rifled barrels and actions, Make factory primers ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Mr. Fixit, Salvager, Hand Loader",
+     "cs": "perky: Mr. Fixit, Salvager, Hand Loader",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "7 recipes (to 80): Lay up aramid panels, Alloy steel from pre-war scrap, Grind optical glass, Machine alloy blades, Sinter ceramic and alloy plates ...",
+     "cs": "7 receptů (do 80): Lay up aramid panels, Alloy steel from pre-war scrap, Grind optical glass, Machine alloy blades, Sinter ceramic and alloy plates ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Jury Rigging, Assembly Line, Foreman",
+     "cs": "perky: Jury Rigging, Assembly Line, Foreman",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Master Craftsman",
+     "cs": "perky: Master Craftsman",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Engineering",
+   "cs_name": "Inženýrství",
+   "kind": "skill",
+   "en": "What has a plug or an engine: energy weapons, power, vehicles, most of the research.",
+   "cs": "Co má zástrčku nebo motor: energetické zbraně, elektřina, vozidla, většina výzkumu.",
+   "weapons": {
+    "en": "Energy Weapons, Techno Weapons, Alarms half",
+    "cs": "Energetické zbraně, Techno zbraně a Poplachy z poloviny"
+   },
+   "levels": [
+    {
+     "at": 10,
+     "en": "9 recipes (to 20): Pull cells from junk, Salt-water cell, Charge cells, Fit out a pub, Fit out a screen room ...",
+     "cs": "9 receptů (do 20): Pull cells from junk, Salt-water cell, Charge cells, Fit out a pub, Fit out a screen room ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "what an EMP switched off mended, 25 a tier",
+     "cs": "opravíte, co vypnul EMP, 25 za stupeň"
+    },
+    {
+     "at": 25,
+     "en": "36 recipes (to 45): Strip an old car, Simple body mod, Build a solar array, Get an old car running, Make a lead battery ...",
+     "cs": "36 receptů (do 45): Strip an old car, Simple body mod, Build a solar array, Get an old car running, Make a lead battery ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "11 research projects: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
+     "cs": "11 výzkumných projektů: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
+     "work": true
+    },
+    {
+     "at": 40,
+     "en": "a Tier III robot woken (IV: 60), with Computer Science",
+     "cs": "probudíte robota III (IV: 60), spolu s Informatikou"
+    },
+    {
+     "at": 50,
+     "en": "23 recipes (to 70): Build a modern house, Mechanical implant, Convert a truck, Nickel-iron cell, Build electronic implants ...",
+     "cs": "23 receptů (do 70): Build a modern house, Mechanical implant, Convert a truck, Nickel-iron cell, Build electronic implants ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "32 research projects: Armour II R2, Fighting trenches, Saw pit, Wood-gas engines ...",
+     "cs": "32 výzkumných projektů: Armour II R2, Fighting trenches, Saw pit, Wood-gas engines ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Grease Monkey",
+     "cs": "perky: Grease Monkey",
+     "perk": true
+    },
+    {
+     "at": 51,
+     "en": "you learn power armour by yourself",
+     "cs": "naučíte se motorovou zbroj sami"
+    },
+    {
+     "at": 80,
+     "en": "6 recipes (to 90): Equip a robotic garage, Raise a kiln to IV, Raise a workshop to III, Raise steam in an old locomotive, Build 2040s tools ...",
+     "cs": "6 receptů (do 90): Equip a robotic garage, Raise a kiln to IV, Raise a workshop to III, Raise steam in an old locomotive, Build 2040s tools ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "10 recipes (to 120): Raise a laboratory to III, Rebuild an electric car, Rebuild pre-war microelectronics, Build a biochem lab, Raise an infirmary to IV ...",
+     "cs": "10 receptů (do 120): Raise a laboratory to III, Rebuild an electric car, Rebuild pre-war microelectronics, Build a biochem lab, Raise an infirmary to IV ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "58 research projects: 40 mm grenades III, Electric fences, Precision parts, Workshop III ...",
+     "cs": "58 výzkumných projektů: 40 mm grenades III, Electric fences, Precision parts, Workshop III ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Intelligence, Overclock, Lab Rat, Nerd Rage!",
+     "cs": "perky: Gain Intelligence, Overclock, Lab Rat, Nerd Rage!",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "3 recipes (to 150): Build a fusion reactor, Raise a laboratory to IV, Raise a workshop to IV",
+     "cs": "3 recepty (do 150): Build a fusion reactor, Raise a laboratory to IV, Raise a workshop to IV",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "27 research projects: 2040s loads, Electric drives, Military gun parts, Workshop IV ...",
+     "cs": "27 výzkumných projektů: 2040s loads, Electric drives, Military gun parts, Workshop IV ...",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Prototype, Reverse Engineer, Flash of Insight",
+     "cs": "perky: Prototype, Reverse Engineer, Flash of Insight",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Chemistry",
+   "cs_name": "Chemie",
+   "kind": "skill",
+   "en": "What burns, bursts, heals or poisons: grenades, rockets, mines, chems, fuel.",
+   "cs": "Co hoří, bouchá, léčí nebo tráví: granáty, rakety, miny, chemie, palivo.",
+   "weapons": {
+    "en": "Explosives whole; Grenades, Mines, Rockets two thirds",
+    "cs": "Výbušniny celé; Granáty, Miny a Rakety ze dvou třetin"
+   },
+   "levels": [
+    {
+     "at": 10,
+     "en": "9 recipes (to 20): Boil down potash, Leach lye, Chlorinate water, Boil soap, Herbal bitters ...",
+     "cs": "9 receptů (do 20): Boil down potash, Leach lye, Chlorinate water, Boil soap, Herbal bitters ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "16 recipes (to 45): Burn lime, Fire pot, Split brine, Ether, Packed charges ...",
+     "cs": "16 receptů (do 45): Burn lime, Fire pot, Split brine, Ether, Packed charges ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "31 recipes (to 70): Atropine, Pervitin from ephedra, Make amphetamine, Make azathioprine, Make sedatives ...",
+     "cs": "31 receptů (do 70): Atropine, Pervitin from ephedra, Make amphetamine, Make azathioprine, Make sedatives ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "11 research projects: Charge packing, Ether anaesthesia, Primers, Sulfa drugs ...",
+     "cs": "11 výzkumných projektů: Charge packing, Ether anaesthesia, Primers, Sulfa drugs ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Cook",
+     "cs": "perky: Cook",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "13 recipes (to 90): Make synthetic opioids, Make povidone-iodine, Refine lab-grade reagents, Make military chems, Make varespladib ...",
+     "cs": "13 receptů (do 90): Make synthetic opioids, Make povidone-iodine, Refine lab-grade reagents, Make military chems, Make varespladib ...",
+     "work": true
+    },
+    {
+     "at": 75,
+     "en": "perks: Pyromaniac",
+     "cs": "perky: Pyromaniac",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "1 recipe (to 100): Make broad antivirals",
+     "cs": "1 recept (do 100): Make broad antivirals",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "20 research projects: Activated charcoal, Edison cell, Respirators, Varespladib ...",
+     "cs": "20 výzkumných projektů: Activated charcoal, Edison cell, Respirators, Varespladib ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Demolition Expert, Lab Rat, Old Friend",
+     "cs": "perky: Demolition Expert, Lab Rat, Old Friend",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "11 research projects: Antidotes and blockers, Carbon composites, Radioprotectors, Ultra-permeable membranes ...",
+     "cs": "11 výzkumných projektů: Antidotes and blockers, Carbon composites, Radioprotectors, Ultra-permeable membranes ...",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Pharmacist, Flash of Insight",
+     "cs": "perky: Pharmacist, Flash of Insight",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Biology",
+   "cs_name": "Biologie",
+   "kind": "skill",
+   "en": "Growing and taming: fields, herds, seeds, and animals that fight beside you.",
+   "cs": "Pěstování a krocení: pole, stáda, osivo a zvířata, která bojují po vašem boku.",
+   "weapons": {
+    "en": "Axes with Athletics",
+    "cs": "Sekery s Atletikou"
+   },
+   "levels": [
+    {
+     "at": 10,
+     "en": "27 recipes (to 20): Clover after the harvest, Field grain on skimmed ground, Build a grow room, Make cheese and butter, Take honey for mead ...",
+     "cs": "27 receptů (do 20): Clover after the harvest, Field grain on skimmed ground, Build a grow room, Make cheese and butter, Take honey for mead ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "33 recipes (to 40): Breed dogs, Milk the cows on clean feed, Breed the guard geese, Ephedra field, Vertical-farm crops ...",
+     "cs": "33 receptů (do 40): Breed dogs, Milk the cows on clean feed, Breed the guard geese, Ephedra field, Vertical-farm crops ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "3 research projects: Hedgerows, Laundering, Ephedra",
+     "cs": "3 výzkumné projekty: Hedgerows, Laundering, Ephedra",
+     "work": true
+    },
+    {
+     "at": 47,
+     "en": "a feral dog tamed (a wolf 69, a tiger 117; in the middle of a fight 50 more); under it a roll",
+     "cs": "ochočíte zdivočelého psa (vlk 69, tygr 117; uprostřed boje o 50 víc); pod tím hod"
+    },
+    {
+     "at": 50,
+     "en": "four animals taught at once, one more every 50; faster the further you are over the need",
+     "cs": "učíte čtyři zvířata naráz, každých 50 o jedno víc; tím rychleji, čím jste výš nad potřebou"
+    },
+    {
+     "at": 50,
+     "en": "6 recipes (to 60): Breed the big beasts, Harvest a Trhač, Milk a Radmie, Culture meat, Grow protein from air ...",
+     "cs": "6 receptů (do 60): Breed the big beasts, Harvest a Trhač, Milk a Radmie, Culture meat, Grow protein from air ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "2 research projects: Chicory, Plantation",
+     "cs": "2 výzkumné projekty: Chicory, Plantation",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "perks: Animal Friend",
+     "cs": "perky: Animal Friend",
+     "perk": true
+    },
+    {
+     "at": 80,
+     "en": "2 recipes (to 90): Culture human steaks, Make lysins",
+     "cs": "2 recepty (do 90): Culture human steaks, Make lysins",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "your animal obeys in a fight for no AP",
+     "cs": "vaše zvíře v boji poslouchá bez AP"
+    },
+    {
+     "at": 100,
+     "en": "7 research projects: Cell-culture vaccines, Fermentation tanks, Mushrooms on straw, Rad scrubbing ...",
+     "cs": "7 výzkumných projektů: Cell-culture vaccines, Fermentation tanks, Mushrooms on straw, Rad scrubbing ...",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Endurance, Good Harvest, Beast Companion, Lab Rat",
+     "cs": "perky: Gain Endurance, Good Harvest, Beast Companion, Lab Rat",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "5 research projects: Fortified rations, Gas fermentation, Lysins and antivirals, Vertical farming ...",
+     "cs": "5 výzkumných projektů: Fortified rations, Gas fermentation, Lysins and antivirals, Vertical farming ...",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Hunter, Flash of Insight",
+     "cs": "perky: Hunter, Flash of Insight",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Pilot",
+   "cs_name": "Pilotáž",
+   "kind": "skill",
+   "en": "Everything that drives or flies. Worth nothing without a vehicle or a drone, a great deal with one.",
+   "cs": "Všechno, co jezdí a létá. Bez vozidla nebo dronu k ničemu, s ním velmi.",
+   "weapons": null,
+   "levels": [
+    {
+     "at": 0,
+     "en": "a car makes 0.6 of its blocks an AP; 50: as built, 100: 1.4, 150: 1.8; the shots of your own drone roll on Pilot",
+     "cs": "auto ujede 0,6 svých bloků za AP; 50: jak bylo postaveno, 100: 1,4, 150: 1,8; vlastní dron střílí Pilotáží"
+    },
+    {
+     "at": 50,
+     "en": "shooting from it costs as on foot; 100: half the penalty, 150: none",
+     "cs": "střelba z něj jako pěšky; 100: poloviční postih, 150: žádný"
+    },
+    {
+     "at": 50,
+     "en": "perks: Road Warrior",
+     "cs": "perky: Road Warrior",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "half again as fast on the road, a fifth less fuel; whom you run down takes 1.4 × the harm",
+     "cs": "po silnici o polovinu rychleji a o pětinu méně paliva; koho srazíte, tomu ublížíte 1,4×"
+    },
+    {
+     "at": 100,
+     "en": "perks: Drone Jockey",
+     "cs": "perky: Drone Jockey",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Ace",
+     "cs": "perky: Ace",
+     "perk": true
+    },
+    {
+     "at": 300,
+     "en": "running down 3 ×, and the vehicle takes a twentieth of every hit",
+     "cs": "sražení 3× a vozidlo utrží dvacetinu každého zásahu"
+    }
+   ]
+  },
+  {
+   "name": "Economy",
+   "cs_name": "Ekonomie",
+   "kind": "skill",
+   "en": "Prices, all the way to 300, and knowing the market.",
+   "cs": "Ceny, až do 300, a znalost trhu.",
+   "weapons": null,
+   "levels": [
+    {
+     "at": 0,
+     "en": "prices go by your Economy against theirs (a base's traders 100, a hub's 150), 50 against you for starting: 100 short you pay double and get a quarter; 50 short 1.5 × and half",
+     "cs": "ceny jdou podle vaší Ekonomie proti jejich (obchodníci základny 100, uzlu 150), 50 proti vám, že začínáte: 100 pod nimi platíte dvojnásobek a dostanete čtvrtinu; 50 pod nimi 1,5× a polovinu"
+    },
+    {
+     "at": 50,
+     "en": "what this land lacks and has plenty of, the big news of demand",
+     "cs": "co zdejší kraj postrádá a čeho má dost, velké zprávy o poptávce"
+    },
+    {
+     "at": 50,
+     "en": "perks: Master Trader",
+     "cs": "perky: Master Trader",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "their effect in numbers; with Rhetorics 75 a leader's deal for a trade route",
+     "cs": "jejich vliv v číslech; s Rétorikou 75 dohoda s vůdcem o obchodní trase"
+    },
+    {
+     "at": 100,
+     "en": "the local producers to buy from",
+     "cs": "místní výrobci, od kterých koupíte"
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Charisma, Quartermaster",
+     "cs": "perky: Gain Charisma, Quartermaster",
+     "perk": true
+    },
+    {
+     "at": 125,
+     "en": "how soon the market comes back",
+     "cs": "kdy se trh vzpamatuje"
+    },
+    {
+     "at": 150,
+     "en": "even with a base's traders; where the missing things abound, the seasons",
+     "cs": "rovný s obchodníky základny; kde je dost toho, co chybí, a roční období"
+    },
+    {
+     "at": 150,
+     "en": "perks: Fixer",
+     "cs": "perky: Fixer",
+     "perk": true
+    },
+    {
+     "at": 200,
+     "en": "each kind's price through the year",
+     "cs": "cena každého druhu zboží během roku"
+    }
+   ]
+  },
+  {
+   "name": "Rhetorics",
+   "cs_name": "Rétorika",
+   "kind": "skill",
+   "en": "The word that ends a fight before it starts, and the people who join you after it.",
+   "cs": "Slovo, které ukončí boj dřív, než začne, a lidé, kteří se k vám po něm přidají.",
+   "weapons": {
+    "en": "Spycraft half",
+    "cs": "Špionáž z poloviny"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "a talk is a roll: your Rhetorics and today's situation (−20 they came to fight, +20 you saw them first)",
+     "cs": "rozhovor je hod: vaše Rétorika a situace (−20 přišli bojovat, +20 viděli jste je první)"
+    },
+    {
+     "at": 50,
+     "en": "a captive with no loyalty joins you (10 more for each step of it); a group in the base won over",
+     "cs": "zajatec bez loajality se přidá (o 10 víc za každý její stupeň); získáte si skupinu na základně"
+    },
+    {
+     "at": 50,
+     "en": "perks: Comprehension, Negotiator, Magnetic Personality",
+     "cs": "perky: Comprehension, Negotiator, Magnetic Personality",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "with Economy 75 a leader's deal for a trade route",
+     "cs": "s Ekonomií 75 dohoda s vůdcem o obchodní trase"
+    },
+    {
+     "at": 100,
+     "en": "an evening's music earns a day's wage",
+     "cs": "večer hraní vydělá denní mzdu"
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Charisma, Presence",
+     "cs": "perky: Gain Charisma, Presence",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Silver Tongue",
+     "cs": "perky: Silver Tongue",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Gambling",
+   "cs_name": "Hazard",
+   "kind": "skill",
+   "en": "Dice, cards, mariáš, poker. No points: half of Economy and three times Luck.",
+   "cs": "Kostky, karty, mariáš, poker. Bez bodů: půlka Ekonomie a trojnásobek Štěstí.",
+   "weapons": null,
+   "levels": [
+    {
+     "at": 0,
+     "en": "at the table 1 % better for every 2 points over the other man (cards), for every 3 (poker)",
+     "cs": "u stolu o 1 % lepší za každé 2 body nad druhým hráčem (karty), za každé 3 (poker)"
+    },
+    {
+     "at": 50,
+     "en": "perks: Lucky Streak, Fortune Finder",
+     "cs": "perky: Lucky Streak, Fortune Finder",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Luck, Mysterious Stranger",
+     "cs": "perky: Gain Luck, Mysterious Stranger",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Dead Man's Hand",
+     "cs": "perky: Dead Man's Hand",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Guns",
+   "cs_name": "Střelné zbraně",
+   "kind": "skill",
+   "en": "To hit with a gun, point for point. The most a fighter can buy.",
+   "cs": "Zásah střelnou zbraní, bod za bod. To nejlepší, co si bojovník může koupit.",
+   "weapons": {
+    "en": "itself; Bows three quarters; Rockets two thirds; Energy Weapons half",
+    "cs": "samy; Luky ze tří čtvrtin; Rakety ze dvou třetin; Energetické zbraně z poloviny"
+   },
+   "levels": [
+    {
+     "at": 0,
+     "en": "every point: 1 % to hit; over 100 the surplus eats distance, dark, armour class and aimed shots",
+     "cs": "každý bod: 1 % k zásahu; nad 100 přebytek platí vzdálenost, tmu, třídu zbroje a mířené rány"
+    },
+    {
+     "at": 50,
+     "en": "fast fire with a pistol, and a magazine changed in 2 AP instead of 3",
+     "cs": "rychlá palba z pistole a výměna zásobníku za 2 AP místo 3"
+    },
+    {
+     "at": 50,
+     "en": "perks: Awareness, Quick Draw",
+     "cs": "perky: Awareness, Quick Draw",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "perks: Run 'n Gun",
+     "cs": "perky: Run 'n Gun",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "reloading a quarter faster, half at 200",
+     "cs": "nabíjení o čtvrtinu rychlejší, na 200 o polovinu"
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Perception, More Criticals, Sniper, Signature Weapon, Nemesis",
+     "cs": "perky: Gain Perception, More Criticals, Sniper, Signature Weapon, Nemesis",
+     "perk": true
+    },
+    {
+     "at": 125,
+     "en": "perks: Grim Reaper's Sprint",
+     "cs": "perky: Grim Reaper's Sprint",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Better Criticals, Bonus Rate of Fire, Bonus Ranged Damage, Weapon Master",
+     "cs": "perky: Better Criticals, Bonus Rate of Fire, Bonus Ranged Damage, Weapon Master",
+     "perk": true
+    }
+   ]
+  },
+  {
+   "name": "Leadership",
+   "cs_name": "Vůdcovství",
+   "kind": "skill",
+   "en": "The others get better: everybody in your range, not you.",
+   "cs": "Lepší jsou ti ostatní: každý ve vašem dosahu, vy ne.",
+   "weapons": null,
+   "levels": [
+    {
+     "at": 0,
+     "en": "every 10: 1 to every skill of everybody you lead; the best leader counts, never the sum",
+     "cs": "každých 10: +1 ke každé dovednosti všech, které vedete; počítá se nejlepší vůdce, ne součet"
+    },
+    {
+     "at": 50,
+     "en": "a kill's XP shared with less lost: six people get a sixth each at 0, a quarter each at 100, half each at 200",
+     "cs": "méně se ztratí dělením zkušenosti: šest lidí dostane na 0 každý šestinu, na 100 čtvrtinu, na 200 polovinu"
+    },
+    {
+     "at": 50,
+     "en": "perks: Rally, Magnetic Personality",
+     "cs": "perky: Rally, Magnetic Personality",
+     "perk": true
+    },
+    {
+     "at": 100,
+     "en": "perks: Gain Charisma, Commander, Foreman, My People, Ferocious Loyalty",
+     "cs": "perky: Gain Charisma, Commander, Foreman, My People, Ferocious Loyalty",
+     "perk": true
+    },
+    {
+     "at": 150,
+     "en": "perks: Mentor",
+     "cs": "perky: Mentor",
+     "perk": true
+    },
+    {
+     "at": 250,
+     "en": "everybody gets the whole of it",
+     "cs": "každý dostane celou"
+    }
+   ]
+  }
+ ]
+}

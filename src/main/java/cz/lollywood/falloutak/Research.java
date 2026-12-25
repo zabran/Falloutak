@@ -543,7 +543,7 @@ final class Research {
             double chance = lead.sheet().attr(cz.lollywood.falloutak.Rules.I, false) * RULES.weekly_int * (lead.perk("Absent-Minded Genius") ? 1.5 : 1)
                     + Achievements.swapBonus(lead, crew);   // Research Swap (22nd): the roll too
             int roll = 1 + pr.rng().nextInt(100);
-            if (roll <= chance) {
+            if (Feats.passes(lead.sheet(), roll, chance)) {
                 p.inspiration = inspirationWorth(crew);
                 out.add("Research: " + c.name + ": " + lead.label() + "'s inspiration (rolled " + roll + " of " + Math.round(chance) + " %) +"
                         + Math.round(p.inspiration) + " % → " + Math.round(progress(pr, c)) + " %");

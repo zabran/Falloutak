@@ -96,11 +96,13 @@ final class Talks {
     }
 
     static Check check(Character c, int bonus, Random rnd) {
+        if (c.has("Asshole")) return new Check(0, 100, 0, false);   // TODO 59: he can never persuade
         int[] armed = Laurels.talkRoll(c);   // a fate point, the average, the best there is
         int chance = clamp((int) Math.round(c.skill("Rhetorics")) + bonus + armed[0]);
         int r1 = armed[1] > 0 ? armed[1] : rnd.nextInt(100) + 1, r2 = 0;
         boolean ok = r1 <= chance;
         if (!ok && c.hasPerk("Negotiator")) { r2 = rnd.nextInt(100) + 1; ok = r2 <= chance; }
+        if (!ok) ok = Feats.breaks(c);   // the 212th
         return new Check(chance, r1, r2, ok);
     }
 

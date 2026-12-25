@@ -31,6 +31,7 @@ public final class Hud {
     void tick() {
         seconds++;
         Lead.tick(pl);   // TODO 57: who is led by whom
+        Feats.tick(pl);   // TODO 59: the perks and traits of a state (hurt, drunk, at home, walls round him)
         pl.zones.show();   // the visible gases as particles (real time is only for what is seen)
         pl.anomalies.tells();      // the anomalies' tells (09c, round 9)
         pl.anomalies.rainTick();   // the Black Rain: its warning, who is out in it, its end
@@ -162,6 +163,7 @@ public final class Hud {
         boolean danger = !p.getWorld().getNearbyEntities(p.getLocation(), reach, reach, reach,
                 x -> x instanceof org.bukkit.entity.Enemy && x instanceof org.bukkit.entity.LivingEntity l && !l.isDead()
                         && x.getLocation().distanceSquared(p.getLocation()) <= reach * reach).isEmpty();
+        danger |= Snares.felt(pl.battle, p, reach);   // the 212th: their traps too (*"when a trap or an enemy is within 100 m"*)
         if (!danger) { warned.remove(p.getUniqueId()); return; }
         Integer last = warned.get(p.getUniqueId());
         if (last != null && seconds - last < 60) return;
@@ -563,7 +565,7 @@ public final class Hud {
     /** One round of bleeding: −rate Blood, absolute (Marek 11-14), so a bigger body (Blood = 4 x HP max) lasts longer. */
     static void bleedRound(Character c) {
         if (c.bleeding <= 0) return;
-        double b = c.survival.get(Rules.Stat.BLOOD) - (c.bleeding + Math.max(0, c.other("bleeding"))) * c.tpl().bleedFactor();   // Coldvein bleeds x 1/2; ibuprofen, aspirin +1 (04g §4b)
+        double b = c.survival.get(Rules.Stat.BLOOD) - (c.bleeding + Math.max(0, c.other("bleeding"))) * c.tpl().bleedFactor() * (c.has("Doomsday Prepper") ? 0.75 : 1) * (c.has("Waste Roamer") ? 0.5 : 1);   // TODO 59; Coldvein bleeds x 1/2; ibuprofen, aspirin +1 (04g §4b)
         c.survival.put(Rules.Stat.BLOOD, Math.max(0, b));
     }
 }

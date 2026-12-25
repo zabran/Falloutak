@@ -3,6 +3,7 @@ package cz.lollywood.falloutak;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import net.kyori.adventure.text.Component;
@@ -12,50 +13,98 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
 /**
- * A MACHINE TAKEN OVER (TODO 230 and the skills audit, 214; Marek 12-24, on the animals' training: *"We should probably later add some similar content to
- * CS with drons, robots and AI"*): what taming in a fight is to Biology ({@link Taming#tameInFight}), a hack is to Computer Science (its border, 12-12:
- * *computers only: programming, a hack, a data search*). Machines alone, never people.
+ * A MACHINE TAKEN OVER (TODO 230 and the skills audit, 214). The 211th (Marek 12-25): *"I would use a bit different rules than the taming, since here you need access point.
+ * So, if the robots/drons are comunicating with outside or controlled, you are instead being man in the middle, decrypting it and forcing it to do you work. We should reuse
+ * the terminal hacking rules for that."* Machines alone, never people. The terminals' rules are {@link ShelterAi}'s (the 191st-192nd):
  * <ul>
- *   <li><b>whom</b>: an enemy robot, turret or drone that still runs, within {@value #REACH} blocks (its service radio), {@value #AP} AP;</li>
- *   <li><b>the need</b>: the law of taming, by how strong it is ({@link Rules#tameNeed} of its kill XP: a rifle drone 100, a security robot 131, a heavy humanoid
- *       178); {@value #WRITTEN} less with a hack written for its kind; {@value #OFF} less to only switch it off;</li>
- *   <li><b>at the need sure, below it a roll</b> at skill ÷ need (RULED 11-29: *"players should have chance to try if they need to"*); failed, it shuts him out for this
- *       fight (<i>Power User</i>: one more try);</li>
- *   <li><b>switched off</b> it is out of the fight, whole; <b>turned</b> it fights its own side when he orders it ({@link #ORDER_AP} AP, none from {@value #VOICE}), with
- *       <i>Daemon</i> by itself, with his Computer Science for its skill; after the fight it stands stopped, whole: salvage, or the base;</li>
- *   <li><i>Backdoor</i>: a kind he has once got into stays open to him: no new check;</li>
- *   <li><b>written at the base</b> from a stopped machine of the kind: the need a gate, {@link #days} of his evenings, half with <i>Power User</i>; everyone carries it after.</li>
+ *   <li><b>the access point</b>: a link, for a machine that speaks with somebody (flown by an operator, one of a commanded net, or two and more of a group together): with a
+ *       <b>link radio</b> on him (the 212th: *"it needs some device - what are they most likely to use with satalites likely out of order? Radio?"*: radio it is, the satellites are dead; the reach
+ *       by the set, {@link #RADIOS}); the port on its body, with the Pip-Boy's own cable, from {@value #PORT}: the only way into one alone with its last order, which speaks with nobody;</li>
+ *   <li><b>looked over</b>: what it is and which version runs in it, Computer Science {@value #LOOK} (a roll below it), {@value #LOOK_AP} AP; a model once looked over is known for good, by all;</li>
+ *   <li><b>decrypted</b>: its key has a character for every {@value #STEP} of its strength ({@link #length}: a rifle drone 8, a security robot 9, a heavy humanoid 12) and never changes; a go
+ *       of {@value #GO_AP} AP tells which characters were right (Computer Science {@value #READ}, as on a terminal): one a {@value #READ} of the skill, twice as many with <i>Power User</i>,
+ *       under {@value #READ} a roll for one; what one has read, all have;</li>
+ *   <li><b>forced</b>: the emergency stop answers to half the key, everything to the whole of it, {@value #FORCE_AP} AP: switched off it stands whole; taken over it fights its own side when he
+ *       orders it ({@link #ORDER_AP} AP, none from {@value #VOICE}), with <i>Daemon</i> by itself with his Computer Science for its skill; after the fight it stands stopped, whole;</li>
+ *   <li><i>Backdoor</i>: a model he has once got into, and every machine on a net he has a machine of, stay open to him: no key;</li>
+ *   <li><b>a written hack</b> (*"these can be used and works perfectly with no skill, but only for the exact model and it takes a lot of high skill work to make them"*): anybody within reach of a
+ *       machine of that very model has it at once, {@value #FORCE_AP} AP. Written at the base from a stopped one: the strength a gate, {@link #days} of evenings, fewer above it; from the hack
+ *       for a sister model {@value #ADAPT_PCT} % of the need and half the days, as from the version before.</li>
  * </ul>
- * [the law and the perks RULED; the reach, AP, steps and days mine, EXAMPLE]
+ * [the form his; the reach, AP, lengths and days mine, EXAMPLE]
  */
 final class Hack {
     private Hack() {}
 
-    static final double REACH = 10;
-    static final int AP = 6, ORDER_AP = 1, VOICE = 100, WRITTEN = 40, OFF = 20, LEAST = 10;
+    static final double RADIO = 20, PORT = 2;
 
-    /** Its make: what is one kind to a hack (the laser one is the same robot). */
-    static String kind(String foe) { return foe == null ? "" : foe.equals("security-robot-laser") ? "security-robot" : foe; }
+    /** The link radios (Alarms, `designs.json`) and how far each reaches [mine, EXAMPLE]: a rewired handset, a soldier's software radio, a cognitive radio (it also reads a character more a go). */
+    static final Map<String, Double> RADIOS = new java.util.LinkedHashMap<>(Map.of("Rewired handset", 10.0, "Software radio", RADIO, "Cognitive radio", 40.0));
+    static final String BEST = "Cognitive radio";
 
-    static String name(String kind) { Arena.Foe f = Arena.FOES.get(kind); return f == null ? kind : f.name(); }
+    /** The best radio he carries into the fight; "" none. */
+    static String radio(Battle.State s) {
+        String best = "";
+        if (s != null && s.saved != null) for (org.bukkit.inventory.ItemStack it : s.saved) {
+            Production.Design d = it == null ? null : Items.made(Items.id(it));
+            if (d != null && RADIOS.containsKey(d.name) && RADIOS.get(d.name) > RADIOS.getOrDefault(best, 0.0)) best = d.name;
+        }
+        return best;
+    }
 
-    /** The need, before anything makes it easier. */
-    static int base(String foe) { return Math.max(LEAST, Rules.tameNeed(Math.max(0, Arena.xpOfKey(foe)))); }
+    /** Machines that speak near him while he has nothing to answer them with: said, not hidden. */
+    static String mute(Player p, Battle b, Battle.State s) {
+        if (s == null || s.fight == null || !radio(s).isEmpty()) return "";
+        for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
+            Entity x = open(e.getValue()) && linked(s.fight, e.getValue()) ? b.pl.getServer().getEntity(e.getKey()) : null;
+            if (x != null && x.getWorld().equals(p.getWorld()) && x.getLocation().distance(p.getLocation()) <= RADIO) return e.getValue().name + " speaks over the radio. With a link radio (Alarms: a rewired handset, a software radio) you could get into it from here; without one only by its port, within " + Txt.f(PORT) + " blocks.";
+        }
+        return "";
+    }
+    static final int LOOK_AP = 2, GO_AP = 3, FORCE_AP = 2, ORDER_AP = 1, VOICE = 100, STEP = 15, LEAST = 20, LOOK = 40, READ = 50, ADAPT_PCT = 60;
 
-    static int need(String foe, boolean written, boolean off) { return Math.max(LEAST, base(foe) - (written ? WRITTEN : 0) - (off ? OFF : 0)); }
+    /** The makes whose models differ by a part only: what was written for one helps with the next. */
+    static final List<java.util.Set<String>> SISTERS = List.of(java.util.Set.of("security-robot", "security-robot-laser"), java.util.Set.of("humanoid-light", "humanoid-medium", "humanoid-heavy"));
 
-    static boolean written(Population pop, String foe) { return pop.hacks.getOrDefault(kind(foe), Double.POSITIVE_INFINITY) <= pop.worldHours; }
+    static java.util.Set<String> sisters(String foe) { for (java.util.Set<String> s : SISTERS) if (s.contains(foe)) return s; return java.util.Set.of(foe); }
+
+    static String name(String foe) { Arena.Foe f = Arena.FOES.get(foe); return f == null ? foe : f.name(); }
+
+    /** How strong it is (the law of taming, by its kill XP): what its key's length, its hack's gate and days come from. */
+    static int strength(String foe) { return Math.max(LEAST, Rules.tameNeed(Math.max(0, Arena.xpOfKey(foe)))); }
+
+    /** Its key's characters. */
+    static int length(String foe) { return (int) Math.ceil(strength(foe) / (double) STEP); }
+
+    /** What the emergency stop answers to: half the key. */
+    static int half(String foe) { return (length(foe) + 1) / 2; }
+
+    /** The characters a go tells him: one a 50 of Computer Science, twice with Power User; under 50 none is sure. */
+    static int reads(Character c) { return (int) Math.floor(c.skill("Computer Science") / READ) * (c.hasPerk("Power User") ? 2 : 1); }
+
+    static boolean written(Population pop, String foe) { return pop.hacks.getOrDefault(foe, Double.POSITIVE_INFINITY) <= pop.worldHours; }
 
     /** A machine somebody could get into: it runs, it is not ours. */
-    static boolean open(Battle.Target t) { return t != null && t.machine && !t.dead && !t.stopped && !t.escaped && !t.ally && t.owner == null && t.wheels == null; }
+    static boolean open(Battle.Target t) { return t != null && t.machine && !t.dead && !t.stopped && !t.escaped && !t.ally && t.owner == null && t.wheels == null && t.foe != null; }
+
+    /** It speaks with somebody: its operator over the radio, the net it is commanded on, or another of its group; not on a wire (the kite), not while a jammer cuts it. */
+    static boolean linked(Battle.Fight f, Battle.Target t) {
+        if (t.linkLost || "drone-kite".equals(t.foe)) return false;
+        if (t.operator != null || t.net) return true;
+        if (f != null) for (Battle.Target o : f.targets.values()) if (o != t && o.group == t.group && open(o)) return true;
+        return false;
+    }
+
+    static double reach(Battle.Fight f, Battle.Target t, String radio) { return linked(f, t) ? Math.max(PORT, RADIOS.getOrDefault(radio, 0.0)) : PORT; }
 
     static List<UUID> near(Player p, Battle b, Battle.State s) {
         List<UUID> l = new ArrayList<>();
         if (s == null || s.fight == null) return l;
+        String radio = radio(s);
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             if (!open(e.getValue())) continue;
             Entity x = b.pl.getServer().getEntity(e.getKey());
-            if (x != null && x.getWorld().equals(p.getWorld()) && x.getLocation().distance(p.getLocation()) <= REACH) l.add(e.getKey());
+            if (x != null && x.getWorld().equals(p.getWorld()) && x.getLocation().distance(p.getLocation()) <= reach(s.fight, e.getValue(), radio) + 0.5) l.add(e.getKey());
         }
         return l;
     }
@@ -70,60 +119,109 @@ final class Hack {
         return l;
     }
 
-    /** His chance at it now, in % (100 = sure). */
-    static double chance(Character c, Population pop, Battle.Target t, boolean off) {
-        return c.hacked.contains(kind(t.foe)) && c.hasPerk("Backdoor") ? 100 : Rules.criticalChance(Math.round(c.skill("Computer Science")), need(t.foe, written(pop, t.foe), off));
+    /** His Backdoor into it: the model once got into, or a machine of its net that is his. */
+    static boolean back(Battle.Fight f, Character c, UUID who, Battle.Target t) {
+        if (!c.hasPerk("Backdoor")) return false;
+        if (c.hacked.contains(t.foe)) return true;
+        if (f != null && linked(f, t)) for (Battle.Target o : f.targets.values()) if (who.equals(o.hacker) && o.netWas == t.group) return true;
+        return false;
     }
 
-    /** The try itself, without its AP: null = he is in; else what he is told. */
-    static String crack(Character c, UUID who, Population pop, Battle.Target t, boolean off, IntSupplier d100) {
-        int tries = t.shut.getOrDefault(who, 0);
-        if (tries >= (c.hasPerk("Power User") ? 2 : 1)) return "! " + t.name + " has shut you out for this fight";
-        double ch = chance(c, pop, t, off);
-        if (!Rules.sure(ch)) {
-            int d = d100.getAsInt();
-            if (d > ch) {
-                t.shut.merge(who, 1, Integer::sum);
-                return "Computer Science " + Math.round(c.skill("Computer Science")) + " against " + need(t.foe, written(pop, t.foe), off) + " (d100 " + d + " vs " + Math.round(ch) + " %): " + t.name
-                        + " shuts you out" + (tries == 0 && c.hasPerk("Power User") ? "; you may try once more" : "") + ".";
-            }
-        }
-        c.hacked.add(kind(t.foe));
-        if (off) t.stopped = true;
-        else {
-            t.ally = t.paid = true;
-            t.talking = t.flees = false;
-            t.group = Npcs.group(Npcs.Side.PARTY);
-            t.operator = null;   // a flown one: his link is yours now
-            t.linkLost = false;
-            t.hacker = who;
-            t.daemon = c.hasPerk("Daemon");
-            t.ordered = false;
-            if (t.daemon) t.skill = (int) Math.round(c.skill("Computer Science"));
-        }
-        return null;
+    /** Looked over: known for good; "" = he sees what it is, else what he is told. */
+    static String look(Population pop, Character c, Battle.Target t, IntSupplier d100) {
+        double ch = Rules.criticalChance(c.skill("Computer Science"), LOOK);
+        if (!Rules.sure(ch)) { int d = d100.getAsInt(); if (d > ch && !Feats.breaks(c)) return "Computer Science " + Math.round(c.skill("Computer Science")) + " against " + LOOK + " (d100 " + d + " vs " + Math.round(ch) + " %): noise, nothing you know."; }
+        pop.models.add(t.foe);
+        return "";
     }
 
-    /** One of the fight's actions (Q). */
-    static String act(Player p, Battle b, UUID id, boolean off) {
+    /** A go at the key: how many characters it told. */
+    static int go(Character c, Battle.Target t, IntSupplier d100) { return go(c, t, false, d100); }
+
+    static int go(Character c, Battle.Target t, boolean best, IntSupplier d100) {
+        int n = reads(c);
+        if (n == 0) n = Feats.passes(c, d100.getAsInt(), Rules.criticalChance(c.skill("Computer Science"), READ)) ? 1 : 0;
+        if (n > 0 && best) n++;
+        n = Math.min(n, length(t.foe) - t.key);
+        t.key += n;
+        return n;
+    }
+
+    /** The key as his screen shows it: the characters read, a blank for each still hidden (the same all through the fight). */
+    static String key(Battle.Target t) {
+        Random r = new Random(t.name.hashCode() * 31L + t.foe.hashCode());
+        List<Integer> order = new ArrayList<>();
+        int n = length(t.foe);
+        char[] k = new char[n];
+        for (int i = 0; i < n; i++) { k[i] = "0123456789ABCDEF".charAt(r.nextInt(16)); order.add(i); }
+        java.util.Collections.shuffle(order, r);
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < n; i++) s.append(i > 0 && i % 4 == 0 ? " " : "").append(order.indexOf(i) < t.key ? k[i] : '_');
+        return s.toString();
+    }
+
+    /** In: it stops, or it is his. */
+    static void force(Character c, UUID who, Battle.Target t, boolean off) {
+        c.hacked.add(t.foe);
+        t.netWas = t.group;
+        if (off) { t.stopped = true; return; }
+        t.ally = t.paid = true;
+        t.talking = t.flees = false;
+        t.group = Npcs.group(Npcs.Side.PARTY);
+        t.operator = null;   // a flown one: his link is yours now
+        t.linkLost = false;
+        t.hacker = who;
+        t.daemon = c.hasPerk("Daemon");
+        t.ordered = false;
+        if (t.daemon) t.skill = (int) Math.round(c.skill("Computer Science"));
+    }
+
+    /** The steps, one of the fight's actions each (Q): "look", "go", "off", "take". */
+    static String act(Player p, Battle b, UUID id, String step) {
         Battle.State s = b.state(p);
         if (s == null || s.fight == null) return "! a hack is one of the fight's actions";
         if (s.enemyTurn) return "! their turn: wait";
-        if (!near(p, b, s).contains(id)) return "! no machine to get into within " + Txt.f(REACH) + " blocks";
+        if (!near(p, b, s).contains(id)) return "! no machine to get into: its link with a link radio (a rewired handset 10 blocks, a software radio " + Txt.f(RADIO) + "), its port from " + Txt.f(PORT);
         Battle.Target t = s.fight.targets.get(id);
         Character c = b.pl.character(p);
-        if (t.shut.getOrDefault(p.getUniqueId(), 0) >= (c.hasPerk("Power User") ? 2 : 1)) return "! " + t.name + " has shut you out for this fight";
-        if (!b.pay(p, s, c, AP, "hacking " + t.name)) return "! not enough AP (" + AP + ")";
+        Population pop = b.pl.roster.pop;
+        boolean sure = written(pop, t.foe) || back(s.fight, c, p.getUniqueId(), t);
+        if (step.equals("look")) {
+            if (pop.models.contains(t.foe)) return "! you know what it is";
+            if (!b.pay(p, s, c, LOOK_AP, "listening to " + t.name)) return "! not enough AP (" + LOOK_AP + ")";
+            String no = look(pop, c, t, b.d100);
+            b.pl.roster.save();
+            b.show(p, s, c, no.isEmpty() ? t.name + ": known" : "nothing you know");
+            return no.isEmpty() ? model(s.fight, t) : no;
+        }
+        if (step.equals("go")) {
+            if (!pop.models.contains(t.foe)) return "! look it over first: what it is, which version runs in it";
+            if (t.key >= length(t.foe)) return "! you have its key";
+            if (!b.pay(p, s, c, GO_AP, "decrypting " + t.name)) return "! not enough AP (" + GO_AP + ")";
+            int n = go(c, t, linked(s.fight, t) && radio(s).equals(BEST), b.d100);
+            b.show(p, s, c, key(t));
+            b.tell(s.fight, p.getName() + " on " + t.name + "'s " + (linked(s.fight, t) ? "link" : "port") + ": " + key(t) + " (" + t.key + " of " + length(t.foe) + ")", NamedTextColor.AQUA);
+            return n == 0 ? "Nothing right this time: " + key(t) : n + " more: " + key(t);
+        }
+        boolean off = step.equals("off");
+        if (!sure && t.key < (off ? half(t.foe) : length(t.foe))) return "! its key first: " + key(t) + (off ? " (the emergency stop answers to half of it)" : "");
+        if (!b.pay(p, s, c, FORCE_AP, (off ? "stopping " : "taking over ") + t.name)) return "! not enough AP (" + FORCE_AP + ")";
         long xp = Battle.xpOf(t);
-        String no = crack(c, p.getUniqueId(), b.pl.roster.pop, t, off, b.d100);
-        if (no != null) { b.show(p, s, c, t.name + " shuts you out"); return no; }
+        force(c, p.getUniqueId(), t, off);
         if (b.pl.getServer().getEntity(id) instanceof LivingEntity le) b.label(le, t);
         String award = off ? "" : " " + b.pl.roster.killAward(List.of(p), List.of(xp), t.name + " turned in the fight");
-        b.tell(s.fight, p.getName() + (off ? " switches " + t.name + " off: it stops where it is, whole." : " gets into " + t.name + ": it is yours now"
+        b.tell(s.fight, p.getName() + (off ? " stops " + t.name + ": it stands where it is, whole." : (sure ? " has " + t.name + " at once" : " speaks to " + t.name + " in its master's voice") + ": it is yours now"
                 + (t.daemon ? ", his program fights it by itself." : ", it waits for his orders.") + award), NamedTextColor.GREEN);
-        b.show(p, s, c, t.name + (off ? " off" : " turned") + " (" + AP + " AP)");
+        b.show(p, s, c, t.name + (off ? " off" : " turned") + " (" + FORCE_AP + " AP)");
         b.checkOver(p, s, c);
         return off ? t.name + " is off." : t.name + " is yours" + (t.daemon ? "." : ": order it when it should shoot.");
+    }
+
+    /** What a look tells. */
+    static String model(Battle.Fight f, Battle.Target t) {
+        int v = 1 + Math.floorMod(t.foe.hashCode(), 9), w = Math.floorMod(t.foe.hashCode() / 9, 10);
+        return name(t.foe) + ", software " + v + "." + w + "; its key has " + length(t.foe) + " characters, its emergency stop answers to " + half(t.foe) + ". "
+                + (linked(f, t) ? "It speaks with " + (t.operator != null ? "its operator" : "the others of its net") + ": sit in the middle and listen." : "It speaks with nobody: only the port on its body.");
     }
 
     static int orderAp(Character c) { return Math.round(c.skill("Computer Science")) >= VOICE ? 0 : ORDER_AP; }
@@ -154,27 +252,33 @@ final class Hack {
     }
 
     // ------------------------------------------------------------------ at the base
-    /** The days of evenings a hack for this kind takes to write. */
-    static double days(String foe, boolean power) { return Math.ceil(base(foe) / 10.0) * (power ? 0.5 : 1); }
+    /** Whether a hack for a sister model is there to start from. */
+    static boolean adapts(Population pop, String foe) { for (String x : sisters(foe)) if (!x.equals(foe) && written(pop, x)) return true; return false; }
 
-    /** The gate to write it: the need it makes (production's needs are never rolled). */
-    static int writeNeed(String foe) { return need(foe, true, false); }
+    /** The gate to write it: how strong it is, {@value #ADAPT_PCT} % of that from a sister's (production's needs are never rolled). */
+    static int writeNeed(Population pop, String foe) { return (int) Math.ceil(strength(foe) * (adapts(pop, foe) ? ADAPT_PCT / 100.0 : 1)); }
+
+    /** The days of evenings it takes him: a fifth of its strength (a security robot 26), fewer by how far he is above the need, half with Power User, half from a sister's. */
+    static double days(Population pop, String foe, Character c) {
+        double d = strength(foe) / 5.0 * (adapts(pop, foe) ? 0.5 : 1) / Math.max(1, Math.min(4, c.skill("Computer Science") / writeNeed(pop, foe)));
+        return Math.max(1, Math.ceil(d * (c.hasPerk("Power User") ? 0.5 : 1)));
+    }
 
     static String write(Population pop, Character c, String foe) {
-        String k = kind(foe);
         long cs = Math.round(c.skill("Computer Science"));
-        if (pop.hacks.containsKey(k)) return "! a hack for that kind is " + (written(pop, k) ? "written" : "being written");
-        if (cs < writeNeed(k)) return "! Computer Science " + cs + " of " + writeNeed(k);
-        double d = days(k, c.hasPerk("Power User"));
-        pop.hacks.put(k, pop.worldHours + 24 * d);
-        return "You start on a hack for its kind (" + name(k) + "): " + Txt.f(d) + " days. Then it is " + WRITTEN + " easier to get into one in a fight, for all of you.";
+        if (pop.hacks.containsKey(foe)) return "! a hack for that model is " + (written(pop, foe) ? "written" : "being written");
+        if (cs < writeNeed(pop, foe)) return "! Computer Science " + cs + " of " + writeNeed(pop, foe);
+        double d = days(pop, foe, c);
+        pop.models.add(foe);
+        pop.hacks.put(foe, pop.worldHours + 24 * d);
+        return "You start on a hack for this very model (" + name(foe) + "): " + Txt.f(d) + " days of evenings. Then anybody of you takes one over at once in a fight, whatever he knows of computers.";
     }
 
     /** The line of a stopped machine's page. */
     static String state(Population pop, String foe) {
-        String k = kind(foe);
-        Double at = pop.hacks.get(k);
-        return at == null ? null : written(pop, k) ? "A hack for its kind is written: " + WRITTEN + " easier in a fight." : "A hack for its kind is being written: " + Txt.f(Math.ceil((at - pop.worldHours) / 24)) + " more days.";
+        Double at = pop.hacks.get(foe);
+        return at == null ? null : written(pop, foe) ? "A hack for this very model is written: anybody of you takes one over at once in a fight."
+                : "A hack for this very model is being written: " + Txt.f(Math.ceil((at - pop.worldHours) / 24)) + " more days.";
     }
 
     static void buttons(Player p, Battle b, Battle.State s, List<Ui.Btn> l) {
@@ -183,12 +287,17 @@ final class Hack {
         for (UUID id : mine(p, s)) l.add(Menus.btn("Order " + s.fight.targets.get(id).name + " to fight", (orderAp(c) == 0 ? "no AP" : orderAp(c) + " AP") + ": in its next turn it goes for its own side", x -> { Menus.say(x, order(x, b, id)); Menus.fightActions(x); }));
         for (UUID id : near(p, b, s)) {
             Battle.Target t = s.fight.targets.get(id);
-            if (t.shut.getOrDefault(p.getUniqueId(), 0) >= (c.hasPerk("Power User") ? 2 : 1)) continue;
-            for (boolean off : new boolean[]{false, true}) {
-                double ch = chance(c, pop, t, off);
-                l.add(Menus.btn((off ? "Switch off " : "Take over ") + t.name, AP + " AP: your Computer Science " + Math.round(c.skill("Computer Science")) + " against " + need(t.foe, written(pop, t.foe), off) + (Rules.sure(ch) ? " (you can)" : " (a roll at "
-                        + Math.round(ch) + " %; failed, it shuts you out)") + (off ? ": it stops, whole" : t.drone != null || !c.hasPerk("Daemon") ? ": it fights its own side" : ": your program fights it by itself"), x -> { Menus.say(x, act(x, b, id, off)); Menus.fightActions(x); }));
-            }
+            boolean sure = written(pop, t.foe) || back(s.fight, c, p.getUniqueId(), t), known = pop.models.contains(t.foe);
+            String way = linked(s.fight, t) ? "its link" : "the port on its body";
+            int cs = (int) Math.round(c.skill("Computer Science"));
+            if (sure || t.key >= length(t.foe)) step(l, b, id, "take", "Take over " + t.name, FORCE_AP + " AP, " + (written(pop, t.foe) ? "with the hack written for this very model" : sure ? "by your back door" : "you have its key") + (c.hasPerk("Daemon") ? ": your program fights it by itself" : ": it fights its own side on your order"));
+            if (sure || t.key >= half(t.foe)) step(l, b, id, "off", "Stop " + t.name, FORCE_AP + " AP: it stands where it is, whole");
+            if (sure) continue;
+            if (!known) step(l, b, id, "look", "Listen to " + t.name, LOOK_AP + " AP: what it is and which version runs in it, by " + way + "; your Computer Science " + cs + " against " + LOOK);
+            else if (t.key < length(t.foe)) step(l, b, id, "go", "Decrypt " + t.name + ": " + key(t), GO_AP + " AP a go, by " + way + ": your Computer Science " + cs + " tells " + (reads(c) > 0 ? reads(c) + " of its characters"
+                    : "one on a roll at " + Math.round(Rules.criticalChance(cs, READ)) + " %") + "; it never changes, and what one of you has read you all have; half of it stops it, all of it makes it yours");
         }
     }
+
+    private static void step(List<Ui.Btn> l, Battle b, UUID id, String step, String name, String tip) { l.add(Menus.btn(name, tip, x -> { Menus.say(x, act(x, b, id, step)); Menus.fightActions(x); })); }
 }

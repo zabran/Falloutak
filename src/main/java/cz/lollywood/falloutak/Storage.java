@@ -291,12 +291,15 @@ final class Storage implements Listener {
         if (!Base.MESS.equals(what(e.getInventory()))) return;
         Set<String> parts = new TreeSet<>();
         int n = sortMess(e.getInventory(), pl.base, parts);
+        if (e.getPlayer() instanceof Player who) for (ItemStack it : e.getInventory().getContents()) if (it != null && Flesh.refused(Items.id(it))) { Menus.say(who, "! nobody here will have that in the store: the dead are buried (The faction, the law on the dead)"); break; }
         if (n <= 0 || !(e.getPlayer() instanceof Player p)) return;
         Sfx.to(p, "store.sort");
         Menus.say(p, n + (n == 1 ? " item" : " items") + " sorted from the Mess Chest into the store.");
         // Reverse Engineer (round 5, Marek 11-20: "this is seriously strong now ... once it is gained, it skyrockets research"): its
-        // instant schematics are gone; since part 8 (0.51.0) a working item taken apart is a find of 50 % and a free inspiration, which
-        // the GM credits on the research card (Research.find)
+        // instant schematics are gone; since part 8 a working item taken apart is a find of 50 % and a free inspiration, credited here
+        // since TODO 59 to one open card a time: the best of the parts that came back
+        String learnt = Feats.reverse(pl, p, parts);
+        if (!learnt.isEmpty()) Menus.say(p, learnt);
     }
 
     static int sortMess(Inventory inv, Base base) { return sortMess(inv, base, new TreeSet<>()); }
@@ -341,6 +344,7 @@ final class Storage implements Listener {
             if (it == null || Items.cosOf(it) != null || Makes.ownRounds(it)) continue;   // a purchase of the shop's is somebody's own: never parts of the store
             int k = Math.max(1, Units.unitsOf(it));   // A9: a thing made before a split counts in today's units
             String id = Items.id(it);
+            if (Flesh.refused(id)) continue;   // the 212th: the law on the dead
             String[] th = Items.ttrOf(id);
             if (th != null && base.putThing(th[0], Integer.parseInt(th[1]), Integer.parseInt(th[2]), th[3], k, Items.madeCondition(it))) {
                 n += k;   // a thing, a chem or a gear item the catalogue knows (part 7)

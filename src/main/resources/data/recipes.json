@@ -8469,6 +8469,119 @@
    "tools": 2
   },
   {
+   "id": "cook-a-strange-goulash",
+   "name": "Cook a strange goulash",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 15,
+   "hours": 2,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 2,
+     "count": 4,
+     "items": [
+      "Strange goulash"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 1,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Human flesh"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 1,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Firewood",
+      "Ropák oil"
+     ]
+    }
+   ],
+   "note": "human flesh cut small, paprika, onion; the disease roll gone, the rads stay; only where the law on the dead lets them be eaten",
+   "gated": "a man butchered and brought in, the law on the dead (the 212th)"
+  },
+  {
+   "id": "cook-a-neighbour-in-cream",
+   "name": "Cook a neighbour in cream",
+   "building": "Kitchen",
+   "tier": 1,
+   "skill": "Survival",
+   "min": 25,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 4,
+     "rarity": 3,
+     "items": [
+      "Soused na smetaně"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 3,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Clean human flesh"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 1,
+     "rarity": 2,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Cheese and butter"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 1,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Firewood",
+      "Ropák oil"
+     ]
+    }
+   ],
+   "note": "soused na smetaně: clean human flesh larded and braised, a cream sauce, dumplings; only where the law on the dead lets them be eaten",
+   "gated": "a clean-fed man butchered and brought in, the same law"
+  },
+  {
    "id": "brew-ersatz-coffee",
    "name": "Brew ersatz coffee",
    "building": "Kitchen",
@@ -18534,6 +18647,53 @@
    ],
    "research": "Cultured meat",
    "note": "a herd's cells grown in a bioreactor on a medium of sugars and amino acids (the potatoes' and mushrooms'), the salts and growth factors: clean meat with no slaughter, ~3 portions in for 1 out as a hen's [inf]"
+  },
+  {
+   "id": "culture-human-steaks",
+   "name": "Culture human steaks",
+   "building": "Pens",
+   "tier": 4,
+   "skill": "Biology",
+   "min": 80,
+   "hours": 8,
+   "days": 21,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Food",
+     "tier": 4,
+     "count": 10,
+     "items": [
+      "Cultured human steak"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Food",
+     "tier": 3,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Potatoes",
+      "Mushrooms"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Human cell culture",
+   "note": "the same bioreactor, a pinch of somebody's own cells: a steak of a man who is still alive and has nothing against it, sterile, sealed; no law asks about it [mine, EXAMPLE]"
   },
   {
    "id": "set-up-a-walk-in-freezer",

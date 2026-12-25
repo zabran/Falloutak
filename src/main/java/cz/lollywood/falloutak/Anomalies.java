@@ -473,7 +473,7 @@ final class Anomalies {
     String mirageEnter(Player p, Character c, Zones.Zone z) {
         int per = c.attr(Rules.P, false), need = 10 * per - 20, d = 1 + rnd.nextInt(100);
         Set<String> seen = seenThrough.computeIfAbsent(p.getUniqueId(), u -> new HashSet<>());
-        if (d <= need) {
+        if (Feats.passes(c, d, need)) {
             seen.add(z.id);
             return "AN ANOMALY: " + KINDS.get("mirage").name() + " (" + KINDS.get("mirage").tell() + "). You see through it (Perception, d100 "
                     + d + " ≤ " + need + "): whatever moves here is not there.";

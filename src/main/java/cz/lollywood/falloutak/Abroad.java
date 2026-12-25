@@ -285,7 +285,7 @@ final class Abroad {
         List<String> out = new ArrayList<>();
         Diplomacy.st.wleans.remove(x);
         double ch = Rules.criticalChance(rhetorics, need(x));
-        if (!(Rules.sure(ch) || rnd.nextDouble() * 100 < ch)) {
+        if (!(Rules.sure(ch) || rnd.nextDouble() * 100 < ch || Feats.breaks(Feats.hand))) {
             out.add(name(x.faction) + "'s " + x.job + " are not won over (Rhetorics " + Math.round(rhetorics) + " against " + Math.round(need(x)) + ")");
             Diplomacy.save();
             return out;

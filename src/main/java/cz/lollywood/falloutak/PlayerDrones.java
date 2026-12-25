@@ -481,7 +481,7 @@ final class PlayerDrones {
         sh.spotted = f.spotted.contains(ol.getUniqueId());
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
-        boolean hit = r.hit() && !r.critFail();
+        boolean hit = r.hit() && !r.critFail() || Feats.breaks(c);
         t.mortar--;
         if (s.own && t.mortarKey != null) s.used.merge(t.mortarKey, 1, Integer::sum);   // taken from his gear after the fight
         double mod = bombMod(t.mortarKey);
@@ -702,7 +702,7 @@ final class PlayerDrones {
         if (s.ap < 1) { b.show(p, s, c, "no AP left to dive"); return; }
         Combat.ToHit th = Combat.toHit(terms(t, ol, o, 1, 2));
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
-        boolean hit = r.hit() && !r.critFail();
+        boolean hit = r.hit() && !r.critFail() || Feats.breaks(b.pl.character(p));
         StringBuilder log = new StringBuilder(t.name).append(" dives at ").append(o.name).append(" (to hit ").append(th.chance()).append(" %, rolled ")
                 .append(r.d100()).append(hit ? "): HIT: it bursts on " + o.name + "." : "): MISS: it bursts beside " + o.name + ".");
         t.dead = true;   // spent in its own blast
@@ -730,7 +730,7 @@ final class PlayerDrones {
         sh.spotted = f.spotted.contains(ol.getUniqueId());   // spotting (Marek 11-30)
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
-        boolean hit = r.hit() && !r.critFail();
+        boolean hit = r.hit() && !r.critFail() || Feats.breaks(b.pl.character(p));
         t.bombs--;
         if (s.own) s.used.merge("grenade", 1, Integer::sum);
         StringBuilder log = new StringBuilder(t.name).append(" drops a grenade on ").append(o.name).append(" from ").append(height).append(" blocks (to hit ")

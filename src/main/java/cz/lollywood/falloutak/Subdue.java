@@ -113,7 +113,7 @@ final class Subdue {
         t.touched = true;
         t.byParty = true;
         t.surprised = false;
-        if (Rules.sure(chance) || roll <= chance) {
+        if (Rules.sure(chance) || Feats.passes(c, roll, chance)) {
             out(t);
             r = p.getName() + " chokes " + t.name + " out from behind (" + how + "): out cold, alive, not a sound.";
         } else r = t.name + " tears free of " + p.getName() + "'s arm (" + how + "): he knows of you now.";

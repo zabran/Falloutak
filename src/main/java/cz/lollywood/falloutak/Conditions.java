@@ -128,7 +128,7 @@ final class Conditions {
             for (Character x : c.nearby)
                 if (x != c && !x.dead && x.scabies) {
                     double ch = 100 * (1 - Math.pow(1 - SCABIES_DAY / 100, 1.0 / 24)) * (1 - Diseases.resistance(c));
-                    if (100 * rnd.nextDouble() < ch) {
+                    if (100 * rnd.nextDouble() < ch && !Feats.escapes(c)) {
                         c.scabies = true;
                         set(c, "Scabies", "Scabies", new int[7], Map.of());
                         return "scabies, from " + x.name + " (itching at night; permethrin or sulphur ointment, everyone in contact at once)";
@@ -173,13 +173,13 @@ final class Conditions {
             for (Character x : c.nearby) {
                 Diseases.Case k = x == c || x.dead ? null : Diseases.active(x, "Tuberculosis");
                 if (k == null || k.incubation > 0) continue;
-                if (rnd.nextDouble() < TB_ROOM * (1 - Diseases.resistance(c))) { c.tbLatent = c.now(); return null; }   // the GM's secret
+                if (rnd.nextDouble() < TB_ROOM * (1 - Diseases.resistance(c)) && !Feats.escapes(c)) { c.tbLatent = c.now(); return null; }   // the GM's secret
                 break;
             }
         if (c.tbLatent < 0) return null;
         int fl = Diseases.level(Rules.stage(Rules.Stat.FOOD, c.survival.getOrDefault(Rules.Stat.FOOD, c.max(Rules.Stat.FOOD)), c.max(Rules.Stat.FOOD)));
         double rate = (c.now() - c.tbLatent < 2 * Diseases.YEAR ? TB_EARLY : TB_LATE) * TB_HUNGER[Math.min(fl, 5)] * Diseases.tuberculosis(c);
-        if (rnd.nextDouble() >= rate) return null;
+        if (rnd.nextDouble() >= rate || Feats.escapes(c)) return null;
         c.tbLatent = -1;
         Diseases.Case k = Diseases.infect(c, Diseases.ALL.get("Tuberculosis"), rnd);
         k.incubation = 1;   // the latent years were its incubation

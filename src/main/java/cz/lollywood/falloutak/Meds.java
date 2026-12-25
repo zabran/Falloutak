@@ -290,14 +290,20 @@ final class Meds {
      * </ul>
      * Returns the news; "! ..." if it cannot.
      */
-    static String inject(Character t, String name, Random rnd) {
+    static String inject(Character t, String name, Random rnd) { return inject(t, name, rnd, t); }
+
+    /** The hands' share of a healing dose (TODO 59): *Medic!* on another x 1.5, *Mysophobic* x 1.25 from another's hand. */
+    static double hands(Character t, Character by) { return t == by ? 1 : (Feats.is(by, "Medic!") ? 1.5 : 1) * (t.has("Mysophobic") ? 1.25 : 1); }
+
+    static String inject(Character t, String name, Random rnd, Character by) {
+        if (t == by && t.has("Mysophobic")) return "! you cannot bring yourself to touch the wound (Mysophobic): another's hand must do it";
         if (t.dead) return "! dead";
         if (t.inArrest()) return "! clinical death: the heart must be started first (revival)";
         int before = t.hp;
         double bleed = t.bleeding;
         switch (name) {
             case "Stimpak" -> {
-                int up = Math.min(t.hpMax(), t.hp + t.doubleHealing(10 + rnd.nextInt(11), rnd)) - t.hp;   // Double Healing (04d §4)
+                int up = Math.min(t.hpMax(), t.hp + t.doubleHealing((int) Math.round((10 + rnd.nextInt(11)) * hands(t, by)), rnd)) - t.hp;   // Double Healing (04d §4)
                 t.healReal(Math.max(0, up));
                 t.bleeding = 0;
                 keepStronger(t, fx("Stimpak (healing)", "treatment:heal-boost", "healing_rate", 1, 72), "healing_rate");
@@ -307,7 +313,7 @@ final class Meds {
                         + "; the healing rate +1 for 3 days, Pain −10 for an hour, food and water +25 % for a day";
             }
             case "Super Stimpak" -> {
-                int real = t.healReal(Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing(SUPER_REAL, rnd)) - t.hp));   // Double Healing (04d §4); TODO 98 its rest-only wounds
+                int real = t.healReal(Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing((int) Math.round(SUPER_REAL * hands(t, by)), rnd)) - t.hp));   // Double Healing (04d §4); TODO 98 its rest-only wounds
                 t.hold(SUPER_HELD);
                 t.bleeding = 0;
                 double max = t.max(Rules.Stat.BLOOD), b = t.survival.getOrDefault(Rules.Stat.BLOOD, max);

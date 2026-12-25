@@ -296,27 +296,30 @@ final class Forage {
         double sv = c.skill("Survival");
         Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock, party);
         int[] n = new int[CATCHES.size()];
-        for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k] * (boost == null ? 1 : boost[k]), rnd);
+        boolean scav = activity.equals("scavenge");
+        double more = scav ? (Feats.is(c, "Scrounger") ? 1.25 : 1) * (c.has("Prospector") ? 1.25 : 1) : 1;   // TODO 59: one more roll, as one more stack of a place's four
+        for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k] * more * (boost == null ? 1 : boost[k]), rnd);
+        if (scav && Feats.doubleLoot(c)) for (int k = 0; k < n.length; k++) n[k] *= 2;   // TODO 58: Double Loot
         Map<String, Integer> items = items(n, sv, c.hasPerk("Hunter"));
         List<String> harms = new ArrayList<>(), gm = new ArrayList<>();
         double hf = harm(sv);
         switch (activity) {
             case "hunt" -> {
                 int rats = rats(n[idx("small")], rnd);
-                if (rats > 0 && rnd.nextDouble() < biteChance(rats) * hf) {
+                if (rats > 0 && rnd.nextDouble() < biteChance(rats) * hf && !Feats.escapes(c)) {
                     gm.add(c.name + " bitten by a rat: " + (expose ? Diseases.expose(c, "Rabies", RABID, false, false, rnd) : GM_CALL));
                     harms.add("a rat bit you as you caught them (rats may carry rabies: a vaccine within the weeks before it shows saves)");
                 }
             }
             case "gather" -> {
-                if (n[idx("mushrooms")] > 0 && rnd.nextDouble() < BAD_MUSHROOM * hf) {
+                if (n[idx("mushrooms")] > 0 && rnd.nextDouble() < BAD_MUSHROOM * hf && !Feats.escapes(c)) {
                     gm.add(c.name + " tasted a bad mushroom: " + (expose ? Diseases.expose(c, "Food poisoning", MUSHROOM_SICK, false, false, rnd) : GM_CALL));
                     harms.add("you tasted a mushroom that was not what you took it for");
                 }
             }
             default -> {
                 double foot = UNDERFOOT * (1 - c.soles()), hand = 1 - UNDERFOOT, u = rnd.nextDouble();   // TODO 123: half of it lies underfoot, his boots stop that
-                if (ex.hardest() > 0 && u < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf * (foot + hand)) {
+                if (ex.hardest() > 0 && u < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf * (foot + hand) && !Feats.escapes(c)) {
                     boolean sole = u < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf * foot;
                     gm.add(c.name + (sole ? " stepped on a nail: " : " cut on rusted metal: ") + (expose ? Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
                             + Diseases.expose(c, "Wound infection", CUT_INFECTION, false, false, rnd) : GM_CALL));

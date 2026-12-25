@@ -587,7 +587,7 @@ final class ShelterPeople {
         long last = st.talked.getOrDefault(id, -1000L);
         if (day < last + WEEK) return "! one long talk a week: again in " + (last + WEEK - day) + " days";
         st.talked.put(id, day);
-        boolean ok = pl.rnd.nextDouble() * 100 < Rules.criticalChance(rhetorics, TALK);
+        boolean ok = pl.rnd.nextDouble() * 100 < Rules.criticalChance(rhetorics, TALK) || Feats.breaks(Feats.hand);
         Society.add(g.players, "talk:" + who, who + (ok ? " listened to them" : " talked, nobody listened"), ok ? WON : LOST, ok ? WON_DAYS : LOST_DAYS, now(pl));
         return ok ? "" : g.name + " did not listen.";
     }
@@ -709,7 +709,7 @@ final class ShelterPeople {
                 st.offered = d;
                 Bribe.spend(pl.character(x), "coach");
                 double need = deal(pl);
-                if (pl.rnd.nextDouble() * 100 < Rules.criticalChance(s, need)) {
+                if (pl.rnd.nextDouble() * 100 < Rules.criticalChance(s, need) || Feats.breaks(pl.character(x))) {
                     pop.offices.put("Speaker", st.coach);
                     tell(pl, power(pl, st.standing.isEmpty() ? me : challenger(pl), "a deal, " + st.coach + " speaks for the shelter"));
                     pl.roster.award(x, Rules.checkXp(need, false), "a deal with the coach");
@@ -766,7 +766,7 @@ final class ShelterPeople {
         }
         Bribe.button(pl, p, "group:" + g.name, "them", lines, b, again);
         b.add(btn("Talk with them", "your Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + Txt.f(TALK) + ", under it a chance: +" + Txt.f(WON) + " with them for " + Txt.f(WON_DAYS) + " days; one long talk a week", x -> {
-            String r = talk(pl, id, me, pl.character(x).skill("Rhetorics") + Bribe.held(pl.character(x), "group:" + g.name), g, day);
+            String r = Feats.by(pl.character(x), () -> talk(pl, id, me, pl.character(x).skill("Rhetorics") + Bribe.held(pl.character(x), "group:" + g.name), g, day));
             if (!r.startsWith("!")) Bribe.spend(pl.character(x), "group:" + g.name);
             if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(TALK, false), "a talk with " + g.name); programme(pl); }
             say(x, r.isEmpty() ? g.name + " listened: +" + Txt.f(WON) + "." : r);

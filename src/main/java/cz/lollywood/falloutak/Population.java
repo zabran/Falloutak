@@ -164,6 +164,8 @@ final class Population {
     final List<String> areas = new ArrayList<>();
     /** TODO 230 ({@link Hack}): the hacks written at the base, by the machine's kind: the world hour each is ready. */
     final java.util.Map<String, Double> hacks = new java.util.LinkedHashMap<>();
+    /** ... and the models once looked over: known for good. */
+    final java.util.Set<String> models = new java.util.LinkedHashSet<>();
 
     final List<Person> people = new ArrayList<>();
     @com.google.gson.annotations.SerializedName(value = "groups", alternate = {"factions"}) final List<Group> groups = new ArrayList<>();

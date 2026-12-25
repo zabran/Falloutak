@@ -213,14 +213,17 @@ final class Training {
     static double by(Beast b, double step) { return 1 + step * (Math.max(1, Math.min(LEVELS, b.level)) - 1); }
 
     /** Its figure in a fight: its kind's, by its level. */
-    static Battle.Target figure(Beast b, String name, java.util.Random r) {
+    static Battle.Target figure(Beast b, String name, java.util.Random r) { return figure(b, name, r, 1); }
+
+    /** {@code k}: how many times over what its levels bring counts (*Animal Husbandry* twice, TODO 59). */
+    static Battle.Target figure(Beast b, String name, java.util.Random r, int k) {
         Battle.Target t = Arena.target(Arena.FOES.get(kind(b).foe), name, r);
         if (b.level <= 1) return t;
-        t.hpMax = (int) Math.round(t.hpMax * by(b, L_HP));
+        t.hpMax = (int) Math.round(t.hpMax * by(b, k * L_HP));
         t.hp = t.hpMax;
-        t.skill += (int) Math.round(L_HIT * (b.level - 1));
-        t.minDmg = (int) Math.round(t.minDmg * by(b, L_DAMAGE));
-        t.maxDmg = (int) Math.round(t.maxDmg * by(b, L_DAMAGE));
+        t.skill += (int) Math.round(k * L_HIT * (b.level - 1));
+        t.minDmg = (int) Math.round(t.minDmg * by(b, k * L_DAMAGE));
+        t.maxDmg = (int) Math.round(t.maxDmg * by(b, k * L_DAMAGE));
         t.xp = Battle.killXp(t);
         return t;
     }

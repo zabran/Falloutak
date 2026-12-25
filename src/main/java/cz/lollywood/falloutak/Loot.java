@@ -285,6 +285,8 @@ final class Loot {
             }
             if (!beyond.isEmpty()) lines.add(line("Organs beyond your Medicine: " + String.join(", ", beyond) + ".", NamedTextColor.GRAY));
         }
+        if (x.person && x.dead && !x.butchered)   // the 212th
+            b.add(btn("Cut him up for meat", Flesh.portions(c.skill("Survival")) + " portions, 40 minutes. He was a man; whoever sees you will not forget it", q -> { say(q, Flesh.butcher(pl, q, x)); body(pl, q, x); }));
         b.add(btn("Back to the field", bodies.size() + " bodies", q -> menu(pl, q)));
         Menus.menu(p, "The field: " + x.name, lines, b, q -> menu(pl, q));
     }
@@ -346,6 +348,8 @@ final class Loot {
         if (!x.machine || x.stripped || x.kept) return "! nothing to strip";
         x.stripped = true;
         int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
+        boolean twice = Feats.doubleLoot(pl.character(p));   // TODO 58
+        if (twice) n *= 2;
         String name = Machines.wreckName(x.salvageTier);
         List<ItemStack> got = new ArrayList<>();
         for (int k = n; k > 0; k -= 64) got.add(Items.make(Items.thingId(Machines.SALVAGE, x.salvageTier, Machines.RARITY, name), Math.min(64, k)));
@@ -354,7 +358,7 @@ final class Loot {
         if (x.gunCond > 0 && gun != null) got.add(Items.made(gun, 1, x.gunCond));
         if (x.rounds > 0 && rounds != null) for (int k = x.rounds; k > 0; k -= 64) got.add(Items.made(rounds, Math.min(64, k), 100));
         give(p, got);
-        return "You strip " + x.name + (x.stopped && !x.dead ? " (whole, so twice the parts)" : "") + ": " + n + " " + name + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + " R2: in the base two strip to Electronics and Machinery "
+        return "You strip " + x.name + (x.stopped && !x.dead ? " (whole, so twice the parts)" : "") + (twice ? " (DOUBLE LOOT)" : "") + ": " + n + " " + name + " (Salvage " + (x.salvageTier >= 4 ? "IV" : "III") + " R2: in the base two strip to Electronics and Machinery "
                 + (x.salvageTier >= 4 ? "IV" : "III") + ")"
                 + (x.gunCond > 0 && gun != null ? ", its " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "") + (x.rounds > 0 && rounds != null ? ", " + x.rounds + " rounds" : "")
                 + "." + spend(pl.character(p), 30);
@@ -410,7 +414,7 @@ final class Loot {
         x.dead = true;
         Character c = pl.character(p);
         double sv = c.skill("Survival");
-        int hunter = c.hasPerk("Hunter") ? 2 : 1;
+        int hunter = (c.hasPerk("Hunter") ? 2 : 1) * (Feats.doubleLoot(c) ? 2 : 1);   // TODO 58: Double Loot
         boolean fragile = false;
         for (Arena.Part pt : parts(x)) fragile |= pt.fragile();
         double share = meatShare(sv, focus, fragile);

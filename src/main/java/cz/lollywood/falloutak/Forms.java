@@ -132,13 +132,14 @@ public final class Forms {
                 continue;
             }
             int floor = Math.max(1, 1 - t.mods()[i]);
-            b.add(Menus.form("− " + now, "one point back (the lowest: " + (floor + t.mods()[i]) + ")", (v, x) -> {
+            int is = draft.attr(i, true);
+            b.add(Menus.form("− " + now, "one point back (the lowest: " + (floor + t.mods()[i]) + ")\nnow " + is + ": " + Guide.at(name, is) + (is > 1 ? "\nat " + (is - 1) + ": " + Guide.at(name, is - 1) : ""), (v, x) -> {
                 keepName(v, draft);
                 if (draft.base[a] <= floor) { attributes(x, pl, draft, name + " is at its lowest."); return; }
                 draft.base[a]--;
                 attributes(x, pl, draft, "");
             }));
-            b.add(Menus.form("+ " + now, "one point more (the highest: " + (10 + t.mods()[i]) + ")", (v, x) -> {
+            b.add(Menus.form("+ " + now, "one point more (the highest: " + (10 + t.mods()[i]) + ")\nnow " + is + ": " + Guide.at(name, is) + "\nat " + (is + 1) + ": " + Guide.at(name, is + 1), (v, x) -> {
                 keepName(v, draft);
                 if (draft.attributePoints() - draft.pointsSpent() <= 0) { attributes(x, pl, draft, "No points left: take one back elsewhere first."); return; }
                 if (draft.base[a] >= 10) { attributes(x, pl, draft, name + " is at its highest."); return; }
@@ -146,6 +147,8 @@ public final class Forms {
                 attributes(x, pl, draft, "");
             }));
         }
+        b.add(Menus.form("What does each attribute do?", "every level from 1 to 10 and what it is good for", (v, x) -> { keepName(v, draft); Guide.menu(x, draft, "attribute", y -> attributes(y, pl, draft, "")); }));
+        b.add(Menus.form("What does each skill do?", "every level and what it is good for", (v, x) -> { keepName(v, draft); Guide.menu(x, draft, "skill", y -> attributes(y, pl, draft, "")); }));
         boolean fromGroup = draft.fromGroup != null;
         b.add(Menus.form("Your look: " + (draft.look == null ? "none" : draft.look.replace("Fashion: ", "") + (draft.lookBorn ? ", born with it" : ", a 15-year set")),
                 "a fashion look in the Look slot (TODO 104): a colour or a shape that only looks", (v, x) -> { keepName(v, draft); lookMenu(x, pl, draft); }));
@@ -315,7 +318,7 @@ public final class Forms {
         List<String> free = Cos.freeTags(draft), offer = taggable(draft);
         for (Rules.Skill s : Rules.SKILLS)
             if (offer.contains(s.name()))
-                in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")")).initial(draft.tags.contains(s.name())).build());
+                in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")" + (Guide.has(s.name()) ? ": " + Guide.ROWS.get(s.name()).en : ""))).initial(draft.tags.contains(s.name())).build());
         show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly three skills: they start better and grow twice as fast."
                         + (free.isEmpty() ? "" : " Tagged free by the CoS shop, on top of the three: " + String.join(", ", free) + "."))),
                 in,
@@ -364,7 +367,7 @@ public final class Forms {
     /** The same without a group (his own unlocks only). */
     static List<Data.Trait> offeredTraits(Character draft) { return offeredTraits(null, draft); }
 
-    /** What the sheet applies for a trait, as text ("+2 Strength, -2 AP"), or "" when the GM applies it. */
+    /** What the sheet applies for a trait, as text ("+2 Strength, -2 AP"), or "" when it has none ({@link Feats}). */
     static String traitNumbers(Data.Trait t) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 7; i++) if (t.mods()[i] != 0) sb.append(sb.isEmpty() ? "" : ", ").append(t.mods()[i] > 0 ? "+" : "").append(t.mods()[i]).append(" ").append(Rules.SPECIAL[i]);
@@ -404,7 +407,7 @@ public final class Forms {
             boolean barred = draft.tpl().forbiddenTraits().contains(t.name());
             String nums = traitNumbers(t);
             String tip = t.group() + (t.from().isEmpty() ? "" : " (" + t.from() + ")") + ". Bonus: " + t.bonus() + ". Drawback: " + t.drawback() + "."
-                    + (nums.isEmpty() ? " The GM applies it (it acts in a rule the plugin does not run yet)." : " The sheet applies: " + nums + ".")
+                    + (t.name().equals("Garrakg Returnz") ? " Human flesh (the field, a dead man) never gives you the shakes; whoever sees you eat it knows for a month." : nums.isEmpty() ? " It works by itself." : " The sheet applies: " + nums + "; the rest works by itself.")
                     + (barred ? " A " + draft.template + " cannot take it." : mine ? " Click to drop it." : "");
             b.add(Menus.btn((mine ? "✓ " : barred ? "✗ " : "") + t.name(), tip, x -> toggle(x, pl, draft, t, filter)));
             shown++;

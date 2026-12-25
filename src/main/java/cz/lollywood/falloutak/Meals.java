@@ -147,6 +147,9 @@ final class Meals {
         };
     }
 
+    /** The same, with what a man on the plate adds (the 212th). */
+    static String foodText(int tier, int rarity, String name) { return harmText("Food", tier, rarity, name) + Flesh.text(name); }
+
     /** The tier a named food or water is MADE at (the catalogue's), so a stale portion is known by its name; 0 if unknown. */
     static int homeTier(String type, String name) {
         Production.ItemType ty = Production.TYPES.get(type);
@@ -229,6 +232,7 @@ final class Meals {
             c.add(new Character.Effect(bo.what(), "food", bo.id(), false, special, new java.util.LinkedHashMap<>(), MEAT_HOURS, null, 100));
             j.add(bo.what().substring(bo.what().indexOf(": ") + 2) + " for " + Txt.f(MEAT_HOURS) + " h");
         }
+        Flesh.eaten(c, name, j, rnd);   // the 212th
         if (tier == 3 && rarity == 3) hotMeal(c, name, j);
         if (tier >= 4) ration(c, rarity, j);
         switch (tier) {
@@ -452,21 +456,22 @@ final class Meals {
 
     private static void rads(Character c, double rads, StringJoiner j) {
         if (rads <= 0) return;
-        double got = rads * (1 - Math.min(100, c.resistances()[1]) / 100);
+        double got = rads * (Feats.is(c, "Lead Belly") ? 0.5 : 1) * (1 - Math.min(100, c.resistances()[1]) / 100);   // TODO 59
         if (got <= 0) return;
         c.survival.put(Rules.Stat.RADS, Math.min(2000, c.survival.getOrDefault(Rules.Stat.RADS, 0.0) + got));
         j.add("+" + Diseases.f(got) + " rads");
     }
 
     private static void roll(Character c, String disease, double pct, StringJoiner j, Random rnd) {
-        if (pct <= 0) return;
+        if (pct <= 0 || Feats.is(c, "Survivalist")) return;   // TODO 59: he eats anything
+        if (Feats.is(c, "Lead Belly")) pct /= 2;
         String r = Diseases.expose(c, disease, pct, false, false, rnd);
         if (r.contains("CAUGHT")) j.add(r);
     }
 
     /** The water's germs: a roll a day for 2 l (`pctDay`), then the disease by its shares, its own roll × (1 − resistance). */
     static void germs(Character c, double pctDay, double litres, Object[][] mix, StringJoiner j, Random rnd) {
-        if (100 * rnd.nextDouble() >= chance(pctDay, litres / 2)) return;
+        if (100 * rnd.nextDouble() >= chance(pctDay, litres / 2) || Feats.escapes(c)) return;
         double total = 0;
         for (Object[] m : mix) total += (Double) m[1];
         double u = total * rnd.nextDouble();

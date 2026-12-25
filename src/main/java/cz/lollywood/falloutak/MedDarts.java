@@ -55,9 +55,12 @@ final class MedDarts {
     }
 
     /** The dose in him: the news (the caller took the dose). */
-    static String give(Character t, String drug, double medicine, Random rnd) {
+    static String give(Character t, String drug, double medicine, Random rnd) { return give(t, drug, medicine, rnd, null); }
+
+    /** {@code by}: whose hand gives it (null: nobody of the perks). */
+    static String give(Character t, String drug, double medicine, Random rnd, Character by) {
         return switch (drug) {
-            case "Stimpak", "Super Stimpak", "Hypo" -> Meds.inject(t, drug, rnd);
+            case "Stimpak", "Super Stimpak", "Hypo" -> Meds.inject(t, drug, rnd, by);
             case "Naloxone", "Antidote" -> {
                 Data.Chem ch = Data.CHEMS.get(drug);
                 yield ch == null ? "! no " + drug + " in the data" : drug + ": " + t.dose(ch, rnd);

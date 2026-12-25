@@ -274,7 +274,11 @@ final class Menus {
             b.add(btn("Choke " + t.name + " out", "from behind, quiet, " + Subdue.CHOKE_AP + " AP: Unarmed " + need + (un >= need ? " (you can)" : " (yours " + un + ": a roll at "
                     + Math.round(Rules.criticalChance(un, need)) + " %; failed, he knows of you)"), x -> { say(x, Subdue.choke(x, pl.battle, id)); fightActions(x); }));
         }
+        Snares.buttons(p, pl.battle, s, b);   // the 212th: their traps
         Hack.buttons(p, pl.battle, s, b);   // TODO 230: the machines near
+        String mute = Hack.mute(p, pl.battle, s);   // the 212th: a link, and no radio to answer it
+        if (!mute.isEmpty()) lines.add(line(mute, NamedTextColor.GRAY));
+        Feats.fightButtons(p, pl.battle, s, b);   // TODO 59: Silver Tongue
         if (s.fight != null && !s.rallied && pl.character(p).hasPerk("Rally"))   // TODO 57
             b.add(btn("Rally them", "+" + Lead.RALLY + " AP to everyone within " + Math.round(Lead.range(pl.character(p))) + " blocks, once a battle (by itself at your first turn with all of them in range)",
                     x -> { say(x, Lead.rally(pl.battle, x, s, pl.character(x))); fightActions(x); }));
@@ -353,6 +357,8 @@ final class Menus {
                     + Math.round(MedDarts.odds(w.minDmg, w.maxDmg, w.dartPen, Battle.dtOn(o, part)) * 100) + " %; a miss loses the dose",
                     x -> { say(x, pl.battle.helpDart(x, pl.battle.state(x), c, o, drug)); helpOn(x, id); }));
         }
+        if (Feats.is(c, "Field Surgeon") && o.c() != null && !o.c().dead && !o.c().inArrest() && o.c().hp <= 0)   // TODO 59
+            b.add(btn("Bring back (Field Surgeon)", Battle.SURGEON_AP + " AP, within reach: to 1 HP, the bleeding stopped; once each a fight", x -> { say(x, pl.battle.surgeon(x, pl.battle.state(x), c, o)); helpOn(x, id); }));
         if (!any) cannot.add("You carry none of " + String.join(", ", MedDarts.DRUGS));
         if (!near) cannot.add("By hand: within " + Txt.f(MedDarts.HAND_REACH) + " blocks (step next to him)");
         if (w == null) cannot.add("By dart: a Dart gun or a Blowgun in hand");
@@ -390,6 +396,7 @@ final class Menus {
         if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)
             b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
         Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
+        if (able && !pl.battle.inBattle(p)) Feats.buttons(p, c, b);   // TODO 59: Fixer, Mutate!
         if (able && !pl.battle.inBattle(p)) Gifts.button(pl, p, c, b);   // TODO 52: what he bought and has not taken
         if (able && !pl.battle.inBattle(p)) Music.homeButton(pl, c, b);
         if (able && !pl.battle.inBattle(p)) Bribe.anybody(pl, p, b, Menus::actions);
@@ -946,6 +953,7 @@ final class Menus {
         int d = sure ? 0 : 1 + pl.rnd.nextInt(100);
         String how = sure ? "sure (no roll)" : pct(ch) + ", rolled " + d;
         if (!sure && d > ch && Laurels.twice(t)) { d = 1 + pl.rnd.nextInt(100); how += ", again (Hopebringer) " + d; }
+        if (!sure && d > ch && Feats.breaks(t)) { d = (int) Math.floor(ch); how += ", LUCKY BREAK"; }
         if (t.has("Medical Marvel") || (!sure && d > ch)) {
             String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (t.has("Medical Marvel") ? "failed (Medical Marvel: nobody can)"
                     : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine")))) + ".";
@@ -1007,8 +1015,10 @@ final class Menus {
     /** An injector from the user's pack on {@code t} (04i §6a). */
     static String inject(Player user, Character t, String who, String name) {
         if (t.dead || t.inArrest()) return "! " + who + ": " + (t.dead ? "dead" : "clinical death: revive first");
+        Character by = pl.character(user);
+        if (t == by && t.has("Mysophobic")) return Meds.inject(t, name, pl.rnd, by);
         if (!Meds.takeInjector(user, name)) return "! no " + name;
-        return who + ": " + Meds.inject(t, name, pl.rnd);
+        return who + ": " + Meds.inject(t, name, pl.rnd, by);
     }
 
     /** A Splint from the user's pack on {@code t}'s broken leg, by the medic {@code me}'s Medicine; kept if it cannot. */
@@ -1076,13 +1086,14 @@ final class Menus {
                         : "Tier I: rads and a roll; II: one harm (rads, or a stale portion's roll); III clean.", ids,
                 id -> { String[] th = Items.thing(id); return (th[3].isEmpty() ? th[0] : th[3]) + " (" + Rules.roman(Integer.parseInt(th[1]))
                         + (th[2].equals("1") ? "" : " R" + th[2]) + ", " + carry.get(id) + ")"; },
-                id -> { String[] th = Items.thing(id); return Meals.harmText(th[0], Integer.parseInt(th[1]), Integer.parseInt(th[2]), th[3]); },
+                id -> { String[] th = Items.thing(id); return Meals.harmText(th[0], Integer.parseInt(th[1]), Integer.parseInt(th[2]), th[3]) + (water ? "" : Flesh.text(th[3])); },
                 (x, id) -> {
                     if (!Items.take(x, id)) { say(x, "! it is gone"); actions(x); return; }
                     String[] th = Items.thing(id);
                     int tier = Integer.parseInt(th[1]), rarity = Integer.parseInt(th[2]);
                     String r = water ? Meals.drink(c, tier, th[3], pl.rnd) : Meals.eat(c, tier, rarity, th[3], pl.rnd);
                     say(x, r);
+                    if (!water && Flesh.OF_MEN.contains(th[3]) && !r.startsWith("!")) { String w = Flesh.seen(x, c); if (!w.isEmpty()) say(x, w.trim()); }   // the 212th
                     if (r.contains("CAUGHT")) tellGm(c.name + ": " + r);
                     actions(x);
                 }, Menus::actions);
@@ -1537,7 +1548,7 @@ final class Menus {
         pick(p, "Pick a perk · " + c.name, c.perksDue() + " to pick. Only the perks whose gate " + c.name + " meets; hover for the gate and the effect.",
                 open, n -> n, n -> { Data.Perk k = Data.PERKS.get(n); String nums = perkNumbers(k);
                     return k.gate() + "\n" + k.effect() + (k.bound() ? "\nYou pick what it is bound to. It runs in " + BOUND_RUNS.getOrDefault(k.name(), "the GM's hands") + "."
-                            : nums.isEmpty() ? "\nThe GM applies it (its rule is not in the plugin yet)." : "\nThe sheet applies: " + nums + "."); },
+                            : nums.isEmpty() ? "\nIt works by itself" + (Feats.GM.containsKey(k.name()) ? "; " + Feats.GM.get(k.name()) : "") + "." : "\nThe sheet applies: " + nums + "."); },
                 (x, n) -> {
                     Data.Perk k = Data.PERKS.get(n);
                     if (!k.bound()) { perkDone(x, c, k, "", saved); return; }
@@ -1557,7 +1568,7 @@ final class Menus {
             "Weapon Master", "the battle (the family's attacks -1 AP, +25 % damage)",
             "Nemesis", "the battle (+15 to hit and +25 % damage against it)",
             "Old Friend", "every dose (its effect x1.5, never addicted)",
-            "Home Turf", "the GM's hands (the plugin has no places to stand in until the local map, part 9)");
+            "Home Turf", "the sheet, while you are there (+2 AP, +10 to every skill)");
     static final Map<String, String> BOUND_LABELS = Map.of(
             "Tag!", "The fourth tagged skill", "Signature Weapon", "Your weapon (its skill 100+)", "Weapon Master", "The family (its skill 150+)",
             "Home Turf", "The place", "Nemesis", "The foe or power", "Old Friend", "The chem");
@@ -1680,7 +1691,7 @@ final class Menus {
                 b.add(btn("Promise it", "+10 now; kept +10 for 60 days, broken −20 for 120 (the GM marks it)", x -> { done.accept(Society.promise(g, now)); group(x, g.name); }));
                 b.add(btn("Refuse it", "−10 loyalty for 30 days", x -> { done.accept(Society.refuse(g, now)); group(x, g.name); }));
                 b.add(btn("The Speaker talks it down", (speaker == null || speaker.isEmpty() ? "nobody speaks" : speaker) + "'s Rhetorics " + Math.round(rh)
-                        + " against " + Math.round(50 + Math.abs(Society.loyalty(g, now))) + "; a failure −5", x -> { Bribe.spend(pl.character(x), "group:" + g.name); done.accept(Society.talkDown(g, rh, now, pl.rnd)); group(x, g.name); }));
+                        + " against " + Math.round(50 + Math.abs(Society.loyalty(g, now))) + "; a failure −5", x -> { Bribe.spend(pl.character(x), "group:" + g.name); done.accept(Feats.by(pl.character(x), () -> Society.talkDown(g, rh, now, pl.rnd))); group(x, g.name); }));
             }
             if (g.striking) {
                 b.add(btn("Concede the strike", "+10 loyalty for 30 days; it goes back to work", x -> { done.accept(Society.concede(g, now)); group(x, g.name); }));
@@ -1845,7 +1856,7 @@ final class Menus {
             for (var law : Society.LAWS.entrySet())
                 b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
                         x -> pick(x, "Law: " + law.getKey(), "The faction's law on " + law.getKey() + ".", law.getValue(), s -> s, s -> "",
-                                (y, s) -> { pop.laws.put(law.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
+                                (y, s) -> { String was = Society.law(pop, law.getKey()); pop.laws.put(law.getKey(), s); if (law.getKey().equals(Flesh.LAW)) for (String l : Flesh.law(pop, was, s)) tellGm("reputation: " + l); pl.roster.save(); faction(y); }, Menus::faction)));
             b.add(btn("Law: children · " + Children.laws(pop), "when they start and end school, how many hours a week they learn, and from which age they work", x -> Children.lawPage(pl, x, Menus::faction)));
             for (Population.Group g : pop.groups) {
                 if (!g.faction.isEmpty() || pop.members(g.name) <= 0) continue;
@@ -1913,7 +1924,7 @@ final class Menus {
                                 double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day),
                                         Boolean.TRUE.equals(v.getBoolean("tf")));
                                 double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c) + Bribe.spend(c, Bribe.WATCHER), Disguise.outfit(c)), need, Disguise.outfit(c));
-                                boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch;
+                                boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch || Feats.breaks(c);
                                 if (!held) Disguise.caught(c, f, day);
                                 String m = c.name + "'s disguise: " + (held ? "holds" : "SEEN THROUGH") + " (score " + Math.round(score) + " against " + Math.round(need)
                                         + (Rules.sure(ch) ? ", no roll" : ", " + Math.round(ch) + " %") + ")";

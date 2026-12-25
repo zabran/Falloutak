@@ -186,7 +186,9 @@
    "parked": false,
    "bound": false,
    "mods": {},
-   "other": {}
+   "other": {
+    "xp": 0.15
+   }
   },
   {
    "name": "Educated",
@@ -221,7 +223,7 @@
      "value": 50
     }
    ],
-   "effect": "skill books give twice as much: +10 instead of +5 (Marek 11-20, `07` §4.11) [F2 +50 %]",
+   "effect": "skill books give twice as much: +10 instead of +5 [F2 +50 %]",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -285,7 +287,9 @@
    "parked": false,
    "bound": false,
    "mods": {},
-   "other": {}
+   "other": {
+    "crit": 10
+   }
   },
   {
    "name": "Better Criticals",
@@ -380,7 +384,9 @@
    "parked": false,
    "bound": false,
    "mods": {},
-   "other": {}
+   "other": {
+    "ac": 10
+   }
   },
   {
    "name": "Strong Back",
@@ -471,7 +477,7 @@
      "value": 50
     }
    ],
-   "effect": "every CS task (programming, a hack, a data search, setting up a device) takes half the time; a failed one may be retried once",
+   "effect": "every CS task (programming, a hack, a data search, setting up a device) takes half the time (a machine's key: twice the characters a go); a failed one may be retried once",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -490,7 +496,7 @@
      "value": 100
     }
    ],
-   "effect": "a system you have once got into stays open to you from any terminal on its network, no new check",
+   "effect": "a system you have once got into stays open to you from any terminal on its network, no new check; a machine's model, and every machine on the net of one you hold",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -509,7 +515,7 @@
      "value": 100
     }
    ],
-   "effect": "every archive or database you read is a find for every research project it touches (part 8, the GM credits each)",
+   "effect": "every archive or database you read is a find for every research project it touches",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -604,7 +610,7 @@
      "value": 50
     }
    ],
-   "effect": "world-map travel −25 % time, for the whole team travelling with you (Marek) [F2 the same]",
+   "effect": "world-map travel −25 % time, for the whole team travelling with you [F2 the same]",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -666,7 +672,7 @@
      "value": 100
     }
    ],
-   "effect": "one more roll on every scavenging table",
+   "effect": "one more roll on every scavenging table: a stack more in a place you open first, a quarter more in the field",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -689,7 +695,10 @@
    "parked": false,
    "bound": false,
    "mods": {},
-   "other": {}
+   "other": {
+    "food_need": -0.5,
+    "water_need": -0.5
+   }
   },
   {
    "name": "Mr. Fixit",
@@ -761,7 +770,7 @@
      "value": 100
     }
    ],
-   "effect": "a batch of the same item takes half the time a piece (part 7)",
+   "effect": "a batch of the same item takes half the time a piece",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -780,7 +789,7 @@
      "value": 150
     }
    ],
-   "effect": "what you make comes out one rarity higher (part 7)",
+   "effect": "what you make comes out one rarity higher",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -799,7 +808,7 @@
      "value": 50
     }
    ],
-   "effect": "+15 to hit and damage against vehicles and robots [WL3]",
+   "effect": "+15 to hit and +15 % damage against vehicles and robots [WL3]",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -837,7 +846,7 @@
      "value": 150
     }
    ],
-   "effect": "your prototypes may be built at 90 % and their first test passes (part 8, RULED round 3)",
+   "effect": "your prototypes may be built at 90 % and their first test passes",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -856,7 +865,7 @@
      "value": 150
     }
    ],
-   "effect": "a working item taken apart is a find of 50 % and a free inspiration for researching better ways to its parts; the experiments and the prototype still needed (part 8)",
+   "effect": "a working item taken apart is a find of 50 % and a free inspiration for researching better ways to its parts; the experiments and the prototype still needed; by itself at the Mess Chest, one card a time",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -875,7 +884,7 @@
      "value": 50
     }
    ],
-   "effect": "chems you make come out double (part 7)",
+   "effect": "chems you make come out double",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -951,7 +960,7 @@
      "value": 100
     }
    ],
-   "effect": "fields you or your faction tend yield ×1.5 (part 7)",
+   "effect": "fields you or your faction tend yield ×1.5",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1027,7 +1036,7 @@
      "value": 100
     }
    ],
-   "effect": "flying your drone costs none of your AP: it flies on its own AP (TODO 28, RULED 11-30)",
+   "effect": "flying your drone costs none of your AP: it flies on its own AP",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1084,7 +1093,7 @@
      "value": 100
     }
    ],
-   "effect": "your faction's upkeep −20 % (part 6)",
+   "effect": "your faction's upkeep −20 %",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1103,7 +1112,7 @@
      "value": 150
     }
    ],
-   "effect": "once a session, a seller for anything that exists in the region",
+   "effect": "once a session, a seller for anything that exists in the region: the next trader you meet has it",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1141,7 +1150,7 @@
      "value": 100
     }
    ],
-   "effect": "a foe of lower level must pass morale before attacking you first",
+   "effect": "a foe of a lower level (25 of its kill XP a level) must pass morale before attacking you first",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1198,7 +1207,7 @@
      "value": 100
     }
    ],
-   "effect": "once a session, a friendly stranger turns up in a fight; for Arag twice a session and bringing a gift (Marek: upgraded for him; his CoS achievement Divine Support already sends him a stranger with gifts)",
+   "effect": "once a session, when you are under half your HP in a fight, a friendly stranger turns up",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1217,7 +1226,7 @@
      "value": 150
     }
    ],
-   "effect": "once a battle, a crit or a killing blow against you is rerolled automatically (Marek)",
+   "effect": "once a battle, a crit or a killing blow against you is rerolled automatically",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1314,7 +1323,7 @@
      "value": 50
     }
    ],
-   "effect": "+2 AP to everyone in your range this turn, even above their maximum; once a battle, and automatically at the start of the first turn in which all your allies are in range (Marek)",
+   "effect": "+2 AP to everyone in your range this turn, even above their maximum; once a battle, and automatically at the start of the first turn in which all your allies are in range",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1352,7 +1361,7 @@
      "value": 150
     }
    ],
-   "effect": "your faction learns by doing ×1.5 (part 6)",
+   "effect": "your faction learns by doing ×1.5",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1372,7 +1381,7 @@
      "value": 100
     }
    ],
-   "effect": "your faction's production +25 % while you supervise (parts 6-7)",
+   "effect": "your faction's production +25 % while you supervise",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1389,7 +1398,7 @@
      "value": 100
     }
    ],
-   "effect": "experiments give 15 % instead of 10 % and use half the apparatus (part 8, RULED round 2)",
+   "effect": "experiments give 15 % instead of 10 % and use half the apparatus",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1406,7 +1415,7 @@
      "value": 150
     }
    ],
-   "effect": "once per research project, the inspiration at will, worth 10 % more (part 8, RULED round 3; named Eureka until part 8's round 7, Marek 11-21: \"Shall I rename it, for example to Flash of Insight? - yes.\", since the cards' deeds are eurekas)",
+   "effect": "once per research project, the inspiration at will, worth 10 % more",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1483,7 +1492,7 @@
      "value": 100
     }
    ],
-   "effect": "eastern martial arts as the media show them, as magic (05d round 6, Marek 11-25): your unarmed blows +1 a 25 points of Occultism (the hidden skill), their reach +1 block a 50, and the punch takes a new name each 50 (Chi Punch, Dragon Punch, Tiger Palm, Force Palm, Hundred-Pace Fist, Empty Hand, Heaven-Splitting Fist); from Occultism 200 the Kamehameha (05d round 7, Marek 11-27: \"more AP heavy AoE version\"): a beam as long as the punch's reach, striking everyone on it with the punch's damage, 8 AP [the names, the level and the AP mine]",
+   "effect": "eastern martial arts as the films show them, as magic: your unarmed blows +1 a 25 points of Occultism (the hidden skill), their reach +1 block a 50, and the punch takes a new name each 50 (Chi Punch, Dragon Punch, Tiger Palm, Force Palm, Hundred-Pace Fist, Empty Hand, Heaven-Splitting Fist); from Occultism 200 the Kamehameha: a beam as long as the punch's reach, striking everyone on it with the punch's damage, 8 AP",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1532,7 +1541,7 @@
      "value": 100
     }
    ],
-   "effect": "your whole faction (every group and every PC) gets your leadership bonus whatever your range, at its plain size (a tenth of your Leadership, not ×1.5) (Marek 11-20: \"Group is tiny. Make it faction-wide. And make it weaker if it becomes too OP by that, but players are not expected to go out with their people most of the time.\"; it was ×2, then ×1.5 in your range; the plain size RULED: \"the full bonus for whole faction is good enough, double would be too strong anyway\")",
+   "effect": "your whole faction (every group and every player character) gets your leadership bonus whatever your range, at its plain size: a tenth of your Leadership",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1768,7 +1777,7 @@
      "value": 150
     }
    ],
-   "effect": "+5 HP (small, Marek's HP rule)",
+   "effect": "+5 HP",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1790,7 +1799,7 @@
      "value": 50
     }
    ],
-   "effect": "recruiting: +20 to recruiting checks, ~25 % more visitors come to your base to be recruited (part 6)",
+   "effect": "recruiting: +20 to recruiting checks, ~25 % more visitors come to your base to be recruited",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1829,7 +1838,7 @@
      "value": 50
     }
    ],
-   "effect": "the Double Loot proc 4x as likely (Marek: twice was weak against Lucky Streak)",
+   "effect": "the Double Loot proc 4x as likely",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1891,7 +1900,7 @@
      "value": 100
     }
    ],
-   "effect": "swap one of your traits for another (Marek: good; as a perk it reaches people without mods or therapies)",
+   "effect": "swap one of your traits for another",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1948,7 +1957,7 @@
      "value": 50
     }
    ],
-   "effect": "reload your own ammo from spent cases (part 7)",
+   "effect": "rounds loaded with you in the crew take half the metal: the spent cases are fired again",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1967,7 +1976,7 @@
      "value": 75
     }
    ],
-   "effect": "no penalty for shooting after moving (Marek 11-14: \"I would add the penalty, seem usable.\": part 5 adds one, below)",
+   "effect": "no penalty for shooting after moving",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -2175,7 +2184,7 @@
      "value": 50
     }
    ],
-   "effect": "the XP to your next level at once, and +2 HP (Marek: \"Add +2 HP if it is a perk.\")",
+   "effect": "the XP to your next level at once, and +2 HP",
    "parked": false,
    "bound": false,
    "mods": {},

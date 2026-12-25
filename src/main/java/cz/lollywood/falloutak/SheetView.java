@@ -84,6 +84,8 @@ public final class SheetView {
             buttons.add(button((pg == page ? "» " : "") + title(pg), "open " + title(pg), 100, pp -> open(pp, c, pg)));
         if (page == SheetView.Page.SKILLS)
             buttons.add(button("Spend " + c.unspentSkillPoints + " points", "the level-up form", 100, pp -> Forms.spend(pp, null, c)));
+        if (page == SheetView.Page.OVERVIEW || page == SheetView.Page.SKILLS)   // the 211th: what each level is good for
+            buttons.add(Guide.button(c, page == SheetView.Page.SKILLS ? "skill" : "attribute", pp -> open(pp, c, page)));
         if (page == SheetView.Page.ACHIEVEMENTS) buttons.addAll(Achievements.buttons(p, c, () -> open(p, c, SheetView.Page.ACHIEVEMENTS)));   // TODO 102
         if (page == SheetView.Page.TRAITS && c.perksDue() > 0)
             buttons.add(button("Pick a perk (" + c.perksDue() + ")", "the perks whose gate you meet", 100, pp -> Menus.perkPick(pp, c, null)));
@@ -142,7 +144,7 @@ public final class SheetView {
                 .row(c("", HOW), r("now", HOW), r("perm.", HOW));
         for (int i = 0; i < 7; i++) {
             int perm = c.attr(i, true), cur = now[i];
-            a.row(Icons.tip(Icons.ATTR[i], "attr_" + Icons.key(Rules.SPECIAL[i]), breakdown(c, i), Data.note("Character", Rules.SPECIAL[i])), c(Rules.SPECIAL[i], WHITE),
+            a.row(Icons.tip(Icons.ATTR[i], "attr_" + Icons.key(Rules.SPECIAL[i]), breakdown(c, i) + "\nat " + perm + ": " + Guide.at(Rules.SPECIAL[i], perm) + (perm < 10 ? "\nat " + (perm + 1) + ": " + Guide.at(Rules.SPECIAL[i], perm + 1) : ""), Data.note("Character", Rules.SPECIAL[i])), c(Rules.SPECIAL[i], WHITE),
                     r(String.valueOf(cur), cur < perm ? NamedTextColor.RED : cur > perm ? NamedTextColor.GREEN : WHITE), r(String.valueOf(perm), HOW));
         }
         a.note("points " + c.pointsSpent() + " / " + c.tpl().attributePoints() + " (40 + the template's)", HOW);
@@ -153,8 +155,8 @@ public final class SheetView {
                 .row(tip("HP +" + c.hpBonus() + " · skill points +" + c.templateSkillPoints + " a level · " + c.tpl().perkText()
                                 + "\nthe " + c.tpl().family() + " family" + (c.tpl().premium() ? " · premium (CoS " + c.tpl().cosPoints() + " points)" : ""), null),
                         c("Template", WHITE), c(c.template, NamedTextColor.GOLD), NONE)
-                .row(tip("XP " + c.xp + " / " + Rules.xpForLevel(c.level + 1) + " to level " + (c.level + 1) + (c.templatePerkRate > 0 ? "\nnext perk at level "
-                        + (c.level + c.templatePerkRate - c.level % c.templatePerkRate) : "\nno perks"), null), c("Level", WHITE), c(String.valueOf(c.level), WHITE), NONE)
+                .row(tip("XP " + c.xp + " / " + Rules.xpForLevel(c.level + 1) + " to level " + (c.level + 1) + (c.perkRate() > 0 ? "\nnext perk at level "
+                        + (c.level + c.perkRate() - c.level % c.perkRate()) : "\nno perks"), null), c("Level", WHITE), c(String.valueOf(c.level), WHITE), NONE)
                 .row(tip("part 6: one group per player, one stat block", null), c("Group", WHITE), c(c.group.isEmpty() ? "none" : c.group, c.group.isEmpty() ? HOW : WHITE), NONE)
                 .row(tip("after the quiz; spent in the point shop", null), c("CoS points", WHITE), c("later", HOW), NONE);
         Table tt = new Table(P).minWidths(LABEL, 40).gap(6).title("Traits and tags", null);
@@ -222,7 +224,7 @@ public final class SheetView {
                 case "light_sensitive" -> "Perception −2 in the sun or an hour after a flash"; case "cold_hands" -> "the frostbite a stage sooner (cold hands)";
                 case "senses" -> v >= 2 ? "night vision" : "the dark halved"; case "pain_floor" -> "Pain never below";
                 case "heal_factor" -> "healing (share)";
-                case "evolution" -> "evolves organs as an adult (his Actions)"; case "xp" -> "XP (share)";
+                case "evolution" -> "evolves organs as an adult (his Actions)"; case "xp" -> "XP (share)"; case "crit" -> "crit chance %"; case "addiction" -> "addiction chance (share)";
                 case "food_heal" -> "HP from a full day's food"; case "hunger_sooner" -> "hunger a stage sooner";
                 case "antibody" -> "(share) venom resistance against his antibody's kind"; case "regrow" -> "x a missing limb's regrowth (a year)";
                 case "crippled_heal" -> "x a splinted leg's knitting"; case "pouch" -> "small items in a pouch (his Actions)";
@@ -294,7 +296,7 @@ public final class SheetView {
                             + (c.points[i] != 0 && !Rules.DERIVED.containsKey(s.name()) ? " + " + f(c.points[i]) + " points" : "")
                             + (bonus != 0 ? (bonus > 0 ? " + " : " − ") + f(Math.abs(bonus)) + " template and implants" : "")
                             + (perm[i] != now[i] ? "\npermanent " + f(perm[i]) + " (level-up reads it)" : "") + (Rules.DERIVED.containsKey(s.name()) ? "\nno points of its own: it grows with " + Rules.DERIVED.get(s.name()) + " and Luck"
-                                    : "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)"),
+                                    : "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)") + (Guide.next(s.name(), now[i]).isEmpty() ? "" : "\nnext at " + Guide.next(s.name(), now[i])),
                             Data.note("Character", s.name())),
                     c((tag ? "◆ " : "") + s.name(), tag ? NamedTextColor.GREEN : WHITE), r(f(now[i]), tag ? NamedTextColor.GREEN : WHITE), c("%", HOW));
         }

@@ -50,7 +50,7 @@ final class DiplomacyMenus {
             lines.add(line(name(w.faction) + "'s " + w.job + " (" + Math.round(w.heads) + ") would join us: Rhetorics " + Math.round(Abroad.need(w)) + " wins them over", NamedTextColor.YELLOW));
             if (rules) Bribe.button(Menus.pl, p, "people:" + w.faction, name(w.faction) + "'s people", lines, b, DiplomacyMenus::page);
             if (rules) b.add(btn("Win over " + name(w.faction) + "'s " + w.job, "your Rhetorics against " + Math.round(Abroad.need(w)) + " (50 + their loyalty ÷ 5); a roll below it",
-                    x -> { tell(x, Abroad.winOver(w, Menus.pl.character(x).skill("Rhetorics") + Bribe.spend(Menus.pl.character(x), "people:" + w.faction) + Music.with(Menus.pl.character(x), w.faction), Menus.pl.rnd)); page(x); }));
+                    x -> { tell(x, Feats.by(Menus.pl.character(x), () -> Abroad.winOver(w, Menus.pl.character(x).skill("Rhetorics") + Bribe.spend(Menus.pl.character(x), "people:" + w.faction) + Music.with(Menus.pl.character(x), w.faction), Menus.pl.rnd))); page(x); }));
         }
         for (Diplomacy.Subject s : Diplomacy.st.subjects)
             if (s.subject.equals(US) || s.overlord.equals(US))

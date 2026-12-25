@@ -136,7 +136,7 @@ final class Chests implements Listener {
                     t("Beeswax", "field", 1, 1, 1), t("Saved seed", "field", 2, 1, 3), t("Seed potatoes", "field", 1, 1, 2),
                     t("Hand tools", "", 1, 1, 1), t("Stone tools", "", 1, 1, 1), t("Soap", "", 1, 1, 1), t("Vinegar", "", 1, 1, 1),
                     t("Salt", "", 1, 1, 1), t("Junk", "urban", 2, 1, 3), t("Appliances", "urban", 1, 1, 1)),
-            "camp", List.of(t("Raw meat", "forest", 3, 1, 3), t("Cooked meat", "", 2, 1, 2), t("Jerky", "", 2, 1, 3), t("Smoked meat", "forest", 1, 1, 2),
+            "camp", List.of(t("Raw meat", "forest", 3, 1, 3), t("Cooked meat", "", 2, 1, 2), t("Strange goulash", "", 1, 1, 2), t("Jerky", "", 2, 1, 3), t("Smoked meat", "forest", 1, 1, 2),
                     t("Raw fish", "water", 2, 1, 2), t("Wild greens", "field", 1, 1, 2), t("Pre-war tins", "urban", 1, 1, 1),
                     t("Dirty water", "", 2, 1, 2), t("Boiled water", "", 2, 1, 2), t("River water", "water", 2, 1, 2),
                     t("Rag dressing", "", 2, 1, 2), t("Herbs", "wild", 1, 1, 2), t("Bandage", "", 1, 1, 1),
@@ -188,13 +188,15 @@ final class Chests implements Listener {
     }
 
     /** A place's things at its tier on its land: its kind's things drawn by weight, none twice. */
-    static List<ItemStack> roll(String kind, int tier, Map<String, Double> land, Random r) {
+    static List<ItemStack> roll(String kind, int tier, Map<String, Double> land, Random r) { return roll(kind, tier, land, r, 0); }
+
+    static List<ItemStack> roll(String kind, int tier, Map<String, Double> land, Random r, int more) {
         List<Thing> t = THINGS.get(kind);
         int[] n = STACKS.get(kind);
         List<ItemStack> l = new ArrayList<>();
         if (t == null || n == null) return l;
         List<Thing> left = new ArrayList<>(t);
-        int stacks = n[0] + r.nextInt(n[1] - n[0] + 1);
+        int stacks = n[0] + r.nextInt(n[1] - n[0] + 1) + more;
         for (int k = 0; k < stacks && !left.isEmpty(); k++) {
             double total = 0;
             for (Thing x : left) total += weight(x, tier, land);
@@ -398,8 +400,11 @@ final class Chests implements Listener {
     }
 
     /** Its first opening fills it (a cache with its own list, else its kind's table), each thing in a random free slot. */
-    void fill(Inventory inv, Owned o) {
-        List<ItemStack> l = o.loot.isEmpty() ? roll(o.kind, o.tier, land(o), rnd) : spec(o.loot, pl.base == null ? null : pl.base.genePool.keySet(), rnd);
+    void fill(Inventory inv, Owned o) { fill(inv, o, 0); }
+
+    /** {@code more}: further rolls of the place's table (Scrounger, TODO 59). */
+    void fill(Inventory inv, Owned o, int more) {
+        List<ItemStack> l = o.loot.isEmpty() ? roll(o.kind, o.tier, land(o), rnd, more) : spec(o.loot, pl.base == null ? null : pl.base.genePool.keySet(), rnd);
         for (ItemStack it : l) {
             List<Integer> free = new ArrayList<>();
             for (int i = 0; i < inv.getSize(); i++) if (inv.getItem(i) == null || inv.getItem(i).getType().isAir()) free.add(i);
@@ -415,7 +420,10 @@ final class Chests implements Listener {
         if (!(e.getPlayer() instanceof Player p)) return;
         Owned o = ownedOf(e.getInventory());
         if (o == null) return;
-        if (!o.filled) fill(e.getInventory(), o);
+        if (!o.filled) {
+            Character finder = pl.character(p);
+            fill(e.getInventory(), o, Feats.is(finder, "Scrounger") ? 1 : 0);
+        }
         List<Watcher> ws = watchers(p, new Location(p.getWorld(), o.x + 0.5, o.y, o.z + 0.5), null);
         if (!ws.isEmpty()) p.sendMessage(Component.text("Theirs" + (o.owner.isEmpty() ? "" : " (" + o.owner + ")") + ": " + ws.get(0).name()
                 + (ws.size() > 1 ? " and " + (ws.size() - 1) + " more" : "") + " can see you: TAKING IS STEALING. A click on a thing shows your chance, a second click tries it.", NamedTextColor.GOLD));
@@ -463,12 +471,14 @@ final class Chests implements Listener {
     Try attempt(Player p, List<Watcher> ws, Entity victim, double kg, Hold h) {
         Watcher best = null;
         double need = -1;
+        Character thief = pl.character(p);
+        boolean light = Feats.is(thief, "Pickpocket");   // TODO 59: neither the size nor the side counts
         for (Watcher w : ws) {
             double dist = w.e() == victim ? 0 : w.e().getLocation().distance(p.getLocation());
-            double n = need(w.c().skill("Survival"), dist, kg, behind(w.e(), p), busy(w.e(), p), h);
+            double n = need(w.c().skill("Survival"), dist, light ? 0 : kg, light || behind(w.e(), p), busy(w.e(), p), h);
             if (n > need) { need = n; best = w; }
         }
-        double sneak = pl.character(p).skill("Sneak");
+        double sneak = thief.skill("Sneak") + Feats.fingers(thief);
         return new Try(best, need, chance(sneak, need), "Sneak " + Math.round(sneak) + " against " + Math.round(need) + ", " + best.name() + "'s");
     }
 
@@ -516,7 +526,7 @@ final class Chests implements Listener {
         pending.remove(p.getUniqueId());
         String place = pk != null ? "pockets:" + pk.name : key(o.world, o.x, o.y, o.z);
         int d = sure ? 0 : 1 + rnd.nextInt(100);
-        if (sure || d <= t.chance()) {
+        if (sure || Feats.passes(pl.character(p), d, t.chance())) {
             p.sendActionBar(Component.text("stolen unseen: " + t.what() + (sure ? "" : " (" + Math.round(t.chance()) + " %, d100 " + d + ")"), NamedTextColor.GREEN));
             if (id != null) store.stolen.computeIfAbsent(p.getUniqueId() + "|" + place, k -> new ArrayList<>()).add(Barter.key(id, Items.madeCondition(it)) + "*" + amount);   // 162 (a)
             String paid = p.getUniqueId() + "|" + place;
@@ -562,6 +572,14 @@ final class Chests implements Listener {
         c.fine = FINE_BASE + 2 * (took + tried);
         c.returned = store.stolen.getOrDefault(p.getUniqueId() + "|" + place, List.of()).isEmpty();
         caught.put(p.getUniqueId(), c);
+        String once = p.getUniqueId() + "|harmless:" + w.name();
+        if (Feats.is(pl.character(p), "Harmless") && !store.paid.contains(once)) {   // TODO 59: the first time, each one lets it go
+            store.paid.add(once);
+            c.fine = 0;
+            save();
+            p.sendMessage(Component.text(w.name() + " catches you (" + how + "), looks at you, and decides it must be a mistake: put it back and nobody was here.", NamedTextColor.YELLOW));
+            return c;
+        }
         String rep = c.faction.isEmpty() ? "" : " " + Reputation.change(c.faction, -REP_CAUGHT, p.getName() + " caught stealing by " + w.name(), "the game");
         p.sendMessage(Component.text(w.name() + " catches you stealing (" + how + ")!" + rep, NamedTextColor.RED));
         Menus.tellGm(p.getName() + " was caught stealing by " + w.name() + " (" + how + "); asked to give it back and pay " + c.fine

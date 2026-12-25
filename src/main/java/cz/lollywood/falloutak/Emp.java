@@ -164,7 +164,7 @@ final class Emp {
         int d = sure ? 0 : 1 + rnd.nextInt(100);
         String head = "The " + base(e.name()) + " restarted by Engineering " + Math.round(engineering) + " against " + n + (sure ? ", sure (no roll)" : ": a roll at "
                 + Math.round(ch) + " %, rolled " + d);
-        if (!sure && d > ch) return "! " + head + ": it does not start; one try a game minute";
+        if (!sure && !Feats.passes(t, d, ch)) return "! " + head + ": it does not start; one try a game minute";
         t.implantsOff.remove(e);
         t.effects.add(e);
         return head + ": it pumps again" + t.reviveWithPrice() + ".";

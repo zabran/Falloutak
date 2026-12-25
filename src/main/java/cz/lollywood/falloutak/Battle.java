@@ -270,7 +270,8 @@ public final class Battle implements Listener {
         if (w.skilledAt > 0 && c != null && weaponSkill(c, w.skill) >= w.skilledAt) ap = Math.max(1, ap - 1);   // 169 (b): a master swings it ready
         double sh = shovel(w) ? c.other("ap_shovel") : 0;   // TODO 52 (Marek 12-12: "fighting with specifically shovels should also use -1 AP")
         if (c != null && w.skill.equals("Unarmed")) sh += c.other("ap_unarmed");   // TODO 52
-        return sh == 0 ? ap : Math.max(1, ap + (int) Math.round(sh));
+        if (m.name().startsWith("Steady") || m.name().startsWith(CLEAN)) return m.ap();
+        return Feats.ap(c, w, sh == 0 ? ap : Math.max(1, ap + (int) Math.round(sh)));   // TODO 59
     }
 
     /** 167: a crossbow's steady aim (its stock, a trigger, no draw to hold), a to-hit bonus every shot. */
@@ -312,10 +313,10 @@ public final class Battle implements Listener {
         int beam;
         /** TODO 57 ({@link Lead}): what a leader in range lends one of the party's own people: to his skill, to his DT, AP for his next turn. */
         int led, guard, rally;
-        /** TODO 230 ({@link Hack}): who has turned this machine, does it fight by itself (Daemon), has it his order; who failed at it, how often. */
+        /** TODO 230 ({@link Hack}): who has turned this machine, does it fight by itself (Daemon), has it his order; is it on a commanded net; its key's characters read; the group it was of. */
         UUID hacker;
-        boolean daemon, ordered;
-        final Map<UUID, Integer> shut = new HashMap<>();
+        boolean daemon, ordered, net;
+        int key, netWas = Integer.MIN_VALUE;
         int dtAt(Rules.Part p) { return guard + (partDt == null || p == null ? dt : partDt[p.ordinal()]); }
         double drAt(Rules.Part p) { return partDr == null || p == null ? dr : partDr[p.ordinal()]; }
         /** TODO 77 (`05b` §1, RULED 11-18: Fire = being set aflame): its Fire DT and DR by part, null = its Normal ones: a person's
@@ -437,7 +438,7 @@ public final class Battle implements Listener {
         int hides;
         /** The talk on the battle map (09d round 4): this figure is talking and holds; caught off guard by an attack in the talk (+10 to
          *  hit it for the rest of the party's turn); its statblock's key (raider, patrol, trader, or the creature's), for the loot. */
-        boolean talking, surprised;
+        boolean talking, surprised, dared;   // dared: past a Presence (TODO 59)
         String foe = "";
         /** TODO 107 (Marek 12-12: *"we must specify for each creature if it is mutated by radiation or gene editing or both"*): its marks
          *  (the statblock's {@code mutated}; a ghoul figurant's from his body): mutated by radiation (one category, Marek 12-12, 17th); the
@@ -633,12 +634,21 @@ public final class Battle implements Listener {
         /** TODO 57 ({@link Lead}): he has rallied them; he was told who leads him; the AP a rally gives his next turn. */
         boolean rallied, ledTold;
         int rally;
+        /** TODO 59 ({@link Feats}): his own turns so far; the hits in a row; the AP only movement can use; a kill paid back this turn; the turns of
+         *  a fallen ally's fury left and how many had fallen; the to-hit of the attack on him; Dead Man's Hand spent; he faints; his word spoken this round. */
+        int ownTurns, streak, varangian, fallen, against, spokenRound;
+        double free;
+        boolean reaped, killed, handUsed, faints;
+        /** Run 'n Gun: no steadying needed (set as the modes are read). */
+        boolean runs;
         /** TODO 122: his Guns, for fast fire ({@link #fastFire}; set as his turn's modes are read). */
         double guns;
         /** TODO 175: his own turns a flashbang still blinds him ({@link Subdue#wearsOff}). */
         int dazzle;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
         int apLoss;
+        /** The 212th ({@link Snares}): the hold of the jaws round his leg (-1 none): no step till he is out. */
+        int jaws = -1;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
          *  gun fired since it was cleaned; the round his black-powder smoke hangs over him. */
         final Map<String, Integer> progress = new HashMap<>(), fired = new HashMap<>();
@@ -692,6 +702,11 @@ public final class Battle implements Listener {
         final double setterSkill;
         final float yaw;
         boolean known, sprung;
+        /** The 212th ({@link Snares}): laid by them: their name, their groups in this fight; who has looked for it; its mark once seen. */
+        String owner;
+        final Set<Integer> owners = new HashSet<>();
+        final Set<UUID> looked = new HashSet<>();
+        UUID mark;
         Trap(Data.TrapDef def, int x, int y, int z, UUID setter, double setterSkill, float yaw) {
             this.def = def; this.x = x; this.y = y; this.z = z; this.setter = setter; this.setterSkill = setterSkill; this.yaw = yaw;
         }
@@ -714,6 +729,8 @@ public final class Battle implements Listener {
         boolean over, enemyPhase, enemiesFirst, started;
         /** The party's ambush (the battle map's AMBUSH): in its first round a foe not yet hit is unaware (05d round 5). */
         boolean ambush;
+        /** TODO 59: whom a Field Surgeon has brought back in this fight. */
+        final Set<UUID> operated = new HashSet<>();
         /** The demo restores a character who dies in it; so does a fight on a battle map (its kit is still the demo's). */
         boolean demo = true;
         /** How the enemies are named ("the raiders", "the enemies"). */
@@ -889,6 +906,8 @@ public final class Battle implements Listener {
             p.getInventory().clear();
             p.getInventory().setArmorContents(worn);   // the armour stays on in the demo (05c)
         }
+        Feats.tick(pl);   // TODO 59: what holds now, his first turn
+        Feats.turn(s, c, fallen(f));
         s.ap = s.apAtAnchor = c.apMax();
         s.faceYaw = p.getLocation().getYaw();
         s.legs.add(new Leg(0, p.getLocation().toBlockLocation()));
@@ -1159,7 +1178,8 @@ public final class Battle implements Listener {
             taken[at] = true;
             quick(inv, s, at, kind);
         }
-        for (int i = 6; i < 8; i++) inv.setItem(i, tagged(Material.GRAY_STAINED_GLASS_PANE, "locked", "no quick slot", "a belt or bandolier gives more quick slots"));
+        for (int i = pl.character(p).has("Prospector") && !taken[BELT_LAST] ? BELT_LAST : 6; i < 8; i++)   // TODO 59: Prospector, one quick slot fewer
+            inv.setItem(i, tagged(Material.GRAY_STAINED_GLASS_PANE, "locked", "no quick slot", "a belt or bandolier gives more quick slots"));
         inv.setItem(8, tagged(Material.CLOCK, "end", "End turn", "click: end your turn; when everyone has, it is theirs"));
         p.sendMessage(Component.text("Your belt (hotbar keys 3-6): what you put there before the fight is on it. A free belt slot takes a Super Stimpak, "
                 + "a Hypo, a chem or a medicine dragged from your pack (4 AP to open it); right click uses it on you, " + BELT_AP + " AP.", NamedTextColor.GRAY));
@@ -1397,11 +1417,13 @@ public final class Battle implements Listener {
             for (ItemStack it : got) for (ItemStack rest : p.getInventory().addItem(it).values()) left += rest.getAmount();
             p.sendMessage(Component.text("You take " + Arena.spoilsText(got) + (left > 0 ? " (" + left + " left behind: no room)" : "") + ".", NamedTextColor.GOLD));
         }
+        Feats.fightOver(pl.character(p));   // TODO 59
         f.onLeave.accept(p);
         if (last) {
             for (String m : wheels.settle(f, pl.base, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj}))   // TODO 82
                 for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) q.sendMessage(Component.text(m + ".", NamedTextColor.GOLD)); }
             for (UUID u : f.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null) e.remove(); }
+            for (Trap t : f.traps) Snares.unmark(this, t);
             f.onEnd.run();
         } else if (f.started && !f.over && !f.enemyPhase) partyMaybeDone(f);   // the others need not wait for him
     }
@@ -1479,7 +1501,7 @@ public final class Battle implements Listener {
     static int reach(Character c, Weapon w) { return w.range + chiReach(c, w); }
 
     /** TODO 108: the reach of a shot with the load in the magazine (a guided round flies farther than the gun's own range). */
-    static int reach(State s, Character c, Weapon w) { return rangeOf(s, w) + chiReach(c, w); }
+    static int reach(State s, Character c, Weapon w) { return (w.thrown ? Feats.throwRange(c, rangeOf(s, w)) : rangeOf(s, w)) + chiReach(c, w); }
 
     static String chiName(double occ) { return CHI_NAMES[(int) Math.max(0, Math.min(CHI_NAMES.length - 1, Math.floor(occ / 50)))]; }
 
@@ -1585,7 +1607,7 @@ public final class Battle implements Listener {
 
     static int reloadAp(Character c, int str, Weapon w, boolean fast, boolean fouled, int rounds) {
         int ap = reloadAp(c != null && !w.skill.isEmpty() ? weaponSkill(c, w.skill) : -1, str, w, fast, fouled, rounds);
-        return c == null || ap >= NO_COCK ? ap : Math.max(1, ap + (int) Math.round(c.other("reload_ap")));   // TODO 52
+        return c == null || ap >= NO_COCK ? ap : Feats.reload(c, Math.max(1, ap + (int) Math.round(c.other("reload_ap"))));   // TODO 52, 59
     }
 
     /** The same by the skill itself (-1: not known: a trained man's; the worth sim's fighters pass their own). */
@@ -1947,7 +1969,7 @@ public final class Battle implements Listener {
      * trap; Web master, RULED 12-12: *"+70 % to his Traps skill with a restrictive trap (setting and hiding it)"*).
      */
     static double trapSkill(Character c, Data.TrapDef def) {
-        return weaponSkill(c, def.kind()) + (def.effect().equals("held") ? c.other("restrain_bonus") : 0);
+        return weaponSkill(c, def.kind()) + (def.effect().equals("held") ? c.other("restrain_bonus") : 0) + (Feats.is(c, "Thief") ? 10 : 0);   // TODO 59
     }
 
     /** The same bonus to hit with a weapon that entangles (a thrown net, bolas, a lasso; Web master, RULED 12-12). */
@@ -1987,7 +2009,8 @@ public final class Battle implements Listener {
         org.bukkit.block.Block cell = r.getHitBlock().getRelative(org.bukkit.block.BlockFace.UP);
         if (!cell.isPassable()) return "! no room there";
         if (trapAt(s.fight, cell.getX(), cell.getY(), cell.getZ()) != null) return "! a trap is there already";
-        if (!pay(p, s, c, def.ap(), "setting the " + def.name())) return "! not enough AP (" + def.ap() + ")";
+        int setAp = Feats.setAp(c, def);
+        if (!pay(p, s, c, setAp, "setting the " + def.name())) return "! not enough AP (" + setAp + ")";
         s.used.merge(pick.key(), 1, Integer::sum);
         double skill = trapSkill(c, def);
         s.fight.traps.add(new Trap(def, cell.getX(), cell.getY(), cell.getZ(), p.getUniqueId(), skill, p.getLocation().getYaw()));
@@ -1996,7 +2019,7 @@ public final class Battle implements Listener {
         s.apAtAnchor += away;
         p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, cell.getLocation().add(0.5, 0.2, 0.5), 6, 0.3, 0.1, 0.3, 0);
         Sfx.to(p, "mode.next");
-        show(p, s, c, "the " + def.name() + " is set (" + def.ap() + " AP; your " + def.kind() + " " + Math.round(skill) + ")");
+        show(p, s, c, "the " + def.name() + " is set (" + setAp + " AP; your " + def.kind() + " " + Math.round(skill) + ")");
         return (away > 0 ? "Explosive Retreat: +" + away + " AP. " : "") + "Set the " + def.name() + " at " + cell.getX() + " " + cell.getY() + " " + cell.getZ() + " (" + def.kind() + " " + Math.round(skill) + ").";
     }
 
@@ -2006,7 +2029,9 @@ public final class Battle implements Listener {
         Data.TrapDef d = tr.def;
         tr.sprung = !d.effect().equals("noise") && !d.effect().equals("alert");   // an alarm sounds again
         Fight f = s.fight;
-        StringBuilder log = new StringBuilder("YOUR " + d.name().toUpperCase(Locale.ROOT) + " springs on " + t.name + ": ");
+        boolean ours = tr.owner == null;   // the 212th: one of theirs, and somebody else walked into it
+        Snares.unmark(this, tr);
+        StringBuilder log = new StringBuilder((ours ? "YOUR " + d.name().toUpperCase(Locale.ROOT) : "A " + d.name().toUpperCase(Locale.ROOT) + " of " + tr.owner) + " springs on " + t.name + ": ");
         Location at = new Location(le.getWorld(), tr.x + 0.5, tr.y, tr.z + 0.5);
         switch (d.effect()) {
             case "charge" -> {   // the 146th: the smart anti-tank mine's shaped charge strikes the one who set it off, from above
@@ -2028,7 +2053,8 @@ public final class Battle implements Listener {
             case "blast" -> {
                 log.append("it blows.");
                 spare = d.friendSafe() ? PARTY : 0;   // the 147th: a smart mine spares the party
-                try { explode(p, s, pl.character(p), at, le, 0, log, d.min(), d.max()); } finally { spare = 0; }
+                double more = ours ? Feats.blast(pl.character(p), false, false) : 1;   // TODO 59: Demolition Expert, Firebug
+                try { explode(p, s, pl.character(p), at, le, 0, log, (int) Math.round(more * d.min()), (int) Math.round(more * d.max())); } finally { spare = 0; }
             }
             case "cone" -> {
                 log.append("the steel balls sweep the cone:");
@@ -2037,7 +2063,7 @@ public final class Battle implements Listener {
                     Target x = en.getValue();
                     if (x.dead || !(e instanceof LivingEntity xe) || !inCone(tr.yaw, at.getX(), at.getZ(), xe.getLocation().getX(), xe.getLocation().getZ(), d.cone(), d.range())) continue;
                     if (d.friendSafe() && x.ally) continue;   // the 147th: a smart mine spares the party's allies too
-                    int dmg = spread(x, xe, at, d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, false);   // TODO 92: every part seen from the trap
+                    int dmg = spread(x, xe, at, (ours ? Feats.blast(pl.character(p), false, false) : 1) * (d.min() + rnd.nextInt(d.max() - d.min() + 1)), 1, false);   // TODO 92: every part seen from the trap
                     log.append(" ").append(x.name).append(" ").append(dmg).append(" HP;");
                     hurt(xe, x, dmg, Combat.critEffects(Rules.Part.TORSO, 0, x.a), false, 0, log);
                 }
@@ -2110,10 +2136,10 @@ public final class Battle implements Listener {
         String surge = Emp.surge(c, passed, rnd);   // TODO 40 (RULED 11-29: *"the electrical damage should act as EMP"*)
         String emp = (metal.isEmpty() ? "" : " And " + metal + ".") + (surge.isEmpty() ? "" : " The current as an EMP (" + passed + ")" + surge + ".");
         int need = c.attrs(false)[Rules.E] * 10 + 20 - 10 * e, roll = d100.getAsInt();
-        if (roll <= need) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + " <= " + need + ")." + emp;
+        if (Feats.passes(c, roll, need)) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + (roll <= need ? " <= " : ", lucky, against ") + need + ")." + emp;
         int lose = Math.max(2, e);
         s.apLoss = Math.max(s.apLoss, lose);
-        boolean down = e >= 8 && !c.has("Stonewall");
+        boolean down = e >= 8 && !Feats.is(c, "Stonewall");
         if (down) { s.legs.clear(); s.legs.add(new Leg(2, p.getLocation().toBlockLocation())); }
         return " The shock: " + e + " Electrical, you do not endure it (d100 " + roll + " > " + Math.max(0, need) + "): AP -" + lose + " next turn"
                 + (down ? ", knocked down" : "") + "." + emp;
@@ -2368,7 +2394,7 @@ public final class Battle implements Listener {
     }
 
     private String dose(Patient o, String drug, Character medic) {
-        return o.enemy() ? MedDarts.naloxone(o.t()) : MedDarts.give(o.c(), drug, medic.skill("Medicine"), rnd);
+        return o.enemy() ? MedDarts.naloxone(o.t()) : MedDarts.give(o.c(), drug, medic.skill("Medicine"), rnd, medic);
     }
 
     /** His doses of a drug in the fight: the Stimpaks counted at its start, the rest in his inventory now (the belt and the pack). */
@@ -2430,13 +2456,37 @@ public final class Battle implements Listener {
         double d = v.length();
         if (d > w.range) return -1;
         if (d > 1e-6 && p.getWorld().rayTraceBlocks(eye, v.clone().normalize(), d, FluidCollisionMode.NEVER, true) != null) return -1;
-        Combat.Shot sh = shot(p, s, c, w, w.modes.get(0), new Aim(le, part, d), movePenalty(s, w, p.getLocation().toBlockLocation()));
+        Combat.Shot sh = shot(p, s, c, w, w.modes.get(0), new Aim(le, part, d), movePenalty(s, c, w, p.getLocation().toBlockLocation()));
         sh.aimed = true;
         Combat.ToHit th = Combat.toHit(sh);
         return th.outOfRange() ? -1 : Math.max(0, th.chance());
     }
 
     static int dtOn(Patient o, Rules.Part part) { return o.enemy() ? o.t().dt : o.c().dtAt(part, "Normal"); }
+
+    /** TODO 59, *Medic!*: helping another takes half the AP. */
+    static int handAp(Character c) { return Feats.is(c, "Medic!") ? Math.max(1, (MedDarts.HAND_AP + 1) / 2) : MedDarts.HAND_AP; }
+
+    static final int SURGEON_AP = 4;
+
+    /** TODO 59, *Field Surgeon*: a dying one (not dead) back to 1 HP, {@value #SURGEON_AP} AP, once each a battle. */
+    String surgeon(Player p, State s, Character c, Patient o) {
+        if (s == null || s.fight == null || o == null || o.c() == null) return "! not here";
+        if (s.enemyTurn) return "! the raiders' turn: wait";
+        Character t = o.c();
+        if (!Feats.is(c, "Field Surgeon")) return "! you are no field surgeon";
+        if (t.dead || t.inArrest() || t.hp > 0) return "! only one who lies dying";
+        if (t.has("Medical Marvel")) return "! Medical Marvel: nobody can stabilise " + o.name();
+        if (p.getLocation().distance(o.e().getLocation()) > MedDarts.HAND_REACH + 1e-9) return "! step next to " + o.name();
+        if (s.fight.operated.contains(o.e().getUniqueId())) return "! you have done all you could for " + o.name() + " in this fight";
+        if (!pay(p, s, c, SURGEON_AP, "the knife and the clamps")) return "! not enough AP (" + SURGEON_AP + ")";
+        s.fight.operated.add(o.e().getUniqueId());
+        t.healReal(1 - t.hp);
+        t.bleeding = 0;
+        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + " has you back: 1 HP, the bleeding stopped.", NamedTextColor.GREEN));
+        show(p, s, c, o.name() + " is back at 1 HP");
+        return o.name() + " is back at 1 HP, the bleeding stopped (Field Surgeon, once a fight).";
+    }
 
     /** A dose by hand (TODO 15): within {@link MedDarts#HAND_REACH} blocks, {@link MedDarts#HAND_AP} AP, no roll. */
     String helpHand(Player p, State s, Character c, Patient o, String drug) {
@@ -2447,13 +2497,14 @@ public final class Battle implements Listener {
         String no = refuse(o, drug, c);
         if (no != null) return "! " + no;
         if (doses(p, s, drug) <= 0) return "! no " + drug + " on you";
-        if (!pay(p, s, c, MedDarts.HAND_AP, drug + " by hand")) return "! not enough AP for " + drug + " by hand (" + MedDarts.HAND_AP + ")";
+        int handAp = handAp(c);
+        if (!pay(p, s, c, handAp, drug + " by hand")) return "! not enough AP for " + drug + " by hand (" + handAp + ")";
         takeDose(p, s, drug);
         String r = dose(o, drug, c);
         Sfx.at(o.e().getLocation(), "stimpak");
-        show(p, s, c, drug + " into " + o.name() + " by hand (" + MedDarts.HAND_AP + " AP)");
+        show(p, s, c, drug + " into " + o.name() + " by hand (" + handAp + " AP)");
         if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + " gives you " + drug + " by hand: " + r, NamedTextColor.GREEN));
-        return drug + " into " + o.name() + " by hand (" + MedDarts.HAND_AP + " AP): " + r;
+        return drug + " into " + o.name() + " by hand (" + handAp + " AP): " + r;
     }
 
     /**
@@ -2483,7 +2534,7 @@ public final class Battle implements Listener {
         if (s.own) s.used.merge(MedDarts.PLAIN, 1, Integer::sum);
         takeDose(p, s, drug);
         Sfx.at(p.getLocation(), w.skill.equals("Bows") ? "bow.shot" : "pistol.single");
-        Combat.Roll r = Combat.roll(chance, 0, 0, c.attrs(false)[Rules.L], 0, jinxed(c), d100);
+        Combat.Roll r = Feats.lucky(c, Combat.roll(chance, 0, 0, c.attrs(false)[Rules.L], 0, jinxed(c), d100), false, d100, new StringBuilder());
         String head = "a " + drug + " dart at " + o.name() + "'s " + part.label + " (" + ap + " AP): to hit " + chance + " %, d100 " + r.d100();
         if (!r.hit()) { show(p, s, c, "the " + drug + " dart missed"); return "! " + head + ": MISSED, the dose lost"; }
         int raw = w.minDmg + rnd.nextInt(Math.max(1, w.maxDmg - w.minDmg + 1)), dt = dtOn(o, part);
@@ -2528,12 +2579,18 @@ public final class Battle implements Listener {
                 stance = qs.stance();
                 sound = qs.loud ? Senses.LOUD : qs.muffled ? Senses.MUFFLED
                         : qs.attacked || qs.turnFrom != null && blocks(qs.turnFrom, o) > 0 ? Senses.MOVED : Senses.SILENT;
+                if (qs.sneaking && sound == Senses.MOVED && !qs.attacked && Feats.is(pl.character(q), "Silent Running")) sound = Senses.SILENT;   // TODO 59: at full speed
                 if (qs.sneaking) sneak = pl.character(q).skill("Sneak") + Cos.sneak(pl.character(q), o);
             }
         }
         double phiH = Rules.bearing(hisYaw, o.getX(), o.getZ(), a.getX(), a.getZ());
         int light = lit(other.getEyeLocation().getBlock().getLightLevel(), t.beam, d,
                 other instanceof Player q2 ? lamp(q2) > 0 : figure(other) != null && figure(other).beam > 0);   // the 114th: lamps
+        if (other instanceof Player q3) {   // TODO 59
+            Character c3 = pl.character(q3);
+            if (Feats.ghost(c3, d, light, sound == Senses.LOUD || sound == Senses.MUFFLED) && !t.tremor) return false;
+            if (c3.has("Mime")) d += 2;
+        }
         double reach = Senses.GUNSHOT;   // the 114th: his shot's own reach
         if (other instanceof Player q && states.get(q.getUniqueId()) != null && states.get(q.getUniqueId()).reach > 0) {
             reach = states.get(q.getUniqueId()).reach;
@@ -2622,7 +2679,7 @@ public final class Battle implements Listener {
     }
 
     // ------------------------------------------------------------------ movement: legs since the last action
-    private double stepCost(int stance, Character c) { return Bodies.rooted(c) ? 1000 : Rules.stepAp(stance, Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor(); }   // round 11: overloaded, half speed
+    private double stepCost(int stance, Character c) { return Bodies.rooted(c) ? 1000 : Rules.stepAp(Feats.gait(c, stance), Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor(); }   // round 11: overloaded, half speed
 
     private static int blocks(Location a, Location b) { return Math.abs(a.getBlockX() - b.getBlockX()) + Math.abs(a.getBlockZ() - b.getBlockZ()); }
 
@@ -2633,10 +2690,13 @@ public final class Battle implements Listener {
             Leg l = s.legs.get(k);
             Location end = k + 1 < s.legs.size() ? s.legs.get(k + 1).from() : at;
             sum += s.seat != null && s.seat.drives ? blocks(l.from(), end) * wheels.perBlock(s) : s.flight != null ? s.flight.cost(l.from(), end) : blocks(l.from(), end) * stepCost(l.stance(), c) * Cos.darkStep(c, l.from(), end);   // TODO 28: the drone's
-            if (k > 0) sum += Rules.stanceChangeAp(s.legs.get(k - 1).stance(), l.stance());
+            if (k > 0) sum += Feats.stanceAp(c, s.legs.get(k - 1).stance(), l.stance());
         }
         return sum;
     }
+
+    /** The AP only movement can use (Bonus Move, TODO 59): on his own feet. */
+    private static double free(State s) { return s.seat == null && s.flight == null ? s.free : 0; }
 
     /** Moved since the last action (for the shooting-after-moving penalty): any leg walked at least a block. */
     private boolean moved(State s, Location at) {
@@ -2650,7 +2710,7 @@ public final class Battle implements Listener {
 
     /** AP now = AP at the anchor − the movement's cost rounded up (half an AP a block standing: two blocks for one AP). */
     private void setAp(State s, Character c, Location at) {
-        s.ap = (int) Math.floor(s.apAtAnchor - spent(s, c, at) + 1e-9);
+        s.ap = (int) Math.floor(s.apAtAnchor - Math.max(0, spent(s, c, at) - free(s)) + 1e-9);
         if (!moved(s, at)) s.steadied = false;
     }
 
@@ -2669,7 +2729,7 @@ public final class Battle implements Listener {
     /** The modes in order; after a move, "Steady (1 AP)" comes first (Marek 11-14: the optional 1 AP to steady after moving). */
     List<Mode> modes(State s, Weapon w, Location at) {
         List<Mode> l = new ArrayList<>();
-        if (moved(s, at) && !s.steadied && !w.melee()) l.add(new Mode("Steady yourself", 1, 0, 0, false));
+        if (moved(s, at) && !s.steadied && !w.melee() && !s.runs) l.add(new Mode("Steady yourself", 1, 0, 0, false));
         for (Mode x : w.modes)   // 05d round 6: the Chi Master's punches by their names
             if (x.aimed() && s.noAim) continue;   // a rage cannot aim (the CoS shop's 12-12)
             else l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
@@ -2710,6 +2770,8 @@ public final class Battle implements Listener {
         long now = System.currentTimeMillis();
         if (event != null) { s.lastEvent = event; s.lastEventAt = now; }
         s.guns = c.skill("Guns");   // TODO 122
+        s.runs = Feats.is(c, "Run 'n Gun");
+        if (c.has("Fast Shot")) s.noAim = true;   // TODO 59
         Component bar = bar(p, s, c);
         p.sendActionBar(bar);
         s.lastBarText = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(bar);
@@ -2720,7 +2782,7 @@ public final class Battle implements Listener {
         Location at = p.getLocation().toBlockLocation();
         String event = System.currentTimeMillis() - s.lastEventAt < 2500 ? s.lastEvent : null;
         s.bar.name(Component.text("Round " + s.round + (s.env ? " · " + (s.hold && !c.envHarm() ? s.holdWhy : envWhat(c)).toUpperCase(java.util.Locale.ROOT) : "") + (s.fight == null || s.fight.over ? "" : s.fight.enemyPhase ? " · " + s.fight.them.toUpperCase(java.util.Locale.ROOT) + "' TURN" : s.enemyTurn ? " · WAITING FOR THE OTHERS" : "") + " · HP " + c.hp + " / " + c.hpMax()
-                + " · AP " + s.ap + " / " + c.apMax() + " · " + stanceLine(s, c) + (s.blind ? " · blind" : "")));
+                + " · AP " + s.ap + " / " + c.apMax() + (free(s) > 0 ? " (+" + Txt.f(free(s)) + " to move)" : "") + " · " + stanceLine(s, c) + (s.blind ? " · blind" : "")));
         s.bar.progress(Math.max(0f, Math.min(1f, s.ap / (float) Math.max(1, c.apMax()))));
         String id = id(p.getInventory().getItemInMainHand());
         Weapon w = weapon(id);
@@ -2728,12 +2790,12 @@ public final class Battle implements Listener {
         if (w != null) {
             s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c); s.zaps = Bodies.zapsLeft(c);
             Mode m = mode(s, w, at);
-            int pen = movePenalty(s, w, at);
+            int pen = movePenalty(s, c, w, at);
             Aim a = aim(p, reach(s, c, w));
             String look = a == null ? (w.melee() ? "no enemy within reach" : "no enemy in your sights")
                     : a.part() == null ? who(a.target()) + ": aim at the body"
                     : who(a.target()) + " · " + a.part().label + (m.aimed() ? " (" + sign(a.part().toHit) + ")" : "") + " · " + Txt.f(Math.round(a.dist() * 10) / 10.0) + " bl."
-                    + " · " + Combat.toHit(shot(p, s, c, w, m, a, pen)).chance() + " %";
+                    + " · " + Combat.toHit(shot(p, s, c, w, m, a, pen)).chance() + " %" + Feats.aware(c, s.targets.get(a.target().getUniqueId()));
             bar = Component.text(w.name + ": " + m.name() + " · " + apOf(c, w, m) + " AP", NamedTextColor.WHITE)
                     .append(Component.text(m.toHit() != 0 ? " · to hit " + sign(m.toHit()) : "", NamedTextColor.YELLOW))
                     .append(Component.text(pen != 0 ? " · moved " + pen + " (steady: 1 AP)" : "", NamedTextColor.RED))
@@ -2761,12 +2823,12 @@ public final class Battle implements Listener {
 
     static String sign(int v) { return (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v); }
 
-    private int movePenalty(State s, Weapon w, Location at) {
-        return moved(s, at) && !s.steadied && !w.melee() ? riding(s, w.twoHanded ? -20 : -10) : 0;
+    private int movePenalty(State s, Character c, Weapon w, Location at) {
+        return !Feats.is(c, "Run 'n Gun") && moved(s, at) && !s.steadied && !w.melee() ? riding(s, c, w.twoHanded ? -20 : -10) : 0;
     }
 
     /** The 201st: on a moving ride the penalty is as its driver holds it ({@link Driving#steady}). */
-    private int riding(State s, int penalty) { return s.seat == null || s.fight == null ? penalty : (int) Math.round(penalty * Driving.steady(wheels.driver(s.fight, s.seat.on))); }
+    private int riding(State s, Character c, int penalty) { return s.seat == null || s.fight == null ? penalty : Feats.is(c, "Road Warrior") ? 0 : (int) Math.round(penalty * Driving.steady(wheels.driver(s.fight, s.seat.on))); }
 
     /** The round of the fight this figure is in. */
     private int roundOf(Target t) { for (State x : states.values()) if (x.fight != null && x.fight.targets.containsValue(t)) return x.fight.round; return 0; }
@@ -2777,12 +2839,18 @@ public final class Battle implements Listener {
         s.ap -= ap;
         anchor(p, s);
         if (s.seat != null) s.seat.jolted = false;
+        if (ap > 0 && Feats.proc(c, Feats.ACTION)) {   // TODO 58: Lucky Action
+            s.ap += ap;
+            s.apAtAnchor += ap;
+            p.sendMessage(Component.text("LUCKY ACTION: the " + ap + " AP of " + what + " come back.", NamedTextColor.GOLD));
+        }
         return true;
     }
 
     /** His movement counts from where he stands now, with the AP he has. */
     void anchor(Player p, State s) {
         int st = s.stance();
+        if (s.free > 0) s.free = Math.max(0, s.free - spent(s, pl.character(p), p.getLocation().toBlockLocation()));
         s.legs.clear();
         s.legs.add(new Leg(st, p.getLocation().toBlockLocation()));
         s.apAtAnchor = s.ap;
@@ -3042,7 +3110,7 @@ public final class Battle implements Listener {
         Target sw = s.fight == null ? null : s.fight.targets.get(a.target().getUniqueId());
         String no = sw == null ? null : unaimable(sw, w.melee());   // TODO 77: a swarm's cloud, a ghost dog unseen
         if (no != null) { Sfx.to(p, "ap.lacking"); show(p, s, c, no); return; }
-        int pen = movePenalty(s, w, at);
+        int pen = movePenalty(s, c, w, at);
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
         Combat.ToHit th = Combat.toHit(sh);
         if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + rangeOf(s, w) + " blocks)"); return; }
@@ -3054,7 +3122,7 @@ public final class Battle implements Listener {
             return;
         }
         if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
-        if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble())) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
+        if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble()) && !Feats.escapes(c)) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
             Sfx.at(p.getLocation(), "pistol.empty");
             p.getWorld().spawnParticle(org.bukkit.Particle.SMOKE, p.getEyeLocation(), 8, 0.2, 0.2, 0.2, 0.01);
             show(p, s, c, "MISFIRE: a flash in the pan, the " + w.name + " stays loaded (" + apOf(c, w, m) + " AP)");
@@ -3068,8 +3136,9 @@ public final class Battle implements Listener {
         if (carries >= 1) s.loud = true;
         else if (carries > 0) s.muffled = true;
         s.reach = Math.max(s.reach, shotReach(w, s.acc.get(w.tag)));   // the 114th: its gun's own reach (JA2's volume)
-        double cc = Rules.critChance(me, c.skill("Sneak")) * (off ? 2 : 1);   // 05d round 5: the unaware
-        int better = c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0;
+        boolean silent = s.sneaking && unseen(s, a.target(), p);   // TODO 59: Silent Death
+        double cc = (Rules.critChance(me, c.skill("Sneak")) + Feats.crit(s, c)) * (off ? 2 : 1) * Feats.critTimes(s);   // 05d round 5: the unaware; TODO 59
+        int better = Feats.better(c, w.melee()), downBefore = Feats.down(s);
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
         StringBuilder laurel = new StringBuilder();   // what his achievements did to the roll
         Combat.Roll r0 = Laurels.roll(c, th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100, laurel);
@@ -3084,10 +3153,14 @@ public final class Battle implements Listener {
         boolean again = by != null;
         Combat.Roll r = again ? Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100) : r0;
         if (again) p.sendMessage(Component.text("The " + by + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
+        r = Feats.lucky(c, r, w.melee(), d100, laurel);   // TODO 58, 59: Slayer, Lucky Crit, Mega Crit
         Target tg = s.targets.get(a.target().getUniqueId());
+        List<String> why = new ArrayList<>();
+        double feats = Feats.factor(c, w, tg, silent, why);
         boolean burst = !w.melee() && m.ammo() > 1;
         // the jam (05 §9, round 11): which round sticks; those before it leave the barrel, the stuck one is lost (JA2)
         int jamRound = w.melee() || signature(c, w) || (cw != null && cw.noJam()) ? -1 : Combat.jamAt(cond(s, w), m.ammo(), d100, jamExtra(c));
+        if (jamRound >= 0 && Feats.escapes(c)) jamRound = -1;   // the 212th: Lucky Escape
         int shots = jamRound < 0 ? m.ammo() : jamRound, spent = jamRound < 0 ? m.ammo() : jamRound + 1;
         if (jamRound >= 0) s.jammed.add(w.name);
         StringBuilder log = new StringBuilder();
@@ -3132,6 +3205,7 @@ public final class Battle implements Listener {
             double bm = 1 + ammoMods(s, w)[0];   // TODO 108: the load's warhead (a guided round's twice the explosive, a scrap shell's black powder)
             spare = smart(s, w) ? PARTY : 0;   // the 147th: a guided rocket spares the party
             try {
+                bm *= Feats.blast(c, Combat.fireWeapon(w.damageType), false);   // TODO 59
                 explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log,
                         (int) Math.round(w.blastMin * bm), (int) Math.round(w.blastMax * bm), w.damageType, true);
             } finally { spare = 0; }
@@ -3170,8 +3244,8 @@ public final class Battle implements Listener {
                 for (int i = 0; i < hits; i++) {
                     Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
                     landed.merge(hitAt, 1, Integer::sum);
-                    double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w) + Laurels.thrown(c, w.thrown, rnd) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
-                            * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
+                    double base = (Feats.harm(c, w.minDmg, w.maxDmg, rnd) + handBonus(c, me, w) + Feats.flat(c, w) + Laurels.thrown(c, w.thrown, rnd) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
+                            * quality(s, w) * perkDamage(c, w, tg) * feats * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
                             * powerDamage(w, m.power())   // TODO 108: the power setting
                             * cosNight(p, cw)   // TODO 98: under the open night sky
                             * cosVersus(cw, tg);   // TODO 107: x against the target's marks
@@ -3198,6 +3272,7 @@ public final class Battle implements Listener {
                     each.add(dmg);
                     total += dmg;
                 }
+                if (w.maxDmg > 0) total += Feats.anatomy(c, tg, total);   // TODO 59: Living Anatomy
                 log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(spray).append(" Damage ")
                         .append(total).append(hits > 1 ? " " + each : "").append(" (").append(w.minDmg).append("-").append(w.maxDmg)
                         .append(handBonus(c, me, w) != 0 ? (handBonus(c, me, w) > 0 ? " + " : " - ") + Math.abs(handBonus(c, me, w)) + " Strength and skill" : "")
@@ -3206,6 +3281,7 @@ public final class Battle implements Listener {
                         .append(Combat.conditionDamage(cond(s, w)) < 1 ? "; x" + Txt.f(Math.round(Combat.conditionDamage(cond(s, w)) * 100) / 100.0) + " for its condition" : "")
                         .append(quality(s, w) > 1 ? "; x" + Txt.f(Math.round(quality(s, w) * 100) / 100.0) + " for its better parts" : "")
                         .append(perkDamage(c, w, tg) > 1 ? "; x" + Txt.f(perkDamage(c, w, tg)) + (master(c, w) ? " Weapon Master" : "") + (nemesis(c, tg) ? " Nemesis" : "") : "")
+                        .append(why.isEmpty() ? "" : "; x" + Txt.f(Math.round(feats * 100) / 100.0) + " " + String.join(", ", why))
                         .append(cosVersus(cw, tg) > 1 ? "; x" + Txt.f(cosVersus(cw, tg)) + " the " + cw.name() + " against the " + markSaid(cw, tg) : "")
                         .append(armourSaid(tg, landed)).append(fx.bypass() ? ", through the armour" : "").append(").");
                 if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
@@ -3280,9 +3356,10 @@ public final class Battle implements Listener {
         }
         if (!w.melee()) {
             double h = health(s, w);
+            boolean twice = Feats.is(c, "Overclock") && w.skill.equals("Energy Weapons");   // TODO 59
             if (w.wears && !Combat.broken(h) && !signature(c, w) && !unbreakable(s, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
                 Production.Design ld = s.own ? loaded(s, w) : null;   // 05d round 1: black-powder loads foul x3
-                s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
+                s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * (twice ? 2 : 1) * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
                 if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): a repair kit (Q).");
             }
             int drawn = drained(s, w, m, spent);   // TODO 108: the power setting's share of the magazine
@@ -3339,6 +3416,8 @@ public final class Battle implements Listener {
             if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), drawOf(w), Integer::sum);
             if (ammoOf(s, w) <= 0) log.append(" The cell is spent: the next click swaps it (").append(reloadAp(c, w, false)).append(" AP).");
         }
+        if (inBattle(p)) log.append(Feats.after(s, c, downBefore, r.hit()));   // TODO 59: a kill's AP, the streak
+        if ((w.blastMax > 0 || Combat.fireWeapon(w.damageType)) && inBattle(p)) scorch(p, s, c, w.maxDmg > 0 ? w.maxDmg : w.blastMax, log);
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
         show(p, s, c, result);
         checkOver(p, s, c);
@@ -3355,7 +3434,7 @@ public final class Battle implements Listener {
         sh.spotted = s.fight != null && s.fight.spotted.contains(a.target().getUniqueId());   // the party's spotters see him (Marek 11-30)
         sh.perception = me[Rules.P];
         sh.strength = me[Rules.S];
-        sh.minStrength = w.minStrength;
+        sh.minStrength = Feats.minStrength(c, w.minStrength);   // TODO 59
         sh.weaponPerk = Accessories.perk(w.perk, s.acc.get(w.tag));   // 05d §5: a scope, a long barrel
         steady(sh, w);
         sh.melee = w.melee();
@@ -3394,6 +3473,7 @@ public final class Battle implements Listener {
         int gasHit = c.gasPenalty()[1];
         if (gasHit != 0) sh.extra.put(c.gasHere() != null ? c.gasHere().name() : "riot gas", gasHit);   // smoke −10, riot gas −20 (03b §3c)
         Laurels.toHit(p, s, c, sh.extra);
+        Feats.toHit(s, c, w, m.aimed(), a.part() != null && a.part() != Rules.Part.TORSO, tg, sh);   // TODO 59
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
         sh.movePenalty = pen;
         sh.range = reach(s, c, w);
@@ -4114,7 +4194,7 @@ public final class Battle implements Listener {
         sh.blocks = blocks;
         sh.perception = me[Rules.P];
         sh.strength = me[Rules.S];
-        sh.minStrength = 3;
+        sh.minStrength = Feats.minStrength(c, 3);   // TODO 59
         sh.lightLevel = aimAt.getBlock().getLightLevel();
         sh.blind = s.blind;
         if (sh.blocks > Character.MYOPIA_RANGE && c.nearSightedNow()) sh.extra.put("short sight, no glasses", -10);   // 22nd
@@ -4126,16 +4206,19 @@ public final class Battle implements Listener {
         sh.senses = c.senses();
         sh.extra.put("prosthetic arm", c.armToHit(false));
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
-        sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? riding(s, -10) : 0;
+        sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? riding(s, c, -10) : 0;
         sh.range = range;
         Laurels.toHit(p, s, c, sh.extra);
         if (Laurels.edge(c) != 0) sh.extra.put("Mad Morik, MacGyver", Laurels.edge(c));
+        Feats.toHit(s, c, GRENADES, false, false, tg, sh);   // TODO 59
+        if (Feats.is(c, "Run 'n Gun")) sh.movePenalty = 0;
+        int downBefore = Feats.down(s);
         Combat.ToHit th = Combat.toHit(sh);
         boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
         s.attacked = true;
         StringBuilder laurel = new StringBuilder();
-        Combat.Roll r = Laurels.roll(c, th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
-                c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100, laurel);
+        Combat.Roll r = Feats.lucky(c, Laurels.roll(c, th.chance(), (Rules.critChance(me, c.skill("Sneak")) + Feats.crit(s, c)) * (unaware ? 2 : 1) * Feats.critTimes(s), 0, me[Rules.L],
+                Feats.better(c, false), jinxed(c), d100, laurel), false, d100, laurel);
         StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : kind.equals("flash") ? "flashbang" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
@@ -4194,6 +4277,7 @@ public final class Battle implements Listener {
             pl.zones.apply(c, p);
         } else {
             int more = direct == null ? 0 : Laurels.thrown(c, true, rnd);
+            blast *= Feats.blast(c, fire, true);   // TODO 59
             if (fire) { explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MIN)), more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MAX)), "Fire", false); Laurels.spreads(c, true); }
             else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + (int) Math.round(blast * Combat.GRENADE_MIN), more + (int) Math.round(blast * Combat.GRENADE_MAX));
             Zones.Zone pocket = inBattle(p) ? pl.zones.at(boom.clone().add(0, 1, 0)) : null;
@@ -4204,9 +4288,25 @@ public final class Battle implements Listener {
             }
         }
         if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
+        log.append(Feats.after(s, c, downBefore, r.hit()));   // TODO 59
+        if (fire || kind.equals("frag")) scorch(p, s, c, fire ? Combat.FIRE_BOTTLE_MAX : Combat.GRENADE_MAX, log);
         p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
         show(p, s, c, (fire ? "the fire bottle burst" : kind.equals("smoke") ? "the smoke pot landed" : "the grenade burst") + (direct != null ? " on " + name(direct) : ""));
         checkOver(p, s, c);
+    }
+
+    /** A grenade as a weapon, for the perks and traits that read one (one hand, thrown). */
+    static final Weapon GRENADES = grenades();
+
+    private static Weapon grenades() { Weapon w = new Weapon("Grenade", "Grenades", 1, 15, false, new Mode("Throw", 4, 0, 1, false)); w.thrown = true; return w; }
+
+    /** TODO 59, *Firebug*: what he set off catches him too: a fifth of it as fire [the share mine]. */
+    private void scorch(Player p, State s, Character c, int max, StringBuilder log) {
+        if (!Feats.burnsHimself(c, rnd)) return;
+        int dmg = Combat.damage(Math.max(1, max / 5.0), 1, 0, 0, c.dtAt(Rules.Part.TORSO, "Fire"), c.drAt(Rules.Part.TORSO, "Fire"), false);
+        log.append(" FIREBUG: you catch fire yourself, ").append(dmg).append(" HP").append(burnt(p, c, dmg));
+        s.burning = true;
+        if (dmg > 0) hitPlayer(p, s, c, p.getLocation(), dmg, Combat.critEffects(Rules.Part.TORSO, 0, c.attrs(false)), false, 0, log);
     }
 
     /** TODO 77: the smoke pot's cloud (a smoke I, as a GM's smoke zone) [mine, EXAMPLE]. */
@@ -4292,6 +4392,9 @@ public final class Battle implements Listener {
     /** The same on the part struck (04d §1, TODO 29: a strike by the area seen from the attacker's side): its clothes wear. */
     void hitPlayer(Player p, State s, Character c, Location from, int dmg, Combat.CritEffects fx, boolean crit, int deg, StringBuilder log, String wound,
                    Rules.Part part) {
+        dmg = Feats.taken(c, dmg);   // TODO 59
+        if (Feats.cheats(s, c, dmg, fx.dies(), d100)) { log.append(" DEAD MAN'S HAND: the blow that would have ended you is rolled again, and misses."); return; }
+        if (s.faints) { s.faints = false; fx = new Combat.CritEffects(false, true, false, false, false, false, true, false, false); }   // Fainting Goat
         if (dmg > 0) Wounds.open(c, wound, false);   // 04c §2 (0.119.0): open for its first hour, then its roll (silent: the GM's)
         log.append(Achievements.glasses(p, c, crit, part));   // TODO 114: Glasses (the worn pair, 22nd)
         boolean strong = deg >= 4 || fx.crippledArm() || fx.crippledLeg();
@@ -4302,7 +4405,7 @@ public final class Battle implements Listener {
         Location here = p.getLocation().toBlockLocation();
         boolean psycho = c.other("no_knockdown") > 0;   // 04i §6a (RULED 11-27): Psycho ignores being knocked down and stunned
         if (fx.knockedDown() && psycho) log.append(" Psycho: you stay on your feet.");
-        else if (fx.knockedDown() && !c.has("Stonewall")) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked down: prone."); }
+        else if (fx.knockedDown() && !Feats.is(c, "Stonewall")) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked down: prone."); }
         if (fx.knockedOut() && c.other("no_knockout") > 0) log.append(" You stay conscious.");   // the CoS shop's 12-12 (a rage)
         else if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
         if (fx.losesTurn() && psycho) log.append(" Psycho: the stun does not take.");
@@ -4359,7 +4462,7 @@ public final class Battle implements Listener {
         List<String> hit = new ArrayList<>();
         for (int i : onBeam(eye.toVector(), dir, stop, mids, hw)) {
             LivingEntity le = bodies.get(i);
-            int base = Math.max(1, w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w));
+            int base = Math.max(1, Feats.harm(c, w.minDmg, w.maxDmg, rnd) + handBonus(c, me, w));
             Target t = s.targets.get(le.getUniqueId());
             if (t != null) {
                 if (t.dead) continue;
@@ -4575,7 +4678,7 @@ public final class Battle implements Listener {
     }
 
     /** Fallout 2: a throw reaches 3 x Strength hexes, at most the item's range (a frag grenade's 15). */
-    private static int throwRange(Character c) { return Math.min(15, 3 * c.attrs(false)[Rules.S]); }
+    private static int throwRange(Character c) { return Feats.throwRange(c, Math.min(15, 3 * c.attrs(false)[Rules.S])); }   // TODO 59: Heave Ho!, Mime
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
@@ -4600,6 +4703,7 @@ public final class Battle implements Listener {
     private void useItemNow(Player p, State s, Character c, String id) {
         switch (id) {
             case "stim" -> {
+                if (c.has("Mysophobic")) { show(p, s, c, "Mysophobic: another's hand must do it"); return; }   // TODO 59
                 if (!pay(p, s, c, 2, "the Stimpak")) return;
                 String r = Meds.inject(c, "Stimpak", rnd);   // 04i §6a: it stops the bleeding now
                 Sfx.at(p.getLocation(), "stimpak");
@@ -4785,7 +4889,13 @@ public final class Battle implements Listener {
             for (Player q : ps) party.add(q.getUniqueId());
             party.addAll(mine);
             TurnBlock us = new TurnBlock(true, party), them = new TurnBlock(false, ai);
-            if (f.round <= 1 && f.enemiesFirst) { if (!ai.isEmpty()) out.add(them); out.add(us); }
+            if (f.round <= 1 && f.enemiesFirst) {
+                List<UUID> wary = new ArrayList<>();   // TODO 59, Cautious Nature: never surprised, he acts before them
+                for (Player q : ps) if (!ai.isEmpty() && Feats.is(pl.character(q), "Cautious Nature")) wary.add(q.getUniqueId());
+                if (!wary.isEmpty()) { out.add(new TurnBlock(true, wary)); party.removeAll(wary); }
+                if (!ai.isEmpty()) out.add(them);
+                if (!party.isEmpty()) out.add(us);
+            }
             else { out.add(us); if (!ai.isEmpty()) out.add(them); }
             return out;
         }
@@ -5002,7 +5112,9 @@ public final class Battle implements Listener {
             Location at = PlayerDrones.beside(p, k++);
             String name = own.name + " (" + kd.one() + ")";
             LivingEntity e = Arena.spawn(p.getWorld(), foe, at, name);
-            Target t = Training.figure(own, name, rnd);   // the 201st: by its level
+            boolean loves = pl.character(p).has("Animal Husbandry");   // TODO 59: twice what its levels bring; one fight in twenty it panics
+            Target t = Training.figure(own, name, rnd, loves ? 2 : 1);   // the 201st: by its level
+            if (loves && rnd.nextInt(100) < 5) { t.flees = true; p.sendMessage(Component.text(name + " panics and will not fight today.", NamedTextColor.GOLD)); }
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
             t.beastOf = p.getUniqueId();
@@ -5178,8 +5290,12 @@ public final class Battle implements Listener {
         if (s.lostTurns > 0) s.lostTurns--;
         String over = rageOver(p, s, c);   // a rage ends before the AP are counted: the crash's AP come at once
         if (over != null) { s.noAim = false; p.sendMessage(Component.text(Cos.rageEnd(c, over), NamedTextColor.DARK_RED)); }
+        if (c.has("Waste Roamer")) s.apLoss /= 2;   // TODO 59
         int shockAp = lost ? 0 : Math.min(c.apMax(), s.apLoss);   // 05d round 5: a shock last round
         s.apLoss = 0;
+        Feats.tick(pl);   // TODO 59
+        if (s.fight != null) { if (s.fight.round <= 1) s.ownTurns = 0; Feats.turn(s, c, fallen(s.fight)); Feats.stranger(this, p, s, c); }
+        if (lost) s.free = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max
         s.ap = s.apAtAnchor = turnAp(c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
         s.rally = 0;
@@ -5196,6 +5312,15 @@ public final class Battle implements Listener {
         }
         Lead.turn(this, p, s, c);
         show(p, s, c, out ? "unconscious" : lost ? "this turn is lost" : "your turn: " + s.ap + " AP" + (c.bleeding > 0 ? "; bleeding " + Txt.f(c.bleeding) + " Blood a round" : ""));
+    }
+
+    /** How many of the party's side have fallen (the players out of it, the allies dead or dying). */
+    int fallen(Fight f) {
+        if (f == null) return 0;
+        int n = f.died.size();
+        for (Target t : f.targets.values()) if (t.ally && !t.machine && (t.dead || t.dying())) n++;
+        for (Player q : players(f)) if (pl.character(q).hp <= 0) n++;
+        return n;
     }
 
     /** Why his rage ends at his turn (its rounds over, no foe in sight), or null while it goes on or there is none. */
@@ -5347,10 +5472,10 @@ public final class Battle implements Listener {
                 return;
             }
         }
-        int cost = Rules.stanceChangeAp(cur, target);
+        int cost = Feats.stanceAp(c, cur, target);
         s.legs.add(new Leg(target, at));
         Sfx.at(p.getLocation(), "stance");
-        if (spent(s, c, at) > s.apAtAnchor + 1e-9) {
+        if (spent(s, c, at) > s.apAtAnchor + free(s) + 1e-9) {
             s.legs.remove(s.legs.size() - 1);
             show(p, s, c, "not enough AP to go " + Rules.STANCES[target] + " (" + cost + " AP)");
             return;
@@ -5386,7 +5511,11 @@ public final class Battle implements Listener {
             if (no == null && s.seat.drives && s.fight != null && atEdge(s.fight.field, to)) no = Chase.atEdge(this, p, s, to);   // the 201st: who follows him; the 202nd: the land goes on
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
-        if (spent(s, c, to) > s.apAtAnchor + 1e-9) {
+        if (s.flight == null && s.seat == null) {   // the 212th: their traps
+            String no = Snares.stops(s, e.getFrom(), to);
+            if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
+        }
+        if (spent(s, c, to) > s.apAtAnchor + free(s) + 1e-9) {
             e.setCancelled(true);
             show(p, s, c, "no AP left to go further");
             return;
@@ -5396,6 +5525,8 @@ public final class Battle implements Listener {
         if (s.seat != null) { wheels.follow(p, s, e.getFrom(), e.getTo()); Location level = lifted ? null : wheels.level(s, e.getTo()); if (level != null) e.setTo(level); }
         if (s.fight != null && s.fight.land != null) Chase.border(p, s.fight, e.getFrom(), to);
         show(p, s, c, null);
+        if (s.seat == null && s.fight != null && !s.fight.traps.isEmpty())   // the 212th, once he stands there
+            pl.getServer().getScheduler().runTask(pl, () -> { if (states.get(p.getUniqueId()) == s) Snares.stepped(this, p, s, c, to); });
         if (s.fight != null && !s.fight.over && atEdge(s.fight.field, to)) {
             Fight f = s.fight;
             if (s.seat != null) {   // TODO 82: everybody aboard is away
@@ -5433,9 +5564,10 @@ public final class Battle implements Listener {
             show(p, s, c, "the weapon up your sleeve: 0 AP (once a fight)");
             return;
         }
-        if (!pay(p, s, c, 4, "the pack")) { e.setCancelled(true); return; }
+        int packAp = Feats.packAp(c);   // TODO 59: Quick Pockets
+        if (!pay(p, s, c, packAp, "the pack")) { e.setCancelled(true); return; }
         s.packCharged = true;
-        show(p, s, c, "into the pack: 4 AP (once per opening)");
+        show(p, s, c, "into the pack: " + packAp + " AP (once per opening)");
     }
 
     @EventHandler

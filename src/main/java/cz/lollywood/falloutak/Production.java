@@ -648,8 +648,14 @@ final class Production {
     }
 
     /** An input's count for this run: the research's, a kitchen's fuel by its tier ({@link #kitchenFuel}). */
+    /** Rounds loaded by a *Hand Loader*: half the metal, the spent cases fired again (TODO 59) [the half mine]. */
+    static boolean cases(Recipe r, Ttr i, List<Worker> crew) {
+        return "Metal".equals(i.type) && (r.id.equals("reload-ammo") || r.id.startsWith("load-")) && Research.perk(null, crew, "Hand Loader");
+    }
+
     static int need(Building b, Recipe r, Ttr i, List<Worker> crew) {
         int n = Research.count(r, i, crew);
+        if (cases(r, i, crew)) n = (n + 1) / 2;   // TODO 59: Hand Loader
         double k = kitchenFuel(b, r, i);
         return (k >= 1 ? n : Math.max(1, (int) Math.ceil(n * k - 1e-9))) * Fields.plots(b);   // the 198th: a plot's, on every plot
     }
@@ -712,6 +718,8 @@ final class Production {
         int seedTier;
         /** Part 8: an experiment's apparatus was halved (Lab Rat): its stop gives back the half. */
         boolean halved;
+        /** TODO 59: the spent cases were used again (Hand Loader): half the metal went in. */
+        boolean cases;
         int madeRarity = 1;
         /** 162 (a), 96th: this repair run's work (hours at the minimum skill), its points and the parts it mends, set when its material
          *  is taken ({@link #setRepairRun}); 0 = none. */
@@ -1526,6 +1534,8 @@ final class Production {
         if (dry != null) return "! " + dry;
         String sp = Travel.springRefusal(r);
         if (sp != null) return "! " + sp;
+        String men = Flesh.refusal(r);   // the 212th
+        if (men != null) return "! " + men;
         if (r.builds != null) {   // THE 188th: it needs floor in a space (a raise gives its own tier's back)
             if (spaces.isEmpty() && !prologue) ground();   // a base that is not the shelter stands on open ground
             Building up = toRaise(r, b);
@@ -1604,7 +1614,7 @@ final class Production {
         Recipe r = recipe(b.job.recipe);
         if (b.job.inputsTaken && r != null) for (Ttr t : r.inputs) if (!t.tool && (!t.extra || b.job.extra))   // 0.61.0: a named input
             base.addUnits(t.type, t.tier, t.sets_rarity ? b.job.rarity : t.rarity > 0 ? t.rarity : 1,           // back to its own row (salt R2)
-                    (b.job.halved ? (t.count + 1) / 2 : t.count) * Fields.plots(b));
+                    (b.job.halved || b.job.cases && "Metal".equals(t.type) ? (t.count + 1) / 2 : t.count) * Fields.plots(b));
         String done = b.name + ": " + (r == null ? "the job" : r.name) + " stopped after " + b.job.done + (b.job.done == 1 ? " run" : " runs");
         if (!b.job.lead.isEmpty()) wf.assign(b.job.lead, "");
         b.job = null;
@@ -3296,6 +3306,7 @@ final class Production {
         }
         b.job.madeRarity = rarity == 99 ? 1 : rarity;
         b.job.halved = Research.experiment(r) && Research.perk(null, crew, "Lab Rat");
+        b.job.cases = r.inputs.stream().anyMatch(i -> cases(r, i, crew));
         b.job.inputsTaken = true;
         b.job.startedAt = t;
         b.job.water = b.chargedDay == day ? b.waterTier : 5;

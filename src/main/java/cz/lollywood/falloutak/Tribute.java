@@ -184,6 +184,7 @@ final class Tribute {
     static String threatenAt(Player p, Travel.Met m, double r) {
         String key = m.e.kind().key();
         int bonus = threatBonus(r);
+        if (bonus == 0 && r > 1 && Menus.pl != null && Menus.pl.character(p).has("Asshole")) bonus = 25;   // TODO 59: whoever is weaker always gives way to him
         if (bonus == 0) {
             Talks.broke = true;
             String rep = Reputation.change(key, -2, "a threat in trade, not believed", p.getName());

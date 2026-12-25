@@ -216,7 +216,7 @@ final class Vitamins {
         double ch = Rules.criticalChance(skill, need);
         if (!Rules.sure(ch)) {
             v.tried.put(id, day);   // a sure one costs nothing
-            if (pl.rnd.nextDouble() * 100 >= ch) return "You find nothing. Somebody else may.";
+            if (pl.rnd.nextDouble() * 100 >= ch && !Feats.breaks(Feats.hand)) return "You find nothing. Somebody else may.";
         }
         return "";
     }
@@ -251,7 +251,7 @@ final class Vitamins {
             if (ShelterPeople.obeyed(pl, p)) for (int e : PLANS) if (e != v.every) b.add(btn("Give it out " + plan(e), "it lasts " + lasts(pl, e) + " days" + (e < 4 ? "; more than anybody needs, but who has scurvy recovers faster" : ""),
                     x -> { v.every = e; ShelterPeople.tell(pl, List.of("* Vitamin C is given out " + plan(e) + " from today.")); keep(pl); page(pl, x); }));
             if (mine && (left <= LOW || s >= 0)) b.add(btn("Where could more of it come from?", "Survival or Medicine " + Txt.f(SPROUT) + " (the better of yours " + Math.round(skill(c)) + "), under it a chance, once a week", x -> {
-                String r = check(pl, id, skill(pl.character(x)), SPROUT, day);
+                String r = Feats.by(pl.character(x), () -> check(pl, id, skill(pl.character(x)), SPROUT, day));
                 if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(SPROUT, false), "vitamin C out of nothing"); sprout(pl, c.name); } else say(x, r);
                 keep(pl);
                 page(pl, x);

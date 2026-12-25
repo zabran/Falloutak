@@ -1066,7 +1066,10 @@ final class Barter implements Listener {
     int priceAt(Screen s, String id, Map<String, Double> moved) {
         if (absolute(id)) return value(id);
         double v = valueD(id);   // A9: exact, ceiled once
-        return v <= 0 ? 0 : (int) Math.ceil(v * Talks.buyFactor(base(s, false) + PLENTY * asking(Talks.oligopoly(id), plentyAt(s, id, moved))));
+        if (v <= 0) return 0;
+        double ask = v * Talks.buyFactor(base(s, false) + PLENTY * asking(Talks.oligopoly(id), plentyAt(s, id, moved)));
+        if (Feats.is(pl.character(s.p), "Master Trader")) ask = Math.max(Math.min(ask, worthAt(s, id, moved)), 0.75 * ask);   // TODO 59: a quarter cheaper, never under what they would pay him for it
+        return (int) Math.ceil(ask);
     }
 
     /** One of yours: what they give for it (less where the land has plenty of it). */
@@ -1361,6 +1364,12 @@ final class Barter implements Listener {
             try { s.land = landAt(Travel.map, (int) Math.floor(Travel.pi), (int) Math.floor(Travel.pj)); } catch (RuntimeException ignored) { s.land = null; }
         WorldMap.Place tw = town();
         s.town = tw == null ? null : tw.name();
+        Character buyer = pl.character(p);
+        if (!buyer.wanted.isEmpty()) {   // TODO 59: his Fixer's man has it
+            Talks.wares.merge(buyer.wanted, 1, Integer::sum);
+            p.sendMessage(Component.text("\"You are looking for " + Talks.name(buyer.wanted) + "? I was told you would come.\" (your Fixer)", NamedTextColor.GOLD));
+            buyer.wanted = "";
+        }
         if (fresh) Appraisal.passOff(this, s, pl.rnd);   // 0.261.0 (28th): some pass a ware off as a better one
         for (String x : Appraisal.appraise(s, pl.character(p), pl.rnd)) p.sendMessage(Appraisal.told(x));
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? producerName(s.town, Talks.producer) : m.e.kind().name())));

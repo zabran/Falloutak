@@ -643,6 +643,7 @@ final class Raiders {
         double bd = Double.MAX_VALUE, bn = Double.MAX_VALUE;
         for (Player q : ps) {
             if (b.pl.character(q).dead || !q.getWorld().equals(at.getWorld())) continue;
+            if (sensed && Feats.spares(b.pl.character(q), t)) continue;   // TODO 59: Animal Friend
             if (sensed && !b.perceives(t, le, q) && !spotted(f, t, q, true)) continue;   // TODO 26: only those it sees or hears; TODO 28: or its recon drone
             double d = q.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = q; }
@@ -816,6 +817,7 @@ final class Raiders {
         Subdue.fades(t);   // TODO 124
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
+        if (broke == null && !t.flees && Feats.holdsBack(c, t, b.d100)) { q.add(() -> say(p, t.name + " hesitates before " + p.getName() + " (Presence): nothing this turn.")); return; }   // TODO 59
         if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler
         if (leavesGas(t, b.pl.zones.at(le.getEyeLocation())) && leaveGas(p, s, c, le, t, u)) return;   // 172 (a): out of the gas first
         if (Driving.drives(t) && s.fight != null) { Driving.turn(this, p, s, c, le, t, u); return; }   // the 201st: their vehicle drives
@@ -1307,9 +1309,10 @@ final class Raiders {
     private void dive(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.stopped) return;
         Combat.ToHit th = plainHit(p, s, c, t, 1, 2);
-        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        StringBuilder fate = new StringBuilder();
+        Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);
         boolean hit = r.hit() && !r.critFail();
-        StringBuilder log = new StringBuilder(t.name).append(" dives at you. To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100())
+        StringBuilder log = new StringBuilder(t.name).append(" dives at you. To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100()).append(fate)
                 .append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts beside you.");
         t.dead = true;   // spent in its own blast
         t.hp = 0;
@@ -1602,12 +1605,12 @@ final class Raiders {
         for (int i = 0; i < steps; i++) {
             Path.P cell = path.get(i);
             Battle.Trap tr = Battle.trapAt(s.fight, cell.x(), cell.y(), cell.z());
-            if (tr == null) continue;
+            if (tr == null || Snares.knows(tr, t)) continue;   // the 212th: his own people's
             if (tr.known) return new int[]{i, -1};
             int d = 1 + b.rnd.nextInt(100);
             if (Battle.spots(t.a[Rules.P], t.skill, tr.setterSkill, tr.def.spot(), d)) {
                 tr.known = true;
-                say(p, t.name + " spots your " + tr.def.name() + " and stops short of it.");
+                say(p, t.name + " spots " + (tr.owner == null ? "your " : "a ") + tr.def.name() + " and stops short of it.");
                 return new int[]{i, -1};
             }
             return new int[]{i + 1, s.fight.traps.indexOf(tr)};
@@ -1723,7 +1726,9 @@ final class Raiders {
         int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
         Combat.Shot sh = aim(p, s, c, le, t, m);
         Combat.ToHit th = Combat.toHit(sh);
-        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        StringBuilder fate = new StringBuilder();
+        Combat.Roll theirs = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), r = Feats.against(s, c, theirs, b.d100, fate);   // TODO 58, 59
+        boolean evaded = theirs.hit() && !r.hit();
         t.ammo -= spent;
         if (Battle.fusion(w) && spent > 0) t.heat.fired(spent * Battle.drawOf(w), Battle.roundNow(s), Battle.heatCap(w));   // TODO 81: his fusion gun's heat
         double cf = Combat.conditionDamage(t.gunHealth / w.maxHealth);
@@ -1737,7 +1742,7 @@ final class Raiders {
         StringBuilder log = new StringBuilder(t.name).append(w.skill.equals("Bows") ? " looses an arrow at you, " : w.blastMax > 0 ? " fires a rocket at you, "
                 : burst ? " fires a burst of " + shots + " at you, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(m.ap()).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? w.skill + " " + v : Battle.sign(v) + " " + k));
-        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
+        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
         if (r.critFail()) {
             Combat.Failure f = Combat.critFailure(r.degree(), Combat.fireWeapon(w.damageType));
@@ -1770,6 +1775,7 @@ final class Raiders {
                 Arrays.fill(chance, th.chance());   // the others' own to-hit taken as yours [mine: F2 works each one's out]
                 sprayHits = Combat.spray(shots, r.crit(), sl.lines(), chance, b.d100);
                 hits = sprayHits[0];
+                if (evaded) hits = sprayHits[0] = 0;   // TODO 58
                 int others = 0;
                 for (int i = 1; i < sprayHits.length; i++) others += sprayHits[i];
                 spray = " " + hits + " of the " + shots + " round(s) hit you" + (others > 0 ? ", " + others + " others" : "") + ", "
@@ -1979,11 +1985,12 @@ final class Raiders {
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82
         CosWear.near(sh, s, c, le.getLocation().distance(p.getLocation()));   // TODO 52
         Combat.ToHit th = Combat.toHit(sh);
-        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100);
+        StringBuilder fate = new StringBuilder();
+        Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
         Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
         StringBuilder log = new StringBuilder(t.name).append(" attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));
-        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
+        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
         if (r.critFail()) {
             t.lostTurn = true;
