@@ -22,7 +22,7 @@ import org.bukkit.entity.Player;
  *   <li><i>Rally</i>: +{@value #RALLY} AP, even above the maximum, to everyone he leads: once a battle, by itself at his first turn with all
  *       his allies in range, or on his word (Q);</li>
  *   <li><i>Ferocious Loyalty</i>: while he is under half his HP, +{@value #GUARD} DT to everyone he leads;</li>
- *   <li><i>Lone Wolf</i>: never led; with no ally inside his Charisma's range +2 P, +5 Initiative, healing × 1.5;</li>
+ *   <li>the genes <i>Non serviam</i> and <i>No master</i>: no leader's bonus works on her ({@link #follows}); <i>Lone Wolf</i>: never led; with no ally inside his Charisma's range +2 P, +5 Initiative, healing × 1.5;</li>
  *   <li><i>Mentor</i>: his faction learns by doing × {@value #MENTOR} ({@link Roster#work}).</li>
  * </ul>
  */
@@ -39,6 +39,9 @@ final class Lead {
     /** What reaches somebody: how much to every skill, from whom ("" = nobody). */
     record Led(double by, String who, UUID from) { static final Led NONE = new Led(0, "", null); }
 
+    /** Whether a leader's bonus works on him at all. */
+    static boolean follows(Character c) { return !c.has("Lone Wolf") && !c.hasGene("Non serviam") && !c.hasGene("No master"); }
+
     /** How far his word carries, in blocks. */
     static double range(Character c) {
         return BLOCKS * Math.max(0, c.attrs(false)[Rules.C]) * (c.hasPerk("Commander") ? 2 : 1) * (c.has("Pack Leader") ? 1.5 : 1);
@@ -48,7 +51,7 @@ final class Lead {
     static double lends(Character c) { return Math.floor(SHARE * c.unled()[Rules.skillIndex("Leadership")]); }
 
     static One one(UUID id, String name, Location at, Character c) {
-        return new One(id, name, at, lends(c), range(c), c.hasPerk("My People"), !c.dead && !c.unconscious() && !c.away, !c.has("Lone Wolf"));
+        return new One(id, name, at, lends(c), range(c), c.hasPerk("My People"), !c.dead && !c.unconscious() && !c.away, follows(c));
     }
 
     static boolean within(Location a, Location b, double r) { return a != null && b != null && a.getWorld() == b.getWorld() && a.distanceSquared(b) <= r * r; }
@@ -162,7 +165,7 @@ final class Lead {
         for (UUID u : s.fight.players) if (!u.equals(p.getUniqueId())) {
             Player q = org.bukkit.Bukkit.getPlayer(u);
             Battle.State qs = q == null ? null : b.state(q);
-            if (qs == null || b.pl.character(q).dead || b.pl.character(q).has("Lone Wolf") || !within(q.getLocation(), p.getLocation(), r)) continue;
+            if (qs == null || b.pl.character(q).dead || !follows(b.pl.character(q)) || !within(q.getLocation(), p.getLocation(), r)) continue;
             if (s.fight.turn.contains(u) && !s.fight.done.contains(u) && qs.round == s.fight.round && !qs.enemyTurn) { qs.ap += RALLY; qs.apAtAnchor += RALLY; b.show(q, qs, b.pl.character(q), "+" + RALLY + " AP"); }
             else qs.rally = RALLY;
             who.add(q.getName());

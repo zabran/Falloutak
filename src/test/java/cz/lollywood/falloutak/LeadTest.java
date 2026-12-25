@@ -84,6 +84,13 @@ class LeadTest extends MockGame {
         Character sheet = new Character();
         plugin.roster.putStatblock("Diggers", sheet);
         assertEquals(12, plugin.roster.statblock("Diggers").led, 1e-9);
+        // 03b: "no leader's bonus works on her"
+        assertTrue(Lead.follows(b));
+        b.template = "Fallen Angel";
+        assertTrue(b.hasGene("Non serviam"));
+        assertFalse(Lead.follows(b));
+        Lead.tick(plugin);
+        assertEquals(0, b.led, 1e-9);
     }
 
     @Test

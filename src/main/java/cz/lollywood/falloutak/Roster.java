@@ -188,7 +188,7 @@ final class Roster implements CommandExecutor {
         for (Map.Entry<UUID, String> e : editing.entrySet())
             if (e.getValue().equalsIgnoreCase(name)) return pl.characters.get(e.getKey());
         Character c = pl.store.loadNpc(name);
-        if (c != null) c.led = Lead.people(pl);   // TODO 57: My People reaches every group
+        if (c != null) c.led = Lead.follows(c) ? Lead.people(pl) : 0;   // TODO 57: My People reaches every group
         return c;
     }
 
