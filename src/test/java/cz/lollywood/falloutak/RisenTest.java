@@ -19,6 +19,7 @@ class RisenTest extends MockGame {
 
     @BeforeEach
     void him() {
+        Arena.use = world;
         Travel.use(WorldMapTest.fixture());
         Travel.here("Roadside");
         p = player();
@@ -32,7 +33,7 @@ class RisenTest extends MockGame {
     }
 
     @AfterEach
-    void none() { Risen.DOSES.clear(); Loot.bodies.clear(); Travel.scene.clear(); Travel.map = null; Travel.file = null; plugin.production.buildings.clear(); Gifts.OF.clear(); }
+    void none() { Arena.use = null; Arena.current = null; Risen.DOSES.clear(); Loot.bodies.clear(); Travel.scene.clear(); Travel.map = null; Travel.file = null; plugin.production.buildings.clear(); Gifts.OF.clear(); }
 
     private void medicine(int v) { c.points[Rules.skillIndex("Medicine")] += (int) Math.round(v - c.skill("Medicine")); assertEquals(v, c.skill("Medicine"), 1); }
 

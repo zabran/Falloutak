@@ -238,6 +238,7 @@ public final class SheetView {
                 case "haste_shovel" -> "Haste " + Rules.roman((int) Math.round(v)) + " with a shovel in hand";
                 case "ap_shovel" -> "AP a blow with a shovel"; case "reload_ap" -> "AP a reload"; case "ac" -> "AC"; case "ac_bare" -> "AC without armour"; case "ap_unarmed" -> "AP an unarmed blow";
                 case "melee_dmg" -> "melee damage"; case "stare" -> "a stare that unsettles a foe (Q)"; case Makes.KEY -> "a master's own touch on what he assembles"; case Lines.KEY -> "production lines at his skill"; case "bribe" -> "% to persuade with a bribe"; case Music.KEY -> "music for his group and in settlements"; case "unbent" -> "the anomalies of time and gravity pass by"; case "sneak_dark" -> "% Sneak in the dark"; case "sneak_below" -> "% Sneak below ground"; case "dark_step" -> "(share) the AP from shadow to shadow";
+                case Laurels.PLEDGED -> "HP at most (pledged)"; case Laurels.QUIET -> "% in research and production"; case Standing.ELITES -> "as rulers and traders meet him"; case Standing.UNDERWORLD -> "as the underworld meets him";
                 case "lesson" -> "x his lessons' XP"; case "research" -> "x the research he works on"; case "insect_biology" -> "% Biology with bees and insects";
                 case "charge" -> "melee damage a block run at the foe that turn (at most +8)";
                 case "harvest_lead" -> "(share) the harvest of every field and grow room his group works while he works at the base";

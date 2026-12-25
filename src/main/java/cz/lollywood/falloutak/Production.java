@@ -1402,7 +1402,7 @@ final class Production {
 
     /** A worker's skill at a recipe beside {@code with}: his own, +10 on a research job shared with Research Swap (Marek 12-13, 22nd). */
     static double at(Worker w, Recipe r, Collection<Worker> with) {
-        return w.skill(r.skill) + (Research.isJob(r) ? Achievements.swapBonus(w, with) : 0);
+        return w.skill(r.skill) + (Research.isJob(r) ? Achievements.swapBonus(w, with) : 0) + Laurels.work(w, r, with);
     }
 
     /** A building's crew and its lead, as workers. */

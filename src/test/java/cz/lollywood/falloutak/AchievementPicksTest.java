@@ -41,7 +41,7 @@ class AchievementPicksTest extends MockGame {
         assertEquals(none.initiative() - 3, c.initiative(), "−3 Initiative");
         assertEquals(10, c.other("pain_felt"), 1e-9, "his Pain counts 10 higher");
         Achievements.sync(c);
-        assertEquals(3, c.effects.stream().filter(e -> e.slot().startsWith(Achievements.A_SLOT)).count(), "once each");
+        assertEquals(5, c.effects.stream().filter(e -> e.slot().startsWith(Achievements.A_SLOT)).count(), "once each: three picks, Praise the Sun and Hopebringer");
         c.person = "";
         Achievements.sync(c);
         assertTrue(c.effects.stream().noneMatch(e -> e.slot().startsWith(Achievements.A_SLOT)), "unlinked: gone");
@@ -94,7 +94,7 @@ class AchievementPicksTest extends MockGame {
         Reputation.change("raiders:pond", -30, "a test", "GM");
         assertEquals(15 - Standing.BAND, Achievements.talkBonus(c, "raiders:pond"), "a hostile faction: +15, the band −10");
         Reputation.change("raiders:pond", 30, "a test", "GM");
-        assertEquals(10, Achievements.recruitBonus(c));
+        assertEquals(15, Achievements.recruitBonus(c), "and If You Can't Beat Them, Join Them");
         assertEquals(0, Achievements.recruitBonus(Character.sample("Nobody")));
     }
 

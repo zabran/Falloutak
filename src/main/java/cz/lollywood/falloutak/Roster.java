@@ -345,6 +345,13 @@ final class Roster implements CommandExecutor {
         for (Rules.Stat st : Rules.Stat.values())
             d.survival.put(st, switch (st) { case POISON, RADS, HYPOTHERMIA, HYPERTHERMIA, PAIN -> 0.0; default -> d.max(st); });
         d.dead = false;
+        d.person = dead.person;   // his achievements are the player's: they stay
+        d.deathSpellAt = dead.deathSpellAt;
+        d.diedOnce = true;
+        d.xpFrozenUntil = dead.xpFrozenUntil;
+        d.sessionXp.putAll(dead.sessionXp);
+        d.fateSpent = Math.min(dead.fateSpent, d.level);
+        Achievements.sync(d);
         d.fromGroup = null;
         d.fromMember = null;
         try { pl.store.saveFallen(p.getUniqueId(), dead); } catch (Exception e) { pl.getLogger().warning("could not keep the fallen " + dead.name + ": " + e); }

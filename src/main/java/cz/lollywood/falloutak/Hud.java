@@ -483,7 +483,7 @@ public final class Hud {
         }
         if (rounds > 0) { c.minuteAcc += rounds * 0.1; while (c.minuteAcc >= 60 - 1e-6) { c.minuteAcc = Math.max(0, c.minuteAcc - 60); hour(c); } }
         String news = c.takeNews();
-        if (c.windowGone()) { c.dead = true; return "FINAL DEATH: the window ran out (implants can still be taken out within a day)." + (news == null ? "" : " " + news + "."); }
+        if (c.windowGone()) { c.dead = true; Laurels.died(c); return "FINAL DEATH: the window ran out (implants can still be taken out within a day)." + (news == null ? "" : " " + news + "."); }
         return news == null ? null : news + ".";
     }
 

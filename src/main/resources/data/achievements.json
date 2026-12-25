@@ -8,17 +8,114 @@
   "spokesman": "Spokesman"
  },
  "effects": {
+  "arag": [
+   {
+    "id": "praise-the-sun",
+    "name": "Praise the Sun!",
+    "from": "Praise the Sun!",
+    "sign": "",
+    "use": "A",
+    "text": "+2 HP at most.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "hopebringer",
+    "name": "Hopebringer",
+    "from": "Hopebringer",
+    "sign": "",
+    "use": "A",
+    "text": "Everybody has heard of him: his reputation counts 5 higher wherever he deals himself; a roll to bring him back from clinical death is made twice.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "unconscious-fighter",
+    "name": "Unconscious fighter",
+    "from": "Unconscious fighter",
+    "sign": "",
+    "use": "P",
+    "text": "If he starts his turn at 0 HP or drops to it during the turn, he can keep fighting as normal after a successful DC 10 Charisma saving throw: he acts and moves as usual, but if he is not stabilized he still rolls death saving throws, with disadvantage that turn.",
+    "remind": []
+   },
+   {
+    "id": "damn-elevator",
+    "name": "Damn Elevator",
+    "from": "Damn Elevator",
+    "sign": "",
+    "use": "P",
+    "text": "He can turn on an aura of misfortune: whoever rolls a natural 1 fails in the most impossible way. He always breaks the elevator in a way he did not expect. And when he is to blame for his opponents' misfortune, they always have disadvantage on seeing through his deception.",
+    "remind": []
+   },
+   {
+    "id": "still-a-tree",
+    "name": "Still a Tree",
+    "from": "Still a Tree",
+    "sign": "",
+    "use": "P",
+    "text": "He can sacrifice any feature he has to gain a new way of using another feature (or to remove some of its limitations).",
+    "remind": []
+   }
+  ],
   "spokesman": [
+   {
+    "id": "praise-the-sun",
+    "name": "Praise the Sun!",
+    "from": "Praise the Sun!",
+    "sign": "",
+    "use": "A",
+    "text": "+2 HP at most.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "macgyver",
+    "name": "MacGyver",
+    "from": "MacGyver",
+    "sign": "",
+    "use": "P",
+    "text": "+10 to hit with anything improvised, and no penalty for it; nothing he improvises survives the fight.",
+    "remind": [
+     "fight"
+    ],
+    "switch": {
+     "other": {
+      "to_hit": 10
+     },
+     "hours": 0
+    }
+   },
    {
     "id": "ez",
     "name": "Ez",
     "from": "Ez",
     "sign": "",
-    "use": "P",
-    "text": "+1d6 damage to anything he throws that hits (a stone, a grenade, a slime, an ally, himself). When he misses, he hits his allies instead.",
+    "use": "A",
+    "text": "+1d6 damage with anything he throws that hits (a knife, a spear, a grenade); when he misses, it hits the ally nearest to the target instead.",
     "remind": [
      "fight"
-    ]
+    ],
+    "built": true
+   },
+   {
+    "id": "hopebringer",
+    "name": "Hopebringer",
+    "from": "Hopebringer",
+    "sign": "",
+    "use": "A",
+    "text": "Everybody has heard of him: his reputation counts 5 higher wherever he deals himself; a roll to bring him back from clinical death is made twice.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "join-the-dark-side",
+    "name": "Join the Dark Side",
+    "from": "Join the Dark Side",
+    "sign": "",
+    "use": "A",
+    "text": "+10 Rhetorics with those who come as a pack or a swarm (the wolves' alphas, the talking peoples of the dens).",
+    "remind": [],
+    "built": true
    },
    {
     "id": "sold-my-soul",
@@ -26,8 +123,10 @@
     "from": "I've sold my soul. And yours... And theirs...",
     "sign": "",
     "use": "P",
-    "text": "He can sacrifice half his maximum HP to renew any one of his character's resources or to re-roll any die. He cannot get those HP back before 24 hours pass.",
-    "remind": []
+    "text": "He gives half his maximum HP for 24 hours: his AP are full again, or his Pain is gone, or his next miss is rolled again.",
+    "remind": [
+     "fight"
+    ]
    },
    {
     "id": "loaded-dice",
@@ -36,7 +135,8 @@
     "sign": "",
     "use": "P",
     "text": "He can drop the rolls entirely (for the session), describe the action instead and let the GM decide.",
-    "remind": []
+    "remind": [],
+    "limit": "session"
    },
    {
     "id": "free-hand",
@@ -48,6 +148,25 @@
     "remind": [
      "fight"
     ]
+   },
+   {
+    "id": "give-it-5-minutes",
+    "name": "Give It 5 Minutes",
+    "from": "Give It 5 Minutes",
+    "sign": "",
+    "use": "A",
+    "text": "+10 to hit in the first round of a fight he starts (an ambush, an attack out of a talk).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "kayak-for-two",
+    "name": "Kayak for Two",
+    "from": "Kayak for Two",
+    "sign": "",
+    "use": "P",
+    "text": "In the water he turns another character into a kayak: it always works.",
+    "remind": []
    },
    {
     "id": "crossed-timelines",
@@ -377,6 +496,43 @@
     ]
    },
    {
+    "id": "because-i-can",
+    "name": "Because I Can",
+    "from": "Because I Can",
+    "sign": "",
+    "use": "P",
+    "text": "+10 Rhetorics when he justifies, excuses or explains what he did.",
+    "remind": [
+     "talk"
+    ],
+    "switch": {
+     "skills": {
+      "Rhetorics": 10
+     },
+     "hours": 0
+    }
+   },
+   {
+    "id": "nobody-packed-sauerkraut",
+    "name": "Nobody Packed Sauerkraut",
+    "from": "Nobody Packed Sauerkraut",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game the one supply the party forgot is packed after all (the GM gives it).",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "dead-evidence",
+    "name": "Dead Evidence",
+    "from": "Dead Evidence",
+    "sign": "",
+    "use": "A",
+    "text": "While he is in the base, captives escape as if the guard's Survival were 10 higher; a prisoner who dies by his hand is avenged by his kin (the GM is told).",
+    "remind": [],
+    "built": true
+   },
+   {
     "id": "nobody-expects-npc-spies",
     "name": "Nobody Expects NPC Spies",
     "from": "Nobody Expects NPC Spies",
@@ -385,7 +541,27 @@
     "text": "Once per game the player may ask the GM which faction a character is from, or which faction caused something, and the GM must answer truthfully.",
     "remind": [
      "talk"
-    ]
+    ],
+    "limit": "game"
+   },
+   {
+    "id": "maxie-for-empress",
+    "name": "Maxie for Empress",
+    "from": "Maxie for Empress",
+    "sign": "",
+    "use": "GM",
+    "text": "+10 % to win any vote or election he or his candidate stands in (the GM's).",
+    "remind": []
+   },
+   {
+    "id": "if-you-cant-beat-them-join-them",
+    "name": "If You Can't Beat Them, Join Them",
+    "from": "If You Can't Beat Them, Join Them",
+    "sign": "",
+    "use": "A",
+    "text": "+5 Rhetorics to talk a captive into joining.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "kurva-kde-je-deda",
@@ -393,11 +569,33 @@
     "from": "Kurva kde je děda",
     "sign": "",
     "use": "P",
-    "text": "He can survive his own death for a permanent penalty, with no limit (the penalties stack); +10 in any tavern to learn, hire or befriend.",
-    "remind": [
-     "talk",
-     "trade"
-    ]
+    "text": "He can survive his own death for a permanent penalty, as often as he likes (an attribute −1, the GM picks it here).",
+    "remind": []
+   },
+   {
+    "id": "kurva-kde-je-deda:in a tavern",
+    "name": "Kurva kde je děda: in a tavern",
+    "from": "Kurva kde je děda",
+    "sign": "",
+    "use": "P",
+    "text": "+10 Rhetorics in any tavern: to learn, hire or befriend.",
+    "remind": [],
+    "switch": {
+     "skills": {
+      "Rhetorics": 10
+     },
+     "hours": 0
+    }
+   },
+   {
+    "id": "explosive-retreat",
+    "name": "Explosive Retreat",
+    "from": "Explosive Retreat",
+    "sign": "",
+    "use": "A",
+    "text": "After he sets a mine or another explosive trap: +2 AP at once, for two steps away.",
+    "remind": [],
+    "built": true
    }
   ],
   "mark": [
@@ -407,7 +605,7 @@
     "from": "Too Much Prep",
     "sign": "",
     "use": "P",
-    "text": "Each time the holder spends over 30 minutes planning something, his first roll afterwards is automatically the maximum (in Novičák a 100, a MEGACRIT).",
+    "text": "When he has planned something for 30 minutes (press this when you begin), his next attack or talk rolls the best there is: a 1, a critical.",
     "remind": [
      "fight"
     ]
@@ -419,7 +617,28 @@
     "sign": "",
     "use": "P",
     "text": "The first achievement of each new game is his to name.",
-    "remind": []
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "not-even-once",
+    "name": "Not Even Once",
+    "from": "Not Even Once",
+    "sign": "",
+    "use": "A",
+    "text": "AC +10 until a character of his dies for the first time.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "five-centimetres",
+    "name": "Five Centimetres",
+    "from": "Five Centimetres",
+    "sign": "",
+    "use": "A",
+    "text": "His science counts double in research, up to the average of those he works with.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "evgen",
@@ -428,7 +647,18 @@
     "sign": "",
     "use": "P",
     "text": "Once a game he designs one creature by the game's own rules (the GM sets the points), and the GM must put it into the world — as an enemy, an ally or a beast to tame.",
-    "remind": []
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "trap-works",
+    "name": "Trap Works",
+    "from": "Trap Works",
+    "sign": "",
+    "use": "A",
+    "text": "His hunt never comes home empty: with nothing caught there is still something in the trap (an old boot); at a wrong target he learns from the GM which one was right.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "no-rules",
@@ -437,7 +667,8 @@
     "sign": "",
     "use": "P",
     "text": "Once a session, an action no rule covers is judged by his description alone, without a roll (the GM judges only whether it is believable).",
-    "remind": []
+    "remind": [],
+    "limit": "session"
    },
    {
     "id": "crossed-timelines",
@@ -454,7 +685,7 @@
     "from": "Power Creep",
     "sign": "",
     "use": "P",
-    "text": "He may freeze his own XP for three sessions; in exchange he changes one event of the story, and the GM must make it work.",
+    "text": "He gains no XP for three sessions; for it he changes one event of the story, and the GM must make it work.",
     "remind": []
    },
    {
@@ -474,8 +705,26 @@
     "from": "Upside-Down Society",
     "sign": "",
     "use": "P",
-    "text": "Once per game he picks a status effect, and it has the opposite result for him.",
-    "remind": []
+    "text": "Once a game one passing effect on him turns into its opposite: every number of it changes its sign.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "because-i-can",
+    "name": "Because I Can",
+    "from": "Because I Can",
+    "sign": "",
+    "use": "P",
+    "text": "+10 Rhetorics when he justifies, excuses or explains what he did.",
+    "remind": [
+     "talk"
+    ],
+    "switch": {
+     "skills": {
+      "Rhetorics": 10
+     },
+     "hours": 0
+    }
    },
    {
     "id": "the-calculator",
@@ -483,17 +732,66 @@
     "from": "The Calculator",
     "sign": "",
     "use": "P",
-    "text": "Once a session he may take the average result instead of rolling (the calculated expected value).",
-    "remind": []
+    "text": "Once a session his next attack or talk takes the average instead of a roll: 50.",
+    "remind": [
+     "fight"
+    ],
+    "limit": "session"
    },
    {
-    "id": "the-quiet-and-the-mad",
-    "name": "The Quiet and the Mad",
+    "id": "the-quiet-and-the-mad:Mad Morik",
+    "name": "The Quiet and the Mad: Mad Morik",
     "from": "The Quiet and the Mad",
     "sign": "",
     "use": "P",
-    "text": "During a session he can switch to one of two modes: as Mad Morik +10 to attack, but he cannot defend or take cover and, for RP reasons, does not remember the fight; as Quiet Morik +10 to research and production, but he cannot attack.",
-    "remind": []
+    "text": "+10 to hit, but neither a shield nor crouching or lying covers him, and he remembers nothing of the fight.",
+    "remind": [
+     "fight"
+    ],
+    "switch": {
+     "other": {
+      "to_hit": 10
+     },
+     "hours": 0
+    }
+   },
+   {
+    "id": "the-quiet-and-the-mad:Quiet Morik",
+    "name": "The Quiet and the Mad: Quiet Morik",
+    "from": "The Quiet and the Mad",
+    "sign": "",
+    "use": "P",
+    "text": "+10 in research and production, but he cannot attack.",
+    "remind": [],
+    "switch": {
+     "other": {
+      "quiet": 10
+     },
+     "hours": 0
+    }
+   },
+   {
+    "id": "chronicler",
+    "name": "Chronicler",
+    "from": "Chronicler",
+    "sign": "",
+    "use": "A",
+    "text": "For every session he writes up (a diary, a record, a story) +10 % of that session's XP: the GM's button here.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "the-end-of-the-circle",
+    "name": "The End of the Circle",
+    "from": "The End of the Circle",
+    "sign": "",
+    "use": "P",
+    "text": "+10 to every skill in what wins back something he or his family lost.",
+    "remind": [],
+    "switch": {
+     "all": 10,
+     "hours": 0
+    }
    },
    {
     "id": "one-man-qa-team",
@@ -502,7 +800,28 @@
     "sign": "",
     "use": "P",
     "text": "Once a game he names a rule or combination he finds broken; if the GM agrees, it works for him for the rest of that session, and then it is fixed.",
-    "remind": []
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "behind-the-tree",
+    "name": "Behind the Tree",
+    "from": "Behind the Tree",
+    "sign": "",
+    "use": "A",
+    "text": "Behind cover (a block between him and the shooter that hides his legs) no hit on him is a critical one.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "et-tu-brute",
+    "name": "Et tu, Brute?",
+    "from": "Et tu, Brute?",
+    "sign": "",
+    "use": "A",
+    "text": "Poison resistance +10 %; a shot from his own side that strays at him has 10 less to hit him.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "fate-point",
@@ -510,8 +829,21 @@
     "from": "Fate Point",
     "sign": "",
     "use": "P",
-    "text": "1 fate point per level; a point changes a roll or check result by 10%, two points allow a critical re-roll; at most one point changes any one roll.",
-    "remind": []
+    "text": "A fate point a level. One: +10 to the next attack's or talk's chance. Two: the next critical failure is rolled again.",
+    "remind": [
+     "fight",
+     "talk"
+    ]
+   },
+   {
+    "id": "trust-no-one",
+    "name": "Trust No One",
+    "from": "Trust No One",
+    "sign": "",
+    "use": "A",
+    "text": "−10 Rhetorics in talks and to recruit; when somebody lies to him, the GM tells him that something does not fit (not what).",
+    "remind": [],
+    "built": true
    },
    {
     "id": "mark-faktor",
@@ -520,39 +852,87 @@
     "sign": "",
     "use": "P",
     "text": "Once a game his character may build one thing an age ahead of the world; it fails once in the most unexpected way (the GM picks when), and he himself takes only minimal harm when it does.",
-    "remind": []
-   }
-  ],
-  "arag": [
-   {
-    "id": "unconscious-fighter",
-    "name": "Unconscious fighter",
-    "from": "Unconscious fighter",
-    "sign": "",
-    "use": "P",
-    "text": "If he starts his turn at 0 HP or drops to it during the turn, he can keep fighting as normal after a successful DC 10 Charisma saving throw: he acts and moves as usual, but if he is not stabilized he still rolls death saving throws, with disadvantage that turn.",
-    "remind": []
+    "remind": [],
+    "limit": "game"
    },
    {
-    "id": "damn-elevator",
-    "name": "Damn Elevator",
-    "from": "Damn Elevator",
+    "id": "mak-gora",
+    "name": "Mak'Gora!",
+    "from": "Mak'Gora!",
     "sign": "",
     "use": "P",
-    "text": "He can turn on an aura of misfortune: whoever rolls a natural 1 fails in the most impossible way. He always breaks the elevator in a way he did not expect. And when he is to blame for his opponents' misfortune, they always have disadvantage on seeing through his deception.",
-    "remind": []
+    "text": "+10 Rhetorics to intimidate when he challenges a foe stronger than himself.",
+    "remind": [
+     "talk"
+    ],
+    "switch": {
+     "skills": {
+      "Rhetorics": 10
+     },
+     "hours": 0
+    }
    },
    {
-    "id": "still-a-tree",
-    "name": "Still a Tree",
-    "from": "Still a Tree",
+    "id": "forever-alone",
+    "name": "Forever Alone",
+    "from": "Forever Alone",
     "sign": "",
-    "use": "P",
-    "text": "He can sacrifice any feature he has to gain a new way of using another feature (or to remove some of its limitations).",
+    "use": "A",
+    "text": "+5 to hit while no ally of his is near (48 blocks).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "elfske-narodni-obrozeni",
+    "name": "Elfské národní obrození",
+    "from": "Elfské národní obrození",
+    "sign": "",
+    "use": "A",
+    "text": "+10 in research on plants, food and captives; wolves let him pass when he travels alone (the GM's).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "konec-dobry-vsechno-dobre",
+    "name": "Konec dobrý, všechno dobré",
+    "from": "Konec dobrý, všechno dobré",
+    "sign": "",
+    "use": "A",
+    "text": "+10 to a quest's check when the quest began in an earlier session.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "hori-les-uz-zase",
+    "name": "Hoří les, už zase",
+    "from": "Hoří les, už zase",
+    "sign": "",
+    "use": "A",
+    "text": "Double damage by fire he starts, and every fire he starts spreads to one more target (the GM picks: an ally, the loot, the forest).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "planet-dirt",
+    "name": "Planet Dirt",
+    "from": "Planet Dirt",
+    "sign": "",
+    "use": "GM",
+    "text": "+10 to a check of history (the GM's: there is no such skill here).",
     "remind": []
    }
   ],
   "genkar": [
+   {
+    "id": "hopebringer",
+    "name": "Hopebringer",
+    "from": "Hopebringer",
+    "sign": "",
+    "use": "A",
+    "text": "Everybody has heard of him: his reputation counts 5 higher wherever he deals himself; a roll to bring him back from clinical death is made twice.",
+    "remind": [],
+    "built": true
+   },
    {
     "id": "right-crit",
     "name": "The Right Crit at the Right Time",
@@ -564,6 +944,16 @@
    }
   ],
   "faiden": [
+   {
+    "id": "hopebringer",
+    "name": "Hopebringer",
+    "from": "Hopebringer",
+    "sign": "",
+    "use": "A",
+    "text": "Everybody has heard of him: his reputation counts 5 higher wherever he deals himself; a roll to bring him back from clinical death is made twice.",
+    "remind": [],
+    "built": true
+   },
    {
     "id": "broken-cinematic",
     "name": "Broken Cinematic",

@@ -935,6 +935,7 @@ final class Menus {
         boolean sure = Rules.sure(ch);   // TODO 36: a check, a roll below the need
         int d = sure ? 0 : 1 + pl.rnd.nextInt(100);
         String how = sure ? "sure (no roll)" : pct(ch) + ", rolled " + d;
+        if (!sure && d > ch && Laurels.twice(t)) { d = 1 + pl.rnd.nextInt(100); how += ", again (Hopebringer) " + d; }
         if (t.has("Medical Marvel") || (!sure && d > ch)) {
             String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (t.has("Medical Marvel") ? "failed (Medical Marvel: nobody can)"
                     : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine")))) + ".";
@@ -2290,7 +2291,7 @@ final class Menus {
                     if (all) for (String w : pl.societyDays(before)) { say(x, w); tellGm("society: " + w); }   // the society's stage 2: the groups' mood
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
-                        Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock);
+                        Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock).harder(Laurels.guard(pl));   // Dead Evidence
                         for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd, pl.production::cellEscape)) {
                             say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
                             for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));

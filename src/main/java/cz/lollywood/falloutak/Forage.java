@@ -369,9 +369,11 @@ final class Forage {
             }
             List<ItemStack> all = new ArrayList<>();
             for (var e : its.entrySet()) all.addAll(Arena.stacks(e.getKey(), e.getValue()));
-            Loot.give(q, all);
             List<String> found = new ArrayList<>();
             for (int k = 0; k < got.length; k++) if (got[k] > 0) found.add(got[k] + " " + CATCHES.get(k).name());
+            String boot = Laurels.boot(c, activity, found.isEmpty(), rnd);   // Trap Works
+            if (!boot.isEmpty()) { all.addAll(Arena.stacks(Laurels.BOOT, 1)); found.add("only " + boot + " in the trap"); }
+            Loot.give(q, all);
             StringBuilder l = new StringBuilder(c.name + " (Survival " + Math.round(c.skill("Survival")) + "): ");
             if (h.hardest() == 0) l.append("nothing within your skill here at this hour and weather");
             else l.append(found.isEmpty() ? "nothing found" : String.join(", ", found)).append(all.isEmpty() ? "" : ": " + Arena.spoilsText(all));

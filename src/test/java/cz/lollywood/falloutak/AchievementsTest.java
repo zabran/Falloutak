@@ -34,8 +34,8 @@ class AchievementsTest extends MockGame {
         assertEquals("Spokesman", Achievements.PEOPLE.get("spokesman"));
         List<Achievements.Fx> l = Achievements.BY.get("spokesman");
         assertEquals(24, l.stream().filter(f -> f.id().startsWith("always-a-mortel:")).count(), "the 24 picks of 12-11");
-        assertEquals(6, l.stream().filter(Achievements.Fx::isSwitch).count(), "six switches");
-        assertEquals(18, l.stream().filter(f -> f.use().equals("A")).count(), "18 the plugin's");
+        assertEquals(9, l.stream().filter(Achievements.Fx::isSwitch).count(), "the picks' six and the older games' three");
+        assertEquals(18, l.stream().filter(f -> f.id().startsWith("always-a-mortel:") && f.use().equals("A")).count(), "18 the plugin's");
         assertEquals(12, l.stream().filter(f -> f.id().startsWith("always-a-mortel:") && f.sign().equals("+")).count(), "one + and one − a game");
         for (List<Achievements.Fx> fs : Achievements.BY.values())
             for (Achievements.Fx f : fs) assertTrue(f.text().length() > 10 && List.of("A", "P", "GM").contains(f.use()), f.id());
@@ -116,7 +116,7 @@ class AchievementsTest extends MockGame {
         p.setOp(false);
         List<Ui.Btn> b = Achievements.buttons(p, c, () -> {});
         assertTrue(b.stream().anyMatch(x -> x.label().equals("On: The Lieutenant's Coat")));
-        assertTrue(b.stream().anyMatch(x -> x.label().equals("Use: Ez")), "a use");
+        assertTrue(b.stream().anyMatch(x -> x.label().equals("Use: Free Hand")), "a use");
         assertTrue(b.stream().noneMatch(x -> x.label().contains("Revenge")), "a [GM] switch is not his");
         Achievements.switchOn(c, fx(c, "Let the City Burn"), null);
         assertTrue(Achievements.command(plugin, new String[] {"unlink", p.getName()}).contains("no achievements"));

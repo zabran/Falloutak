@@ -22,7 +22,16 @@ import static org.junit.jupiter.api.Assertions.*;
  * The plugin on a mock server (MockBukkit 4.116.3) with every page recorded instead of shown (Ui.recorder): a test opens a menu,
  * reads its lines and clicks its buttons as a player would (Marek 11-18: the logic tested outside, only the UX and UI in the game).
  */
+@org.junit.jupiter.api.extension.ExtendWith(MockGame.Loud.class)
 abstract class MockGame {
+    /** What MockBukkit has not built is no reason to skip a test in silence (it did: two fights of 0.328.0 never ran): it fails, and the test or the code learns to do without. */
+    static final class Loud implements org.junit.jupiter.api.extension.TestExecutionExceptionHandler {
+        @Override public void handleTestExecutionException(org.junit.jupiter.api.extension.ExtensionContext x, Throwable t) throws Throwable {
+            if (t instanceof org.mockbukkit.mockbukkit.exception.UnimplementedOperationException) throw new AssertionError("MockBukkit cannot do this, so the test never ran: " + t.getStackTrace()[0], t);
+            throw t;
+        }
+    }
+
     /** MockBukkit leaves Block.isPassable unimplemented: a flat world (stone below y 4, air above) whose blocks answer it. */
     static final class FlatWorld extends WorldMock {
         final Map<Long, BlockMock> blocks = new HashMap<>();

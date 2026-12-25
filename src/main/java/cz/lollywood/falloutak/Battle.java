@@ -779,6 +779,9 @@ public final class Battle implements Listener {
      * An entity's look and manners (no AI, silent, invulnerable): real Paper does them all; the test server (MockBukkit) leaves some
      * unimplemented, and only that is ignored, so the battle's logic runs in the unit tests (Marek 11-18: test all but the UX and UI).
      */
+    /** In water or rain. */
+    static boolean wet(Entity e) { return orElse(e::isInWaterOrRain, () -> false); }
+
     /** A value the test server may lack (MockBukkit): the fallback there, the real one on Paper. */
     static <T> T orElse(java.util.function.Supplier<T> s, java.util.function.Supplier<T> fallback) {
         try { return s.get(); } catch (RuntimeException e) { if (!e.getClass().getSimpleName().equals("UnimplementedOperationException")) throw e; return fallback.get(); }
@@ -1589,7 +1592,7 @@ public final class Battle implements Listener {
 
     /** His shield covers this attack: held (not with a two-handed weapon), whole (50 % and over), from the front. */
     private Data.Shield covering(Player p, State s, Location from) {
-        if (s.shield == null || s.wall != null) return null;   // set down: a wall now ({@link #wallTake})
+        if (s.shield == null || s.wall != null || Laurels.open(pl.character(p))) return null;   // set down: a wall now ({@link #wallTake}); Mad Morik takes no cover
         Data.Shield sd = Data.SHIELDS.get(s.shield);
         Weapon held = heldWeapon(p);
         if (sd == null || held != null && held.twoHanded || s.shieldHealth < sd.health() * 0.5) return null;
@@ -1896,6 +1899,17 @@ public final class Battle implements Listener {
     }
 
     /** /sheet trap [name]: sets the first trap of his own (or the one named) on the block he looks at, within 2 blocks, its AP. */
+    /** A soul sold for a full turn's AP: on his turn only. */
+    String refill(Player p) {
+        State s = state(p);
+        if (s == null || s.fight == null || s.fight.over || !s.fight.turn.contains(p.getUniqueId())) return "! only on your turn in a fight";
+        int max = pl.character(p).apMax();
+        if (s.ap >= max) return "! your AP are full";
+        s.apAtAnchor += max - s.ap;
+        s.ap = max;
+        return "your AP are full again (" + max + ")";
+    }
+
     String setTrap(Player p, Character c, String[] args) {
         State s = state(p);
         if (s == null || s.fight == null) return "! traps are set in a fight (Q: the fight's actions); a pit or a deadfall is dug before one (the encounter's menu: Dig)";
@@ -1920,10 +1934,13 @@ public final class Battle implements Listener {
         s.used.merge(pick.key(), 1, Integer::sum);
         double skill = trapSkill(c, def);
         s.fight.traps.add(new Trap(def, cell.getX(), cell.getY(), cell.getZ(), p.getUniqueId(), skill, p.getLocation().getYaw()));
+        int away = Laurels.retreat(c, def);   // Explosive Retreat: two steps away from it
+        s.ap += away;
+        s.apAtAnchor += away;
         p.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, cell.getLocation().add(0.5, 0.2, 0.5), 6, 0.3, 0.1, 0.3, 0);
         Sfx.to(p, "mode.next");
         show(p, s, c, "the " + def.name() + " is set (" + def.ap() + " AP; your " + def.kind() + " " + Math.round(skill) + ")");
-        return "Set the " + def.name() + " at " + cell.getX() + " " + cell.getY() + " " + cell.getZ() + " (" + def.kind() + " " + Math.round(skill) + ").";
+        return (away > 0 ? "Explosive Retreat: +" + away + " AP. " : "") + "Set the " + def.name() + " at " + cell.getX() + " " + cell.getY() + " " + cell.getZ() + " (" + def.kind() + " " + Math.round(skill) + ").";
     }
 
     /** An enemy walks onto a trap he did not spot: it springs on him. */
@@ -1974,7 +1991,7 @@ public final class Battle implements Listener {
                 int zap = Combat.damage(d.shockMin() + rnd.nextInt(Math.max(1, d.shockMax() - d.shockMin() + 1)), 1, 0, 0, 0, 0, false);
                 log.append(zap).append(" Electrical");
                 hurt(le, t, zap, Combat.critEffects(Rules.Part.LEFT_LEG, 0, t.a), false, 0, log);
-                if (!t.dead) log.append(shock(t, zap, machine(t), le.isInWaterOrRain(), d100));
+                if (!t.dead) log.append(shock(t, zap, machine(t), wet(le), d100));
             }
             default -> {   // noise, alert: he is seen where he is for a round
                 le.setGlowing(true);
@@ -2937,6 +2954,7 @@ public final class Battle implements Listener {
             show(p, s, c, "the jam cleared (30 + Crafting / 2 = " + have + " ≥ " + need + ", no roll)");
             return;
         }
+        if (!Laurels.refuses(c).isEmpty()) { Sfx.to(p, "ap.lacking"); show(p, s, c, Laurels.refuses(c)); return; }
         if (s.fight != null && s.fight.talk != null && s.ap >= apOf(c, w, m)) breakTalk(s.fight, p);
         if (s.fight != null && s.ap >= apOf(c, w, m)) {
             Target ta = s.fight.targets.get(a.target().getUniqueId());
@@ -2975,7 +2993,8 @@ public final class Battle implements Listener {
         double cc = Rules.critChance(me, c.skill("Sneak")) * (off ? 2 : 1);   // 05d round 5: the unaware
         int better = c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0;
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
-        Combat.Roll r0 = Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100);
+        StringBuilder laurel = new StringBuilder();   // what his achievements did to the roll
+        Combat.Roll r0 = Laurels.roll(c, th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100, laurel);
         Cos.CosWeapon cw = cosW(s, w);   // TODO 98: its re-rolls a day, of a critical failure or of a miss
         Cos.CosAcc ca = cosAcc(s, w);   // its accessory's re-rolls of a miss, wherever it is fitted
         String by = null;
@@ -2999,7 +3018,7 @@ public final class Battle implements Listener {
                 .append(th.chance()).append(" % =");
         final String wskill = w.skill;
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? wskill + " " + v : sign(v) + " " + k));
-        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(": ");
+        log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(laurel).append(": ");
         String result;
         SprayLines sprayAt = null;   // TODO 42: a burst's lines and what each body on them took
         int[] sprayHits = null;
@@ -3057,7 +3076,7 @@ public final class Battle implements Listener {
                 log.append(burst ? "the burst misses him." : "MISS.").append(spray);
                 result = "missed";
                 Sfx.at(a.target().getLocation(), w.melee() ? "melee.miss" : "bullet.miss");
-                stray = !burst && !w.melee() && !w.thrown && w.maxDmg > 0;   // F2: a ranged shot, not a throw (the net does no harm)
+                stray = !burst && !w.melee() && (!w.thrown || Laurels.has(c, "ez")) && w.maxDmg > 0;   // F2: a ranged shot, not a throw (the net does no harm)
             } else {
                 Rules.Part part = m.aimed() ? a.part() : Rules.Part.TORSO;   // F2: an unaimed shot uses the uncalled (torso) table
                 int deg = r.crit() ? perkDegree(c, w, r.degree()) : 0;
@@ -3071,7 +3090,7 @@ public final class Battle implements Listener {
                 for (int i = 0; i < hits; i++) {
                     Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
                     landed.merge(hitAt, 1, Integer::sum);
-                    double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
+                    double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1) + handBonus(c, me, w) + Laurels.thrown(c, w.thrown, rnd) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
                             * quality(s, w) * perkDamage(c, w, tg) * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
                             * powerDamage(w, m.power())   // TODO 108: the power setting
                             * cosNight(p, cw)   // TODO 98: under the open night sky
@@ -3094,7 +3113,7 @@ public final class Battle implements Listener {
                         dmg += zap; elec += zap;
                     }
                     // TODO 28 (RULED 11-29): a robot's systems by the part hit, the HP once; a living target's shock
-                    if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, part, elec) : shock(tg, elec, false, a.target().isInWaterOrRain(), d100));
+                    if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, part, elec) : shock(tg, elec, false, wet(a.target()), d100));
                     if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dtAt(hitAt))) dosed = true;
                     each.add(dmg);
                     total += dmg;
@@ -3165,11 +3184,12 @@ public final class Battle implements Listener {
         if (stray && inBattle(p)) {   // TODO 87: the missed shot flies on; it strikes the first on its line its roll allows
             final Weapon fw = w;
             final Mode fm = m;
-            LivingEntity x = strayShot(p.getEyeLocation(), a.target(), p, w, s, y -> Combat.toHit(shot(p, s, c, fw, fm,
-                    new Aim(y, a.part(), p.getEyeLocation().distance(y.getEyeLocation())), pen)).chance());
+            LivingEntity ez = Laurels.strays(p, s, c, w.thrown, a.target(), sh.range);   // Ez: a throw that missed finds an ally
+            LivingEntity x = w.thrown ? ez : strayShot(p.getEyeLocation(), a.target(), p, w, s, y -> Combat.toHit(shot(p, s, c, fw, fm,
+                    new Aim(y, a.part(), p.getEyeLocation().distance(y.getEyeLocation())), pen)).chance() + (y instanceof Player q ? Laurels.brute(pl.character(q), true) : 0));
             if (x != null) {
                 double[] am = ammoMods(s, w);
-                log.append(" The missed shot flies on.");
+                log.append(w.thrown ? " The throw goes astray (Ez)." : " The missed shot flies on.");
                 catches(x, s, p.getName() + "'s missed shot hits you:", p.getLocation(), w, 1, Combat.conditionDamage(cond(s, w)) * quality(s, w), am[0], am[1], true, log);
                 result += ": it flies on into " + (x instanceof Player q ? q.getName() : s.targets.get(x.getUniqueId()).name);
             }
@@ -3286,9 +3306,10 @@ public final class Battle implements Listener {
         if (s.fight != null && Driving.fast(tg, s.fight.round)) sh.extra.put("at speed", Driving.dodge(tg.pilot));   // the 201st: its driver
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
         if (m.aimed()) sh.extra.put("aimed (targeting eyes, Steady, propranolol)", (int) Math.round(c.other("aimed")));
-        if (c.other("to_hit") != 0) sh.extra.put(Cos.raging(c) ? "rage, Twitchy" : "Twitchy", (int) Math.round(c.other("to_hit")));   // the trait as a gene (03c §8); a rage
+        if (c.other("to_hit") != 0) sh.extra.put(Cos.raging(c) ? "rage, Twitchy" : Laurels.edge(c) != 0 ? "Mad Morik, MacGyver, Twitchy" : "Twitchy", (int) Math.round(c.other("to_hit")));   // the trait as a gene (03c §8); a rage
         int gasHit = c.gasPenalty()[1];
         if (gasHit != 0) sh.extra.put(c.gasHere() != null ? c.gasHere().name() : "riot gas", gasHit);   // smoke −10, riot gas −20 (03b §3c)
+        Laurels.toHit(p, s, c, sh.extra);
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
         sh.movePenalty = pen;
         sh.range = reach(s, c, w);
@@ -3540,7 +3561,7 @@ public final class Battle implements Listener {
                 .append(c.armourAt(first) == null ? ", no armour" : ", " + c.armourAt(first).set()).append(rounds > 1 ? " on the " + first.label : "").append(").");
         notes.forEach(log::append);
         if (!fx.names().isEmpty()) log.append(" The crit: ").append(String.join(", ", fx.names())).append(".");
-        if (elec > 0) log.append(shockPlayer(p, s, c, elec, p.isInWaterOrRain()));   // 05d round 5
+        if (elec > 0) log.append(shockPlayer(p, s, c, elec, wet(p)));   // 05d round 5
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT, 1f, 1f);
         hitPlayer(p, s, c, from, total, fx, crit, deg, log, "gunshot", rounds == 1 ? first : null);
         if (crit) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);   // he hears "you..."
@@ -4022,15 +4043,19 @@ public final class Battle implements Listener {
         if (tg != null && tg.surprised) sh.extra.put("caught mid-talk", TALK_SURPRISE);
         sh.movePenalty = moved(s, p.getLocation().toBlockLocation()) && !s.steadied ? riding(s, -10) : 0;
         sh.range = range;
+        Laurels.toHit(p, s, c, sh.extra);
+        if (Laurels.edge(c) != 0) sh.extra.put("Mad Morik, MacGyver", Laurels.edge(c));
         Combat.ToHit th = Combat.toHit(sh);
         boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
         s.attacked = true;
-        Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
-                c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100);
+        StringBuilder laurel = new StringBuilder();
+        Combat.Roll r = Laurels.roll(c, th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
+                c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100, laurel);
         StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
-        log.append(". Rolled ").append(r.d100()).append(": ");
+        log.append(". Rolled ").append(r.d100()).append(laurel).append(": ");
+        LivingEntity ez = r.hit() || te == null ? null : Laurels.strays(p, s, c, true, te, range);   // Ez: a throw that missed lands by an ally
         Location boom;
         LivingEntity direct = null;
         if (make != null) log.append("(").append(Makes.SAYS.get(make)).append(") ");
@@ -4049,6 +4074,9 @@ public final class Battle implements Listener {
             boom = aimAt;
             direct = te;
             log.append(r.crit() ? "CRITICAL HIT, degree " + r.degree() + "." : "HIT.");
+        } else if (ez != null) {
+            boom = ez.getLocation();
+            log.append("MISS: it lands at ").append(ez instanceof Player q ? q.getName() : s.targets.get(ez.getUniqueId()).name).append("'s feet (Ez).");
         } else {
             int off = Combat.grenadeScatter(blocks, (lo, hi) -> lo + rnd.nextInt(hi - lo + 1));
             double ang = rnd.nextDouble() * 2 * Math.PI;
@@ -4075,8 +4103,9 @@ public final class Battle implements Listener {
             log.append(" A cloud of riot gas I bursts out: radius ").append(GAS_RADIUS + wider).append(", ").append(GAS_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
             pl.zones.apply(c, p);
         } else {
-            if (fire) explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, (int) Math.round(blast * Combat.FIRE_BOTTLE_MIN), (int) Math.round(blast * Combat.FIRE_BOTTLE_MAX), "Fire", false);
-            else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, (int) Math.round(blast * Combat.GRENADE_MIN), (int) Math.round(blast * Combat.GRENADE_MAX));
+            int more = direct == null ? 0 : Laurels.thrown(c, true, rnd);
+            if (fire) { explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MIN)), more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MAX)), "Fire", false); Laurels.spreads(c, true); }
+            else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + (int) Math.round(blast * Combat.GRENADE_MIN), more + (int) Math.round(blast * Combat.GRENADE_MAX));
             Zones.Zone pocket = inBattle(p) ? pl.zones.at(boom.clone().add(0, 1, 0)) : null;
             if (pocket != null && pocket.kind().ignites()) {   // the burst is a flame: the pocket goes off too
                 log.append(" The burst sets off the ").append(pocket.gas).append("!");

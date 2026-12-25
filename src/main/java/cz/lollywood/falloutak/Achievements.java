@@ -42,11 +42,11 @@ import java.util.UUID;
 final class Achievements {
     private Achievements() {}
 
-    /** A switch's numbers: skills ±, every skill ±, one skill halved (the GM's pick); its hours (0: until switched off). */
-    record Switch(Map<String, Double> skills, double all, boolean halve, double hours) {}
+    /** A switch's numbers: skills ±, every skill ±, one skill halved (the GM's pick); its hours (0: until switched off); an effect's other keys ("to_hit"). */
+    record Switch(Map<String, Double> skills, double all, boolean halve, double hours, Map<String, Double> other) {}
 
-    /** One effect of a holder: its id, name, where it comes from, + or −, A / P / GM, its text, where it could apply, its switch, built. */
-    record Fx(String id, String name, String from, String sign, String use, String text, List<String> remind, Switch sw, boolean built) {
+    /** One effect of a holder: its id, name, where it comes from, + or −, A / P / GM, its text, where it could apply, its switch, built, how often ("session", "game", ""). */
+    record Fx(String id, String name, String from, String sign, String use, String text, List<String> remind, Switch sw, boolean built, String limit) {
         boolean isSwitch() { return sw != null; }
         String slot() { return "achievement:" + id; }
         String whose() {
@@ -94,12 +94,14 @@ final class Achievements {
                     JsonObject s = e.getAsJsonObject("switch");
                     Map<String, Double> sk = new LinkedHashMap<>();
                     if (s.has("skills")) for (Map.Entry<String, JsonElement> k : s.getAsJsonObject("skills").entrySet()) sk.put(k.getKey(), k.getValue().getAsDouble());
-                    sw = new Switch(sk, s.has("all") ? s.get("all").getAsDouble() : 0, s.has("halve") && s.get("halve").getAsBoolean(), s.has("hours") ? s.get("hours").getAsDouble() : 0);
+                    Map<String, Double> ot = new LinkedHashMap<>();
+                    if (s.has("other")) for (Map.Entry<String, JsonElement> k : s.getAsJsonObject("other").entrySet()) ot.put(k.getKey(), k.getValue().getAsDouble());
+                    sw = new Switch(sk, s.has("all") ? s.get("all").getAsDouble() : 0, s.has("halve") && s.get("halve").getAsBoolean(), s.has("hours") ? s.get("hours").getAsDouble() : 0, ot);
                 }
                 List<String> rem = new ArrayList<>();
                 e.getAsJsonArray("remind").forEach(r -> rem.add(r.getAsString()));
                 l.add(new Fx(e.get("id").getAsString(), e.get("name").getAsString(), e.get("from").getAsString(), e.get("sign").getAsString(),
-                        e.get("use").getAsString(), e.get("text").getAsString(), List.copyOf(rem), sw, !e.has("built") || e.get("built").getAsBoolean()));
+                        e.get("use").getAsString(), e.get("text").getAsString(), List.copyOf(rem), sw, !e.has("built") || e.get("built").getAsBoolean(), e.has("limit") ? e.get("limit").getAsString() : ""));
             }
             BY.put(h.getKey(), List.copyOf(l));
         }
@@ -123,17 +125,22 @@ final class Achievements {
         if (!f.isSwitch()) return "";
         List<String> l = new ArrayList<>();
         for (Map.Entry<String, Double> e : f.sw().skills().entrySet()) l.add(e.getKey() + " " + Battle.sign((int) Math.round(e.getValue())));
+        for (Map.Entry<String, Double> e : f.sw().other().entrySet()) l.add(OTHER.getOrDefault(e.getKey(), e.getKey()) + " " + Battle.sign((int) Math.round(e.getValue())));
         if (f.sw().all() != 0) l.add("every skill " + Battle.sign((int) Math.round(f.sw().all())));
         if (f.sw().halve()) l.add("one non-combat skill halved (the GM picks)");
         return String.join(", ", l) + (f.sw().hours() > 0 ? " for " + Math.round(f.sw().hours()) + " h" : ", until switched off");
     }
+
+    /** An effect's other keys in words. */
+    static final Map<String, String> OTHER = Map.of("to_hit", "to hit", Laurels.QUIET, "research and production");
 
     /** Switched on: its numbers an effect on him; a halved skill's half taken now as a malus. */
     static String switchOn(Character c, Fx f, String skill) {
         if (!f.isSwitch()) return "! " + f.name() + " is no switch";
         if (f.sw().halve() && (skill == null || !NON_COMBAT.contains(skill))) return "! which non-combat skill?";
         if (f.name().equals(DEATH_SPELL)) c.deathSpellAt = sessions.count;   // its ten sessions count from here
-        Map<String, Double> other = new LinkedHashMap<>();
+        Laurels.only(c, f);   // Mad Morik or Quiet Morik, never both
+        Map<String, Double> other = new LinkedHashMap<>(f.sw().other());
         for (Map.Entry<String, Double> e : f.sw().skills().entrySet()) other.merge("skill:" + e.getKey(), e.getValue(), Double::sum);
         if (f.sw().all() != 0) for (Rules.Skill s : Rules.SKILLS) other.merge("skill:" + s.name(), f.sw().all(), Double::sum);
         if (f.sw().halve()) other.merge("skill:" + skill, -Math.floor(c.skill(skill) / 2), Double::sum);
@@ -147,10 +154,15 @@ final class Achievements {
         return was ? f.name() + " is off." : "! " + f.name() + " was not on";
     }
 
-    /** A use: the GM is told what he invokes (no number of its own). */
+    /** A use: the GM is told what he invokes (no number of its own, or its own by {@link Laurels#use}); one a session or a game counted. */
     static String use(Player p, Character c, Fx f) {
-        Menus.tellGm(p.getName() + " (" + c.name + ") invokes " + f.name() + " [" + f.from() + "]: " + f.text());
-        return "You invoke " + f.name() + ": the GM is told.";
+        String spent = Laurels.spent(c, f);
+        if (!spent.isEmpty()) return "! " + spent;
+        String did = Laurels.use(c, f);
+        if (did.startsWith("!")) return did;
+        Laurels.count(c, f);
+        Menus.tellGm(p.getName() + " (" + c.name + ") invokes " + f.name() + " [" + f.from() + "]: " + f.text() + (did.isEmpty() ? "" : " → " + did));
+        return did.isEmpty() ? "You invoke " + f.name() + ": the GM is told." : f.name() + ": " + did;
     }
 
     /** Where it could apply now: each of his effects for this situation not already on, once a minute at most. */
@@ -194,12 +206,13 @@ final class Achievements {
             if (has(c, e.getKey()) && c.effects.stream().noneMatch(x -> x.slot().equals(A_SLOT + e.getKey())))
                 c.add(new Character.Effect("Achievement: " + e.getKey(), "achievement", A_SLOT + e.getKey(), true, new int[7], new LinkedHashMap<>(e.getValue()), 0, null, 100));
         glassesSync(c);
+        Laurels.sync(c);
     }
 
     /** Charismatic: +10 Rhetorics at a first meeting with a kind of people; The Orc Question: +15 with a hostile faction (−20 to −49); for everybody
      *  10 a band of their reputation as he meets it (RULED 11-29, TODO 53: {@link Standing#rhetorics}). */
     static int talkBonus(Character c, String kind) {
-        int b = Standing.rhetorics(c, kind) + Music.bonus(c);
+        int b = Standing.rhetorics(c, kind) + Music.bonus(c) + Laurels.talk(c, kind);
         if (has(c, "Charismatic") && !c.metKinds.contains(kind)) b += 10;
         if (has(c, "The Orc Question") && Reputation.bandOf(kind) == Reputation.Band.HOSTILE) b += 15;
         return b;
@@ -209,7 +222,7 @@ final class Achievements {
     static void met(Character c, String kind) { if (c != null && !c.metKinds.contains(kind)) c.metKinds.add(kind); }
 
     /** Twelve Villages: +10 Rhetorics and Leadership to recruit people into his group. */
-    static int recruitBonus(Character c) { return has(c, "Twelve Villages") ? 10 : 0; }
+    static int recruitBonus(Character c) { return (has(c, "Twelve Villages") ? 10 : 0) + Laurels.recruit(c); }
 
     /** Genius Child: +2 skill points a level up to level 5. */
     static int levelPoints(Character c, int level) { return level <= 5 && has(c, "Genius Child") ? 2 : 0; }
@@ -333,7 +346,7 @@ final class Achievements {
         if (holder(c).isEmpty()) return t.note("No achievements linked to this character (the GM: /achievement link <player> <holder>).");
         for (Fx f : of(c)) {
             boolean on = f.isSwitch() && isOn(c, f);
-            String state = f.isSwitch() ? (on ? "ON" : f.name().equals(DEATH_SPELL) ? (deathSpellReady(c) ? "ready" : "in " + (DEATH_SPELL_EVERY - since(c))) : "off")
+            String state = !Laurels.state(c, f).isEmpty() ? Laurels.state(c, f) : f.isSwitch() ? (on ? "ON" : f.name().equals(DEATH_SPELL) ? (deathSpellReady(c) ? "ready" : "in " + (DEATH_SPELL_EVERY - since(c))) : "off")
                     : f.use().equals("A") ? (f.built() ? "auto" : "GM") : "use";
             t.row(Txt.tip(f.from() + "\n" + f.text() + (f.isSwitch() ? "\n" + numbers(f) : ""), f.whose()),
                     Txt.c((f.sign().isEmpty() ? "  " : f.sign() + " ") + f.name(), f.sign().equals("-") ? NamedTextColor.RED : f.sign().equals("+") ? NamedTextColor.GREEN : NamedTextColor.WHITE),
@@ -356,8 +369,10 @@ final class Achievements {
                     Menus.tellGm(x.getName() + ": " + c.name + "'s " + f.name() + (on ? " off" : " on"));
                     reopen.run();
                 }));
-            } else if (f.use().equals("P") && !f.isSwitch()) b.add(Menus.btn("Use: " + f.name(), f.text(), x -> { Menus.say(x, use(x, c, f)); reopen.run(); }));
+            } else if (Laurels.buttons(viewer, c, f, reopen, b)) continue;
+            else if (f.use().equals("P") && !f.isSwitch() && Laurels.spent(c, f).isEmpty()) b.add(Menus.btn("Use: " + f.name(), f.text(), x -> { Menus.say(x, use(x, c, f)); reopen.run(); }));
         }
+        if (gm) Laurels.gmButtons(c, reopen, b);
         return b;
     }
 
@@ -378,7 +393,12 @@ final class Achievements {
 
     // ------------------------------------------------------------------ the sessions (the Death Spell's count)
     /** The sessions played so far and the day the last one was counted (the server's {@code sessions.json}). */
-    static final class Sessions { int count; String day = ""; }
+    static final class Sessions {
+        int count;
+        String day = "";
+        /** What was used, "holder|id" → the session it was in (once a session, once a game: {@link Laurels#spent}). */
+        Map<String, Integer> used = new HashMap<>();
+    }
     static Sessions sessions = new Sessions();
     static final int DEATH_SPELL_EVERY = 10;
     static final String DEATH_SPELL = "The Death Spell";

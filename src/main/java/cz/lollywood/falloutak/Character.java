@@ -143,6 +143,13 @@ public final class Character {
     public transient boolean lookBorn;
     /** The session count when his Death Spell was last switched on (Marek 12-13, 21st: the sessions by the days we play). */
     public int deathSpellAt;
+    /** The older games' achievements ({@link Laurels}): a character of this holder has died before; what his next roll is; when he began to plan (real ms); the fate points spent; the session
+     *  his XP is frozen until; the XP of each session (the Chronicler's). */
+    public boolean diedOnce;
+    public String nextRoll = "";
+    public long planningSince;
+    public int fateSpent, xpFrozenUntil;
+    public Map<Integer, Long> sessionXp = new java.util.TreeMap<>();
     /** Bleeding = Blood lost a round (absolute, Marek 11-14); broken legs 0-2 (the stance table's 400 % / 800 %). */
     public double locationRads = 0, bleeding = 0;
     /**
@@ -1217,7 +1224,7 @@ public final class Character {
      * The maximum with the survival stages' own HP Max (the workbook's column: poison −3/−5/−10, Deadly Anemia −8, the heat −5; radiation's
      * moved to the healing rate, 04 §3.8 RULED 11-15), at least 1 [the floor mine].
      */
-    public int hpMax() { return Math.max(1, hpMaxBase() + (int) Math.round(stageOther("hp_max"))); }
+    public int hpMax() { return Math.max(1, hpMaxBase() + (int) Math.round(stageOther("hp_max") + other(Laurels.PLEDGED))); }
 
     public int apMax() {
         int extra = 0;
@@ -2378,6 +2385,8 @@ public final class Character {
         if (n <= 0 || dead) return "";
         double bonus = other("xp");   // the evolving organ Evolution boost: XP +5 % a tier (`GMd-BODIES` §8)
         if (bonus != 0) n = Math.max(1, Math.round(n * (1 + bonus)));
+        n = Laurels.xp(this, n);
+        if (n <= 0) return "Your XP is frozen (Power Creep).";
         xp += n;
         StringBuilder sb = new StringBuilder();
         while (xp >= Rules.xpForLevel(level + 1)) {

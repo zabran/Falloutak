@@ -52,7 +52,10 @@ final class Captives {
     static int recruitNeed(int loyalty) { return 50 + 10 * Math.max(0, loyalty); }
 
     /** The watch over the captives: the guards on duty, how many they hold, the best Survival (the escape) and Leadership (the work). */
-    record Watch(int guards, int holds, double survival, double leadership) { }
+    record Watch(int guards, int holds, double survival, double leadership) {
+        /** Dead Evidence: harder to get past them. */
+        Watch harder(double by) { return by == 0 ? this : new Watch(guards, holds, survival + by, leadership); }
+    }
 
     static boolean guarding(Population.Person p) {
         return !p.captive && p.activity != null && p.activity.trim().equalsIgnoreCase(GUARDING) && !p.group.isBlank();

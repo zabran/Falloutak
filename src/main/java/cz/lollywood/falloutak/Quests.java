@@ -155,6 +155,8 @@ final class Quests {
         double health;
         /** The last day judged; the last day it has food for; the last day its water is clean; the days of care in a care stage. */
         int day, fedUntil, cleanUntil, careDays;
+        /** The session it began in (0: before 0.329.0). */
+        int session = Achievements.sessions.count;
         /** WHAT HAS HAPPENED (the players' journal): a line a day's event, the GM's own lines too. */
         List<String> log = new ArrayList<>();
         /** What has been delivered toward the stage's deliveries: "stage:way" → how many. */
@@ -317,7 +319,7 @@ final class Quests {
      */
     static String genericCheck(Kept k, Player who, Character c, String skill, int need, String what) {
         if (what == null || what.isBlank()) return "! what is tried?";
-        double sk = c.skill(skill);
+        double sk = c.skill(skill) + Laurels.quest(c, k.session);
         boolean ok = sk >= need;
         String line = c.name + " tried " + what.trim() + " (" + skill + " " + Math.round(sk) + " against " + need + "): " + (ok ? "it worked." : "it did not.");
         k.log.add(dayTag() + line);

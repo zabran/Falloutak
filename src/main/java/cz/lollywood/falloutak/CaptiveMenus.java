@@ -195,6 +195,7 @@ final class CaptiveMenus {
             pl().roster.pop.people.remove(c);
             pl().roster.save();
             tellGm(x.getName() + ": the captive " + c.name + " (" + c.from + ") " + done);
+            if (done.startsWith("killed")) Laurels.avenged(pl().character(x), c.name + " (" + c.from + ")");
             say(x, c.name + ": " + done + ".");
             captives(x);
         }));
