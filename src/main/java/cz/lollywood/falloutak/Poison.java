@@ -109,8 +109,8 @@ final class Poison {
             case GROIN -> GROIN;
             case LEFT_ARM -> "left_arm";
             case RIGHT_ARM -> "right_arm";
-            case LEFT_LEG -> "left_leg";
-            case RIGHT_LEG -> "right_leg";
+            case LEFT_LEG, LEFT_FOOT -> "left_leg";
+            case RIGHT_LEG, RIGHT_FOOT -> "right_leg";
         };
     }
 

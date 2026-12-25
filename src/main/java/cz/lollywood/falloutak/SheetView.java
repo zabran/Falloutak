@@ -498,9 +498,9 @@ public final class SheetView {
                 .note("a change: 2 AP to or from a crouch, 4 standing ↔ prone", HOW)
                 .title("Aimed shots", null);
         for (Rules.Part pt : Rules.Part.values())
-            if (pt != Rules.Part.RIGHT_ARM && pt != Rules.Part.RIGHT_LEG)
+            if (pt != Rules.Part.RIGHT_ARM && pt != Rules.Part.RIGHT_LEG && pt != Rules.Part.RIGHT_FOOT)
                 rt.row(tip("the part under the crosshair; +1 AP (Fallout 2's penalties)" + (pt == Rules.Part.EYES ? "\nonly when it faces you" : ""), null),
-                        c(pt == Rules.Part.LEFT_ARM ? "arms" : pt == Rules.Part.LEFT_LEG ? "legs" : pt.label, WHITE),
+                        c(pt == Rules.Part.LEFT_ARM ? "arms" : pt == Rules.Part.LEFT_LEG ? "legs" : pt == Rules.Part.LEFT_FOOT ? "feet" : pt.label, WHITE),
                         r(pt.toHit == 0 ? "0" : sign(pt.toHit), NamedTextColor.YELLOW), NONE, NONE);
         body.add(sideBySide(l, rt, G));
     }

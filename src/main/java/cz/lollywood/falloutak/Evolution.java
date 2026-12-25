@@ -161,7 +161,7 @@ final class Evolution {
     static int plateDt(Character c, Rules.Part part) {
         int t = (int) Math.round(c.other("plates"));
         if (t <= 0 || part == null) return 0;
-        int need = switch (part) { case TORSO -> 1; case LEFT_ARM, RIGHT_ARM -> 2; case LEFT_LEG, RIGHT_LEG -> 3; case HEAD -> 4; default -> 99; };
+        int need = switch (part) { case TORSO -> 1; case LEFT_ARM, RIGHT_ARM -> 2; case LEFT_LEG, RIGHT_LEG, LEFT_FOOT, RIGHT_FOOT -> 3; case HEAD -> 4; default -> 99; };
         return t >= need ? 2 : 0;
     }
 

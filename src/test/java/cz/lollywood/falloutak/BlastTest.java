@@ -34,7 +34,7 @@ class BlastTest extends MockGame {
     @Test
     void evenArmourGivesWhatTheChestPieceAloneGaveBefore() {
         Character bare = DiseasesTest.human();
-        Character full = wearing(fullSet(), "Head", "Chest", "Legs");
+        Character full = wearing(fullSet(), "Head", "Chest", "Legs", "Feet");   // TODO 123: the boots too, the feet take their share
         for (int phi = -180; phi < 180; phi += 45) {
             assertEquals(oldChestOnly(bare), bare.blastHit(phi, RAW).dmg(), "no armour, from " + phi);
             assertEquals(oldChestOnly(full), full.blastHit(phi, RAW).dmg(), "a whole set, from " + phi);

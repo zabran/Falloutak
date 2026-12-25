@@ -268,6 +268,12 @@ final class Menus {
         pl.battle.wheels.buttons(p, s, b);   // TODO 82, the 199th: get on, run down, get off
         Bodies.buttons(p, s, b);   // TODO 51: what his body can do
         Training.fightButtons(p, s, b);   // the 200th: his trained animals, sent or called to heel
+        for (java.util.UUID id : Subdue.near(p, pl.battle, s)) {   // TODO 124: from behind, on one not aware of him
+            Battle.Target t = s.fight.targets.get(id);
+            long un = Math.round(Battle.weaponSkill(pl.character(p), "Unarmed")), need = Subdue.chokeNeed(t);
+            b.add(btn("Choke " + t.name + " out", "from behind, quiet, " + Subdue.CHOKE_AP + " AP: Unarmed " + need + (un >= need ? " (you can)" : " (yours " + un + ": a roll at "
+                    + Math.round(Rules.criticalChance(un, need)) + " %; failed, he knows of you)"), x -> { say(x, Subdue.choke(x, pl.battle, id)); fightActions(x); }));
+        }
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
                     + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));

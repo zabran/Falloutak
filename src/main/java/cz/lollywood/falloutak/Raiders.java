@@ -811,6 +811,7 @@ final class Raiders {
         // the mirage and the echo: his head (round 10: "Raiders inside could get insanity effect")
         if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         Bodies.wearsOff(t);   // TODO 51: a flash, a fright
+        Subdue.fades(t);   // TODO 124
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
         if (broke != null) q.add(() -> say(p, broke));
         if (t.howl > 0 && s.fight != null && s.fight.round - t.howledRound >= HOWL_EVERY && t.ap >= HOWL_AP) howl(s, le, t);   // TODO 77: the howler

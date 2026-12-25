@@ -194,6 +194,7 @@ class WorthSim extends MockGame {
 
     List<Policy> policiesFor(Battle.Weapon w) {
         List<Policy> l = policies(w);
+        if (skill <= Battle.FAST_SKILL) l.removeIf(p -> p.m().name().equals(Battle.FAST));   // TODO 122: the untrained cannot
         if (targetShield != null) {
             List<Policy> all = new ArrayList<>(l);
             for (Policy p : l) all.add(new Policy(p.m(), p.part(), p.stop(), true));
@@ -219,6 +220,8 @@ class WorthSim extends MockGame {
                 if (m.aimed()) { l.add(new Policy(m, Rules.Part.HEAD, stop)); l.add(new Policy(m, Rules.Part.EYES, stop)); }
                 else l.add(new Policy(m, Rules.Part.TORSO, stop));
             }
+        if (w.fast > 1 && w.modes.stream().noneMatch(m -> m.ammo() > 1)) for (int stop : STOPS)   // TODO 122: fast fire, the trained man's (`fight` skips it at Guns 50 or less)
+            l.add(new Policy(new Battle.Mode(Battle.FAST, w.modes.get(0).ap() + 1, 0, w.fast, false), Rules.Part.TORSO, stop));
         return l;
     }
 
@@ -228,11 +231,11 @@ class WorthSim extends MockGame {
     int[] me = ME;
     /** 48th (*"you can have several loaded at once to fire"*): a single-shot gun carried this many times, all loaded at the start; each
      *  reload then readies one of them. Two sit in the hands (the other hand 0 AP); 60th (*"Add in 5th loaded cannon in bag"*, and *"there
-     *  should also be a few belt slots that are free"*): the next {@value #BELT_FREE} on the belt, {@code Battle.BELT_AP} AP each, the rest
+     *  should also be a few belt slots that are free"*): the next {@value #BELT_FREE} on the belt, {@value #BELT_GUN_AP} AP each (free, as he said: BUILT so 0.330.0), the rest
      *  from the pack, opened for {@value #PACK_AP} AP, two at a time into the hands (the battle's `onPack`); each only where quicker than
      *  reloading. BELT_FREE is mine: the belt's four quick slots, one kept for Stimpaks (TODO 122 builds loaded weapons on the belt). */
     int brace = 1;
-    static final int PACK_AP = 4, BELT_FREE = 3;
+    static final int PACK_AP = 4, BELT_FREE = 3, BELT_GUN_AP = 0;
     /** 161 (a) (Marek 12-17, the 95th: the parts by fighting worth): a thrown weapon carried this many (0 = as many as he throws, the
      *  old 99), each throw one, none picked up in the fight; when they are gone he fights on with his fists (everyone's backup). Each
      *  item's share of the stack's value is its worth, as a loaded single-shot gun's of its set (48th); the spear-thrower's stack is the
@@ -441,8 +444,18 @@ class WorthSim extends MockGame {
     static final class Body {
         Battle.Target t; double side; boolean aware = true, gassed; double facing;
         /** The 119th (stealth): it knows where he is; it ran; it lies in cover; how far it has come toward him. */
-        boolean located, fled, covered; double near;
+        boolean located, fled, broke, covered; double near;
         boolean out() { return t.dead || fled; }
+    }
+
+    /** Morale as the battle's ({@link Raiders#morale}: his own HP under his run-away share, blinded, a leg crippled): he breaks and runs, out
+     *  of the fight. The mark it leaves on the figure is taken off again (the sim uses a figure for many fights). */
+    static boolean breaks(Battle.Target t) {
+        boolean ran = t.flees;
+        t.flees = false;
+        boolean now = Raiders.morale(t) != null;
+        t.flees = ran;
+        return now;
     }
 
     /**
@@ -526,7 +539,7 @@ class WorthSim extends MockGame {
      *  1.02 beside the Riot gear's head at the same DT 2, DR 30 %) [the rule mine]. */
     static final String FULL = " (full)";
     static final List<String> SLOTS = List.of("Head", "Chest", "Legs", "Feet");
-    static final List<String> HIT_SLOTS = List.of("Head", "Chest", "Legs");
+    static final List<String> HIT_SLOTS = List.of("Head", "Chest", "Legs");   // a suit with these three is a set of its own (its boots come beside it)
 
     static void dress(Battle.Target t, Arena.Foe f, List<String> sets, int cond) {
         int n = Rules.Part.values().length;
@@ -631,7 +644,7 @@ class WorthSim extends MockGame {
                 for (Body b : bodies) if (!b.out()) { tb = b; break; }
                 if (tb == null) {   // all down or gone: the ones that ran count their wounds only (the 119th)
                     double k = 0;
-                    for (Body b : bodies) k += b.t.dead ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
+                    for (Body b : bodies) k += b.t.dead || b.broke ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
                     return new Out(turn + (apNow - ap) / (double) apNow, k, rounds, expo);
                 }
                 double far = Math.max(1, dist - (stealth ? tb.near : 0));   // the 119th: the one he aims at may have come on
@@ -675,10 +688,10 @@ class WorthSim extends MockGame {
                 }
                 int rl = single ? Battle.reloadAp((double) skill, me[Rules.S], w, fast, w.powder && fired >= Battle.FOUL_SHOTS, 1) : 0;   // 167: a crossbow by his Strength
                 if (single && mag <= 0 && loading <= 0) {
-                    if (belt > 0 && Battle.BELT_AP < rl) {   // the next loaded one from the belt
-                        if (ap < Battle.BELT_AP) break;
-                        expo += enemyFire(dist, true, s.light(), bodies) * Battle.BELT_AP / apNow;
-                        ap -= Battle.BELT_AP; belt--; mag++;
+                    if (belt > 0 && BELT_GUN_AP < rl) {   // the next loaded one from the belt
+                        if (ap < BELT_GUN_AP) break;
+                        expo += enemyFire(dist, true, s.light(), bodies) * BELT_GUN_AP / apNow;
+                        ap -= BELT_GUN_AP; belt--; mag++;
                         continue;
                     }
                     if (stowed > 0 && PACK_AP < Math.min(2, stowed) * rl) {   // then from the pack, two into the hands (4 AP at once)
@@ -702,9 +715,9 @@ class WorthSim extends MockGame {
                 if (m.ap() > ap || (!w.melee() && !w.thrown && m.need() > mag)) {   // the single shot or the swing when the chosen does not fit
                     m = w.modes.get(0);
                     if (m.ap() > ap) {
-                        if (single && mag < 2 && belt > 0 && ap >= Battle.BELT_AP && Battle.BELT_AP < rl) {   // the turn's rest readies the next
-                            expo += enemyFire(dist, true, s.light(), bodies) * Battle.BELT_AP / apNow;
-                            ap -= Battle.BELT_AP; belt--; mag++;
+                        if (single && mag < 2 && belt > 0 && ap >= BELT_GUN_AP && BELT_GUN_AP < rl) {   // the turn's rest readies the next
+                            expo += enemyFire(dist, true, s.light(), bodies) * BELT_GUN_AP / apNow;
+                            ap -= BELT_GUN_AP; belt--; mag++;
                             continue;
                         }
                         break;
@@ -729,10 +742,11 @@ class WorthSim extends MockGame {
             }
             if (ap > 0) expo += enemyFire(dist, ranged, s.light(), bodies) * ap / apNow;   // the rest of his turn where he stands
             carry = Math.max(0, ap);
+            for (Body b : bodies) if (!b.out() && breaks(b.t)) b.fled = b.broke = true;   // B2 (the price audit): the battle's own morale, in every scenario
             if (stealth) foesAct(bodies, dist, s);   // the 119th: their turn
         }
         double k = 0;
-        for (Body b : bodies) k += b.t.dead ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
+        for (Body b : bodies) k += b.t.dead || b.broke ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
         return new Out(CAP, k, rounds, expo);
     }
 
@@ -1268,7 +1282,7 @@ class WorthSim extends MockGame {
                 md.append(String.format(Locale.ROOT, "| %s | %.1f | %d | %.3f | %.3f | %.3f |%n", a.name(), a.weightKg(), ap, d, dm, o));
             }
             for (Data.Armour a : Data.ARMOUR.values()) {   // the 114th: a partial set as a full suit of its own protection
-                if (a.pieces().containsAll(HIT_SLOTS) || as.containsKey(a.name() + FULL)) continue;   // the feet are never hit
+                if (a.pieces().containsAll(HIT_SLOTS) || as.containsKey(a.name() + FULL)) continue;   // a suit is measured as it is; a lone piece (the boots too: TODO 123, they take their hits) as if it covered all
                 String nm = a.name() + FULL;
                 rnd = new Random(nm.hashCode());
                 double d = killTime(List.of(nm)) / none;

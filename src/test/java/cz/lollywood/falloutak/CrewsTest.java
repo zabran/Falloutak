@@ -249,11 +249,11 @@ class CrewsTest extends MockGame {
         assertDoesNotThrow(() -> plugin.store.saveNpc("Scouts", sb));
         Society.live(pop.group("Scouts").loyaltyLines, "test", "loyal", 20);   // its whole work an hour (the 168th: the crews paced)
         Crews.send(plugin, "Scouts", 1, "Westtown", "scavenge", 1);
-        Crews.advance(plugin, 1, WorldMapTest.fixed(0.0));   // every chance met: a cut
+        Crews.advance(plugin, 1, WorldMapTest.fixed(0.0));   // every chance met: a cut, the half of them underfoot first (TODO 123)
         Population.Person p = pop.person("Scout1");
-        assertEquals("a cut on rusted metal", p.state);
+        assertEquals("a nail through the sole", p.state);
         assertEquals(24, p.hp, "a fifth of his HP");
-        assertTrue(Crews.crews.get(0).log.get(0).contains("Scout1: a cut on rusted metal"));
+        assertTrue(Crews.crews.get(0).log.get(0).contains("Scout1: a nail through the sole"));
         int[] cell = {3, 3};
         assertEquals(1, Travel.searched.get(cell[0] * Travel.map.w + cell[1]), 1e-9, "a member-hour searched");
     }

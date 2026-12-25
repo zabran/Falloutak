@@ -5536,6 +5536,30 @@
    "category": "Grenades",
    "group": "Grenades and traps",
    "skill": "Grenades",
+   "name": "Flashbang",
+   "tier": 3,
+   "rarity": 1,
+   "parts": [
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "count": 12
+    }
+   ],
+   "makes": 2,
+   "slot": "",
+   "set": "",
+   "kg": 0.24
+  },
+  {
+   "category": "Grenades",
+   "group": "Grenades and traps",
+   "skill": "Grenades",
    "name": "Military frag grenade",
    "tier": 3,
    "rarity": 2,

@@ -286,7 +286,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves, int cloud) {}
+               boolean echo, double rabies, int leaves, int cloud, boolean night) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -363,7 +363,8 @@ final class Arena {
                 o.has("echo") && o.get("echo").getAsBoolean(),   // TODO 77: the bats find their way by echo: smoke does not drive them off
                 o.has("rabies") ? o.get("rabies").getAsDouble() : 0,   // TODO 77: the bats, % a bite that gets through carries rabies
                 o.has("leaves") ? o.get("leaves").getAsInt() : 0,   // TODO 77: the bats' colony streams past and is gone after these rounds
-                o.has("cloud") ? o.get("cloud").getAsInt() : 0);   // TODO 77: the bats, the animals in the cloud: its HP, a hit fells one
+                o.has("cloud") ? o.get("cloud").getAsInt() : 0,   // TODO 77: the bats, the animals in the cloud: its HP, a hit fells one
+                o.has("night") && o.get("night").getAsBoolean());   // TODO 175
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -387,7 +388,7 @@ final class Arena {
             double[] dd = {v.get(0).getAsDouble(), v.get(1).getAsDouble()};
             List<Rules.Part> ps = switch (e.getKey()) {
                 case "ARMS" -> List.of(Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM);
-                case "LEGS" -> List.of(Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG);
+                case "LEGS" -> List.of(Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG, Rules.Part.LEFT_FOOT, Rules.Part.RIGHT_FOOT);
                 default -> List.of(Rules.Part.valueOf(e.getKey()));
             };
             for (Rules.Part q : ps) m.put(q, dd);
@@ -1066,6 +1067,7 @@ final class Arena {
         t.fumes = foe.fumes();   // TODO 77: the dream frog
         t.pierceLight = foe.pierceLight();   // TODO 77: the guard goose
         t.stoop = foe.stoop(); t.snatch = foe.snatch();   // TODO 77: the eagle-owl
+        t.night = foe.night();   // TODO 175: eyes that see by night, a flash blinds them twice as long
         t.echo = foe.echo(); t.rabies = foe.rabies(); t.leaves = foe.leaves();   // TODO 77: the bats
         t.cloud = foe.cloud() > 0;   // TODO 77: a cloud of animals a hit fells one at a time (the bats, 12-04)
         arm(t, foe, r);

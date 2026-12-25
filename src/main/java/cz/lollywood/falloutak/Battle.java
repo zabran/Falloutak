@@ -105,6 +105,10 @@ public final class Battle implements Listener {
         Weapon swing;
         String swingName = "";
         String models = "";
+        /** TODO 122: the rounds of a fast-fired burst at Guns over {@link #FAST_SKILL} (a self-loading or a double-action gun), 0 = none; TODO 124:
+         *  it can subdue ({@link Subdue}). */
+        int fast;
+        boolean blunt;
         Weapon(String name, String skill, int magazine, int range, boolean twoHanded, Mode... modes) {
             this.name = name; this.skill = skill; this.magazine = magazine; this.range = range; this.twoHanded = twoHanded; this.modes = List.of(modes);
         }
@@ -171,7 +175,7 @@ public final class Battle implements Listener {
                     int mag = thrown ? 99 : o.has("magazine") ? o.get("magazine").getAsInt() : 0;
                     boolean two = o.has("hands") && o.get("hands").getAsInt() == 2;
                     List<Mode> modes = new ArrayList<>();
-                    if (mag == 0) { modes.add(new Mode("Swing", ap, 0, 0, false)); modes.add(new Mode("Thrust", ap + 1, 10, 0, false)); modes.add(new Mode("Aimed", ap + 1, 0, 0, true)); }
+                    if (mag == 0) { modes.add(new Mode("Swing", ap, 0, 0, false)); modes.add(new Mode("Thrust", ap + 1, 10, 0, false)); modes.add(new Mode("Aimed", ap + 1, 0, 0, true)); }   // the blunt ones' Subdue: below
                     else if (thrown) { modes.add(new Mode("Throw", ap, 0, 1, false)); modes.add(new Mode("Aimed throw", ap + 1, 0, 1, true)); }
                     else {
                         modes.add(new Mode("Single", ap, 0, 1, false));
@@ -197,6 +201,8 @@ public final class Battle implements Listener {
                     w.cockSt = o.has("cock_st") ? o.get("cock_st").getAsInt() : 0;
                     w.skilledAt = o.has("skilled_at") ? o.get("skilled_at").getAsInt() : 0;
                     w.provides = o.has("provides") ? o.get("provides").getAsString() : "";
+                    w.fast = o.has("fast") ? o.get("fast").getAsInt() : 0;
+                    w.blunt = o.has("blunt") && o.get("blunt").getAsBoolean();
                     w.strDmg = o.has("str_dmg") ? o.get("str_dmg").getAsDouble() : 0;
                     w.pen = o.has("pen") ? o.get("pen").getAsDouble() : 0;
                     w.dartPen = o.has("dart_pen") ? o.get("dart_pen").getAsInt() : 0;
@@ -443,6 +449,9 @@ public final class Battle implements Listener {
         boolean jammed;
         /** TODO 51 ({@link Bodies#wearsOff}): blinded by a light, put to flight by a display, for so many turns of his. */
         boolean dazzled, scared;
+        /** TODO 124: what subduing blows have put into him ({@link Subdue}): at his HP he is out cold. TODO 175: eyes a flash blinds twice as long. */
+        int stun;
+        boolean night;
         int dazzle, scare;
         /** TODO 81: his fusion gun's heat in this fight. */
         final Combat.Heat heat = new Combat.Heat();
@@ -509,6 +518,7 @@ public final class Battle implements Listener {
             else if (dying()) st.add("dying");
             if (!dead && breathStopAt >= 0) st.add("NOT BREATHING");
             if (!dead && asleep) st.add("asleep"); else if (!dead && out) st.add("out");
+            if (!dead && !out && stun > 0) st.add("stun " + stun);
             if (!dead && gaveUp) st.add("gave up");
             if (!dead && drowsy && !asleep) st.add("drowsy"); else if (!dead && inPit) st.add("in a pit");
             else if (!dead && down) st.add("down"); else if (!dead && stance == 1) st.add("crouched");
@@ -610,6 +620,10 @@ public final class Battle implements Listener {
         int zaps, flights, flewRound = -9, aweRound = -9;
         boolean smitten, awed, stared;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
+        /** TODO 122: his Guns are over {@link #FAST_SKILL} (set as his turn's modes are read). */
+        boolean fastGuns;
+        /** TODO 175: his own turns a flashbang still blinds him ({@link Subdue#wearsOff}). */
+        int dazzle;
         int apLoss;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
          *  gun fired since it was cleaned; the round his black-powder smoke hangs over him. */
@@ -1071,6 +1085,7 @@ public final class Battle implements Listener {
                 case FIRE_BOTTLE -> { s.quick.merge("firegren", n, Integer::sum); continue; }   // TODO 77: it burns
                 case SMOKE_POT -> { s.quick.merge("smokepot", n, Integer::sum); continue; }   // TODO 77: its smoke drives a swarm off
                 case "Riot gas grenade" -> { s.quick.merge("gasgren", n, Integer::sum); continue; }
+                case Subdue.FLASHBANG -> { s.quick.merge("flashgren", n, Integer::sum); continue; }   // TODO 175
                 case EMP_GRENADE -> { s.quick.merge("empgren", n, Integer::sum); continue; }   // TODO 27
                 default -> { }
             }
@@ -1079,19 +1094,25 @@ public final class Battle implements Listener {
             if (w.thrown) thrown.merge(w.name, n, Integer::sum);
             if (!hands.contains(w) && hands.size() < 2) {
                 hands.add(w);
-                s.source.put(w.tag, id);
-                s.quality.put(w.tag, Items.quality(it));   // RULED 12-04 (4)
-                s.acc.put(w.tag, Accessories.fitted(it));
-                String co = Items.cosOf(it);   // TODO 98: a CoS weapon
-                if (co != null) s.cos.put(w.tag, co); else s.cos.remove(w.tag);
-                if (w.wears) s.health.put(w.name, Items.madeCondition(it) / 100.0 * w.maxHealth);
+                bring(s, w, it, id);
             }
         }
         Weapon fists = GEAR.get("Fists");
         while (hands.size() < 2) hands.add(fists);
         var inv = p.getInventory();
-        for (int k = 0; k < 2; k++) {
-            Weapon w = hands.get(k);
+        // TODO 122 (the 49th; 12-16, of the loaded guns: *"there should also be a few belt slots that are free"*): a weapon he put on a belt
+        // slot (hotbar keys 3-6) before the fight hangs there loaded, a long gun on its sling, drawn for nothing
+        Map<Integer, Weapon> hung = new LinkedHashMap<>();
+        for (int i = BELT_FIRST; i <= BELT_LAST; i++) {
+            Weapon w = i < s.saved.length ? beltWeapon(s.saved[i]) : null;
+            if (w == null || hands.contains(w) || hung.containsValue(w)) continue;
+            hung.put(i, w);
+            bring(s, w, s.saved[i], Items.id(s.saved[i]));
+        }
+        List<Integer> places = new ArrayList<>(List.of(0, 1));
+        places.addAll(hung.keySet());
+        for (int k : places) {
+            Weapon w = k < 2 ? hands.get(k) : hung.get(k);
             if (w.thrown) s.ammo.put(w.tag, thrown.getOrDefault(w.throwsName.isEmpty() ? w.name : w.throwsName, 0));   // the spear-thrower: the javelins
             else if (!w.melee() || w.cell > 0) reload(s, w);   // 05d round 7: the saber's cell
             for (String at : Accessories.attacks(s.acc.get(w.tag))) { Weapon x = GEAR.get(at); if (x != null && !x.melee()) reload(s, x); }   // the launcher
@@ -1099,7 +1120,7 @@ public final class Battle implements Listener {
             String what = w.minDmg + "-" + w.maxDmg + " " + w.damageType + (w.melee() ? ", reach " + (w.range - 1) + (w.cell > 0 ? ", " + ammoOf(s, w) + " blows on its cell" : "") : w.thrown ? ", thrown, " + ammoOf(s, w) + " carried"
                     : ", range " + w.range + ", " + cap(s, w) + " a load of " + w.ammoKind + " (" + ammoOf(s, w) + " in" + loadName(s, w) + ", " + spareOf(s, w) + " more)")
                     + (w.blastMax > 0 ? ", bursts " + w.blastMin + "-" + w.blastMax : "");
-            inv.setItem(k, tagged(m, w.tag, w.name, (k == 0 ? "right hand" : "left hand") + " · your own · " + w.skill + " · " + what,
+            inv.setItem(k, tagged(m, w.tag, w.name, (k == 0 ? "right hand" : k == 1 ? "left hand" : "on the belt, drawn for 0 AP") + " · your own · " + w.skill + " · " + what,
                     "right click: next mode · left click at an enemy: attack", "F or scroll: the other hand (0 AP)"));
         }
         // the belt (Marek 11-27, verbatim: *""Belt: in a fight with your own gear" - this needs to be possible to prepare before battle."*):
@@ -1108,6 +1129,7 @@ public final class Battle implements Listener {
         boolean[] taken = new boolean[9];
         Set<String> placedKinds = new HashSet<>();
         for (int i = BELT_FIRST; i <= BELT_LAST; i++) {
+            if (hung.containsKey(i)) { taken[i] = true; continue; }
             ItemStack it = i < s.saved.length ? s.saved[i] : null;
             String kind = beltKind(it);
             if (kind == null || placedKinds.contains(kind)) { inv.setItem(i, null); continue; }
@@ -1115,7 +1137,7 @@ public final class Battle implements Listener {
             if (kind.startsWith("item:")) inv.setItem(i, it.clone());   // his own item: used from here, taken from his gear after the fight
             else { placedKinds.add(kind); quick(inv, s, i, kind); }
         }
-        for (String kind : List.of("stim", "grenade", "firegren", "gasgren", "empgren", "smokepot")) {
+        for (String kind : List.of("stim", "grenade", "firegren", "gasgren", "empgren", "smokepot", "flashgren")) {
             if (placedKinds.contains(kind) || s.quick.getOrDefault(kind, 0) <= 0) continue;
             int at = BELT_HOME.get(kind);
             if (taken[at]) { at = -1; for (int i = BELT_FIRST; i <= BELT_LAST; i++) if (!taken[i]) { at = i; break; } }
@@ -1135,8 +1157,25 @@ public final class Battle implements Listener {
         show(p, s, pl.character(p), null);
     }
 
+    /** A weapon that can hang on the belt or by its sling, or null (TODO 122). */
+    static Weapon beltWeapon(ItemStack it) {
+        Production.Design d = it == null ? null : Items.made(Items.id(it));
+        Weapon w = d == null || d.category.equals("Shields") ? null : GEAR.get(d.name);
+        return w == null || w.name.equals("Fists") ? null : w;
+    }
+
+    /** One of his own weapons comes into the fight: which item it is, its quality, what is fitted to it, its condition. */
+    private void bring(State s, Weapon w, ItemStack it, String id) {
+        s.source.put(w.tag, id);
+        s.quality.put(w.tag, Items.quality(it));   // RULED 12-04 (4)
+        s.acc.put(w.tag, Accessories.fitted(it));
+        String co = Items.cosOf(it);   // TODO 98: a CoS weapon
+        if (co != null) s.cos.put(w.tag, co); else s.cos.remove(w.tag);
+        if (w.wears) s.health.put(w.name, Items.madeCondition(it) / 100.0 * w.maxHealth);
+    }
+
     /** The belt's counted kinds and their usual slot (before 0.109.0 their fixed one). */
-    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "firegren", 4, "empgren", 4, "gasgren", 5, "smokepot", 5);
+    static final Map<String, Integer> BELT_HOME = Map.of("stim", 2, "grenade", 3, "firegren", 4, "empgren", 4, "gasgren", 5, "smokepot", 5, "flashgren", 5);
     /** TODO 77: the smoke pot (Grenades I R1): a cloud of smoke where it lands; smoke and fire drive a hornet swarm off (`09d` §1). */
     static final String SMOKE_POT = "Smoke pot";
     /** TODO 77: the fire bottle (a quick item of its own: it burns, `05b` §1). */
@@ -1163,6 +1202,8 @@ public final class Battle implements Listener {
                     + "a cloud of smoke, radius " + SMOKE_RADIUS + ", " + SMOKE_ROUNDS + " rounds (it hides; it drives a swarm off) · Grenades", "your own"));
             case "empgren" -> inv.setItem(slot, tagged(Material.HEART_OF_THE_SEA, id, "Pulse grenade x" + n, "quick item (belt): 4 AP: right click throws it: an EMP "
                     + Emp.MIN + "-" + Emp.MAX + " (no harm to flesh; powered armour and implants off until mended)", "your own"));
+            case "flashgren" -> inv.setItem(slot, tagged(Material.GLOWSTONE_DUST, id, "Flashbang x" + n, "quick item (belt): 4 AP: right click throws it: who faces it within "
+                    + Subdue.REACH + " blocks is blind for a turn (two through night vision), AP −" + Subdue.BANG_AP + " unless the ears are covered; look away yourself · Grenades", "your own"));
             default -> inv.setItem(slot, tagged(Material.SLIME_BALL, id, "Riot gas grenade x" + n, "quick item (belt): 4 AP: right click throws it", "your own"));
         }
     }
@@ -1178,6 +1219,7 @@ public final class Battle implements Listener {
             case FIRE_BOTTLE -> { return "firegren"; }
             case SMOKE_POT -> { return "smokepot"; }
             case "Riot gas grenade" -> { return "gasgren"; }
+            case Subdue.FLASHBANG -> { return "flashgren"; }
             case EMP_GRENADE -> { return "empgren"; }
             default -> { }
         }
@@ -1212,6 +1254,7 @@ public final class Battle implements Listener {
                 case "grenade" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && (d.name.equals("Frag grenade") || d.name.equals("Military frag grenade") || d.name.equals("Pipe grenade")); }, n);
                 case "firegren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(FIRE_BOTTLE); }, n);
                 case "gasgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals("Riot gas grenade"); }, n);
+                case "flashgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(Subdue.FLASHBANG); }, n);
                 case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
                 case "smokepot" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(SMOKE_POT); }, n);
                 case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_UNITS - 1) / CELL_UNITS);
@@ -1960,9 +2003,10 @@ public final class Battle implements Listener {
                 if (dmg > 0) hurt(le, t, dmg, Combat.critEffects(Rules.Part.TORSO, 0, t.a), false, 0, log);
             }
             case "held", "fall", "knock", "cut" -> {
-                int dmg = d.max() <= 0 ? 0 : Combat.damage(d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, 0, d.pen(), t.dtAt(Rules.Part.LEFT_LEG), t.drAt(Rules.Part.LEFT_LEG), d.pen() >= 0.8);   // TODO 34: it takes him by the leg
+                Rules.Part by = trapPart(d.effect());   // TODO 34: it takes him by the leg; TODO 123: the jaws and the stakes through the boot
+                int dmg = d.max() <= 0 ? 0 : Combat.damage(d.min() + rnd.nextInt(d.max() - d.min() + 1), 1, 0, d.pen(), t.dtAt(by), t.drAt(by), d.pen() >= 0.8);
                 log.append(dmg).append(" HP");
-                if (dmg > 0) hurt(le, t, dmg, Combat.critEffects(Rules.Part.LEFT_LEG, 0, t.a), false, 0, log);
+                if (dmg > 0) hurt(le, t, dmg, Combat.critEffects(by, 0, t.a), false, 0, log);
                 if (!t.dead && d.effect().equals("held")) { t.entangled = 1; t.hold = d.hold(); log.append("; HELD by a leg (he tears free on d100 <= 10 x Strength").append(d.hold() > 0 ? " - " + d.hold() : "").append(")"); }
                 if (!t.dead && d.effect().equals("knock")) { t.down = true; log.append("; knocked down"); }
                 if (!t.dead && d.effect().equals("fall")) { t.down = true; t.inPit = true; log.append("; in the pit (his next turn goes on climbing out)"); }
@@ -2001,6 +2045,10 @@ public final class Battle implements Listener {
         }
         tell(f, log.toString(), NamedTextColor.GOLD);
     }
+
+    /** Where a trap takes the one who walks into it (TODO 123): a leg-hold trap's jaws and a pit's stakes at the foot, through the boot;
+     *  a wire and a deadfall at the leg [mine]. */
+    static Rules.Part trapPart(String effect) { return effect.equals("held") || effect.equals("fall") ? Rules.Part.LEFT_FOOT : Rules.Part.LEFT_LEG; }
 
     /** A long action's payment (05d round 7: *"very long actions ... in parts"*): {pay now, paid after}; done when paid after = need. */
     static int[] partPay(int need, int done, int ap) {
@@ -2234,7 +2282,7 @@ public final class Battle implements Listener {
         return true;
     }
 
-    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren") || id.equals("smokepot") || id.equals("flare"); }
+    private static boolean quickItem(String id) { return id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren") || id.equals("smokepot") || id.equals("flashgren") || id.equals("flare"); }
 
     // ------------------------------------------------------------------ the belt (Marek 11-27, verbatim: *"it should be possible for players
     // to change what is on their belts by getting it from inventory."*)
@@ -2592,14 +2640,22 @@ public final class Battle implements Listener {
         if (!moved(s, at)) s.steadied = false;
     }
 
+    /** TODO 122 (the 49th, Marek 12-15: *"someone fast-triggering while ignoring any aiming and recoil ... only with Guns skill above 50"*):
+     *  a burst of a gun that has none, by the burst's own rules (`Combat.spray`), 1 AP more than the single shot. */
+    static final String FAST = "Fast fire";
+    static final int FAST_SKILL = 50;
+
     /** The modes in order; after a move, "Steady (1 AP)" comes first (Marek 11-14: the optional 1 AP to steady after moving). */
-    private List<Mode> modes(State s, Weapon w, Location at) {
+    List<Mode> modes(State s, Weapon w, Location at) {
         List<Mode> l = new ArrayList<>();
         if (moved(s, at) && !s.steadied && !w.melee()) l.add(new Mode("Steady yourself", 1, 0, 0, false));
         for (Mode x : w.modes)   // 05d round 6: the Chi Master's punches by their names
             if (x.aimed() && s.noAim) continue;   // a rage cannot aim (the CoS shop's 12-12)
             else l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
                     ? new Mode(x.name().equals("Thrust") ? chiName(s.chi) + ", focused" : chiName(s.chi), x.ap(), x.toHit(), x.ammo(), x.aimed()) : x);
+        if (w.fast > 1 && s.fastGuns && w.modes.stream().noneMatch(x -> x.ammo() > 1))   // TODO 122
+            l.add(new Mode(FAST + " (" + w.fast + ")", w.modes.get(0).ap() + 1, 0, w.fast, false));
+        if (w.blunt && !w.modes.isEmpty()) l.add(new Mode(Subdue.MODE, w.modes.get(0).ap(), 0, 0, false));   // TODO 124
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
         if (w.skill.equals("Unarmed") && s.sting > 0)   // GMd-BODIES §8: the wrist sting, an unarmed blow with its poison
             l.add(new Mode(Evolution.STING, w.modes.isEmpty() ? 3 : w.modes.get(0).ap(), 0, 0, false));
@@ -2632,6 +2688,7 @@ public final class Battle implements Listener {
     void show(Player p, State s, Character c, String event) {
         long now = System.currentTimeMillis();
         if (event != null) { s.lastEvent = event; s.lastEventAt = now; }
+        s.fastGuns = c.skill("Guns") > FAST_SKILL;   // TODO 122
         Component bar = bar(p, s, c);
         p.sendActionBar(bar);
         s.lastBarText = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(bar);
@@ -3081,6 +3138,8 @@ public final class Battle implements Listener {
                 Rules.Part part = m.aimed() ? a.part() : Rules.Part.TORSO;   // F2: an unaimed shot uses the uncalled (torso) table
                 int deg = r.crit() ? perkDegree(c, w, r.degree()) : 0;
                 Combat.CritEffects fx = Combat.critEffects(part, deg, tg != null ? tg.a : new int[]{5, 5, 5, 5, 5, 5, 5});
+                boolean subdue = m.name().equals(Subdue.MODE) && Subdue.works(tg);   // TODO 124: a blow meant to take him alive
+                if (subdue) fx = Subdue.soft(fx);
                 double mult = Combat.critMultiplier(part, deg);
                 int total = 0;
                 List<Integer> each = new ArrayList<>();
@@ -3137,7 +3196,11 @@ public final class Battle implements Listener {
                 }
                 if (tg != null) {
                     int hp0 = tg.hp;
-                    hurt(a.target(), tg, tg.cloud ? cloudHits(each) : total, fx, r.crit(), deg, log);   // TODO 77: a bat cloud, a hit a bat
+                    if (subdue) {
+                        hurt(a.target(), tg, Subdue.harm(total), fx, false, 0, log);
+                        log.append(" (to subdue: ").append(Subdue.harm(total)).append(" HP of it)").append(Subdue.stun(tg, total, fx.knockedOut()));
+                        label(a.target(), tg);
+                    } else hurt(a.target(), tg, tg.cloud ? cloudHits(each) : total, fx, r.crit(), deg, log);   // TODO 77: a bat cloud, a hit a bat
                     if (cw != null && cw.restOnly() && !tg.machine && !tg.cloud && hp0 > tg.hp) {   // TODO 98: only rest gives these back
                         tg.restOnly = Math.min(tg.hpMax, tg.restOnly + hp0 - tg.hp);
                         log.append(" The ").append(cw.name()).append("'s wounds heal only by rest.");
@@ -4051,7 +4114,7 @@ public final class Battle implements Listener {
         StringBuilder laurel = new StringBuilder();
         Combat.Roll r = Laurels.roll(c, th.chance(), Rules.critChance(me, c.skill("Sneak")) * (unaware ? 2 : 1), 0, me[Rules.L],
                 c.perks.stream().anyMatch(f -> f.name().equals("Better Criticals")) ? 20 : 0, jinxed(c), d100, laurel);
-        StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
+        StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : kind.equals("flash") ? "flashbang" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "Grenades " + v : sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(laurel).append(": ");
@@ -4084,6 +4147,11 @@ public final class Battle implements Listener {
             log.append("MISS: it lands ").append(off).append(" block(s) off.");
         }
         if (kind.equals("emp")) emp(p, s, c, boom, log);   // TODO 27: no blast, the EMP
+        else if (kind.equals("flash")) {   // TODO 175: no blast, the light and the bang
+            Sfx.at(boom, "explosion");
+            flash(boom);
+            log.append(Subdue.burst(this, s, boom, wider));
+        }
         else if (kind.equals("smoke")) {   // TODO 77 (`09d` §1: *"smoke and fire drive it off"*): the smoke pot's cloud where it lands
             Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), SMOKE_RADIUS + wider, "smoke", 1, SMOKE_ROUNDS, "a smoke pot's cloud");
             s.clouds.add(z);
@@ -4490,7 +4558,7 @@ public final class Battle implements Listener {
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
         if (s.own && (id.equals("stim") || id.equals("grenade") || id.equals("firegren") || id.equals("gasgren") || id.equals("empgren")
-                || id.equals("smokepot"))) {
+                || id.equals("smokepot") || id.equals("flashgren"))) {
             if (s.quick.getOrDefault(id, 0) <= 0) { show(p, s, c, "none left"); return; }
             int ap0 = s.ap;
             useItemNow(p, s, c, id);
@@ -4518,6 +4586,7 @@ public final class Battle implements Listener {
             case "grenade" -> grenade(p, s, c, throwRange(c), "frag");
             case "firegren" -> grenade(p, s, c, Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)), "fire");   // TODO 77
             case "gasgren" -> grenade(p, s, c, throwRange(c), "gas");
+            case "flashgren" -> grenade(p, s, c, throwRange(c), "flash");   // TODO 175
             case "empgren" -> grenade(p, s, c, throwRange(c), "emp");   // TODO 27
             case "smokepot" -> grenade(p, s, c, throwRange(c), "smoke");   // TODO 77
             case "flare" -> {
@@ -4597,6 +4666,7 @@ public final class Battle implements Listener {
         if (s.flight != null) drones.back(p, s, c, "your turn ends");   // TODO 28: back in his body first
         String hot = Flaws.turn(c, Math.max(0, s.ap));   // TODO 52
         if (!hot.isEmpty()) c.news.add(hot);
+        Subdue.wearsOff(s);   // TODO 175: the flash
         s.carry = Math.max(0, s.ap);   // 05d round 7: the unused AP, carried into the next turn (at most the max)
         s.faceYaw = p.getLocation().getYaw();   // 05c §11: facing = where he looks as his turn ends
         s.ap = s.apAtAnchor = 0;

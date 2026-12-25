@@ -77,7 +77,7 @@ final class Narrator {
             case HEAD -> "crit.head";
             case EYES -> "crit.eyes";
             case LEFT_ARM, RIGHT_ARM -> "crit.arms";
-            case LEFT_LEG, RIGHT_LEG -> "crit.legs";
+            case LEFT_LEG, RIGHT_LEG, LEFT_FOOT, RIGHT_FOOT -> "crit.legs";
             case GROIN -> "crit.groin";
             case TORSO -> "crit.body";
         };

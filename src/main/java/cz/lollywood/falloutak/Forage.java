@@ -123,6 +123,8 @@ final class Forage {
     static final double BAD_MUSHROOM = 0.1, MUSHROOM_SICK = 60;
     /** A cut on rusted metal and glass: 3 % an hour scavenged, at most 30 %; tetanus 5 %, a wound's infection 20 % [mine, EXAMPLE]. */
     static final double CUT_AN_HOUR = 0.03, CUT_MAX = 0.3, CUT_TETANUS = 5, CUT_INFECTION = 20;
+    /** TODO 123: the share of a scavenger's cuts that wait underfoot (nails, glass): a sole stops them ({@link Character#soles}) [mine, EXAMPLE]. */
+    static final double UNDERFOOT = 0.5;
     /** A sector's stock: e^(−forager-hours searched / this) of it left [mine, EXAMPLE]. */
     static final double STOCK_H = 60;
     /** The land's game or plants: e^(−forager-hours / this) of it left, renewing day by day (RULED 12-02 (7)) [mine, EXAMPLE]. */
@@ -313,10 +315,13 @@ final class Forage {
                 }
             }
             default -> {
-                if (ex.hardest() > 0 && rnd.nextDouble() < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf) {
-                    gm.add(c.name + " cut on rusted metal: " + (expose ? Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
+                double foot = UNDERFOOT * (1 - c.soles()), hand = 1 - UNDERFOOT, u = rnd.nextDouble();   // TODO 123: half of it lies underfoot, his boots stop that
+                if (ex.hardest() > 0 && u < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf * (foot + hand)) {
+                    boolean sole = u < Math.min(CUT_MAX, CUT_AN_HOUR * hours) * hf * foot;
+                    gm.add(c.name + (sole ? " stepped on a nail: " : " cut on rusted metal: ") + (expose ? Diseases.expose(c, "Tetanus", CUT_TETANUS, false, false, rnd) + "; "
                             + Diseases.expose(c, "Wound infection", CUT_INFECTION, false, false, rnd) : GM_CALL));
-                    harms.add("you cut yourself on rusted metal and glass (tetanus, an infection)");
+                    harms.add(sole ? "a nail in the rubble went through your sole (tetanus, an infection; sturdier boots stop it)"
+                            : "you cut yourself on rusted metal and glass (tetanus, an infection)");
                 }
             }
         }

@@ -161,7 +161,7 @@ class ChaseTest extends MockGame {
             assertNotEquals(Material.BARRIER, world.getBlockAt(x, Arena.Y, (int) was.getCenterZ()).getType());
         }
         int road = 0;
-        for (int z = (int) was.getMinZ(); z < was.getMaxZ(); z++) if (paved(was.getMaxX() - 20, z) && paved(was.getMaxX() + 60, z)) road++;
+        for (int z = (int) was.getMinZ(); z < was.getMaxZ(); z++) if (road(was.getMaxX() - 20, z) && road(was.getMaxX() + 60, z)) road++;
         assertTrue(road >= 4, "the same road: " + road);
         assertEquals(Material.BARRIER, world.getBlockAt((int) was.getMaxX() + 128 + Arena.MARGIN - 1, Arena.Y, (int) was.getCenterZ()).getType(), "the new wall");
         long gone = f.targets.values().stream().filter(x -> x.wheels == null && x.prize == null && x.escaped).count();
@@ -178,6 +178,9 @@ class ChaseTest extends MockGame {
         step(p, 1);
         assertTrue(f.fled.contains(p.getUniqueId()));
     }
+
+    /** The road runs in this row: most of nine blocks along it are paved (12 % are potholes: one column alone failed one run in twenty). */
+    private boolean road(double x, int z) { int n = 0; for (int k = 0; k < 9; k++) if (paved(x + k, z)) n++; return n >= 5; }
 
     private boolean paved(double x, int z) { return List.of(Material.GRAY_CONCRETE, Material.BLACK_CONCRETE, Material.WHITE_CONCRETE).contains(world.getBlockAt((int) x, Arena.Y - 1, z).getType()); }
 

@@ -31,8 +31,10 @@ class StrikeTest extends MockGame {
         assertEquals(72 / FRONT, a.get(Rules.Part.GROIN), 1e-9);
         for (Rules.Part p : new Rules.Part[]{Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM})
             assertEquals(669 / FRONT, a.get(p), 1e-9, p.label);
-        for (Rules.Part p : new Rules.Part[]{Rules.Part.LEFT_LEG, Rules.Part.RIGHT_LEG})
-            assertEquals(1002 / FRONT, a.get(p), 1e-9, p.label);
+        for (Rules.Part[] p : new Rules.Part[][]{{Rules.Part.LEFT_LEG, Rules.Part.LEFT_FOOT}, {Rules.Part.RIGHT_LEG, Rules.Part.RIGHT_FOOT}}) {
+            assertEquals(1002 / FRONT, a.get(p[0]) + a.get(p[1]), 1e-9, p[0].label + " with its foot");
+            assertEquals(0.136, a.get(p[1]) * FRONT / 1002, 0.005, "TODO 123: under the boot's top 14 % of the leg from the front");
+        }
         assertEquals(0, a.getOrDefault(Rules.Part.EYES, 0.0), 1e-9, "the eyes are an aimed shot's only");
     }
 
@@ -42,13 +44,15 @@ class StrikeTest extends MockGame {
         assertEquals(437 / SIDE, right.get(Rules.Part.HEAD), 1e-9);
         assertTrue(right.get(Rules.Part.HEAD) < 0.15, "the head 14 % from the side, not 40 %");
         assertEquals(760 / SIDE, right.get(Rules.Part.RIGHT_ARM), 1e-9, "the near arm");
-        assertEquals(1099 / SIDE, right.get(Rules.Part.RIGHT_LEG), 1e-9, "the near leg hides the far one");
+        assertEquals(1099 / SIDE, right.get(Rules.Part.RIGHT_LEG) + right.get(Rules.Part.RIGHT_FOOT), 1e-9, "the near leg hides the far one");
+        assertEquals(0.213, right.get(Rules.Part.RIGHT_FOOT) * SIDE / 1099, 0.005, "from the side the foot's length: 21 %, his 1/5");
+        assertEquals(0, right.get(Rules.Part.LEFT_FOOT), 1e-9);
         assertEquals(794 / SIDE, right.get(Rules.Part.TORSO), 1e-9, "the torso's side less where the near arm hangs");
         assertEquals(0, right.get(Rules.Part.LEFT_ARM), 1e-9, "the torso hides the far arm");
         assertEquals(0, right.get(Rules.Part.GROIN), 1e-9);
         EnumMap<Rules.Part, Double> left = Rules.strikeShares(-90, false, false);
         assertEquals(760 / SIDE, left.get(Rules.Part.LEFT_ARM), 1e-9);
-        assertEquals(1099 / SIDE, left.get(Rules.Part.LEFT_LEG), 1e-9);
+        assertEquals(1099 / SIDE, left.get(Rules.Part.LEFT_LEG) + left.get(Rules.Part.LEFT_FOOT), 1e-9);
         assertEquals(0, left.get(Rules.Part.RIGHT_LEG), 1e-9);
         EnumMap<Rules.Part, Double> oblique = Rules.strikeShares(45, false, false);
         assertTrue(oblique.get(Rules.Part.RIGHT_ARM) > oblique.get(Rules.Part.LEFT_ARM) * 1.9, "the near arm twice the far one at 45 degrees");
@@ -83,8 +87,8 @@ class StrikeTest extends MockGame {
         assertEquals(Rules.Part.HEAD, Rules.strikePart(0, false, false, 0.0), "the first share, the head (the enum's order)");
         assertEquals(Rules.Part.HEAD, Rules.strikePart(0, false, false, a.get(Rules.Part.HEAD) - 1e-6));
         assertEquals(Rules.Part.TORSO, Rules.strikePart(0, false, false, a.get(Rules.Part.HEAD) + 1e-6));
-        assertEquals(Rules.Part.RIGHT_LEG, Rules.strikePart(0, false, false, 0.999999), "the last share");
-        assertEquals(Rules.Part.RIGHT_LEG, Rules.strikePart(90, false, false, 0.999999), "from his right: the near leg last");
+        assertEquals(Rules.Part.RIGHT_FOOT, Rules.strikePart(0, false, false, 0.999999), "the last share");
+        assertEquals(Rules.Part.RIGHT_FOOT, Rules.strikePart(90, false, false, 0.999999), "from his right: the near foot last");
         assertEquals(Rules.Part.TORSO, Rules.strikePart(90, false, false, 0.2), "from the side: past the head (14 %), the torso");
     }
 

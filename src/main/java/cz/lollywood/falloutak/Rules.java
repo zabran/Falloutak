@@ -873,9 +873,16 @@ public final class Rules {
     /** Fallout 2's called-shot penalties (its source's hit-location table). */
     public enum Part {
         EYES("eyes", -60), HEAD("head", -40), TORSO("torso", 0), GROIN("groin", -30), LEFT_ARM("left arm", -30), RIGHT_ARM("right arm", -30),
-        LEFT_LEG("left leg", -20), RIGHT_LEG("right leg", -20);
+        LEFT_LEG("left leg", -20), RIGHT_LEG("right leg", -20),
+        // TODO 123 (Marek 12-16: *"both pants and boots should count for leg defence ... roll if it hits leg or feet based on body
+        // coverage from that direction"*): the foot and the ankle up to a boot's top, their own part, under the Feet piece
+        LEFT_FOOT("left foot", -20), RIGHT_FOOT("right foot", -20);
         public final String label; public final int toHit;
         Part(String label, int toHit) { this.label = label; this.toHit = toHit; }
+
+        /** The limb it belongs to: a foot's harm is its leg's (a crit, a break, an implant). */
+        public Part limb() { return this == LEFT_FOOT ? LEFT_LEG : this == RIGHT_FOOT ? RIGHT_LEG : this; }
+        public boolean foot() { return this == LEFT_FOOT || this == RIGHT_FOOT; }
     }
 
     /**
@@ -942,8 +949,15 @@ public final class Rules {
         a.put(Part.GROIN, front ? bf[2] * c : 0);
         a.put(Part.RIGHT_ARM, bf[3] * c + (rightNear ? bs[3] * sn : 0));
         a.put(Part.LEFT_ARM, bf[3] * c + (rightNear ? 0 : bs[3] * sn));
-        a.put(Part.RIGHT_LEG, bf[4] * c + (rightNear ? bs[4] * sn : 0));
-        a.put(Part.LEFT_LEG, bf[4] * c + (rightNear ? 0 : bs[4] * sn));
+        // each leg's lowest part is the foot in its boot ({@link #BOOT_TOP}); a prone man's split is the standing one's
+        int st = stance >= 2 ? 0 : stance;
+        double low = Math.min(reach, BOOT_TOP), ff = f[4] * seen(4, low, false, st), fs = s[4] * seen(4, low, true, st);
+        double lf = Math.max(1e-9, stance >= 2 ? f[4] * seen(4, reach, false, 0) : bf[4]), ls = Math.max(1e-9, stance >= 2 ? s[4] * seen(4, reach, true, 0) : bs[4]);
+        double qf = bf[4] * Math.min(1, ff / lf), qs = bs[4] * Math.min(1, fs / ls);
+        a.put(Part.RIGHT_LEG, (bf[4] - qf) * c + (rightNear ? (bs[4] - qs) * sn : 0));
+        a.put(Part.LEFT_LEG, (bf[4] - qf) * c + (rightNear ? 0 : (bs[4] - qs) * sn));
+        a.put(Part.RIGHT_FOOT, qf * c + (rightNear ? qs * sn : 0));
+        a.put(Part.LEFT_FOOT, qf * c + (rightNear ? 0 : qs * sn));
         if (front) {   // the reflex: each free hand's arm raised before the body
             double torso = a.get(Part.TORSO), take = torso * REFLEX;
             if (freeLeft) { a.merge(Part.LEFT_ARM, take, Double::sum); a.put(Part.TORSO, a.get(Part.TORSO) - take); }
@@ -998,6 +1012,9 @@ public final class Rules {
         double q = Math.floor((Math.abs(a) + 22.5 - 1e-9) / 45) * 45;
         return a < 0 ? -q : q;
     }
+
+    /** A boot's top over the ground, of the height: the common work boot's 6 inches (15 cm) on a man of 1.70 m [the boot real, the one height mine]. */
+    public static final double BOOT_TOP = 0.088;
 
     /** The real body's projected areas in cm2 (head and neck, torso, groin, one arm, one leg), from the front and from the near
      *  side (the near arm and leg; the far ones hidden): ANSUR II 2012, men's and women's means averaged, by
@@ -1115,6 +1132,7 @@ public final class Rules {
             return null;
         }
         if (a > 0.13) return null;
+        if (h < BOOT_TOP) return lat > 0 ? Part.RIGHT_FOOT : Part.LEFT_FOOT;
         return lat > 0 ? Part.RIGHT_LEG : Part.LEFT_LEG;
     }
 }

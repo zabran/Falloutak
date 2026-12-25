@@ -73,7 +73,7 @@ final class Makes {
     }
 
     /** The grenades a player throws, by what bursts ({@link Battle}'s kinds). */
-    static final Map<String, String> THROWN = Map.of("Frag grenade", "frag", "Military frag grenade", "frag", "Pipe grenade", "frag", Battle.FIRE_BOTTLE, "fire", Battle.SMOKE_POT, "smoke", "Riot gas grenade", "gas", Battle.EMP_GRENADE, "emp");
+    static final Map<String, String> THROWN = Map.of("Frag grenade", "frag", "Military frag grenade", "frag", "Pipe grenade", "frag", Battle.FIRE_BOTTLE, "fire", Battle.SMOKE_POT, "smoke", "Riot gas grenade", "gas", Battle.EMP_GRENADE, "emp", Subdue.FLASHBANG, "flash");
 
     /** What a master's hands gave an item, or null. */
     static String of(ItemStack it) { return it == null ? null : Accessories.fitted(it).get(SLOT); }

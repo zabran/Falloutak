@@ -1673,8 +1673,8 @@ public final class Character {
             case TORSO, GROIN -> "torso";
             case LEFT_ARM -> "left_arm";
             case RIGHT_ARM -> "right_arm";
-            case LEFT_LEG -> "left_leg";
-            case RIGHT_LEG -> "right_leg";
+            case LEFT_LEG, LEFT_FOOT -> "left_leg";
+            case RIGHT_LEG, RIGHT_FOOT -> "right_leg";
         };
         StringBuilder sb = new StringBuilder();
         for (ListIterator<Effect> it = effects.listIterator(); it.hasNext(); ) {
@@ -3122,6 +3122,7 @@ public final class Character {
             case HEAD, EYES -> "Head";
             case TORSO, LEFT_ARM, RIGHT_ARM -> "Chest";
             case GROIN, LEFT_LEG, RIGHT_LEG -> "Legs";
+            case LEFT_FOOT, RIGHT_FOOT -> "Feet";
         };
     }
 
@@ -3305,6 +3306,23 @@ public final class Character {
     public int[] comfort() {
         double[] o = outfit();
         return new int[]{(int) Math.round(16 - o[0]), (int) Math.round(31 + o[2] - (cooled() ? 0 : o[0]))};
+    }
+
+    /** What stops a nail or glass under his feet, by the piece's Normal DT: a light shoe, a rubber boot, a work boot, a steel sole, more. */
+    public static final double SHOE_SOLE = 0.3;
+    static final double[] SOLES = {0.5, 0.8, 0.95, 1};
+
+    /**
+     * TODO 123 (Marek 12-16: the boots *"should also protect against environmental damage from ground (glass, traps, sharp stones,
+     * burning/hot ground etc."*): the share of what lies on the ground that does not get through to his foot: the Feet piece by its
+     * Normal DT and its condition; no piece = light shoes [the steps mine, EXAMPLE; a safety boot's steel sole stops a nail at 1100 N,
+     * EN ISO 20345].
+     */
+    public double soles() {
+        Worn w = armour.get("Feet");
+        Data.Armour a = setOf(w);
+        if (a == null) return SHOE_SOLE;
+        return SOLES[(int) Math.max(0, Math.min(SOLES.length - 1, Math.round(pieceDt(a, w, "Normal"))))] * conditionShare(w.condition());
     }
 
     /** Trench foot's water resistance (04b §3c, RULED: the boots' Isolation): the Feet piece's Isolation DR; a sealed suit 1; shoes 0.25. */

@@ -207,7 +207,7 @@ public final class Combat {
             case EYES -> Zone.EYES;
             case TORSO -> Zone.BODY;
             case LEFT_ARM, RIGHT_ARM -> Zone.ARMS;
-            case LEFT_LEG, RIGHT_LEG -> Zone.LEGS;
+            case LEFT_LEG, RIGHT_LEG, LEFT_FOOT, RIGHT_FOOT -> Zone.LEGS;
             case GROIN -> Zone.GROIN;
         };
     }

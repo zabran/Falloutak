@@ -393,8 +393,9 @@ final class Crews {
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
             if (!h.harms().isEmpty()) {
                 Population.Person p = pl.roster.pop.person(name);
-                String what = h.harms().get(0).replaceFirst("^(a rat bit you|you tasted|you cut yourself).*$", "$1")
-                        .replace("a rat bit you", "a rat's bite").replace("you tasted", "a bad mushroom").replace("you cut yourself", "a cut on rusted metal");
+                String what = h.harms().get(0).replaceFirst("^(a rat bit you|you tasted|you cut yourself|a nail in the rubble).*$", "$1")
+                        .replace("a rat bit you", "a rat's bite").replace("you tasted", "a bad mushroom").replace("you cut yourself", "a cut on rusted metal")
+                        .replace("a nail in the rubble", "a nail through the sole");   // TODO 123
                 if (p != null) {
                     p.state = what;
                     if (p.hpMax > 0) p.hp = Math.max(1, p.hp - (int) Math.ceil(p.hpMax * MISHAP_HP));

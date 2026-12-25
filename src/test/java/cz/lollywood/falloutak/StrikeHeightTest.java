@@ -38,13 +38,14 @@ class StrikeHeightTest extends MockGame {
         assertEquals(0, a.get(Rules.Part.HEAD), 1e-9);
         assertEquals(0, a.get(Rules.Part.TORSO), 1e-9);
         assertEquals(0, a.get(Rules.Part.GROIN), 1e-9);
-        assertTrue(a.get(Rules.Part.LEFT_LEG) > 0.45 && a.get(Rules.Part.RIGHT_LEG) > 0.45, "the legs almost all of it");
+        assertTrue(a.get(Rules.Part.LEFT_LEG) + a.get(Rules.Part.LEFT_FOOT) > 0.45 && a.get(Rules.Part.RIGHT_LEG) + a.get(Rules.Part.RIGHT_FOOT) > 0.45, "the legs almost all of it");
         assertTrue(a.get(Rules.Part.LEFT_ARM) > 0 && a.get(Rules.Part.LEFT_ARM) < 0.05, "the hands a little");
         EnumMap<Rules.Part, Double> free = Rules.strikeShares(0, true, true, reach);
         assertEquals(a, free, "no chest within its reach: nothing for the reflex to shield");
         EnumMap<Rules.Part, Double> side = Rules.strikeShares(90, false, false, reach);
         assertEquals(0, side.get(Rules.Part.LEFT_LEG), 1e-9, "from his right the far leg stays hidden");
-        assertTrue(side.get(Rules.Part.RIGHT_LEG) > 0.9);
+        assertTrue(side.get(Rules.Part.RIGHT_LEG) + side.get(Rules.Part.RIGHT_FOOT) > 0.9);
+        assertEquals(0, side.get(Rules.Part.LEFT_FOOT), 1e-9, "nor its foot");
     }
 
     @Test
@@ -54,7 +55,8 @@ class StrikeHeightTest extends MockGame {
         assertTrue(a.get(Rules.Part.GROIN) > 0 && a.get(Rules.Part.TORSO) > 0, "a wolf (0.52 of him) reaches over the crotch");
         assertEquals(0, a.get(Rules.Part.HEAD), 1e-9);
         EnumMap<Rules.Part, Double> rat = Rules.strikeShares(0, false, false, Rules.reach(0.3, Battle.MAN_HEIGHT, 0, false));
-        assertEquals(1, rat.get(Rules.Part.LEFT_LEG) + rat.get(Rules.Part.RIGHT_LEG), 1e-9, "a rat: the feet and the calves");
+        assertEquals(1, rat.get(Rules.Part.LEFT_LEG) + rat.get(Rules.Part.RIGHT_LEG) + rat.get(Rules.Part.LEFT_FOOT) + rat.get(Rules.Part.RIGHT_FOOT), 1e-9, "a rat: the feet and the calves");
+        assertTrue(rat.get(Rules.Part.LEFT_FOOT) > a.get(Rules.Part.LEFT_FOOT), "its bite finds the boot more often than a wolf's");
         EnumMap<Rules.Part, Double> floor = Rules.strikeShares(0, false, false, 0);
         assertEquals(1, sum(floor), 1e-9, "a strike from the floor still finds the feet");
     }

@@ -83,6 +83,8 @@ outside the game; the game itself is for the look and feel. The rules' text live
   interchangeable in the base, so they must be worth about the same, or the type is only parts for an assembly): the darts are an
   assembly of Chems and Chemicals rows (no chem of their own); a design's part may carry its own rarity (`Production.Part.rarity(d)`,
   used by every `Base` assembly loop: the Opium darts take Chems II R2).
+  The feet (TODO 123): `Rules.Part.LEFT_FOOT`, `RIGHT_FOOT`, split off the leg's area at `Rules.BOOT_TOP` in `areasSeen`; `Part.limb()` = its leg; `Character.slotOf` the Feet piece,
+  `soles()` what a sole stops (`Forage`'s cut underfoot), `Battle.trapPart`. Fast fire: `Battle.FAST` in `modes` (`Weapon.fast`, `State.fastGuns`); a weapon on the belt: `ownKit`, `beltWeapon`.
   The traps (05d §7c): `Data.TRAPS` (`data/traps.json`), the skills Traps, Mines, Alarms (`Rules.COMBOS`), `Battle.Trap` in `Fight.traps`,
   `setTrap` (`/sheet trap`), `trapAt`, `knownTraps` (blocked cells in `Raiders.taken`), `spots`, `inCone`, `spring`; `Raiders.trapCut` on the
   raider's and the beast's walk and on a hunted animal's flight; a pit's victim loses its next turn (`Target.inPit`).
@@ -255,6 +257,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `MapView` | 184 | the world map drawn in Minecraft |
 | `Maps` | 164 | the map worlds and their commands |
 | `Meals` | 482 | eating and drinking: the pack's portions, a food's boost (`BOOSTS`: cooked meat, the venison), the base's day per person, the base's people's factors |
+| `Subdue` | 175 | taking a man alive by hand (TODO 124: the *Subdue* mode's quarter of harm and its stun, the choke from behind) and the flashbang's burst (TODO 175: who is blind for how long, the AP, the ears) |
 | `MedDarts` | 117 | the medic's doses in a fight (TODO 15): what each dose does by hand or by dart (the injectors, naloxone, the antidote, antivenom, atropine, adrenaline's 3-round hold), where a dart lands and whether it gets through what is worn |
 | `Meds` | 428 | the medicines as items (04i): what each disease action, first aid and the Pip-Boy use up; antibiotic courses by dose; a dose's weight; the injectors and held HP, the Trauma pack, atropine, fresh blood (04i §6, 04j §7) |
 | `Menus` | 3036 | every menu: actions, the patient's menu, pass time, the GM's buttons |
