@@ -16,6 +16,7 @@ import org.bukkit.entity.Player;
  * every skill of everyone in his range; the BEST leader counts, never a sum, never himself; a second leader in range can lead him.
  * <ul>
  *   <li><b>the range</b> {@value #BLOCKS} blocks a point of Charisma [mine, EXAMPLE]; <i>Commander</i> × 2, <i>Pack Leader</i> × 1.5;</li>
+ *   <li><i>Commander</i> lends the player characters in his range half as much again ({@value #COMMAND} ×; the 213th: *My People* at the same gate made the range alone worth nothing);</li>
  *   <li><b>who</b>: the players near him, in a fight and out of it, and the party's own people in a fight ({@link Battle.Target#led}); a man who
  *       is dead, out cold or out of the game leads nobody; the hidden skill is not taught by an example;</li>
  *   <li><i>My People</i>: every PC and every group, wherever they are ({@link #people});</li>
@@ -30,11 +31,14 @@ final class Lead {
     private Lead() {}
 
     static final int BLOCKS = 3, RALLY = 2, GUARD = 5;
-    static final double SHARE = 0.1, MENTOR = 1.5, LONE_HEALING = 0.5;
+    static final double SHARE = 0.1, MENTOR = 1.5, LONE_HEALING = 0.5, COMMAND = 1.5;
     static final String LONE = "lone wolf";
 
     /** One who may lead or be led: where he stands, what he lends, how far. */
-    record One(UUID id, String name, Location at, double lends, double range, boolean everywhere, boolean leads, boolean led) {}
+    record One(UUID id, String name, Location at, double lends, double range, boolean everywhere, boolean leads, boolean led, boolean commands) {
+        /** What he lends one who stands there: nothing out of his range, but for *My People*; a *Commander* more to a player character within it. */
+        double to(Location there, boolean pc) { boolean in = within(at, there, range); return in ? Math.floor(lends * (commands && pc ? COMMAND : 1)) : everywhere ? lends : 0; }
+    }
 
     /** What reaches somebody: how much to every skill, from whom ("" = nobody). */
     record Led(double by, String who, UUID from) { static final Led NONE = new Led(0, "", null); }
@@ -51,15 +55,15 @@ final class Lead {
     static double lends(Character c) { return Math.floor(SHARE * c.unled()[Rules.skillIndex("Leadership")]); }
 
     static One one(UUID id, String name, Location at, Character c) {
-        return new One(id, name, at, lends(c), range(c), c.hasPerk("My People"), !c.dead && !c.unconscious() && !c.away, follows(c));
+        return new One(id, name, at, lends(c), range(c), c.hasPerk("My People"), !c.dead && !c.unconscious() && !c.away, follows(c), c.hasPerk("Commander"));
     }
 
     static boolean within(Location a, Location b, double r) { return a != null && b != null && a.getWorld() == b.getWorld() && a.distanceSquared(b) <= r * r; }
 
     /** The best leader of the one who stands here: never himself. */
-    static Led best(List<One> all, UUID self, Location at) {
+    static Led best(List<One> all, UUID self, Location at, boolean pc) {
         Led l = Led.NONE;
-        for (One o : all) if (o.leads && !o.id.equals(self) && o.lends > l.by && (o.everywhere || within(o.at, at, o.range))) l = new Led(o.lends, o.name, o.id);
+        for (One o : all) if (o.leads && !o.id.equals(self) && o.to(at, pc) > l.by) l = new Led(o.to(at, pc), o.name, o.id);
         return l;
     }
 
@@ -83,7 +87,7 @@ final class Lead {
         List<One> all = all(pl);
         for (One o : all) {
             Character c = pl.characters.get(o.id);
-            Led l = o.led && !c.dead && !c.away ? best(all, o.id, o.at) : Led.NONE;
+            Led l = o.led && !c.dead && !c.away ? best(all, o.id, o.at, true) : Led.NONE;
             c.led = l.by; c.ledBy = l.who; c.guard = l.from != null && loyal(pl.characters.get(l.from)) ? GUARD : 0;
             if (c.has("Lone Wolf")) lone(c, alone(pl, all, o, c));
         }
@@ -121,7 +125,7 @@ final class Lead {
             Battle.Target t = e.getValue();
             if (!t.ally || t.machine || t.dead) continue;
             Entity x = org.bukkit.Bukkit.getEntity(e.getKey());
-            Led l = x == null ? Led.NONE : best(all, e.getKey(), x.getLocation());
+            Led l = x == null ? Led.NONE : best(all, e.getKey(), x.getLocation(), false);
             t.led = (int) l.by; t.guard = l.from != null && loyal(pl.characters.get(l.from)) ? GUARD : 0;
         }
     }

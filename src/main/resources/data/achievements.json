@@ -48,6 +48,16 @@
     "remind": []
    },
    {
+    "id": "cannibal",
+    "name": "Cannibal",
+    "from": "Cannibal",
+    "sign": "",
+    "use": "A",
+    "text": "What was made of his own kind serves him better: Strength +2 from a meal of a man, not +1, and he never gets the shakes from it (213th). Whoever sees him eat it remembers all the same.",
+    "remind": [],
+    "built": true
+   },
+   {
     "id": "still-a-tree",
     "name": "Still a Tree",
     "from": "Still a Tree",
@@ -934,6 +944,16 @@
     "built": true
    },
    {
+    "id": "cannibal",
+    "name": "Cannibal",
+    "from": "Cannibal",
+    "sign": "",
+    "use": "A",
+    "text": "What was made of his own kind serves him better: Strength +2 from a meal of a man, not +1, and he never gets the shakes from it (213th). Whoever sees him eat it remembers all the same.",
+    "remind": [],
+    "built": true
+   },
+   {
     "id": "right-crit",
     "name": "The Right Crit at the Right Time",
     "from": "The Right Crit at the Right Time",
@@ -951,6 +971,16 @@
     "sign": "",
     "use": "A",
     "text": "Everybody has heard of him: his reputation counts 5 higher wherever he deals himself; a roll to bring him back from clinical death is made twice.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "cannibal",
+    "name": "Cannibal",
+    "from": "Cannibal",
+    "sign": "",
+    "use": "A",
+    "text": "What was made of his own kind serves him better: Strength +2 from a meal of a man, not +1, and he never gets the shakes from it (213th). Whoever sees him eat it remembers all the same.",
     "remind": [],
     "built": true
    },

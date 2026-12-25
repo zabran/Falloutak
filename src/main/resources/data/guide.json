@@ -496,8 +496,8 @@
     },
     {
      "at": 75,
-     "en": "perks: Toughness, Heave Ho!, Bonus HtH Damage, Drunken Master",
-     "cs": "perky: Toughness, Heave Ho!, Bonus HtH Damage, Drunken Master",
+     "en": "perks: Toughness, Heave Ho!, Strong Back, Bonus HtH Damage, Drunken Master",
+     "cs": "perky: Toughness, Heave Ho!, Strong Back, Bonus HtH Damage, Drunken Master",
      "perk": true
     },
     {
@@ -519,8 +519,8 @@
     },
     {
      "at": 150,
-     "en": "perks: Strong Back, Slayer, Lifegiver",
-     "cs": "perky: Strong Back, Slayer, Lifegiver",
+     "en": "perks: Second Wind, Slayer, Lifegiver",
+     "cs": "perky: Second Wind, Slayer, Lifegiver",
      "perk": true
     }
    ]
@@ -565,8 +565,8 @@
     },
     {
      "at": 40,
-     "en": "the trauma pack, a drip, chloroform without killing the patient",
-     "cs": "úrazový balíček, kapačka, chloroform, který pacienta nezabije"
+     "en": "the trauma pack, a drip, chloroform without killing the patient; a dead man's blood and kidneys for the living (his liver 60, heart and lungs 70)",
+     "cs": "úrazový balíček, kapačka, chloroform, který pacienta nezabije; krev a ledviny mrtvého pro živé (játra 60, srdce a plíce 70)"
     },
     {
      "at": 40,

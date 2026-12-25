@@ -258,6 +258,11 @@ class FeatsTest extends MockGame {
         assertEquals(dt + 15, c.dt());
         assertEquals(str + 3, c.attr(Rules.S, false));
         assertEquals(dr + 0.2, c.dr(), 0.021, "his Athletics may move a point with him");
+        Character d = sheet("Die Hard");
+        double dr0 = d.dr();
+        d.hp = (int) (d.hpMax() * 0.45);
+        Feats.state(d, false, false);
+        assertEquals(dr0 + 0.2, d.dr(), 0.011, "the 213th: from under half his HP");
         c.hp = c.hpMax();
         Feats.state(c, false, false);
         assertEquals(dt, c.dt());
@@ -506,7 +511,12 @@ class FeatsTest extends MockGame {
     void lightFingers() {
         double plain = Chests.need(40, 0, 3, false, false, Chests.Hold.LOOSE);
         assertTrue(Chests.need(40, 0, 0, true, false, Chests.Hold.LOOSE) < plain);
-        assertEquals(20, Feats.fingers(sheet("Master Thief")), 1e-9);
+        assertEquals(50, Feats.fingers(sheet("Master Thief")), 1e-9);
+        Character thief = sheet("Thief"), none = sheet();
+        assertEquals(none.skill("Sneak") + 25, thief.skill("Sneak"), 1e-9, "the 213th");
+        assertEquals(none.hpMax() + 15, sheet("Lifegiver").hpMax(), "the 213th: more HP, the same gate");
+        assertEquals(75, Data.PERKS.get("Strong Back").alts().get(0).value());
+        assertEquals(150, Data.PERKS.get("Second Wind").alts().get(0).value());
         Random r = new Random(7);
         int few = 0, more = 0;
         for (int i = 0; i < 60; i++) { few += Chests.roll("camp", 2, null, new Random(i)).size(); more += Chests.roll("camp", 2, null, new Random(i), 1).size(); }

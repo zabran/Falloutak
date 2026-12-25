@@ -80,7 +80,7 @@ final class Loot {
         final boolean bow;
         final double gunCond;
         final int rounds;
-        boolean searched, butchered, treated, sampled;
+        boolean searched, butchered, treated, sampled, bled;
         /** TODO 51: the half litres of its blood drunk ({@link Bodies#left}). */
         int drunk;
         /** TODO 34: the pieces he wore (a raider's own), each at its condition. */
@@ -216,7 +216,7 @@ final class Loot {
         for (Body x : bodies) if (settleBreath(pl.character(p), x)) say(p, x.name + " stopped breathing for good: the double dose, and no naloxone. Dead.");
         lines.add(line("The field after the fight: " + bodies.size() + " bod" + (bodies.size() == 1 ? "y" : "ies") + ". Each can be searched or butchered, "
                 + "treated or sampled once; the time it takes is yours. Your skill decides how much you get, and what.", NamedTextColor.GOLD));
-        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
+        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs, blood, the rest of him" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
                 : "a creature: butcher, treat, samples",
                 q -> body(pl, q, x)));
         b.add(btn("Leave the field", "the bodies stay behind", q -> { clear(); say(q, "You leave the field."); Travel.menu(pl, q); }));
@@ -286,7 +286,15 @@ final class Loot {
             if (!beyond.isEmpty()) lines.add(line("Organs beyond your Medicine: " + String.join(", ", beyond) + ".", NamedTextColor.GRAY));
         }
         if (x.person && x.dead && !x.butchered)   // the 212th
-            b.add(btn("Cut him up for meat", Flesh.portions(c.skill("Survival")) + " portions, 40 minutes. He was a man; whoever sees you will not forget it", q -> { say(q, Flesh.butcher(pl, q, x)); body(pl, q, x); }));
+        {
+            lines.add(line("Taking him apart (your Survival " + Math.round(c.skill("Survival")) + "): " + Flesh.portions(c.skill("Survival")) + " portions, his fat; the skin " + (reaches(c, "Survival", HIDE_NEED) ? "yes" : "no (" + HIDE_NEED + ")")
+                    + ", the sinew " + (reaches(c, "Survival", SINEW_NEED) ? "yes" : "no (" + SINEW_NEED + ")") + ", the bones " + (reaches(c, "Survival", BONES_NEED) ? "yes" : "no (" + BONES_NEED + ")") + ". He was a man; whoever sees you will not forget it.", NamedTextColor.GRAY));
+            b.add(btn("Cut him up: flesh first", "more of it, 30 minutes; the rest needs " + OFF_FOCUS + " more", q -> { say(q, Flesh.butcher(pl, q, x, Focus.MEAT)); body(pl, q, x); }));
+            b.add(btn("Cut him up: skin first", "an hour: the skin and sinew need " + FOCUS + " less", q -> { say(q, Flesh.butcher(pl, q, x, Focus.HIDE)); body(pl, q, x); }));
+            b.add(btn("Cut him up: bones first", "55 minutes: the bones need " + FOCUS + " less", q -> { say(q, Flesh.butcher(pl, q, x, Focus.PARTS)); body(pl, q, x); }));
+        }
+        if (Flesh.bags(x) > 0 && reaches(c, "Medicine", Flesh.BLOOD_NEED))   // the 213th
+            b.add(btn("Draw his blood (Medicine " + Flesh.BLOOD_NEED + ")", Flesh.bags(x) + " blood bags: what has not clotted yet; 20 minutes", q -> { say(q, Flesh.bleed(pl, q, x)); body(pl, q, x); }));
         b.add(btn("Back to the field", bodies.size() + " bodies", q -> menu(pl, q)));
         Menus.menu(p, "The field: " + x.name, lines, b, q -> menu(pl, q));
     }

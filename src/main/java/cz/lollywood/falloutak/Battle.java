@@ -632,7 +632,7 @@ public final class Battle implements Listener {
         int zaps, flights, flewRound = -9, aweRound = -9;
         boolean smitten, awed, stared;
         /** TODO 57 ({@link Lead}): he has rallied them; he was told who leads him; the AP a rally gives his next turn. */
-        boolean rallied, ledTold;
+        boolean rallied, ledTold, winded;   // winded: Second Wind spent (Feats)
         int rally;
         /** TODO 59 ({@link Feats}): his own turns so far; the hits in a row; the AP only movement can use; a kill paid back this turn; the turns of
          *  a fallen ally's fury left and how many had fallen; the to-hit of the attack on him; Dead Man's Hand spent; he faints; his word spoken this round. */
@@ -1969,7 +1969,7 @@ public final class Battle implements Listener {
      * trap; Web master, RULED 12-12: *"+70 % to his Traps skill with a restrictive trap (setting and hiding it)"*).
      */
     static double trapSkill(Character c, Data.TrapDef def) {
-        return weaponSkill(c, def.kind()) + (def.effect().equals("held") ? c.other("restrain_bonus") : 0) + (Feats.is(c, "Thief") ? 10 : 0);   // TODO 59
+        return weaponSkill(c, def.kind()) + (def.effect().equals("held") ? c.other("restrain_bonus") : 0) + (Feats.is(c, "Thief") ? 25 : 0);   // TODO 59; +10 until the 213th
     }
 
     /** The same bonus to hit with a weapon that entangles (a thrown net, bolas, a lasso; Web master, RULED 12-12). */

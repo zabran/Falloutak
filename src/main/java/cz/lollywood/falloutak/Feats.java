@@ -109,7 +109,7 @@ final class Feats {
     static void state(Character c, boolean roof, boolean home) {
         if (c.dead) return;
         put(c, "nerd", is(c, "Nerd Rage!") && under(c, LOW), "Nerd Rage! (under 20 % HP)", mods(3, 0, 0, 0, 0, 0, 0), Map.of("dt", 15.0));
-        put(c, "diehard", is(c, "Die Hard") && under(c, LOW), "Die Hard (under 20 % HP)", new int[7], Map.of("dr", 20.0));
+        put(c, "diehard", is(c, "Die Hard") && under(c, HURT), "Die Hard (under half his HP)", new int[7], Map.of("dr", 20.0));
         put(c, "hot", c.has("Hot Blooded") && under(c, HURT), "Hot Blooded (under half his HP)", mods(0, -2, 0, 0, 0, -2, 0), Map.of());
         put(c, "turf", is(c, "Home Turf") && home, "Home Turf", new int[7], turf());
         boolean sq = c.has("Way of the Squeezins"), drunk = sq && drunk(c);
@@ -477,8 +477,8 @@ final class Feats {
     /** *Pathfinder*: the whole team's world-map travel takes a quarter less time. */
     static double pace(List<Character> cs) { return cs.stream().anyMatch(c -> !c.dead && is(c, "Pathfinder")) ? 1 / 0.75 : 1; }
 
-    /** Stealing and picking a lock: *Master Thief* +20. */
-    static double fingers(Character c) { return is(c, "Master Thief") ? 20 : 0; }
+    /** Stealing and picking a lock: *Master Thief* +50 (+20 until the 213th). */
+    static double fingers(Character c) { return is(c, "Master Thief") ? 50 : 0; }
 
     /** Setting a trap: a charge in half the AP with *Demolition Expert*. */
     static int setAp(Character c, Data.TrapDef d) { return is(c, "Demolition Expert") && (d.effect().equals("blast") || d.effect().equals("cone") || d.effect().equals("charge")) ? Math.max(1, (d.ap() + 1) / 2) : d.ap(); }
@@ -540,8 +540,27 @@ final class Feats {
     }
 
     // ------------------------------------------------------------------ the menus
+    /** *Second Wind* (Athletics 150, the 213th: *"lets add something better for 150 gate"*): once a battle, in his own turn, his AP are full again and his Pain is gone. */
+    static String wind(Battle b, Player p) {
+        Battle.State s = b.state(p);
+        if (s == null || s.fight == null) return "! no fight";
+        Character c = b.pl.character(p);
+        if (!is(c, "Second Wind") || s.winded) return "! you have had your second wind";
+        if (s.enemyTurn) return "! their turn: wait";
+        int more = c.apMax() - (int) Math.floor(s.ap);
+        if (more <= 0) return "! your AP are full: spend them first";
+        s.winded = true;
+        s.ap += more;
+        s.apAtAnchor += more;
+        c.survival.put(Rules.Stat.PAIN, 0.0);
+        b.show(p, s, c, "Second Wind: +" + more + " AP");
+        return "Second Wind: +" + more + " AP, and nothing hurts.";
+    }
+
     static void fightButtons(Player p, Battle b, Battle.State s, List<Ui.Btn> l) {
         Character c = b.pl.character(p);
+        if (is(c, "Second Wind") && s.fight != null && !s.winded && !s.enemyTurn)
+            l.add(Menus.btn("Second Wind", "once a battle: all " + c.apMax() + " AP back now, and your Pain is gone", x -> { Menus.say(x, wind(b, x)); Menus.fightActions(x); }));
         if (!is(c, "Silver Tongue") || listeners(s).isEmpty()) return;
         int need = wordNeed(s), sk = (int) Math.round(c.skill("Rhetorics"));
         double ch = Rules.criticalChance(sk, need);

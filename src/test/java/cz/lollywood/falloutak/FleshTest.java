@@ -58,6 +58,15 @@ class FleshTest extends MockGame {
         int ga = g.attr(Rules.A, false);
         Meals.eat(g, 2, 1, Flesh.STEW, LOW);
         assertEquals(ga, g.attr(Rules.A, false), "as any other meat");
+        // the 213th: "people with Cannibal achievements should be immune to the hand shaking effect"
+        for (String who : List.of("arag", "genkar", "faiden", "mark")) {
+            Character k = eater();
+            k.person = who;
+            int ka = k.attr(Rules.A, false), ks = strength(k);
+            Meals.eat(k, 2, 1, Flesh.STEW, LOW);
+            assertEquals(who.equals("mark") ? ka - 1 : ka, k.attr(Rules.A, false), who);
+            assertEquals(ks + (who.equals("mark") ? 1 : 2), strength(k), who);
+        }
         Character t = eater();
         int ta = t.attr(Rules.A, false), ts = strength(t);
         assertTrue(Meals.eat(t, 4, 1, Flesh.CULTURED, LOW).contains("2040s ration"));
@@ -106,6 +115,61 @@ class FleshTest extends MockGame {
         assertTrue(n >= 20 && n <= 40);
         assertTrue(Flesh.butcher(plugin, p, x).startsWith("!"));
         assertEquals(Flesh.RAW, Flesh.fleshOf(new Loot.Body(Arena.target(Arena.FOES.get("trader"), "a trader", new Random(1)), new Random(1))));
+    }
+
+    /** The 213th: *"organs, blood, bones, skin, meat - anything that can be used, just like with animals"*. */
+    @Test
+    void allThatADeadManIsGoodFor() {
+        List<Flesh.Piece> got = new java.util.ArrayList<>();
+        List<String> lost = new java.util.ArrayList<>();
+        assertEquals(Loot.HIDE_NEED, Flesh.apart("raider", 100, null, got, lost));
+        assertTrue(lost.isEmpty());
+        assertEquals(List.of(Flesh.CLEAN, "Clean fat", "Raw hide", "Sinew", "Bones"), got.stream().map(Flesh.Piece::name).toList());
+        got.clear();
+        Flesh.apart("trader", 18, null, got, lost);
+        assertEquals(List.of(Flesh.RAW, "Raw fat", "Bones"), got.stream().map(Flesh.Piece::name).toList());
+        assertEquals(2, lost.size(), lost.toString());
+        got.clear(); lost.clear();
+        Flesh.apart("trader", 18, Loot.Focus.HIDE, got, lost);
+        assertTrue(got.stream().anyMatch(x -> x.name().equals("Raw hide")) && lost.size() == 1, "the skin first: the bones lost");
+        PlayerMock p = player();
+        Loot.Body x = new Loot.Body(Arena.target(Arena.FOES.get("raider"), "a raider", new Random(1)), new Random(1));
+        assertEquals(0, Flesh.bags(x), "he lives: a captive's bag a week");
+        x.dead = true;
+        assertEquals(Flesh.BAGS, Flesh.bags(x));
+        Character c = plugin.character(p);
+        c.points[Rules.skillIndex("Medicine")] = 0;
+        assertTrue(c.skill("Medicine") < Flesh.BLOOD_NEED && Flesh.bleed(plugin, p, x).startsWith("!"));
+        c.points[Rules.skillIndex("Medicine")] = 200;
+        int left = Bodies.left(x);
+        assertTrue(Flesh.bleed(plugin, p, x).contains("2 blood bags"));
+        assertEquals(left - Flesh.BAGS, Bodies.left(x), "one blood for both uses");
+        assertTrue(Flesh.bleed(plugin, p, x).startsWith("!"));
+        assertEquals("Blood bag", Flesh.piece("Medicine", "Blood bag", 1).name());
+        assertThrows(IllegalArgumentException.class, () -> Flesh.piece("Medicine", "nothing such", 1));
+    }
+
+    @Test
+    void aCaptiveKilledForWhatHeIsMadeOf() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.points[Rules.skillIndex("Medicine")] = 200;
+        c.points[Rules.skillIndex("Survival")] = 200;
+        Population.Person m = Captives.take(plugin.roster.pop, "Bořek", "raider", new int[]{5, 5, 5, 5, 5, 5, 5}, 20, 30, "A+", 0);
+        Flesh.Piece bag = Flesh.piece("Medicine", "Blood bag", 1), flesh = Flesh.piece("Food", Flesh.CLEAN, 1), hide = Flesh.piece("Textile", "Raw hide", 1);
+        int b0 = plugin.base.count("Medicine", bag.tier(), bag.rarity()), f0 = plugin.base.count("Food", 3, 1), h0 = plugin.base.count("Textile", hide.tier(), hide.rarity());
+        Flesh.lawful = () -> false;
+        String r = Flesh.harvest(plugin, p, m);
+        assertTrue(r.contains("heart") && r.contains("A+") && !r.contains(Flesh.CLEAN), r);
+        assertEquals(b0 + 2 * Flesh.BAGS, plugin.base.count("Medicine", bag.tier(), bag.rarity()));
+        assertTrue(plugin.base.count("Textile", hide.tier(), hide.rarity()) > h0);
+        int fat = plugin.base.count("Food", 3, 1) - f0;
+        Flesh.lawful = () -> true;
+        assertTrue(Flesh.harvest(plugin, p, m).contains(Flesh.CLEAN));
+        assertTrue(plugin.base.count("Food", 3, 1) - f0 - fat > fat, "his flesh too where the law lets it");
+        assertEquals(1, java.util.Arrays.stream(p.getInventory().getContents()).filter(i -> i != null && ("body:Donor heart|A+").equals(Items.id(i))).count(), "two hearts, one stack");
+        c.points[Rules.skillIndex("Medicine")] = 0;
+        assertTrue(Flesh.harvest(plugin, p, m).startsWith("no organ"));
     }
 
     @Test

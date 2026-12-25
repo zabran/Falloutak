@@ -55,7 +55,8 @@ class LeadTest extends MockGame {
         assertEquals(4, b.led, 1e-9);
         perk(a, "Commander");
         Lead.tick(plugin);
-        assertEquals(8, b.led, 1e-9, "Commander: his range twice");
+        assertEquals(12, b.led, 1e-9, "Commander: his range twice, and half as much again to a player character in it (the 213th)");
+        assertEquals(8, Lead.best(Lead.all(plugin), man.getUniqueId(), man.getLocation(), false).by(), 1e-9, "a figurant of the party: the plain size");
         a.perks.clear();
         double plain = Lead.range(a);
         assertEquals(3 * a.attrs(false)[Rules.C], plain, 1e-9);
@@ -155,6 +156,17 @@ class LeadTest extends MockGame {
         assertEquals(7, ally.led);
         assertEquals(0, s.fight.targets.get(s.fight.dummies.get(1)).led, "never a foe");
         assertTrue(Lead.allNear(plugin.battle, boss, s, a));
+        // Second Wind (the 213th): once a battle, in his own turn, his AP full again and his Pain gone
+        assertTrue(Feats.wind(plugin.battle, boss).startsWith("!"), "without the perk");
+        perk(a, "Second Wind");
+        s.enemyTurn = false;
+        s.ap = 1;
+        a.survival.put(Rules.Stat.PAIN, 40.0);
+        assertTrue(Feats.wind(plugin.battle, boss).startsWith("Second Wind: +" + (a.apMax() - 1)));
+        assertEquals(a.apMax(), s.ap);
+        assertEquals(0, a.survival.get(Rules.Stat.PAIN), 1e-9);
+        s.ap = 1;
+        assertTrue(Feats.wind(plugin.battle, boss).startsWith("!"), "once a battle");
         int ap = t.ap;
         String said = Lead.rally(plugin.battle, boss, s, a);
         assertTrue(said.contains(man.getName()) && said.contains(ally.name), said);

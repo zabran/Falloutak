@@ -79,6 +79,7 @@ class GuideTest extends MockGame {
         assertEquals(20, Accessories.FIT_CRAFTING);
         assertEquals(75, Caravans.DEAL_SKILL);
         assertEquals(30, Loot.TRAIL_NEED);
+        assertEquals(40, Flesh.BLOOD_NEED);
         assertEquals(75, ShelterAi.PICK, 1e-9);
         assertEquals(50, ShelterAi.FORCE, 1e-9);
         assertEquals(47, Taming.need("dogs"), 1);

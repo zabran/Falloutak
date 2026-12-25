@@ -186,9 +186,13 @@ class CaptivesTest extends MockGame {
         Ui.Page w = click("Put him to work (a slave)");
         assertTrue(pop.person("Raider").slave);
         assertNotNull(w.button("Take him off work"), w.labels().toString());
-        int bags = plugin.base.count("Medicine", 3, 1);
+        Flesh.Piece bag = Flesh.piece("Medicine", "Blood bag", 1);   // III R2 in the catalogue; into III R1 until 0.334.0
+        int bags = plugin.base.count("Medicine", bag.tier(), bag.rarity());
         click("Draw his blood (a bag)");
-        assertEquals(bags + 1, plugin.base.count("Medicine", 3, 1), "a Blood bag in the store");
+        assertEquals(bags + 1, plugin.base.count("Medicine", bag.tier(), bag.rarity()), "a Blood bag in the store");
+        Ui.Page h = click("Harvest him (he dies)");   // the 213th
+        assertNotNull(h.button("Yes"));
+        CaptiveMenus.captive(p, "Raider");
         click("Set him free");
         click("Yes");
         assertNull(pop.person("Raider"), "set free by a button");

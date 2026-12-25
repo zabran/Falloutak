@@ -95,7 +95,8 @@ final class CaptiveMenus {
                 + "talking starts again", x -> {
             String r = Captives.bleed(c, pop.worldHours);
             if (r != null) { say(x, "! " + r); captive(x, c.name); return; }
-            pl().base.putThing("Medicine", 3, 1, "Blood bag", 1);
+            Flesh.Piece bag = Flesh.piece("Medicine", "Blood bag", 1);
+            pl().base.putThing(bag.type(), bag.tier(), bag.rarity(), bag.name(), 1);
             pl().roster.save();
             say(x, "You draw a bag of " + c.name + "'s blood" + (c.blood.isBlank() ? "" : " (" + c.blood + ")") + ": a Blood bag in the base's store.");
             captive(x, c.name);
@@ -103,9 +104,8 @@ final class CaptiveMenus {
         b.add(btn("Hand him over (ransom or sale)", "he leaves the base; the GM settles what you get for him (until the trade part)", x -> confirm(x, c,
                 "Hand " + c.name + " over?", "ransomed or sold: the GM settles the price", "handed over for ransom or sale (the GM settles the price)")));
         b.add(btn("Set him free", "he walks away", x -> confirm(x, c, "Set " + c.name + " free?", "he walks away", "set free")));
-        b.add(btn("Harvest his organs (he dies)", "kidneys, liver, heart, lungs, corneas for the grafts (the GM's transplant; blood " + (c.blood.isBlank() ? "?" : c.blood) + ")",
-                x -> confirm(x, c, "Harvest " + c.name + "'s organs?", "HE DIES: his organs go to the grafts (the GM's transplant)",
-                        "killed for his organs: kidneys, liver, heart, lungs, corneas, blood group " + (c.blood.isBlank() ? "?" : c.blood) + " (the GM's transplant)")));
+        b.add(btn("Harvest him (he dies)", "every organ your Medicine reaches, in cold boxes; his blood, skin, sinew, bones and fat into the store" + (Flesh.lawful.getAsBoolean() ? ", his flesh too" : " (the law buries his flesh)") + "; blood group " + (c.blood.isBlank() ? "?" : c.blood),
+                x -> confirm(x, c, "Harvest " + c.name + "?", "HE DIES: his organs into cold boxes, the rest of him into the store", "killed for what he is made of", () -> Flesh.harvest(pl(), x, c))));
         menu(p, "Captive " + c.name, lines, b, CaptiveMenus::captives);
     }
 
@@ -193,14 +193,18 @@ final class CaptiveMenus {
         menu(p, "Which group does " + c.name + " join?", List.of(line("He has agreed; he stays bound until he is placed.", NamedTextColor.GRAY)), b, CaptiveMenus::captives);
     }
 
-    private static void confirm(Player p, Population.Person c, String title, String what, String done) {
+    private static void confirm(Player p, Population.Person c, String title, String what, String done) { confirm(p, c, title, what, done, null); }
+
+    /** {@code act}: what is done to him first, and what came of it. */
+    private static void confirm(Player p, Population.Person c, String title, String what, String done, java.util.function.Supplier<String> act) {
         List<Ui.Btn> b = new ArrayList<>();
         b.add(btn("Yes", what, x -> {
+            String got = act == null ? "" : ": " + act.get();
             pl().roster.pop.people.remove(c);
             pl().roster.save();
-            tellGm(x.getName() + ": the captive " + c.name + " (" + c.from + ") " + done);
+            tellGm(x.getName() + ": the captive " + c.name + " (" + c.from + ") " + done + got);
             if (done.startsWith("killed")) Laurels.avenged(pl().character(x), c.name + " (" + c.from + ")");
-            say(x, c.name + ": " + done + ".");
+            say(x, c.name + ": " + done + got + ".");
             captives(x);
         }));
         menu(p, title, List.of(line(what, NamedTextColor.RED)), b, x -> captive(x, c.name));

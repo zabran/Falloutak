@@ -391,6 +391,25 @@
   {
    "name": "Strong Back",
    "kind": "skill",
+   "gate": "Athletics 75",
+   "alts": [
+    {
+     "skills": [
+      "Athletics"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "+50 carry weight, no slowdown up to a quarter overloaded [F2 +50]",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Second Wind",
+   "kind": "skill",
    "gate": "Athletics 150",
    "alts": [
     {
@@ -401,7 +420,7 @@
      "value": 150
     }
    ],
-   "effect": "+50 carry weight, no slowdown up to a quarter overloaded [F2 +50]",
+   "effect": "once a battle, in your turn: all your AP back, and your Pain is gone",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1342,7 +1361,7 @@
      "value": 100
     }
    ],
-   "effect": "your range ×2",
+   "effect": "your range ×2, and the player characters in it get half as much again of your leadership bonus",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -1777,12 +1796,12 @@
      "value": 150
     }
    ],
-   "effect": "+5 HP",
+   "effect": "+15 HP [F2 +4 a level]",
    "parked": false,
    "bound": false,
    "mods": {},
    "other": {
-    "hp_max": 5
+    "hp_max": 15
    }
   },
   {
@@ -2070,7 +2089,7 @@
      "value": 100
     }
    ],
-   "effect": "under 20 % HP: +20 % DR",
+   "effect": "under half your HP: +20 % DR",
    "parked": false,
    "bound": false,
    "mods": {},
@@ -2108,12 +2127,12 @@
      "value": 50
     }
    ],
-   "effect": "+10 Sneak (stealing with it), +10 to traps",
+   "effect": "+25 Sneak (stealing with it), +25 to traps, setting them and taking them apart",
    "parked": false,
    "bound": false,
    "mods": {},
    "other": {
-    "skill:Sneak": 10
+    "skill:Sneak": 25
    }
   },
   {
@@ -2167,7 +2186,7 @@
      "value": 100
     }
    ],
-   "effect": "+20 to stealing and lockpicking",
+   "effect": "+50 to stealing and lockpicking",
    "parked": false,
    "bound": false,
    "mods": {},

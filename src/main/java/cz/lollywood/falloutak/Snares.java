@@ -290,7 +290,9 @@ final class Snares {
         return l;
     }
 
-    static double chance(Character c, Battle.Trap t) { return Rules.criticalChance(Battle.weaponSkill(c, t.def.kind()), t.setterSkill); }
+    static double hand(Character c, Battle.Trap t) { return Battle.weaponSkill(c, t.def.kind()) + (Feats.is(c, "Thief") ? 25 : 0); }
+
+    static double chance(Character c, Battle.Trap t) { return Rules.criticalChance(hand(c, t), t.setterSkill); }
 
     static String disarm(Player p, Battle b, Battle.Trap t) {
         Battle.State s = b.state(p);
@@ -318,7 +320,7 @@ final class Snares {
         for (Player q : heldNear(p, b, s)) l.add(0, Menus.btn("Open the jaws round " + q.getName() + "'s leg", FREE_AP + " AP, no roll: two hands more", x -> { Menus.say(x, open(x, b, q)); Menus.fightActions(x); }));
         for (Battle.Trap t : near(p, s)) {
             double ch = chance(c, t);
-            l.add(Menus.btn("Take the " + t.def.name() + " apart", DISARM_AP + " AP: your " + t.def.kind() + " " + Math.round(Battle.weaponSkill(c, t.def.kind())) + " against " + Math.round(t.setterSkill)
+            l.add(Menus.btn("Take the " + t.def.name() + " apart", DISARM_AP + " AP: your " + t.def.kind() + " " + Math.round(hand(c, t)) + " against " + Math.round(t.setterSkill)
                     + (Rules.sure(ch) ? ", sure" : ": a roll at " + Math.round(ch) + " %, over " + BUNGLE + " it goes off") + (t.def.ap() >= 0 ? "; then it is yours" : ""), x -> { Menus.say(x, disarm(x, b, t)); Menus.fightActions(x); }));
         }
     }
