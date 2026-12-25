@@ -609,7 +609,7 @@ final class Training {
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             Battle.Target t = e.getValue();
             if (!p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) continue;
-            int ap = orderAp(pl.character(p).skill("Biology"));
+            int ap = Risen.is(t) ? Risen.ORDER_AP : orderAp(pl.character(p).skill("Biology"));
             b.add(btn(t.name + ": attack ...", ap + " AP: it goes for the one you point at until he is down", x -> targets(x, e.getKey())));
             b.add(btn(t.name + (t.heel ? ": go" : ": heel"), ap + " AP: " + (t.heel ? "it picks its own prey again" : "it stays by you and goes only for who comes within " + Txt.f(HEEL) + " blocks"),
                     x -> { say(x, pl.battle.orderBeast(x, e.getKey(), null, !t.heel)); Menus.fightActions(x); }));

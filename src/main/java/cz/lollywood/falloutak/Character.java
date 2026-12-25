@@ -198,6 +198,10 @@ public final class Character {
     /** TODO 52 ({@link Clones}): the clones he has made of his line, and the world hours at which those not yet lived are ready. */
     public int clonesMade;
     public final List<Double> clonesGrowing = new ArrayList<>();
+    /** TODO 47 ({@link Risen}): the dead that walk for him; the world hour his culture of doses is ready (0 = none) and whether it lives. */
+    public final List<Risen.One> risen = new ArrayList<>();
+    public double risenReady;
+    public boolean risenGood;
     /** Where he played last in a settlement and for whom; the day each faction last thought better of him for it. */
     public String musicAt = "", musicWith = "";
     public final Map<String, Long> musicLiked = new HashMap<>();

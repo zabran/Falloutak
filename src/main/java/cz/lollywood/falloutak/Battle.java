@@ -1127,6 +1127,7 @@ public final class Battle implements Listener {
         inv.setHeldItemSlot(0);
         s.kits = 0;
         drones.deploy(p, s, pl.character(p));   // TODO 28: the drones that came along with the company, up beside him
+        if (s.fight != null) Risen.deploy(this, p, s, rnd);   // TODO 47
         deployBeasts(p, s);   // 12-08 (8), the 200th: the trained animals he leads
         show(p, s, pl.character(p), null);
     }
@@ -3681,7 +3682,12 @@ public final class Battle implements Listener {
         settle(f, false);
         if (f.field != null) for (String m : Motors.won(pl.production, f, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj})) { tell(f, m + ".", NamedTextColor.GREEN); pl.production.save(); }   // the 200th
         for (String m : Taming.afterFight(pl.base, f)) tell(f, m, NamedTextColor.GREEN);   // 12-08 (8): the tamed go to the base
-        for (Target t : f.targets.values()) if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
+        for (Target t : f.targets.values()) if (Risen.is(t) && t.beastOf != null) {   // TODO 47: the second death is the last; the wounds stay
+            Player m = pl.getServer().getPlayer(t.beastOf);
+            if (m == null) continue;
+            if (t.dead) { Risen.lose(pl.character(m), t.beastId); tell(f, t.name + " is dead for good.", NamedTextColor.GRAY); }
+            else for (Risen.One o : pl.character(m).risen) if (o.id.equals(t.beastId)) o.hp = Math.max(1, t.hp);
+        } else if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
             Training.fell(pl.production, pl.base, t.beastId);
             tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
         } else if (t.beastOf != null && !f.demo) {   // the 201st: what it lived through teaches it
@@ -4897,8 +4903,15 @@ public final class Battle implements Listener {
         Target t = s.fight.targets.get(beast), o = on == null ? null : s.fight.targets.get(on);
         if (t == null || !p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) return "! it is not there to hear you";
         if (on != null && (o == null || !o.inFight() || o.ally)) return "! nobody to attack there";
-        int ap = Training.orderAp(pl.character(p).skill("Biology"));
+        int ap = Risen.is(t) ? Risen.ORDER_AP : Training.orderAp(pl.character(p).skill("Biology"));
         if (!pay(p, s, pl.character(p), ap, "a word to " + t.name)) return "! not enough AP (" + ap + ")";
+        String wild = Risen.is(t) ? Risen.order(pl.character(p), t, rnd) : null;   // TODO 47
+        if (wild != null) {
+            if (pl.getServer().getEntity(beast) instanceof LivingEntity le) label(le, t);
+            tell(s.fight, wild, NamedTextColor.RED);
+            show(p, s, pl.character(p), "it goes wild");
+            return wild;
+        }
         t.setOn = on;
         t.heel = heel;
         String said = o != null ? t.name + " goes for " + o.name + "." : heel ? t.name + " stays at heel." : t.name + " picks its own prey.";

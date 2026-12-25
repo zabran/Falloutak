@@ -253,6 +253,7 @@ final class Loot {
                 b.add(btn("Take it whole to the base", "it waits there to be woken (a battery, Engineering and Computer Science " + Machines.need(x.salvageTier)
                         + "): a Basic Robot for a group; its " + Math.round(x.massKg) + " kg: the big ones need a cart, the GM's", q -> { say(q, keep(pl, q, x)); body(pl, q, x); }));
         }
+        Risen.bodyButton(pl, p, x, b);   // TODO 47
         if (x.dead && Bodies.takesBlood(c) && Bodies.left(x) > 0 && Bodies.noBlood(c) == null)   // TODO 51
             b.add(btn("Drink its blood (" + Txt.f(Bodies.left(x) * Bodies.BLOOD_L) + " l left)", "half a litre: a portion of food and its water", q -> { say(q, Bodies.from(c, x)); body(pl, q, x); }));
         if (x.person && !x.searched)

@@ -384,6 +384,7 @@ final class Menus {
         if (able && !pl.battle.inBattle(p)) Music.homeButton(pl, c, b);
         if (able && !pl.battle.inBattle(p)) Bribe.anybody(pl, p, b, Menus::actions);
         if (able && !pl.battle.inBattle(p)) Flaws.button(pl, p, c, b);
+        if (able && !pl.battle.inBattle(p)) Risen.button(pl, p, c, b);   // TODO 47
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "

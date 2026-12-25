@@ -28,6 +28,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <li><b>vehicle</b>: one of the {@code kinds} (each its tier), whole and its tank full, at home (outside only: not before the shelter's door opens);</li>
  * <li><b>implant</b>: one of the {@code tier} drawn at random, and what it needs first at Tier II; a surgeon puts it in;</li>
  * <li><b>implants</b>: {@code count} of his choice of the {@code tier} in his body from the start, what one needs first at Tier II with it, then one of the {@code flaws} ({@link Flaws});</li>
+ * <li><b>doses</b>: {@code count} of the {@code item} that raises the dead ({@link Risen});</li>
  * <li><b>genes</b>: a course on him: the first gene of the higher tier of a pack in {@code packs}, then the others;</li>
  * <li><b>rounds</b>: {@code units} of one calibre and load up to the {@code tier};</li>
  * <li><b>people</b>: a {@code share} of all who came down with the players joins his group;</li>
@@ -121,6 +122,10 @@ final class Gifts {
                 pack(p, got);
                 return done(c, entry, im.name() + " · Tier " + roman(num(g, "tier", 4)) + (needs ? " and the " + im.needs() + " · Tier II it needs" : ""));
             }));
+            case "doses" -> {
+                String n = g.get("item").getAsString();
+                l.add(new Choice(num(g, "count", 10) + " × " + n, "into your pack; a body on the field, a dose, an hour", p -> { pack(p, List.of(Risen.doses(n, num(g, "count", 10)))); return done(c, entry, num(g, "count", 10) + " × " + n); }));
+            }
             case "implants" -> {
                 List<String> in = marked(c, entry, "implant");
                 int tier = num(g, "tier", 3), left = num(g, "count", 3) - in.size();

@@ -311,6 +311,7 @@ final class Cos {
                         o.has("skill_points") ? o.get("skill_points").getAsInt() : 0, str(o, "gene"), str(o, "set"), str(o, "template"),
                         str(o, "group_template"), strs(o, "items"), str(o, "gm"), stateMods, stateOther, rage));
                 if (o.has("gift")) Gifts.OF.put(str(o, "id"), o.getAsJsonObject("gift"));   // TODO 52, 66: the common list
+                if (o.has("gift") && o.getAsJsonObject("gift").has("item")) Risen.DOSES.add(o.getAsJsonObject("gift").get("item").getAsString());   // TODO 47
                 if (o.has("wear")) CosWear.read(str(o, "id"), o.getAsJsonObject("wear"));   // TODO 52: what it gives to wear
                 if (o.has("quest")) QUEST_OF.put(str(o, "id"), str(o, "quest"));   // TODO 106
                 if (o.has("weapon")) {   // TODO 98
