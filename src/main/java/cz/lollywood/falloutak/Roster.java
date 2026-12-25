@@ -187,7 +187,9 @@ final class Roster implements CommandExecutor {
     Character statblock(String name) {
         for (Map.Entry<UUID, String> e : editing.entrySet())
             if (e.getValue().equalsIgnoreCase(name)) return pl.characters.get(e.getKey());
-        return pl.store.loadNpc(name);
+        Character c = pl.store.loadNpc(name);
+        if (c != null) c.led = Lead.people(pl);   // TODO 57: My People reaches every group
+        return c;
     }
 
     void putStatblock(String name, Character c) {
@@ -200,7 +202,7 @@ final class Roster implements CommandExecutor {
         List<String> out = new ArrayList<>();
         if (hours > 0) pop.worldHours += hours;   // the world's clock (the lesson week)
         Calendar.tick((long) Math.floor(pop.worldHours / 24));   // question 228: the season turns with the days
-        for (Map.Entry<String, Double> e : pop.work(hours, pl.producingHeads()).entrySet()) {   // TODO 65: the heads at work too
+        for (Map.Entry<String, Double> e : pop.work(hours, pl.producingHeads(), Lead.mentor(pl) ? Lead.MENTOR : 1).entrySet()) {   // TODO 65: the heads at work too
             Population.Group g = pop.group(e.getKey());
             String up = levelUp(g);
             out.add(g.name + " +" + Math.round(e.getValue()) + " XP from work" + (up.isEmpty() ? "" : "; " + up));

@@ -279,7 +279,7 @@ public final class SheetView {
     private static void skills(Character c, List<List<Component>> body) {
         double[] now = c.skills(), perm = c.skills(true);
         int[] a = c.attrs(false);
-        body.add(new Table(W).title("Skills", "◆ tagged (grows twice as fast) · a % costs 1 point to 100, 2 to 200, 4 above").render());
+        body.add(new Table(W).title("Skills", "◆ tagged (grows twice as fast) · a % costs 1 point to 100, 2 to 200, 4 above" + (c.led > 0 ? " · " + c.ledBy + " leads you: +" + Math.round(c.led) + " to each" : "")).render());
         Table l = new Table(P).minWidths(LABEL + 10, 40).gap(6), rt = new Table(P).minWidths(LABEL + 10, 40).gap(6);
         for (int i = 0; i < Rules.SKILLS.size(); i++) {
             Rules.Skill s = Rules.SKILLS.get(i);

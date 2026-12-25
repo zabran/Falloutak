@@ -162,6 +162,8 @@ final class Population {
     int areasFound;
     /** The names the GM gave the areas found (Home Turf's places, besides the base). */
     final List<String> areas = new ArrayList<>();
+    /** TODO 230 ({@link Hack}): the hacks written at the base, by the machine's kind: the world hour each is ready. */
+    final java.util.Map<String, Double> hacks = new java.util.LinkedHashMap<>();
 
     final List<Person> people = new ArrayList<>();
     @com.google.gson.annotations.SerializedName(value = "groups", alternate = {"factions"}) final List<Group> groups = new ArrayList<>();
@@ -224,7 +226,10 @@ final class Population {
      * The same with the heads (TODO 65): {@code producing} = each group's heads in the buildings' crews (1 XP an hour each, as a
      * row at production), and its heads at {@link Group#doing} by their activity's XP.
      */
-    java.util.Map<String, Double> work(double hours, java.util.Map<String, Integer> producing) {
+    java.util.Map<String, Double> work(double hours, java.util.Map<String, Integer> producing) { return work(hours, producing, 1); }
+
+    /** The same, {@code mentor} times as fast (the perk Mentor, TODO 57). */
+    java.util.Map<String, Double> work(double hours, java.util.Map<String, Integer> producing, double mentor) {
         java.util.Map<String, Double> got = new java.util.LinkedHashMap<>();
         if (hours <= 0) return got;
         // stage 3 (TODO 73, RULED 11-30): the work XP only for the hours worked, the group's shift ÷ 24 (8 h unset)
@@ -232,7 +237,7 @@ final class Population {
         for (Group g : groups) {
             double x = workXp("production") * producing.getOrDefault(g.name, 0);
             for (var e : g.doing.entrySet()) x += workXp(e.getKey()) * Math.max(0, e.getValue());
-            x *= part.applyAsDouble(g.name);
+            x *= part.applyAsDouble(g.name) * mentor;
             if (x <= 0) continue;
             g.xp += x * hours;
             got.merge(g.name, x * hours, Double::sum);
@@ -241,7 +246,7 @@ final class Population {
             int x = workXp(p.activity);
             Group g = group(p.group);
             if (x == 0 || g == null) continue;
-            double y = x * hours * part.applyAsDouble(g.name);
+            double y = x * hours * part.applyAsDouble(g.name) * mentor;
             g.xp += y;
             got.merge(g.name, y, Double::sum);
         }

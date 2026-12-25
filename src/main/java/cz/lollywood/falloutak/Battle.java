@@ -310,7 +310,13 @@ public final class Battle implements Listener {
         boolean tremor;
         /** The 114th: his lamp's beam, blocks (a person carries {@link #FOE_BEAM}; 0 none): {@link #lit}. */
         int beam;
-        int dtAt(Rules.Part p) { return partDt == null || p == null ? dt : partDt[p.ordinal()]; }
+        /** TODO 57 ({@link Lead}): what a leader in range lends one of the party's own people: to his skill, to his DT, AP for his next turn. */
+        int led, guard, rally;
+        /** TODO 230 ({@link Hack}): who has turned this machine, does it fight by itself (Daemon), has it his order; who failed at it, how often. */
+        UUID hacker;
+        boolean daemon, ordered;
+        final Map<UUID, Integer> shut = new HashMap<>();
+        int dtAt(Rules.Part p) { return guard + (partDt == null || p == null ? dt : partDt[p.ordinal()]); }
         double drAt(Rules.Part p) { return partDr == null || p == null ? dr : partDr[p.ordinal()]; }
         /** TODO 77 (`05b` §1, RULED 11-18: Fire = being set aflame): its Fire DT and DR by part, null = its Normal ones: a person's
          *  pieces' own Fire (as on a player), a creature's statblock `fire`. */
@@ -624,6 +630,9 @@ public final class Battle implements Listener {
         /** {@link Bodies} (TODO 51): the discharges left today; the wings' turns in a row and the last; the light and the display spent, the display's round. */
         int zaps, flights, flewRound = -9, aweRound = -9;
         boolean smitten, awed, stared;
+        /** TODO 57 ({@link Lead}): he has rallied them; he was told who leads him; the AP a rally gives his next turn. */
+        boolean rallied, ledTold;
+        int rally;
         /** TODO 122: his Guns, for fast fire ({@link #fastFire}; set as his turn's modes are read). */
         double guns;
         /** TODO 175: his own turns a flashbang still blinds him ({@link Subdue#wearsOff}). */
@@ -2832,7 +2841,7 @@ public final class Battle implements Listener {
     /** The same of a damage type (TODO 77: Fire through each part's Fire armour, {@link Target#dtAt(Rules.Part, String)}). */
     static int spread(Target t, Entity body, Location from, double raw, double mult, boolean bypass, String type) {
         boolean byType = "Fire".equals(type) && t.fireDt != null;
-        if (t.partDt == null && !byType) return Combat.damage(raw, mult, 0, 0, t.dt, t.dr, bypass);
+        if (t.partDt == null && !byType) return Combat.damage(raw, mult, 0, 0, t.dt + t.guard, t.dr, bypass);
         EnumMap<Rules.Part, Double> shares = new EnumMap<>(Rules.Part.class);
         if (!t.humanoid) shares.putAll(CREATURE_SHARES);
         else {
@@ -3775,6 +3784,7 @@ public final class Battle implements Listener {
             Sfx.to(q, "combat.end");
             q.sendMessage(Component.text(text, NamedTextColor.GREEN));
         }
+        for (String m : Hack.afterFight(f)) tell(f, m, NamedTextColor.GREEN);   // TODO 230: before the field's bodies are counted
         settle(f, false);
         if (f.field != null) for (String m : Motors.won(pl.production, f, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj})) { tell(f, m + ".", NamedTextColor.GREEN); pl.production.save(); }   // the 200th
         for (String m : Taming.afterFight(pl.base, f)) tell(f, m, NamedTextColor.GREEN);   // 12-08 (8): the tamed go to the base
@@ -5171,7 +5181,8 @@ public final class Battle implements Listener {
         int shockAp = lost ? 0 : Math.min(c.apMax(), s.apLoss);   // 05d round 5: a shock last round
         s.apLoss = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max
-        s.ap = s.apAtAnchor = turnAp(c.apMax(), s.carry, shockAp, lost);
+        s.ap = s.apAtAnchor = turnAp(c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
+        s.rally = 0;
         s.carry = 0;
         if (carry > 0) p.sendMessage(Component.text(carry + " AP carried over from your last turn.", NamedTextColor.GRAY));
         if (shockAp > 0) p.sendMessage(Component.text("The shock still in your muscles: " + shockAp + " AP less this turn.", NamedTextColor.RED));
@@ -5183,6 +5194,7 @@ public final class Battle implements Listener {
             p.sendMessage(Component.text((p.getUniqueId().equals(k.speaker) ? "You talk to " + k.who : k.speakerName + " talks to " + k.who) + " (round " + s.round
                     + " of " + TALK_ROUNDS + "): move into position. An attack breaks the talk and catches them off guard; the talk can still go wrong.", NamedTextColor.YELLOW));
         }
+        Lead.turn(this, p, s, c);
         show(p, s, c, out ? "unconscious" : lost ? "this turn is lost" : "your turn: " + s.ap + " AP" + (c.bleeding > 0 ? "; bleeding " + Txt.f(c.bleeding) + " Blood a round" : ""));
     }
 

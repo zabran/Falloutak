@@ -30,6 +30,7 @@ public final class Hud {
 
     void tick() {
         seconds++;
+        Lead.tick(pl);   // TODO 57: who is led by whom
         pl.zones.show();   // the visible gases as particles (real time is only for what is seen)
         pl.anomalies.tells();      // the anomalies' tells (09c, round 9)
         pl.anomalies.rainTick();   // the Black Rain: its warning, who is out in it, its end

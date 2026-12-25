@@ -85,6 +85,9 @@ outside the game; the game itself is for the look and feel. The rules' text live
   used by every `Base` assembly loop: the Opium darts take Chems II R2).
   The feet (TODO 123): `Rules.Part.LEFT_FOOT`, `RIGHT_FOOT`, split off the leg's area at `Rules.BOOT_TOP` in `areasSeen`; `Part.limb()` = its leg; `Character.slotOf` the Feet piece,
   `soles()` what a sole stops (`Forage`'s cut underfoot), `Battle.trapPart`. Fast fire: `Battle.fastFire` (`Weapon.fast`, from Guns 50) in a player's `modes` and a foe's `Raiders.burstMode`; a foe's gun without a list of his own: `Battle.SIDEARM`; a weapon on the belt: `ownKit`, `beltWeapon`.
+  The leader's bonus (TODO 57): `Lead.tick` every second and at each turn's start sets `Character.led`, `ledBy`, `guard` (read by `skills()`, `dt()`; `unled()` = his own) and
+  `Battle.Target.led`, `guard`, `rally`; `Roster.statblock` gives every group *My People*. A machine taken over (TODO 230): `Hack` (the fight's actions, `Raiders.run` asks `waits`, `afterFight`
+  before `settle`), `Character.hacked`, `Population.hacks` (written at the base).
   The traps (05d §7c): `Data.TRAPS` (`data/traps.json`), the skills Traps, Mines, Alarms (`Rules.COMBOS`), `Battle.Trap` in `Fight.traps`,
   `setTrap` (`/sheet trap`), `trapAt`, `knownTraps` (blocked cells in `Raiders.taken`), `spots`, `inCone`, `spring`; `Raiders.trapCut` on the
   raider's and the beast's walk and on a hunted animal's flight; a pit's victim loses its next turn (`Target.inPit`).

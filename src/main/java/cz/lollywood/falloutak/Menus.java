@@ -274,6 +274,10 @@ final class Menus {
             b.add(btn("Choke " + t.name + " out", "from behind, quiet, " + Subdue.CHOKE_AP + " AP: Unarmed " + need + (un >= need ? " (you can)" : " (yours " + un + ": a roll at "
                     + Math.round(Rules.criticalChance(un, need)) + " %; failed, he knows of you)"), x -> { say(x, Subdue.choke(x, pl.battle, id)); fightActions(x); }));
         }
+        Hack.buttons(p, pl.battle, s, b);   // TODO 230: the machines near
+        if (s.fight != null && !s.rallied && pl.character(p).hasPerk("Rally"))   // TODO 57
+            b.add(btn("Rally them", "+" + Lead.RALLY + " AP to everyone within " + Math.round(Lead.range(pl.character(p))) + " blocks, once a battle (by itself at your first turn with all of them in range)",
+                    x -> { say(x, Lead.rally(pl.battle, x, s, pl.character(x))); fightActions(x); }));
         if (!pl.battle.tamableNear(p, s).isEmpty())   // RULED 12-08 (8)
             b.add(btn("Tame an animal", "Biology over its need in a fight (calm + " + Taming.FIGHT_MARGIN + "), " + Taming.FIGHT_AP + " AP, within "
                     + Txt.f(Taming.FIGHT_REACH) + " blocks: it turns on its own", Menus::tamePick));

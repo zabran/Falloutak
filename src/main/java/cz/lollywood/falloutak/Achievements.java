@@ -222,7 +222,7 @@ final class Achievements {
     static void met(Character c, String kind) { if (c != null && !c.metKinds.contains(kind)) c.metKinds.add(kind); }
 
     /** Twelve Villages: +10 Rhetorics and Leadership to recruit people into his group. */
-    static int recruitBonus(Character c) { return (has(c, "Twelve Villages") ? 10 : 0) + Laurels.recruit(c); }
+    static int recruitBonus(Character c) { return (has(c, "Twelve Villages") ? 10 : 0) + (c.hasPerk("Magnetic Personality") ? 20 : 0) + Laurels.recruit(c); }
 
     /** Genius Child: +2 skill points a level up to level 5. */
     static int levelPoints(Character c, int level) { return level <= 5 && has(c, "Genius Child") ? 2 : 0; }

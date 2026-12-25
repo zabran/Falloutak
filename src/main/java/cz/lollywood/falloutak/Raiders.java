@@ -124,6 +124,7 @@ final class Raiders {
                 UUID u = it.next();
                 Battle.Target tu = f.targets.get(u);
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
+                if (Hack.waits(tu)) { if (!tu.dead && !tu.stopped) b.tell(f, tu.name + " stands still: it waits for an order.", NamedTextColor.GRAY); return; }   // TODO 230
                 if (tu != null && tu.owner != null && !PlayerDrones.ownTurn(f, tu)) return;   // TODO 28: a player's own drone flies in his turn (the thinking one plays its own)
                 if (tu != null && tu.owner != null) tu.apRound = f.round;   // its own turn taken: no fresh AP for flying it this round
                 if (tu != null && (tu.drone != null || tu.flies != null)) Jammer.sweep(b, f);   // TODO 91: its link, its operator, now
@@ -259,7 +260,9 @@ final class Raiders {
         if (t == null || o == null || !(e instanceof LivingEntity le) || !(oe instanceof LivingEntity ol)) return;
         Deque<Runnable> q = f.pending;
         if (t.dead || t.dying() || t.out || t.escaped) return;
-        t.ap = Rules.ap(t.a) - t.apLoss - (t.drowsy ? 1 : 0);
+        t.ap = Rules.ap(t.a) - t.apLoss - (t.drowsy ? 1 : 0) + t.rally;   // TODO 57
+        t.rally = 0;
+        Lead.figures(b.pl, f);
         t.apLoss = 0;
         t.moved = false;
         t.steadied = false;
@@ -337,7 +340,7 @@ final class Raiders {
         le.teleport(face);
         Combat.Shot sh = new Combat.Shot();
         sh.melee = true;
-        sh.skill = t.skill;
+        sh.skill = t.skill + t.led;
         sh.blocks = Math.max(1, (int) Math.round(le.getEyeLocation().distance(ol.getEyeLocation())));
         sh.range = t.reach + 1;
         sh.perception = t.a[Rules.P];
@@ -469,7 +472,7 @@ final class Raiders {
         Location at = le.getLocation(), eye = le.getEyeLocation();
         Battle.Weapon w = t.gun;
         Combat.Shot sh = new Combat.Shot();
-        sh.skill = t.skill + m.toHit();
+        sh.skill = t.skill + t.led + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(ol.getEyeLocation())));
         sh.above = at.getY() - ol.getLocation().getY();   // the high ground (Marek 11-30)
         sh.spotted = f != null && t.owner != null && f.spotted.contains(ol.getUniqueId());   // spotting (Marek 11-30)
@@ -1170,7 +1173,7 @@ final class Raiders {
     /** The to-hit of a drone's own attack at the player (a dive, a drop, a mortar round): his own shot's terms from this distance. */
     private Combat.ToHit plainHit(Player p, Battle.State s, Character c, Battle.Target t, int blocks, int range) {
         Combat.Shot sh = new Combat.Shot();
-        sh.skill = t.skill;
+        sh.skill = t.skill + t.led;
         sh.blocks = Math.max(1, blocks);
         sh.perception = t.a[Rules.P];
         sh.strength = t.a[Rules.S];
@@ -1646,7 +1649,7 @@ final class Raiders {
         Location eye = le.getEyeLocation();
         Battle.Weapon w = t.gun;
         Combat.Shot sh = new Combat.Shot();
-        sh.skill = t.skill + m.toHit();
+        sh.skill = t.skill + t.led + m.toHit();
         sh.blocks = Math.max(1, (int) Math.round(eye.distance(p.getEyeLocation())));
         sh.above = at.getY() - p.getLocation().getY();   // the high ground (Marek 11-30)
         sh.spotted = spotted(s.fight, t, p, true);   // his side's recon sees the player (Marek 11-30)
@@ -1955,7 +1958,7 @@ final class Raiders {
         le.teleport(face);
         Combat.Shot sh = new Combat.Shot();
         sh.melee = true;
-        sh.skill = t.skill;
+        sh.skill = t.skill + t.led;
         sh.blocks = 1;
         sh.range = t.reach + 1;
         int[] gas = gasOn(le, t);

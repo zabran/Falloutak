@@ -125,6 +125,10 @@ final class CaptiveMenus {
             b.add(btn("Wake it (a battery from the store)", "your Engineering " + Math.round(pc.skill("Engineering")) + " mends it, your Computer Science "
                     + Math.round(pc.skill("Computer Science")) + " changes its order (each " + need + "): a Basic Robot for a group, it needs power, not food",
                     x -> wakePick(x, m, need)));
+        String hack = Hack.state(pop, m.from);   // TODO 230
+        if (hack != null) lines.add(line(hack, NamedTextColor.GRAY));
+        else b.add(btn("Write a hack for its kind", "your Computer Science " + Math.round(pc.skill("Computer Science")) + " against " + Hack.writeNeed(m.from) + "; " + Txt.f(Hack.days(m.from, pc.hasPerk("Power User"))) + " days of evenings: "
+                + Hack.WRITTEN + " easier to get into one in a fight, for all of you", x -> { say(x, Hack.write(pop, pl().character(x), m.from)); pl().roster.save(); machine(x, name); }));
         b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + " R2) into the store; it is gone", x -> {
             pl().base.putThing(Machines.SALVAGE, tier, Machines.RARITY, Machines.wreckName(tier), n);
             pop.people.remove(m);

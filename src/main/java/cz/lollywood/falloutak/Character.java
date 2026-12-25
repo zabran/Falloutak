@@ -207,6 +207,8 @@ public final class Character {
     public final List<Double> clonesGrowing = new ArrayList<>();
     /** TODO 47 ({@link Risen}): the dead that walk for him; the world hour his culture of doses is ready (0 = none) and whether it lives. */
     public final List<Risen.One> risen = new ArrayList<>();
+    /** TODO 230 ({@link Hack}): the kinds of machine he has once got into (Backdoor opens them again). */
+    public final java.util.Set<String> hacked = new java.util.LinkedHashSet<>();
     public double risenReady;
     public boolean risenGood;
     /** Where he played last in a settlement and for whom; the day each faction last thought better of him for it. */
@@ -1194,7 +1196,20 @@ public final class Character {
         return tpl().skills().getOrDefault(skill, 0.0) + other("skill:" + skill, permanentOnly) + (permanentOnly ? 0 : armourSkill(skill));
     }
 
-    public double[] skills() { return skills(false); }
+    /** TODO 57 ({@link Lead}): what his leader lends to every skill now, who he is, the DT his loyalty gives; counted anew every second. */
+    public transient double led;
+    public transient String ledBy = "";
+    public transient int guard;
+
+    /** The skills now: his own and what his leader lends (never to the hidden one). */
+    public double[] skills() {
+        double[] v = unled();
+        if (led > 0) for (int i = 0; i < v.length; i++) if (!Rules.HIDDEN.contains(Rules.SKILLS.get(i).name())) v[i] = Math.max(v[i], Math.min(Rules.SKILL_MAX, v[i] + led));
+        return v;
+    }
+
+    /** The skills now without a leader's part. */
+    public double[] unled() { return skills(false); }
 
     public double[] skills(boolean permanentOnly) {
         int[] a = attrs(permanentOnly);
@@ -1308,6 +1323,7 @@ public final class Character {
         double[] sk = skills();
         int raw = Rules.healingRate(attrs(false), sk[Rules.skillIndex("Medicine")], sk[Rules.skillIndex("Survival")]) + tpl().healingRate()
                 + (Bodies.fed(this) ? Bodies.fedHealing(this) : 0) + (int) Math.round(other("healing_rate") + stageOther("healing_rate")) - Production.hygieneHealing(unwashedDays);
+        if (raw > 0 && other("healing_more") > 0) raw = (int) Math.round(raw * (1 + other("healing_more")));   // Lone Wolf (`Lead`)
         if (raw > 0 && other("healing_half") > 0) raw /= 2;   // the husk's, carried by a glowing one that went through it (03b §7b)
         return raw < 0 && stages().contains(FATAL_RADIATION) ? raw : Math.max(0, raw);
     }
@@ -1346,7 +1362,7 @@ public final class Character {
     /** DR against normal damage as a fraction, capped at 90 % [the cap mine]. */
     public double dr() { return Math.max(-1, Math.min(0.9, resistances()[0] / 100)); }
 
-    public int dt() { return tpl().damageThreshold() + (int) Math.round(other("dt")); }
+    public int dt() { return tpl().damageThreshold() + (int) Math.round(other("dt")) + guard; }
 
     public double max(Rules.Stat st) {
         if (st == Rules.Stat.OXYGEN) return breathRounds();
