@@ -106,10 +106,10 @@ class BattleTest extends MockGame {
         long xp0 = c.xp;
         p.performCommand("sheet battle");
         Battle.State s = plugin.battle.state(p);
-        // each raider's kill XP is the one he is made with, by his own statblock (the pistol raider's 138): checked here, at the start,
+        // each raider's kill XP is the one he is made with, by his own statblock (the pistol raider's 122): checked here, at the start,
         // because a raider who runs dry and draws his knife has another statblock's worth by the end (checked then, it failed ~1 run in 40)
         for (Battle.Target t : s.targets.values()) assertEquals(Battle.killXp(t), Battle.xpOf(t), t.name);
-        assertTrue(s.targets.values().stream().anyMatch(t -> Battle.xpOf(t) == 138), "the pistol raider's 138");
+        assertTrue(s.targets.values().stream().anyMatch(t -> Battle.xpOf(t) == 122), "the pistol raider's 122");
         Set<String> heard = new HashSet<>();
         Sfx.recorder = (k, who) -> heard.add(k);
         int deaths = 0;
@@ -148,8 +148,8 @@ class BattleTest extends MockGame {
         }
         assertTrue(s.over || s.targets.values().stream().noneMatch(Battle::canFight), "the fight ends when no raider can fight (deaths " + deaths
                 + ", round " + s.round + ", his yaw " + p.getLocation().getYaw() + ")" + why);
-        // part 6: each raider beaten gives his kill XP (TODO 41: 5 × the harm he can do before he dies, a raider 138) to the one player
-        // ... but one who broke and ran off the field ESCAPED and is not paid (Battle.settle; the flake of 12-05: a raider fled, 138 short)
+        // part 6: each raider beaten gives his kill XP (TODO 41: 9 × the harm he can do before he dies, a raider 122) to the one player
+        // ... but one who broke and ran off the field ESCAPED and is not paid (Battle.settle; the flake of 12-05: a raider fled, his XP short)
         if (s.over) assertEquals(xp0 + s.targets.values().stream().filter(t -> !t.escaped && !t.paid).mapToLong(Battle::xpOf).sum(), c.xp,
                 "the beaten paid, the escaped not (" + s.targets.values().stream().filter(t -> t.escaped).count() + " escaped)" + why);
         Sfx.recorder = null;

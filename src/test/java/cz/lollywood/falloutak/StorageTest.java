@@ -190,9 +190,9 @@ class StorageTest extends MockGame {
         assertTrue(plugin.base.unlocked(Data.ARMOUR.get("Leather Armor"), "Chest"));
         assertTrue(page().labels().contains("Leather Armor (I/2) · unlocked"), page().labels().toString());
         click("Filter", "f", "10mm");
-        click("10mm Pistol (III) · Pistols");
+        click("10mm Pistol (III R3) · Pistols");
         assertTrue(plugin.base.unlocked(Production.design("Pistols", "10mm Pistol")));
-        assertTrue(page().labels().contains("10mm Pistol (III) · Pistols · unlocked"), page().labels().toString());
+        assertTrue(page().labels().contains("10mm Pistol (III R3) · Pistols · unlocked"), page().labels().toString());
     }
 
     static String plain(ItemStack it) {

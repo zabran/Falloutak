@@ -54,8 +54,8 @@ class ExperienceTest extends MockGame {
         Character a = plugin.character(gm), b = plugin.character(p);
         long xa = a.xp, xb = b.xp;
         double lead = Math.max(a.skill("Leadership"), b.skill("Leadership"));
-        // TODO 41: each enemy by its statblock (a raider 138: 5 × the harm he can do before he dies) or the GM's own number
-        long each = Math.round(3 * 138 * Rules.xpShare(2, lead));
+        // TODO 41: each enemy by its statblock (a raider 122: 9 × the harm he can do before he dies) or the GM's own number
+        long each = Math.round(3 * 122 * Rules.xpShare(2, lead));
         gm.performCommand("xp kill all raider raider raider");
         assertEquals(xa + each, a.xp);
         assertEquals(xb + each, b.xp);

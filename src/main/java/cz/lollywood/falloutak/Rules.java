@@ -176,7 +176,7 @@ public final class Rules {
         return n + Math.max(0, xp - a) / (b - a);
     }
     /** The kill XP's factor (TODO 41, RULED 11-29 as 5 with the 5.56 carbine: *"5x seems to be about good, agreed"*; OPEN 21, the yardstick
-     *  a hunting rifle since 11-29, *"something stronger than 5.56 carbine"*: 9 keeps a raider at the 138 he agreed [the gun mine]). */
+     *  a hunting rifle since 11-29, *"something stronger than 5.56 carbine"*: 9 kept a raider with the 10mm at the 138 he agreed [the gun mine]; with the 9mm (the 209th) he pays 122). */
     public static final double KILL_XP = 9;
     /**
      * A kill (TODO 41, RULED 11-29; it replaced 06b §5.4.1's 3.1 × HP^1.09, fitted on Fallout 2, whose HP grew with the danger):

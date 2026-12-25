@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * OPEN 22 (RULED 11-29: *"your ideas are good. Yes, it works."*): a wreck stripped for Salvage of its tier by its mass, its gun and
  * rounds; a stopped one twice that, or taken whole and woken in the base as a Basic Robot (`09h` §4c: power, Computer Science,
- * Engineering). OPEN 21: the kill XP measured by the hunting rifle, a raider still 138.
+ * Engineering). OPEN 21: the kill XP measured by the hunting rifle, a raider 122 with his 9mm pistol.
  */
 class RobotSalvageTest extends MockGame {
 
@@ -150,10 +150,10 @@ class RobotSalvageTest extends MockGame {
     }
 
     @Test
-    void theKillXpGoesByTheHuntingRifleAndKeepsTheRaiderAt138() {
+    void theKillXpGoesByTheHuntingRifle() {
         assertEquals("Hunting rifle", Battle.KILL_XP_GUN);
         assertEquals(9, Rules.KILL_XP, 1e-9);
-        assertEquals(138, Arena.xpOfKey("raider"));
+        assertEquals(122, Arena.xpOfKey("raider"), "138 with the 10mm, until the 209th gave him the 9mm");
         // the armoured robots no longer explode (the carbine gave 10 866, 12 938, 34 650): generated in tables/foes.md
         assertEquals(4716, Arena.xpOfKey("humanoid-heavy"));
         assertEquals(6186, Arena.xpOfKey("tracked-robot"));

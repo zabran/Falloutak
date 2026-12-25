@@ -84,7 +84,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   assembly of Chems and Chemicals rows (no chem of their own); a design's part may carry its own rarity (`Production.Part.rarity(d)`,
   used by every `Base` assembly loop: the Opium darts take Chems II R2).
   The feet (TODO 123): `Rules.Part.LEFT_FOOT`, `RIGHT_FOOT`, split off the leg's area at `Rules.BOOT_TOP` in `areasSeen`; `Part.limb()` = its leg; `Character.slotOf` the Feet piece,
-  `soles()` what a sole stops (`Forage`'s cut underfoot), `Battle.trapPart`. Fast fire: `Battle.FAST` in `modes` (`Weapon.fast`, `State.fastGuns`); a weapon on the belt: `ownKit`, `beltWeapon`.
+  `soles()` what a sole stops (`Forage`'s cut underfoot), `Battle.trapPart`. Fast fire: `Battle.fastFire` (`Weapon.fast`, from Guns 50) in a player's `modes` and a foe's `Raiders.burstMode`; a foe's gun without a list of his own: `Battle.SIDEARM`; a weapon on the belt: `ownKit`, `beltWeapon`.
   The traps (05d §7c): `Data.TRAPS` (`data/traps.json`), the skills Traps, Mines, Alarms (`Rules.COMBOS`), `Battle.Trap` in `Fight.traps`,
   `setTrap` (`/sheet trap`), `trapAt`, `knownTraps` (blocked cells in `Raiders.taken`), `spots`, `inCone`, `spring`; `Raiders.trapCut` on the
   raider's and the beast's walk and on a hunted animal's flight; a pit's victim loses its next turn (`Target.inPit`).

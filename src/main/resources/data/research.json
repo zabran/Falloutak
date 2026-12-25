@@ -7353,7 +7353,7 @@
    "designs": [
     "Bows|Laminated bow",
     "Bows|Steel crossbow",
-    "Pistols|10mm Pistol",
+    "Pistols|Workshop pistol",
     "Rifles|Dart gun",
     "Rifles|Workshop carbine",
     "Shotguns|Workshop pump shotgun",
@@ -7766,13 +7766,13 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 200,
+      "count": 259,
       "rarity": 1
      },
      {
       "type": "Electronics",
       "tier": 3,
-      "count": 42,
+      "count": 53,
       "rarity": 1
      }
     ]
@@ -7832,13 +7832,13 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 550,
+      "count": 703,
       "rarity": 1
      },
      {
       "type": "Machinery",
       "tier": 3,
-      "count": 1,
+      "count": 2,
       "rarity": 1
      }
     ]
@@ -7970,7 +7970,7 @@
      {
       "type": "Firearm parts",
       "tier": 3,
-      "count": 565,
+      "count": 725,
       "rarity": 1
      }
     ]

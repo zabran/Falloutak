@@ -150,10 +150,11 @@ class FightRulesTest extends MockGame {
         Location at = p.getLocation().toBlockLocation();
         assertTrue(names(s, "Club", at).contains(Subdue.MODE));
         assertFalse(names(s, "Combat knife", at).contains(Subdue.MODE));
-        s.fastGuns = false;
-        assertFalse(names(s, "9mm pistol", at).stream().anyMatch(n -> n.startsWith(Battle.FAST)), "at Guns 50 or less no fast fire");
-        s.fastGuns = true;
-        assertTrue(names(s, "9mm pistol", at).contains(Battle.FAST + " (3)"));
+        s.guns = 49;
+        assertFalse(names(s, "9mm pistol", at).stream().anyMatch(n -> n.startsWith(Battle.FAST)), "under Guns 50 no fast fire");
+        s.guns = 50;   // the 209th (12-25): *"should come from the skill Gun at 50"*
+        for (String w : List.of("9mm pistol", "Workshop pistol", "10mm Pistol")) assertTrue(names(s, w, at).contains(Battle.FAST + " (3)"), w);
+        assertFalse(names(s, "10mm Pistol", at).stream().anyMatch(n -> n.startsWith("Burst")), "the workbook's burst is the finger's");
         for (String no : List.of("Hunting rifle", "Pump shotgun", "Pipe revolver", "7.62 assault rifle"))
             assertFalse(names(s, no, at).stream().anyMatch(n -> n.startsWith(Battle.FAST)), no);
         Battle.Mode f = plugin.battle.modes(s, Battle.GEAR.get("9mm pistol"), at).stream().filter(m -> m.name().startsWith(Battle.FAST)).findFirst().orElseThrow();
@@ -162,8 +163,30 @@ class FightRulesTest extends MockGame {
         Character c = plugin.character(p);
         c.points[Rules.skillIndex("Guns")] += 80;
         plugin.battle.show(p, s, c, null);
-        assertTrue(s.fastGuns);
+        assertTrue(s.guns >= 50);
         plugin.battle.stop(p);
+    }
+
+    /** 235 (Marek 12-25): *"They should have the 9 mm and ... the finger-burst should come from the skill Gun at 50"*. */
+    @Test
+    void raidersPatrolsAndTradersCarryTheNineMillimetre() {
+        for (String k : List.of("raider", "patrol", "trader")) {
+            Battle.Target t = Arena.target(Arena.FOES.get(k), k, new Random(3));
+            assertEquals("9mm pistol", t.gun.name, k);
+            assertEquals("9mm pistol", t.weaponName, k);
+            assertEquals(t.gun.magazine, t.ammo, k);
+            assertTrue(t.gunHealth >= .25 * t.gun.maxHealth - 1e-9 && t.gunHealth <= .6 * t.gun.maxHealth + 1e-9, k + ": a used gun, " + t.gunHealth);
+            Battle.Mode m = Raiders.burstMode(t);
+            assertTrue(m != null && m.name().startsWith(Battle.FAST) && m.ammo() == 3 && m.ap() == Raiders.shotAp(t) + 1, k + ": Guns " + t.skill);
+            t.skill = 49;
+            assertNull(Raiders.burstMode(t), k + " under Guns 50: one shot at a time");
+        }
+        Battle.Target sec = Arena.target(Arena.FOES.get("security-robot"), "x", new Random(1));
+        sec.skill = 10;
+        assertEquals(10, Raiders.burstMode(sec).ammo(), "a gun's own burst needs no skill");
+        assertEquals("9x19 rounds", Loot.roundsFor("9mm pistol").category);
+        Production.Design ten = Loot.named("10mm Pistol"), nine = Loot.named("9mm pistol"), shop = Loot.named("Workshop pistol");
+        assertTrue(ten.tier == 3 && nine.tier == 3 && shop.tier == 3 && ten.rarity > nine.rarity && nine.rarity > shop.rarity, "the 10 mm the rarest, the workshop's the commonest");
     }
 
     private List<String> names(Battle.State s, String w, Location at) { return plugin.battle.modes(s, Battle.GEAR.get(w), at).stream().map(Battle.Mode::name).toList(); }

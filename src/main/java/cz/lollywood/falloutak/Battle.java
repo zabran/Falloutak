@@ -115,8 +115,8 @@ public final class Battle implements Listener {
         boolean melee() { return magazine == 0; }
     }
 
-    // the workbook's one weapon (`data/items.json`): AP 5, burst 3, 12 rounds, range 25, one hand; aimed +1 AP (the sheet); the
-    // burst's +1 AP is MINE (no column for it); the aimed penalty is the body part's (Fallout 2, {@link Rules.Part})
+    // the workbook's one weapon (`data/items.json`): AP 5, burst 3 (fast fire, by his Guns: the 209th), 12 rounds, range 25, one hand;
+    // aimed +1 AP (the sheet); the burst's +1 AP is MINE (no column for it); the aimed penalty is the body part's (Fallout 2, {@link Rules.Part})
     static final Weapon SMG = pistol();
 
     private static Weapon pistol() {
@@ -125,7 +125,8 @@ public final class Battle implements Listener {
         int burst = o != null ? o.get("burst_size").getAsInt() : 3, range = o != null ? o.get("range").getAsInt() : 25;
         boolean two = o != null && o.get("hands").getAsInt() == 2;
         Weapon w = new Weapon(o != null ? o.get("name").getAsString() : "10mm Pistol", "Guns", cap, range, two,
-                new Mode("Single", ap, 0, 1, false), new Mode("Burst (" + burst + ")", ap + 1, 0, burst, false), new Mode("Aimed", ap + 1, 0, 1, true));
+                new Mode("Single", ap, 0, 1, false), new Mode("Aimed", ap + 1, 0, 1, true));
+        w.fast = burst;   // the 209th (Marek 12-25: *"the finger-burst should come from the skill"*): the workbook's burst is the finger's, not the gun's
         w.minDmg = o != null ? o.get("minimum_damage").getAsInt() : 5;
         w.maxDmg = o != null ? o.get("maximum_damage").getAsInt() : 12;
         w.minStrength = o != null ? o.get("min_strength").getAsInt() : 3;
@@ -155,6 +156,10 @@ public final class Battle implements Listener {
     /** Part 7's weapon designs in the battle (`data/weapons.json`, EXAMPLE numbers), by name; "Fists" = the bare hands. */
     static final Map<String, Weapon> GEAR = loadGear();
 
+    /** What a raider, a patrolman, a trader or a figurant carries when his row names no weapon: a used 9mm pistol (TODO 122, question 235; Marek
+     *  12-25: *"They should have the 9 mm"*; until 0.331.0 the workbook's rare 10mm). */
+    static final Weapon SIDEARM = GEAR.getOrDefault("9mm pistol", SMG);
+
     private static Map<String, Weapon> loadGear() {
         Map<String, Weapon> m = new LinkedHashMap<>();
         try (java.io.InputStream in = Battle.class.getResourceAsStream("/data/weapons.json")) {
@@ -168,7 +173,7 @@ public final class Battle implements Listener {
                     Weapon b = pistol();
                     w = new Weapon(b.name, b.skill, b.magazine, b.range, b.twoHanded, b.modes.toArray(new Mode[0]));
                     w.minDmg = b.minDmg; w.maxDmg = b.maxDmg; w.minStrength = b.minStrength; w.perk = b.perk; w.damageType = b.damageType;
-                    w.ammo = b.ammo; w.ammoDamage = b.ammoDamage; w.ammoPenetration = b.ammoPenetration;
+                    w.ammo = b.ammo; w.ammoDamage = b.ammoDamage; w.ammoPenetration = b.ammoPenetration; w.fast = b.fast;
                 } else {
                     int ap = o.get("ap").getAsInt(), range = o.get("range").getAsInt(), burst = o.has("burst") ? o.get("burst").getAsInt() : 0;
                     boolean thrown = o.has("thrown") && o.get("thrown").getAsBoolean();
@@ -329,14 +334,14 @@ public final class Battle implements Listener {
         int outRounds;
         // his own turn (Raiders): AP, his gun, his stance; skill 50 [EXAMPLE: the Battle tab's two shooters' value, he has none]
         int skill;
-        int ap, ammo = SMG.magazine, stance;
+        int ap, ammo = SIDEARM.magazine, stance;
         /** His ranged weapon (09d round 5: the raiders' bows beside the pistols, `data/arena-foes.json`), and the rounds or arrows he
          *  carries besides the loaded ones (they hoard: Marek 11-24, *"they will hoard it, it is what ensures that they have dominance"*);
          *  with none left he draws his knife. */
-        Weapon gun = SMG;
+        Weapon gun = SIDEARM;
         int reserve = 99;
         /** The name of the weapon he fights with (the pistol, a bow, a machete), for the search of his body. */
-        String weaponName = SMG.name;
+        String weaponName = SIDEARM.name;
         /** An ALLY OF CONVENIENCE (09d round 5, Marek 11-24: *"if some other enemy attacks on the same map, it may make the group that does
          *  not fight already allies of convinience instead"*): he fights the others, never the party; his kill XP is paid (once). */
         boolean ally, paid;
@@ -434,7 +439,7 @@ public final class Battle implements Listener {
         boolean radiation, genes, alpha;
         /** TODO 98: the HP a rest-only weapon took (a CoS blade's): no Stimpak and the like gives them back, only rest. */
         int restOnly;
-        double gunHealth = SMG.maxHealth;
+        double gunHealth = SIDEARM.maxHealth;
         boolean dropped, broken, moved, steadied, lostTurn;
         /** Lying on the ground (knocked down or out, dying): the prone +4 AC and +20 to be hit within reach. */
         boolean lying() { return down || out || dying(); }
@@ -619,11 +624,11 @@ public final class Battle implements Listener {
         /** {@link Bodies} (TODO 51): the discharges left today; the wings' turns in a row and the last; the light and the display spent, the display's round. */
         int zaps, flights, flewRound = -9, aweRound = -9;
         boolean smitten, awed, stared;
-        /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
-        /** TODO 122: his Guns are over {@link #FAST_SKILL} (set as his turn's modes are read). */
-        boolean fastGuns;
+        /** TODO 122: his Guns, for fast fire ({@link #fastFire}; set as his turn's modes are read). */
+        double guns;
         /** TODO 175: his own turns a flashbang still blinds him ({@link Subdue#wearsOff}). */
         int dazzle;
+        /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
         int apLoss;
         /** 05d round 7: the AP already paid into a long action ("reload:" or "clean:" + the weapon's tag); the shots each black-powder
          *  gun fired since it was cleaned; the round his black-powder smoke hangs over him. */
@@ -1345,7 +1350,7 @@ public final class Battle implements Listener {
         s.dummies.add(d.getUniqueId());
         Target t = new Target(name);
         // round 11 (Marek: *"their guns should definitely be quite used"*): 25-60 % condition [EXAMPLE]: less damage, and they jam
-        t.gunHealth = Math.max(1, SMG.maxHealth * (0.25 + 0.35 * rnd.nextDouble()));
+        t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * rnd.nextDouble()));
         t.xp = killXp(t);   // the kill XP it is made with, as on a battle map (`Arena`): a raider who later draws his knife pays the same
         s.targets.put(d.getUniqueId(), t);
         d.customName(Component.text(t.label(), NamedTextColor.RED));
@@ -2152,7 +2157,7 @@ public final class Battle implements Listener {
         if (!t.melee && t.gun != null && !t.gun.modes.isEmpty()) {
             int shot = Math.max(1, t.gun.modes.get(0).ap());
             double mean = (t.gun.minDmg + t.gun.maxDmg) / 2.0, single = mean * Math.max(1, ap / shot);
-            Mode burst = Raiders.burstMode(t.gun);   // OPEN 42 (RULED 11-30: *"Should the XP count the burst? - yes."*): its rounds at the target
+            Mode burst = Raiders.burstMode(t);   // OPEN 42 (RULED 11-30: *"Should the XP count the burst? - yes."*): its rounds at the target
             return burst == null ? single : Math.max(single, mean * Combat.burstAtTarget(burst.ammo()) * (ap / Math.max(1, burst.ap())));
         }
         return (t.minDmg + t.maxDmg) / 2.0 * Math.max(1, ap / Math.max(1, t.attackAp));
@@ -2640,10 +2645,17 @@ public final class Battle implements Listener {
         if (!moved(s, at)) s.steadied = false;
     }
 
-    /** TODO 122 (the 49th, Marek 12-15: *"someone fast-triggering while ignoring any aiming and recoil ... only with Guns skill above 50"*):
-     *  a burst of a gun that has none, by the burst's own rules (`Combat.spray`), 1 AP more than the single shot. */
+    /** TODO 122 (the 49th, Marek 12-15: *"someone fast-triggering while ignoring any aiming and recoil ... only with Guns skill above 50"*;
+     *  12-25: *"should come from the skill Gun at 50"*, so 50 is enough, the raiders' own): a burst of a gun that has none, by the burst's own
+     *  rules (`Combat.spray`), 1 AP more than the single shot; anybody's, a player's or a foe's ({@link #fastFire}). */
     static final String FAST = "Fast fire";
     static final int FAST_SKILL = 50;
+
+    /** His fast fire with this gun at these Guns, or null (no such gun, too little skill, or the gun has a burst of its own). */
+    static Mode fastFire(Weapon w, double guns) {
+        if (w == null || w.fast < 2 || guns < FAST_SKILL || w.modes.stream().anyMatch(x -> x.ammo() > 1)) return null;
+        return new Mode(FAST + " (" + w.fast + ")", w.modes.get(0).ap() + 1, 0, w.fast, false);
+    }
 
     /** The modes in order; after a move, "Steady (1 AP)" comes first (Marek 11-14: the optional 1 AP to steady after moving). */
     List<Mode> modes(State s, Weapon w, Location at) {
@@ -2653,8 +2665,8 @@ public final class Battle implements Listener {
             if (x.aimed() && s.noAim) continue;   // a rage cannot aim (the CoS shop's 12-12)
             else l.add(s.chi >= 0 && w.skill.equals("Unarmed") && !x.aimed()
                     ? new Mode(x.name().equals("Thrust") ? chiName(s.chi) + ", focused" : chiName(s.chi), x.ap(), x.toHit(), x.ammo(), x.aimed()) : x);
-        if (w.fast > 1 && s.fastGuns && w.modes.stream().noneMatch(x -> x.ammo() > 1))   // TODO 122
-            l.add(new Mode(FAST + " (" + w.fast + ")", w.modes.get(0).ap() + 1, 0, w.fast, false));
+        Mode quick = fastFire(w, s.guns);   // TODO 122
+        if (quick != null) l.add(quick);
         if (w.blunt && !w.modes.isEmpty()) l.add(new Mode(Subdue.MODE, w.modes.get(0).ap(), 0, 0, false));   // TODO 124
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
         if (w.skill.equals("Unarmed") && s.sting > 0)   // GMd-BODIES §8: the wrist sting, an unarmed blow with its poison
@@ -2688,7 +2700,7 @@ public final class Battle implements Listener {
     void show(Player p, State s, Character c, String event) {
         long now = System.currentTimeMillis();
         if (event != null) { s.lastEvent = event; s.lastEventAt = now; }
-        s.fastGuns = c.skill("Guns") > FAST_SKILL;   // TODO 122
+        s.guns = c.skill("Guns");   // TODO 122
         Component bar = bar(p, s, c);
         p.sendActionBar(bar);
         s.lastBarText = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(bar);

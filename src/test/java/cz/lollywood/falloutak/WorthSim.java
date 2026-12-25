@@ -194,7 +194,7 @@ class WorthSim extends MockGame {
 
     List<Policy> policiesFor(Battle.Weapon w) {
         List<Policy> l = policies(w);
-        if (skill <= Battle.FAST_SKILL) l.removeIf(p -> p.m().name().equals(Battle.FAST));   // TODO 122: the untrained cannot
+        if (skill < Battle.FAST_SKILL) l.removeIf(p -> p.m().name().equals(Battle.FAST));   // TODO 122: the untrained cannot
         if (targetShield != null) {
             List<Policy> all = new ArrayList<>(l);
             for (Policy p : l) all.add(new Policy(p.m(), p.part(), p.stop(), true));
@@ -220,7 +220,7 @@ class WorthSim extends MockGame {
                 if (m.aimed()) { l.add(new Policy(m, Rules.Part.HEAD, stop)); l.add(new Policy(m, Rules.Part.EYES, stop)); }
                 else l.add(new Policy(m, Rules.Part.TORSO, stop));
             }
-        if (w.fast > 1 && w.modes.stream().noneMatch(m -> m.ammo() > 1)) for (int stop : STOPS)   // TODO 122: fast fire, the trained man's (`fight` skips it at Guns 50 or less)
+        if (w.fast > 1 && w.modes.stream().noneMatch(m -> m.ammo() > 1)) for (int stop : STOPS)   // TODO 122: fast fire, the trained man's (`fight` skips it under Guns 50)
             l.add(new Policy(new Battle.Mode(Battle.FAST, w.modes.get(0).ap() + 1, 0, w.fast, false), Rules.Part.TORSO, stop));
         return l;
     }

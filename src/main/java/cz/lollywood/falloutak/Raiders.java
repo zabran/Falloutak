@@ -27,14 +27,12 @@ import java.util.*;
  * the shot if the spot is near enough; after walking he steadies (1 AP) when he still has a shot left; AP he cannot use for a
  * shot crouches him (2 AP) [the crouch mine, Tactics-like]. His shots are the player's own rules (Combat), with the player's AC
  * (Agility + stance) and the light at the player; his gun's BURST by Fallout 2's spray when its to-hit is 50 % or more, his ROCKET
- * bursting where it lands (TODO 42, {@link #volley}). [EXAMPLE: the raider fires the workbook's 10mm Pistol with skill 50, the Battle
- * tab's two shooters' value; the tab gives him a chainsaw and no skill.]
+ * bursting where it lands (TODO 42, {@link #volley}). [EXAMPLE: the raider fires a 9mm pistol ({@link Battle#SIDEARM}) with skill 50, the
+ * Battle tab's two shooters' value, so he can fire it fast; the tab gives him a chainsaw and no skill.]
  */
 final class Raiders {
     final Battle b;
     Raiders(Battle b) { this.b = b; }
-
-    static final int SHOT_AP = Battle.SMG.modes.get(0).ap();
 
     /** TODO 77 (RULED 12-04 (2)): a guard goose's steel beak halves the DT of a light outfit (his class, 05b §2) against its blow [EXAMPLE]. */
     static int beakDt(Battle.Target t, Character c, int dt, String kind) {
@@ -392,10 +390,11 @@ final class Raiders {
                         + (t.machine ? "it fights with its " + t.attack : "he draws his knife") + "."); b.label(le, t); });
                 return Ready.KNIFE;
             }
-            if (t.ap < SHOT_AP) { q.add(() -> out.accept(t.name + "'s gun is still jammed.")); return Ready.NONE; }
-            t.ap -= SHOT_AP;
+            int cost = shotAp(t);   // the attack's own AP
+            if (t.ap < cost) { q.add(() -> out.accept(t.name + "'s gun is still jammed.")); return Ready.NONE; }
+            t.ap -= cost;
             t.jammed = false;
-            q.add(() -> out.accept(t.name + " clears his jammed gun (" + have + " ≥ " + need + ", " + SHOT_AP + " AP)."));
+            q.add(() -> out.accept(t.name + " clears his jammed gun (" + have + " ≥ " + need + ", " + cost + " AP)."));
         }
         if (t.ammo <= 0 && t.reserve <= 0) {   // 09d round 5: his hoard is spent; he draws his knife
             drawKnife(t);
@@ -421,7 +420,7 @@ final class Raiders {
     private void crossVolley(Battle.Fight f, Player any, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o, int fired) {
         if (f.over || t.melee || t.dead || t.dying() || t.down || t.out || t.frozen || t.jammed || t.dropped || t.broken || Combat.broken(t.gunHealth)
                 || t.ammo <= 0 || o.dead || o.escaped || ol.isDead() || b.state(any) == null) return;
-        Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t.gun);
+        Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t);
         if (burst != null && t.ap >= burst.ap() && burstPicked(Combat.toHit(aimAt(f, le, t, ol, o, burst)).chance())) m = burst;
         if (Battle.fusion(t.gun) && t.heat.mustCool(f.round, Battle.heatCap(t.gun))) {   // TODO 81
             if (fired == 0) b.tell(f, t.name + " holds " + (t.machine ? "its" : "his") + " fire at " + o.name + ": the " + t.gun.name + " must cool (heat "
@@ -913,7 +912,13 @@ final class Raiders {
 
     static boolean burstPicked(int burstChance) { return burstChance >= BURST_SURE; }
 
-    /** His gun's burst mode (more than one round, not aimed), or null. */
+    /** His burst with the gun in his hands: the gun's own, else fast fire by his Guns ({@link Battle#fastFire}: the 209th), or null. */
+    static Battle.Mode burstMode(Battle.Target t) {
+        Battle.Mode own = burstMode(t.gun);
+        return own != null || t.melee ? own : Battle.fastFire(t.gun, t.skill);
+    }
+
+    /** A gun's own burst mode (more than one round, not aimed), or null. */
     static Battle.Mode burstMode(Battle.Weapon w) {
         if (w == null || w.melee()) return null;
         for (Battle.Mode m : w.modes) if (m.ammo() > 1 && !m.aimed()) return m;
@@ -945,7 +950,7 @@ final class Raiders {
         boolean can = b.inBattle(p) && !t.dead && !t.dying() && !t.down && !t.out && !t.frozen && !t.jammed && !t.dropped && !t.broken
                 && !Combat.broken(t.gunHealth) && t.ammo > 0 && !t.melee;
         if (can) {
-            Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t.gun);
+            Battle.Mode m = t.gun.modes.get(0), burst = burstMode(t);
             if (burst != null && t.ap >= burst.ap() && burstPicked(chanceNow(p, s, c, le, t, burst))) m = burst;
             if (Battle.fusion(t.gun) && t.heat.mustCool(Battle.roundNow(s), Battle.heatCap(t.gun))) {   // TODO 81: his fusion gun must cool: he holds his fire
                 if (fired == 0) say(p, t.name + " holds " + (t.machine ? "its" : "his") + " fire: the " + t.gun.name + " must cool (heat "

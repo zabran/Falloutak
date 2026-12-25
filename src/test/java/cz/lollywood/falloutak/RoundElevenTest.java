@@ -126,7 +126,7 @@ class RoundElevenTest extends MockGame {
         p.performCommand("sheet battle");
         Battle.State s = plugin.battle.state(p);
         for (Battle.Target t : s.targets.values()) {
-            double cond = t.gunHealth / Battle.SMG.maxHealth;
+            double cond = t.gunHealth / t.gun.maxHealth;
             assertTrue(cond >= 0.25 - 1e-9 && cond <= 0.6 + 1e-9, "quite used: " + cond);
             t.gunHealth = 2;   // near the worst (1 point = broken)
         }

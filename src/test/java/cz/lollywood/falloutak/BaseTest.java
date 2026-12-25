@@ -39,12 +39,12 @@ class BaseTest {
         assertTrue(b.unlocked(Data.ARMOUR.get("Leather Armor"), "Legs"));             // what was brought in stays
         // the other items the same way
         assertTrue(b.unlocked(d("Pistols", "Pipe pistol")));
-        Production.Design ten = d("Pistols", "10mm Pistol");                          // Tier III
+        Production.Design ten = d("Pistols", "10mm Pistol");                          // Tier III R3 (the 209th)
         assertFalse(b.unlocked(ten));
         b.disassemble(ten, 1, 100);
         assertTrue(b.unlocked(ten));
         assertEquals(ten.parts.stream().filter(p -> p.type.equals("Firearm parts")).mapToInt(p -> p.count).sum(),
-                b.count("Firearm parts", 3, 1));                                       // and its parts are in the store (99: by its work)
+                b.count("Firearm parts", 3, 3));                                       // and its parts are in the store (99: by its work)
         Production.Design knife = d("Knives", "Combat knife");                       // Tier III: the GM unlocks it by its key
         assertFalse(b.unlocked(knife));
         assertTrue(b.toggleSet(knife.key()));

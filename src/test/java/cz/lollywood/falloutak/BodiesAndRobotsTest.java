@@ -73,11 +73,11 @@ class BodiesAndRobotsTest extends MockGame {
     void theKillXpIsNineTimesTheHarmItCanDoBeforeItDies() {
         assertEquals(245 / 17.0, Battle.yardstickHit(2, 0.2), 1e-9, "the hunting rifle 12-28 through a raider's DT 2, DR 20 %");
         Battle.Target raider = Arena.target(Arena.FOES.get("raider"), "raider", new Random(1));
-        assertEquals(8.5, Battle.perTurn(raider), 1e-9, "his SMG's 5-12 once a turn (7 AP, 5 a shot)");
+        assertEquals(7.5, Battle.perTurn(raider), 1e-9, "his 9mm pistol's 5-10 once a turn (7 AP, 4 a shot, 5 fired fast: one round of three at the target)");   // until 0.331.0 the 10mm's 8.5
         // Marek 12-01: *"XP should include the equipment in the calculation"*: the man met pays through what he wears
-        assertEquals(Rules.killXp(raider.hpMax, Battle.yardstickHit(raider), 8.5), Battle.killXp(raider), "9 × 26 / his hit through his pieces × 8.5");
+        assertEquals(Rules.killXp(raider.hpMax, Battle.yardstickHit(raider), 7.5), Battle.killXp(raider), "9 × 26 / his hit through his pieces × 7.5");
         assertEquals(Battle.killXp(raider), raider.xp, "set as it was made");
-        assertEquals(138, Arena.xpOfKey("raider"), "the statblock named: 9 × 26 / 14.41 × 8.5 (its DT 2, DR 20 %)");
+        assertEquals(122, Arena.xpOfKey("raider"), "the statblock named: 9 × 26 / 14.41 × 7.5 (its DT 2, DR 20 %); 138 with the 10mm");
         assertEquals(250, Arena.xpOfKey("250"), "the GM's own number");
         assertEquals(-1, Arena.xpOfKey("nonsense"));
         long dog = Arena.xpOfKey("dogs"), tiger = Arena.xpOfKey("tigers"), trhac = Arena.xpOfKey("trhac");

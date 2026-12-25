@@ -2643,25 +2643,25 @@
    "category": "Pistols",
    "group": "Ranged weapons",
    "skill": "Guns",
-   "name": "10mm Pistol",
+   "name": "Workshop pistol",
    "tier": 3,
    "rarity": 1,
    "parts": [
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 226
+     "count": 138
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 40
+     "count": 24
     }
    ],
    "makes": 1,
    "slot": "",
    "set": "",
-   "kg": 0.78
+   "kg": 0.9
   },
   {
    "category": "Pistols",
@@ -2806,6 +2806,30 @@
    "slot": "",
    "set": "",
    "kg": 1.9
+  },
+  {
+   "category": "Pistols",
+   "group": "Ranged weapons",
+   "skill": "Guns",
+   "name": "10mm Pistol",
+   "tier": 3,
+   "rarity": 3,
+   "parts": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "count": 263
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "count": 45
+    }
+   ],
+   "makes": 1,
+   "slot": "",
+   "set": "",
+   "kg": 0.78
   },
   {
    "category": "Pistols",
@@ -3010,12 +3034,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 221
+     "count": 279
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 36
+     "count": 48
     }
    ],
    "makes": 1,
@@ -3178,12 +3202,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 556
+     "count": 420
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 96
+     "count": 71
     }
    ],
    "makes": 1,
@@ -3202,12 +3226,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 279
+     "count": 212
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 48
+     "count": 35
     }
    ],
    "makes": 1,
@@ -3394,12 +3418,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 170
+     "count": 219
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 19
+     "count": 24
     }
    ],
    "makes": 1,
@@ -3466,12 +3490,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 390
+     "count": 294
     },
     {
      "type": "Light weapon parts",
      "tier": 3,
-     "count": 46
+     "count": 34
     }
    ],
    "makes": 1,
@@ -3562,12 +3586,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 550
+     "count": 703
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 1
+     "count": 2
     }
    ],
    "makes": 1,
@@ -3586,12 +3610,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 746
+     "count": 561
     },
     {
      "type": "Machinery",
      "tier": 3,
-     "count": 2
+     "count": 1
     }
    ],
    "makes": 1,
@@ -3610,7 +3634,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 891
+     "count": 668
     },
     {
      "type": "Machinery",
@@ -3730,12 +3754,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 200
+     "count": 259
     },
     {
      "type": "Electronics",
      "tier": 3,
-     "count": 42
+     "count": 53
     }
    ],
    "makes": 1,
@@ -4521,7 +4545,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 565
+     "count": 725
     }
    ],
    "makes": 1,
@@ -4540,7 +4564,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 1052
+     "count": 789
     }
    ],
    "makes": 1,
@@ -4559,7 +4583,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 754
+     "count": 566
     }
    ],
    "makes": 1,
@@ -4833,12 +4857,12 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 60
+     "count": 79
     },
     {
      "type": "Hard weapon parts",
      "tier": 3,
-     "count": 9
+     "count": 11
     }
    ],
    "makes": 1,
@@ -4948,7 +4972,7 @@
     {
      "type": "Firearm parts",
      "tier": 3,
-     "count": 10
+     "count": 13
     }
    ],
    "makes": 1,

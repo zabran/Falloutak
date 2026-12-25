@@ -95,9 +95,9 @@ final class Arena {
         for (Group g : groups) {
             List<Foe> m = mix(g.kind().key());
             for (Foe f : m.isEmpty() ? java.util.Collections.singletonList(foe(g.kind().key())) : m)
-                if (f != null) r = Math.max(r, f.gun() ? Battle.SMG.range : f.reach());
+                if (f != null) r = Math.max(r, f.gun() ? Battle.SIDEARM.range : f.reach());
         }
-        for (Group g : groups) if (raiderKind(g.kind().key())) r = Math.max(r, Math.max(Battle.SMG.range, bowRange()));
+        for (Group g : groups) if (raiderKind(g.kind().key())) r = Math.max(r, Math.max(Battle.SIDEARM.range, bowRange()));
         return r;
     }
 
@@ -1072,7 +1072,7 @@ final class Arena {
         t.cloud = foe.cloud() > 0;   // TODO 77: a cloud of animals a hit fells one at a time (the bats, 12-04)
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
-        if (foe.gun()) t.gunHealth = Math.max(1, Battle.SMG.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
+        if (foe.gun() && foe.weapons().isEmpty()) t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
         t.xp = Battle.killXp(t);
         return t;

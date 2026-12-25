@@ -79,7 +79,7 @@ class BurstAndRocketTest extends MockGame {
         Battle.Mode smg = Raiders.burstMode(Battle.GEAR.get("9mm SMG"));
         assertNotNull(smg);
         assertEquals(10, smg.ammo());
-        assertNotNull(Raiders.burstMode(Battle.SMG), "the raider's pistol has its 3-round burst too");
+        assertNull(Raiders.burstMode(Battle.SMG), "a pistol has none of its own: fast fire comes from his Guns (the 209th)");
         assertNull(Raiders.burstMode(Battle.GEAR.get("Recurve bow")), "a bow has no burst");
         assertNull(Raiders.burstMode(Battle.GEAR.get("Rocket launcher")));
         assertEquals(2, Raiders.mindedRadius(2, 5));

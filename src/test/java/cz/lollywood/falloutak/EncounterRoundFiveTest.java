@@ -198,7 +198,7 @@ class EncounterRoundFiveTest extends MockGame {
         Raiders.drawKnife(t);
         assertTrue(t.melee);
         assertEquals(Battle.KNIFE.maxDmg, t.maxDmg);
-        assertEquals(12, Arena.FOES.get("raider").reserve(), "the pistol raider's one spare magazine");
+        assertEquals(12, Arena.FOES.get("raider").reserve(), "the pistol raider's dozen spare rounds");
     }
 
     @Test

@@ -174,7 +174,7 @@ class PartArmourTest extends MockGame {
 
     @Test
     void aRaidersKillXpCountsWhatHeWears() {   // Marek 12-01: *"XP should include the equipment in the calculation"*
-        assertEquals(138, Arena.xpOfKey("raider"), "the statblock named: its own whole-body armour, the yardstick's anchor");
+        assertEquals(122, Arena.xpOfKey("raider"), "the statblock named: its own whole-body armour, the yardstick's anchor");
         Battle.Target t = Arena.target(Arena.FOES.get("raider"), "raider", new Random(1));
         assertFalse(t.worn.isEmpty());
         long dressed = Battle.killXp(t);
