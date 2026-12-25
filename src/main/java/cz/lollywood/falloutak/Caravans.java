@@ -181,8 +181,8 @@ final class Caravans {
         Deal d = deals.get(town);
         if (d != null && d.kind.equals("leader")) return "! " + town + " has a deal with you already (" + Math.round(100 * d.rate) + " %)";
         if (d != null && d.closed) return "! the leader of " + town + " wants " + Barter.money(d.demand) + " first (what your routes owe him)";
-        Character talker = best(party, "Rhetorics"), reckoner = best(party, "Economy");
-        double rh = talker == null ? 0 : talker.skill("Rhetorics"), ec = reckoner == null ? 0 : reckoner.skill("Economy");
+        Character talker = talker(party, "leader:" + town), reckoner = best(party, "Economy");
+        double rh = talker == null ? 0 : said(talker, party, "leader:" + town), ec = reckoner == null ? 0 : reckoner.skill("Economy");
         if (rh < DEAL_SKILL || ec < DEAL_SKILL)
             return "! the leader of " + town + " will not bind himself to you: Rhetorics " + DEAL_SKILL + " to win him (the party's best " + Math.round(rh)
                     + ") and Economy " + DEAL_SKILL + " to set the terms (the party's best " + Math.round(ec) + "), one person or two";
@@ -197,6 +197,23 @@ final class Caravans {
         tellGm("caravans: " + who + " made a deal with the leader of " + town + ": the routes pay " + Math.round(100 * n.rate) + " % on its market");
         return "The leader of " + town + " agrees: your routes trade on its market for " + Math.round(100 * n.rate) + " % (an outsider pays "
                 + Math.round(100 * OUTSIDER_TAX) + " %), at prices " + reckoner.name + " set (Economy " + Math.round(ec) + ", nobody pays for starting the trade).";
+    }
+
+    /** What a member's word is worth to somebody: his Rhetorics, what he slipped him, his music there today. */
+    private static double word(Character c, String who) { return c.skill("Rhetorics") + Bribe.held(c, who) + Music.bonus(c); }
+
+    /** The one whose word is worth most to him. */
+    private static Character talker(List<Character> party, String who) {
+        Character b = null;
+        for (Character c : party) if (c != null && !c.dead && (b == null || word(c, who) > word(b, who))) b = c;
+        return b;
+    }
+
+    /** The word is spoken: what it was worth; the bribes are gone. */
+    private static double said(Character talker, List<Character> party, String who) {
+        double w = word(talker, who);
+        for (Character c : party) if (c != null) Bribe.spend(c, who);
+        return w;
     }
 
     /** The party's living member best at a skill. */
@@ -286,8 +303,8 @@ final class Caravans {
         if (!powersOn(r).contains(power)) return "! " + nm + " has no patrols on the way of " + r.name + ": no toll to change";
         String why = important(r);
         if (why == null) return "! " + nm + "'s leader sees nothing in " + r.name + " for his land: a pass only for a route that sells a good where it is lacking";
-        Character talker = best(party, "Rhetorics"), reckoner = best(party, "Economy");
-        double rh = talker == null ? 0 : talker.skill("Rhetorics"), ec = reckoner == null ? 0 : reckoner.skill("Economy");
+        Character talker = talker(party, "post:" + power), reckoner = best(party, "Economy");
+        double rh = talker == null ? 0 : said(talker, party, "post:" + power), ec = reckoner == null ? 0 : reckoner.skill("Economy");
         if (rh < DEAL_SKILL || ec < DEAL_SKILL)
             return "! " + nm + "'s leader will not change his tolls for you: Rhetorics " + DEAL_SKILL + " to win him (the party's best " + Math.round(rh)
                     + ") and Economy " + DEAL_SKILL + " to set the terms (the party's best " + Math.round(ec) + "), one person or two";
@@ -1433,6 +1450,7 @@ final class Caravans {
         String nm = powerName(power);
         lines.add(line(nm + "'s local leader: his patrols take their toll at every meeting, it pays for them; for a route that brings his land a lacking good "
                 + "he may take " + Math.round(100 * PASS_SHARE) + " % of its sales instead (Rhetorics and Economy " + DEAL_SKILL + ", one of you or two).", NamedTextColor.GRAY));
+        Bribe.button(pl, p, "post:" + power, "the leader here", lines, b, x -> passMenu(pl, x, power));
         for (Route r : routes) {
             if (r.passes != null && r.passes.containsKey(power)) { lines.add(line(r.name + ": his pass, " + Math.round(100 * r.passes.get(power)) + " % of its sales", NamedTextColor.GREEN)); continue; }
             b.add(btn("A pass for " + r.name, String.join(" - ", r.stops), x -> {

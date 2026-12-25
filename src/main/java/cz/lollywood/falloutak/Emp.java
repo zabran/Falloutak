@@ -184,6 +184,7 @@ final class Emp {
             if (engineering >= n) { c.armourOff.remove(set); done.add("the " + set); } else not.add("the " + set + " (Engineering " + n + ")");
         }
         for (Character.Effect e : new ArrayList<>(c.implantsOff)) {
+            if (c.implantsStarved.contains(e.name())) { not.add(base(e.name()) + " (no power: feed it)"); continue; }   // TODO 52: {@link Flaws}
             int n = need(tier(e.name()));
             if (engineering >= n) { c.implantsOff.remove(e); c.effects.add(e); done.add(base(e.name())); } else not.add(base(e.name()) + " (Engineering " + n + ")");
         }
@@ -195,7 +196,7 @@ final class Emp {
     static String line(Character c) {
         if (!anyOff(c)) return null;
         List<String> l = new ArrayList<>(c.armourOff);
-        for (Character.Effect e : c.implantsOff) l.add(base(e.name()));
+        for (Character.Effect e : c.implantsOff) l.add(base(e.name()) + (c.implantsStarved.contains(e.name()) ? " (no power)" : ""));
         return "EMP: off until mended: " + String.join(", ", l);
     }
 }

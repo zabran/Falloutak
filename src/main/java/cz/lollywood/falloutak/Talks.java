@@ -112,10 +112,11 @@ final class Talks {
                 + "position. An attack breaks it and catches them off guard; it can also go wrong, and then they shoot first.", NamedTextColor.GOLD));
         for (Player q : Travel.party(p)) {
             Character c = pl.character(q);
-            int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Achievements.talkBonus(c, m.e.kind().key()));
+            int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Bribe.held(c, Bribe.talk(m)) + Achievements.talkBonus(c, m.e.kind().key()));
             b.add(btn(q.getName() + " speaks (" + ch + " %" + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics"))
                     + " + 20 the first sight − 20 they came to fight" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : ""), x -> say(x, parley(pl, x, m, q))));
         }
+        Bribe.button(pl, p, Bribe.talk(m), "them", !m.e.kind().people(), lines, b, x -> speakerMenu(pl, x, m));   // thrown over with the first word
         Menus.menu(p, "Talk to " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
     }
 
@@ -125,7 +126,7 @@ final class Talks {
     static String parley(FalloutakPlugin pl, Player p, Travel.Met m, Player speaker) {
         if (!m.hostile() || !m.seen || !talks(m)) return "! you cannot talk to them";
         Character sc = pl.character(speaker);
-        Check k = check(sc, SEEN_FIRST + HOSTILE + Achievements.talkBonus(sc, m.e.kind().key()), rnd(pl));   // TODO 114: Charismatic, The Orc Question
+        Check k = check(sc, SEEN_FIRST + HOSTILE + Bribe.spend(sc, Bribe.talk(m)) + Achievements.talkBonus(sc, m.e.kind().key()), rnd(pl));   // TODO 114: Charismatic, The Orc Question
         Achievements.met(sc, m.e.kind().key());
         int failAt = k.ok() ? 0 : 1 + rnd(pl).nextInt(Battle.TALK_ROUNDS);
         Battle.Talk t = new Battle.Talk(speaker.getUniqueId(), speaker.getName(), m.e.kind().name(), k.text(), failAt);
@@ -139,27 +140,6 @@ final class Talks {
     static int paid, newsPaid;
 
     static int toll(Player p) { return TOLL_A_HEAD * Travel.party(p).size(); }
-
-    /** TODO 52, the key {@code bribe} (RULED: *"an item he has for +30 % to persuade"*): what is worth {@link #BRIBE_LEAST} and more, slipped before he speaks, once a talk [the least mine]. */
-    static final int BRIBE_LEAST = 10;
-
-    private static void bribe(FalloutakPlugin pl, Player p, Travel.Met m, List<Ui.Btn> b, List<Component> lines) {
-        int by = (int) Math.round(pl.character(p).other("bribe"));
-        if (m.bribe > 0) lines.add(line("What you slipped them helps: +" + m.bribe + " % to the next word.", NamedTextColor.GREEN));
-        else if (by > 0) b.add(btn("Slip them something", "an item of yours worth " + BRIBE_LEAST + " and more: +" + by + " % to persuade them", x -> bribePick(pl, x, m)));
-    }
-
-    private static void bribePick(FalloutakPlugin pl, Player p, Travel.Met m) {
-        List<Ui.Btn> b = new ArrayList<>();
-        for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
-            int v = takenAt(e.getKey(), pl.character(p), firstCond(p, e.getKey()));
-            if (v >= BRIBE_LEAST) b.add(btn(name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry", x -> {
-                if (m.bribe == 0 && takeOne(x, e.getKey(), null) >= 0) { m.bribe = (int) Math.round(pl.character(x).other("bribe")); say(x, "The " + name(e.getKey()) + " changes hands: they listen better (+" + m.bribe + " %)."); }
-                talkMenu(pl, x, m);
-            }));
-        }
-        Menus.menu(p, "Slip them something", List.of(line(b.isEmpty() ? "You carry nothing worth " + BRIBE_LEAST + "." : "Worth " + BRIBE_LEAST + " and more; it is gone whatever they say.", NamedTextColor.GRAY)), b, x -> talkMenu(pl, x, m));
-    }
 
     /** A peaceful talk's menu: a toll (raiders, bands) or news (patrols); traders go to the barter. */
     static void talkMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
@@ -184,9 +164,9 @@ final class Talks {
                     else talkMenu(pl, x, m);
                 }));
             }
-            bribe(pl, p, m, b, lines);
+            Bribe.button(pl, p, Bribe.talk(m), "them", lines, b, x -> talkMenu(pl, x, m));
             b.add(btn("Talk your way out", "Rhetorics " + Battle.sign(TOLL_TALK) + "; failed, they turn hostile", x -> {
-                Check k = check(pl.character(x), TOLL_TALK + m.bribe + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Check k = check(pl.character(x), TOLL_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) {
                     String r = pl.roster.award(x, Math.max(10, -TOLL_TALK), "a toll talked away (the check)");
@@ -199,10 +179,10 @@ final class Talks {
         } else {
             lines.add(line("They stop to talk: news of the roads. What they know of hidden camps costs goods worth " + NEWS_PRICE + " (paid so far: " + newsPaid
                     + "), or a good word.", NamedTextColor.YELLOW));
-            bribe(pl, p, m, b, lines);
+            Bribe.button(pl, p, Bribe.talk(m), "them", lines, b, x -> talkMenu(pl, x, m));
             b.add(btn("Hear their news", "what they say freely of the raiders near here (no hidden camps)", x -> { say(x, news(false)); Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x); }));
             b.add(btn("Ask about hidden camps", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, they say only the free news", x -> {
-                Check k = check(pl.character(x), NEWS_TALK + m.bribe + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
+                Check k = check(pl.character(x), NEWS_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) say(x, "They tell you more (" + k.text() + "): " + news(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "news talked out of a patrol (the check)"));
                 else say(x, "They will not say more (" + k.text() + "): " + news(false));
@@ -636,9 +616,10 @@ final class Talks {
         lines.add(line("The alpha of " + m.e.kind().name() + " steps out of the pack and speaks, a few rough words: this is its ground, and it "
                 + "knows what prowls round it. Of the old ones' dens it tells only for meat worth " + NEWS_PRICE + " (given so far: " + meatPaid
                 + "), or a good word.", NamedTextColor.GOLD));
+        Bribe.button(pl, p, Bribe.talk(m), "the alpha", true, lines, b, x -> alphaMenu(pl, x, m));
         b.add(btn("Hear the alpha", "the nearest den round its ground (no old ones')", x -> { say(x, dens(false)); Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x); }));
         b.add(btn("Ask about the old ones' dens", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, it says only the nearest den", x -> {
-            Check k = check(pl.character(x), NEWS_TALK, rnd(pl));
+            Check k = check(pl.character(x), NEWS_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Music.bonus(pl.character(x)), rnd(pl));
             if (k.ok()) say(x, "It tells you more (" + k.text() + "): " + dens(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "an alpha talked round (the check)"));
             else say(x, "It will not say more (" + k.text() + "): " + dens(false));
             Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x);

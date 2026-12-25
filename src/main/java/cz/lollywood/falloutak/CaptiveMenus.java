@@ -78,6 +78,7 @@ final class CaptiveMenus {
         List<Ui.Btn> b = new ArrayList<>();
         String why = Captives.notYet(c, now, pl().production.shortDay);
         int need = Captives.recruitNeed(c.loyalty);
+        if (why == null) Bribe.button(pl(), p, "captive:" + name, "him", lines, b, x -> captive(x, name));
         if (why == null)
             b.add(btn("Talk him into joining", "your Rhetorics " + Math.round(pc.skill("Rhetorics")) + " against " + need + " (50 + 10 x his loyalty " + c.loyalty
                     + "); a failed try waits a week", x -> talk(x, c)));
@@ -163,7 +164,7 @@ final class CaptiveMenus {
     private static void talk(Player p, Population.Person c) {
         Character pc = pl().character(p);
         int need = Captives.recruitNeed(c.loyalty);
-        long rh = Math.round(pc.skill("Rhetorics")) + Achievements.recruitBonus(pc);   // TODO 114: Twelve Villages
+        long rh = Math.round(pc.skill("Rhetorics")) + Achievements.recruitBonus(pc) + Bribe.spend(pc, "captive:" + c.name);   // TODO 114: Twelve Villages
         if (!Captives.talk(c, rh, pl().roster.pop.worldHours)) {
             pl().roster.save();
             say(p, "! " + c.name + " will not join you (Rhetorics " + rh + " of " + need + "): try again in a week.");

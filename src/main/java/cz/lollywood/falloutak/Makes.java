@@ -15,6 +15,7 @@ import java.util.Random;
  * key {@code maker} puts one of these into every weapon, piece of armour, shield and batch of rounds he assembles:
  * <ul><li>a weapon: an accessory of its tier fitted for nothing · a fifth less wear (its health +25 %) · +5 to hit · +10 % damage;
  * <li>armour: DT +1 on its part · a fifth less wear · Isolation +10 % · a quarter lighter; a shield: a fifth less wear;
+ * <li>a grenade: its blast a fifth stronger (frag, fire) · it reaches a block further · it never fails him (no dud, never at his feet);
  * <li>rounds: a better load of the calibre at no cost (hollow point, armour-piercing) · a fifth more of them.</ul>
  * The option is kept on the item like an accessory, in a place of its own ({@link #SLOT}) nobody takes it out of. Which one a design gets holds
  * for the day [mine]: assembling is instant and an item comes apart into all its parts, so a draw an item would be drawn again until it is the best.
@@ -28,14 +29,15 @@ final class Makes {
 
     static final String KEY = "maker", SLOT = "Make";
     static final String TRUE = "True make", KEEN = "Keen make", TOUGH = "Tough make", PLATED = "Plated make", LINED = "Lined make", LIGHT = "Light make",
-            ACCESSORY = "accessory", LOAD = "load", MORE = "more", BUILT_IN = "Built in: ", OWN = "Own batch";
-    static final double KEEN_DAMAGE = 1.1, TOUGH_WEAR = 1 / 1.25, MORE_ROUNDS = 1.2, STORE = 1.1;
+            STRONG = "Strong make", WIDE = "Wide make", SURE = "Sure make", ACCESSORY = "accessory", LOAD = "load", MORE = "more", BUILT_IN = "Built in: ", OWN = "Own batch";
+    static final double KEEN_DAMAGE = 1.1, TOUGH_WEAR = 1 / 1.25, MORE_ROUNDS = 1.2, STORE = 1.1, STRONG_BLAST = 1.2;
+    static final int WIDER = 1;
 
     /** What each does, in words. */
     static final Map<String, String> SAYS = new LinkedHashMap<>();
     static {
         SAYS.put(TRUE, "+5 to hit"); SAYS.put(KEEN, "+10 % damage"); SAYS.put(TOUGH, "a fifth less wear"); SAYS.put(PLATED, "DT +1"); SAYS.put(LINED, "Isolation +10 %");
-        SAYS.put(LIGHT, "a quarter lighter");
+        SAYS.put(LIGHT, "a quarter lighter"); SAYS.put(STRONG, "a fifth stronger"); SAYS.put(WIDE, "it reaches a block further"); SAYS.put(SURE, "it never fails");
     }
     /** What {@link Accessories} and {@link Upgrades} read for a make they have no design of (their own lists stay the designs' alone). */
     static final Map<String, Accessories.Effect> ON_WEAPON = Map.of(TRUE, new Accessories.Effect("", 5, false, false, false, 1, 0, "", "none"));
@@ -49,6 +51,7 @@ final class Makes {
         List<String> l = new ArrayList<>();
         if (d.armour()) l.addAll(List.of(PLATED, TOUGH, LINED, LIGHT));
         else if (d.group.equals("Shields")) l.add(TOUGH);
+        else if (THROWN.containsKey(d.name)) { if (List.of("frag", "fire").contains(THROWN.get(d.name))) l.add(STRONG); l.addAll(List.of(WIDE, SURE)); }
         else if (d.group.equals("Rounds")) { if (!loads(d).isEmpty()) l.add(LOAD); if (d.makes > 1 || d.tier > 0) l.add(MORE); }
         else if ((d.group.equals("Melee weapons") || d.group.equals("Ranged weapons")) && Battle.GEAR.containsKey(d.name)) {
             if (!accessories(d).isEmpty()) l.add(ACCESSORY);
@@ -68,6 +71,21 @@ final class Makes {
         Battle.Weapon w = Battle.GEAR.get(d.name);
         return Production.DESIGNS.values().stream().filter(x -> x.group.equals("Accessories") && !Upgrades.SLOTS.contains(x.category) && x.tier == d.tier && Accessories.fits(x.name, w, d)).toList();
     }
+
+    /** The grenades a player throws, by what bursts ({@link Battle}'s kinds). */
+    static final Map<String, String> THROWN = Map.of("Frag grenade", "frag", "Military frag grenade", "frag", "Pipe grenade", "frag", Battle.FIRE_BOTTLE, "fire", Battle.SMOKE_POT, "smoke", "Riot gas grenade", "gas", Battle.EMP_GRENADE, "emp");
+
+    /** What a master's hands gave an item, or null. */
+    static String of(ItemStack it) { return it == null ? null : Accessories.fitted(it).get(SLOT); }
+
+    /** A fight begins: the master's own grenades in the pack, by kind. */
+    static void count(Map<String, java.util.Deque<String>> masters, String name, ItemStack it) {
+        String kind = THROWN.get(name), make = kind == null ? null : of(it);
+        if (make != null) for (int i = 0; i < it.getAmount(); i++) masters.computeIfAbsent(kind, x -> new java.util.ArrayDeque<>()).add(make);
+    }
+
+    /** One is thrown: a master's own first; its make, or null for a common one. */
+    static String thrown(Map<String, java.util.Deque<String>> masters, String kind) { java.util.Deque<String> d = masters.get(kind); return d == null ? null : d.poll(); }
 
     private static Random day(Character c, Production.Design d, long day) { return new Random(Objects.hash(c.name, d.key(), day) * 0x9E3779B97F4A7C15L); }
 

@@ -700,12 +700,14 @@ final class ShelterPeople {
         if (st.ruled && mine) {
             if (!no.isEmpty()) lines.add(line("Another gathering: " + no + ".", NamedTextColor.GRAY));
             if (record()) b.add(btn("Show everybody the store's record", "the auditor's account has it: what the coach put aside; " + Txt.f(SHOWN) + " to him in every group", x -> { tell(pl, show(pl)); keep(pl); again.accept(x); }));
-            double s = Math.max(c.skill("Rhetorics"), c.skill("Economy"));
+            double s = Math.max(c.skill("Rhetorics"), c.skill("Economy")) + Bribe.held(c, "coach");
+            if (against(pl) >= RECALL - 1e-9) Bribe.button(pl, p, "coach", st.coach, lines, b, again);
             if (against(pl) < RECALL - 1e-9) lines.add(line("A deal: he laughs at it while more than two thirds of the people follow him.", NamedTextColor.GRAY));
             else b.add(btn("A deal: he stays the Speaker, you lead", "the better of your Rhetorics and Economy " + Math.round(s) + " against " + Math.round(deal(pl)) + " (50 and the share still behind him), under it a chance; once a week; he is a good Speaker", x -> {
                 long d = Prologue.day(pl);
                 if (d < st.offered + WEEK) { say(x, "! he thinks it over: again in " + (st.offered + WEEK - d) + " days"); again.accept(x); return; }
                 st.offered = d;
+                Bribe.spend(pl.character(x), "coach");
                 double need = deal(pl);
                 if (pl.rnd.nextDouble() * 100 < Rules.criticalChance(s, need)) {
                     pop.offices.put("Speaker", st.coach);
@@ -762,8 +764,10 @@ final class ShelterPeople {
                     List.of(Ui.In.text("i", Component.text("Your idea")).maxLength(200).build()),
                     form("Tell the GM", "", (v, y) -> { tellGm("shelter: " + y.getName() + " for " + g.name + " (" + t.says() + "): " + v.getText("i")); say(y, "The GM has it."); again.accept(y); }), again)));
         }
+        Bribe.button(pl, p, "group:" + g.name, "them", lines, b, again);
         b.add(btn("Talk with them", "your Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + Txt.f(TALK) + ", under it a chance: +" + Txt.f(WON) + " with them for " + Txt.f(WON_DAYS) + " days; one long talk a week", x -> {
-            String r = talk(pl, id, me, pl.character(x).skill("Rhetorics"), g, day);
+            String r = talk(pl, id, me, pl.character(x).skill("Rhetorics") + Bribe.held(pl.character(x), "group:" + g.name), g, day);
+            if (!r.startsWith("!")) Bribe.spend(pl.character(x), "group:" + g.name);
             if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(TALK, false), "a talk with " + g.name); programme(pl); }
             say(x, r.isEmpty() ? g.name + " listened: +" + Txt.f(WON) + "." : r);
             keep(pl);

@@ -552,6 +552,8 @@ public final class Battle implements Listener {
          *  "stim", "grenade", "gasgren", "thrown:<name>"), how many quick items he has, and each kit weapon's item in his inventory. */
         boolean own;
         final Map<String, Integer> reserve = new HashMap<>(), used = new HashMap<>(), quick = new HashMap<>();
+        /** TODO 52 ({@link Makes}): the grenades of a master hand he carries, by what bursts, in the order they fly. */
+        final Map<String, java.util.Deque<String>> masters = new HashMap<>();
         final Map<String, String> source = new HashMap<>();
         /** TODO 98: the CoS option of a weapon in his hands (its tag -> the option id). */
         final Map<String, String> cos = new HashMap<>();
@@ -1060,6 +1062,7 @@ public final class Battle implements Listener {
                 continue;
             }
             if (ROUNDS.contains(d.category)) { s.reserve.merge(d.key(), n, Integer::sum); continue; }
+            Makes.count(s.masters, d.name, it);   // TODO 52
             switch (d.name) {
                 case "Frag grenade", "Military frag grenade", "Pipe grenade" -> { s.quick.merge("grenade", n, Integer::sum); continue; }
                 case FIRE_BOTTLE -> { s.quick.merge("firegren", n, Integer::sum); continue; }   // TODO 77: it burns
@@ -1259,7 +1262,8 @@ public final class Battle implements Listener {
         var inv = p.getInventory();
         List<Integer> slots = new ArrayList<>();
         for (int i = 0; i < inv.getSize(); i++) { String id = Items.id(inv.getItem(i)); if (id != null && match.test(id)) slots.add(i); }
-        slots.sort(Comparator.comparingInt(i -> { Production.Design d = Items.made(Items.id(inv.getItem(i))); return d == null ? 0 : d.tier; }));
+        slots.sort(Comparator.comparingInt((Integer i) -> { Production.Design d = Items.made(Items.id(inv.getItem(i))); return d == null ? 0 : d.tier; })
+                .thenComparingInt(i -> Makes.of(inv.getItem(i)) == null ? 1 : 0));   // TODO 52: a master's own grenades fly first, they go first
         int took = 0;
         for (int i : slots) {
             if (took >= n) break;
@@ -2022,8 +2026,9 @@ public final class Battle implements Listener {
     String shockPlayer(Player p, State s, Character c, int passed, boolean wet) {
         int e = (int) Math.round(passed * (wet ? 1.5 : 1));
         if (e <= 0) return "";
+        String metal = Flaws.current(c, passed);   // TODO 52
         String surge = Emp.surge(c, passed, rnd);   // TODO 40 (RULED 11-29: *"the electrical damage should act as EMP"*)
-        String emp = surge.isEmpty() ? "" : " The current as an EMP (" + passed + ")" + surge + ".";
+        String emp = (metal.isEmpty() ? "" : " And " + metal + ".") + (surge.isEmpty() ? "" : " The current as an EMP (" + passed + ")" + surge + ".");
         int need = c.attrs(false)[Rules.E] * 10 + 20 - 10 * e, roll = d100.getAsInt();
         if (roll <= need) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + " <= " + need + ")." + emp;
         int lose = Math.max(2, e);
@@ -3966,6 +3971,13 @@ public final class Battle implements Listener {
      * it flies at someone else.
      */
     private void grenade(Player p, State s, Character c, int range, String kind) {
+        try { grenade0(p, s, c, range, kind); } finally { wider = 0; }
+    }
+
+    /** TODO 52 ({@link Makes}): how much further the grenade in the air reaches (a master's wide one). */
+    private int wider;
+
+    private void grenade0(Player p, State s, Character c, int range, String kind) {
         Aim a = aim(p, range);
         LivingEntity te = a != null && a.part() != null ? a.target() : null;
         Location aimAt;
@@ -3980,6 +3992,9 @@ public final class Battle implements Listener {
         boolean fire = kind.equals("fire");   // TODO 77: the fire bottle
         if (!pay(p, s, c, fire ? Combat.FIRE_BOTTLE_AP : 4, "the throw")) return;
         Sfx.at(p.getLocation(), "grenade.throw");
+        String make = Makes.thrown(s.masters, kind);   // TODO 52: a master's own
+        if (Makes.WIDE.equals(make)) wider = Makes.WIDER;
+        double blast = Makes.STRONG.equals(make) ? Makes.STRONG_BLAST : 1;
         Target tg = te != null ? s.targets.get(te.getUniqueId()) : null;
         int[] me = c.attrs(false);
         Combat.Shot sh = new Combat.Shot();
@@ -4012,7 +4027,8 @@ public final class Battle implements Listener {
         log.append(". Rolled ").append(r.d100()).append(": ");
         Location boom;
         LivingEntity direct = null;
-        if (r.critFail() && r.degree() >= 2) {   // degree 1 is an ordinary miss: it scatters
+        if (make != null) log.append("(").append(Makes.SAYS.get(make)).append(") ");
+        if (r.critFail() && r.degree() >= 2 && !Makes.SURE.equals(make)) {   // degree 1 is an ordinary miss: it scatters
             Combat.Failure f = Combat.critFailure(r.degree());
             log.append("CRITICAL FAILURE (degree ").append(r.degree()).append("): ");
             if (f.losesAmmo()) { log.append("a dud, it does not go off."); p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); show(p, s, c, "a dud"); if (f.losesTurn()) { s.ap = 0; s.apAtAnchor = 0; } return; }
@@ -4035,26 +4051,26 @@ public final class Battle implements Listener {
         }
         if (kind.equals("emp")) emp(p, s, c, boom, log);   // TODO 27: no blast, the EMP
         else if (kind.equals("smoke")) {   // TODO 77 (`09d` §1: *"smoke and fire drive it off"*): the smoke pot's cloud where it lands
-            Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), SMOKE_RADIUS, "smoke", 1, SMOKE_ROUNDS, "a smoke pot's cloud");
+            Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), SMOKE_RADIUS + wider, "smoke", 1, SMOKE_ROUNDS, "a smoke pot's cloud");
             s.clouds.add(z);
             Sfx.at(boom, "gas.release");
-            log.append(" A cloud of smoke rolls out: radius ").append(SMOKE_RADIUS).append(", ").append(SMOKE_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
+            log.append(" A cloud of smoke rolls out: radius ").append(SMOKE_RADIUS + wider).append(", ").append(SMOKE_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
             Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
             for (Map.Entry<UUID, Target> en : ts.entrySet()) {   // a swarm the cloud reaches is driven off at once (not the bats: echo)
                 Target t = en.getValue();
                 if (!Raiders.smokeDrives(t) || t.escaped || !(org.bukkit.Bukkit.getEntity(en.getKey()) instanceof LivingEntity le)) continue;
-                if (le.getWorld().equals(boom.getWorld()) && le.getLocation().distance(boom.clone().add(0, 1, 0)) <= SMOKE_RADIUS + t.swarm) log.append(driveOff(le, t, "the smoke"));
+                if (le.getWorld().equals(boom.getWorld()) && le.getLocation().distance(boom.clone().add(0, 1, 0)) <= SMOKE_RADIUS + wider + t.swarm) log.append(driveOff(le, t, "the smoke"));
             }
             pl.zones.apply(c, p);
         } else if (kind.equals("gas")) {   // 03b §3c (Marek 11-18: "the gas granade also hits specific space"): a cloud where it lands
-            Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), GAS_RADIUS, "riot gas", 1, GAS_ROUNDS, "a grenade's cloud");
+            Zones.Zone z = pl.zones.ball(boom.clone().add(0, 1, 0), GAS_RADIUS + wider, "riot gas", 1, GAS_ROUNDS, "a grenade's cloud");
             s.clouds.add(z);
             Sfx.at(boom, "gas.release");
-            log.append(" A cloud of riot gas I bursts out: radius ").append(GAS_RADIUS).append(", ").append(GAS_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
+            log.append(" A cloud of riot gas I bursts out: radius ").append(GAS_RADIUS + wider).append(", ").append(GAS_ROUNDS).append(" rounds (zone ").append(z.id).append(").");
             pl.zones.apply(c, p);
         } else {
-            if (fire) explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, Combat.FIRE_BOTTLE_MIN, Combat.FIRE_BOTTLE_MAX, "Fire", false);
-            else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log);
+            if (fire) explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, (int) Math.round(blast * Combat.FIRE_BOTTLE_MIN), (int) Math.round(blast * Combat.FIRE_BOTTLE_MAX), "Fire", false);
+            else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, (int) Math.round(blast * Combat.GRENADE_MIN), (int) Math.round(blast * Combat.GRENADE_MAX));
             Zones.Zone pocket = inBattle(p) ? pl.zones.at(boom.clone().add(0, 1, 0)) : null;
             if (pocket != null && pocket.kind().ignites()) {   // the burst is a flame: the pocket goes off too
                 log.append(" The burst sets off the ").append(pocket.gas).append("!");
@@ -4103,12 +4119,12 @@ public final class Battle implements Listener {
     void emp(Player p, State s, Character c, Location boom, StringBuilder log) {
         int power = Emp.MIN + rnd.nextInt(Emp.MAX - Emp.MIN + 1);
         Sfx.at(boom, "gas.release");   // a dull pop, no blast [mine]
-        log.append(" The pulse: EMP ").append(power).append(" within ").append(Combat.GRENADE_RADIUS).append(" blocks.");
+        log.append(" The pulse: EMP ").append(power).append(" within ").append(Combat.GRENADE_RADIUS + wider).append(" blocks.");
         List<Player> ps = s.fight != null ? players(s.fight) : List.of(p);
         Location mid = boom.clone().add(0, 1, 0);
         for (Player q : ps) {
             Location at = q.getLocation().clone().add(0, 1, 0);
-            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + 0.5 || !clearLine(mid, at)) continue;
+            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + wider + 0.5 || !clearLine(mid, at)) continue;
             String r = Emp.hit(pl.character(q), power, rnd);
             log.append(" ").append(q.equals(p) ? "You" : q.getName()).append(": ").append(r).append(".");
             if (!q.equals(p)) q.sendMessage(Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
@@ -4120,7 +4136,7 @@ public final class Battle implements Listener {
             Entity e = pl.getServer().getEntity(en.getKey());
             if (!(e instanceof LivingEntity le)) continue;
             Location at = le.getLocation().clone().add(0, 1, 0);
-            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + 0.5 || !clearLine(mid, at)) continue;
+            if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + wider + 0.5 || !clearLine(mid, at)) continue;
             int left = Emp.robotLeft(t, power);
             log.append(" ").append(t.name).append(": ").append(Emp.robotPulse(t, power)).append(".");
             hurt(le, t, left, new Combat.CritEffects(false, false, false, false, false, false, false, false, false), false, 0, log);
@@ -4270,7 +4286,7 @@ public final class Battle implements Listener {
             Sfx.at(boom, "burning");
         }
         Location centre = boom.clone().add(0, 0.5, 0);
-        int r = Combat.GRENADE_RADIUS;
+        int r = Combat.GRENADE_RADIUS + wider;
         List<String> hit = new ArrayList<>();
         Map<LivingEntity, Target> lit = new LinkedHashMap<>();   // TODO 77: the figures the fire reached, set aflame after the burst
         for (Entity e : w.getNearbyEntities(centre, r + 0.5 + SWARM_REACH, r + 1.5 + SWARM_REACH, r + 0.5 + SWARM_REACH)) {
@@ -4544,6 +4560,8 @@ public final class Battle implements Listener {
     private void endTurn(Player p, State s, Character c) {
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
         if (s.flight != null) drones.back(p, s, c, "your turn ends");   // TODO 28: back in his body first
+        String hot = Flaws.turn(c, Math.max(0, s.ap));   // TODO 52
+        if (!hot.isEmpty()) c.news.add(hot);
         s.carry = Math.max(0, s.ap);   // 05d round 7: the unused AP, carried into the next turn (at most the max)
         s.faceYaw = p.getLocation().getYaw();   // 05c §11: facing = where he looks as his turn ends
         s.ap = s.apAtAnchor = 0;

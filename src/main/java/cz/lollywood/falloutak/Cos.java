@@ -192,7 +192,7 @@ final class Cos {
     /** The grant's entry a mark of {@link Character#cosGiven} belongs to: the entry itself, or it with ":quest", ":gift", ":gene:name", ":wear:name". */
     static String entryOf(String given) {
         for (String k : List.of(":quest", ":gift")) if (given.endsWith(k)) return given.substring(0, given.length() - k.length());
-        for (String k : List.of(":gene:", ":wear:")) { int i = given.indexOf(k); if (i > 0) return given.substring(0, i); }
+        for (String k : List.of(":gene:", ":wear:", ":implant:", ":flaw:")) { int i = given.indexOf(k); if (i > 0) return given.substring(0, i); }
         return given;
     }
 
@@ -586,10 +586,14 @@ final class Cos {
                         case Standing.READ_ELITES -> "reads whoever rules: who they are among their own, who stands behind them";
                         case Standing.READ_UNDERWORLD -> "reads raiders and bands: who they are among their own, who stands behind their leader";
                         case "charge" -> "+" + Math.round(v) + " melee damage a block run at the foe that turn (at most +" + CHARGE_MOST + ")";
-                        case Makes.KEY -> "every weapon, piece of armour, shield and batch of rounds he assembles has something of its own (by the day), and what a crew with him makes for the store is " + Math.round((Makes.STORE - 1) * 100) + " % more";
+                        case Makes.KEY -> "every weapon, piece of armour, shield, grenade and batch of rounds he assembles has something of its own (by the day), and what a crew with him makes for the store is " + Math.round((Makes.STORE - 1) * 100) + " % more";
                         case Lines.KEY -> "sets up production lines: a crew there works at his skill (Engineering ÷ " + Lines.PER + " at once)";
-                        case Music.KEY -> "music: an evening's playing lifts his group (+" + Music.CHEER + " mood for a day) or feeds the party for a day in a settlement (Rhetorics, once a week)";
-                        case "bribe" -> "+" + Math.round(v) + " % to persuade whoever he slips something worth " + Talks.BRIBE_LEAST;
+                        case Music.KEY -> "music: an evening's playing lifts his group (+" + Music.CHEER + " mood for a day); in a settlement it brings money, by Rhetorics the inn's food and beds and now and then +1 with them, and +" + Music.BONUS + " to his word and spycraft there that day";
+                        case Clones.KEY -> "a virus that rewrites a person into his clone in a week: " + Math.round(v) + " lives more";
+                        case Flaws.HEAT -> "Pain +" + Txt.f(v) + " after a turn he ends with at most " + Flaws.LEFT + " AP unspent (his implants run hot)";
+                        case Flaws.POWER -> "his implants eat a unit of Power II or better every " + Txt.f(v) + " days";
+                        case Flaws.METAL -> "water and lightning hurt his implants";
+                        case "bribe" -> "+" + Math.round(v) + " % to persuade whoever he slips something worth " + Bribe.LEAST;
                         case "stare" -> "a stare: once a fight, " + CosWear.STARE_AP + " AP, a foe within " + CosWear.STARE_REACH + " blocks rolls at −" + CosWear.STARE_LESS + " for an hour";
                         case "stare_free" -> "the stare as often as he likes";
                         case "unbent" -> "the anomalies of time and gravity pass him by";
@@ -719,6 +723,7 @@ final class Cos {
             boolean was = c.cosApplied.remove(e);
             c.cos.remove(e);
             c.effects.removeIf(x -> ("cos:" + e).equals(x.slot()) || ("cos-state:" + idOf(e)).equals(x.slot()));
+            Gifts.back(c, e);
             c.perks.removeIf(f -> f.name().equals("CoS: " + o.name()) || f.gate().equals("CoS: " + o.name()));
             if (!o.perk().isEmpty() && c.perks.stream().noneMatch(f -> f.name().equals(o.perk())))
                 c.effects.removeIf(x -> ("perk:" + o.perk()).equals(x.slot()));

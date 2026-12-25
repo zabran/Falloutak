@@ -674,6 +674,8 @@ final class Society {
         int agents, fighters;
         boolean placed, discovered;
         double skill = -1, defence = -1, started;
+        /** What the schemer brought at its start besides his spycraft: a bribe ({@link Bribe}), an evening's music among them ({@link Music}). */
+        double slip;
         /** Its fighters' level (back a plot; the 170th: *"why lvl 1?"*): −1 = the schemer's group's, set when it succeeds. */
         double level = -1;
     }
@@ -797,7 +799,7 @@ final class Society {
     static List<Roll> roll(Population pop, Random rnd, java.util.function.ToDoubleFunction<String> spycraft, double ourDefence) {
         List<Roll> out = new ArrayList<>();
         for (Scheme s : new ArrayList<>(pop.schemes)) {
-            double me = s.skill >= 0 ? s.skill : spycraft.applyAsDouble(s.schemer);
+            double me = s.skill >= 0 ? s.skill : spycraft.applyAsDouble(s.schemer) + s.slip;
             double def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? ourDefence : FOREIGN_DEFENCE;
             double p = success(me, s.agents, def), q = discovery(me, s.agents, def);
             boolean done = rnd.nextDouble() < p;

@@ -78,7 +78,6 @@ final class Travel {
         /** The 170th: the party passed as their own (no toll, no feud's fire). */
         boolean asOwn;
         /** TODO 52: what somebody slipped them adds to the next word, % (0 none). */
-        int bribe;
         /** The 200th ({@link Motors}): the vehicle they came with, "" none. */
         String motor = "";
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
@@ -1454,6 +1453,7 @@ final class Travel {
                 if (Meds.opened(p, "Condoms") > 0 || Meds.count(p, "Condoms") > 0)
                     b.add(btn("The same, with a condom of your own", "one of the box; the risk × 0.2", x -> townHouse(pl, x, tw.name(), true)));
             }
+            if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name())) Bribe.button(pl, p, "leader:" + tw.name(), "the leader of " + tw.name(), lines, b, x -> menu(pl, x));
             if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))
                 b.add(btn("The leader of " + tw.name(), "a deal for your trade routes: " + Math.round(100 * Caravans.AGREED_TAX) + " % on its market, not an outsider's "
                         + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics and Economy " + Caravans.DEAL_SKILL + ", one of you or two)", x -> {

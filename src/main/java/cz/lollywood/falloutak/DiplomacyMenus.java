@@ -48,8 +48,9 @@ final class DiplomacyMenus {
         }
         for (Abroad.Lean w : new ArrayList<>(Diplomacy.st.wleans)) {   // stage 6b: a world group would join us
             lines.add(line(name(w.faction) + "'s " + w.job + " (" + Math.round(w.heads) + ") would join us: Rhetorics " + Math.round(Abroad.need(w)) + " wins them over", NamedTextColor.YELLOW));
+            if (rules) Bribe.button(Menus.pl, p, "people:" + w.faction, name(w.faction) + "'s people", lines, b, DiplomacyMenus::page);
             if (rules) b.add(btn("Win over " + name(w.faction) + "'s " + w.job, "your Rhetorics against " + Math.round(Abroad.need(w)) + " (50 + their loyalty ÷ 5); a roll below it",
-                    x -> { tell(x, Abroad.winOver(w, Menus.pl.character(x).skill("Rhetorics"), Menus.pl.rnd)); page(x); }));
+                    x -> { tell(x, Abroad.winOver(w, Menus.pl.character(x).skill("Rhetorics") + Bribe.spend(Menus.pl.character(x), "people:" + w.faction) + Music.with(Menus.pl.character(x), w.faction), Menus.pl.rnd)); page(x); }));
         }
         for (Diplomacy.Subject s : Diplomacy.st.subjects)
             if (s.subject.equals(US) || s.overlord.equals(US))
@@ -96,10 +97,13 @@ final class DiplomacyMenus {
                 b.add(btn("Refuse its offensive call", "−10", x -> { tell(x, Diplomacy.refuseCall(t, US, true)); faction(x, f); }));
         }
         if (rules) {
+            int word = Bribe.held(Menus.pl.character(p), "treaty:" + f) + Music.with(Menus.pl.character(p), f);
+            Bribe.button(Menus.pl, p, "treaty:" + f, "their envoy", lines, b, x -> faction(x, f));
+            if (Music.with(Menus.pl.character(p), f) > 0) lines.add(line("You played for their people today: +" + Music.BONUS + " to your word.", NamedTextColor.GREEN));
             for (String kind : Diplomacy.TERMS.keySet()) {
                 if (kind.equals("truce")) continue;
                 String why = Diplomacy.cannot(US, f, kind, envoy);
-                double a = Diplomacy.acceptance(US, f, kind, true, envoy);
+                double a = Diplomacy.acceptance(US, f, kind, true, envoy, word);
                 if (why != null) continue;
                 b.add(btn("Propose: " + kind + " (" + sign(a) + ")", Diplomacy.TERMS.get(kind).text() + "; it accepts at 0 or more (−20 + its reputation ÷ 2 + 10 × (our strength ÷ its − 1) + 20 a favour + 10 its interest + 25 afraid)",
                         x -> proposal(x, f, kind)));
@@ -116,6 +120,9 @@ final class DiplomacyMenus {
     /** The name of whoever proposes with those who rule there ({@link Standing}). */
     private static int envoy(Player p, String f) { return Reputation.of(f) <= Reputation.ENEMY ? 0 : Standing.own(Menus.pl.character(p), f, true); }
 
+    /** What the proposer brings besides his name; a bribe is gone with it. */
+    private static int word(Player p, String f) { Character c = Menus.pl.character(p); return Bribe.spend(c, "treaty:" + f) + Music.with(c, f); }
+
     static void proposal(Player p, String f, String kind) {
         if (kind.equals("trade")) {   // the 177th: the tolls adjustable
             Menus.ask(p, "Propose: trade", "What each side still pays the other on the road: a share of the tolls, or a tax of the goods' worth instead (as a customs post).",
@@ -125,16 +132,16 @@ final class DiplomacyMenus {
                         String c = v.getText("t");
                         double t = c.endsWith("none") ? 0 : c.endsWith("all") ? 1 : 0.5;
                         double tax = c.startsWith("a tax") ? v.getFloat("x") / 100.0 : -1;
-                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t, tax, envoy(x, f)));
+                        say(x, Diplomacy.propose(US, f, kind, "", "(" + x.getName() + ")", t, tax, envoy(x, f), word(x, f)));
                         faction(x, f);
                     }), x -> faction(x, f));
             return;
         }
         boolean note = kind.equals("peace bond") || kind.equals("hostages") || kind.equals("promise");
-        if (!note) { say(p, Diplomacy.propose(US, f, kind, "", "(" + p.getName() + ")", 0.5, -1, envoy(p, f))); faction(p, f); return; }
+        if (!note) { say(p, Diplomacy.propose(US, f, kind, "", "(" + p.getName() + ")", 0.5, -1, envoy(p, f), word(p, f))); faction(p, f); return; }
         Menus.ask(p, "Propose: " + kind, Diplomacy.TERMS.get(kind).text(), List.of(Ui.In.text("n", Component.text(kind.equals("hostages") ? "The hostages (each side's)"
                         : kind.equals("promise") ? "What it promises" : "The pledges, who holds them")).initial("").maxLength(120).build()),
-                form("Propose it", "its sum decides", (v, x) -> { say(x, Diplomacy.propose(US, f, kind, v.getText("n").trim(), "(" + x.getName() + ")", 0.5, -1, envoy(x, f))); faction(x, f); }),
+                form("Propose it", "its sum decides", (v, x) -> { say(x, Diplomacy.propose(US, f, kind, v.getText("n").trim(), "(" + x.getName() + ")", 0.5, -1, envoy(x, f), word(x, f))); faction(x, f); }),
                 x -> faction(x, f));
     }
 

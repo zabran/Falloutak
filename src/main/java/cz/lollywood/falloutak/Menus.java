@@ -382,6 +382,8 @@ final class Menus {
         Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
         if (able && !pl.battle.inBattle(p)) Gifts.button(pl, p, c, b);   // TODO 52: what he bought and has not taken
         if (able && !pl.battle.inBattle(p)) Music.homeButton(pl, c, b);
+        if (able && !pl.battle.inBattle(p)) Bribe.anybody(pl, p, b, Menus::actions);
+        if (able && !pl.battle.inBattle(p)) Flaws.button(pl, p, c, b);
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "
@@ -488,6 +490,7 @@ final class Menus {
                     "what you can do for or to " + o.name(), x -> on(x, whoOf(o.entity()))));
         }
         if (by.isEmpty()) cannot.add("Help someone: nobody within 4 blocks");
+        Clones.button(pl, p, c, b);   // TODO 52
         if (c.dead && !c.group.isEmpty() && !pl.roster.pop.membersOf(c.group).isEmpty())
             b.add(btn("! A new character from " + c.group, "your character is dead: make a new one from his group (its template and "
                     + "training, XP = the pool / the headcount; your own attributes, traits and perks; the last 2 levels' points again)", x -> takeOverPick(x, c)));
@@ -1659,12 +1662,13 @@ final class Menus {
             java.util.function.Consumer<List<String>> done = msgs -> { for (String m : msgs) { say(p, m); tellGm("society: " + m); } pl.roster.save(); };
             if (!g.demand.isEmpty()) {
                 String speaker = pop.offices.getOrDefault("Speaker", pop.leader);
-                double rh = pl.skillOf(speaker, "Rhetorics");
+                double rh = pl.skillOf(speaker, "Rhetorics") + Bribe.held(pl.character(p), "group:" + g.name);
+                Bribe.button(pl, p, "group:" + g.name, "its people", lines, b, x -> group(x, g.name));
                 b.add(btn("Grant its demand: " + g.demand, "+10 loyalty for 30 days (then do it: a law, a building)", x -> { done.accept(Society.grant(g, now)); group(x, g.name); }));
                 b.add(btn("Promise it", "+10 now; kept +10 for 60 days, broken −20 for 120 (the GM marks it)", x -> { done.accept(Society.promise(g, now)); group(x, g.name); }));
                 b.add(btn("Refuse it", "−10 loyalty for 30 days", x -> { done.accept(Society.refuse(g, now)); group(x, g.name); }));
                 b.add(btn("The Speaker talks it down", (speaker == null || speaker.isEmpty() ? "nobody speaks" : speaker) + "'s Rhetorics " + Math.round(rh)
-                        + " against " + Math.round(50 + Math.abs(Society.loyalty(g, now))) + "; a failure −5", x -> { done.accept(Society.talkDown(g, rh, now, pl.rnd)); group(x, g.name); }));
+                        + " against " + Math.round(50 + Math.abs(Society.loyalty(g, now))) + "; a failure −5", x -> { Bribe.spend(pl.character(x), "group:" + g.name); done.accept(Society.talkDown(g, rh, now, pl.rnd)); group(x, g.name); }));
             }
             if (g.striking) {
                 b.add(btn("Concede the strike", "+10 loyalty for 30 days; it goes back to work", x -> { done.accept(Society.concede(g, now)); group(x, g.name); }));
@@ -1758,7 +1762,7 @@ final class Menus {
             if (!(Works.gm(p) || mine || s.discovered && s.against.isEmpty())) continue;
             String odds = "";
             if (Works.gm(p) || mine) {
-                double me = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft"), def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
+                double me = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft") + s.slip, def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
                 odds = " · " + Math.round(Society.success(me, s.agents, def) * 100) + " % a week, " + Math.round(Society.discovery(me, s.agents, def) * 100) + " % found";
             }
             lines.add(line("SCHEME: " + Society.describe(s) + (s.discovered ? " · FOUND OUT" : "") + odds, NamedTextColor.LIGHT_PURPLE));
@@ -1860,7 +1864,7 @@ final class Menus {
         Character c = pl.character(p);
         int day = c.day();
         String f = Disguise.faction(c);
-        double o = Disguise.outfit(c), sp = Disguise.spycraft(c), score = Disguise.score(sp, o);
+        double o = Disguise.outfit(c), sp = Disguise.spycraft(c) + Bribe.held(c, Bribe.WATCHER), score = Disguise.score(sp, o);
         List<Component> lines = new ArrayList<>();
         if (f.isEmpty()) lines.add(line("You pass as nobody but yourself: the piece on your chest bears no faction's mark and is none's own.", NamedTextColor.WHITE));
         else {
@@ -1880,6 +1884,7 @@ final class Menus {
                 + "Their rank and file check when you draw attention, guards and officers always; a party all in their pieces passes their groups on the road as their own.", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         if (!f.isEmpty()) {
+            Bribe.button(pl, p, Bribe.WATCHER, "a watcher", lines, b, Menus::disguise);
             b.add(btn("As: " + (c.disguiseRole.isEmpty() ? Disguise.ROLES.get(0) : c.disguiseRole), "one of them, or a part (a priest, a doctor, an official)",
                     x -> pick(x, "As", "Whom you pass as.", Disguise.ROLES, s -> s, s -> "", (y, s) -> {
                         c.disguiseRole = s.equals(Disguise.ROLES.get(0)) ? "" : s;
@@ -1895,7 +1900,7 @@ final class Menus {
                             form("Check", "the watcher's check", (v, y) -> {
                                 double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day),
                                         Boolean.TRUE.equals(v.getBoolean("tf")));
-                                double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c), Disguise.outfit(c)), need, Disguise.outfit(c));
+                                double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c) + Bribe.spend(c, Bribe.WATCHER), Disguise.outfit(c)), need, Disguise.outfit(c));
                                 boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch;
                                 if (!held) Disguise.caught(c, f, day);
                                 String m = c.name + "'s disguise: " + (held ? "holds" : "SEEN THROUGH") + " (score " + Math.round(score) + " against " + Math.round(need)
@@ -1919,8 +1924,9 @@ final class Menus {
     static void schemes(Player p, List<Ui.Btn> b, Consumer<Player> back) {
         Population pop = pl.roster.pop;
         String me = pl.character(p).name;
+        if (me != null && !me.isBlank()) Bribe.button(pl, p, Bribe.SCHEME, "whoever a scheme needs", new ArrayList<>(), b, back);
         if (me != null && !me.isBlank())
-            b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15) against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
+            b.add(btn("Start a scheme", "spycraft (½ Sneak + ½ Rhetorics + 15" + (Bribe.held(pl.character(p), Bribe.SCHEME) > 0 ? ", + " + Bribe.held(pl.character(p), Bribe.SCHEME) + " for what you slipped them" : "") + ") against the defence's; murder, incite, sway, back a plot, sabotage, steal, uncover (06b §8)", x -> schemeKind(x, false)));
         for (Society.Scheme s : new ArrayList<>(pop.schemes)) if (Works.gm(p) || me != null && me.equalsIgnoreCase(s.schemer))
             b.add(btn("Drop the scheme (" + s.kind + " " + s.target + ")", "its agents stand down", x -> { pop.schemes.remove(s); pl.roster.save(); back.accept(x); }));
     }
@@ -2043,10 +2049,13 @@ final class Menus {
                     s.placed = inTheirColours || (gm || !against.isEmpty()) && Boolean.TRUE.equals(v.getBoolean("pl"));
                     if (kind.equals("back")) s.fighters = Math.round(v.getFloat("f"));
                     if (kind.equals("back") && gm) s.level = Math.round(v.getFloat("lv"));
+                    Character by = pl.character(x);
+                    if (by.name != null && by.name.equalsIgnoreCase(s.schemer)) s.slip = Bribe.held(by, Bribe.SCHEME) + Music.with(by, s.against);   // 206th: greased palms, a day's goodwill
                     String why = Society.start(pop, s, pop.worldHours);
                     if (why != null) { say(x, "! " + why); schemed(x); return; }
+                    if (s.slip > 0) Bribe.spend(by, Bribe.SCHEME);
                     pl.roster.save();
-                    double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft"),
+                    double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft") + s.slip,
                             def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? pl.ourDefence() : Society.FOREIGN_DEFENCE;
                     say(x, "Scheme started: " + Society.describe(s) + " · each week " + Math.round(Society.success(mine, s.agents, def) * 100) + " % success, "
                             + Math.round(Society.discovery(mine, s.agents, def) * 100) + " % found out");

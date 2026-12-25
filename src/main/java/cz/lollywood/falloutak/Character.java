@@ -195,6 +195,15 @@ public final class Character {
     public final List<String> cosGiven = new ArrayList<>();
     /** TODO 52 ({@link Music}): the day he last played for his group, and in a settlement (-1 never). */
     public long musicHome = -1, musicTown = -1;
+    /** TODO 52 ({@link Clones}): the clones he has made of his line, and the world hours at which those not yet lived are ready. */
+    public int clonesMade;
+    public final List<Double> clonesGrowing = new ArrayList<>();
+    /** Where he played last in a settlement and for whom; the day each faction last thought better of him for it. */
+    public String musicAt = "", musicWith = "";
+    public final Map<String, Long> musicLiked = new HashMap<>();
+    /** TODO 52 ({@link Bribe}): what he slipped somebody and has not used (%), and whom. */
+    public int slip;
+    public String slipTo = "";
     public final Map<String, Integer> cosUses = new HashMap<>();
     public long cosDay = -1;
     /** TODO 98 (Marek 12-12, 16th: a CoS blade's *"rest-only wounds is about stimpacks and similar having no effect"*): the
@@ -2849,6 +2858,8 @@ public final class Character {
     public String electricHazard(int dmg, Random rnd) {
         cues.add("electric");
         String r = Hud.hit(this, dmg, "normal");
+        String metal = Flaws.current(this, dmg);
+        if (!metal.isEmpty()) r += "; " + metal;
         String emp = Emp.surge(this, dmg, rnd);   // TODO 40 (RULED 11-29): the current acts as an EMP too
         if (!emp.isEmpty()) r += "; the current as an EMP (" + dmg + ")" + emp;
         if (dmg < Rules.ELECTRIC_HAZARD || dead || inArrest()) return r;
@@ -3200,6 +3211,9 @@ public final class Character {
     /** TODO 27 ({@link Emp}): the powered sets an EMP switched off, and the powered implants it switched off (out of his effects until mended). */
     public final Set<String> armourOff = new LinkedHashSet<>();
     public final List<Effect> implantsOff = new ArrayList<>();
+    /** TODO 52 ({@link Flaws}): those of them dark for want of power; the hour their last unit of Power runs out (-1 = not begun). */
+    public final List<String> implantsStarved = new ArrayList<>();
+    public double implantsFed = -1;
 
     /** The powered sets he wears whole that still run (a power armour, a cooled suit). */
     public List<Data.Armour> poweredSets() {

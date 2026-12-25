@@ -261,6 +261,13 @@ public final class Hud {
                 for (org.bukkit.entity.Player p : org.bukkit.Bukkit.getOnlinePlayers())
                     if (Menus.pl.character(p) == c) { String sp = Spoil.carried(p, c); if (sp != null) c.news.add(sp); }
         }
+        if (c.other(Flaws.POWER) > 0 || c.other(Flaws.METAL) > 0) {   // TODO 52: what the metal in him wants
+            org.bukkit.entity.Player his = null;
+            if (Menus.pl != null && org.bukkit.Bukkit.getServer() != null) for (org.bukkit.entity.Player p : org.bukkit.Bukkit.getOnlinePlayers()) if (Menus.pl.character(p) == c) his = p;
+            String fed = Flaws.hour(Menus.pl, his, c), wet = his != null && his.isInWater() ? Flaws.water(c) : "";
+            if (fed != null) c.news.add(fed);
+            if (!wet.isEmpty()) c.news.add(wet);
+        }
         heal(c);
         c.radiationRolls(rads0, c.survival.getOrDefault(Rules.Stat.RADS, 0.0), java.util.concurrent.ThreadLocalRandom.current());   // 03d §5
         c.therapyHour();   // 03d §2, §10

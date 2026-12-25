@@ -64,7 +64,7 @@ final class Disguise {
         Achievements.Fx coat = fx(c, "The Lieutenant's Coat"), priest = fx(c, "Passes for a Priest");
         if (coat != null && !Achievements.isOn(c, coat)) s += COAT;
         if (priest != null && !c.disguiseRole.isEmpty() && !c.disguiseRole.equals(ROLES.get(0)) && !Achievements.isOn(c, priest)) s += PRIEST / 2;
-        return s;
+        return s + Music.bonus(c);
     }
 
     private static Achievements.Fx fx(Character c, String name) {

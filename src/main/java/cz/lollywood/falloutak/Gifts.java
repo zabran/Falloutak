@@ -27,12 +27,13 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <li><b>things</b>: one of the {@code designs} into his pack or one of the {@code beasts} into the herd, taught all it can hold;</li>
  * <li><b>vehicle</b>: one of the {@code kinds} (each its tier), whole and its tank full, at home (outside only: not before the shelter's door opens);</li>
  * <li><b>implant</b>: one of the {@code tier} drawn at random, and what it needs first at Tier II; a surgeon puts it in;</li>
+ * <li><b>implants</b>: {@code count} of his choice of the {@code tier} in his body from the start, what one needs first at Tier II with it, then one of the {@code flaws} ({@link Flaws});</li>
  * <li><b>genes</b>: a course on him: the first gene of the higher tier of a pack in {@code packs}, then the others;</li>
  * <li><b>rounds</b>: {@code units} of one calibre and load up to the {@code tier};</li>
  * <li><b>people</b>: a {@code share} of all who came down with the players joins his group;</li>
  * <li><b>group</b>: a second group of ten beside his own ({@link ShelterPeople}).</li>
  * </ul>
- * What is given is written into {@link Character#cosGiven} as "entry:gift" (a course's genes "entry:gene:name").
+ * What is given is written into {@link Character#cosGiven} as "entry:gift" (a course's genes "entry:gene:name", the implants "entry:implant:name", their flaw "entry:flaw:name").
  */
 final class Gifts {
     private Gifts() {}
@@ -120,6 +121,36 @@ final class Gifts {
                 pack(p, got);
                 return done(c, entry, im.name() + " · Tier " + roman(num(g, "tier", 4)) + (needs ? " and the " + im.needs() + " · Tier II it needs" : ""));
             }));
+            case "implants" -> {
+                List<String> in = marked(c, entry, "implant");
+                int tier = num(g, "tier", 3), left = num(g, "count", 3) - in.size();
+                if (left > 0) {
+                    for (Data.Implant im : Data.IMPLANTS.values()) {
+                        if (im.at(tier) == null || cannotFit(c, im)) continue;
+                        l.add(new Choice(im.name(), im.at(tier).notes() + (needs(c, im) ? " (with the " + im.needs() + " · Tier II it needs)" : ""), p -> {
+                            if (needs(c, im)) c.fit(Data.IMPLANTS.get(im.needs()), 2, null);
+                            String no = c.fit(im, tier, null);
+                            if (no != null) return "! " + no;
+                            c.cosGiven.add(entry + ":implant:" + im.name());
+                            return im.name() + " · Tier " + roman(tier) + " is in your body." + (left > 1 ? " " + (left - 1) + " more to pick." : " Now its price: one flaw.");
+                        }));
+                    }
+                    break;
+                }
+                for (JsonElement e : g.getAsJsonArray("flaws")) {
+                    JsonObject f = e.getAsJsonObject();
+                    String n = f.get("name").getAsString();
+                    l.add(new Choice(n, f.get("text").getAsString(), p -> {
+                        int[] mods = new int[7];
+                        if (f.has("mods")) for (var m : f.getAsJsonObject("mods").entrySet()) mods[Cos.attrIndex(m.getKey())] = m.getValue().getAsInt();
+                        Map<String, Double> other = new LinkedHashMap<>();
+                        if (f.has("other")) for (var m : f.getAsJsonObject("other").entrySet()) other.put(m.getKey(), m.getValue().getAsDouble());
+                        c.effects.add(new Character.Effect(n, "cos", "cos-flaw:" + entry, true, mods, other, 0, null, 100));
+                        c.cosGiven.add(entry + ":flaw:" + n);
+                        return done(c, entry, String.join(", ", marked(c, entry, "implant")) + "; the flaw: " + n);
+                    }));
+                }
+            }
             case "genes" -> {
                 List<String> had = given(c, entry);
                 String tier = next(g, had);
@@ -171,12 +202,35 @@ final class Gifts {
         return (int) Math.max(1, Math.round(share * ShelterPeople.TEN * Math.max(1, groups)));
     }
 
-    // ------------------------------------------------------------------ a course of genes
-    static List<String> given(Character c, String entry) {
+    // ------------------------------------------------------------------ implants in the body
+    /** What it needs first and he has not. */
+    private static boolean needs(Character c, Data.Implant im) { return !im.needs().isEmpty() && c.implants().stream().noneMatch(e -> e.name().startsWith(im.needs())); }
+
+    /** Its slot is full, counting what it brings along (a brain module and the link it needs are two). */
+    private static boolean cannotFit(Character c, Data.Implant im) {
+        if (c.tpl().name().equals("Basic Robot") || c.tpl().family().equals("animal")) return true;
+        Data.Implant first = needs(c, im) ? Data.IMPLANTS.get(im.needs()) : null;
+        int free = 0;
+        for (int k = 1; k <= c.slots(im.slot()); k++) if (c.inSlot("implant:" + im.slot() + "#" + k) == null) free++;
+        return free < (first != null && first.slot().equals(im.slot()) ? 2 : 1);
+    }
+
+    /** The grant is taken back: the implants it put in and their flaw go with it (a course's genes stay, the GM ends them). */
+    static void back(Character c, String entry) {
+        c.effects.removeIf(x -> ("cos-flaw:" + entry).equals(x.slot()));
+        for (String n : marked(c, entry, "implant")) { c.removeImplant(n); c.implantsOff.removeIf(e -> e.name().startsWith(n)); c.implantsStarved.removeIf(e -> e.startsWith(n)); }
+    }
+
+    /** What of a grant he has picked already of a sort ("gene", "implant", "flaw"). */
+    static List<String> marked(Character c, String entry, String sort) {
         List<String> l = new ArrayList<>();
-        for (String s : c.cosGiven) if (s.startsWith(entry + ":gene:")) l.add(s.substring(entry.length() + 6));
+        String at = entry + ":" + sort + ":";
+        for (String s : c.cosGiven) if (s.startsWith(at)) l.add(s.substring(at.length()));
         return l;
     }
+
+    // ------------------------------------------------------------------ a course of genes
+    static List<String> given(Character c, String entry) { return marked(c, entry, "gene"); }
 
     /** The pack whose highest gene is of this tier, or null. */
     private static List<String> packOf(JsonObject g, String tier) {
@@ -220,7 +274,9 @@ final class Gifts {
             StringBuilder why = new StringBuilder();
             List<Choice> l = choices(pl, c, e, why);
             if (l.isEmpty()) { lines.add(line(name + ": " + (why.isEmpty() ? "nothing of it fits you" : why), NamedTextColor.GRAY)); continue; }
-            lines.add(line(name + (given(c, e).isEmpty() ? "" : ": you have " + String.join(", ", given(c, e))), NamedTextColor.WHITE));
+            List<String> has = new ArrayList<>(given(c, e));
+            has.addAll(marked(c, e, "implant"));
+            lines.add(line(name + (has.isEmpty() ? "" : ": you have " + String.join(", ", has)), NamedTextColor.WHITE));
             b.add(btn(name, l.size() == 1 ? l.get(0).label() + ": " + l.get(0).tip() : "choose from " + l.size(), x -> pick(pl, x, e, name)));
         }
         Menus.menu(p, "Your purchases", lines, b, Menus::actions);

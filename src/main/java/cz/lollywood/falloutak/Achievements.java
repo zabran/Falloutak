@@ -199,7 +199,7 @@ final class Achievements {
     /** Charismatic: +10 Rhetorics at a first meeting with a kind of people; The Orc Question: +15 with a hostile faction (−20 to −49); for everybody
      *  10 a band of their reputation as he meets it (RULED 11-29, TODO 53: {@link Standing#rhetorics}). */
     static int talkBonus(Character c, String kind) {
-        int b = Standing.rhetorics(c, kind);
+        int b = Standing.rhetorics(c, kind) + Music.bonus(c);
         if (has(c, "Charismatic") && !c.metKinds.contains(kind)) b += 10;
         if (has(c, "The Orc Question") && Reputation.bandOf(kind) == Reputation.Band.HOSTILE) b += 15;
         return b;

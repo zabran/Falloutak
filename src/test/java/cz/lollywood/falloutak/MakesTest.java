@@ -177,4 +177,69 @@ class MakesTest extends MockGame {
         Lines.down(b);
         assertEquals("", b.line);
     }
+
+    @Test
+    void aGrenadeOfHisIsStrongerWiderOrSure() {
+        gift(Makes.KEY);
+        assertEquals(List.of(Makes.STRONG, Makes.WIDE, Makes.SURE), Makes.options(d("Frag grenade")));
+        assertEquals(List.of(Makes.WIDE, Makes.SURE), Makes.options(d(Battle.SMOKE_POT)), "a smoke pot has no blast");
+        for (String n : Makes.THROWN.keySet()) assertEquals("Grenades", d(n).category, n);
+        Production.Design g = d("Frag grenade");
+        StringBuilder said = new StringBuilder();
+        org.bukkit.inventory.ItemStack his = Makes.made(c, g, 2, 100, 1, dayOf(g, Makes.WIDE), said), plain = Items.made(g, 3, 100);
+        assertTrue(said.toString().contains("a block further"), said.toString());
+        assertEquals(Makes.WIDE, Makes.of(his));
+        assertNull(Makes.of(plain));
+        Map<String, java.util.Deque<String>> m = new java.util.HashMap<>();
+        Makes.count(m, g.name, plain);
+        Makes.count(m, g.name, his);
+        assertEquals(Makes.WIDE, Makes.thrown(m, "frag"));
+        assertEquals(Makes.WIDE, Makes.thrown(m, "frag"));
+        assertNull(Makes.thrown(m, "frag"), "then the common ones");
+        assertNull(Makes.thrown(m, "gas"));
+    }
+
+    @Test
+    void hisGrenadesFlyFirstAndAreGoneFirst() {
+        gift(Makes.KEY);
+        Production.Design g = d("Frag grenade");
+        p.getInventory().clear();
+        p.getInventory().setItem(10, Items.made(g, 3, 100));
+        p.getInventory().setItem(11, Makes.made(c, g, 2, 100, 1, dayOf(g, Makes.SURE), new StringBuilder()));
+        assertEquals(1, Battle.removeIds(p, id -> Items.made(id) == g, 1));
+        assertEquals(3, p.getInventory().getItem(10).getAmount(), "else a master's grenade would be thrown again and again");
+        assertEquals(1, p.getInventory().getItem(11).getAmount());
+    }
+
+    @Test
+    void thrownInAFightItReachesFurtherAndNeverFails() {
+        gift(Makes.KEY);
+        plugin.battle.start(p, c);
+        Battle.State s = plugin.battle.state(p);
+        java.util.UUID u = s.dummies.iterator().next();
+        org.bukkit.entity.Entity re = server.getEntity(u);
+        org.bukkit.Location l = p.getLocation().clone().add(0, 120, 0);
+        l.setYaw(0);
+        l.setPitch(0);
+        p.teleport(l);
+        re.teleport(l.clone().add(0, 0, 3));
+        Battle.Target t = s.targets.get(u);
+        t.hp = 100_000;
+        int slot = -1;
+        for (int i = Battle.BELT_FIRST; i <= Battle.BELT_LAST; i++) if ("grenade".equals(plugin.battle.id(p.getInventory().getItem(i)))) slot = i;
+        assertTrue(slot >= 0);
+        s.masters.computeIfAbsent("frag", x -> new java.util.ArrayDeque<>()).add(Makes.SURE);
+        s.ap = s.apAtAnchor = 20;
+        s.lastLeft = s.lastRight = 0;
+        plugin.battle.d100 = () -> 100;   // the worst throw there is
+        p.getInventory().setHeldItemSlot(slot);
+        server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerInteractEvent(p, org.bukkit.event.block.Action.RIGHT_CLICK_AIR, p.getInventory().getItemInMainHand(), null, org.bukkit.block.BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND));
+        StringBuilder log = new StringBuilder();
+        for (String m; (m = p.nextMessage()) != null; ) log.append(m).append('\n');
+        assertTrue(log.toString().contains("it never fails"), log.toString());
+        assertFalse(log.toString().contains("CRITICAL FAILURE"), log.toString());
+        assertTrue(log.toString().contains("MISS: it lands"), log.toString());
+        assertTrue(s.masters.get("frag").isEmpty());
+        plugin.battle.stop(p);
+    }
 }
