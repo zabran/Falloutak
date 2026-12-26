@@ -1401,6 +1401,7 @@ final class Travel {
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
         String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59
         if (!scout.isEmpty()) lines.add(line(scout, NamedTextColor.GREEN));
+        Company.lines(pl, p, lines);   // the 216th: who is with him and what they need
         String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") ? Hack.heard(map, pi, pj) : "";   // the 214th
         if (!air.isEmpty()) lines.add(line(air, NamedTextColor.GREEN));
         dayWeather(c.day(), pl.rnd);

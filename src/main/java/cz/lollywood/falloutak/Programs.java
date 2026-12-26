@@ -29,7 +29,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *       {@value #VERSIONS}th; from a sister model's {@link Hack#ADAPT_PCT} % of it and half the days. No roll.</li>
  *   <li><b>The time</b>: days of evenings at the base as a written hack's ({@link Hack#write}): the program's weeks, the version's number in weeks after the first; twice as fast at 50
  *       over the need, four times from 150; half with Power User. One writes one at a time, two from Computer Science {@value #TWO}.</li>
- *   <li><b>Who obeys</b>: 1 + Computer Science / {@value #LEAD} woken robots walk with one person and carry, watch, search and fight there by what their model has; the rest
+ *   <li><b>Who obeys</b>: as many woken robots as he has charge for ({@link Company}, the 216th) walk with one person and carry, watch, search and fight there by what their model has; the rest
  *       keep the base. A robot without a program for the fight stands back.</li>
  *   <li><b>A gun drone with a program flies itself</b> as the autonomous hunter does: its own turn, its own aim or its owner's when better, no link to jam.</li>
  *   <li>A robot's wounds stay until somebody mends it; wrecked, it is gone, but its Salvage is the owner's.</li>
@@ -50,7 +50,7 @@ final class Programs {
         Task(String word, int need, int weeks, String does) { this.word = word; this.need = need; this.weeks = weeks; this.does = does; }
     }
 
-    static final int MILITARY = 20, STEP = 30, VERSIONS = 5, LEAD = 50, TWO = 150, AIM = 40, AIM_STEP = 15;
+    static final int MILITARY = 20, STEP = 30, VERSIONS = 5, TWO = 150, AIM = 40, AIM_STEP = 15;
     static final double LOAD = 0.25, V_LOAD = 0.1, V_GUARD = 0.25, V_FIND = 0.2, V_HIT = 10;
 
     /** What each model's body can do: the robots by their statblocks, the drones that carry a gun; the bomber's and the FPV's one shot stays its operator's. */
@@ -161,24 +161,19 @@ final class Programs {
     /** Those with a player ("" = at home; null = with any player) whose model runs this. */
     static List<Population.Person> running(Population pop, Task t, String with) {
         List<Population.Person> l = new ArrayList<>();
-        for (Population.Person p : robots(pop)) if (version(pop, p.from, t) > 0 && (with == null ? !p.with.isEmpty() : p.with.equals(with))) l.add(p);
+        for (Population.Person p : robots(pop)) if (version(pop, p.from, t) > 0 && (with == null ? !p.with.isEmpty() : p.with.equals(with)) && !Company.still(p)) l.add(p);
         return l;
     }
 
-    static int most(double cs) { return 1 + (int) (Math.max(0, cs) / LEAD); }
-
     static double by(int version, double step) { return 1 + step * (Math.max(1, Math.min(VERSIONS, version)) - 1); }
 
-    static String take(Population pop, Population.Person r, String who, double cs) {
+    static String take(Population pop, Population.Person r, String who) {
         if (!robot(r)) return "! no such robot";
         if (!r.with.isEmpty()) return r.with.equals(who) ? "! it is with you" : "! somebody else has it";
         if ("turret".equals(r.from)) return "! it is bolted down";
-        int n = 0;
-        for (Population.Person x : robots(pop)) if (x.with.equals(who)) n++;
-        if (n >= most(cs)) return "! " + n + " walk with you: no more than " + most(cs) + " at Computer Science " + Math.round(cs) + " (1, and 1 more for every " + LEAD + ")";
         r.with = who;
         r.activity = "Expedition";
-        return r.name + " walks with you" + (version(pop, r.from, Task.FIGHT) > 0 ? " and into your fights." : "; it has no program for a fight and stands back.");
+        return r.name + " walks with you" + (version(pop, r.from, Task.FIGHT) > 0 ? " and into your fights." : "; it has no program for a fight and stands back.") + " Its day on the road: " + Company.needs(List.of(Company.of(r))) + ".";
     }
 
     static String home(Population.Person r) {
@@ -318,11 +313,12 @@ final class Programs {
         long cs = Math.round(pl.character(p).skill("Computer Science"));
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line("Your Computer Science " + cs + ": " + most(cs) + " robot" + (most(cs) == 1 ? "" : "s") + " walk with you, " + atOnce(cs) + " program" + (atOnce(cs) == 1 ? "" : "s") + " written at once. A program is written once for a model: every one of ours runs it.", NamedTextColor.GRAY));
+        lines.add(line("Your Computer Science " + cs + ": " + atOnce(cs) + " program" + (atOnce(cs) == 1 ? "" : "s") + " written at once. A program is written once for a model: every one of ours runs it.", NamedTextColor.GRAY));
+        Company.lines(pl, p, lines);   // the 216th
         for (String foe : models(pop, p)) { lines.add(line(text(pop, foe), NamedTextColor.AQUA)); b.add(btn("Program the " + low(foe), "what its body can be taught: " + words(foe), x -> model(pl, x, foe))); }
         for (Population.Person r : robots(pop)) {
             lines.add(line(r.name + ", a " + low(r.from) + " of " + r.group + ", " + r.hp + "/" + r.hpMax + " HP" + (r.with.isEmpty() ? "" : r.with.equals(me) ? " · with you" : " · with another"), r.with.equals(me) ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
-            if (r.with.isEmpty()) b.add(btn("Take " + r.name + " along", "it does there what its model has programs for", x -> { say(x, take(pop, r, me, pl.character(x).skill("Computer Science"))); pl.roster.save(); page(pl, x); }));
+            if (r.with.isEmpty()) b.add(btn("Take " + r.name + " along", "it does there what its model has programs for", x -> { say(x, take(pop, r, me)); pl.roster.save(); page(pl, x); }));
             else if (r.with.equals(me)) b.add(btn("Send " + r.name + " home", "back to " + r.group + "'s work", x -> { say(x, home(r)); pl.roster.save(); page(pl, x); }));
             if (r.with.isEmpty() && r.hp < r.hpMax) b.add(btn("Mend " + r.name, "Engineering " + Machines.need(Machines.tier(r.from)) + ", a unit of Machinery " + Rules.roman(Machines.tier(r.from)) + ", two hours", x -> { say(x, mend(pl, x, r)); pl.roster.save(); page(pl, x); }));
         }

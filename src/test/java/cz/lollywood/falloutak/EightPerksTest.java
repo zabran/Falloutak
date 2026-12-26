@@ -127,11 +127,9 @@ class EightPerksTest extends MockGame {
         Production.Beast[] dogs = new Production.Beast[4];
         for (int k = 0; k < 4; k++) dogs[k] = TrainingTest.taught(plugin, "Dogs", Training.Task.FIGHT);
         int with = 0;
-        for (Production.Beast b : dogs) if (!Training.take(plugin.production, b, me, 50).startsWith("!")) with++;
-        assertEquals(2, with, "1 + 50 / 50");
+        for (Production.Beast b : dogs) if (!Training.take(plugin.production, b, me).startsWith("!")) with++;
+        assertEquals(4, with, "the 216th: no count, only their needs ({@link CompanyTest})");
         perk(c, "Alpha");
-        for (Production.Beast b : dogs) if (b.with.isEmpty() && !Training.take(plugin.production, b, me, 50).startsWith("!")) with++;
-        assertEquals(4, with, "two more behind their Alpha");
         Battle.State s = fight(p, "creature:wolves", 2, Arena.Mode.AMBUSH);
         List<UUID> all = Training.pack(s.fight, p.getUniqueId());
         assertEquals(4, all.size());
@@ -144,6 +142,15 @@ class EightPerksTest extends MockGame {
         Battle.Target one = s.fight.targets.get(all.get(0));
         assertEquals(3, Training.pack(s.fight, one, wolves.get(0)));
         assertEquals(0, Training.pack(s.fight, one, wolves.get(1)), "nobody of his is on that one");
+        for (int k = 0; k < 3; k++) {   // seven on one prey: four count, more have no room round it
+            Battle.Target more = Training.figure(dogs[0], "Rex " + k, new Random(k));
+            more.beastOf = p.getUniqueId();
+            more.beastId = "more" + k;
+            more.setOn = wolves.get(0);
+            s.fight.targets.put(UUID.randomUUID(), more);
+        }
+        assertEquals(Training.ALPHA_MOST, Training.pack(s.fight, one, wolves.get(0)));
+        s.fight.targets.values().removeIf(t -> t.beastId != null && t.beastId.startsWith("more"));
         c.perks.removeIf(x -> x.name().equals("Alpha"));
         assertEquals(0, Training.pack(s.fight, one, wolves.get(0)), "only with their Alpha");
         set(c, "Biology", 100);

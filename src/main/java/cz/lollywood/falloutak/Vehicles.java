@@ -279,7 +279,9 @@ final class Vehicles {
 
     // ------------------------------------------------------------------ the ride
     /** What a party or a caravan travels with: does everybody ride, the best driver's skill at it ({@link #skill()}). */
-    record Ride(List<Building> vs, boolean rides, double pilot) {
+    record Ride(List<Building> vs, boolean rides, double pilot, double aboard, String why) {   // aboard: the kilos of its load those with them take, why: nobody rides ({@link Company#room})
+        Ride(List<Building> vs, boolean rides, double pilot) { this(vs, rides, pilot, 0, ""); }
+
         boolean motor() { for (Building b : vs) if (drive(b).motor) return true; return false; }
 
         /** Beasts alone draw and carry it: then its driver's hand is half Biology ({@link Vehicles#hand}). */
@@ -293,7 +295,7 @@ final class Vehicles {
         /** Needs a clear road: a motor or a cart behind animals; a beast with a saddle steps round. */
         boolean heavy() { if (!rails()) for (Building b : vs) if (drive(b).motor || drive(b).draught > 0 && drive(b).mount.isEmpty()) return true; return false; }
 
-        double load() { double kg = 0; for (Building b : vs) kg += drive(b).load; return kg; }
+        double load() { double kg = 0; for (Building b : vs) kg += drive(b).load; return Math.max(0, kg - aboard); }
 
         int loud() { int l = 0; for (Building b : vs) l = Math.max(l, drive(b).loud); return l; }
 
@@ -303,7 +305,7 @@ final class Vehicles {
         double kmh(String terrain, double walk) {
             double v = Double.MAX_VALUE;
             boolean rails = rails(), oxen = oxen();
-            for (Building b : vs) v = Math.min(v, (rails ? drive(b).rail / 8 : Vehicles.kmh(drive(b), terrain)) * Production.efficiency(b) * team(drive(b), oxen) * Training.pace(pl == null ? null : pl.production, drive(b)) * shop(b.tuned).speed * (drive(b).motor ? Driving.pace(rails ? "road" : terrain, pilot) : 1));
+            for (Building b : vs) v = Math.min(v, (rails ? drive(b).rail / 8 : Vehicles.kmh(drive(b), terrain)) * Production.efficiency(b) * team(drive(b), oxen) * Company.pace(b) * Training.pace(pl == null ? null : pl.production, drive(b)) * shop(b.tuned).speed * (drive(b).motor ? Driving.pace(rails ? "road" : terrain, pilot) : 1));
             return rides ? v : Math.min(v, walk);
         }
     }
@@ -324,7 +326,11 @@ final class Vehicles {
     static Ride ride(Production p, List<Character> cs) {
         List<Building> vs = with(p, PARTY);
         if (vs.isEmpty()) return null;
-        return new Ride(vs, seats(vs) >= cs.size(), hand(cs, new Ride(vs, false, 0).beasts()));
+        Ride r = new Ride(vs, false, 0);
+        List<Company.One> with = new ArrayList<>(Company.of(pl, cs));
+        if (!r.motor()) with.removeIf(o -> o.man() == null);   // the 216th: beside a cart or a saddle the animals and the robots walk
+        Company.Room room = Company.room(with, cs.size(), seats(vs), r.load());
+        return new Ride(vs, room.all(), hand(cs, r.beasts()), room.kg(), room.why());
     }
 
     /** The best of the living at a skill. */
@@ -549,7 +555,7 @@ final class Vehicles {
         if (r != null) {
             StringJoiner j = new StringJoiner(", ");
             for (Building x : r.vs()) j.add(x.name + (drive(x).motor ? " (" + Math.round(range(x, r.pilot())) + " km left)" : ""));
-            lines.add(line("With you: " + j + (r.rides() ? "; you ride." : "; you walk beside " + (r.vs().size() == 1 ? "it" : "them") + "."), NamedTextColor.AQUA));
+            lines.add(line("With you: " + j + (r.rides() ? "; you ride." : "; you walk beside " + (r.vs().size() == 1 ? "it" : "them") + (r.why().isEmpty() ? "" : ": " + r.why()) + "."), NamedTextColor.AQUA));
             if (Travel.anyHostile() && r.rides()) {
                 String no = stopped(r);
                 if (no == null) b.add(btn(r.beasts() ? "Ride on" : "Drive on", "past them, before they reach you", x -> { say(x, driveOn(pl, x)); Travel.menu(pl, x); }));

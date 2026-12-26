@@ -5140,6 +5140,7 @@ public final class Battle implements Listener {
             LivingEntity e = Arena.spawn(p.getWorld(), foe, at, name);
             boolean loves = pl.character(p).has("Animal Husbandry");   // TODO 59: twice what its levels bring; one fight in twenty it panics
             Target t = Training.figure(own, name, rnd, loves ? 2 : 1);   // the 201st: by its level
+            Company.weaken(t, "beast:" + own.id);   // the 217th: what hunger and thirst left of it
             if (loves && rnd.nextInt(100) < 5) { t.flees = true; p.sendMessage(Component.text(name + " panics and will not fight today.", NamedTextColor.GOLD)); }
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
@@ -5161,6 +5162,7 @@ public final class Battle implements Listener {
         for (Population.Person r : Programs.running(pl.roster.pop, Programs.Task.FIGHT, p.getUniqueId().toString())) {
             LivingEntity e = Arena.spawn(p.getWorld(), Arena.FOES.get(r.from), PlayerDrones.beside(p, k++), r.name);
             Target t = Programs.figure(pl.roster.pop, r, rnd);
+            Company.weaken(t, "robot:" + r.name);
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
             t.beastOf = p.getUniqueId();

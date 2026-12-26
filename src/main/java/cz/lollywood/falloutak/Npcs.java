@@ -108,6 +108,18 @@ final class Npcs {
         return name + " follows " + p.getName() + ".";
     }
 
+    /** The figurants that follow this player, by name (the 216th, {@link Company}). */
+    static List<String> followers(UUID who) {
+        List<String> l = new ArrayList<>();
+        if (Bukkit.getServer() != null) for (World w : Bukkit.getWorlds()) for (Mob m : w.getEntitiesByClass(Mob.class)) { String n = Items.npcName(m); if (n != null && who.equals(leader(m)) && !l.contains(n)) l.add(n); }
+        return l;
+    }
+
+    /** One of them died on the road (hunger, thirst: {@link Company}): he follows no more. */
+    static void fell(String name) {
+        if (Bukkit.getServer() != null) for (World w : Bukkit.getWorlds()) for (Mob m : w.getEntitiesByClass(Mob.class)) if (name.equals(Items.npcName(m))) { unfollow(m, name); m.customName(Component.text(name + " (dead)", NamedTextColor.GRAY)); }
+    }
+
     static String unfollow(Entity e, String name) {
         e.getPersistentDataContainer().remove(FOLLOW);
         if (e instanceof Mob m) { Battle.cosmetic(() -> m.getPathfinder().stopPathfinding()); Battle.cosmetic(() -> m.setAI(false)); }

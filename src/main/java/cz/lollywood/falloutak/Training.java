@@ -32,7 +32,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   its trainer is where it is: a player in the base or with it on the road, or the pens' keepers (their care grows by the hours). One trainer
  *   teaches {@value #AT_ONCE} at once, a skilled one more.</li>
  * <li><b>How much one learns</b>: {@link Kind#most} tasks by its kind (Pathfinder: three tricks or six by the animal's Intelligence).</li>
- * <li><b>Who leads them</b>: 1 + Biology / {@value #LEAD_STEP} animals go with one person; a crew takes its own.</li>
+ * <li><b>Who leads them</b>: anybody, as many as he can feed on the road ({@link Company}, the 216th; until then 1 + Biology / {@value #LEAD_STEP}); a crew takes its own.</li>
  * <li><b>Levels</b> (the 201st, Marek 12-24: *"with significantly higher biology, someone could teach the animals faster. Please add some more bonuses from higher
  *   biology, like also giving the animals higher level."*): one to {@value #LEVELS}, each better at everything it does; its drill takes the trainer's Biology
  *   {@value #LEVEL_STEP} over its hardest task's need for each level, its weeks the level's number; a fight it lives through is a week of it
@@ -149,8 +149,8 @@ final class Training {
     static List<Beast> with(Production p, String who) { List<Beast> l = new ArrayList<>(); if (p != null) for (Beast b : p.beasts) if (b.with.equals(who)) l.add(b); return l; }
 
     // ------------------------------------------------------------------ the pack (the 214th)
-    /** *Alpha*: so many more go with him; each other of his on the same prey gives every one of them so much to hit, so much more harm. */
-    static final int ALPHA_MORE = 2, ALPHA_HIT = 10;
+    /** *Alpha*: each other of his on the same prey, {@value #ALPHA_MOST} at most (more have no room round it), gives every one of them so much to hit, so much more harm. */
+    static final int ALPHA_MOST = 4, ALPHA_HIT = 10;
     static final double ALPHA_HARM = 0.2;
 
     /** All that follow him in this fight and can hear a word. */
@@ -167,17 +167,8 @@ final class Training {
         if (m == null || !Feats.is(pl.character(m), "Alpha")) return 0;
         int n = 0;
         for (Battle.Target o : f.targets.values()) if (o != t && t.beastOf.equals(o.beastOf) && o.beastId != null && !o.dead && !o.escaped && prey.equals(o.setOn != null ? o.setOn : o.prey)) n++;
-        return n;
+        return Math.min(ALPHA_MOST, n);
     }
-
-    /** Is this player ("" at home, a crew's name) their *Alpha*? */
-    static boolean alpha(String who) {
-        if (pl == null || who == null) return false;
-        try { return Feats.is(pl.characters.get(UUID.fromString(who)), "Alpha"); } catch (IllegalArgumentException e) { return false; }
-    }
-
-    /** How many go with a person of this Biology. */
-    static int most(double biology) { return 1 + (int) (Math.max(0, biology) / LEAD_STEP); }
 
     // ------------------------------------------------------------------ teaching
     /** The trainer's Biology a task takes with this kind. */
@@ -476,14 +467,12 @@ final class Training {
     }
 
     // ------------------------------------------------------------------ taken along
-    static String take(Production p, Beast b, String who, double biology) {
+    static String take(Production p, Beast b, String who) {
         if (b == null) return "! no such animal";
         if (!b.with.isEmpty()) return b.with.equals(who) ? "! it is with you" : "! somebody else has it";
-        int most = most(biology) + (alpha(who) ? ALPHA_MORE : 0), n = with(p, who).size();
-        if (n >= most) return "! you lead " + n + ": no more than " + most + " at Biology " + Math.round(biology) + " (1, and 1 more for every " + LEAD_STEP + ")";
         b.with = who;
         p.save();
-        return b.name + " the " + kind(b).one() + " goes with you" + (knows(b, Task.FIGHT) ? " and into your fights." : ".");
+        return b.name + " the " + kind(b).one() + " goes with you" + (knows(b, Task.FIGHT) ? " and into your fights" : "") + (who.startsWith(Crews.CREW) ? "." : ". Its day on the road: " + Company.needs(List.of(Company.of(b))) + ".");
     }
 
     static String home(Production p, Beast b) {
@@ -521,7 +510,8 @@ final class Training {
         long bio = Math.round(pl.character(p).skill("Biology"));
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line("Your Biology " + bio + ": you lead up to " + (most(bio) + (alpha(me) ? ALPHA_MORE : 0)) + " and teach " + atOnce(bio) + " at once" + (bio >= VOICE ? ", your word to them costs no AP" : "") + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
+        lines.add(line("Your Biology " + bio + ": you teach " + atOnce(bio) + " at once" + (bio >= VOICE ? ", your word to them costs no AP" : "") + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
+        Company.lines(pl, p, lines);   // the 216th
         for (Beast a : pr.beasts) {
             lines.add(line(text(a, me), a.with.equals(me) ? NamedTextColor.GREEN : a.learning.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
             if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, teach it more, drill it to a higher level, give it another name", x -> one(pl, x, a.id)));
@@ -580,7 +570,7 @@ final class Training {
         Kind k = kind(a);
         String me = p.getUniqueId().toString();
         List<Ui.Btn> b = new ArrayList<>();
-        if (a.with.isEmpty()) b.add(btn("Take it along", "it goes where you go", x -> { say(x, take(pr, a, x.getUniqueId().toString(), pl.character(x).skill("Biology"))); one(pl, x, id); }));
+        if (a.with.isEmpty()) b.add(btn("Take it along", "it goes where you go", x -> { say(x, take(pr, a, x.getUniqueId().toString())); one(pl, x, id); }));
         else if (a.with.equals(me)) b.add(btn("Send it home", "back to the pens", x -> { say(x, home(pr, a)); one(pl, x, id); }));
         if (a.learning.isEmpty() && a.tasks.size() < holds(k, a)) b.add(btn("Teach it more", a.tasks.size() + " of " + holds(k, a) + " tasks", x -> lessons(pl, x, k.name, id)));
         String no = null;

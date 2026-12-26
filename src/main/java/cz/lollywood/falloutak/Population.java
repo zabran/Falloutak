@@ -169,6 +169,8 @@ final class Population {
     final List<String> areas = new ArrayList<>();
     /** TODO 230 ({@link Hack}): the hacks written at the base, by the machine's kind: the world hour each is ready. */
     final java.util.Map<String, Double> hacks = new java.util.LinkedHashMap<>();
+    /** The 217th ({@link Company}): the shares left of the Food and Water bars of the animals, robots and teams that come along (absent = full). */
+    final java.util.Map<String, Double> bars = new java.util.LinkedHashMap<>();
     /** TODO 230 ({@link Programs}): the programs written for a model of ours, "model|task". */
     final java.util.Map<String, Programs.Program> programs = new java.util.LinkedHashMap<>();
     /** ... and the models once looked over: known for good. */

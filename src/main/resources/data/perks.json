@@ -1459,7 +1459,7 @@
      "value": 125
     }
    ],
-   "effect": "two more animals go with you, and yours hunt as a pack: each other one on the same prey gives every one of them +10 to hit and a fifth more harm",
+   "effect": "yours hunt as a pack: each other one on the same prey, four at most, gives every one of them +10 to hit and a fifth more harm",
    "parked": false,
    "bound": false,
    "mods": {},

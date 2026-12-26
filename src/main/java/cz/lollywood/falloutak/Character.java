@@ -2836,6 +2836,7 @@ public final class Character {
     public boolean unconscious() {
         if (dead || inArrest()) return false;
         if (breathingStage()) return true;   // 04i §6b: the breathing stage
+        if (synthetic() && survival.getOrDefault(Rules.Stat.FOOD, 1.0) <= 0) return true;   // the 217th: a machine without power is switched off, not dead
         Double o = survival.get(Rules.Stat.OXYGEN);
         if (o != null && o <= 0) return true;
         return hasPump() && (attrs(false)[Rules.E] <= 0 || atEnd(Rules.Stat.HYPOTHERMIA));
@@ -2892,6 +2893,10 @@ public final class Character {
         if (o != null && o <= 0 && oxygenZeroAt >= 0 && now() - oxygenZeroAt >= Math.max(1, e) / 60.0 - 1e-9)
             return stopHeart("Oxygen 0 for " + Math.max(1, e) + " minutes", false, rnd);
         if (survival.getOrDefault(Rules.Stat.BLOOD, 1.0) <= 0) return stopHeart("Blood 0", false, rnd);
+        if (!synthetic()) {   // 04 §1 (RULED 11-15): death at 0; found missing at the 217th
+            if (survival.getOrDefault(Rules.Stat.WATER, 1.0) <= 0) return stopHeart("thirst", false, rnd);
+            if (survival.getOrDefault(Rules.Stat.FOOD, 1.0) <= 0) return stopHeart("hunger", false, rnd);
+        }
         if (atEnd(Rules.Stat.HYPERTHERMIA)) return stopHeart("the heat", false, rnd);
         if (atEnd(Rules.Stat.POISON)) return stopHeart("the poison", false, rnd);   // 04d §1: 100 % = death
         if (hasPump()) return null;

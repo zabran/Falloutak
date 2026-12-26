@@ -492,6 +492,7 @@ final class Menus {
                     actions(x);
                 }));
                 else cannot.add("Recharge: no charging point near (a redstone block within 3 blocks)");
+                b.add(btn("Take a cell", "a unit of Power II or better from your pack: III = a day on the road, II a third, IV three days", x -> { say(x, Company.cell(x, c)); actions(x); }));
             }
             double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
             if (rads >= 100 && c.clock - c.lastMutation >= 8760) b.add(btn("Expel rads (yearly)", "once a year: 100-500 rads out for ONE mutation; "
@@ -749,6 +750,8 @@ final class Menus {
             }
             if (!carry.containsKey("gear:Defibrillator")) cannot.add("Revive with a defibrillator: you carry none");
         }
+        if (t.synthetic() && !t.dead) b.add(btn("Put a cell in " + o.name(), "a unit of Power II or better from your pack; it has " + Math.round(100 * t.fraction(Rules.Stat.FOOD)) + " % of its Power",
+                x -> { say(x, Company.cell(x, whoOf(o.entity()).c())); on(x, whoOf(o.entity())); }));   // the 217th: switched off at 0
         // 04b, 04c §7 (09e round 3: "the plugin doesn't simulate diseases - please add that."): the shown diseases and their actions
         if (!t.dead)
             for (Diseases.Case k : new ArrayList<>(t.diseases)) {

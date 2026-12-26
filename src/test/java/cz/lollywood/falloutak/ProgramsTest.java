@@ -32,13 +32,13 @@ class ProgramsTest extends MockGame {
         return c;
     }
 
-    private static Population.Person robot(Population pop, String foe) {
+    static Population.Person robot(Population pop, String foe) {
         Population.Person p = Machines.keep(pop, "Unit", foe, null, 30, 40, 0);
         Machines.wake(p, "Diggers");
         return p;
     }
 
-    private static void give(Population pop, String foe, Programs.Task t, int v) { pop.programs.computeIfAbsent(Programs.key(foe, t), k -> new Programs.Program()).version = v; }
+    static void give(Population pop, String foe, Programs.Task t, int v) { pop.programs.computeIfAbsent(Programs.key(foe, t), k -> new Programs.Program()).version = v; }
 
     @Test
     void writtenOnceForAModelByTheAnimalsClock() {
@@ -77,12 +77,9 @@ class ProgramsTest extends MockGame {
         pop.groupOrNew("Diggers");
         Population.Person a = robot(pop, "lifter-robot"), b = robot(pop, "security-robot"), t = robot(pop, "turret");
         assertEquals(3, Programs.robots(pop).size());
-        assertEquals(1, Programs.most(49));
-        assertEquals(4, Programs.most(150));
-        assertTrue(Programs.take(pop, t, ME, 300).startsWith("!"), "bolted down");
-        assertFalse(Programs.take(pop, a, ME, 20).startsWith("!"));
-        assertTrue(Programs.take(pop, b, ME, 20).startsWith("! 1 walk with you"));
-        assertFalse(Programs.take(pop, b, ME, 50).startsWith("!"));
+        assertTrue(Programs.take(pop, t, ME).startsWith("!"), "bolted down");
+        assertTrue(Programs.take(pop, a, ME).contains("Its day on the road: 1 day of charge"));
+        assertFalse(Programs.take(pop, b, ME).startsWith("!"), "the 216th: as many as he has charge for");
         assertEquals(0, Population.workXp(b.activity), "no worker while away");
         assertEquals(0, Programs.packs(pop), 1e-9, "without the program it only walks");
         give(pop, "lifter-robot", Programs.Task.CARRY, 1);

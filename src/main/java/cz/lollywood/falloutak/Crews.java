@@ -262,7 +262,7 @@ final class Crews {
         for (String id : with) {
             Production.Beast a = Training.byId(pl.production, id);
             if (a == null) continue;
-            String no = Training.take(pl.production, a, CREW + c.id, pl.roster.statblock(group).skill("Biology"));
+            String no = Training.take(pl.production, a, CREW + c.id);
             if (no.startsWith("!")) stay.add(a.name + " stays: " + no.substring(2)); else dogs.add(a.name);
         }
         c.pilot = pl.roster.statblock(group).skill("Pilot");

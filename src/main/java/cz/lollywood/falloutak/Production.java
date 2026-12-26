@@ -1777,7 +1777,7 @@ final class Production {
         for (String kind : List.of("Pens", GENE_PENS)) {
             List<Building> bs = new ArrayList<>();
             for (Building x : buildings) if (kind.equals(x.kind) && x.condition > 0) bs.add(x);
-            double need = herdFeed(base, kind, Travel.season) + feedCarry.getOrDefault(kind, 0.0);
+            double need = Math.max(0, herdFeed(base, kind, Travel.season) - Company.awayFeed(Menus.pl, this, kind)) + feedCarry.getOrDefault(kind, 0.0);
             int n = (int) Math.floor(need + 1e-9);
             feedCarry.put(kind, need - n);
             if (n <= 0) continue;

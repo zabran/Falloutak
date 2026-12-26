@@ -318,8 +318,11 @@ final class Meals {
     /** 04 §3.2 (RULED): plain water counts in full to Advanced Dehydration, a quarter at Critical, a tenth at Deadly. */
     static double plainWaterShare(Character c) {
         int lv = Diseases.level(Rules.stage(Rules.Stat.WATER, c.survival.getOrDefault(Rules.Stat.WATER, c.max(Rules.Stat.WATER)), c.max(Rules.Stat.WATER)));
-        return lv >= 4 ? 0.1 : lv == 3 ? 0.25 : 1;
+        return plain(lv);
     }
+
+    /** The same by the Dehydration stage's level (0 fine .. 4 Deadly): the animals' that come along too ({@link Company}). */
+    static double plain(int level) { return level >= 4 ? 0.1 : level == 3 ? 0.25 : 1; }
 
     /**
      * A day in the base for a character (Marek 11-24, verbatim: *"technically, we should simulate how each person eats in there, because

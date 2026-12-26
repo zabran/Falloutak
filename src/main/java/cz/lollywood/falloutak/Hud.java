@@ -262,7 +262,7 @@ public final class Hud {
             if (ep != null) c.news.add(ep);
             if (Menus.pl != null && org.bukkit.Bukkit.getServer() != null)            // 07 §19: the food carried spoils by the day
                 for (org.bukkit.entity.Player p : org.bukkit.Bukkit.getOnlinePlayers())
-                    if (Menus.pl.character(p) == c) { String sp = Spoil.carried(p, c); if (sp != null) c.news.add(sp); }
+                    if (Menus.pl.character(p) == c) { String sp = Spoil.carried(p, c); if (sp != null) c.news.add(sp); String co = Company.day(Menus.pl, p, c); if (co != null) c.news.add(co); }
         }
         if (c.other(Flaws.POWER) > 0 || c.other(Flaws.METAL) > 0) {   // TODO 52: what the metal in him wants
             org.bukkit.entity.Player his = null;
