@@ -38,6 +38,9 @@ final class Population {
         java.util.Map<String, Integer> skills = new java.util.LinkedHashMap<>();
         int loyalty;
         int[] a;
+        /** The implants in him ({@link Harvest}); *Snatcher*'s: he can be talked to the same day (the 214th). */
+        List<Harvest.Metal> metal = new ArrayList<>();
+        boolean spared;
         /** The world's hours: taken or last harmed (a week before talking), the last try at talking him round, his blood last taken. */
         double since, lastTalk = -1e9, bledAt = -1e9;
     }

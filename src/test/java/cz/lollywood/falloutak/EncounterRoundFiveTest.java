@@ -238,10 +238,10 @@ class EncounterRoundFiveTest extends MockGame {
         c.points[Rules.skillIndex("Survival")] += (int) Math.round(70 - c.skill("Survival"));
         assertEquals(70, c.skill("Survival"), 1.0);
         // a Radmie's venom (fragile, 60): ruptured when the meat came first; taken when the parts did
-        String r1 = Loot.butcher(plugin, a, new Loot.Body(creature("radmie"), new Random(1)), Loot.Focus.MEAT);
+        String r1 = Harvest.cut(plugin, a, new Loot.Body(creature("radmie"), new Random(1)), Loot.Focus.MEAT);
         assertTrue(r1.contains("Radmie venom (ruptured"), r1);
         assertEquals(0, count(a, "Radmie venom"));
-        String r2 = Loot.butcher(plugin, a, new Loot.Body(creature("radmie"), new Random(1)), Loot.Focus.PARTS);
+        String r2 = Harvest.cut(plugin, a, new Loot.Body(creature("radmie"), new Random(1)), Loot.Focus.PARTS);
         assertFalse(r2.contains("ruptured"), r2);
         assertEquals(6, count(a, "Radmie venom"), "12-08 (8): a tonne of snake, a lot of venom");
         // donor organs by Medicine: the kidneys at 40, the liver beyond 50, the heart ends a dying donor

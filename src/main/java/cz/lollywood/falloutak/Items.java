@@ -159,7 +159,7 @@ final class Items {
         String[] k = id.split(":", 2);
         return switch (k[0]) {
             case "chem" -> k[1];
-            case "implant" -> "Implant: " + k[1].replaceAll("\\|.*", "") + " (Tier " + switch (k[1].replaceAll(".*\\|", "")) { case "3" -> "III"; case "2" -> "II"; case "1" -> "I"; default -> "IV"; } + ")";
+            case "implant" -> "Implant: " + Harvest.nameOf(k[1]) + " (Tier " + Rules.roman(Harvest.tierOf(k[1])) + (Harvest.conditionOf(k[1]) < 100 ? ", " + Harvest.conditionOf(k[1]) + " %" : "") + ")";
             case "therapy" -> "Gene therapy: " + k[1] + (Data.gene(k[1]) != null ? " (" + Data.gene(k[1]).tier() + ")" : "");
             case "geneset" -> "Gene set: " + k[1];
             case "armour" -> k[1].replaceAll("\\|.*", "") + " (" + k[1].replaceAll(".*\\|", "").toLowerCase(Locale.ROOT) + ")";
@@ -454,8 +454,8 @@ final class Items {
                 yield ch == null ? "" : Menus.chemText(ch);
             }
             case "implant" -> {
-                Data.Implant im = Data.IMPLANTS.get(k[1].replaceAll("\\|.*", ""));
-                int tier = k[1].contains("|") ? Integer.parseInt(k[1].substring(k[1].indexOf('|') + 1)) : 4;
+                Data.Implant im = Data.IMPLANTS.get(Harvest.nameOf(k[1]));
+                int tier = Harvest.tierOf(k[1]);
                 yield im == null ? "" : "the " + im.slot() + " slot: " + Part3.numbersAt(im, tier) + "\nfitted by an operation (a medic's Actions, on you)";
             }
             case "therapy" -> {

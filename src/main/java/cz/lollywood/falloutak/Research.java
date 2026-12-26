@@ -516,7 +516,7 @@ final class Research {
         for (Production.Worker w : crew) if (!p.researchers.contains(w.id())) p.researchers.add(w.id());
         p.weekHours += dt;
         double left = theoryLeft(pr, c);
-        points *= Cos.research(crew);   // TODO 52
+        points *= Cos.research(crew) * Hack.models(crew);   // TODO 52; the 214th: whoever computes it first
         points *= pr.libraryFactor();   // the 138th: +1 % a book on the shelf while a library stands
         p.theory += Math.min(points, left);
         if (theoryLeft(pr, c) <= 1e-9) {

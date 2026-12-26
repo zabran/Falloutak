@@ -17,7 +17,7 @@ import org.bukkit.entity.Player;
  *       (IV), grown from a pinch of somebody's cells: nobody died of it;</li>
  *   <li><b>the boost</b>: Strength +1 for {@value #RAW_H} hours raw, {@value #COOKED_H} cooked (cooked meat 2); the dish Endurance +1 with it; the cultured steak Strength +1 for the ration's 8;</li>
  *   <li><b>the shakes</b>: {@value #SICK} % a portion, not of the cultured one: Agility and Perception −1 for good, again and again; never for *Garrakg Returnz*, the gene Prion-proof and the achievement *Cannibal*;</li>
- *   <li><b>all else a dead man is good for</b> (the 213th): {@link #apart} his fat, skin, sinew and bones, {@link #bleed} his blood, {@link Loot#organ} his organs; {@link #harvest} a captive;</li>
+ *   <li><b>all else a dead man is good for</b> (the 213th): {@link Harvest}, the same law as a beast's; {@link #bleed} his blood, {@link Loot#organ} his organs; {@link #harvest} a captive;</li>
  *   <li><b>who saw it</b>: Charisma {@value #SEEN_C} for {@value #SEEN_DAYS} days since somebody last saw him eat or butcher a man (within {@value #SIGHT} blocks);</li>
  *   <li><b>the law on the dead</b> ({@link Society#LAWS}): buried, and the base's store takes no flesh of men and its kitchen cooks none; eaten, and it does; its groups' loyalty then
  *       {@value #LOYALTY} (a faith's {@value #FAITH}), and everybody who trades with us hears of it once: {@value #WORD} with each.</li>
@@ -99,10 +99,6 @@ final class Flesh {
     // ------------------------------------------------------------------ the field
     static String fleshOf(Loot.Body x) { return CLEAN_FED.contains(x.foe) ? CLEAN : RAW; }
 
-    static int portions(double survival) { return portions(survival, null); }
-
-    static int portions(double survival, Loot.Focus focus) { return (int) Math.round(KG * 2 * Loot.meatShare(survival, focus, false)); }
-
     /** One thing off a body: its store row by the catalogue's own name, and how many. */
     record Piece(String type, int tier, int rarity, String name, int count) {}
 
@@ -111,43 +107,10 @@ final class Flesh {
         throw new IllegalArgumentException(type + ": " + name);
     }
 
-    /**
-     * What a dead man gives (the 213th: *"organs, blood, bones, skin, meat - anything that can be used, just like with animals"*), by the animals' own law ({@link Loot#butcher}): the flesh
-     * and a fat of its kind by the share, the skin, the sinew and the bones each at its need, the priority's own easier. {@code lost}: what his Survival did not reach. Returns the hardest need met last.
-     */
-    static int apart(String foe, double survival, Loot.Focus focus, List<Piece> out, List<String> lost) {
-        boolean clean = CLEAN_FED.contains(foe);
-        int n = portions(survival, focus), hardest = 0, k = Units.k("Textile", 1);
-        out.add(piece("Food", clean ? CLEAN : RAW, n));
-        out.add(piece("Food", clean ? "Clean fat" : "Raw fat", (int) Math.round(n * Loot.FAT_SHARE)));
-        Object[][] rest = {{"the skin", Loot.HIDE_NEED, Loot.Focus.HIDE, "Textile", "Raw hide", k}, {"the sinew", Loot.SINEW_NEED, Loot.Focus.HIDE, "Textile", "Sinew", k}, {"the bones", Loot.BONES_NEED, Loot.Focus.PARTS, "Chemicals", "Bones", 1}};
-        for (Object[] r : rest) {
-            int need = Loot.need((int) r[1], (Loot.Focus) r[2], focus);
-            if (survival >= need) { out.add(piece((String) r[3], (String) r[4], (int) r[5])); hardest = Math.max(hardest, need); }
-            else lost.add(r[0] + " (Survival " + need + ")");
-        }
-        return hardest;
-    }
-
     static String list(List<Piece> l) {
         StringJoiner j = new StringJoiner(", ");
         for (Piece x : l) j.add(x.count + " × " + x.name);
         return j.toString();
-    }
-
-    static String butcher(FalloutakPlugin pl, Player p, Loot.Body x) { return butcher(pl, p, x, null); }
-
-    static String butcher(FalloutakPlugin pl, Player p, Loot.Body x, Loot.Focus focus) {
-        if (!x.person || !x.dead || x.butchered) return "! nobody to cut up";
-        x.butchered = true;
-        Character c = pl.character(p);
-        List<Piece> got = new java.util.ArrayList<>();
-        List<String> lost = new java.util.ArrayList<>();
-        int hardest = Math.max(10, apart(x.foe, c.skill("Survival"), focus, got, lost));
-        for (Piece g : got) Loot.give(p, Arena.stacks(Items.storeId(g.type, g.tier, g.rarity, g.name), g.count));
-        String r = Hud.pass(c, focus == Loot.Focus.MEAT ? 30 : focus == Loot.Focus.HIDE ? 60 : focus == Loot.Focus.PARTS ? 55 : 40);
-        return "You do it quickly, and you do not look at the face: " + list(got) + "." + (lost.isEmpty() ? "" : " Lost: " + String.join(", ", lost) + ".") + " "
-                + pl.roster.award(p, hardest, "a dead man taken apart (the Survival check, difficulty " + hardest + ")") + seen(p, c) + (r == null ? "" : " " + r);
     }
 
     // ------------------------------------------------------------------ his blood
@@ -155,12 +118,15 @@ final class Flesh {
      *  first hours' blood of the dead was given to the living in Moscow in the 1930s [R]]. */
     static final int BLOOD_NEED = 40, BAGS = 2;
 
-    static int bags(Loot.Body x) { return !x.person || !x.dead || x.bled ? 0 : Math.min(BAGS, Bodies.left(x)); }
+    static int bags(Loot.Body x) { return bags(x, null); }
+
+    /** *Nothing Wasted* finds twice as much still liquid. */
+    static int bags(Loot.Body x, Character c) { return !x.person || !x.dead || x.bled ? 0 : Math.min(BAGS * (c != null && c.hasPerk(Harvest.PERK) ? 2 : 1), Bodies.left(x)); }
 
     static String bleed(FalloutakPlugin pl, Player p, Loot.Body x) {
-        int n = bags(x);
-        if (n <= 0) return "! no blood left to take";
         Character c = pl.character(p);
+        int n = bags(x, c);
+        if (n <= 0) return "! no blood left to take";
         long med = Math.round(c.skill("Medicine"));
         if (med < BLOOD_NEED) return "! his blood is beyond you (Medicine " + med + " of " + BLOOD_NEED + ")";
         x.bled = true;
@@ -172,7 +138,7 @@ final class Flesh {
     }
 
     // ------------------------------------------------------------------ a captive killed for what he is made of
-    /** His organs by the surgeon's Medicine, in cold boxes; his blood and the rest by his Survival into the base's store, the flesh only where the law lets it. */
+    /** His organs and implants by the surgeon's Medicine; his blood and the rest by the knife ({@link Harvest}) into the base's store, the flesh only where the law lets it. */
     static String harvest(FalloutakPlugin pl, Player p, Population.Person m) {
         Character c = pl.character(p);
         long med = Math.round(c.skill("Medicine"));
@@ -184,11 +150,13 @@ final class Flesh {
             organs.add((o.count() > 1 ? o.count() + " × " : "") + o.name());
         }
         List<Piece> got = new java.util.ArrayList<>();
-        if (med >= BLOOD_NEED) got.add(piece("Medicine", "Blood bag", 2 * BAGS)); else lost.add("the blood (Medicine " + BLOOD_NEED + ")");
-        apart(m.from, c.skill("Survival"), null, got, lost);
+        boolean whole = c.hasPerk(Harvest.PERK);
+        if (med >= BLOOD_NEED) got.add(piece("Medicine", "Blood bag", 2 * BAGS * (whole ? 2 : 1))); else lost.add("the blood (Medicine " + BLOOD_NEED + ")");
+        Harvest.take(Harvest.Carcass.man(m.from, organs.isEmpty()), Harvest.hand(c), null, whole, 1, got, lost);
         if (!lawful.getAsBoolean()) got.removeIf(g -> OF_MEN.contains(g.name));
         for (Piece g : got) pl.base.putThing(g.type, g.tier, g.rarity, g.name, g.count);
-        return (organs.isEmpty() ? "no organ" : String.join(", ", organs) + " in cold boxes, blood group " + m.blood) + "; into the store " + list(got) + (lost.isEmpty() ? "" : "; lost: " + String.join(", ", lost));
+        String metal = Harvest.all(p, c, m.metal);
+        return (organs.isEmpty() ? "no organ" : String.join(", ", organs) + " in cold boxes, blood group " + m.blood) + (metal.isEmpty() ? "" : ". " + metal) + "; into the store " + list(got) + (lost.isEmpty() ? "" : "; lost: " + String.join(", ", lost));
     }
 
     // ------------------------------------------------------------------ the base

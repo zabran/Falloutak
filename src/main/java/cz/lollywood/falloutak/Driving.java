@@ -114,7 +114,7 @@ final class Driving {
             Battle.Target t = en.getValue();
             if (!drives(t) || t.flees || t.talking || Battle.neutral(s.fight, t)) continue;
             Entity e = b.pl.getServer().getEntity(en.getKey());
-            if (e == null || !e.getWorld().equals(me.getWorld()) || e.getLocation().distance(me.getLocation()) > CATCH) continue;
+            if (e == null || !e.getWorld().equals(me.getWorld()) || e.getLocation().distance(me.getLocation()) > Feats.lostAt(b.pl.character(p))) continue;
             if (blocks(t, Rules.ap(t.a)) >= mine) return t;
         }
         return null;

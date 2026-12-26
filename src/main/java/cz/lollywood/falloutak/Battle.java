@@ -301,6 +301,12 @@ public final class Battle implements Listener {
         double[] partDr;
         /** TODO 34: the pieces a person wears (a raider's own, at their condition): found on him by a search ({@link Loot}). */
         List<Character.Worn> worn = List.of();
+        /** The 214th: the implants in him ({@link Harvest#fit}); taken down by a *Snatcher*'s hand. */
+        List<Harvest.Metal> metal = List.of();
+        boolean spared;
+        /** The 214th: he hears his side's radio ({@link Hack#onAir}); whom it went for last, one of a player's animals ({@link Training#pack}). */
+        boolean radio;
+        UUID prey;
         /** TODO 93: his skin, one of his kind's (`textures/entity/people/<name>.png` in our pack), null = Minecraft's own face. */
         String skin;
         /** A man's shape (people, the humanoid robots, the Jóžins): an unaimed hit lands by the real body's areas ({@link Battle#lands}). */
@@ -643,6 +649,8 @@ public final class Battle implements Listener {
         boolean runs;
         /** TODO 122: his Guns, for fast fire ({@link #fastFire}; set as his turn's modes are read). */
         double guns;
+        /** The 214th: a Snatcher's hand; his one false order given ({@link Feats#falseOrder}). */
+        boolean gentle, hammed;
         /** TODO 175: his own turns a flashbang still blinds him ({@link Subdue#wearsOff}). */
         int dazzle;
         /** AP lost at the next turn (05d round 5: the shock on a player, `05d` §2e). */
@@ -727,6 +735,8 @@ public final class Battle implements Listener {
         org.bukkit.scheduler.BukkitTask task;
         int round = 1;
         boolean over, enemyPhase, enemiesFirst, started;
+        /** The 214th, *One Eye Open*: an ambush on the party that found it awake: round 1 goes by the Initiative too. */
+        boolean awake;
         /** The party's ambush (the battle map's AMBUSH): in its first round a foe not yet hit is unaware (05d round 5). */
         boolean ambush;
         /** TODO 59: whom a Field Surgeon has brought back in this fight. */
@@ -1990,6 +2000,14 @@ public final class Battle implements Listener {
         return "your AP are full again (" + max + ")";
     }
 
+    /** The 214th: something won in the middle of a fight, into a free place of the pack he has with him; false: none is free. */
+    boolean pocket(State s, ItemStack it) {
+        if (s.saved == null || it == null) return false;
+        for (int i = 0; i < Math.min(36, s.saved.length); i++) if (s.saved[i] != null && s.saved[i].isSimilar(it) && s.saved[i].getAmount() < s.saved[i].getMaxStackSize()) { s.saved[i].setAmount(s.saved[i].getAmount() + 1); return true; }
+        for (int i = 9; i < Math.min(36, s.saved.length); i++) if (s.saved[i] == null || s.saved[i].getType().isAir()) { s.saved[i] = it; return true; }
+        return false;
+    }
+
     String setTrap(Player p, Character c, String[] args) {
         State s = state(p);
         if (s == null || s.fight == null) return "! traps are set in a fight (Q: the fight's actions); a pit or a deadfall is dug before one (the encounter's menu: Dig)";
@@ -2737,7 +2755,7 @@ public final class Battle implements Listener {
                     ? new Mode(x.name().equals("Thrust") ? chiName(s.chi) + ", focused" : chiName(s.chi), x.ap(), x.toHit(), x.ammo(), x.aimed()) : x);
         Mode quick = fastFire(w, s.guns);   // TODO 122
         if (quick != null) l.add(quick);
-        if (w.blunt && !w.modes.isEmpty()) l.add(new Mode(Subdue.MODE, w.modes.get(0).ap(), 0, 0, false));   // TODO 124
+        if (w.blunt && !w.modes.isEmpty()) l.add(new Mode(Subdue.MODE, s.gentle ? Math.max(1, (w.modes.get(0).ap() + 1) / 2) : w.modes.get(0).ap(), 0, 0, false));   // TODO 124; the 214th: a Snatcher's half
         if (w.skill.equals("Unarmed") && kamehameha(s.chi)) l.add(new Mode(KAME, KAME_AP, 0, 0, false));   // 05d round 7
         if (w.skill.equals("Unarmed") && s.sting > 0)   // GMd-BODIES §8: the wrist sting, an unarmed blow with its poison
             l.add(new Mode(Evolution.STING, w.modes.isEmpty() ? 3 : w.modes.get(0).ap(), 0, 0, false));
@@ -2771,6 +2789,7 @@ public final class Battle implements Listener {
         long now = System.currentTimeMillis();
         if (event != null) { s.lastEvent = event; s.lastEventAt = now; }
         s.guns = c.skill("Guns");   // TODO 122
+        s.gentle = Feats.is(c, "Snatcher");   // the 214th
         s.runs = Feats.is(c, "Run 'n Gun");
         if (c.has("Fast Shot")) s.noAim = true;   // TODO 59
         Component bar = bar(p, s, c);
@@ -3297,6 +3316,7 @@ public final class Battle implements Listener {
                     if (subdue) {
                         hurt(a.target(), tg, Subdue.harm(total), fx, false, 0, log);
                         log.append(" (to subdue: ").append(Subdue.harm(total)).append(" HP of it)").append(Subdue.stun(tg, total, fx.knockedOut()));
+                        if (tg.out && Feats.is(c, "Snatcher")) tg.spared = true;   // the 214th
                         label(a.target(), tg);
                     } else hurt(a.target(), tg, tg.cloud ? cloudHits(each) : total, fx, r.crit(), deg, log);   // TODO 77: a bat cloud, a hit a bat
                     if (cw != null && cw.restOnly() && !tg.machine && !tg.cloud && hp0 > tg.hp) {   // TODO 98: only rest gives these back
@@ -3475,6 +3495,7 @@ public final class Battle implements Listener {
         if (gasHit != 0) sh.extra.put(c.gasHere() != null ? c.gasHere().name() : "riot gas", gasHit);   // smoke −10, riot gas −20 (03b §3c)
         Laurels.toHit(p, s, c, sh.extra);
         Feats.toHit(s, c, w, m.aimed(), a.part() != null && a.part() != Rules.Part.TORSO, tg, sh);   // TODO 59
+        if (smart(s, w)) sh.extra.put("a smart weapon, by your Computer Science", Hack.tuned(c));   // the 214th
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
         sh.movePenalty = pen;
         sh.range = reach(s, c, w);
@@ -4889,7 +4910,7 @@ public final class Battle implements Listener {
         }
         ai.sort(Comparator.comparingInt((UUID u) -> -initiative(f.targets.get(u))));
         List<TurnBlock> out = new ArrayList<>();
-        if (f.round <= 1 || f.talk != null) {
+        if (f.round <= 1 && !f.awake || f.talk != null) {
             List<UUID> party = new ArrayList<>();
             for (Player q : ps) party.add(q.getUniqueId());
             party.addAll(mine);
@@ -5150,6 +5171,33 @@ public final class Battle implements Listener {
             label(e, t);
             p.sendMessage(Component.text(r.name + " walks into the fight beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
         }
+    }
+
+    /** The 214th: one word to all that follow him, beasts, robots, risen: at the dearest one's cost, once ({@code on} null: to heel, or let go). */
+    String orderAll(Player p, UUID on, boolean heel) {
+        State s = state(p);
+        if (s == null || s.fight == null) return "! only in a fight";
+        if (s.enemyTurn) return "! their turn: wait";
+        List<UUID> mine = Training.pack(s.fight, p.getUniqueId());
+        if (mine.isEmpty()) return "! nobody of yours is there to hear you";
+        Target o = on == null ? null : s.fight.targets.get(on);
+        if (on != null && (o == null || !o.inFight() || o.ally)) return "! nobody to attack there";
+        Character c = pl.character(p);
+        int ap = 0;
+        for (UUID u : mine) ap = Math.max(ap, Training.wordAp(c, s.fight.targets.get(u)));
+        if (!pay(p, s, c, ap, "a word to all of yours")) return "! not enough AP (" + ap + ")";
+        List<String> who = new ArrayList<>();
+        for (UUID u : mine) {
+            Target t = s.fight.targets.get(u);
+            String wild = Risen.is(t) ? Risen.order(c, t, rnd) : null;   // TODO 47: each of the risen may slip the leash
+            if (wild != null) { tell(s.fight, wild, NamedTextColor.RED); continue; }
+            t.setOn = on;
+            t.heel = heel;
+            who.add(t.name);
+        }
+        String said = String.join(", ", who) + (o != null ? ": at " + o.name + "." : heel ? ": to heel." : ": each picks its own prey.");
+        show(p, s, c, said);
+        return said;
     }
 
     /** The 200th: its master sets a trained animal on somebody ({@code on}), or calls it to heel, or lets it go ({@link Training#ORDER_AP} AP). */

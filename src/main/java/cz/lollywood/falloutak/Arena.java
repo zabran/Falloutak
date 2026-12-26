@@ -783,6 +783,8 @@ final class Arena {
                         WorldMap.OnUnique on, double years, Camp camp) {
         if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
         for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
+        boolean awake = mode == Mode.AMBUSHED && Feats.awake(party.stream().map(pl::character).toList());   // the 214th, One Eye Open: in cover, not in their ring
+        if (awake) mode = Mode.PARLEY;
         int reach = reach(party, groups);
         World w = on == null ? world() : uniqueWorld(on.u().world());
         if (w == null) { on = null; w = world(); }
@@ -791,7 +793,7 @@ final class Arena {
         if (on == null && camp != null) lay = Camps.onMap(pl, w, lay, camp.layout(), camp.tier(), camp.owner());
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map" + (camp != null ? " (their camp)" : "");
         land = new Chase.Land(w, lay.terrain(), seed, lay.x0(), lay.z0(), lay.size(), on != null ? on.u().size() : 0, on == null);   // the 202nd: a chase goes on over it
-        return run(pl, party, groups, mode, seed, done, talk, talkKey, years, w, lay, where, false);
+        return run(pl, party, groups, mode, seed, done, talk, talkKey, years, w, lay, where, false, awake);
     }
 
     /**
@@ -807,7 +809,8 @@ final class Arena {
         for (Player q : party) at.add(new int[]{q.getLocation().getBlockX(), q.getLocation().getBlockY(), q.getLocation().getBlockZ()});
         Layout lay = here(new int[]{from.getBlockX(), from.getBlockY(), from.getBlockZ()}, at, SIZE);
         size = SIZE; dist = 0; coverZ = ESCAPE;
-        return run(pl, party, groups, mode, seed, done, null, "", Travel.years(), from.getWorld(), lay, where, true);
+        boolean awake = mode == Mode.AMBUSHED && Feats.awake(party.stream().map(pl::character).toList());
+        return run(pl, party, groups, awake ? Mode.PARLEY : mode, seed, done, null, "", Travel.years(), from.getWorld(), lay, where, true, awake);
     }
 
     /** How far under and over the party's level the field of a fight where they stand reaches (a cellar's levels lie 4 apart) [mine]. */
@@ -835,10 +838,11 @@ final class Arena {
 
     /** The fight itself on a laid-out field: the enemies, the party, the order (the body shared by {@link #fight} and {@link #fightHere}). */
     private static String run(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Battle.Talk talk,
-                              String talkKey, double years, World w, Layout lay, String where, boolean inPlace) {
+                              String talkKey, double years, World w, Layout lay, String where, boolean inPlace, boolean awake) {
         Battle.Fight f = new Battle.Fight("the enemies");
         f.demo = false;
-        f.enemiesFirst = mode == Mode.AMBUSHED || mode == Mode.PARLEY || watchful(mode, groups);
+        f.enemiesFirst = !awake && (mode == Mode.AMBUSHED || mode == Mode.PARLEY || watchful(mode, groups));
+        f.awake = awake;
         f.ambush = mode == Mode.AMBUSH;   // 05d round 5: the unaware
         for (Group g : groups) if (g.flees() || g.kind().people() && Talks.talks(g.kind())) f.negotiable = true;   // TODO 114: Students in Temptation
         f.field = lay.box();
@@ -880,6 +884,7 @@ final class Arena {
                 t.group = gi;
                 t.peaceable = peaceable(g.kind(), foe.key());
                 t.net = t.machine && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak
+                t.radio = !t.fixed && (t.net || Hack.onAir(g.kind().key()));   // the 214th, Radio Ham
                 t.byParty = false;
                 t.talking = talk != null && g.kind().key().equals(talkKey);
                 if (n == 0 && foe.key().equals("wolves") && Talks.alphaKind(g.kind())) { t.alpha = true; t.genes = true; }   // TODO 107: the pack's sapient alpha (the Pirates')
@@ -916,7 +921,7 @@ final class Arena {
             case TALK -> "THE TALK on " + where + " (" + who + "): " + (talk == null ? "you" : talk.speakerName) + " steps out and talks; it lasts "
                     + Battle.TALK_ROUNDS + " rounds. Move into position meanwhile. An attack breaks the talk and catches them off guard; it can also go wrong; "
                     + "another danger falling on the map can make them your allies.";
-            case PARLEY -> "THEY TURN HOSTILE on " + where + " (" + who + "): they go for their weapons first; you still have your cover.";
+            case PARLEY -> awake ? "THEY COME FOR YOU on " + where + " (" + who + "), and one of you had an eye open: you have your cover, and whoever is quicker goes first." : "THEY TURN HOSTILE on " + where + " (" + who + "): they go for their weapons first; you still have your cover.";
         };
         int i = 0;
         for (Player q : party) {
@@ -1081,6 +1086,7 @@ final class Arena {
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun() && foe.weapons().isEmpty()) t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
+        Harvest.fit(t);   // the 214th: who has an implant in him
         t.xp = Battle.killXp(t);
         return t;
     }

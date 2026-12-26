@@ -463,16 +463,15 @@
    "kind": "skill",
    "en": "The body at work: fists, throws, heavy blades, what you carry and how you fall.",
    "cs": "Tělo v práci: pěsti, hody, těžké čepele, co unesete a jak padáte.",
+   "passive": {
+    "en": "every point: 0.5 kg carried; every 10: 1 % less harm from blows and bullets, 1 round of breath",
+    "cs": "každý bod: nosnost 0,5 kg; každých 10: o 1 % menší zranění a 1 kolo dechu navíc"
+   },
    "weapons": {
     "en": "Throwing, Unarmed whole; Swords, Grenades two thirds; Hammers, Axes with another skill; Techno Weapons half",
     "cs": "Házení a Beze zbraně celé; Meče a Granáty ze dvou třetin; Kladiva a Sekery s další dovedností; Techno zbraně z poloviny"
    },
    "levels": [
-    {
-     "at": 0,
-     "en": "every point: 0.5 kg carried; every 10: 1 % less harm from blows and bullets, 1 round of breath",
-     "cs": "každý bod: nosnost 0,5 kg; každých 10: o 1 % menší zranění a 1 kolo dechu navíc"
-    },
     {
      "at": 20,
      "en": "a fall of 6 blocks half as bad (20 for each 3 blocks past the third)",
@@ -496,8 +495,8 @@
     },
     {
      "at": 75,
-     "en": "perks: Toughness, Heave Ho!, Strong Back, Bonus HtH Damage, Drunken Master",
-     "cs": "perky: Toughness, Heave Ho!, Strong Back, Bonus HtH Damage, Drunken Master",
+     "en": "perks: Toughness, Heave Ho!, Strong Back, Snatcher, Bonus HtH Damage, Drunken Master",
+     "cs": "perky: Toughness, Heave Ho!, Strong Back, Snatcher, Bonus HtH Damage, Drunken Master",
      "perk": true
     },
     {
@@ -531,16 +530,15 @@
    "kind": "skill",
    "en": "Healing people: wounds, sickness, operations, the dead brought back in time.",
    "cs": "Léčení lidí: rány, nemoci, operace, i oživení, když přijdete včas.",
+   "passive": {
+    "en": "every 50: 1 to your own healing; every point: 1 more rad out with a dose of RadAway; an implant taken out of a body loses less (nothing from 150)",
+    "cs": "každých 50: +1 k vlastnímu léčení; každý bod: o 1 rad víc z dávky RadAway; implantát vyjmutý z těla ztratí méně (od 150 nic)"
+   },
    "weapons": {
     "en": "Knives three quarters",
     "cs": "Nože ze tří čtvrtin"
    },
    "levels": [
-    {
-     "at": 0,
-     "en": "every 50: 1 to your own healing; every point: 1 more rad out with a dose of RadAway",
-     "cs": "každých 50: +1 k vlastnímu léčení; každý bod: o 1 rad víc z dávky RadAway"
-    },
     {
      "at": 10,
      "en": "7 recipes (to 20): Brew herbal tea, Press sugar pills, Rag dressings, Rehydration salts, Antiseptic ...",
@@ -595,6 +593,12 @@
      "at": 50,
      "en": "perks: Medic!",
      "cs": "perky: Medic!",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "perks: Nothing Wasted",
+     "cs": "perky: Nothing Wasted",
      "perk": true
     },
     {
@@ -655,8 +659,12 @@
    "name": "Computer Science",
    "cs_name": "Informatika",
    "kind": "skill",
-   "en": "Computers and what they command: accounts, robots, drones. Nothing for a fist fight.",
-   "cs": "Počítače a to, čemu velí: účty, roboti, drony. V pěstním souboji k ničemu.",
+   "en": "Computers and what they command: accounts, robots, drones, everything smart.",
+   "cs": "Počítače a to, čemu velí: účty, roboti, drony a všechno chytré.",
+   "passive": {
+    "en": "every 10: 1 % to hit with a smart weapon, a smart sight or a guided round; 1 % faster research in any science you sit at",
+    "cs": "každých 10: 1 % k zásahu chytrou zbraní, chytrým mířidlem a naváděným nábojem; o 1 % rychlejší výzkum v jakékoli vědě, u které sedíte"
+   },
    "weapons": null,
    "levels": [
     {
@@ -679,6 +687,12 @@
      "at": 50,
      "en": "perks: Comprehension, Power User",
      "cs": "perky: Comprehension, Power User",
+     "perk": true
+    },
+    {
+     "at": 75,
+     "en": "perks: Radio Ham",
+     "cs": "perky: Radio Ham",
      "perk": true
     },
     {
@@ -723,6 +737,10 @@
    "kind": "skill",
    "en": "Not being seen: shots nobody expects, other people's pockets, locks, other people's colours.",
    "cs": "Nebýt viděn: rány, které nikdo nečeká, cizí kapsy, zámky, cizí barvy.",
+   "passive": {
+    "en": "every 10: 1 % to crit, always",
+    "cs": "každých 10: 1 % na kritický zásah, vždy"
+   },
    "weapons": {
     "en": "Spycraft half",
     "cs": "Špionáž z poloviny"
@@ -730,8 +748,8 @@
    "levels": [
     {
      "at": 0,
-     "en": "every 10: 1 % to crit, always; a sneaker is compared, never rolled: how deep in their sight you are against your Sneak",
-     "cs": "každých 10: 1 % na kritický zásah, vždy; plížení se porovnává, nehází: jak hluboko jste v jejich dohledu proti vašemu Plížení"
+     "en": "a sneaker is compared, never rolled: how deep in their sight you are against your Sneak",
+     "cs": "plížení se porovnává, nehází: jak hluboko jste v jejich dohledu proti vašemu Plížení"
     },
     {
      "at": 50,
@@ -746,8 +764,8 @@
     },
     {
      "at": 75,
-     "en": "perks: Tunnel Rat, Pickpocket, Harmless",
-     "cs": "perky: Tunnel Rat, Pickpocket, Harmless",
+     "en": "perks: Sapper, Snatcher, Tunnel Rat, Pickpocket, Harmless",
+     "cs": "perky: Sapper, Snatcher, Tunnel Rat, Pickpocket, Harmless",
      "perk": true
     },
     {
@@ -785,6 +803,10 @@
    "kind": "skill",
    "en": "Living outside: food, water, trails, danger seen in time.",
    "cs": "Život venku: jídlo, voda, stopy, nebezpečí spatřené včas.",
+   "passive": {
+    "en": "every point: 1 % more out of every meal and litre, 1 % faster on the map (to 100); every 20: 1 to healing; every 10: 1 % against radiation; every 4: 1 % against poison; Pain up to it ignored",
+    "cs": "každý bod: o 1 % víc z každého jídla a litru, o 1 % rychleji na mapě (do 100); každých 20: +1 k léčení; každých 10: 1 % proti radiaci; každé 4: 1 % proti jedu; Bolest do její výše ignorujete"
+   },
    "weapons": {
     "en": "Spears whole; Knives three quarters; Swords, Mines two thirds; Traps with Crafting; Alarms half",
     "cs": "Kopí celá; Nože ze tří čtvrtin; Meče a Miny ze dvou třetin; Pasti s Řemeslem; Poplachy z poloviny"
@@ -792,8 +814,8 @@
    "levels": [
     {
      "at": 0,
-     "en": "every point: 1 % more out of every meal and litre, 1 % faster on the map (to 100); every 20: 1 to healing; the party's best sees the ambush first",
-     "cs": "každý bod: o 1 % víc z každého jídla a litru, o 1 % rychleji na mapě (do 100); každých 20: +1 k léčení; nejlepší z party vidí přepadení první"
+     "en": "the party's best sees the ambush first; a body is cut up by it (or by Biology, the better): half the meat at 0, all of it at 100",
+     "cs": "nejlepší z party vidí přepadení první; tělo rozeberete podle ní (nebo Biologie, podle lepší): na 0 půlka masa, na 100 všechno"
     },
     {
      "at": 5,
@@ -841,13 +863,8 @@
     },
     {
      "at": 75,
-     "en": "Pain up to 75 ignored (always up to your Survival)",
-     "cs": "Bolest do 75 ignorujete (vždy do výše Přežití)"
-    },
-    {
-     "at": 75,
-     "en": "perks: Toughness, Night Vision",
-     "cs": "perky: Toughness, Night Vision",
+     "en": "perks: Toughness, Nothing Wasted, One Eye Open, Night Vision",
+     "cs": "perky: Toughness, Nothing Wasted, One Eye Open, Night Vision",
      "perk": true
     },
     {
@@ -870,16 +887,15 @@
    "kind": "skill",
    "en": "Hands that make and mend: half the base's work, bows, traps, a jammed gun.",
    "cs": "Ruce, které vyrábějí a opravují: půlka práce na základně, luky, pasti, zaseknutá zbraň.",
+   "passive": {
+    "en": "a repair kit gives 10 % and 5 more for every 25, to 30 at 100",
+    "cs": "opravná sada přidá 10 % a za každých 25 o 5 víc, na 100 už 30"
+   },
    "weapons": {
     "en": "Bows three quarters; Hammers with Athletics; Traps with Survival",
     "cs": "Luky ze tří čtvrtin; Kladiva s Atletikou; Pasti s Přežitím"
    },
    "levels": [
-    {
-     "at": 0,
-     "en": "a repair kit gives +10 %; 25: +15, 50: +20, 75: +25, 100: +30",
-     "cs": "opravná sada přidá +10 %; 25: +15, 50: +20, 75: +25, 100: +30"
-    },
     {
      "at": 5,
      "en": "52 recipes (to 20): Scrap mechanical parts, Cold-hammer weapon parts, Build a VIP latrine, Fit out a classroom, Sweat solder from boards ...",
@@ -950,6 +966,7 @@
    "kind": "skill",
    "en": "What has a plug or an engine: energy weapons, power, vehicles, most of the research.",
    "cs": "Co má zástrčku nebo motor: energetické zbraně, elektřina, vozidla, většina výzkumu.",
+   "passive": null,
    "weapons": {
     "en": "Energy Weapons, Techno Weapons, Alarms half",
     "cs": "Energetické zbraně, Techno zbraně a Poplachy z poloviny"
@@ -1003,8 +1020,8 @@
     },
     {
      "at": 51,
-     "en": "you learn power armour by yourself",
-     "cs": "naučíte se motorovou zbroj sami"
+     "en": "you learn power armour by yourself (so does Pilot)",
+     "cs": "naučíte se motorovou zbroj sami (Pilotáž také)"
     },
     {
      "at": 80,
@@ -1056,6 +1073,7 @@
    "kind": "skill",
    "en": "What burns, bursts, heals or poisons: grenades, rockets, mines, chems, fuel.",
    "cs": "Co hoří, bouchá, léčí nebo tráví: granáty, rakety, miny, chemie, palivo.",
+   "passive": null,
    "weapons": {
     "en": "Explosives whole; Grenades, Mines, Rockets two thirds",
     "cs": "Výbušniny celé; Granáty, Miny a Rakety ze dvou třetin"
@@ -1099,8 +1117,8 @@
     },
     {
      "at": 75,
-     "en": "perks: Pyromaniac",
-     "cs": "perky: Pyromaniac",
+     "en": "perks: Sapper, Pyromaniac",
+     "cs": "perky: Sapper, Pyromaniac",
      "perk": true
     },
     {
@@ -1141,6 +1159,10 @@
    "kind": "skill",
    "en": "Growing and taming: fields, herds, seeds, and animals that fight beside you.",
    "cs": "Pěstování a krocení: pole, stáda, osivo a zvířata, která bojují po vašem boku.",
+   "passive": {
+    "en": "every 50: one trained animal more goes with you; a body is cut up by it where it is better than your Survival",
+    "cs": "každých 50: jde s vámi o jedno vycvičené zvíře víc; tělo rozeberete podle ní, když je lepší než Přežití"
+   },
    "weapons": {
     "en": "Axes with Athletics",
     "cs": "Sekery s Atletikou"
@@ -1193,6 +1215,12 @@
      "perk": true
     },
     {
+     "at": 75,
+     "en": "perks: Nothing Wasted",
+     "cs": "perky: Nothing Wasted",
+     "perk": true
+    },
+    {
      "at": 80,
      "en": "2 recipes (to 90): Culture human steaks, Make lysins",
      "cs": "2 recepty (do 90): Culture human steaks, Make lysins",
@@ -1216,6 +1244,12 @@
      "perk": true
     },
     {
+     "at": 125,
+     "en": "perks: Alpha",
+     "cs": "perky: Alpha",
+     "perk": true
+    },
+    {
      "at": 150,
      "en": "5 research projects: Fortified rations, Gas fermentation, Lysins and antivirals, Vertical farming ...",
      "cs": "5 výzkumných projektů: Fortified rations, Gas fermentation, Lysins and antivirals, Vertical farming ...",
@@ -1233,8 +1267,12 @@
    "name": "Pilot",
    "cs_name": "Pilotáž",
    "kind": "skill",
-   "en": "Everything that drives or flies. Worth nothing without a vehicle or a drone, a great deal with one.",
-   "cs": "Všechno, co jezdí a létá. Bez vozidla nebo dronu k ničemu, s ním velmi.",
+   "en": "Everything that drives, flies or walks on motors: vehicles, drones, power armour; and the quickest hand at the table.",
+   "cs": "Všechno, co jezdí, létá nebo chodí na motory: vozidla, drony, motorová zbroj; a nejrychlejší ruka u stolu.",
+   "passive": {
+    "en": "every 10: 1 to Initiative, in a cockpit or out of one; a power armour hangs on you less: half its weight at 0, a quarter at 100, nothing from 200",
+    "cs": "každých 10: +1 k Iniciativě, v kabině i mimo ni; motorová zbroj na vás visí méně: na 0 půlkou váhy, na 100 čtvrtinou, od 200 vůbec"
+   },
    "weapons": null,
    "levels": [
     {
@@ -1251,6 +1289,17 @@
      "at": 50,
      "en": "perks: Road Warrior",
      "cs": "perky: Road Warrior",
+     "perk": true
+    },
+    {
+     "at": 51,
+     "en": "you learn power armour by yourself (so does Engineering)",
+     "cs": "naučíte se motorovou zbroj sami (Inženýrství také)"
+    },
+    {
+     "at": 75,
+     "en": "perks: Getaway Driver",
+     "cs": "perky: Getaway Driver",
      "perk": true
     },
     {
@@ -1283,6 +1332,10 @@
    "kind": "skill",
    "en": "Prices, all the way to 300, and knowing the market.",
    "cs": "Ceny, až do 300, a znalost trhu.",
+   "passive": {
+    "en": "every price you pay and get; half of it is your Gambling, with three times your Luck",
+    "cs": "každá cena, kterou platíte a dostanete; půlka z ní je váš Hazard, k tomu trojnásobek Štěstí"
+   },
    "weapons": null,
    "levels": [
     {
@@ -1346,6 +1399,7 @@
    "kind": "skill",
    "en": "The word that ends a fight before it starts, and the people who join you after it.",
    "cs": "Slovo, které ukončí boj dřív, než začne, a lidé, kteří se k vám po něm přidají.",
+   "passive": null,
    "weapons": {
     "en": "Spycraft half",
     "cs": "Špionáž z poloviny"
@@ -1384,6 +1438,12 @@
      "perk": true
     },
     {
+     "at": 125,
+     "en": "perks: Grey Eminence",
+     "cs": "perky: Grey Eminence",
+     "perk": true
+    },
+    {
      "at": 150,
      "en": "perks: Silver Tongue",
      "cs": "perky: Silver Tongue",
@@ -1397,6 +1457,7 @@
    "kind": "skill",
    "en": "Dice, cards, mariáš, poker. No points: half of Economy and three times Luck.",
    "cs": "Kostky, karty, mariáš, poker. Bez bodů: půlka Ekonomie a trojnásobek Štěstí.",
+   "passive": null,
    "weapons": null,
    "levels": [
     {
@@ -1430,16 +1491,15 @@
    "kind": "skill",
    "en": "To hit with a gun, point for point. The most a fighter can buy.",
    "cs": "Zásah střelnou zbraní, bod za bod. To nejlepší, co si bojovník může koupit.",
+   "passive": {
+    "en": "every point: 1 % to hit with a gun",
+    "cs": "každý bod: 1 % k zásahu střelnou zbraní"
+   },
    "weapons": {
     "en": "itself; Bows three quarters; Rockets two thirds; Energy Weapons half",
     "cs": "samy; Luky ze tří čtvrtin; Rakety ze dvou třetin; Energetické zbraně z poloviny"
    },
    "levels": [
-    {
-     "at": 0,
-     "en": "every point: 1 % to hit; over 100 the surplus eats distance, dark, armour class and aimed shots",
-     "cs": "každý bod: 1 % k zásahu; nad 100 přebytek platí vzdálenost, tmu, třídu zbroje a mířené rány"
-    },
     {
      "at": 50,
      "en": "fast fire with a pistol, and a magazine changed in 2 AP instead of 3",
@@ -1456,6 +1516,11 @@
      "en": "perks: Run 'n Gun",
      "cs": "perky: Run 'n Gun",
      "perk": true
+    },
+    {
+     "at": 100,
+     "en": "the surplus eats distance, dark, armour class and aimed shots",
+     "cs": "přebytek platí vzdálenost, tmu, třídu zbroje a mířené rány"
     },
     {
      "at": 100,
@@ -1488,12 +1553,16 @@
    "kind": "skill",
    "en": "The others get better: everybody in your range, not you.",
    "cs": "Lepší jsou ti ostatní: každý ve vašem dosahu, vy ne.",
+   "passive": {
+    "en": "every 10: 1 to every skill of everybody you lead",
+    "cs": "každých 10: +1 ke každé dovednosti všech, které vedete"
+   },
    "weapons": null,
    "levels": [
     {
      "at": 0,
-     "en": "every 10: 1 to every skill of everybody you lead; the best leader counts, never the sum",
-     "cs": "každých 10: +1 ke každé dovednosti všech, které vedete; počítá se nejlepší vůdce, ne součet"
+     "en": "whom you lead: everybody within 3 blocks for every point of Charisma; the best leader counts, never the sum",
+     "cs": "koho vedete: každého do 3 bloků za bod Charismy; počítá se nejlepší vůdce, ne součet"
     },
     {
      "at": 50,

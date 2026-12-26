@@ -104,7 +104,8 @@ final class Subdue {
         if (!near(p, b, s).contains(id)) return "! only from behind, within a step, on one who is not aware of you";
         Battle.Target t = s.fight.targets.get(id);
         Character c = b.pl.character(p);
-        if (!b.pay(p, s, c, CHOKE_AP, "the choke")) return "! not enough AP (" + CHOKE_AP + ")";
+        int ap = Feats.gentle(c, CHOKE_AP);
+        if (!b.pay(p, s, c, ap, "the choke")) return "! not enough AP (" + ap + ")";
         double skill = Battle.weaponSkill(c, "Unarmed"), chance = Rules.criticalChance(skill, chokeNeed(t));
         int roll = Rules.sure(chance) ? 0 : b.d100.getAsInt();
         LivingEntity le = b.pl.getServer().getEntity(id) instanceof LivingEntity x ? x : null;
@@ -115,6 +116,7 @@ final class Subdue {
         t.surprised = false;
         if (Rules.sure(chance) || Feats.passes(c, roll, chance)) {
             out(t);
+            t.spared = Feats.is(c, "Snatcher");   // the 214th
             r = p.getName() + " chokes " + t.name + " out from behind (" + how + "): out cold, alive, not a sound.";
         } else r = t.name + " tears free of " + p.getName() + "'s arm (" + how + "): he knows of you now.";
         if (le != null) b.label(le, t);

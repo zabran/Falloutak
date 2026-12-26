@@ -318,7 +318,7 @@ public final class Forms {
         List<String> free = Cos.freeTags(draft), offer = taggable(draft);
         for (Rules.Skill s : Rules.SKILLS)
             if (offer.contains(s.name()))
-                in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")" + (Guide.has(s.name()) ? ": " + Guide.ROWS.get(s.name()).en : ""))).initial(draft.tags.contains(s.name())).build());
+                in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")" + (Guide.has(s.name()) ? ": " + Guide.ROWS.get(s.name()).en + Guide.still(Guide.ROWS.get(s.name())) : ""))).initial(draft.tags.contains(s.name())).build());
         show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly three skills: they start better and grow twice as fast."
                         + (free.isEmpty() ? "" : " Tagged free by the CoS shop, on top of the three: " + String.join(", ", free) + "."))),
                 in,

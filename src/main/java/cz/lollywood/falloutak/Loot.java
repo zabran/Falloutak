@@ -28,7 +28,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <ul>
  *   <li><b>search</b> a person: his weapon (the pistol, the bow, the machete he fought with) at its condition, the rounds or arrows he
  *   had left (they hoard them, 09d round 5);</li>
- *   <li><b>butcher</b> a creature by Survival, with a PRIORITY ({@link Focus}): the meat share grows with the skill (half at 0, all at
+ *   <li><b>butcher</b> any body, a man's too, by one law ({@link Harvest}, the 214th), with a PRIORITY ({@link Focus}): the meat share grows with the skill (half at 0, all at
  *   100), fat 15 % of the meat; the hide, the sinew, the bones and the kind's SPECIAL PARTS (the Radmie's venom, the Trhač's pollen, the
  *   spider's silk, the Ropák's oil, claws and tusks) each need a level; the priority's own parts need {@value #FOCUS} less, the others
  *   10 more, and a FRAGILE part is ruined unless it was put first (parts first costs a tenth of the meat); Hunter doubles the yield
@@ -81,6 +81,8 @@ final class Loot {
         final double gunCond;
         final int rounds;
         boolean searched, butchered, treated, sampled, bled;
+        /** The 214th, *Snatcher*: choked or beaten down by one who meant to take him alive. */
+        final boolean spared;
         /** TODO 51: the half litres of its blood drunk ({@link Bodies#left}). */
         int drunk;
         /** TODO 34: the pieces he wore (a raider's own), each at its condition. */
@@ -101,6 +103,8 @@ final class Loot {
         final double massKg;
         final int salvageTier;
         final Set<String> organs = new java.util.HashSet<>();
+        /** The 214th: the implants still in him ({@link Harvest#implant}). */
+        final List<Harvest.Metal> metal = new ArrayList<>();
         /** A person's blood group (the donor organ's match), drawn by Central Europe's shares [EXAMPLE]. */
         final String blood;
         /** His attributes (a captive's own sheet, TODO 14). */
@@ -122,6 +126,8 @@ final class Loot {
             stopped = t.machine && t.stopped && !t.dead; machine = t.machine;
             trail = t.escaped && !t.dead && t.sedatedAt >= 0;
             worn = person ? t.worn : List.of();
+            metal.addAll(t.metal);
+            spared = t.spared;
         }
 
         boolean creature() { return !person; }
@@ -216,7 +222,7 @@ final class Loot {
         for (Body x : bodies) if (settleBreath(pl.character(p), x)) say(p, x.name + " stopped breathing for good: the double dose, and no naloxone. Dead.");
         lines.add(line("The field after the fight: " + bodies.size() + " bod" + (bodies.size() == 1 ? "y" : "ies") + ". Each can be searched or butchered, "
                 + "treated or sampled once; the time it takes is yours. Your skill decides how much you get, and what.", NamedTextColor.GOLD));
-        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs, blood, the rest of him" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
+        for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs, blood, implants, the rest of him" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
                 : "a creature: butcher, treat, samples",
                 q -> body(pl, q, x)));
         b.add(btn("Leave the field", "the bodies stay behind", q -> { clear(); say(q, "You leave the field."); Travel.menu(pl, q); }));
@@ -258,13 +264,15 @@ final class Loot {
             b.add(btn("Drink its blood (" + Txt.f(Bodies.left(x) * Bodies.BLOOD_L) + " l left)", "half a litre: a portion of food and its water", q -> { say(q, Bodies.from(c, x)); body(pl, q, x); }));
         if (x.person && !x.searched)
             b.add(btn("Search him", "his " + (x.weapon.isEmpty() ? "weapon" : x.weapon) + " and what he had left", q -> { say(q, search(pl, q, x)); body(pl, q, x); }));
-        if (x.creature() && !x.butchered && (x.meatKg > 0 || !parts(x).isEmpty())) {
-            lines.add(line("Butchering (your Survival " + Math.round(c.skill("Survival")) + "): " + butcherPreview(c, x), NamedTextColor.GRAY));
-            b.add(btn("Butcher it: meat first", "more meat, quicker; the hide and the parts need " + OFF_FOCUS + " more, a fragile part is ruined",
-                    q -> { say(q, butcher(pl, q, x, Focus.MEAT)); body(pl, q, x); }));
-            b.add(btn("Butcher it: hide first", "skinned slowly (+20 min): the hide and sinew need " + FOCUS + " less", q -> { say(q, butcher(pl, q, x, Focus.HIDE)); body(pl, q, x); }));
-            b.add(btn("Butcher it: parts first", "the bones, glands, claws need " + FOCUS + " less (+15 min); a tenth of the meat is lost round them",
-                    q -> { say(q, butcher(pl, q, x, Focus.PARTS)); body(pl, q, x); }));
+        if (!x.machine && !x.butchered && (x.creature() || x.dead) && Harvest.Carcass.of(x).anything()) {   // the 214th: one way for every body
+            String it = x.person ? "Cut him up" : "Butcher it", skin = x.person ? "skin" : "hide";
+            lines.add(line(Harvest.preview(c, Harvest.Carcass.of(x)) + (x.person || Harvest.SAPIENT.contains(x.foe) ? " " + (x.person ? "He was a man" : "It could speak") + "; whoever sees you will not forget it." : ""), NamedTextColor.GRAY));
+            if (c.hasPerk(Harvest.PERK)) b.add(btn(it, "Nothing Wasted: all of it as if put first, a quarter more, twice the glands, " + Math.round(Harvest.minutes(Harvest.Carcass.of(x), null, true)) + " minutes", q -> { say(q, Harvest.cut(pl, q, x, null)); body(pl, q, x); }));
+            else {
+                b.add(btn(it + ": meat first", "more meat, quicker; the rest needs " + OFF_FOCUS + " more, a fragile part is ruined", q -> { say(q, Harvest.cut(pl, q, x, Focus.MEAT)); body(pl, q, x); }));
+                b.add(btn(it + ": " + skin + " first", "skinned slowly (+20 min): the " + skin + " and the sinew need " + FOCUS + " less", q -> { say(q, Harvest.cut(pl, q, x, Focus.HIDE)); body(pl, q, x); }));
+                b.add(btn(it + ": the inside first", "the bones, the innards" + (parts(x).isEmpty() ? "" : ", glands, claws") + " need " + FOCUS + " less (+15 min)", q -> { say(q, Harvest.cut(pl, q, x, Focus.PARTS)); body(pl, q, x); }));
+            }
         }
         if (!x.dead && !x.treated && x.hp <= 0) {
             b.add(btn("Treat " + (x.person ? "him" : "it") + " (Medicine " + treatNeed(x) + ")", "your Medicine " + Math.round(c.skill("Medicine"))
@@ -285,16 +293,10 @@ final class Loot {
             }
             if (!beyond.isEmpty()) lines.add(line("Organs beyond your Medicine: " + String.join(", ", beyond) + ".", NamedTextColor.GRAY));
         }
-        if (x.person && x.dead && !x.butchered)   // the 212th
-        {
-            lines.add(line("Taking him apart (your Survival " + Math.round(c.skill("Survival")) + "): " + Flesh.portions(c.skill("Survival")) + " portions, his fat; the skin " + (reaches(c, "Survival", HIDE_NEED) ? "yes" : "no (" + HIDE_NEED + ")")
-                    + ", the sinew " + (reaches(c, "Survival", SINEW_NEED) ? "yes" : "no (" + SINEW_NEED + ")") + ", the bones " + (reaches(c, "Survival", BONES_NEED) ? "yes" : "no (" + BONES_NEED + ")") + ". He was a man; whoever sees you will not forget it.", NamedTextColor.GRAY));
-            b.add(btn("Cut him up: flesh first", "more of it, 30 minutes; the rest needs " + OFF_FOCUS + " more", q -> { say(q, Flesh.butcher(pl, q, x, Focus.MEAT)); body(pl, q, x); }));
-            b.add(btn("Cut him up: skin first", "an hour: the skin and sinew need " + FOCUS + " less", q -> { say(q, Flesh.butcher(pl, q, x, Focus.HIDE)); body(pl, q, x); }));
-            b.add(btn("Cut him up: bones first", "55 minutes: the bones need " + FOCUS + " less", q -> { say(q, Flesh.butcher(pl, q, x, Focus.PARTS)); body(pl, q, x); }));
-        }
+        if (x.dead) for (Harvest.Metal m : List.copyOf(x.metal))   // the 214th
+            b.add(btn("Take out his " + m.text(), "at your Medicine it costs it " + Math.round(Rules.salvageLoss(c.skill("Medicine"))) + " % of its condition; " + Harvest.MINUTES + " minutes", q -> { say(q, Harvest.implant(pl, q, x, m)); body(pl, q, x); }));
         if (Flesh.bags(x) > 0 && reaches(c, "Medicine", Flesh.BLOOD_NEED))   // the 213th
-            b.add(btn("Draw his blood (Medicine " + Flesh.BLOOD_NEED + ")", Flesh.bags(x) + " blood bags: what has not clotted yet; 20 minutes", q -> { say(q, Flesh.bleed(pl, q, x)); body(pl, q, x); }));
+            b.add(btn("Draw his blood (Medicine " + Flesh.BLOOD_NEED + ")", Flesh.bags(x, c) + " blood bags: what has not clotted yet; 20 minutes", q -> { say(q, Flesh.bleed(pl, q, x)); body(pl, q, x); }));
         b.add(btn("Back to the field", bodies.size() + " bodies", q -> menu(pl, q)));
         Menus.menu(p, "The field: " + x.name, lines, b, q -> menu(pl, q));
     }
@@ -383,82 +385,18 @@ final class Loot {
                 + Machines.need(x.salvageTier) + "), a Basic Robot for a group; or strip it there." + spend(pl.character(p), 20);
     }
 
-    /** What the butcher's Survival takes from this body, with no priority (the menu's preview). */
-    static String butcherPreview(Character c, Body x) {
-        List<String> l = new ArrayList<>();
-        l.add(Math.round(100 * meatShare(c.skill("Survival"), null, false)) + " % of the meat");
-        if (x.hides > 0) l.add("the hide " + (reaches(c, "Survival", HIDE_NEED) ? "yes" : "no (" + HIDE_NEED + ")"));
-        for (Arena.Part pt : parts(x)) l.add(pt.name() + " " + (reaches(c, pt.skill(), pt.need()) ? "yes" : "no (" + pt.need() + ")") + (pt.fragile() ? ", fragile" : ""));
-        return String.join("; ", l);
-    }
-
     /** The meat share: half at Survival 0, all at 100; +10 points meat first, −10 parts first round a fragile part. */
     static double meatShare(double survival, Focus focus, boolean fragileParts) {
         double k = 0.5 + Math.max(0, Math.min(100, survival)) / 200 + (focus == Focus.MEAT ? 0.1 : 0) - (focus == Focus.PARTS && fragileParts ? 0.1 : 0);
         return Math.max(0.4, Math.min(1, k));
     }
 
-    static String butcher(FalloutakPlugin pl, Player p, Body x) { return butcher(pl, p, x, null); }
+    /** The meat a body gives, its own name (TODO 77: the two-headed deer's venison), and the fat beside it. */
+    static String meatId(Body x) { return id(Harvest.meat(Harvest.Carcass.of(x))); }
 
-    /** The meat a body gives: its statblock's (`meat`, TODO 77: the two-headed deer's venison, Food I R2, a delicacy), else Raw meat;
-     *  the row by the catalogue's name. */
-    static String meatId(Body x) {
-        Arena.Foe f = Arena.FOES.get(x.foe);
-        String name = f == null ? "Raw meat" : f.meat();
-        Production.ItemType ty = Production.TYPES.get("Food");
-        if (ty != null) for (Production.Named n : ty.items) if (n.name.equals(name)) return Items.storeId("Food", n.tier, n.rarity, name);
-        return Items.storeId("Food", 1, 1, "Raw meat");
-    }
+    static String fatId(Body x) { return id(Harvest.fat(Harvest.Carcass.of(x))); }
 
-    /** The fat beside the meat: clean meat's is clean (Food III R1, 87th: the wild deer and mouflons, `09d` §1: radiation kills them,
-     *  so the living ones are clean), else Raw fat. */
-    static String fatId(Body x) {
-        return meatId(x).equals(Items.storeId("Food", 3, 1, "Clean meat")) ? Items.storeId("Food", 3, 1, "Clean fat") : Items.storeId("Food", 1, 1, "Raw fat");
-    }
-
-    static String butcher(FalloutakPlugin pl, Player p, Body x, Focus focus) {
-        if (!x.creature() || x.butchered || (x.meatKg <= 0 && parts(x).isEmpty())) return "! nothing to butcher";
-        x.butchered = true;
-        x.dead = true;
-        Character c = pl.character(p);
-        double sv = c.skill("Survival");
-        int hunter = (c.hasPerk("Hunter") ? 2 : 1) * (Feats.doubleLoot(c) ? 2 : 1);   // TODO 58: Double Loot
-        boolean fragile = false;
-        for (Arena.Part pt : parts(x)) fragile |= pt.fragile();
-        double share = meatShare(sv, focus, fragile);
-        int meat = (int) Math.round(x.meatKg * 2 * share * hunter), fat = (int) Math.round(x.meatKg * FAT_SHARE * 2 * share * hunter);
-        int hardest = 0;
-        List<String> lost = new ArrayList<>();
-        List<ItemStack> all = new ArrayList<>();
-        if (meat > 0) all.addAll(Arena.stacks(meatId(x), meat));   // TODO 77: the two-headed deer's venison, its own row
-        if (fat > 0) all.addAll(Arena.stacks(fatId(x), fat));
-        if (x.hides > 0) {
-            int hn = need(HIDE_NEED, Focus.HIDE, focus), sn = need(SINEW_NEED, Focus.HIDE, focus);
-            int tk = Units.k("Textile", 1);   // A9: a hide and its sinew were written in the old units
-            if (sv >= hn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Raw hide"), x.hides * hunter * tk)); hardest = Math.max(hardest, hn); }
-            else lost.add("the hide (Survival " + hn + ")");
-            if (sv >= sn) { all.addAll(Arena.stacks(Items.storeId("Textile", 1, 1, "Sinew"), Math.max(1, x.hides * hunter) * tk)); hardest = Math.max(hardest, sn); }
-        }
-        if (x.meatKg > 0) {
-            int bn = need(BONES_NEED, Focus.PARTS, focus);
-            if (sv >= bn) { all.addAll(Arena.stacks(Items.storeId("Chemicals", 1, 1, "Bones"), Math.max(1, (int) Math.round(x.meatKg / 20)))); hardest = Math.max(hardest, bn); }
-        }
-        for (Arena.Part pt : parts(x)) {
-            int n = need(pt.need(), Focus.PARTS, focus);
-            double lv = c.skill(pt.skill());
-            if (pt.fragile() && focus != Focus.PARTS && lv < pt.need() + 2 * OFF_FOCUS) { lost.add(pt.name() + " (ruptured: put it first, or " + pt.skill() + " " + (pt.need() + 2 * OFF_FOCUS) + ")"); continue; }
-            if (lv < n) { lost.add(pt.name() + " (" + pt.skill() + " " + n + ")"); continue; }
-            all.addAll(Arena.stacks(Items.storeId(pt.row(), pt.tier(), pt.rarity(), pt.name()), pt.count() * hunter));
-            hardest = Math.max(hardest, n);
-        }
-        give(p, all);
-        long xp = Math.max(10, hardest);
-        String xpText = all.isEmpty() ? "" : " " + pl.roster.award(p, xp, "butchered " + x.name + " (the Survival check, difficulty " + xp + ")");
-        double minutes = 20 + x.meatKg * (focus == Focus.MEAT ? 0.5 : 1) + (focus == Focus.HIDE ? 20 : focus == Focus.PARTS ? 15 : 0);
-        return "You butcher " + x.name + (focus == null ? "" : " (" + focus.name().toLowerCase(java.util.Locale.ROOT) + " first)") + ", Survival " + Math.round(sv)
-                + ": " + (all.isEmpty() ? "nothing usable" : Arena.spoilsText(all)) + "." + (lost.isEmpty() ? "" : " Lost: " + String.join(", ", lost) + ".") + xpText
-                + spend(c, minutes);
-    }
+    private static String id(String name) { Flesh.Piece p = Flesh.piece("Food", name, 1); return Items.storeId("Food", p.tier(), p.rarity(), name); }
 
     /** The trail's need: half with an animal taught to hunt beside them (the 200th). */
     static int trailNeed(FalloutakPlugin pl) { return pl != null && !Training.knowing(pl.production, Training.Task.HUNT, null).isEmpty() ? Training.hidden(TRAIL_NEED, Training.nose(pl.production, null)) : TRAIL_NEED; }
@@ -499,7 +437,10 @@ final class Loot {
 
     /** A person taken alive or kept alive becomes one of the base's captives (TODO 14), at the HP he has (at least 1). */
     static void captive(FalloutakPlugin pl, Body x) {
-        Captives.take(pl.roster.pop, x.name, x.foe, x.a, x.hp, x.hpMax, x.blood, pl.roster.pop.worldHours);
+        Population.Person m = Captives.take(pl.roster.pop, x.name, x.foe, x.a, x.hp, x.hpMax, x.blood, pl.roster.pop.worldHours);
+        m.metal.addAll(x.metal);
+        if (x.spared) m.loyalty = Math.max(0, m.loyalty - 1);   // the 214th, Snatcher
+        m.spared = x.spared;
         pl.roster.save();
     }
 

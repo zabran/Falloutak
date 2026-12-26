@@ -19,5 +19,5 @@ public class QuietDice implements BeforeEachCallback {
     };
 
     @Override
-    public void beforeEach(ExtensionContext context) { Hud.dice = QUIET; Feats.dice = Feats.SILENT; }   // TODO 58: no luck proc either
+    public void beforeEach(ExtensionContext context) { Hud.dice = QUIET; Feats.dice = Feats.SILENT; Harvest.dice = Feats.SILENT; }   // TODO 58: no luck proc either
 }

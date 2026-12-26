@@ -135,7 +135,7 @@ class SnaresTest extends MockGame {
             r = Snares.disarm(p, plugin.battle, t);
         }
         assertTrue(t.sprung && r.contains("is yours"), r);
-        assertEquals("Bear trap", Items.made(Items.id(s.fight.spoils.get(p.getUniqueId()).get(0))).name);
+        assertTrue(java.util.Arrays.stream(s.saved).anyMatch(i -> i != null && Items.made(Items.id(i)) != null && Items.made(Items.id(i)).name.equals("Bear trap")), "his at once, to lay again (the 214th)");
         assertNull(Snares.stops(s, near, at(p, t)));
         plugin.battle.stop(p);
     }

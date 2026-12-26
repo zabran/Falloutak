@@ -709,7 +709,7 @@ final class Travel {
         dug.clear();
         sceneDifficulty = cond;
         List<String> passed = new ArrayList<>(), avoided = new ArrayList<>();
-        boolean friend = Feats.any(cs, "Animal Friend"), explorer = Feats.any(cs, "Explorer");   // TODO 59
+        boolean friend = Feats.any(cs, "Animal Friend"), explorer = Feats.any(cs, "Explorer"), ham = Feats.any(cs, "Radio Ham"), heard = false;   // TODO 59
         for (WorldMap.Encounter e : encs) {
             if (explorer && generic(e.kind())) { avoided.add(e.kind().name()); continue; }
             if (friend && e.type().equals("fight") && Taming.animal(e.kind().key()) != null) e = new WorldMap.Encounter(e.kind(), "sight", e.count());
@@ -719,6 +719,7 @@ final class Travel {
             int bare = cond + targetTerm(e.kind(), e.count(), sneaking) - (motor.isEmpty() ? 0 : Motors.HEARD), diff = bare - cond + Training.hidden(cond, nose);
             warned |= fight && scout < bare && scout >= diff;
             boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
+            if (fight && !seen && ham && Hack.onAir(e.kind().key())) { seen = glimpsed = true; heard = true; }   // the 214th, Radio Ham: they talk to each other
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
             if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size(), ride == null ? PARTY_LOUD : ride.loud())) {   // its senses against the same, no roll
@@ -737,6 +738,7 @@ final class Travel {
             scene.add(m);
             if (fight) sceneDifficulty = Math.max(sceneDifficulty, diff);
         }
+        if (heard) out.append("\n").append("Your Radio Ham lifts a hand: they are on the air, close, and they have not seen you.");
         if (warned) out.append("\n").append("Your animal stops, nose in the wind: it knew of them before you did.");
         if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
         if (!avoided.isEmpty()) out.append("\n").append("Your Explorer knows a way round: ").append(String.join("; ", avoided)).append(".");
@@ -818,7 +820,7 @@ final class Travel {
             l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text() + (m.motor.isEmpty() ? "" : ", with a " + m.motor.toLowerCase(Locale.ROOT))
                     + (m.hostile() ? " (" + (m.sneaking ? "sneaking" : "in the open") + ", the spotting's difficulty " + m.difficulty + ")" : "") + ".");
         if (anyHostile()) l.add("The weather: " + weather + "; the ground: " + sceneTerrain + ".");
-        if (ambushed()) l.add("They act first: to the battle map (" + sceneTerrain + ").");
+        if (ambushed()) l.add("They act first (unless one of you sleeps with One Eye Open): to the battle map (" + sceneTerrain + ").");
         else if (anyHostile() && !allSeen()) l.add("Go round them (Survival +" + AVOID_BONUS + "; each group's check pays its difficulty, at least 10: " + goRoundXp()
                 + " XP), or face them (seen too late to take position: they act first).");
         else if (anyHostile()) l.add("Go round them (each group's Survival check pays its difficulty, at least 10: " + goRoundXp() + " XP), talk to them on the battle map "
@@ -1399,6 +1401,8 @@ final class Travel {
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
         String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59
         if (!scout.isEmpty()) lines.add(line(scout, NamedTextColor.GREEN));
+        String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") ? Hack.heard(map, pi, pj) : "";   // the 214th
+        if (!air.isEmpty()) lines.add(line(air, NamedTextColor.GREEN));
         dayWeather(c.day(), pl.rnd);
         lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + ", " + weather + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
         if (Arena.current != null && !Arena.current.over && Arena.current.talk != null && p.hasPermission("falloutak.gm"))

@@ -136,6 +136,7 @@ final class Captives {
      * day the base's people went short), a week since the last try.
      */
     static String notYet(Population.Person p, double now, long shortDay) {
+        if (p.spared && p.lastTalk < p.since) return null;   // the 214th, Snatcher: he could have been killed and was not
         if (now - p.since < WEEK) return "a week taken and unharmed first (" + Math.round(WEEK - (now - p.since)) + " h more)";
         if ((shortDay + 1) * 24.0 > p.since) return "he went hungry this week: a whole week fed first (the base's people went short on day " + shortDay + ")";
         if (now - p.lastTalk < WEEK) return "a week since the last try (" + Math.round(WEEK - (now - p.lastTalk)) + " h more)";

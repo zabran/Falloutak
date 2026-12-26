@@ -296,7 +296,7 @@ public final class SheetView {
                             + (c.points[i] != 0 && !Rules.DERIVED.containsKey(s.name()) ? " + " + f(c.points[i]) + " points" : "")
                             + (bonus != 0 ? (bonus > 0 ? " + " : " − ") + f(Math.abs(bonus)) + " template and implants" : "")
                             + (perm[i] != now[i] ? "\npermanent " + f(perm[i]) + " (level-up reads it)" : "") + (Rules.DERIVED.containsKey(s.name()) ? "\nno points of its own: it grows with " + Rules.DERIVED.get(s.name()) + " and Luck"
-                                    : "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)") + (Guide.next(s.name(), now[i]).isEmpty() ? "" : "\nnext at " + Guide.next(s.name(), now[i])),
+                                    : "\nthe next %: " + Rules.pricePerPercent(perm[i]) + " point(s)") + Guide.still(Guide.ROWS.get(s.name())) + (Guide.next(s.name(), now[i]).isEmpty() ? "" : "\nnext at " + Guide.next(s.name(), now[i])),
                             Data.note("Character", s.name())),
                     c((tag ? "◆ " : "") + s.name(), tag ? NamedTextColor.GREEN : WHITE), r(f(now[i]), tag ? NamedTextColor.GREEN : WHITE), c("%", HOW));
         }

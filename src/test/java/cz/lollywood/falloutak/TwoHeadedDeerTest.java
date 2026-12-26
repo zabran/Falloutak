@@ -80,7 +80,7 @@ class TwoHeadedDeerTest extends MockGame {
             assertEquals(Items.storeId("Food", 3, 1, "Clean meat"), Loot.meatId(new Loot.Body(Arena.target(Arena.FOES.get(k), k, new Random(1)), new Random(1))), k);
         Battle.Target b = Arena.target(Arena.FOES.get("boar"), "Wild boar", new Random(1));
         assertEquals(Items.storeId("Food", 1, 1, "Raw fat"), Loot.fatId(new Loot.Body(b, new Random(1))), "the boar roots in the soil: wasteland meat");
-        String r = Loot.butcher(plugin, p, x, null);
+        String r = Harvest.cut(plugin, p, x, null);
         assertFalse(r.startsWith("!"), r);
         int venison = 0, raw = 0;
         for (ItemStack it : p.getInventory().getContents()) {

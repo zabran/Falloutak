@@ -1340,7 +1340,14 @@ public final class Character {
 
     static final String FATAL_RADIATION = "Fatal Radiation Poisoning";
 
-    public int initiative() { return Rules.initiative(attrs(false)) + (int) Math.round(other("sequence")); }
+    public int initiative() { return Rules.initiative(attrs(false)) + (int) Math.round(other("sequence")) + reflex(); }
+
+    /** The 214th: a pilot's reflex: 1 Initiative for every 10 points of Pilot, in a cockpit or out of one. */
+    public int reflex() { return (int) Math.floor(Math.max(0, skill("Pilot")) / 10); }
+
+    /** The 214th: the share of its own weight a running power armour still hangs on him: half of it at no Pilot, none from {@value #SERVO}: the suit is driven, not worn. */
+    static final double SERVO = 200;
+    double servo() { return 0.5 * (1 - Math.min(1, Math.max(0, skills(true)[Rules.skillIndex("Pilot")]) / SERVO)); }   // the permanent skill: Sneak reads the armour's class
 
     /** 0 = none, 1 = the dark halved (the elf, low-light eyes), 2 = night vision (catfolk, vampire, Coldvein): the best one counts. */
     public int senses() {
@@ -3265,12 +3272,12 @@ public final class Character {
         return l;
     }
 
-    /** The armour's worn weight in kg; a power armour that runs counts half (its servos carry it). */
+    /** The armour's worn weight in kg; a power armour that runs counts {@link #servo} of it (its servos carry the rest). */
     public double wornKg() {
         double kg = 0;
         for (Worn w : armour.values()) {
             Data.Armour a = Data.ARMOUR.get(w.set());   // a misfit piece still weighs
-            if (a != null) kg += a.weightKg() * a.shares().getOrDefault(w.slot(), 0.0) * (a.powerArmour() && runs(a) && fits(w) ? 0.5 : 1)
+            if (a != null) kg += a.weightKg() * a.shares().getOrDefault(w.slot(), 0.0) * (a.powerArmour() && runs(a) && fits(w) ? servo() : 1)
                     * Upgrades.weight(w);   // 05b §3: reinforced x 1.2, lightweight x 0.7
         }
         return kg;
@@ -3284,9 +3291,9 @@ public final class Character {
         return k;
     }
 
-    /** A whole power armour worn an hour with Engineering over 50 (100 such hours teach it). Returns the news, or null. */
+    /** A whole power armour worn an hour with Engineering or (the 214th) Pilot over 50 (100 such hours teach it). Returns the news, or null. */
     public String paHour() {
-        if (paTrained || completeSets().stream().noneMatch(Data.Armour::powerArmour) || skill("Engineering") <= PA_ENGINEERING) return null;
+        if (paTrained || completeSets().stream().noneMatch(Data.Armour::powerArmour) || Math.max(skill("Engineering"), skill("Pilot")) <= PA_ENGINEERING) return null;
         paHours += 1;
         if (paHours < PA_SELF_HOURS) return null;
         paTrained = true;
@@ -3302,7 +3309,7 @@ public final class Character {
     }
 
     public String paText() {
-        return paTrained ? "trained" : Math.round(paHours) + " of " + Math.round(PA_SELF_HOURS) + " h (a whole suit worn with Engineering over 50, or taught: 10 h)";
+        return paTrained ? "trained" : Math.round(paHours) + " of " + Math.round(PA_SELF_HOURS) + " h (a whole suit worn with Engineering or Pilot over 50, or taught: 10 h)";
     }
 
     public static final Map<String, Double> SLOT_SHARE = Map.of("Head", 0.15, "Chest", 0.5, "Legs", 0.25, "Feet", 0.10);

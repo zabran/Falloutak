@@ -502,7 +502,7 @@ final class Wheels {
     /** The share of any hit its body takes: by its driver ({@link Driving#takes}), all of it with nobody at the wheel (the 203rd). */
     double takes(Battle.Fight f, UUID on) {
         List<Player> l = aboard(f, on);
-        return l.isEmpty() || !b.state(l.get(0)).seat.drives ? 1 : Driving.takes(driver(f, on));
+        return l.isEmpty() || !b.state(l.get(0)).seat.drives ? 1 : Driving.takes(driver(f, on)) * Feats.getaway(b.pl.character(l.get(0)));   // the 214th
     }
 
     /** A hard hit at speed (the 201st): does its driver hold it ({@link Driving#holds})? Else it stands across its way, he loses AP; the words. */

@@ -1387,6 +1387,162 @@
    "other": {}
   },
   {
+   "name": "Sapper",
+   "kind": "skill",
+   "gate": "Chemistry or Sneak 75",
+   "alts": [
+    {
+     "skills": [
+      "Chemistry",
+      "Sneak"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "any trap is laid for 2 AP, and one of theirs taken apart for 2",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Nothing Wasted",
+   "kind": "skill",
+   "gate": "Survival, Biology or Medicine 75",
+   "alts": [
+    {
+     "skills": [
+      "Survival",
+      "Biology",
+      "Medicine"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "a body, man or beast, gives everything as if you had put it first, a quarter more of it all, twice the glands and the blood, in half the time",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Radio Ham",
+   "kind": "skill",
+   "gate": "Computer Science 75",
+   "alts": [
+    {
+     "skills": [
+      "Computer Science"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "a link radio reaches twice as far; you hear who is on the air within 6 km, and nobody with a radio ambushes you; once a battle a false order on their channel: whoever of them has a radio loses half his AP next turn",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Alpha",
+   "kind": "skill",
+   "gate": "Biology 125",
+   "alts": [
+    {
+     "skills": [
+      "Biology"
+     ],
+     "any": "",
+     "value": 125
+    }
+   ],
+   "effect": "two more animals go with you, and yours hunt as a pack: each other one on the same prey gives every one of them +10 to hit and a fifth more harm",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Getaway Driver",
+   "kind": "skill",
+   "gate": "Pilot 75",
+   "alts": [
+    {
+     "skills": [
+      "Pilot"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "your vehicle takes half the harm it would, less with every point, none at Pilot 300; whoever follows you has lost you at 15 blocks, not 30",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Snatcher",
+   "kind": "skill",
+   "gate": "Sneak or Athletics 75",
+   "alts": [
+    {
+     "skills": [
+      "Sneak",
+      "Athletics"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "a choke and every blow to subdue cost half the AP; whom you took alive so can be talked round the same day, his loyalty a step lower",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Grey Eminence",
+   "kind": "skill",
+   "gate": "Rhetorics 125",
+   "alts": [
+    {
+     "skills": [
+      "Rhetorics"
+     ],
+     "any": "",
+     "value": 125
+    }
+   ],
+   "effect": "what your faction's laws take from its groups' loyalty is halved; a scheme against you is known to you a week before it can succeed",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "One Eye Open",
+   "kind": "skill",
+   "gate": "Survival 75",
+   "alts": [
+    {
+     "skills": [
+      "Survival"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "nobody catches your party unready: an ambush on you becomes a plain fight, you in cover, the quicker one first",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
    "name": "Foreman",
    "kind": "research",
    "gate": "Leadership or Crafting 100",

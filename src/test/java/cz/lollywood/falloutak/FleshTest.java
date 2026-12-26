@@ -105,15 +105,15 @@ class FleshTest extends MockGame {
         PlayerMock p = player();
         Battle.Target t = Arena.target(Arena.FOES.get("raider"), "a raider", new Random(1));
         Loot.Body x = new Loot.Body(t, new Random(1));
-        assertTrue(Flesh.butcher(plugin, p, x).startsWith("!"), "he lives");
+        assertTrue(Harvest.cut(plugin, p, x, null).startsWith("!"), "he lives");
         x.dead = true;
-        String r = Flesh.butcher(plugin, p, x);
+        String r = Harvest.cut(plugin, p, x, null);
         assertFalse(r.startsWith("!"), r);
         int n = 0;
         for (org.bukkit.inventory.ItemStack it : p.getInventory().getContents()) if (it != null && Items.storeId("Food", 3, 1, Flesh.CLEAN).equals(Items.id(it))) n += it.getAmount();
-        assertEquals(Flesh.portions(plugin.character(p).skill("Survival")), n, "a raider eats clean food");
+        assertEquals(portions(plugin.character(p)), n, "a raider eats clean food");
         assertTrue(n >= 20 && n <= 40);
-        assertTrue(Flesh.butcher(plugin, p, x).startsWith("!"));
+        assertTrue(Harvest.cut(plugin, p, x, null).startsWith("!"));
         assertEquals(Flesh.RAW, Flesh.fleshOf(new Loot.Body(Arena.target(Arena.FOES.get("trader"), "a trader", new Random(1)), new Random(1))));
     }
 
@@ -122,16 +122,16 @@ class FleshTest extends MockGame {
     void allThatADeadManIsGoodFor() {
         List<Flesh.Piece> got = new java.util.ArrayList<>();
         List<String> lost = new java.util.ArrayList<>();
-        assertEquals(Loot.HIDE_NEED, Flesh.apart("raider", 100, null, got, lost));
+        assertEquals(Loot.HIDE_NEED, Harvest.take(Harvest.Carcass.man("raider", true), k -> 100, null, false, 1, got, lost));
         assertTrue(lost.isEmpty());
         assertEquals(List.of(Flesh.CLEAN, "Clean fat", "Raw hide", "Sinew", "Bones"), got.stream().map(Flesh.Piece::name).toList());
         got.clear();
-        Flesh.apart("trader", 18, null, got, lost);
+        Harvest.take(Harvest.Carcass.man("trader", true), k -> 18, null, false, 1, got, lost);
         assertEquals(List.of(Flesh.RAW, "Raw fat", "Bones"), got.stream().map(Flesh.Piece::name).toList());
-        assertEquals(2, lost.size(), lost.toString());
+        assertEquals(3, lost.size(), lost.toString());
         got.clear(); lost.clear();
-        Flesh.apart("trader", 18, Loot.Focus.HIDE, got, lost);
-        assertTrue(got.stream().anyMatch(x -> x.name().equals("Raw hide")) && lost.size() == 1, "the skin first: the bones lost");
+        Harvest.take(Harvest.Carcass.man("trader", true), k -> 18, Loot.Focus.HIDE, false, 1, got, lost);
+        assertTrue(got.stream().anyMatch(x -> x.name().equals("Raw hide")) && lost.size() == 2, "the skin first: the bones and the innards lost");
         PlayerMock p = player();
         Loot.Body x = new Loot.Body(Arena.target(Arena.FOES.get("raider"), "a raider", new Random(1)), new Random(1));
         assertEquals(0, Flesh.bags(x), "he lives: a captive's bag a week");
@@ -197,5 +197,11 @@ class FleshTest extends MockGame {
             assertEquals(30 + Flesh.WORD, Reputation.values.get("patrol:count"));
             assertTrue(Flesh.law(pop, Flesh.BURIED, Flesh.EATEN).isEmpty(), "heard once");
         } finally { Reputation.values.clear(); Reputation.values.putAll(kept); }
+    }
+
+    /** The flesh of a man by the knife, his innards with it from {@link Harvest#INNARDS_NEED}. */
+    private static int portions(Character c) {
+        double k = Harvest.knife(c);
+        return (int) Math.round(2 * Flesh.KG * Loot.meatShare(k, null, false)) + (k >= Harvest.INNARDS_NEED ? (int) Math.round(2 * Flesh.KG * Harvest.INNARDS) : 0);
     }
 }

@@ -245,7 +245,7 @@ class EncounterRoundThreeTest extends MockGame {
         // round 4: each body is butchered from the field's menu (a Survival check: here a sure one)
         assertEquals(2, Loot.bodies.size());
         plugin.character(a).points[Rules.skillIndex("Survival")] += 200;   // every check a comparison (02c): all of the meat
-        for (Loot.Body x : List.copyOf(Loot.bodies)) assertFalse(Loot.butcher(plugin, a, x).startsWith("!"));
+        for (Loot.Body x : List.copyOf(Loot.bodies)) assertFalse(Harvest.cut(plugin, a, x, null).startsWith("!"));
         int meat = 0, hides = 0;
         for (ItemStack it : a.getInventory().getContents()) {
             String id = Items.id(it);
@@ -254,7 +254,7 @@ class EncounterRoundThreeTest extends MockGame {
             if (id.contains("Raw hide")) hides += it.getAmount();
         }
         double kg = Arena.FOES.get("boar").meatKg();
-        assertEquals(2 * (int) Math.round(kg * 2), meat, "two boars of " + kg + " kg, a portion 0.5 kg");
+        assertEquals(2 * (int) (Math.round(kg * 2) + Math.round(kg * 2 * Harvest.INNARDS)), meat, "two boars of " + kg + " kg, a portion 0.5 kg");
         assertEquals(2 * Arena.FOES.get("boar").hides() * Units.k("Textile", 1), hides);   // A9: a hide in today's units of Textile I
     }
 

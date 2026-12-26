@@ -96,7 +96,7 @@ class RulesTest {
 
     @Test
     void ourPerksAndTheirGates() {
-        assertEquals(113, Data.PERKS.size());                                        // 02c §2-§3; 0.98.0 Chi Master
+        assertEquals(121, Data.PERKS.size());                                        // 02c §2-§3; 0.98.0 Chi Master; the 214th: eight
         assertFalse(Data.PERKS.get("Lab Rat").parked());                             // research: offered since part 8 (0.51.0)
         assertFalse(Data.PERKS.get("Cook").parked());                                // production: offered since part 7's round 4
         assertTrue(Data.PERKS.get("Nemesis").bound());

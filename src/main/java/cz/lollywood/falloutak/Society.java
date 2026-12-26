@@ -379,6 +379,7 @@ final class Society {
         live(l, "government", "the " + pop.government + (pop.government.equals("appointed") && pop.appointerGone ? " (its appointer gone)" : ""), gov);
         live(l, "office", seated ? "one of us in office" : "powerful, no office", seated ? 15 : clout >= 0.2 ? -40 : 0);
         double fav = lawsFavour(pop, g.name, interest, seated, short_);
+        if (fav < 0 && Feats.grey.getAsBoolean()) fav /= 2;   // the 214th, Grey Eminence
         live(l, "laws", "the laws" + (interest.isEmpty() ? "" : " for or against its " + interest.replace(",", ", ")), fav);
         g.moodLines.removeIf(x -> x.live() && x.key.equals("shift"));   // the 182nd: the day's leisure and sleep carry a long shift now
         String r = law(pop, "rations");
@@ -809,6 +810,7 @@ final class Society {
             Character who = s.side.isEmpty() ? named.apply(s.schemer) : null;   // the 212th: the luck of a player's character
             boolean done = rnd.nextDouble() < p || Feats.breaks(who);
             boolean found = !s.discovered && rnd.nextDouble() < q && !Feats.escapes(who);
+            if (s.against.isEmpty() && who == null && !s.discovered && Feats.grey.getAsBoolean()) { found = true; done = false; }   // the 214th, Grey Eminence: known a week before it can succeed
             if (found) s.discovered = true;
             out.add(new Roll(s, p, done, q, found));
         }

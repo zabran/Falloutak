@@ -299,7 +299,7 @@ final class Snares {
         if (s == null || s.fight == null || !near(p, s).contains(t)) return "! no trap you know of beside you";
         if (s.enemyTurn) return "! their turn: wait";
         Character c = b.pl.character(p);
-        if (!b.pay(p, s, c, DISARM_AP, "the " + t.def.name())) return "! not enough AP (" + DISARM_AP + ")";
+        if (!b.pay(p, s, c, Feats.apartAp(c), "the " + t.def.name())) return "! not enough AP (" + Feats.apartAp(c) + ")";
         double ch = chance(c, t);
         int d = Rules.sure(ch) ? 0 : b.d100.getAsInt();
         if (!Rules.sure(ch) && !Feats.passes(c, d, ch)) {
@@ -310,8 +310,9 @@ final class Snares {
         t.sprung = true;
         unmark(b, t);
         Production.Design x = Production.design(t.def.kind(), t.def.name());
-        if (x != null && t.def.ap() >= 0) s.fight.spoils.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>()).add(Items.made(x, 1, 100));
-        return "The " + t.def.name() + (t.def.ap() >= 0 ? " is yours (in your pack after the fight)." : " is filled in.") + " " + b.pl.roster.award(p, Rules.checkXp(t.setterSkill, false), "a trap taken apart");
+        boolean mine = x != null && t.def.ap() >= 0;
+        if (mine && !b.pocket(s, Items.made(x, 1, 100))) s.fight.spoils.computeIfAbsent(p.getUniqueId(), k -> new ArrayList<>()).add(Items.made(x, 1, 100));   // the 214th: his at once, to lay again
+        return "The " + t.def.name() + (mine ? " is yours: Q lays it again." : " is filled in.") + " " + b.pl.roster.award(p, Rules.checkXp(t.setterSkill, false), "a trap taken apart");
     }
 
     static void buttons(Player p, Battle b, Battle.State s, List<Ui.Btn> l) {
@@ -320,7 +321,7 @@ final class Snares {
         for (Player q : heldNear(p, b, s)) l.add(0, Menus.btn("Open the jaws round " + q.getName() + "'s leg", FREE_AP + " AP, no roll: two hands more", x -> { Menus.say(x, open(x, b, q)); Menus.fightActions(x); }));
         for (Battle.Trap t : near(p, s)) {
             double ch = chance(c, t);
-            l.add(Menus.btn("Take the " + t.def.name() + " apart", DISARM_AP + " AP: your " + t.def.kind() + " " + Math.round(hand(c, t)) + " against " + Math.round(t.setterSkill)
+            l.add(Menus.btn("Take the " + t.def.name() + " apart", Feats.apartAp(c) + " AP: your " + t.def.kind() + " " + Math.round(hand(c, t)) + " against " + Math.round(t.setterSkill)
                     + (Rules.sure(ch) ? ", sure" : ": a roll at " + Math.round(ch) + " %, over " + BUNGLE + " it goes off") + (t.def.ap() >= 0 ? "; then it is yours" : ""), x -> { Menus.say(x, disarm(x, b, t)); Menus.fightActions(x); }));
         }
     }

@@ -245,7 +245,7 @@ final class Menus {
         }
         for (String k : kinds) {
             String[] args = ("trap " + k.toLowerCase(Locale.ROOT)).split(" ");
-            b.add(btn("Set a " + k, "on the block you look at, within 2 blocks (its AP)", x -> { say(x, pl.battle.setTrap(x, c, args)); fightActions(x); }));
+            b.add(btn("Set a " + k, "on the block you look at, within 2 blocks: " + (Data.TRAPS.get(k).ap() < 0 ? "dug before a fight" : Feats.setAp(c, Data.TRAPS.get(k)) + " AP"), x -> { say(x, pl.battle.setTrap(x, c, args)); fightActions(x); }));
         }
         if (pl.battle.heldWeapon(p) != null)
             b.add(btn("Repair the weapon in hand", "a weapon repair kit: 4 AP", x -> { say(x, pl.battle.repair(x, c)); fightActions(x); }));
@@ -1054,9 +1054,9 @@ final class Menus {
 
     static void operate(Player p, Who o, String implant) {
         if (o == null) return;
-        Data.Implant im = Data.IMPLANTS.get(implant.replaceAll("\\|.*", ""));
+        Data.Implant im = Data.IMPLANTS.get(Harvest.nameOf(implant));
         if (im == null) return;
-        int tier = implant.contains("|") ? Integer.parseInt(implant.substring(implant.indexOf('|') + 1)) : 4;
+        int tier = Harvest.tierOf(implant);
         Map<String, Integer> carry = Items.carried(p);
         List<String> sup = new ArrayList<>(List.of("none"));
         for (String s : Items.SUPPLIES) if (carry.containsKey("supplies:" + s)) sup.add(s);
@@ -1316,6 +1316,7 @@ final class Menus {
                                 tier == 4 ? "IV" : tier == 3 ? "III" : "II", skill == null ? "" : skill};
                         String r = Part3.surgery(o.c(), skill == null ? Arrays.copyOf(args, 6) : args, pl.rnd);
                         if (r.contains("SUCCESS") || r.contains("CATASTROPHIC")) Items.take(x, "implant:" + implant);
+                        if (r.contains("SUCCESS, fitted")) Harvest.worn(o.c(), im.name(), Harvest.conditionOf(implant));   // the 214th: as worn as it came
                         say(x, o.name() + ": " + r);
                         o.tell(r, NamedTextColor.YELLOW);
                         tellGm(x.getName() + " operated on " + o.name() + ": " + r.split("\n")[0]);
@@ -1333,7 +1334,8 @@ final class Menus {
             if (gone == null) return;
             String base = gone.name().replaceAll(" \\(.*", "").replaceAll(" · Tier.*", "");
             int tier = Rules.tierOf(gone.name());
-            Items.give(p, "implant:" + base + (tier == 4 ? "" : "|" + tier), 1);
+            int left = (int) Math.round(Math.max(0, gone.condition() - Rules.salvageLoss(med)));
+            if (left > 0) Items.give(p, "implant:" + base + (left >= 100 ? tier == 4 ? "" : "|" + tier : "|" + tier + "|" + left), 1);
             String r = gone.name() + " taken out of " + o.name() + ": −" + Math.round(Rules.salvageLoss(med)) + " % condition, "
                     + Math.round(Math.max(0, gone.condition() - Rules.salvageLoss(med))) + " % left" + (t.dead ? "" : "; an operation: the GM may ask for the surgery's roll");
             say(p, r);

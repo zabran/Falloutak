@@ -27,6 +27,7 @@ class InitiativeTest extends MockGame {
     private Battle.Fight fight(PlayerMock fast, PlayerMock slow, int slowP, Arena.Mode mode) {
         plugin.character(fast).base[Rules.P] = 10;
         plugin.character(slow).base[Rules.P] = slowP;
+        for (PlayerMock x : List.of(fast, slow)) plugin.character(x).points[Rules.skillIndex("Pilot")] -= plugin.character(x).skill("Pilot");   // no pilot's reflex here (the 214th: 1 for every 10)
         plugin.character(fast).hp = plugin.character(slow).hp = 1000;   // they live through the raiders' shots
         Travel.scene.add(new Travel.Met(new WorldMap.Encounter(Travel.map.kinds.get("raiders:pond"), "fight", 2), true));
         Travel.sceneTerrain = "road";

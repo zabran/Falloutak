@@ -95,7 +95,44 @@ final class Hack {
         return false;
     }
 
-    static double reach(Battle.Fight f, Battle.Target t, String radio) { return linked(f, t) ? Math.max(PORT, RADIOS.getOrDefault(radio, 0.0)) : PORT; }
+    static double reach(Battle.Fight f, Battle.Target t, String radio) { return reach(f, t, radio, null); }
+
+    static double reach(Battle.Fight f, Battle.Target t, String radio, Character c) { return linked(f, t) ? Math.max(PORT, RADIOS.getOrDefault(radio, 0.0) * (Feats.is(c, "Radio Ham") ? Feats.HAM : 1)) : PORT; }
+
+    // ------------------------------------------------------------------ what Computer Science does by itself, and Radio Ham's ear (the 214th: *"Pilot and CS seem still a bit weaker"*)
+    /** % to hit with a smart weapon, a smart sight or a guided round: he has set it for his own hand: 1 for every 10 points. */
+    static int tuned(Character c) { return (int) Math.floor(Math.max(0, c.skill("Computer Science")) / 10); }
+
+    /** What a computer does for any theory, whatever its science: 1 % faster for every 10 points of the best Computer Science at the table. */
+    static double models(List<Production.Worker> crew) {
+        double best = 0;
+        for (Production.Worker w : crew) best = Math.max(best, w.skill("Computer Science"));
+        return 1 + Math.max(0, best) / 1000;
+    }
+
+    /** Whose people speak by radio: the towns' and the communities' patrols, the traders, the armies, the machines; not the raiders and not the beasts. */
+    static boolean onAir(String kind) { return kind != null && (kind.startsWith("patrol:") || kind.startsWith("army:") || kind.startsWith("robot:") || kind.equals("traders")); }
+
+    /** *Radio Ham* on the road: who is on the air within {@link Feats#HEARS_KM} km, the nearest first, and which way. */
+    static String heard(WorldMap map, double i, double j) {
+        if (map == null || Double.isNaN(i) || Double.isNaN(j)) return "";
+        Map<String, String> l = new java.util.LinkedHashMap<>();
+        List<WorldMap.Src> near = new ArrayList<>();
+        for (WorldMap.Src x : map.bases) if (!x.cleared && !x.gone && onAir(x.key) && map.km(i, j, x.i + 0.5, x.j + 0.5) <= Feats.HEARS_KM) near.add(x);
+        near.sort(java.util.Comparator.comparingDouble(x -> map.km(i, j, x.i + 0.5, x.j + 0.5)));
+        for (WorldMap.Src x : near) {
+            WorldMap.Kind k = map.kinds.get(x.key);
+            l.putIfAbsent(x.key, (k == null ? x.group : k.name()) + ", " + Txt.f(Math.round(map.km(i, j, x.i + 0.5, x.j + 0.5))) + " km " + way(x.i + 0.5 - i, x.j + 0.5 - j));
+        }
+        return l.isEmpty() ? "" : "On the air: " + String.join("; ", l.values().stream().limit(5).toList()) + ".";
+    }
+
+    /** The world map's rows go south, its columns east. */
+    static String way(double di, double dj) {
+        if (Math.hypot(di, dj) < 1) return "from here";
+        String[] w = {"to the east", "to the south-east", "to the south", "to the south-west", "to the west", "to the north-west", "to the north", "to the north-east"};
+        return w[(int) Math.floorMod(Math.round(Math.toDegrees(Math.atan2(di, dj)) / 45), 8L)];
+    }
 
     static List<UUID> near(Player p, Battle b, Battle.State s) {
         List<UUID> l = new ArrayList<>();
@@ -104,7 +141,7 @@ final class Hack {
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             if (!open(e.getValue())) continue;
             Entity x = b.pl.getServer().getEntity(e.getKey());
-            if (x != null && x.getWorld().equals(p.getWorld()) && x.getLocation().distance(p.getLocation()) <= reach(s.fight, e.getValue(), radio) + 0.5) l.add(e.getKey());
+            if (x != null && x.getWorld().equals(p.getWorld()) && x.getLocation().distance(p.getLocation()) <= reach(s.fight, e.getValue(), radio, b.pl.character(p)) + 0.5) l.add(e.getKey());
         }
         return l;
     }

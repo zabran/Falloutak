@@ -480,8 +480,13 @@ final class Feats {
     /** Stealing and picking a lock: *Master Thief* +50 (+20 until the 213th). */
     static double fingers(Character c) { return is(c, "Master Thief") ? 50 : 0; }
 
-    /** Setting a trap: a charge in half the AP with *Demolition Expert*. */
-    static int setAp(Character c, Data.TrapDef d) { return is(c, "Demolition Expert") && (d.effect().equals("blast") || d.effect().equals("cone") || d.effect().equals("charge")) ? Math.max(1, (d.ap() + 1) / 2) : d.ap(); }
+    /** *Sapper* (the 214th): any trap laid, and any taken apart, for this many AP. */
+    static final int SAPPER = 2;
+
+    static int apartAp(Character c) { return is(c, "Sapper") ? SAPPER : Snares.DISARM_AP; }
+
+    /** Setting a trap: a charge in half the AP with *Demolition Expert*, any at all for {@value #SAPPER} with *Sapper*. */
+    static int setAp(Character c, Data.TrapDef d) { return is(c, "Sapper") ? Math.min(SAPPER, d.ap()) : is(c, "Demolition Expert") && (d.effect().equals("blast") || d.effect().equals("cone") || d.effect().equals("charge")) ? Math.max(1, (d.ap() + 1) / 2) : d.ap(); }
 
     /** *Animal Friend*: a wild animal leaves him alone until the party has touched it. */
     static boolean spares(Character c, Battle.Target t) { return is(c, "Animal Friend") && !t.touched && !t.ally && t.foe != null && Taming.tamable(t.foe); }
@@ -557,8 +562,47 @@ final class Feats {
         return "Second Wind: +" + more + " AP, and nothing hurts.";
     }
 
+    // ------------------------------------------------------------------ the 214th's eight
+    /** *Radio Ham*: his link radio's reach, how far he hears who is on the air (km), what a false order takes of their next turn. */
+    static final double HAM = 2, HEARS_KM = 6;
+
+    /** *Getaway Driver*: what is left of the harm his vehicle takes under him: half of it at the perk's gate, none at {@link Driving#MASTER} (his word: *"could go even to zero at max Pilot"*). */
+    static double getaway(Character c) {
+        if (!is(c, "Getaway Driver")) return 1;
+        return Math.max(0, Math.min(0.5, 0.5 * (Driving.MASTER - c.skill("Pilot")) / (Driving.MASTER - 75)));
+    }
+
+    /** ... and how far behind him a pursuer has lost him. */
+    static int lostAt(Character c) { return is(c, "Getaway Driver") ? Driving.CATCH / 2 : Driving.CATCH; }
+
+    /** *Snatcher*: a choke, a blow to subdue for half the AP. */
+    static int gentle(Character c, int ap) { return is(c, "Snatcher") ? Math.max(1, (ap + 1) / 2) : ap; }
+
+    /** *One Eye Open*: somebody of them is never caught unready, and nobody beside him. */
+    static boolean awake(List<Character> cs) { return any(cs, "One Eye Open"); }
+
+    /** *Grey Eminence*: one of the players' characters who holds the threads (a test sets it). */
+    static java.util.function.BooleanSupplier grey = () -> Menus.pl != null && Menus.pl.characters.values().stream().anyMatch(c -> !c.dead && is(c, "Grey Eminence"));
+
+    /** *Radio Ham*, once a battle: a false order on their own channel: whoever of them has a radio loses half his AP next turn. */
+    static String falseOrder(Battle b, Player p) {
+        Battle.State s = b.state(p);
+        if (s == null || s.fight == null) return "! no fight";
+        Character c = b.pl.character(p);
+        if (!is(c, "Radio Ham") || s.hammed) return "! they know your voice by now";
+        if (s.enemyTurn) return "! their turn: wait";
+        int n = 0;
+        for (Battle.Target t : s.fight.targets.values()) if (t.radio && !t.ally && t.inFight()) { t.apLoss = Math.max(t.apLoss, (Rules.ap(t.a) + 1) / 2); n++; }
+        if (n == 0) return "! nobody here has a radio";
+        s.hammed = true;
+        b.tell(s.fight, p.getName() + " on their own channel, in their own officer's voice: \"Hold. Hold where you are.\" " + n + (n == 1 ? " of them loses" : " of them lose") + " half the next turn.", NamedTextColor.GOLD);
+        return "False order: " + n + " heard it, half their AP next turn.";
+    }
+
     static void fightButtons(Player p, Battle b, Battle.State s, List<Ui.Btn> l) {
         Character c = b.pl.character(p);
+        if (is(c, "Radio Ham") && s.fight != null && !s.hammed && !s.enemyTurn && s.fight.targets.values().stream().anyMatch(t -> t.radio && !t.ally && t.inFight()))
+            l.add(Menus.btn("A false order on their channel", "once a battle, no AP: everybody of theirs with a radio loses half his next turn's AP", x -> { Menus.say(x, falseOrder(b, x)); Menus.fightActions(x); }));
         if (is(c, "Second Wind") && s.fight != null && !s.winded && !s.enemyTurn)
             l.add(Menus.btn("Second Wind", "once a battle: all " + c.apMax() + " AP back now, and your Pain is gone", x -> { Menus.say(x, wind(b, x)); Menus.fightActions(x); }));
         if (!is(c, "Silver Tongue") || listeners(s).isEmpty()) return;

@@ -162,18 +162,19 @@ class EncounterRoundFourTest extends MockGame {
         Loot.Body other = new Loot.Body(raiderTarget(), new Random(2));
         assertTrue(Loot.organ(plugin, a, other).contains("blood group " + other.blood), other.blood);
         // the boar: butchered (meat, fat, hide, sinew), a tissue sample
-        assertFalse(Loot.butcher(plugin, a, boar).startsWith("!"));
+        assertFalse(Harvest.cut(plugin, a, boar, null).startsWith("!"));
         assertTrue(count(a, "Raw meat") > 0 && count(a, "Raw fat") > 0 && count(a, "Raw hide") > 0 && count(a, "Sinew") > 0);
         assertTrue(count(a, "Tusks") > 0 && count(a, "Bones") > 0, "the boar's parts at this Survival");
         assertTrue(Loot.sample(plugin, a, boar).contains("tissue sample"));
         assertEquals(1, count(a, "body:Tissue sample|"));
         assertEquals(2, count(a, "body:Donor kidney|"), "both kidneys");
-        assertTrue(Loot.butcher(plugin, a, boar).startsWith("!"), "once a body");
+        assertTrue(Harvest.cut(plugin, a, boar, null).startsWith("!"), "once a body");
         // no Survival: half the meat and no hide
         Loot.Body b2 = new Loot.Body(boarTarget(), new Random(1));
         c.points[Rules.skillIndex("Survival")] -= 400;
+        c.points[Rules.skillIndex("Biology")] -= 400;   // the 214th: the better of the two is the knife
         int m0 = count(a, "Raw meat"), h0 = count(a, "Raw hide");
-        assertTrue(Loot.butcher(plugin, a, b2).contains("Lost: the hide"));
+        assertTrue(Harvest.cut(plugin, a, b2, null).contains("the hide (25)"));
         assertEquals((int) Math.round(Arena.FOES.get("boar").meatKg()), count(a, "Raw meat") - m0);
         assertEquals(h0, count(a, "Raw hide"));
         // setting out leaves the field

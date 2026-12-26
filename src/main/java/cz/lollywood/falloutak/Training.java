@@ -148,6 +148,34 @@ final class Training {
 
     static List<Beast> with(Production p, String who) { List<Beast> l = new ArrayList<>(); if (p != null) for (Beast b : p.beasts) if (b.with.equals(who)) l.add(b); return l; }
 
+    // ------------------------------------------------------------------ the pack (the 214th)
+    /** *Alpha*: so many more go with him; each other of his on the same prey gives every one of them so much to hit, so much more harm. */
+    static final int ALPHA_MORE = 2, ALPHA_HIT = 10;
+    static final double ALPHA_HARM = 0.2;
+
+    /** All that follow him in this fight and can hear a word. */
+    static List<UUID> pack(Battle.Fight f, UUID master) {
+        List<UUID> l = new ArrayList<>();
+        for (Map.Entry<UUID, Battle.Target> e : f.targets.entrySet()) if (master.equals(e.getValue().beastOf) && !e.getValue().dead && !e.getValue().escaped) l.add(e.getKey());
+        return l;
+    }
+
+    /** How many others of its master's animals are on this prey: his only if he is their *Alpha*. */
+    static int pack(Battle.Fight f, Battle.Target t, UUID prey) {
+        if (t.beastOf == null || t.beastId == null || pl == null) return 0;
+        Player m = pl.getServer().getPlayer(t.beastOf);
+        if (m == null || !Feats.is(pl.character(m), "Alpha")) return 0;
+        int n = 0;
+        for (Battle.Target o : f.targets.values()) if (o != t && t.beastOf.equals(o.beastOf) && o.beastId != null && !o.dead && !o.escaped && prey.equals(o.setOn != null ? o.setOn : o.prey)) n++;
+        return n;
+    }
+
+    /** Is this player ("" at home, a crew's name) their *Alpha*? */
+    static boolean alpha(String who) {
+        if (pl == null || who == null) return false;
+        try { return Feats.is(pl.characters.get(UUID.fromString(who)), "Alpha"); } catch (IllegalArgumentException e) { return false; }
+    }
+
     /** How many go with a person of this Biology. */
     static int most(double biology) { return 1 + (int) (Math.max(0, biology) / LEAD_STEP); }
 
@@ -451,7 +479,7 @@ final class Training {
     static String take(Production p, Beast b, String who, double biology) {
         if (b == null) return "! no such animal";
         if (!b.with.isEmpty()) return b.with.equals(who) ? "! it is with you" : "! somebody else has it";
-        int most = most(biology), n = with(p, who).size();
+        int most = most(biology) + (alpha(who) ? ALPHA_MORE : 0), n = with(p, who).size();
         if (n >= most) return "! you lead " + n + ": no more than " + most + " at Biology " + Math.round(biology) + " (1, and 1 more for every " + LEAD_STEP + ")";
         b.with = who;
         p.save();
@@ -493,7 +521,7 @@ final class Training {
         long bio = Math.round(pl.character(p).skill("Biology"));
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
-        lines.add(line("Your Biology " + bio + ": you lead up to " + most(bio) + " and teach " + atOnce(bio) + " at once" + (bio >= VOICE ? ", your word to them costs no AP" : "") + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
+        lines.add(line("Your Biology " + bio + ": you lead up to " + (most(bio) + (alpha(me) ? ALPHA_MORE : 0)) + " and teach " + atOnce(bio) + " at once" + (bio >= VOICE ? ", your word to them costs no AP" : "") + ". A lesson is " + Txt.f(HOURS) + " hours a day for its weeks; you or the pens' keepers give it.", NamedTextColor.WHITE));
         for (Beast a : pr.beasts) {
             lines.add(line(text(a, me), a.with.equals(me) ? NamedTextColor.GREEN : a.learning.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
             if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, teach it more, drill it to a higher level, give it another name", x -> one(pl, x, a.id)));
@@ -612,6 +640,15 @@ final class Training {
     /** Q in a fight: a beast of his on the field sent at somebody, called to heel, or let go its own way. */
     static void fightButtons(Player p, Battle.State s, List<Ui.Btn> b) {
         if (s == null || s.fight == null) return;
+        List<UUID> all = pack(s.fight, p.getUniqueId());
+        if (all.size() > 1) {   // the 214th: *"I have expected this to be already default"*
+            int ap = 0;
+            boolean heel = true;
+            for (UUID u : all) { ap = Math.max(ap, wordAp(pl.character(p), s.fight.targets.get(u))); heel &= s.fight.targets.get(u).heel; }
+            boolean held = heel;
+            b.add(btn("All " + all.size() + " of yours: attack ...", ap + " AP for all: they go for the one you point at until he is down", x -> targets(x, null)));
+            b.add(btn("All " + all.size() + " of yours: " + (held ? "go" : "heel"), ap + " AP for all", x -> { say(x, pl.battle.orderAll(x, null, !held)); Menus.fightActions(x); }));
+        }
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             Battle.Target t = e.getValue();
             if (!p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) continue;
@@ -629,7 +666,7 @@ final class Training {
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             Battle.Target t = e.getValue();
             if (t.ally || !t.inFight() || t.wheels != null) continue;
-            b.add(btn(t.name, "attack it", x -> { say(x, pl.battle.orderBeast(x, beast, e.getKey(), false)); Menus.fightActions(x); }));
+            b.add(btn(t.name, "attack it", x -> { say(x, beast == null ? pl.battle.orderAll(x, e.getKey(), false) : pl.battle.orderBeast(x, beast, e.getKey(), false)); Menus.fightActions(x); }));
         }
         Menus.menu(p, "Attack whom?", List.of(line("It goes for that one until he is down.", NamedTextColor.GRAY)), b, Menus::fightActions);
     }

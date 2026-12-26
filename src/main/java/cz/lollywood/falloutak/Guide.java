@@ -24,7 +24,7 @@ final class Guide {
 
     static final class Weapons { String en = "", cs = ""; }
 
-    static final class Row { String name = "", cs_name = "", kind = "", en = "", cs = ""; Map<String, Integer> skills; Weapons weapons; List<Line> levels = new ArrayList<>(); }
+    static final class Row { String name = "", cs_name = "", kind = "", en = "", cs = ""; Map<String, Integer> skills; Weapons weapons, passive; List<Line> levels = new ArrayList<>(); }
 
     private static final class File { List<Row> rows = new ArrayList<>(); }
 
@@ -52,6 +52,9 @@ final class Guide {
         return "";
     }
 
+    /** The passive and the weapons, for a list's row (the 214th: *"I do not see passive bonuses mentioned in the list and the weapons they affect"*). */
+    static String still(Row r) { return r == null ? "" : (r.passive == null ? "" : "\nall the time: " + r.passive.en) + (r.weapons == null ? "" : "\nweapons: " + r.weapons.en); }
+
     /** What an attribute adds to the skills a point: "Sneak 3, Guns 2". */
     static String feeds(Row r) {
         List<String> l = new ArrayList<>();
@@ -64,6 +67,7 @@ final class Guide {
         List<Component> l = new ArrayList<>();
         l.add(Component.text(r.en, NamedTextColor.WHITE));
         if (r.skills != null) l.add(Component.text("Each point also starts higher: " + feeds(r) + ".", NamedTextColor.GRAY));
+        if (r.passive != null) l.add(Component.text("All the time: " + r.passive.en + ".", NamedTextColor.GREEN));   // the 214th
         if (r.weapons != null) l.add(Component.text("Weapon skills it is a part of: " + r.weapons.en + ".", NamedTextColor.GRAY));
         boolean attribute = r.kind.equals("attribute"), told = false;
         for (Line x : r.levels) {
@@ -81,7 +85,7 @@ final class Guide {
         for (Row r : ROWS.values()) {
             if (!r.kind.equals(kind)) continue;
             double v = value(c, r);
-            b.add(Menus.btn(r.name + " " + Math.round(v), r.en, x -> page(x, c, r, back)));
+            b.add(Menus.btn(r.name + " " + Math.round(v), r.en + still(r), x -> page(x, c, r, back)));
         }
         Menus.menu(p, kind.equals("attribute") ? "What the attributes do" : "What the skills do", List.of(Component.text(kind.equals("attribute")
                 ? "A click shows every level from 1 to 10. They never grow with your level: only a therapy, an implant or a perk raises one."
