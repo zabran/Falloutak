@@ -357,7 +357,8 @@ final class Forage {
                 WorldMap.SEASONS[Travel.season], Travel.weather));
         List<String> gm = new ArrayList<>();
         int foragers = 0, party = (int) cs.stream().filter(x -> !x.dead).count() + Vehicles.hands(Vehicles.with(pl.production, Vehicles.PARTY));   // 72nd: the people who can carry or push a find home; the 199th: their cart
-        double[] boost = Training.boost(pl.production, null, (int) cs.stream().filter(x -> !x.dead).count());   // the 200th: their animals' noses
+        int alive = (int) cs.stream().filter(x -> !x.dead).count();
+        double[] boost = Programs.boost(pl.roster.pop, ps, alive, Training.boost(pl.production, null, alive));   // the 200th: their animals' noses; TODO 230: their robots' eyes
         for (int x = 0; x < ps.size(); x++) {
             Player q = ps.get(x);
             Character c = cs.get(x);

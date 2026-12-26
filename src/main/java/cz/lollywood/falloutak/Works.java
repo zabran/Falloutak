@@ -813,6 +813,7 @@ final class Works {
                        say(x, (n == 0 ? "The shelter's rooms are there already." : n + " rooms added.")
                                + (u > 0 ? " The base package's 200 t of food and the vitamin C tablets put in the store." : "")); pr.save(); gmPage(x); }));
         b.add(btn("Give a trained animal", "a head more in the herd that knows its tasks (a lottery's prize, one bought)", x -> Training.gm(Menus.pl, x)));
+        b.add(btn("Give a program", "for a model of theirs (found, bought, won): every one of theirs runs it", x -> Programs.gm(Menus.pl, x)));
         b.add(btn("Build a building", "a kind and its tier (by hand: a recipe of the Base makes one too)", Works::gmBuild));
         b.add(btn("Unlock a recipe", "research (part 8), a found schematic: the researched ways", Works::gmUnlock));
         b.add(btn("Harvest factor: " + Math.round(pr.harvest) + " %", "the fields' yield (the nuclear autumn's failed harvests, part 1)", x -> ask(x, "Harvest factor", "",

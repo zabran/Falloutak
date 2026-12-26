@@ -1188,6 +1188,7 @@ public final class Battle implements Listener {
         drones.deploy(p, s, pl.character(p));   // TODO 28: the drones that came along with the company, up beside him
         if (s.fight != null) Risen.deploy(this, p, s, rnd);   // TODO 47
         deployBeasts(p, s);   // 12-08 (8), the 200th: the trained animals he leads
+        deployRobots(p, s);   // TODO 230: his own robots
         show(p, s, pl.character(p), null);
     }
 
@@ -3873,6 +3874,10 @@ public final class Battle implements Listener {
             if (m == null) continue;
             if (t.dead) { Risen.lose(pl.character(m), t.beastId); tell(f, t.name + " is dead for good.", NamedTextColor.GRAY); }
             else for (Risen.One o : pl.character(m).risen) if (o.id.equals(t.beastId)) o.hp = Math.max(1, t.hp);
+        } else if (Programs.is(t)) {   // TODO 230: his own robot
+            String news = f.demo ? null : Programs.after(pl.roster == null ? null : pl.roster.pop, f, t);
+            if (news != null) tell(f, news, t.dead ? NamedTextColor.GRAY : NamedTextColor.GREEN);
+            if (pl.roster != null && !f.demo) pl.roster.save();
         } else if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
             Training.fell(pl.production, pl.base, t.beastId);
             tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
@@ -4880,7 +4885,7 @@ public final class Battle implements Listener {
             Target t = f.targets.get(u);
             if (t == null || t.dead || t.escaped || t.wheels != null) continue;
             if (t.owner == null) ai.add(u);
-            else if (t.own != null && t.own.thinks) mine.add(u);   // a player's other drones act in his turn, flown by him
+            else if (Programs.alone(t.own)) mine.add(u);   // a player's other drones act in his turn, flown by him
         }
         ai.sort(Comparator.comparingInt((UUID u) -> -initiative(f.targets.get(u))));
         List<TurnBlock> out = new ArrayList<>();
@@ -5128,6 +5133,25 @@ public final class Battle implements Listener {
         }
     }
 
+    /** TODO 230: the robots that walk with him and have a program for the fight come into it beside him ({@link Programs}). */
+    void deployRobots(Player p, State s) {
+        if (s == null || s.fight == null || pl.roster == null) return;
+        int k = 9;
+        for (Population.Person r : Programs.running(pl.roster.pop, Programs.Task.FIGHT, p.getUniqueId().toString())) {
+            LivingEntity e = Arena.spawn(p.getWorld(), Arena.FOES.get(r.from), PlayerDrones.beside(p, k++), r.name);
+            Target t = Programs.figure(pl.roster.pop, r, rnd);
+            t.ally = true;
+            t.paid = true;   // the party's own: no kill XP for it
+            t.beastOf = p.getUniqueId();
+            t.group = Npcs.group(Npcs.Side.PARTY);
+            t.field = s.fight.field;
+            s.fight.dummies.add(e.getUniqueId());
+            s.fight.targets.put(e.getUniqueId(), t);
+            label(e, t);
+            p.sendMessage(Component.text(r.name + " walks into the fight beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
+        }
+    }
+
     /** The 200th: its master sets a trained animal on somebody ({@code on}), or calls it to heel, or lets it go ({@link Training#ORDER_AP} AP). */
     String orderBeast(Player p, UUID beast, UUID on, boolean heel) {
         State s = state(p);
@@ -5136,7 +5160,7 @@ public final class Battle implements Listener {
         Target t = s.fight.targets.get(beast), o = on == null ? null : s.fight.targets.get(on);
         if (t == null || !p.getUniqueId().equals(t.beastOf) || t.dead || t.escaped) return "! it is not there to hear you";
         if (on != null && (o == null || !o.inFight() || o.ally)) return "! nobody to attack there";
-        int ap = Risen.is(t) ? Risen.ORDER_AP : Training.orderAp(pl.character(p).skill("Biology"));
+        int ap = Training.wordAp(pl.character(p), t);
         if (!pay(p, s, pl.character(p), ap, "a word to " + t.name)) return "! not enough AP (" + ap + ")";
         String wild = Risen.is(t) ? Risen.order(pl.character(p), t, rnd) : null;   // TODO 47
         if (wild != null) {

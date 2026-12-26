@@ -615,7 +615,7 @@ final class Travel {
         ride = Vehicles.ride(pl.production, cs);   // TODO 82
         if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
         boolean rides = ride != null && ride.rides();
-        double packs = Training.packs(pl.production, null);   // the 200th: their dogs and goats with packs
+        double packs = Training.packs(pl.production, null) + Programs.packs(pl.roster.pop);   // the 200th: their dogs and goats with packs; TODO 230: their robots
         Walk wk = ride == null ? walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, packs), lead.hourOfDay(), marched, push, counter, rnd)
                 : drive(ride, cs.size(), pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
         if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
@@ -703,7 +703,7 @@ final class Travel {
         dayWeather(lead.day(), rnd);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
         double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
-        int nose = Menus.pl == null ? 0 : Training.nose(Menus.pl.production, null);
+        int nose = Menus.pl == null ? 0 : Math.max(Training.nose(Menus.pl.production, null), Programs.eyes(Menus.pl.roster == null ? null : Menus.pl.roster.pop, new ArrayList<>(Menus.pl.getServer().getOnlinePlayers())));   // TODO 230: a robot's eyes too
         boolean warned = false;   // the 200th: a dog beside them smells what the dark hides
         scene.clear();
         dug.clear();

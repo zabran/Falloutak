@@ -275,7 +275,7 @@ final class PlayerDrones {
         String name = p.getName() + "'s " + d.name;
         LivingEntity e = Arena.spawn(w, foe, at, name);   // a flyer rises to its hover height
         int skill = (int) Math.round(c.skill("Pilot"));
-        if (spec.thinks) skill = Math.max(skill, foe.skill());   // it thinks for itself: its own aim, or his when better [mine]
+        if (Programs.alone(spec)) skill = Programs.aim(spec, foe, skill);   // it thinks for itself or runs a program: its own aim, or his when better [mine]
         Battle.Target t = Arena.target(foe, name, b.rnd, skill);
         t.owner = p.getUniqueId();
         t.item = Items.id(it);
@@ -586,7 +586,7 @@ final class PlayerDrones {
      * the enemies' turn it goes for them as an ally does, unless he flew it this round.
      */
     static boolean ownTurn(Battle.Fight f, Battle.Target t) {
-        return t.own != null && t.own.thinks && !t.dead && !t.stopped && !t.linkLost && t.apRound != f.round;
+        return Programs.alone(t.own) && !t.dead && !t.stopped && !t.linkLost && t.apRound != f.round;
     }
 
     /**

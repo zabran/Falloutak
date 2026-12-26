@@ -49,7 +49,7 @@ final class Jammer {
     }
 
     /** A design flown over a radio link: not the thinking one, not the kite's line. */
-    static boolean radio(Production.Drone own) { return own != null && !own.thinks && own.minutes > 0; }
+    static boolean radio(Production.Drone own) { return own != null && !Programs.alone(own) && own.minutes > 0; }
 
     /** Cut off, it falls (the home-built and the FPVs: no hover of their own), else it hovers (a ground one holds). */
     static boolean falls(Battle.Target t) { return t.own != null ? t.own.falls : t.drone != null && t.drone.dive(); }

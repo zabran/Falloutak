@@ -32,6 +32,8 @@ final class Population {
         boolean machine;
         /** What he was (an arena-foes key), his loyalty to it, his attributes (his own sheet), his blood group. */
         String from = "", blood = "";
+        /** A woken robot ({@link Programs}): the player it walks with, "" at home. */
+        String with = "";
         /** Skills of his own over his group's statblock (TODO 118, the shelter's coach): {@link FalloutakPlugin#skillOf}. */
         java.util.Map<String, Integer> skills = new java.util.LinkedHashMap<>();
         int loyalty;
@@ -164,6 +166,8 @@ final class Population {
     final List<String> areas = new ArrayList<>();
     /** TODO 230 ({@link Hack}): the hacks written at the base, by the machine's kind: the world hour each is ready. */
     final java.util.Map<String, Double> hacks = new java.util.LinkedHashMap<>();
+    /** TODO 230 ({@link Programs}): the programs written for a model of ours, "model|task". */
+    final java.util.Map<String, Programs.Program> programs = new java.util.LinkedHashMap<>();
     /** ... and the models once looked over: known for good. */
     final java.util.Set<String> models = new java.util.LinkedHashSet<>();
 

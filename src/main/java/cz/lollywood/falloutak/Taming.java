@@ -117,7 +117,7 @@ final class Taming {
     static int dogs(Base b) { return b == null ? 0 : b.count("Livestock", 2, 2); }
 
     /** The share of the night's predators and pests the base's guard keeps off: the geese (a flock of 10), the dogs (a pair), one taught to guard as two. */
-    static double guard(Base b, Production p) { return Math.min(1, Geese.atBase(b) / (double) Geese.FLOCK + (dogs(b) + (p == null ? 0 : Training.guards(p))) / DOG_PAIR); }
+    static double guard(Base b, Production p) { return Math.min(1, Geese.atBase(b) / (double) Geese.FLOCK + (dogs(b) + (p == null ? 0 : Training.guards(p)) + Programs.guards()) / DOG_PAIR); }
 
     // ------------------------------------------------------------------ taken alive
     /** One taken alive goes to the base bound, waiting to be tamed. */

@@ -80,6 +80,8 @@ class GuideTest extends MockGame {
         assertEquals(75, Caravans.DEAL_SKILL);
         assertEquals(30, Loot.TRAIL_NEED);
         assertEquals(40, Flesh.BLOOD_NEED);
+        assertArrayEquals(new int[]{40, 50, 70, 90}, java.util.Arrays.stream(Programs.Task.values()).mapToInt(t -> t.need).toArray());
+        assertEquals(30, Programs.STEP);
         assertEquals(75, ShelterAi.PICK, 1e-9);
         assertEquals(50, ShelterAi.FORCE, 1e-9);
         assertEquals(47, Taming.need("dogs"), 1);
