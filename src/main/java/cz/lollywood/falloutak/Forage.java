@@ -94,7 +94,11 @@ final class Forage {
             new Catch("cars", "cars to strip", "scavenge", "wrecks", "Survival", 25, 350.0, YEAR, 0, "Salvage", 3, 1, "Car"),
             new Catch("ecars", "electric cars to strip", "scavenge", "wrecks", "Survival", 25, 327.3, YEAR, 0, "Salvage", 4, 1, "Electric car"),
             new Catch("motors", "motors and pumps", "scavenge", "wrecks", "Survival", 40, 30.5, YEAR, 0, "Salvage", 3, 2, "Motors and pumps"),
-            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 64.8, YEAR, 0, "Salvage", 3, 2, "Machine wreck"));
+            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 64.8, YEAR, 0, "Salvage", 3, 2, "Machine wreck"),
+            // TODO 77, the 231st: the puffballs of the hot forests, picked whole and dried over the fire (Spores)
+            new Catch("puffballs", "doses of Dream (dried puffballs)", "gather", "spores", "Survival", Spores.DRY_NEED, Spores.DRY_HOUR, new double[]{0, 0.2, 0.8, 1}, 0, "Chems", 4, 1, Dream.CHEM),
+            // TODO 77: a wet year's Spanish slugs, a hand's length and ten grams each; cooked through they are meat (raw as any raw meat)
+            new Catch("slugs", "Spanish slugs", "gather", "slugs", "Survival", 10, 60, new double[]{0, 1, 1, 0.5}, 0.01, "Food", 1, 1, "Raw meat"));
 
     /** 72nd: a kind's finds by age, the hour shared among the KINDS (Lore `_tools/fallout_wreck_ages.py`: what stands in 2046). */
     static final Map<String, Double> SHARE = Map.of("whitegoods", 0.10, "smartgoods", 0.90, "oldcars", 0.05, "cars", 0.25, "ecars", 0.70);
@@ -147,6 +151,8 @@ final class Forage {
         g.put("field", field);
         g.put("forest", forest);
         g.put("wild", Math.max(field, forest));
+        g.put("spores", Spores.land(m, i, j));   // TODO 77
+        g.put("slugs", Menus.pl != null && Menus.pl.production != null && Slugs.wet(Menus.pl.production) ? Math.max(field, g.get("village")) : 0);   // TODO 77
         g.put("wrecks", Math.min(1, WRECK_K * m.around(i, j, (a, b) -> m.hab("industry", a, b) + 0.25 * m.hab("road", a, b))));
         return g;
     }
@@ -252,7 +258,7 @@ final class Forage {
         for (var e : units(n, survival, hunter).entrySet()) {
             int v = (int) Math.round(e.getValue());
             String[] k = e.getKey().split("\\|");
-            if (v > 0) r.merge(Items.storeId(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), k[3]), v, Integer::sum);
+            if (v > 0) r.merge(k[0].equals("Chems") ? "chem:" + k[3] : Items.storeId(k[0], Integer.parseInt(k[1]), Integer.parseInt(k[2]), k[3]), v, Integer::sum);
         }
         return r;
     }

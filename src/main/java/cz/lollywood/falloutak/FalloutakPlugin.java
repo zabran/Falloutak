@@ -253,7 +253,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);
-        getServer().getScheduler().runTaskLater(this, () -> Arena.warm(this), 100L);   // 0.342.0: the first fight waits for no ground
+        Arena.warm(this);   // 0.342.0: the first fight waits for no ground; made before anybody can join (0.343.0: a world made later works through everybody's messages first)
         getServer().getScheduler().runTaskTimer(this, this::saveAll, 1200L, 1200L);   // every minute
     }
 

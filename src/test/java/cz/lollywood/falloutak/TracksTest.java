@@ -199,5 +199,13 @@ class TracksTest extends MockGame {
         assertEquals(Set.of(), Quests.tracked(p), "the step is done");
         w.foe = "";
         assertFalse(Quests.resolves(w), "with no quarry named it is the GM's call");
+        // what a diary taught: the ways of the beast, once its stage is passed
+        assertFalse(Quests.knows("creature:tigers"));
+        WorldMap.Place r = m.place("Roadside");
+        java.util.function.IntSupplier need = () -> Tracks.signs(m, r.i() + 0.5, r.j() + 0.5, "clear", 12, 0, Set.of()).stream().filter(x -> x.lair().key.equals("creature:tigers")).findFirst().orElseThrow().need();
+        int before = need.getAsInt();
+        s.knows = "creature:tigers";
+        assertTrue(Quests.knows("creature:tigers") && !Quests.knows("creature:boar"));
+        assertEquals(before - Tracks.ONE, need.getAsInt(), "their trail told from any other");
     }
 }

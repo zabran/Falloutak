@@ -102,7 +102,7 @@ final class Appraisal {
 
     /** A new meeting: they may pass one or two wares off. */
     static void passOff(Barter b, Barter.Screen s, Random rnd) {
-        if (rnd.nextDouble() >= cheatChance(b, s)) return;
+        if (rnd.nextDouble() >= cheatChance(b, s) || Minds.trades(s.m)) return;   // TODO 77: a robot trader passes nothing off
         List<String> ids = new ArrayList<>();
         for (String id : Talks.wares.keySet()) if (!Barter.absolute(id) && Talks.tr(id) != null) ids.add(id);
         java.util.Collections.shuffle(ids, rnd);

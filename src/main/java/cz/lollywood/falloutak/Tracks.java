@@ -94,7 +94,7 @@ final class Tracks {
             if (d > l.reach + CAST_KM && d > k.range() + CAST_KM) continue;
             boolean q = asked.contains(l.key), one = l.boss || q;
             int n = size(k, l);
-            all.add(new Sign(l, k, n, d, need(k, n, one, t, weather, hour, nose), one, q));
+            all.add(new Sign(l, k, n, d, need(k, n, one && !Quests.knows(l.key), t, weather, hour, nose), one, q));
         }
         all.sort(Comparator.comparingDouble(Sign::km));
         Map<String, Integer> of = new HashMap<>();
@@ -187,7 +187,7 @@ final class Tracks {
         if (l == null || lead.day() > trail.until) { trail = null; Travel.save(); return "! the trail has gone cold"; }
         Travel.dayWeather(lead.day(), rnd);
         int[] c = Travel.cell(Travel.pi, Travel.pj);
-        int need = need(k, size(k, l), trail.one, m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
+        int need = need(k, size(k, l), trail.one && !Quests.knows(k.key()), m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
         double s = Travel.scouting(cs);
         if (s < need) return "! you lose it in this (" + Travel.weather + ", " + Hud.clock(lead.hourOfDay() * 60) + "): Survival " + need + " would hold it, yours is " + Math.round(s) + "; it keeps till tomorrow night at most";
         String out = "";

@@ -564,6 +564,30 @@
    "f2": []
   },
   {
+   "key": "acidslug",
+   "what": "the acid slug's rasp (a slime's wet slap, low, as a stand-in; TODO 77)",
+   "mc": "entity.slime.attack",
+   "volume": 1.0,
+   "pitch": 0.5,
+   "f2": []
+  },
+  {
+   "key": "leopard",
+   "what": "the snow leopard's leap (an ocelot's hiss, low, as a stand-in; TODO 77)",
+   "mc": "entity.ocelot.hurt",
+   "volume": 1.0,
+   "pitch": 0.6,
+   "f2": []
+  },
+  {
+   "key": "dambeaver",
+   "what": "the dam beaver's teeth on wood (wood chewed; TODO 77)",
+   "mc": "entity.zombie.attack_wooden_door",
+   "volume": 0.7,
+   "pitch": 1.4,
+   "f2": []
+  },
+  {
    "key": "raven",
    "what": "a raven's croak over a flock (a parrot's call, low, as a stand-in; TODO 77)",
    "mc": "entity.parrot.ambient",

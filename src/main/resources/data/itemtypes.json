@@ -694,6 +694,12 @@
      "kg": 0.2
     },
     {
+     "name": "Acid slime",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Radmie venom",
      "tier": 2,
      "rarity": 2,
@@ -2388,6 +2394,12 @@
      "id": ""
     },
     {
+     "name": "Runner ducks",
+     "tier": 2,
+     "rarity": 1,
+     "id": ""
+    },
+    {
      "name": "Dogs",
      "tier": 2,
      "rarity": 2,
@@ -2467,6 +2479,18 @@
     },
     {
      "name": "Tigers",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Snow leopards",
+     "tier": 3,
+     "rarity": 3,
+     "id": ""
+    },
+    {
+     "name": "Dam beavers",
      "tier": 3,
      "rarity": 3,
      "id": ""

@@ -720,6 +720,8 @@ final class Production {
         int seedTier;
         /** Part 8: an experiment's apparatus was halved (Lab Rat): its stop gives back the half. */
         boolean halved;
+        /** TODO 77: the share of this crop the slugs have eaten ({@link Slugs}). */
+        double eaten;
         /** TODO 59: the spent cases were used again (Hand Loader): half the metal went in. */
         boolean cases;
         int madeRarity = 1;
@@ -927,6 +929,10 @@ final class Production {
     Map<String, Integer> tilled = new LinkedHashMap<>();
     boolean fieldClover, fieldWinter, plotted;
     int fieldHands, fieldYear;
+    /** TODO 77, the Spanish slugs ({@link Slugs}): what guards the fields, the GM's word on a year (its number: wet, minus it: dry), the year they were last told of, the week they last ate. */
+    String slugGuard = "";
+    int slugYear, slugSaid;
+    long slugWeek = Long.MIN_VALUE;
     long handsDay = Long.MIN_VALUE;
 
     /**
@@ -2719,6 +2725,7 @@ final class Production {
             }
             Fields.hands(this, base, wf, byId);   // the 198th: the fields' people go where the work is
             long week = (long) Math.floor(t / 168);
+            if (week != slugWeek) { if (slugWeek != Long.MIN_VALUE) Slugs.week(this, base, out); slugWeek = week; }   // TODO 77
             if (week != researchWeek) { if (researchWeek != Long.MIN_VALUE) Research.weekRolls(this, byId, out); researchWeek = week; }
             if (week != geneWeek) { if (geneWeek != Long.MIN_VALUE) geneWeek(base, out); geneWeek = week; }   // 12-08 (7)
             for (Building b : new ArrayList<>(buildings)) {
@@ -3532,6 +3539,7 @@ final class Production {
             double n0 = m.count * Fields.plots(b) * j.share;   // the 198th: a plot's, on every plot; what was brought in
             if (potatoes && "Food".equals(m.type)) n0 *= seedF;
             n0 *= grown(b, r, m.type, base);   // TODO 96: the soil and the bees
+            if (j.eaten > 0 && !"Seeds".equals(m.type)) n0 *= 1 - j.eaten;   // TODO 77: the slugs' share
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
             if ("Livestock".equals(m.type) && m.tier == 4) n0 *= 1 - geneShort();   // 12-08 (7): the genetic checks missed, fewer sound young
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]

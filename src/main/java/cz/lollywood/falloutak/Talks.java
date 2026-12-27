@@ -555,7 +555,13 @@ final class Talks {
     }
 
     /** The same for a meeting: a truck of theirs brings more (the 200th, {@link Motors#load}). */
-    static void stock(Travel.Met m, Random rnd) { stock(rnd); if (m != null && !m.motor.isEmpty()) Motors.load(rnd); }
+    static void stock(Travel.Met m, Random rnd) {
+        stock(rnd);
+        int dream = Spores.forSale(Travel.map, Travel.pi, Travel.pj, rnd);   // TODO 77: the mushroom pickers' dried puffballs
+        if (dream > 0) { wares.merge(Dream.DOSE, dream, Integer::sum); stockWorth += worth(Dream.DOSE) * dream; }
+        if (m != null && !m.motor.isEmpty()) Motors.load(rnd);
+        Minds.stock(m, rnd);   // TODO 77
+    }
 
     /** Their wares, drawn once for the scene: six goods and two made things of tier I-II. */
     static void stock(Random rnd) {

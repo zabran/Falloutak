@@ -483,6 +483,7 @@ final class Fields {
     static Map<String, Double> expected(Production p, Base base, Building b, Recipe r) {
         Map<String, Double> m = new LinkedHashMap<>();
         add(m, p.expect(b, r, p.bees(base)), plots(b));
+        if (b.job != null && b.job.eaten > 0 && r.id.equals(b.job.recipe)) m.replaceAll((k, v) -> k.startsWith("Seeds|") ? v : v * (1 - b.job.eaten));   // TODO 77: what the slugs left
         return m;
     }
 
@@ -512,6 +513,7 @@ final class Fields {
         Recipe r = b.job == null ? null : Production.recipe(b.job.recipe);
         if (r == null) return "";
         String why = why(p, base, b, r);
+        if (b.job.eaten >= 0.005) why += (why.isEmpty() ? "" : ", ") + "the slugs −" + Math.round(100 * b.job.eaten) + " %";   // TODO 77
         return madeText(expected(p, base, b, r)) + (why.isEmpty() ? "" : " (" + why + ")");
     }
 

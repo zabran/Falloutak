@@ -286,7 +286,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs) {}
+               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs, double slime, boolean gnaws) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -365,7 +365,9 @@ final class Arena {
                 o.has("leaves") ? o.get("leaves").getAsInt() : 0,   // TODO 77: the bats' colony streams past and is gone after these rounds
                 o.has("cloud") ? o.get("cloud").getAsInt() : 0,   // TODO 77: the bats, the animals in the cloud: its HP, a hit fells one
                 o.has("night") && o.get("night").getAsBoolean(),   // TODO 175
-                o.has("digs") && o.get("digs").getAsBoolean());   // TODO 77: the Krtek digs in a fight (Burrow)
+                o.has("digs") && o.get("digs").getAsBoolean(),   // TODO 77: the Krtek digs in a fight (Burrow)
+                o.has("slime") ? o.get("slime").getAsDouble() : 0,   // TODO 77: the acid slug, % of a leather or rubber piece's condition a touch (Slime)
+                o.has("gnaws") && o.get("gnaws").getAsBoolean());   // TODO 77: the dam beaver goes through wood (Lodge)
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -464,7 +466,7 @@ final class Arena {
     }
 
     /**
-     * The four arenas' ground loaded in advance, chunk by chunk beside the game, and kept (a little after the start; a real server only):
+     * The arenas' world made as the server starts, its four grounds loaded chunk by chunk beside the game, and kept (a real server only):
      * else the first fight loads some eighty chunks one after another while everybody waits (on a busy computer half a minute, 12-27).
      */
     static void warm(FalloutakPlugin pl) {
@@ -810,6 +812,7 @@ final class Arena {
         if (on == null) {   // TODO 77: thorns, nettles, the knotweed; a forest the beetles have eaten
             if (terrain.equals("forest") && Travel.map != null && !Double.isNaN(Travel.pi) && Overgrowth.forest(Travel.map, Travel.pi, Travel.pj) < 1) Overgrowth.strip(w, lay, seed);
             Overgrowth.grow(w, lay, seed, Travel.years());
+            if (Travel.map != null && !Double.isNaN(Travel.pi)) { int[] at = Travel.cell(Travel.pi, Travel.pj); if (Travel.map.inside(at[0], at[1])) Spores.grow(w, lay, seed, Travel.map.groundAt(at[0], at[1])); }   // TODO 77: the puffballs
         }
         if (on == null && camp != null) lay = Camps.onMap(pl, w, lay, camp.layout(), camp.tier(), camp.owner());
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map" + (camp != null ? " (their camp)" : "");
@@ -832,6 +835,15 @@ final class Arena {
         size = SIZE; dist = 0; coverZ = ESCAPE;
         boolean awake = mode == Mode.AMBUSHED && Feats.awake(party.stream().map(pl::character).toList());
         return run(pl, party, groups, awake ? Mode.PARLEY : mode, seed, done, null, "", Travel.years(), from.getWorld(), lay, where, true, awake);
+    }
+
+    /** TODO 77: a fight on a map of its own already built ({@link Lodge}): everybody is taken there and back; its edge is where its layout ends, no land goes on. */
+    static String inside(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Layout lay, String where) {
+        if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
+        for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
+        size = lay.size(); dist = 0; coverZ = 0;
+        land = null;
+        return run(pl, party, groups, mode, seed, done, null, "", Travel.years(), world(), lay, where, false, false);
     }
 
     /** How far under and over the party's level the field of a fight where they stand reaches (a cellar's levels lie 4 apart) [mine]. */
@@ -894,7 +906,9 @@ final class Arena {
                 at.setDirection(lay.centre(w).toVector().subtract(at.toVector()).setY(0));
                 ex += at.getX(); ez += at.getZ(); en++;
                 stand.add(((long) sp.x() << 32) ^ (sp.z() & 0xffffffffL));
-                String name = (g.count() > 1 ? foe.name() + " " + (n + 1) : foe.name());
+                boolean mind = Minds.figure(g.kind().key(), n) && FOES.containsKey(Minds.BODY);   // TODO 77: the thinking robot among them
+                if (mind) foe = FOES.get(Minds.BODY);
+                String name = mind ? Minds.NAME : (g.count() > 1 ? foe.name() + " " + (n + 1) : foe.name());
                 WorldMap.Look look = Travel.map == null ? null : Travel.map.looks.get(g.kind().key());   // TODO 93: the kind's look
                 LivingEntity e = spawn(w, foe, at, name);
                 Battle.Target t = target(foe, name, r, foe.skill(), look);
@@ -904,7 +918,7 @@ final class Arena {
                 t.field = lay.box();
                 t.group = gi;
                 t.peaceable = peaceable(g.kind(), foe.key());
-                t.net = t.machine && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak
+                t.net = t.machine && !mind && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak
                 t.radio = !t.fixed && (t.net || Hack.onAir(g.kind().key()));   // the 214th, Radio Ham
                 t.byParty = false;
                 t.talking = talk != null && g.kind().key().equals(talkKey);
@@ -1103,7 +1117,7 @@ final class Arena {
         t.pierceLight = foe.pierceLight();   // TODO 77: the guard goose
         t.stoop = foe.stoop(); t.snatch = foe.snatch();   // TODO 77: the eagle-owl
         t.night = foe.night();   // TODO 175: eyes that see by night, a flash blinds them twice as long
-        t.echo = foe.echo(); t.rabies = foe.rabies(); t.leaves = foe.leaves();   // TODO 77: the bats
+        t.echo = foe.echo(); t.rabies = foe.rabies(); t.slime = foe.slime(); t.gnaws = foe.gnaws(); t.leaves = foe.leaves();   // TODO 77: the bats
         t.cloud = foe.cloud() > 0;   // TODO 77: a cloud of animals a hit fells one at a time (the bats, 12-04)
         arm(t, foe, r);
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();

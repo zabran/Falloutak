@@ -231,6 +231,11 @@ final class Overgrowth {
         int[] c = Travel.cell(Travel.pi, Travel.pj);
         if (dammed(c[0] * m.w + c[1])) {
             lines.add(Menus.line("Beavers have dammed the stream: the road lies under their pond. There is fish in it.", NamedTextColor.GRAY));
+            if (Lodge.at(m, c[0] * m.w + c[1])) {   // TODO 77: the dam beavers' own
+                lines.add(Menus.line("In the middle of the pond stands a lodge as big as a house. The stumps on the bank are as thick as a man, and the teeth marks as wide as a hand.", NamedTextColor.GOLD));
+                b.add(Menus.btn("Into the beavers' lodge", "a dive under its edge, then low dark tunnels and a family of beavers as heavy as men; they gnaw through anything of wood. In its stores lies what the flood brought. Beaten, the road is dry for good",
+                        x -> { String r = Lodge.enter(pl, x); Menus.say(x, r); if (r.startsWith("!")) Travel.menu(pl, x); }));
+            }
             b.add(Menus.btn("Break the beavers' dam (" + Txt.f(BREAK_H) + " h, shared)", "the road is free again, the pond and its fish are gone",
                     x -> { x.sendMessage(Component.text(breakDam(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
         }
@@ -273,9 +278,10 @@ final class Overgrowth {
         int[] s = streams(m);
         for (Iterator<Integer> it = dams.iterator(); it.hasNext(); ) { it.next(); if (rnd.nextInt(DAM_WEEKS) == 0) it.remove(); }
         if (s.length > 0) for (int n = draw(s.length / (double) DAM_OF / DAM_WEEKS, rnd); n > 0; n--) dams.add(s[rnd.nextInt(s.length)]);
+        dams.removeAll(Lodge.dry);   // TODO 77: where a lodge was beaten nobody builds again
         nests.removeIf(n -> n.gone(week));
         if (rnd.nextDouble() < forestKm2(m) / NEW_KM2_YEAR / 52) nest(m, rnd, week);
     }
 
-    static void clear() { dams = null; nests.clear(); week = 0; }
+    static void clear() { dams = null; nests.clear(); week = 0; Lodge.dry.clear(); }
 }

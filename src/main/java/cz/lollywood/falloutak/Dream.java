@@ -195,6 +195,10 @@ final class Dream implements Listener {
         sweat(c, frogs);
         if (frogs > 0) breathe(c);
         Battle.Fight f = pl.battle.fightOf(p);
+        if (f != null && !f.over && !f.spores.isEmpty()) {   // TODO 77: the puffballs' spores
+            Spores.draw(f);
+            if (Spores.near(f, p.getLocation()) && !c.dead && !c.shielded(FUMES)) dream(c, "a puffball's spores");
+        }
         if (f != null && !f.over)
             for (Map.Entry<UUID, Battle.Target> t : f.targets.entrySet()) {
                 Battle.Target x = t.getValue();

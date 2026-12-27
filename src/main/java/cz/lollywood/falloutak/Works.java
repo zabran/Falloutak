@@ -290,6 +290,8 @@ final class Works {
         Fields.growing(pr).forEach((k, n) -> now.add(k + " " + n));
         lines.add(line("On it: " + String.join(", ", now) + ". The ground is " + pr.ground + (pr.harvest != 100 ? ", harvests at " + Math.round(pr.harvest) + " %" : "") + "; "
                 + (pr.bees(pl.base) ? "your bees pollinate it." : "no bees."), NamedTextColor.GRAY));
+        String slugs = Slugs.text(pr, pl.base);   // TODO 77
+        if (!slugs.isEmpty()) lines.add(line("A wet year: the Spanish slugs are out. " + slugs, NamedTextColor.RED));
         String plan = Fields.planText(pr);
         lines.add(line(plan.isEmpty() ? "No plan: every part is sown by hand." : "Every spring: " + plan + ".", NamedTextColor.GRAY));
         String year = Fields.yearText(pr, pl.base);   // the 199th: *"show in that page expected results based on soil+bee use"*
@@ -305,9 +307,12 @@ final class Works {
         if (obeyed) {
             b.add(btn("The year's plan", "how many plots of each crop; the base sows them by itself every spring, each crop where the soil gives it most", Works::fieldPlan));
             b.add(btn("Hands: " + (pr.fieldHands <= 0 ? "by hand" : "up to " + pr.fieldHands), "how many free people may be called to the fields while there is work", Works::fieldHands));
+            b.add(btn(Slugs.guardLabel(pr), "in a wet year the Spanish slugs eat the young crops: your small stock guards " + Slugs.PLOTS_A_HEAD + " plots a head by itself; for the rest rings of ash (" + Txt.f(Slugs.ASH)
+                    + " Chemicals I a plot a week) or beer traps (" + Txt.f(Slugs.BEER) + " beer); in other years nothing is spent", x -> { Slugs.turn(pr); pr.save(); fields(x); }));
             b.add(btn("Make the fields bigger", "ten plots more a run: 40 hours by hand", x -> jobForm(x, null, "Outside", Fields.PREPARE)));
         }
         for (Production.Building x : parts) b.add(btn(x.name + " (" + Fields.plotsText(Fields.plots(x)) + ")", Fields.line(pr, x), y -> building(y, x.id)));
+        if (gm(p)) b.add(btn("GM: " + (Slugs.wet(pr) ? "a dry year, no slugs" : "a wet year: the slugs"), "this year's weather for the fields, until the weather is simulated", x -> { Slugs.set(pr, !Slugs.wet(pr)); pr.save(); fields(x); }));
         menu(p, "The fields", lines, b, Works::main);
     }
 

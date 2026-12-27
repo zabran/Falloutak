@@ -1078,6 +1078,7 @@ final class Barter implements Listener {
     int worthAt(Screen s, String id, Map<String, Double> moved) {
         if (absolute(id)) return value(id);
         double v = valueD(id);   // A9: exact, floored once
+        v *= Minds.wants(s.m, id);   // TODO 77: a robot trader's food is power
         return v <= 0 ? 0 : (int) Math.floor(v * Talks.sellFactor(base(s, true) - PLENTY * plentyAt(s, id, moved)));
     }
 

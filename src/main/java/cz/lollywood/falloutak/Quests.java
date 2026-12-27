@@ -80,6 +80,8 @@ final class Quests {
      * with no size pays its fixed {@code xp}.
      */
     static final class Stage {
+        /** The 231st: a world-map kind whose ways the party knows once this stage is passed (a keeper's diary read): {@link #knows}. */
+        String knows = "";
         String name = "", text = "", done = "";
         long xp;
         int level;
@@ -460,6 +462,15 @@ final class Quests {
                 for (Way w : d.stages.get(k.stage).ways)
                     if (w.kind.equals("fight") && kinds.contains(w.foe)) { stageDone(k, d, "the fight won"); break; }
             }
+    }
+
+    /** The party has learnt this kind's ways in a quest: seen in time whenever met, and its trail told from any other. */
+    static boolean knows(String kind) {
+        for (Kept k : kept) {
+            Def d = def(k);
+            if (d != null) for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) if (kind.equals(d.stages.get(i).knows)) return true;
+        }
+        return false;
     }
 
     /** The kinds the party's quests ask to track down now (the 231st). */

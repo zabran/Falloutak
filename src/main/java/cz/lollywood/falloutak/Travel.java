@@ -80,6 +80,8 @@ final class Travel {
         /** TODO 52: what somebody slipped them adds to the next word, % (0 none). */
         /** The 200th ({@link Motors}): the vehicle they came with, "" none. */
         String motor = "";
+        /** TODO 77 ({@link Minds}): the thinking robot with these traders. */
+        Minds.Part mind = Minds.Part.NONE;
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
@@ -234,6 +236,7 @@ final class Travel {
                 if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
                 if (o.has("sunk")) o.getAsJsonArray("sunk").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.sunk.add(k); });   // TODO 77
                 if (o.has("dams")) { Overgrowth.dams = new java.util.TreeSet<>(); o.getAsJsonArray("dams").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Overgrowth.dams.add(k); }); }   // TODO 77
+                if (o.has("dry")) o.getAsJsonArray("dry").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Lodge.dry.add(k); });   // TODO 77
                 if (o.has("wildWeek")) Overgrowth.week = o.get("wildWeek").getAsInt();
                 if (o.has("beetles")) o.getAsJsonArray("beetles").forEach(e -> { com.google.gson.JsonArray a = e.getAsJsonArray(); int k = at.applyAsInt(a.get(0).getAsInt()); if (k >= 0) Overgrowth.nests.add(new Overgrowth.Nest(k / map.w, k % map.w, a.get(1).getAsInt(), a.get(2).getAsInt())); });
                 if (o.has("roads")) o.getAsJsonArray("roads").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.cleared.add(k); });
@@ -309,6 +312,7 @@ final class Travel {
         if (!Vehicles.sunk.isEmpty()) o.add("sunk", new Gson().toJsonTree(Vehicles.sunk));   // TODO 77: the Krtek's holes
         if (Overgrowth.dams != null && map != null) {   // TODO 77: the beavers' dams, the beetles' nests
             o.add("dams", new Gson().toJsonTree(Overgrowth.dams));
+            if (!Lodge.dry.isEmpty()) o.add("dry", new Gson().toJsonTree(Lodge.dry));
             o.addProperty("wildWeek", Overgrowth.week);
             com.google.gson.JsonArray ba = new com.google.gson.JsonArray();
             for (Overgrowth.Nest x : Overgrowth.nests) { com.google.gson.JsonArray a = new com.google.gson.JsonArray(); a.add(x.i() * map.w + x.j()); a.add(x.since()); a.add(x.burnt()); ba.add(a); }
@@ -757,6 +761,7 @@ final class Travel {
             int bare = cond + targetTerm(e.kind(), e.count(), sneaking) - (motor.isEmpty() ? 0 : Motors.HEARD), diff = bare - cond + Training.hidden(cond, nose);
             warned |= fight && scout < bare && scout >= diff;
             boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
+            if (fight && !seen && Quests.knows(e.kind().key())) { seen = glimpsed = true; }   // the 231st: they know where it lies up
             if (fight && !seen && ham && Hack.onAir(e.kind().key())) { seen = glimpsed = true; heard = true; }   // the 214th, Radio Ham: they talk to each other
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
@@ -773,6 +778,7 @@ final class Travel {
             m.difficulty = diff;
             m.sneaking = sneaking;
             m.motor = motor;
+            m.mind = Minds.drawn(e, Minds.dice);   // TODO 77
             scene.add(m);
             if (fight) sceneDifficulty = Math.max(sceneDifficulty, diff);
         }
@@ -855,7 +861,7 @@ final class Travel {
     static String sceneText() {
         List<String> l = new ArrayList<>();
         for (Met m : scene)
-            l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text() + (m.motor.isEmpty() ? "" : ", with a " + m.motor.toLowerCase(Locale.ROOT))
+            l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text() + (m.motor.isEmpty() ? "" : ", with a " + m.motor.toLowerCase(Locale.ROOT)) + Minds.text(m.mind)
                     + (m.hostile() ? " (" + (m.sneaking ? "sneaking" : "in the open") + ", the spotting's difficulty " + m.difficulty + ")" : "") + ".");
         if (anyHostile()) l.add("The weather: " + weather + "; the ground: " + sceneTerrain + ".");
         if (ambushed()) l.add("They act first (unless one of you sleeps with One Eye Open): to the battle map (" + sceneTerrain + ").");
@@ -1486,6 +1492,7 @@ final class Travel {
                 b.add(btn((m.e.type().equals("trade") ? "Trade with " : "Talk with ") + m.e.kind().name(),
                         m.e.type().equals("trade") ? "barter: their wares for your goods" : Talks.raiderKind(m.e.kind()) ? "they want a toll" : "news of the roads",
                         x -> Talks.talkMenu(pl, x, m)));
+            for (Met m : scene) Minds.button(pl, p, m, lines, b);   // TODO 77: a thinking robot among them
             for (Met m : scene) if ((m.e.type().equals("talk") || m.e.type().equals("trade")) && !m.hostile())   // 34th: tribute on the road
                 b.add(btn("Demand tribute of " + m.e.kind().name(), "your strength as your best speaker shows it against theirs: a toll at 1x, a quarter at 2x, all at 10x; "
                         + "under 1x a fight", x -> Tribute.menu(pl, x, m)));

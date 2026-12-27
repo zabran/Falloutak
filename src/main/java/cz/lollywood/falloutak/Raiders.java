@@ -355,7 +355,7 @@ final class Raiders {
         sh.targetDown = o.lying();
         Combat.ToHit th = Combat.toHit(sh);
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
-        Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
+        Creatures.play(le, Creatures.strike(t));
         StringBuilder log = new StringBuilder(t.name).append(" attacks ").append(o.name).append(" (to hit ").append(th.chance()).append(" %, rolled ").append(r.d100()).append("): ");
         if (!r.hit()) { log.append("miss."); b.tell(f, log.toString(), NamedTextColor.GRAY); return; }
         int deg = r.crit() ? r.degree() : 0;
@@ -1626,7 +1626,11 @@ final class Raiders {
     private void moveTo(LivingEntity le, Path.P to, Player p) {
         Location l = new Location(le.getWorld(), to.x() + 0.5, to.y(), to.z() + 0.5);
         l.setDirection(p.getLocation().toVector().subtract(l.toVector()).setY(0));
+        Battle.Target who = b.figure(le);
+        if (who != null && who.gnaws) Lodge.gnaw(le.getWorld(), to);   // TODO 77
+        if (who != null && who.slime > 0) for (Battle.Fight f : b.fights()) if (f.targets.containsValue(who)) { Slime.creep(f, le.getLocation()); break; }   // TODO 77: its trail behind it
         le.teleport(l);
+        if (who != null) for (Battle.Fight f : b.fights()) if (f.targets.containsValue(who)) { Spores.step(b, f, l.getBlock(), who.name); break; }   // TODO 77: the puffballs
         Sfx.at(l, "step");
     }
 
@@ -1869,13 +1873,15 @@ final class Raiders {
         Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
         Set<Path.P> taken = taken(s, u, p);
         notice(le, t);
+        boolean gnaws = t.gnaws && (Arena.use != null || Arena.WORLD.equals(w.getName()));   // TODO 77: the dam beaver goes through wood
         Path.World world = new Path.World() {
+            private boolean open(Block f) { return f.isPassable() || gnaws && Lodge.gnawable(f.getType()); }
             public boolean canStand(int x, int y, int z) {
                 Block f = w.getBlockAt(x, y, z);
-                return f.isPassable() && f.getRelative(0, 1, 0).isPassable() && f.getRelative(0, -1, 0).getType().isSolid()
+                return open(f) && open(f.getRelative(0, 1, 0)) && f.getRelative(0, -1, 0).getType().isSolid()
                         && !taken.contains(new Path.P(x, y, z)) && !avoids(t, inZone, w, x, y, z);
             }
-            public boolean free(int x, int y, int z) { return w.getBlockAt(x, y, z).isPassable(); }
+            public boolean free(int x, int y, int z) { return open(w.getBlockAt(x, y, z)); }
         };
         double per = Rules.stepAp(0, t.legCrippled ? 1 : 0, false);
         int can = (int) Math.floor(t.ap / per + 1e-9);
@@ -1992,7 +1998,7 @@ final class Raiders {
         Combat.ToHit th = Combat.toHit(sh);
         StringBuilder fate = new StringBuilder();
         Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
-        Creatures.play(le, t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : "lunge");   // TODO 77: the eagle-owl's model stoops
+        Creatures.play(le, Creatures.strike(t));
         StringBuilder log = new StringBuilder(t.name).append(" attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
@@ -2029,7 +2035,9 @@ final class Raiders {
             int dmg = Combat.damage(raw, 1, 0, 0, dtv, c.drAt(at, kind), fx.bypass());
             if (fire) dmg = Achievements.burning(c, dmg);   // TODO 114: Burning Trousers
             String wear = c.wearArmour(at, (int) Math.round(raw));
-            if (!wear.isEmpty()) Items.writeArmour(p, c);
+            String slime = t.slime > 0 ? Slime.touch(c, at, t.slime) : "";   // TODO 77: the acid slug
+            if (!wear.isEmpty() || !slime.isEmpty()) Items.writeArmour(p, c);
+            wear += slime;
             log.append(crit ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(ach).append(" on your ").append(at.label).append(", ").append(dmg).append(" HP (")
                     .append(t.minDmg).append("-").append(t.maxDmg).append(arc ? " Electrical" : fire ? " Fire" : "").append("; your ").append(arc ? "Isolation " : fire ? "Fire " : "").append("DT ").append(dtv)
                     .append(dtv < c.dtAt(at, kind) ? " (its steel beak halves light armour's " + c.dtAt(at, kind) + ")" : "").append(", DR ")

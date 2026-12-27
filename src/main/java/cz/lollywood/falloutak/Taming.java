@@ -56,6 +56,8 @@ final class Taming {
         INTO.put("krtek-old", krtek);
         INTO.put("ropak", new Into("Ropák", 3, 3));
         INTO.put("tigers", new Into("Tigers", 3, 3));
+        INTO.put("leopards", new Into("Snow leopards", 3, 3));   // the 231st's two
+        INTO.put("dambeaver", new Into("Dam beavers", 3, 3));
         INTO.put("deer2", new Into("Two-headed deer", 4, 1));
         INTO.put("copperfox", new Into("Copper foxes", 4, 1));
         INTO.put("lockraccoon", new Into("Lock raccoons", 4, 1));

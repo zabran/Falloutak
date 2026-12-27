@@ -386,6 +386,10 @@ public final class Battle implements Listener {
          *  streamed past and is gone (0 = it stays). */
         boolean echo;
         double rabies;
+        /** TODO 77: the acid slug's slime, % of a leather or rubber piece's condition a touch ({@link Slime}). */
+        double slime;
+        /** TODO 77: the dam beaver goes through wood ({@link Lodge}). */
+        boolean gnaws;
         int leaves;
         /** TODO 77, the bats (Marek 12-04: *"they should be possible to fight with normal weapons, just ineffectively"*): a CLOUD of animals
          *  (its HP their count) that every hit fells one of; the fallen so far (their meat stays on the floor). */
@@ -725,6 +729,10 @@ public final class Battle implements Listener {
     static final class Fight {
         /** 05d §7c: the traps the party set in this fight. */
         final List<Trap> traps = new ArrayList<>();
+        /** TODO 77: the blocks an acid slug crept over ({@link Slime#key}). */
+        final Set<Long> slime = new HashSet<>();
+        /** TODO 77: the puffballs' spores in the air ({@link Spores}). */
+        final List<Spores.Cloud> spores = new ArrayList<>();
         final Map<UUID, Target> targets = new HashMap<>();
         final List<UUID> dummies = new ArrayList<>();
         /** 05 §5 (TODO 13): the GM forced the attack in the talk: a weaker group fights anyway (it still gives up under a third). */
@@ -3090,6 +3098,15 @@ public final class Battle implements Listener {
         }
         if (w.melee() && s.stance() == 2) { show(p, s, c, "prone: no melee attacks (the stance table)"); return; }
         Aim a = aim(p, reach(s, c, w));
+        org.bukkit.block.Block puff = a == null && !w.melee() && s.fight != null ? Spores.aimed(p, reach(s, c, w)) : null;   // TODO 77: a puffball shot open
+        if (puff != null && !w.thrown && ammoOf(s, w) >= m.need() && !Combat.broken(health(s, w)) && !s.jammed.contains(w.name)) {
+            if (!pay(p, s, c, apOf(c, w, m), "shooting the puffball")) return;
+            s.ammo.put(w.tag, Math.max(0, ammoOf(s, w) - m.need()));
+            Sfx.at(p.getLocation(), "pistol.single");
+            Spores.burst(this, s.fight, List.of(puff), p.getName() + " shoots a puffball open");
+            show(p, s, c, "the puffball bursts (" + apOf(c, w, m) + " AP)");
+            return;
+        }
         if (a == null) {
             Sfx.to(p, "ap.lacking");
             show(p, s, c, !w.melee() ? "no enemy in your sights (range " + w.range + "): aim at one" : "no enemy within reach: step next to one");
@@ -4548,6 +4565,7 @@ public final class Battle implements Listener {
         }
         Location centre = boom.clone().add(0, 0.5, 0);
         int r = Combat.GRENADE_RADIUS + wider;
+        Spores.blast(this, s == null ? null : s.fight, boom, r);   // TODO 77
         List<String> hit = new ArrayList<>();
         Map<LivingEntity, Target> lit = new LinkedHashMap<>();   // TODO 77: the figures the fire reached, set aflame after the burst
         for (Entity e : w.getNearbyEntities(centre, r + 0.5 + SWARM_REACH, r + 1.5 + SWARM_REACH, r + 0.5 + SWARM_REACH)) {
@@ -5606,6 +5624,9 @@ public final class Battle implements Listener {
         s.apAtAnchor -= snag;
         String torn = s.flight == null && s.seat == null ? Overgrowth.tears(c, to.getBlock()) : "";
         if (!torn.isEmpty()) p.sendMessage(Component.text(torn, NamedTextColor.GRAY));
+        String ate = s.flight == null && s.seat == null ? Slime.tread(s.fight, c, to.getBlock()) : "";   // TODO 77: the acid slug's trail
+        if (!ate.isEmpty()) { p.sendMessage(Component.text(ate, NamedTextColor.GRAY)); Items.writeArmour(p, c); }
+        if (s.flight == null && s.seat == null) Spores.step(this, s.fight, to.getBlock(), p.getName());   // TODO 77: the puffballs
         setAp(s, c, to);
         if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's
         if (s.seat != null) { wheels.follow(p, s, e.getFrom(), e.getTo()); Location level = lifted ? null : wheels.level(s, e.getTo()); if (level != null) e.setTo(level); }

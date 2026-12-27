@@ -51,7 +51,18 @@ final class Creatures {
             // TODO 77 (Marek 12-04 (9): "I would base them on MC bats, they can be similar."): the raven of the flocks (Ravens), built as
             // Minecraft's bat is and on one; ~1.6 blocks across its spread wings [mine]; the bat itself without BetterModel
             "raven", new Kind("raven", "Raven", List.of("idle", "walk", "land", "peck", "spawn", "death"),
-                    org.bukkit.entity.Bat.class, 1.0, 1.0, List.of("peck")));
+                    org.bukkit.entity.Bat.class, 1.0, 1.0, List.of("peck")),
+            // TODO 77, the 231st's (their own models, "just as always"): a slug the size of a horse, 3.4 blocks long; the snow leopard of the
+            // zoo; the dam beaver, a man's weight and more (the pig's, the ocelot's, the pig's box; without BetterModel a slime, an ocelot, a pig)
+            "acidslug", new Kind("acidslug", "Acid slug", List.of("idle", "walk", "rasp", "spawn", "death"),
+                    org.bukkit.entity.Pig.class, 1.8, 1.8, List.of("rasp")),
+            "leopard", new Kind("leopard", "Snow leopard", List.of("idle", "walk", "pounce", "spawn", "death"),
+                    org.bukkit.entity.Ocelot.class, 1.4, 1.9, List.of("pounce")),
+            "dambeaver", new Kind("dambeaver", "Dam beaver", List.of("idle", "walk", "gnaw", "slap", "spawn", "death"),
+                    org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap")));
+
+    /** The movement of its attack in its model. */
+    static String strike(Battle.Target t) { return t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : t.slime > 0 ? "rasp" : t.gnaws ? "gnaw" : t.name.startsWith("Snow leopard") ? "pounce" : "lunge"; }
 
     static final String TAG = "falloutak_creature";
 
