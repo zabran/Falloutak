@@ -2314,6 +2314,7 @@ final class Menus {
                     say(x, s.trim() + " passed" + (all ? " for everyone" : " for " + only.name()) + ".");
                     double before = pl.roster.pop.worldHours;
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
+                    if (all) for (String w : Vehicles.advance(pl.production, min / 60)) say(x, w);   // the 222nd: what drives itself
                     if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
                     if (all) for (String w : pl.societyDays(before)) { say(x, w); tellGm("society: " + w); }   // the society's stage 2: the groups' mood
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes

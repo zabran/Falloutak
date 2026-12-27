@@ -187,6 +187,31 @@ class CaravansTest extends MockGame {
         assertTrue(Caravans.need(plugin, t)[1] > 0 && Caravans.need(plugin, t)[0] < human, "a ghoul eats the hot food");
         assertTrue(Caravans.ghoul(pop.person(t.members.get(0))));
         assertTrue(t.log.stream().anyMatch(x -> x.contains("go hungry")), t.log.toString());
+        // TODO 241 (the 217th): hungry by the survival system's Food bar, one for them all
+        assertTrue(t.owed > 0 && Caravans.foodShare(plugin, t) < 1 && Caravans.stage(plugin, t) == null, "a day without: no stage yet");
+        double strong = Caravans.strength(plugin, t, new Random(1));
+        double fed = t.owed;
+        t.owed = 0;
+        assertEquals(strong, Caravans.strength(plugin, t, new Random(1)), 1e-9);
+        Character sb = plugin.roster.statblock(t.group);
+        double all = t.members.size() * sb.max(Rules.Stat.FOOD) / (Meals.PORTION * (1 + sb.skill("Survival") / 100));
+        t.owed = 0.7 * all;
+        assertEquals(0.3, Caravans.foodShare(plugin, t), 1e-9);
+        assertEquals("Critical Starvation", Caravans.stage(plugin, t));
+        double full = sb.survival.getOrDefault(Rules.Stat.FOOD, sb.max(Rules.Stat.FOOD));
+        assertTrue(Caravans.strength(plugin, t, new Random(1)) < strong, "Strength -3, Perception -1");
+        assertEquals(full, sb.survival.getOrDefault(Rules.Stat.FOOD, sb.max(Rules.Stat.FOOD)), 1e-9, "the group's own sheet is not touched");
+        t.owed = fed;
+        t.cargo.put("Food|3|1", 500);
+        Caravans.advance(plugin, 24, new Random(1));
+        assertEquals(0, t.owed, 1e-9, "fed again, the lack made good with the day");
+        t.cargo.clear();
+        t.owed = all - 1;
+        int people = pop.people.size(), of = t.members.size();
+        Caravans.advance(plugin, 24, new Random(1));
+        assertNull(Caravans.tripOf(rt), "Food 0: nobody comes back");
+        assertEquals(people - of, pop.people.size());
+        assertTrue(rt.ledger.get(0).contains("starved"));
     }
 
     @Test

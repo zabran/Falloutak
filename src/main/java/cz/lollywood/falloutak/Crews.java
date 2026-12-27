@@ -265,7 +265,7 @@ final class Crews {
             String no = Training.take(pl.production, a, CREW + c.id);
             if (no.startsWith("!")) stay.add(a.name + " stays: " + no.substring(2)); else dogs.add(a.name);
         }
-        c.pilot = pl.roster.statblock(group).skill("Pilot");
+        c.pilot = Vehicles.steer(vehicles(c), pl.roster.statblock(group).skill("Pilot"));
         c.kmDay = Caravans.kmDay(vehicles(c), n, 0, c.pilot);
         c.out = c.back = 24 * km(q) / c.kmDay;
         c.work = fetch ? FETCH_H : days * 24.0;

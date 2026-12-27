@@ -59,9 +59,10 @@ class ReworksTest extends MockGame {
         assertEquals(2, Vehicles.drive(b).fuel_tier);
         assertEquals(6.5 * 1.6, Vehicles.drive(b).per100, 1e-9);
         fit(b, "Electric drive");
-        assertTrue(Vehicles.electric(Vehicles.drive(b)));
-        assertEquals(0.75, Vehicles.drive(b).per100, 1e-9, "the electric car's 0.75 a 100 km");
-        assertEquals(500, 100 * Vehicles.drive(b).tank / Vehicles.drive(b).per100, 1e-9);
+        assertTrue(Vehicles.cells(Vehicles.drive(b)));
+        assertEquals(Production.KINDS.get("Rebuilt electric car").vehicle.per100, Vehicles.drive(b).per100, 1e-3, "the electric car's 20 cells for 1 400 km");
+        assertEquals(1400, 100 * Vehicles.drive(b).tank / Vehicles.drive(b).per100, 1e-6);
+        assertEquals(20, b.fuel, 1e-9, "its new cells are live");
         assertEquals(6.5, b.kind().vehicle.per100, 1e-9, "its kind stays what it was");
         assertEquals("Fuel", b.kind().vehicle.fuel);
     }
@@ -86,7 +87,7 @@ class ReworksTest extends MockGame {
         for (Reworks.Rework r : Reworks.ALL.values()) for (String kind : List.of("Car", "Truck", "Tractor", "Horse cart", "Horse-drawn car", "Trhač's howdah", "Rebuilt electric car", "Covered wagon")) {
             Building x = new Building();
             x.kind = kind;
-            if (!r.fits().test(x.kind().vehicle)) continue;
+            if (!Reworks.fits(x, r)) continue;
             Drive d = Reworks.with(x, r);
             assertTrue(d.pace > 0 && d.road >= 0 && d.per100 >= 0 && d.cover <= Reworks.COVER_MOST && d.hp >= x.kind().vehicle.hp, r.name() + " on a " + kind);
             assertFalse(Reworks.change(x.kind().vehicle, d).isEmpty() && !r.slot().equals("gun"), r.name());
@@ -103,7 +104,7 @@ class ReworksTest extends MockGame {
         Reworks.Rework r = Reworks.ALL.get("Ram bar");
         assertEquals("it takes a garage of Tier II", Reworks.refused(p, plugin.base, b, r, 99));
         Building g = garage(2);
-        assertEquals("Crafting 20 < 35", Reworks.refused(p, plugin.base, b, r, 20));
+        assertEquals("Engineering and Pilot, half each, 20 < 35", Reworks.refused(p, plugin.base, b, r, 20));
         assertEquals("the store has 0 of 45 Metal II", Reworks.refused(p, plugin.base, b, r, 99));
         store(Reworks.parts(r, b));
         assertTrue(Reworks.order(p, plugin.base, b, r, 35).startsWith("Ram bar for Car: 12"));
@@ -128,6 +129,78 @@ class ReworksTest extends MockGame {
         for (int h = 0; h < 2; h++) Reworks.work(p, g, 1, out);
         assertEquals(List.of("Sheet metal"), truck.reworks, "two hours at two and a half times the pace");
         assertEquals("it takes the research Wood-gas engines", Reworks.refused(p, plugin.base, b, Reworks.ALL.get("Wood-gas generator"), 99));
+    }
+
+    /** The 222nd, Marek 12-27: *"since the batteries are quite tiny ... you can put in even more batteries as a part of tunning"*. */
+    @Test
+    void moreCellsDriveFarther() {
+        Building e = plugin.production.build("Rebuilt electric car", 4, "E");
+        double km = Vehicles.range(e);
+        assertEquals(1400, km, 0.1);
+        Reworks.Rework two = Reworks.ALL.get("Second cell rack"), four = Reworks.ALL.get("Four cell racks"), tank = Reworks.ALL.get("Second tank"), drive = Reworks.ALL.get("Electric drive");
+        assertFalse(Reworks.fits(e, tank), "a petrol tank on an electric car");
+        assertFalse(Reworks.fits(e, Reworks.ALL.get("Big silencer")));
+        assertTrue(Reworks.fits(e, two));
+        fit(e, "Second cell rack");
+        assertEquals(2 * km, Vehicles.range(e), 1e-6, "forty cells");
+        assertEquals(Vehicles.drive(e).load, e.kind().vehicle.load - 12, 1e-9, "they weigh ten kilos");
+        fit(e, "Four cell racks");
+        assertEquals(List.of("Four cell racks"), e.reworks);
+        assertEquals(4 * km, 100 * Vehicles.drive(e).tank / Vehicles.drive(e).per100, 1e-6, "eighty");
+        // taken off: the live cells come back, the spent ones are spent
+        e.fuel = 50.5;
+        plugin.base.addUnits("Power", 4, 1, 1, List.of());
+        assertTrue(Reworks.off(plugin.production, plugin.base, e, "Four cell racks").contains("back in the store"));
+        assertEquals(20, e.fuel, 1e-9);
+        assertEquals(1 + 30, plugin.base.count("Power", 4, 0));
+        // a petrol car: racks only behind an electric drive, which waits until its tank is off
+        Building b = car();
+        assertFalse(Reworks.fits(b, two));
+        fit(b, "Second tank");
+        garage(4);
+        assertEquals("take the Second tank off first", Reworks.refused(plugin.production, plugin.base, b, drive, 300));
+        b.reworks.clear();
+        fit(b, "Electric drive", "Second cell rack");
+        assertEquals(2800, Vehicles.range(b), 1e-6);
+        assertEquals("! take the Second cell rack off first", Reworks.off(plugin.production, plugin.base, b, "Electric drive"));
+        // a truck takes twice of everything
+        Building t = plugin.production.build("Truck", 3, "Truck");
+        fit(t, "Electric drive");
+        assertEquals(40, t.fuel, 1e-9);
+        assertEquals(40, Reworks.parts(drive, t).get("Power|4"));
+        assertEquals(1400 * 40 / 20.0 * 6.5 / 21, Vehicles.range(t), 1e-6);
+    }
+
+    /** The 222nd: *"car tunning is a combination of Engineer and Pilot"*, *"CS person can make the car automated"*. */
+    @Test
+    void anEngineerAndADriverTuneItAndAProgrammerMakesItDriveItself() {
+        Production p = plugin.production;
+        PlayerMock me = server.addPlayer();
+        Character c = plugin.character(me);
+        Building b = car(), cart = p.build("Horse cart", 2, "Cart");
+        Reworks.Rework ram = Reworks.ALL.get("Ram bar"), boards = Reworks.ALL.get("Thick boards"), auto = Reworks.ALL.get("Autopilot");
+        assertTrue(Reworks.tuned(b, ram) && Reworks.tuned(b, boards) && !Reworks.tuned(cart, boards) && !Reworks.tuned(b, auto));
+        assertEquals((c.skill("Engineering") + c.skill("Pilot")) / 2, Reworks.skill(plugin, me, b, ram), 1e-9);
+        assertEquals(c.skill("Crafting"), Reworks.skill(plugin, me, cart, boards), 1e-9, "a cart is no car");
+        assertEquals(c.skill("Computer Science"), Reworks.skill(plugin, me, b, auto), 1e-9);
+        garage(4);
+        assertEquals("it takes the research Microelectronics", Reworks.refused(p, plugin.base, b, auto, 200));
+        Research.project(p, Research.CARDS.values().stream().filter(k -> k.name.equals("Microelectronics")).findFirst().orElseThrow()).status = "done";
+        assertEquals("Computer Science 74 < 75", Reworks.refused(p, plugin.base, b, auto, 74));
+        store(Reworks.parts(auto, b));
+        assertTrue(Reworks.order(p, plugin.base, b, auto, 80).startsWith("Autopilot for Car: 60"));
+        b.reworkLeft = 0;
+        assertEquals("Car: it drives itself now, as well as Pilot 60.", Reworks.done(b));
+        assertEquals(60, Vehicles.auto(b), 1e-9);
+        assertEquals(0, Vehicles.drive(b).pilot, "nobody has to sit at its wheel");
+        assertEquals("it has it", Reworks.refused(p, plugin.base, b, auto, 80));
+        assertNull(Reworks.refused(p, plugin.base, b, auto, 120), "a better programmer writes it anew");
+        assertTrue(Reworks.order(p, plugin.base, b, auto, 120).startsWith("Autopilot for Car: 8"), "no parts, eight hours of trying it");
+        assertTrue(Reworks.done(b).contains("written anew, as well as Pilot 90"));
+        assertEquals(List.of("Autopilot"), b.reworks);
+        assertTrue(Reworks.off(p, plugin.base, b, "Autopilot").contains("half its parts"));
+        assertEquals(0, Vehicles.auto(b), 1e-9);
+        assertEquals(15, Vehicles.drive(b).pilot);
     }
 
     private static String made(String name) { return Items.madeId(Production.DESIGNS.values().stream().filter(d -> d.name.equals(name)).findFirst().orElseThrow()); }

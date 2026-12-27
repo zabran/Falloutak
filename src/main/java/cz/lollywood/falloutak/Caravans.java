@@ -400,6 +400,8 @@ final class Caravans {
         double stay;
         /** The days fed so far, the keep paid, the portions they went without (35th), the hot portions eaten for want of clean (37th). */
         int fed, keep, hungry, hot;
+        /** TODO 241: the portions its people lack now, their Food bar's hollow ({@link #foodShare}): bought and eaten with the next day's. */
+        double owed;
         /** On a river leg (35th): by water, no meetings; the barges' fares paid. */
         boolean boat;
         int fares;
@@ -549,7 +551,7 @@ final class Caravans {
     static double kmDay(List<Production.Building> vs, int people, int animals) { return kmDay(vs, people, animals, 0); }
 
     /** Who drives a route's vehicles: its group's hand. */
-    static double driver(Route r) { return Menus.pl == null || Menus.pl.roster == null || r.vehicles == null || r.vehicles.isEmpty() ? 0 : Menus.pl.roster.statblock(r.group).skill("Pilot"); }
+    static double driver(Route r) { return Menus.pl == null || Menus.pl.roster == null || r.vehicles == null || r.vehicles.isEmpty() ? 0 : Vehicles.steer(vehicles(r), Menus.pl.roster.statblock(r.group).skill("Pilot")); }
 
     static double kmDay(List<Production.Building> vs, int people, int animals, double pilot) {
         if (vs.isEmpty() || Vehicles.seats(vs) < people || animals > 0 && !rails(vs)) return DAY_KM;   // a train takes the animals aboard
@@ -719,7 +721,7 @@ final class Caravans {
                 + (hands < (his ? 0 : r.hands) || soldiers < (r.escort.isEmpty() ? 0 : r.soldiers) ? "; the purse paid no more" : "");
         List<String> stays = new ArrayList<>();
         if (r.vehicles != null && base(r) == Crews.home()) board(pl, r, t, stays);   // TODO 82
-        t.pilot = pl.roster.statblock(r.group).skill("Pilot");   // the 201st: its driver
+        t.pilot = Vehicles.steer(vehicles(t), pl.roster.statblock(r.group).skill("Pilot"));   // the 201st: its driver, or (the 222nd) its autopilot
         t.kmDay = kmDay(vehicles(t), carriers(t) + t.soldiers, t.animals, t.pilot);
         for (Production.Building b : vehicles(t)) crew += ", " + b.name;
         if (!stays.isEmpty()) crew += " (" + String.join("; ", stays) + ")";
@@ -889,6 +891,7 @@ final class Caravans {
             t.stay -= d;
             t.clock += d;
             keep(pl, t);
+            if (!trips.contains(t)) return Math.max(d, 1e-6);   // TODO 241: starved
             if (t.stay > 1e-9 && Math.floor((before - 1e-9) / 24) != Math.floor((t.stay - 1e-9) / 24)) { t.log.add(trade(pl, t, t.path.get(t.leg), rnd, true)); pl.townEvening(t, t.path.get(t.leg)); }
             if (t.stay <= 1e-9) { t.stay = 0; t.leg++; startLeg(t, t.ti, t.tj, t.path.get(t.leg - 1)); }
             return Math.max(d, 1e-6);
@@ -897,6 +900,7 @@ final class Caravans {
         t.walked += d;
         t.clock += d;
         keep(pl, t);
+        if (!trips.contains(t)) return Math.max(d, 1e-6);
         if (d > 0) danger(pl, t, d, rnd);
         if (d > 0) for (Production.Building b : vehicles(t)) {   // TODO 82: its wear and its tank, 8 hours of the 24 on the road
             Production.Drive dr = Vehicles.drive(b);
@@ -920,7 +924,7 @@ final class Caravans {
 
     /** The days' keep due by the trip's clock, each bought where the caravan is (35th). */
     static void keep(FalloutakPlugin pl, Trip t) {
-        while ((t.fed + 1) * 24.0 <= t.clock + 1e-9) { t.fed++; keepDay(pl, t); }
+        while ((t.fed + 1) * 24.0 <= t.clock + 1e-9 && trips.contains(t)) { t.fed++; keepDay(pl, t); }
     }
 
     /** The town nearest a point (its community's market feeds a caravan passing), else null. */
@@ -948,7 +952,9 @@ final class Caravans {
         Map<String, Double> land = q == null ? null : Barter.landOf(q.name());
         boolean farms = (agreed || direct) && land != null && Barter.produced(land).contains("Food");   // 37th: from its producers at their price
         double start = agreed ? 0 : -Talks.INITIATOR, cost = 0;
-        int clean = (int) Math.ceil(need[0] - 1e-9), low = (int) Math.ceil(need[1] - 1e-9);
+        double ghouls = need[0] + need[1] <= 0 ? 0 : need[1] / (need[0] + need[1]);
+        int clean = (int) Math.ceil(need[0] + t.owed * (1 - ghouls) - 1e-9), low = (int) Math.ceil(need[1] + t.owed * ghouls - 1e-9);
+        String stage0 = stage(pl, t);
         clean -= eat(t, clean, 3, 4);   // what they carry first: clean food for the living
         low -= eat(t, low, 1, 2);       // a ghoul eats the hot food
         low -= eat(t, low, 3, 4);
@@ -980,8 +986,46 @@ final class Caravans {
         t.hot += hot;
         if (lack > 0) {
             if (t.hungry == 0) t.log.add("short of money for the keep: they go hungry (" + lack + " portions short a day)");
-            t.hungry += lack;
+            t.hungry += Math.max(0, lack - (int) Math.floor(t.owed));
         }
+        t.owed = Math.max(0, lack);
+        String stage = stage(pl, t);
+        if (stage != null && !stage.equals(stage0)) t.log.add(stage);
+        if (foodShare(pl, t) <= 1e-9) starved(pl, t);
+    }
+
+    /** What is left of its people's Food bar, one for them all: the group's statblock's ({@link Rules#max}), less the portions they lack (TODO 241, the 217th: going short is the survival system's). */
+    static double foodShare(FalloutakPlugin pl, Trip t) {
+        Character sb = pl == null || pl.roster == null || t.owed <= 0 ? null : pl.roster.statblock(t.group);
+        if (sb == null) return 1;
+        int eaters = Math.max(1, t.members.size() + t.hired + t.soldiers);
+        return Math.max(0, 1 - t.owed * Meals.PORTION * (1 + Math.max(0, sb.skill("Survival")) / 100) / (eaters * sb.max(Rules.Stat.FOOD)));
+    }
+
+    static String stage(FalloutakPlugin pl, Trip t) { return Rules.stage(Rules.Stat.FOOD, foodShare(pl, t), 1); }
+
+    /** The group's statblock as hungry as they are, for as long as {@code f} asks. */
+    private static double hungryAs(FalloutakPlugin pl, Trip t, Character sb, java.util.function.ToDoubleFunction<Character> f) {
+        double share = foodShare(pl, t);
+        if (sb == null || share >= 1) return f.applyAsDouble(sb);
+        Double was = sb.survival.get(Rules.Stat.FOOD);
+        sb.survival.put(Rules.Stat.FOOD, Math.min(sb.survival.getOrDefault(Rules.Stat.FOOD, sb.max(Rules.Stat.FOOD)), share * sb.max(Rules.Stat.FOOD)));
+        try { return f.applyAsDouble(sb); } finally { if (was == null) sb.survival.remove(Rules.Stat.FOOD); else sb.survival.put(Rules.Stat.FOOD, was); }
+    }
+
+    /** Food 0: nobody comes back (04 §1). */
+    private static void starved(FalloutakPlugin pl, Trip t) {
+        List<String> heads = new ArrayList<>();
+        for (String name : t.members) { Population.Person p = pl.roster.pop.person(name); if (p != null) pl.roster.pop.people.remove(p); else if (Population.isHead(name)) heads.add(name); Society.death(pl.roster.pop, t.group, pl.roster.pop.worldHours); }
+        t.members.clear();
+        t.hired = t.soldiers = 0;
+        pl.removeHeads(heads);
+        pl.roster.save();
+        trips.remove(t);
+        unboard(t, true);
+        Route rt = route(t.route);
+        if (rt != null) rt.ledger.add(0, "starved on the road: none came back");
+        tellGm("caravans: " + t.group + "'s caravan starved on the road: none came back");
     }
 
     /** Portions of Food of tiers lo..hi eaten from the cargo, at most {@code n}: the lowest tier of the range first. */
@@ -1018,7 +1062,8 @@ final class Caravans {
         water += t.hired * KEEP_WATER / gain;
         Arena.Foe f = t.soldiers > 0 && !t.escort.isEmpty() ? Arena.foe(t.escort) : null;
         if (t.soldiers > 0 && (f == null || !f.machine())) { clean += t.soldiers * KEEP_FOOD; water += t.soldiers * KEEP_WATER; }
-        return new double[]{clean, low, water};
+        double slow = Rules.FOOD_ADAPT[Rules.fallingLevel(foodShare(pl, t))];   // 04 §3: the hungry body goes on less
+        return new double[]{clean * slow, low * slow, water};
     }
 
     /** A ghoul (his species): he eats hot food and drinks any water (37th: *"Unless they are ghouls"*). */
@@ -1099,10 +1144,12 @@ final class Caravans {
 
     /** The caravan's strength: its people, the hired (or the leader's people) as the group's statblock, its escort. */
     static double strength(FalloutakPlugin pl, Trip t, Random rnd) {
-        Character sb = pl.roster.statblock(t.group);
-        double mine = t.hired * Crews.harm(sb, null) + escortHarm(t, rnd);
-        for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
-        return mine + Reworks.harm(sb, vehicles(t));   // the 200th: the guns on their mounts
+        double men = hungryAs(pl, t, pl.roster.statblock(t.group), sb -> {
+            double mine = t.hired * Crews.harm(sb, null);
+            for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
+            return mine + Reworks.harm(sb, vehicles(t));   // the 200th: the guns on their mounts
+        });
+        return men + escortHarm(t, rnd);
     }
 
     /** A meeting in peace on the road (raiders who talk: {@link #raiders}): a customs post's share, a patrol's toll. */

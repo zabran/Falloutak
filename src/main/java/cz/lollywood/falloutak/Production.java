@@ -795,6 +795,9 @@ final class Production {
         double lineSkill, lineLeft;
         String rework = "", gun = "", gunAmmo = "";
         double reworkLeft, gunCond = 100;
+        /** The 222nd: the skill the garage's rework now was ordered with; its autopilot's Pilot ({@link Vehicles#auto}), 0 none; on its own way ({@link Vehicles#SELF}): the hours left, where to (null = home). */
+        double reworkSkill, auto, selfLeft;
+        double[] selfTo;
         int gunRounds;
         transient Drive reworked;
         transient String reworkedAs;
@@ -1145,6 +1148,7 @@ final class Production {
         b.kind = kind;
         b.tier = Math.max(1, Math.min(4, tier));
         b.name = name == null || name.isBlank() ? kind : name;
+        if (Vehicles.is(b) && Vehicles.cells(b.kind().vehicle)) b.fuel = b.kind().vehicle.tank;   // the 222nd: the cells it was built with
         buildings.add(b);
         return b;
     }
@@ -2828,7 +2832,6 @@ final class Production {
             stale(base);   // TODO 82: the pre-war fuel
         }
         double spare = day == Long.MIN_VALUE ? 0 : Math.max(0, waterCap() - waterUsed);   // the 119th: yesterday's spare clean water (below)
-        if (day != Long.MIN_VALUE) Vehicles.charge(this);   // TODO 82: an electric car takes what is left
         if (day != Long.MIN_VALUE) burnFuel(base, powerUsed, out);   // 184: yesterday's power beyond the free sources, in fuel
         day = d;
         powerUsed = 0;

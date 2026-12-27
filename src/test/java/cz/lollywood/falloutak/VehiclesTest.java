@@ -280,21 +280,87 @@ class VehiclesTest extends MockGame {
         assertNull(Vehicles.needy(p, base));
     }
 
+    /** The 222nd, Marek 12-27: *"500 km makes little sense here, lets go with the 1400 km."* */
     @Test
-    void anElectricCarChargesFromWhatTheBaseDoesNotUse() {
+    void anElectricCarDrives1400KmOnTwentyCellsAndTakesNewOnes() {
         Production p = new Production();
         p.build("Reactor", 4, "Reactor");
         Building e = p.build("Rebuilt electric car", 4, "E");
         Base base = new Base(null);
+        assertEquals(20, e.fuel, 1e-9, "built with its twenty");
+        assertEquals(1400, Vehicles.range(e), 0.1);
         base.addUnits("Water", 3, 1, 500);
-        p.advance(72, 0, base, new Crew(), 0);
-        assertEquals(3.75, e.fuel, 1e-9);
-        assertEquals(500, Vehicles.range(e), 1e-9);
-        assertEquals(0, Vehicles.refuel(e, base), "no store fuels it");
-        p.buildings.get(0).condition = 0;
+        e.fuel = 5.5;
+        p.advance(48, 0, base, new Crew(), 0);
+        assertEquals(5.5, e.fuel, 1e-9, "the base's power does not charge it");
+        assertEquals(0, Vehicles.refuel(e, base), "none in the store");
+        base.addUnits("Power", 3, 1, 30);
+        assertEquals(0, Vehicles.refuel(e, base), "a charged battery is no fusion cell");
+        base.addUnits("Power", 4, 1, 30);
+        assertEquals(14, Vehicles.refuel(e, base), "a new one for each that is spent");
+        assertEquals(16, base.count("Power", 4, 0));
+        assertEquals(19.5, e.fuel, 1e-9);
+        assertTrue(Vehicles.text(e).contains("19 of 20 cells live (1365 km)"), Vehicles.text(e));
+        // a caravan's way longer than its cells: the rest of them out of the store
+        Character who = new Character();
+        who.points[Rules.skillIndex("Pilot")] += (int) Math.round(5 - who.skill("Pilot"));
+        assertEquals("has no driver (Pilot 15)", Vehicles.book(p, base, e, who, 2100, "trip:x"));
+        who.points[Rules.skillIndex("Pilot")] += 95;
+        int need = (int) Math.ceil(2100 * Vehicles.per100(e, who.skill("Pilot")) / 100 - e.fuel - 1e-9);
+        assertTrue(need > 0 && need <= 16, "" + need);
+        assertNull(Vehicles.book(p, base, e, who, 2100, "trip:x"));
+        assertEquals(16 - need, base.count("Power", 4, 0));
+        e.with = "";
         e.fuel = 0;
-        p.advance(48, 72, base, new Crew(), 0);
-        assertEquals(0, e.fuel, 1e-9, "no power, no charge");
+        assertTrue(Vehicles.book(p, base, e, who, 9000, "trip:x").endsWith("fusion microcells for the way"));
+    }
+
+    /** The 222nd: *"CS person can make the car automated."* */
+    @Test
+    void anAutopilotDrivesItWithNobodyAtTheWheel() {
+        Building car = pr.build("Car", 2, "Car");
+        car.reworks.add(Reworks.AUTOPILOT);
+        car.auto = 60;
+        plugin.base.addUnits("Fuel", 3, 1, 40);
+        assertEquals(60, Vehicles.auto(car), 1e-9);
+        assertEquals(60, Vehicles.steer(List.of(car), 20), 1e-9);
+        assertEquals(90, Vehicles.steer(List.of(car), 90), 1e-9, "a better driver drives");
+        Building second = pr.build("Car", 2, "Second");
+        assertEquals(20, Vehicles.steer(List.of(car, second), 20), 1e-9, "somebody drives the other one");
+        Character nobody = new Character();
+        nobody.points[Rules.skillIndex("Pilot")] += (int) Math.round(5 - nobody.skill("Pilot"));
+        assertNull(Vehicles.book(pr, plugin.base, car, nobody, 100, "trip:x"), "a caravan without a driver");
+        assertEquals("has no driver (Pilot 15)", Vehicles.book(pr, plugin.base, second, nobody, 100, "trip:x"));
+        car.with = "";
+        // it comes when it is called, by the clear roads, and goes home
+        WorldMap.Place h = Crews.home();
+        double[] far = null;
+        for (WorldMap.Place q : Travel.map.places) {
+            double[] at = {q.i() + 0.5, q.j() + 0.5};
+            if (Travel.map.km(at[0], at[1], h.i() + 0.5, h.j() + 0.5) <= 2) continue;
+            String said = Vehicles.send(pr, plugin.base, car, at);
+            if (said.startsWith("!")) { assertTrue(said.contains("no clear way"), said); continue; }
+            assertTrue(said.contains("drives off by itself"), said);
+            far = at;
+            break;
+        }
+        assertNotNull(far, "one place of the fixture it can reach");
+        assertFalse(Vehicles.home(car));
+        assertTrue(Vehicles.where(car).startsWith("on its way to you by itself"), Vehicles.where(car));
+        assertTrue(Vehicles.send(pr, plugin.base, car, null).startsWith("!"), "it is under way");
+        double left = car.selfLeft;
+        assertTrue(Vehicles.advance(pr, left / 2).isEmpty());
+        assertEquals(List.of("Car has driven itself to where you called it."), Vehicles.advance(pr, left));
+        assertArrayEquals(far, car.parked, 1e-9);
+        assertTrue(Vehicles.send(pr, plugin.base, second, far).endsWith("has no autopilot"));
+        double fuel = car.fuel;
+        assertTrue(Vehicles.send(pr, plugin.base, car, null).contains("drives off by itself"));
+        assertTrue(car.fuel < fuel);
+        assertEquals(List.of("Car is home: it drove itself."), Vehicles.advance(pr, 100));
+        assertTrue(Vehicles.home(car));
+        car.parked = far;
+        car.fuel = 0;
+        assertTrue(Vehicles.send(pr, plugin.base, car, null).contains("has fuel for 0 km"));
     }
 
     @Test

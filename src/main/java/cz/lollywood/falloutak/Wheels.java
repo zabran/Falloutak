@@ -179,7 +179,7 @@ final class Wheels {
         List<Box> l = new ArrayList<>();
         if (d.motor || d.draught > 0 && d.seats == 4) {   // a car, a tractor, a truck; the horse-drawn car
             float len = d.load >= 3000 ? 5.5f : 4.2f, w = d.load >= 3000 ? 2.2f : 1.7f, r = d.load >= 3000 ? 0.5f : 0.33f;
-            Material body = d.seats >= 10 ? Material.GREEN_TERRACOTTA : d.load >= 3000 ? Material.RED_TERRACOTTA : d.fuel_tier == 1 && !d.fuel.equals("Power") ? Material.BROWN_TERRACOTTA : Material.LIGHT_BLUE_TERRACOTTA;
+            Material body = d.seats >= 10 ? Material.GREEN_TERRACOTTA : d.load >= 3000 ? Material.RED_TERRACOTTA : d.fuel_tier == 1 && !Vehicles.cells(d) ? Material.BROWN_TERRACOTTA : Material.LIGHT_BLUE_TERRACOTTA;
             l.addAll(wheels(w / 2, len / 2 - 0.8f, -len / 2 + 0.8f, r, 0.25f));
             l.add(new Box(body, -w / 2, r, -len / 2, w, 0.25f, len));                    // the floor
             l.add(new Box(body, -w / 2, r + 0.25f, len / 2 - 1.2f, w, 0.45f, 1.2f));      // the bonnet
@@ -464,7 +464,7 @@ final class Wheels {
     static int inTheWay(Battle.Target t) { return Vehicles.drive(t.wheels != null ? t.wheels : t.prize).cover / 10; }
 
     /** A car or a cart without a computer: a pulse does nothing to it (only the electric drive has one to lose). */
-    static boolean plain(Battle.Target t) { Building v = t.wheels != null ? t.wheels : t.prize; return v != null && !"Power".equals(Vehicles.drive(v).fuel); }
+    static boolean plain(Battle.Target t) { Building v = t.wheels != null ? t.wheels : t.prize; return v != null && !Vehicles.cells(Vehicles.drive(v)); }
 
     /**
      * A shot or a bite at a rider missed: did only the vehicle stand in its way (its roll within the cover's share)? Then the vehicle takes that hit's damage;
