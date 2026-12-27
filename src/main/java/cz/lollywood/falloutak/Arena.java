@@ -286,7 +286,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves, int cloud, boolean night) {}
+               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -364,7 +364,8 @@ final class Arena {
                 o.has("rabies") ? o.get("rabies").getAsDouble() : 0,   // TODO 77: the bats, % a bite that gets through carries rabies
                 o.has("leaves") ? o.get("leaves").getAsInt() : 0,   // TODO 77: the bats' colony streams past and is gone after these rounds
                 o.has("cloud") ? o.get("cloud").getAsInt() : 0,   // TODO 77: the bats, the animals in the cloud: its HP, a hit fells one
-                o.has("night") && o.get("night").getAsBoolean());   // TODO 175
+                o.has("night") && o.get("night").getAsBoolean(),   // TODO 175
+                o.has("digs") && o.get("digs").getAsBoolean());   // TODO 77: the Krtek digs in a fight (Burrow)
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -938,6 +939,7 @@ final class Arena {
             q.sendMessage(Component.text(intro + " Left click AT AN ENEMY = fire, right click = mode, shift = stance, the clock = end your turn; when every one "
                     + "of you has ended his, it is their turn. Walk to the map's edge to get away; the dangers also fight each other.", NamedTextColor.AQUA));
         }
+        if (mode == Mode.AMBUSHED) Burrow.lurk(pl, f, party);   // TODO 77: the Krtek waits under their feet
         if ((mode == Mode.AMBUSH || mode == Mode.HUNT) && en > 0 && pn > 0 && !Travel.dug.isEmpty()) {   // 05d §7c: dug before the fight
             List<Battle.Trap> laid = layDug(w, lay, px / pn, pz / pn, py / pn, ex / en, ez / en, mode == Mode.HUNT, Travel.dug, stand);
             f.traps.addAll(laid);
@@ -1059,6 +1061,7 @@ final class Arena {
         t.humanoid = humanoid(foe);
         t.beam = Loot.PEOPLE.contains(foe.key()) ? Battle.FOE_BEAM : 0;   // the 114th: a person carries a lamp (Marek: *"standard accessory"*)
         t.tremor = foe.tremor();   // TODO 77: it feels the ground, it sees nothing
+        t.digs = foe.digs();
         t.melee = !foe.gun();
         t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
         t.venom = foe.venom();   // 04d §1: its strike carries venom

@@ -315,6 +315,8 @@ public final class Battle implements Listener {
         boolean stared;
         /** TODO 77: a blind digger (the Krtek): it feels the ground's trembling instead of seeing ({@link Senses#feels}). */
         boolean tremor;
+        /** TODO 77 ({@link Burrow}): it digs; it is under the ground now (nothing to aim at); a round it has listened there; its blow comes from below. */
+        boolean digs, under, listened, fromBelow;
         /** The 114th: his lamp's beam, blocks (a person carries {@link #FOE_BEAM}; 0 none): {@link #lit}. */
         int beam;
         /** TODO 57 ({@link Lead}): what a leader in range lends one of the party's own people: to his skill, to his DT, AP for his next turn. */
@@ -2620,6 +2622,9 @@ public final class Battle implements Listener {
             Target ot = figure(other);
             int tread = other instanceof Player q ? pl.character(q).armourClass() : Senses.treadOf(ot != null ? ot.massKg : Rules.BODY_KG);
             boolean flying = ot != null && ot.flying();
+            State rides = other instanceof Player rq ? states.get(rq.getUniqueId()) : null;   // TODO 77: what carries him
+            Target on = rides != null && rides.seat != null && rides.fight != null ? rides.fight.targets.get(rides.seat.on) : null;
+            if (on != null && on.wheels != null) return Senses.feels(t.a[Rules.P], d, seen, Senses.vehicle(t.a[Rules.P], Wheels.drive(on).motor, sound != Senses.SILENT));
             return Senses.feels(t.a[Rules.P], d, seen, Senses.tremor(t.a[Rules.P], sound, stance, tread, flying));
         }
         return Senses.perceives(t.a[Rules.P], t.blind, d, clear, seen);
@@ -3062,6 +3067,7 @@ public final class Battle implements Listener {
         if (t.cloud) return null;   // TODO 77, the bats (12-04): big enough to shoot or strike; a hit fells one of the cloud
         if (t.swarm > 0) return "a cloud of hornets: nothing to " + (melee ? "strike" : "shoot") + "; smoke or fire drives it off";
         if (t.unseen) return "you cannot see it to aim: its chameleon skin hides it until it bites";
+        if (t.under) return "it is under the ground, only its ridge runs there: a blast reaches it, or stand still till it comes up to listen";
         return null;
     }
 
@@ -4259,7 +4265,7 @@ public final class Battle implements Listener {
             if (f.losesAmmo()) { log.append("a dud, it does not go off."); p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); show(p, s, c, "a dud"); if (f.losesTurn()) { s.ap = 0; s.apAtAnchor = 0; } return; }
             if (f.hitsRandom()) {
                 List<Entity> others = new ArrayList<>();
-                for (UUID u : s.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null && !e.equals(te) && !e.isDead()) others.add(e); }
+                for (UUID u : s.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null && !e.equals(te) && !e.isDead() && !s.targets.get(u).under) others.add(e); }
                 boom = others.isEmpty() ? p.getLocation() : others.get(rnd.nextInt(others.size())).getLocation();
                 log.append("it flies off at random.");
             } else { boom = p.getLocation(); log.append("it bursts at your feet."); }
@@ -4566,10 +4572,11 @@ public final class Battle implements Listener {
             double mult = isDirect ? Combat.critMultiplier(Rules.Part.TORSO, critDegree) : 1;
             if (t != null) {
                 if (t.dead) continue;
-                int dmg = spread(t, le, centre, base, mult, fx.bypass(), type);   // TODO 92: every part by its share seen from the burst
+                int dmg = spread(t, le, centre, t.under ? (int) Math.round(base * Burrow.SOIL) : base, mult, fx.bypass(), type);   // TODO 92: every part by its share seen from the burst; TODO 77: through the soil half
                 hit.add(t.name + " " + dmg + " HP" + (fx.names().isEmpty() ? "" : " (" + String.join(", ", fx.names()) + ")"));
                 StringBuilder sub = new StringBuilder();
                 hurt(le, t, dmg, fx, isDirect && critDegree > 0, critDegree, sub);
+                if (t.under) sub.append(Burrow.shaken(le, t));   // TODO 77: up it comes
                 if (!t.dead) knockback(boom, le, Combat.knockback(dmg), sub);
                 log.append(sub);
                 if (fire && dmg > 0) lit.put(le, t);

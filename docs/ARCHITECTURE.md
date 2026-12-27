@@ -135,7 +135,7 @@ outside the game; the game itself is for the look and feel. The rules' text live
   `Items.make`; a joining player's older pieces by `Items.redraw`), under the same condition (`Items.drawingsOn`); its two layers,
   its definition and a 16 x 16 picture of each piece painted by `tools/paint_armour.py` (with a 3D preview of the outfits), packed by
   `build_pack.py`. MockBukkit gives a piece no equippable of its material: the asset itself is checked in the game.
-- **The Krtek's trembling** (TODO 77, 0.158.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
+- **The Krtek's trembling** (TODO 77, 0.158.0; whoever rides trembles as what carries him, an engine even at rest: `Senses.vehicle`, 0.340.0): a statblock's `"senses": "tremor"` -> `Target.tremor`; `Battle.perceives` then
   asks `Senses.feels` (its hearing, and `Senses.tremor`: P x 4 x the posture x the tread, `treadOf` a figure's mass, a player's
   armour class; no sight); `Battle.figure` finds another figure's Target.
 - **Fire on a figure, the Ropák's flare** (TODO 77, 0.169.0): `Target.fireDt`/`fireDr` by part (a person's pieces' Fire from
@@ -221,6 +221,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `BmModels` | 41 | the only class touching BetterModel's API (creature models) |
 | `Bodies` | 409 | what a body can do by itself (TODO 51; Lore `GMd-BODIES` §2, §6), by its genes' generic keys: the electric discharge (an unarmed mode), blood for food (a bag, a donor, a fresh body, the herd), taking root, no clothes on it; in a fight the wings, the healing touch, the light, the display; the timed blindness and fright of a figure (`wearsOff`) |
 | `Bribe` | 74 | bribes everywhere (TODO 52, the 206th; the key `bribe`): one thing slipped to one addressee (`Character.slip`, `slipTo`), `held` till the next word, `spend` at it: talks and first sight, an alpha (meat), captives, a group, the coach, a town's leader, a power's post, treaties and people abroad (`Diplomacy.acceptance`'s `word`), schemes (`Scheme.slip`), a watcher; `anybody` tells the GM |
+| `Burrow` | 266 | TODO 77, the Krtek's digging (a statblock's `digs`): in a fight under the ground to its prey (`turn` from `Raiders.plan`; `Target.under`: nothing to aim at, `Battle.unaimable`), up from below on the legs (`Target.fromBelow` in `Raiders.bite`), up again when it feels nobody (`listens`) or a blast shakes it (`shaken` in `Battle.explode`), an ambush from under their feet (`lurk`); the roads its dens drop (`week` in `Travel.catchUp` → `Vehicles.sunk`, `work` = the hours to fill one); a cleared den's heaps (`cleared`, `button`, `search`) |
 | `Calendar` | 75 | the year (question 228, the 198th; Lore `07f` §1): the date of the world's day, the season it brings to `Travel.season`, day D on 15 May 2046, the GM's jump to the next season; saved in `travel.json` |
 | `Camps` | 228 | The communities' camps and bases on the battle map (TODO 110): who stands where, their chests, their guards. |
 | `CaptiveMenus` | 212 | the captives' pages (Actions → Captives): the watch, each captive (talk him round, a slave, his blood, ransom, free, organs), guards set and relieved; the stopped machines (wake, strip) |
@@ -303,6 +304,7 @@ javadoc's first sentence marked NEW (then describe it here).
 | `Research` | 685 | research: inspiration, experiments, prototypes, the cards; the DESIGN CARDS (OPEN 78: their designs, a test piece's way) |
 | `Reworks` | 431 | what is changed on a vehicle (TODO 82, the 200th; Lore `09f` §1): `ALL` the reworks (place, garage tier, card, check, parts, hours, effect on a copy of the `Drive`), `drive` read by `Vehicles.drive`, `order`/`work`/`off`; the cells and racks, who may do it (`tuned`: a motor's by the combined skill *Tuning*, `Rules.TUNING`; the *Autopilot* by Computer Science, driving after the best Pilot of ours at home, `pilot`; the 223rd); the gun on its mount (`mount`, `dismount`, `harm` for crews and caravans) |
 | `Risen` | 180 | the dead that walk for him (TODO 47; the gift kind `doses`): a dose on a body of the field (`raise`), Medicine / 20 of them (`Character.risen`), beside him in a fight (`deploy`, as the trained animals: `beastOf`, `beastId` "risen:..."), an order a Medicine roll (`order`, from `Battle.orderBeast`; failed = wild), the culture (`culture`, `open`) |
+| `Roost` | 31 | TODO 77: a raven roost's hoard (brass and a cell, from `Travel.takeDownNests`) |
 | `Roster` | 551 | `/npc`, `/pop`, `/group`: statblocks, the groups' XP and levels, lessons, work |
 | `Rules` | 1147 | the sheet's formulas: attributes, skills, checks (a comparison, never a roll; a critical action rolls only below its need: `criticalChance`, surgery, the revival), survival stages |
 | `Saves` | 135 | saved games (the whole state copied and restored) |

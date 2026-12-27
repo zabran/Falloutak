@@ -67,6 +67,8 @@ class CosWearTest extends MockGame {
         var le = (org.bukkit.entity.LivingEntity) plugin.getServer().getEntity(u);
         Location at = p.getLocation().clone().add(blocks, 0, 0);
         at.setDirection(p.getLocation().toVector().subtract(at.toVector()));
+        for (int x = 0; x <= (int) blocks + 1; x++) for (int y = 0; y <= 3; y++) for (int z = -1; z <= 1; z++)   // the arena's cover is drawn anew each time: none between them
+            p.getWorld().getBlockAt(p.getLocation().getBlockX() + x, p.getLocation().getBlockY() + y, p.getLocation().getBlockZ() + z).setType(org.bukkit.Material.AIR);
         le.teleport(at);
         Battle.Target t = s.fight.targets.get(u);
         t.blind = t.out = false;

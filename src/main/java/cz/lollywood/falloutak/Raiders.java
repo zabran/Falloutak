@@ -138,6 +138,8 @@ final class Raiders {
                 }
                 Object prey = prey(f, u, ps);
                 if (prey == null && tu != null && tu.owner != null) { b.tell(f, tu.name + " sees none of them: it hovers.", NamedTextColor.GRAY); return; }   // TODO 28
+                if (tu != null && tu.under && tu.inFight() && !(prey instanceof Player)   // TODO 77: nobody moves over it
+                        && Burrow.listens(b, f, b.pl.getServer().getEntity(u) instanceof LivingEntity ul ? ul : null, tu)) return;
                 if (prey == null && tu != null && !tu.ally && tu.inFight()) {   // TODO 26: it perceives nobody (F2's _combat_ai)
                     if (tu.hurtSinceTurn && tu.byParty && !tu.machine) {   // a robot has no morale (TODO 28): it holds
                         tu.flees = true;
@@ -227,7 +229,7 @@ final class Raiders {
             Entity oe = b.pl.getServer().getEntity(v);
             if (!(oe instanceof LivingEntity ol) || !ol.getWorld().equals(at.getWorld())) continue;
             if (master != null && (!master.getWorld().equals(ol.getWorld()) || master.getLocation().distance(ol.getLocation()) > Training.HEEL)) continue;   // the 200th: at heel
-            if (!b.perceives(t, le, ol)) continue;   // TODO 26
+            if (o.under || !b.perceives(t, le, ol)) continue;   // TODO 26; TODO 77: nobody sees what digs
             double d = ol.getLocation().distanceSquared(at);
             if (d < bd) { bd = d; best = v; }
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0 : canShootAt(at.getWorld(), at, le.getEyeHeight(), ol, t.gun.range);
@@ -830,6 +832,7 @@ final class Raiders {
             t.melee = true;
             q.add(() -> { say(p, t.name + (t.gunOff ? "'s gun is off" : "'s gun is done") + ": it fights with its " + t.attack + "."); b.label(le, t); });
         }
+        if (t.digs && (t.under || t.beastOf == null) && Burrow.turn(this, p, s, c, le, t, u)) return;   // TODO 77: the Krtek, from below
         if (t.melee || t.flees) { beast(p, s, c, le, t, u, inZone); return; }   // a broken gunman runs as the hunted animal does
         Ready rd = ready(le, t, u, q, m -> say(p, m));   // his gun seen to (dropped, broken, jammed, empty)
         if (rd == Ready.KNIFE) { beast(p, s, c, le, t, u, inZone); return; }
@@ -1934,7 +1937,7 @@ final class Raiders {
     }
 
     /** From this spot the player is within its reach (a step up or down allowed). */
-    private static boolean reaches(Location from, Player p, Battle.Target t) {
+    static boolean reaches(Location from, Player p, Battle.Target t) {
         Location l = p.getLocation();
         double dx = l.getX() - from.getX(), dz = l.getZ() - from.getZ();
         return Math.abs(l.getY() - from.getY()) <= 1.5 && Math.sqrt(dx * dx + dz * dz) <= t.reach + 0.75;
@@ -1948,7 +1951,7 @@ final class Raiders {
     }
 
     /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the torso). */
-    private void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+    void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
         if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
         if (!reaches(le.getLocation(), p, t)) {
@@ -1980,7 +1983,7 @@ final class Raiders {
         sh.targetProne = s.stance() == 2;
         sh.huge = c.tpl().huge();
         Battle.Weapon held = b.heldWeapon(p);   // 05d round 5: his guard, a blade or his fists ready (a gun: none)
-        if (s.stance() != 2 && (held == null || held.melee())) {
+        if (s.stance() != 2 && !t.fromBelow && (held == null || held.melee())) {   // TODO 77: no guard against the ground
             int g = Battle.guardAc(Battle.weaponSkill(c, held == null ? "Unarmed" : held.skill));
             if (g > 0) sh.extra.put("your guard", -g);
         }
@@ -2014,11 +2017,11 @@ final class Raiders {
             // TODO 32 (RULED 11-28 evening): a creature smaller than him reaches only what is below its height
             boolean[] free = b.freeHands(p, s);
             double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), le.getLocation().getX(), le.getLocation().getZ());
-            double reach = Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
+            double reach = t.fromBelow ? s.stance() == 2 ? 1 : Burrow.FROM_BELOW : Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
             Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, s.stance(), b.rnd.nextDouble());
             if (t.stoop) at = Rules.Part.HEAD;   // TODO 77: the eagle-owl stoops from above at the head (the draw kept: the stream stays)
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
-            double raw = b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
+            double raw = t.fromBelow ? base * Math.max(1, mult) : b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation
             boolean fire = t.attackType.equals("Fire");   // TODO 77: the hell dog's breath, through his Fire DT and DR
             String kind = arc ? "Isolation" : fire ? "Fire" : "Normal";
@@ -2045,6 +2048,7 @@ final class Raiders {
                 log.append(helmet ? " Its talons strike your headgear" + (s.stance() == 2 ? "." : ": the blow throws you down.") : " Its talons rake your eyes.");
                 fx = stoop(fx, helmet, s.stance());
             }
+            if (t.fromBelow && s.stance() != 2) { log.append(" The ground goes from under you: you fall."); fx = stoop(fx, true, s.stance()); }   // TODO 77: the Krtek
             if (t.snatch && t.snatched == null) {   // TODO 77: and a small thing torn from his pack: it makes off with it
                 org.bukkit.inventory.ItemStack took = snatch(p, b.rnd);
                 if (took != null) {

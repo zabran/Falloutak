@@ -572,6 +572,22 @@
    "f2": []
   },
   {
+   "key": "burrow",
+   "what": "a Krtek digs itself in",
+   "mc": "entity.warden.dig",
+   "volume": 0.8,
+   "pitch": 1.2,
+   "f2": []
+  },
+  {
+   "key": "emerge",
+   "what": "a Krtek bursts out of the ground",
+   "mc": "entity.warden.emerge",
+   "volume": 0.9,
+   "pitch": 1.3,
+   "f2": []
+  },
+  {
    "key": "robot.hurt",
    "what": "a robot is hit (TODO 28)",
    "mc": "entity.iron_golem.hurt",

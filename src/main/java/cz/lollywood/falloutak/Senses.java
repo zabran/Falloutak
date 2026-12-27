@@ -97,6 +97,15 @@ final class Senses {
     /** A figure's tread class by its mass: a man's 0, from 150 kg 2 (a lifter, a big Krtek), from 500 kg 3 (the Trhač, a tracked robot). */
     static int treadOf(double massKg) { return massKg >= 500 ? 3 : massKg >= 150 ? 2 : 0; }
 
+    /**
+     * TODO 77 (*"a cart, an engine draw it"*): whoever rides trembles as what carries him, once it has moved: a cart or a beast as the
+     * heaviest tread, a motor half as far again and even while it stands (its engine runs) [mine, EXAMPLE].
+     */
+    static final double ENGINE = 1.5;
+    static double vehicle(int perception, boolean motor, boolean moved) {
+        return motor || moved ? perception * TREMOR * TREAD[3] * (motor ? ENGINE : 1) : 0;
+    }
+
     /** The trembling a walker makes for a watcher of this Perception (0: none). */
     static double tremor(int perception, int sound, int stance, int tread, boolean flying) {
         if (flying || sound == SILENT) return 0;

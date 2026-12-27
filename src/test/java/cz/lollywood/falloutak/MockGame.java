@@ -121,6 +121,8 @@ abstract class MockGame {
         Rails.mended.clear();           // TODO 82: the railway as nobody mended it
         Rails.lines = null;
         Vehicles.cleared.clear();
+        Vehicles.sunk.clear();          // TODO 77: the Krtek's holes
+        Burrow.heap.clear();
         Travel.season = 3;
         Sfx.recorder = null;
         Sfx.f2Loaded.clear();

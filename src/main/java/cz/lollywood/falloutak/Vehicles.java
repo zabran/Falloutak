@@ -88,6 +88,9 @@ final class Vehicles {
 
     /** The blocked stretches somebody has cleared (sector indices), saved with the travel state. */
     static final Set<Integer> cleared = new HashSet<>();
+    /** TODO 77 ({@link Burrow#week}): the stretches a Krtek's tunnels have let fall in, saved with them; how many the last drive filled. */
+    static final Set<Integer> sunk = new HashSet<>();
+    static int lastFilled;
     /** What the last drive did: stretches cleared. */
     static int lastCleared;
 
@@ -351,7 +354,7 @@ final class Vehicles {
         String t = ground(m, i, j);
         if (!t.equals("road") && !t.equals("lane")) return false;
         int k = i * m.w + j;
-        return Math.floorMod((k * 0x9E3779B1) >>> 7, BLOCK_OF) == 0 && !cleared.contains(k);
+        return sunk.contains(k) || Math.floorMod((k * 0x9E3779B1) >>> 7, BLOCK_OF) == 0 && !cleared.contains(k);
     }
 
     /**
@@ -383,7 +386,7 @@ final class Vehicles {
                 double v = kmh.applyAsDouble(new int[]{ni, nj});
                 if (v <= 0) continue;
                 int nk = (ni - a0) * w + nj - b0;
-                double t = best[k] + m.km(i, j, ni, nj) / v + (block > 0 && blocked(m, ni, nj) ? block : 0);
+                double t = best[k] + m.km(i, j, ni, nj) / v + (block > 0 && blocked(m, ni, nj) ? block * Burrow.work(m, ni, nj) / CLEAR_H : 0);
                 if (t >= best[nk] - 1e-12) continue;
                 best[nk] = t;
                 from[nk] = k;

@@ -191,12 +191,15 @@ final class Travel {
      */
     record NestsGone(int i, int j, int until) {}
     static final List<NestsGone> nestsGone = new ArrayList<>();
+    /** TODO 77: the draws of the Krtek's digging ({@link Burrow}), its own stream (the tick's stays as it was). */
+    static final Random DIG = new Random();
     static final int NESTS_DAYS = 30, NESTS_HOURS = 2;
 
     // ------------------------------------------------------------------ state
     static void load(Path dataFolder) {
         file = dataFolder.resolve("travel.json");
         Vehicles.cleared.clear();
+        Vehicles.sunk.clear();
         Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
@@ -227,6 +230,7 @@ final class Travel {
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
                 if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
+                if (o.has("sunk")) o.getAsJsonArray("sunk").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.sunk.add(k); });   // TODO 77
                 if (o.has("roads")) o.getAsJsonArray("roads").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.cleared.add(k); });
                 Calendar.origin = o.has("calendar") ? Long.valueOf(o.get("calendar").getAsLong()) : null;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
@@ -295,6 +299,7 @@ final class Travel {
         if (!Double.isNaN(air)) o.addProperty("air", air);
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
+        if (!Vehicles.sunk.isEmpty()) o.add("sunk", new Gson().toJsonTree(Vehicles.sunk));   // TODO 77: the Krtek's holes
         if (!Vehicles.cleared.isEmpty()) o.add("roads", new Gson().toJsonTree(Vehicles.cleared));   // TODO 82: the stretches somebody cleared
         if (wildWasteland) o.addProperty("wild_wasteland", true);
         o.addProperty("tickDay", tickDay);
@@ -556,6 +561,7 @@ final class Travel {
         Vehicles.Ride ride = dr == null ? null : dr.ride();
         double range = ride == null ? Double.MAX_VALUE : ride.range();
         Vehicles.lastCleared = 0;
+        Vehicles.lastFilled = 0;
         double t = 0, window = 0, hazard = 0, km = 0, rads = 0;
         double[] radsTo = new double[n], kmTo = new double[n];   // the rads taken and the km gone up to each step (77th)
         List<double[]> steps = new ArrayList<>();          // per step since the last roll: index, cumulative hazard, end time, hour
@@ -567,7 +573,11 @@ final class Travel {
             double h = hour0 + t;
             boolean day = !(((h % 24) + 24) % 24 >= 18 || ((h % 24) + 24) % 24 < 6);
             double walk = map.speed.get(map.terrainAt(c[0], c[1])) * factor, dt = stepKm / Math.max(0.1, ride == null ? walk : ride.kmh(Vehicles.ground(map, c[0], c[1]), walk));
-            if (dr != null && dr.block() > 0 && Vehicles.blocked(map, c[0], c[1])) { dt += dr.block(); Vehicles.cleared.add(c[0] * map.w + c[1]); Vehicles.lastCleared++; }
+            if (dr != null && dr.block() > 0 && Vehicles.blocked(map, c[0], c[1])) {   // TODO 82: a wreck pushed aside; TODO 77: a hole filled
+                dt += dr.block() * Burrow.work(map, c[0], c[1]) / Vehicles.CLEAR_H;
+                if (Vehicles.sunk.remove(c[0] * map.w + c[1])) Vehicles.lastFilled++;
+                else { Vehicles.cleared.add(c[0] * map.w + c[1]); Vehicles.lastCleared++; }
+            }
             double hot = map.spotRads(c[0], c[1], years());
             if (hot >= 1) {
                 if (geiger && map.groundAt(c[0], c[1]) < 3) { lastDetourH += dt * (SPOT_DETOUR - 1); dt *= SPOT_DETOUR; }
@@ -659,6 +669,7 @@ final class Travel {
             default -> "Stopped: " + wk.why() + ".";
         });
         if (Vehicles.lastCleared > 0) out.append("\nYou cleared ").append(Vehicles.lastCleared).append(Vehicles.lastCleared == 1 ? " blocked stretch" : " blocked stretches").append(" of the road: it stays open.");
+        if (Vehicles.lastFilled > 0) out.append("\nYou filled ").append(Vehicles.lastFilled == 1 ? "a hole" : Vehicles.lastFilled + " holes").append(" where a Krtek's tunnels had let the road fall in.");
         if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.clock(lastDetourH * 60)));
         if (stand > 0 && counter) out.append(String.format(Locale.ROOT, "\nThe Geiger counter: %.0f rads an hour here.", stand));
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
@@ -954,6 +965,7 @@ final class Travel {
             if (beaten(clearFight)) {
                 List<String> l = new ArrayList<>();
                 for (WorldMap.Src x : clearing) { l.add(x.kind); x.animals = 0; }
+                Burrow.cleared(l, DIG);   // TODO 77: what the Krtek's claws had brought up
                 cleared(clearingAt[0], clearingAt[1], (today == Integer.MIN_VALUE ? 1 : today) + CLEAR_DAYS);
                 if (tick != null && tickFile != null) tick.save(tickFile);
                 tellGm("travel: the area cleared (" + String.join(", ", l) + "): nobody working within " + CLEAR_KM + " km is attacked for "
@@ -1134,7 +1146,7 @@ final class Travel {
         nestsGone.add(new NestsGone(c[0], c[1], today + NESTS_DAYS));
         save();
         return "You find the ravens' nests within " + Txt.f(Ravens.REACH_KM) + " km, high in the pines and on the pylons, and take them down ("
-                + NESTS_HOURS + " hours): no raven comes here for " + NESTS_DAYS + " days, until a new pair moves in."
+                + NESTS_HOURS + " hours): no raven comes here for " + NESTS_DAYS + " days, until a new pair moves in. " + Roost.hoard(p, DIG)
                 + (news.isEmpty() ? "" : "\n" + String.join("\n", news));
     }
 
@@ -1165,8 +1177,11 @@ final class Travel {
         if (tick == null) return "";
         if (tickDay == Integer.MIN_VALUE) { tickDay = day; save(); return ""; }
         int n = 0;
-        while (day - tickDay >= 7 && n < 520) { tick.step(); tickDay += 7; n++; }
+        List<int[]> holes = new ArrayList<>();
+        while (day - tickDay >= 7 && n < 520) { tick.step(); holes.addAll(Burrow.week(map, DIG)); tickDay += 7; n++; }
         if (n == 0) return "";
+        String fell = Burrow.news(map, holes, pi, pj, Burrow.NEWS_KM);
+        if (!fell.isEmpty()) tellGm(fell);
         if (tickFile != null) tick.save(tickFile);
         save();
         return n + " week(s) of the world's tick: " + tick.summary();
@@ -1412,6 +1427,7 @@ final class Travel {
             b.add(btn("The field: " + Loot.bodies.size() + " bod" + (Loot.bodies.size() == 1 ? "y" : "ies"), "search, butcher (Survival), treat or take samples (Medicine)",
                     x -> Loot.menu(pl, x)));
         Bees.openButton(pl, p, b);   // RULED 12-03 (2): the beaten hive's queen
+        Burrow.button(pl, p, b);   // TODO 77: the molehills of a Krtek beaten here
         if (scene.isEmpty()) Music.townButton(pl, p, b, x -> menu(pl, x));   // TODO 52: busking
         Vehicles.travel(p, lines, b);   // TODO 82: drive on, take or leave one
         if (!scene.isEmpty()) {
