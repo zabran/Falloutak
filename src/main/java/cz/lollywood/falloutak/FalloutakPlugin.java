@@ -513,6 +513,12 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (characters.containsKey(p.getUniqueId())) e.setCancelled(true);
     }
 
+    /** TODO 77: a thorn bush scratches by our rule ({@link Overgrowth#tears}), never by Minecraft's. */
+    @EventHandler(ignoreCancelled = true)
+    public void onThorns(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.CONTACT && e.getEntity() instanceof Player p && characters.containsKey(p.getUniqueId())) e.setCancelled(true);
+    }
+
     private void toggle(Player p, Set<UUID> set, String on, String off) {
         if (!set.add(p.getUniqueId())) set.remove(p.getUniqueId());
         if (set.contains(p.getUniqueId())) {

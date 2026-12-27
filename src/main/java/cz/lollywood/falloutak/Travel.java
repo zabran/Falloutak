@@ -200,6 +200,7 @@ final class Travel {
         file = dataFolder.resolve("travel.json");
         Vehicles.cleared.clear();
         Vehicles.sunk.clear();
+        Overgrowth.clear();
         Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
@@ -231,6 +232,9 @@ final class Travel {
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
                 if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
                 if (o.has("sunk")) o.getAsJsonArray("sunk").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.sunk.add(k); });   // TODO 77
+                if (o.has("dams")) { Overgrowth.dams = new java.util.TreeSet<>(); o.getAsJsonArray("dams").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Overgrowth.dams.add(k); }); }   // TODO 77
+                if (o.has("wildWeek")) Overgrowth.week = o.get("wildWeek").getAsInt();
+                if (o.has("beetles")) o.getAsJsonArray("beetles").forEach(e -> { com.google.gson.JsonArray a = e.getAsJsonArray(); int k = at.applyAsInt(a.get(0).getAsInt()); if (k >= 0) Overgrowth.nests.add(new Overgrowth.Nest(k / map.w, k % map.w, a.get(1).getAsInt(), a.get(2).getAsInt())); });
                 if (o.has("roads")) o.getAsJsonArray("roads").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.cleared.add(k); });
                 Calendar.origin = o.has("calendar") ? Long.valueOf(o.get("calendar").getAsLong()) : null;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
@@ -300,6 +304,13 @@ final class Travel {
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
         if (!Vehicles.sunk.isEmpty()) o.add("sunk", new Gson().toJsonTree(Vehicles.sunk));   // TODO 77: the Krtek's holes
+        if (Overgrowth.dams != null && map != null) {   // TODO 77: the beavers' dams, the beetles' nests
+            o.add("dams", new Gson().toJsonTree(Overgrowth.dams));
+            o.addProperty("wildWeek", Overgrowth.week);
+            com.google.gson.JsonArray ba = new com.google.gson.JsonArray();
+            for (Overgrowth.Nest x : Overgrowth.nests) { com.google.gson.JsonArray a = new com.google.gson.JsonArray(); a.add(x.i() * map.w + x.j()); a.add(x.since()); a.add(x.burnt()); ba.add(a); }
+            o.add("beetles", ba);
+        }
         if (!Vehicles.cleared.isEmpty()) o.add("roads", new Gson().toJsonTree(Vehicles.cleared));   // TODO 82: the stretches somebody cleared
         if (wildWasteland) o.addProperty("wild_wasteland", true);
         o.addProperty("tickDay", tickDay);
@@ -562,6 +573,7 @@ final class Travel {
         double range = ride == null ? Double.MAX_VALUE : ride.range();
         Vehicles.lastCleared = 0;
         Vehicles.lastFilled = 0;
+        Vehicles.lastDams = 0;
         double t = 0, window = 0, hazard = 0, km = 0, rads = 0;
         double[] radsTo = new double[n], kmTo = new double[n];   // the rads taken and the km gone up to each step (77th)
         List<double[]> steps = new ArrayList<>();          // per step since the last roll: index, cumulative hazard, end time, hour
@@ -572,10 +584,11 @@ final class Travel {
             if (km + stepKm > range + 1e-9) return new Walk(k == 0 ? ci : at[k - 1][0], k == 0 ? cj : at[k - 1][1], t, km, null, "the tank is empty", List.of(), rads);
             double h = hour0 + t;
             boolean day = !(((h % 24) + 24) % 24 >= 18 || ((h % 24) + 24) % 24 < 6);
-            double walk = map.speed.get(map.terrainAt(c[0], c[1])) * factor, dt = stepKm / Math.max(0.1, ride == null ? walk : ride.kmh(Vehicles.ground(map, c[0], c[1]), walk));
+            double walk = map.speed.get(map.terrainAt(c[0], c[1])) * factor, dt = stepKm / Math.max(0.1, (ride == null ? walk : ride.kmh(Vehicles.ground(map, c[0], c[1]), walk)) * (dr != null && dr.block() == 0 ? 1 : Overgrowth.pace(map.terrainAt(c[0], c[1]), years())));   // TODO 77: an overgrown town; a train runs through
             if (dr != null && dr.block() > 0 && Vehicles.blocked(map, c[0], c[1])) {   // TODO 82: a wreck pushed aside; TODO 77: a hole filled
                 dt += dr.block() * Burrow.work(map, c[0], c[1]) / Vehicles.CLEAR_H;
                 if (Vehicles.sunk.remove(c[0] * map.w + c[1])) Vehicles.lastFilled++;
+                else if (Overgrowth.dammed(c[0] * map.w + c[1])) { Overgrowth.dams.remove(c[0] * map.w + c[1]); Vehicles.lastDams++; }
                 else { Vehicles.cleared.add(c[0] * map.w + c[1]); Vehicles.lastCleared++; }
             }
             double hot = map.spotRads(c[0], c[1], years());
@@ -670,7 +683,10 @@ final class Travel {
         });
         if (Vehicles.lastCleared > 0) out.append("\nYou cleared ").append(Vehicles.lastCleared).append(Vehicles.lastCleared == 1 ? " blocked stretch" : " blocked stretches").append(" of the road: it stays open.");
         if (Vehicles.lastFilled > 0) out.append("\nYou filled ").append(Vehicles.lastFilled == 1 ? "a hole" : Vehicles.lastFilled + " holes").append(" where a Krtek's tunnels had let the road fall in.");
+        if (Vehicles.lastDams > 0) out.append("\nYou broke ").append(Vehicles.lastDams == 1 ? "a beavers' dam" : Vehicles.lastDams + " beavers' dams").append(": the pond ran off the road.");
         if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.clock(lastDetourH * 60)));
+        String bird = wk.encs().isEmpty() ? Roost.pass(map, lead.hourOfDay(), DIG) : "";   // TODO 77: the Pirates' messenger
+        if (!bird.isEmpty()) out.append("\n").append(bird);
         if (stand > 0 && counter) out.append(String.format(Locale.ROOT, "\nThe Geiger counter: %.0f rads an hour here.", stand));
         if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
         save();
@@ -1178,7 +1194,7 @@ final class Travel {
         if (tickDay == Integer.MIN_VALUE) { tickDay = day; save(); return ""; }
         int n = 0;
         List<int[]> holes = new ArrayList<>();
-        while (day - tickDay >= 7 && n < 520) { tick.step(); holes.addAll(Burrow.week(map, DIG)); tickDay += 7; n++; }
+        while (day - tickDay >= 7 && n < 520) { tick.step(); holes.addAll(Burrow.week(map, DIG)); Overgrowth.week(map, DIG); tickDay += 7; n++; }
         if (n == 0) return "";
         String fell = Burrow.news(map, holes, pi, pj, Burrow.NEWS_KM);
         if (!fell.isEmpty()) tellGm(fell);
@@ -1428,6 +1444,8 @@ final class Travel {
                     x -> Loot.menu(pl, x)));
         Bees.openButton(pl, p, b);   // RULED 12-03 (2): the beaten hive's queen
         Burrow.button(pl, p, b);   // TODO 77: the molehills of a Krtek beaten here
+        Overgrowth.here(pl, p, lines, b);   // TODO 77: a dam, a dying forest
+        Roost.button(pl, p, b);   // TODO 77: the Pirates' messenger over them
         if (scene.isEmpty()) Music.townButton(pl, p, b, x -> menu(pl, x));   // TODO 52: busking
         Vehicles.travel(p, lines, b);   // TODO 82: drive on, take or leave one
         if (!scene.isEmpty()) {

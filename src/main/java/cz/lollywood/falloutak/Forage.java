@@ -141,9 +141,9 @@ final class Forage {
         Map<String, Double> g = new HashMap<>();
         g.put("urban", Math.min(1, URBAN_K * m.around(i, j, m::urban)));
         g.put("village", Math.min(1, VILLAGE_K * m.around(i, j, m::village)));
-        g.put("water", Math.min(1, WATER_K * m.around(i, j, m::river)));
+        g.put("water", Overgrowth.pond(m, i, j) ? 1 : Math.min(1, WATER_K * m.around(i, j, m::river)));   // TODO 77: a beavers' pond is full of fish
         double field = Math.min(1, LAND_K * m.around(i, j, (a, b) -> m.hab("field", a, b)));
-        double forest = Math.min(1, LAND_K * m.around(i, j, (a, b) -> m.hab("forest", a, b)));
+        double forest = Math.min(1, LAND_K * m.around(i, j, (a, b) -> m.hab("forest", a, b))) * Overgrowth.forest(m, i + 0.5, j + 0.5);   // TODO 77: eaten bare
         g.put("field", field);
         g.put("forest", forest);
         g.put("wild", Math.max(field, forest));

@@ -122,6 +122,7 @@ abstract class MockGame {
         Rails.lines = null;
         Vehicles.cleared.clear();
         Vehicles.sunk.clear();          // TODO 77: the Krtek's holes
+        Overgrowth.clear();
         Burrow.heap.clear();
         Travel.season = 3;
         Sfx.recorder = null;

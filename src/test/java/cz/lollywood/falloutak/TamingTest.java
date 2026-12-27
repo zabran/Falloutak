@@ -24,10 +24,10 @@ class TamingTest extends MockGame {
     @AfterEach
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); }
 
-    /** Every animal of the arena is tamable, but people, machines, the sapient, a colony or swarm, the tick and the lone hornet. */
+    /** Every animal of the arena is tamable, but people, machines, the sapient, a colony or swarm, the tick, the lone hornet and the rabid (dead in days). */
     @Test
     void everyWildAnimalHasItsRowAndItsNameIsALivestockName() {
-        List<String> never = List.of("ticks", "hornets", "swarms", "bats", "bees", "bee_queen", "bee_drones", "jozin", "myvalove", "dreamfrog");
+        List<String> never = List.of("ticks", "hornets", "swarms", "bats", "bees", "bee_queen", "bee_drones", "jozin", "myvalove", "dreamfrog", "martens", "badgers");
         List<String> missing = new ArrayList<>();
         for (Arena.Foe f : Arena.FOES.values()) {
             if (Loot.PEOPLE.contains(f.key()) || f.machine() || f.drone() != null || never.contains(f.key()) || f.key().startsWith("jozin")) continue;

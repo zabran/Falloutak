@@ -68,6 +68,7 @@ final class Taming {
     /** Two dogs guard what a flock of {@link Geese#FLOCK} geese does (a pair of livestock guardian dogs a flock, real) [EXAMPLE]. */
     static final int DOG_PAIR = 2;
 
+    /** What a tamed one becomes; null: not to be tamed (the sapient, a colony, the rabid: dead in days). */
     static Into into(String foeKey) { return foeKey == null ? null : INTO.get(foeKey); }
 
     static boolean tamable(String foeKey) { return into(foeKey) != null; }

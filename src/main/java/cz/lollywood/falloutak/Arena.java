@@ -791,6 +791,10 @@ final class Arena {
         if (w == null) { on = null; w = world(); }
         Layout lay = on != null ? survey(w, terrain, on.x(), on.z(), on.u().size(), sizeFor(groups.size(), reach), startDistance(reach), mode == Mode.AMBUSHED)
                 : build(w, terrain, seed, sizeFor(groups.size(), reach), startDistance(reach));
+        if (on == null) {   // TODO 77: thorns, nettles, the knotweed; a forest the beetles have eaten
+            if (terrain.equals("forest") && Travel.map != null && !Double.isNaN(Travel.pi) && Overgrowth.forest(Travel.map, Travel.pi, Travel.pj) < 1) Overgrowth.strip(w, lay, seed);
+            Overgrowth.grow(w, lay, seed, Travel.years());
+        }
         if (on == null && camp != null) lay = Camps.onMap(pl, w, lay, camp.layout(), camp.tier(), camp.owner());
         String where = on != null ? "the " + on.u().name() + " map" : "the " + terrain + " map" + (camp != null ? " (their camp)" : "");
         land = new Chase.Land(w, lay.terrain(), seed, lay.x0(), lay.z0(), lay.size(), on != null ? on.u().size() : 0, on == null);   // the 202nd: a chase goes on over it

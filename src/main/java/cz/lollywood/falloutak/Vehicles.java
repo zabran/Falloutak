@@ -90,7 +90,7 @@ final class Vehicles {
     static final Set<Integer> cleared = new HashSet<>();
     /** TODO 77 ({@link Burrow#week}): the stretches a Krtek's tunnels have let fall in, saved with them; how many the last drive filled. */
     static final Set<Integer> sunk = new HashSet<>();
-    static int lastFilled;
+    static int lastFilled, lastDams;
     /** What the last drive did: stretches cleared. */
     static int lastCleared;
 
@@ -354,7 +354,7 @@ final class Vehicles {
         String t = ground(m, i, j);
         if (!t.equals("road") && !t.equals("lane")) return false;
         int k = i * m.w + j;
-        return sunk.contains(k) || Math.floorMod((k * 0x9E3779B1) >>> 7, BLOCK_OF) == 0 && !cleared.contains(k);
+        return sunk.contains(k) || Overgrowth.dammed(k) || Overgrowth.choked(m, i, j, Travel.years()) || Math.floorMod((k * 0x9E3779B1) >>> 7, BLOCK_OF) == 0 && !cleared.contains(k);
     }
 
     /**

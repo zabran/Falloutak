@@ -188,8 +188,11 @@ final class Burrow {
     }
 
     // ------------------------------------------------------------------ the roads
-    /** The hours of one man's work a blocked stretch takes: a wreck's, or a hole's. */
-    static double work(WorldMap m, int i, int j) { return Vehicles.sunk.contains(i * m.w + j) ? FILL_H : Vehicles.CLEAR_H; }
+    /** The hours of one man's work a blocked stretch takes: a wreck's, a hole's, a beavers' dam's, the knotweed's ({@link Overgrowth}). */
+    static double work(WorldMap m, int i, int j) {
+        int k = i * m.w + j;
+        return Vehicles.sunk.contains(k) ? FILL_H : Overgrowth.dammed(k) ? Overgrowth.BREAK_H : Overgrowth.choked(m, i, j, Travel.years()) ? Overgrowth.CUT_H : Vehicles.CLEAR_H;
+    }
 
     static boolean den(WorldMap.Src x) { return x.lair && x.kind.startsWith("krtek") && !x.gone && !x.cleared && x.animals > 0; }
 

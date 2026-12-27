@@ -368,6 +368,8 @@ final class Production {
     static final String DIG_ID = "dig-a-room";
     /** TODO 119: the caved way in dug out, {@link DigPlan#way_run} m3 of its {@link DigPlan#way} a run. */
     static final String WAY_ID = "clear-the-way-in";
+    /** TODO 77: the felling, harder where the beetles have eaten the base's forest ({@link Overgrowth#felling}). */
+    static final String FELLING = "fell-trees";
     /** What is assembled, by {@link Design#key()}; the categories in the data's order; the old types. */
     static final Map<String, Design> DESIGNS = new LinkedHashMap<>();
     static final List<Category> CATEGORIES = new ArrayList<>();
@@ -3216,7 +3218,7 @@ final class Production {
      *  the second piece on (02c). */
     static double need(Building b, Recipe r, List<Worker> crew) {
         if (Research.isJob(r)) return Research.need(r, crew);
-        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * toolFactor(b, r) * Fields.plots(b) * (b.job == null ? 1 : b.job.tilth);   // 162 (a); the 198th; TODO 82
+        double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * (FELLING.equals(r.id) ? Overgrowth.felling() : 1) * toolFactor(b, r) * Fields.plots(b) * (b.job == null ? 1 : b.job.tilth);   // 162 (a); the 198th; TODO 82
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) h *= 2;
         if (b.job != null && b.job.done > 0 && crew.stream().anyMatch(w -> w.perk("Assembly Line"))) h *= 0.5;
         return h;

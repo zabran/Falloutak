@@ -2618,6 +2618,7 @@ public final class Battle implements Listener {
             if (sound == Senses.MUFFLED) sound = Senses.LOUD;   // its third already in the reach
         }
         Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, light, stance, phiH, sound, sneak, reach);
+        if (sound != Senses.LOUD && Overgrowth.hides(o.getBlock())) seen = new Senses.Seen(seen.sight() * Overgrowth.HIDDEN, seen.hear(), seen.loud(), seen.sneak());   // TODO 77: in a bush
         if (t.tremor) {   // TODO 77: the Krtek feels the ground, it sees nothing
             Target ot = figure(other);
             int tread = other instanceof Player q ? pl.character(q).armourClass() : Senses.treadOf(ot != null ? ot.massKg : Rules.BODY_KG);
@@ -5596,11 +5597,15 @@ public final class Battle implements Listener {
             String no = Snares.stops(s, e.getFrom(), to);
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
-        if (spent(s, c, to) > s.apAtAnchor + free(s) + 1e-9) {
+        int snag = s.flight == null && s.seat == null ? Overgrowth.snag(to.getBlock()) : 0;   // TODO 77: a thorn bush, the knotweed's canes
+        if (spent(s, c, to) + snag > s.apAtAnchor + free(s) + 1e-9) {
             e.setCancelled(true);
-            show(p, s, c, "no AP left to go further");
+            show(p, s, c, snag > 0 ? "no AP left to push through that" : "no AP left to go further");
             return;
         }
+        s.apAtAnchor -= snag;
+        String torn = s.flight == null && s.seat == null ? Overgrowth.tears(c, to.getBlock()) : "";
+        if (!torn.isEmpty()) p.sendMessage(Component.text(torn, NamedTextColor.GRAY));
         setAp(s, c, to);
         if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's
         if (s.seat != null) { wheels.follow(p, s, e.getFrom(), e.getTo()); Location level = lifted ? null : wheels.level(s, e.getTo()); if (level != null) e.setTo(level); }

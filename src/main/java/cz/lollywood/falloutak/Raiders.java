@@ -2064,6 +2064,10 @@ final class Raiders {
             // `09b` §4 (Marek: *"radiation has made them several times bigger"*; 11-24: the small ticks are out, only the giant tick):
             // its bite carries what a tick carries (04b §5)
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);
+            if (dmg > 0 && t.rabies > 0 && !c.dead) {   // TODO 77: a rabid marten's or badger's bite that got through
+                String v = Diseases.expose(c, "Rabies", t.rabies, false, false, b.rnd);
+                if (!v.startsWith("!") && !v.contains("already")) p.sendMessage(Component.text(t.name + "'s bite: " + v.trim(), NamedTextColor.DARK_GREEN));
+            }
             if (dmg > 0 && t.venom && !c.dead) {   // 04d §1 (RULED): the attack's roll is the only one that adds poison
                 String v = Poison.bite(c, Poison.part(at), dmg, b.rnd, t.name);   // the venom where it struck (a limb's depot)
                 if (!v.isEmpty()) p.sendMessage(Component.text(v.trim(), NamedTextColor.DARK_GREEN));
