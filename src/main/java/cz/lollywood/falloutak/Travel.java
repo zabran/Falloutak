@@ -82,6 +82,9 @@ final class Travel {
         String motor = "";
         /** TODO 77 ({@link Minds}): the thinking robot with these traders. */
         Minds.Part mind = Minds.Part.NONE;
+        /** The 232nd ({@link Joining}): one of them asked already; whom one meets among them. */
+        boolean asked;
+        long seed;
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
@@ -1234,6 +1237,8 @@ final class Travel {
     /** The GM clears every raider base within {@code km} of the party (a fight won there): the tick's own clear when there is one. */
     static String clear(double km) {
         if (map == null) return "! no world map";
+        for (WorldMap.Src b : map.bases)   // the 232nd: the slaves kept in the camps taken
+            if (!b.cleared && b.type.equals("raiders") && map.km(pi, pj, b.i + 0.5, b.j + 0.5) <= km) { String s = Joining.camp(b.key, b.fighters); if (!s.isEmpty()) tellGm("joining: " + s); }
         if (tick != null) {
             double[] r = tick.clear(pi, pj, km);
             if (tickFile != null) tick.save(tickFile);
@@ -1493,6 +1498,7 @@ final class Travel {
                         m.e.type().equals("trade") ? "barter: their wares for your goods" : Talks.raiderKind(m.e.kind()) ? "they want a toll" : "news of the roads",
                         x -> Talks.talkMenu(pl, x, m)));
             for (Met m : scene) Minds.button(pl, p, m, lines, b);   // TODO 77: a thinking robot among them
+            for (Met m : scene) Joining.road(pl, p, m, b);   // the 232nd: would one of them join us
             for (Met m : scene) if ((m.e.type().equals("talk") || m.e.type().equals("trade")) && !m.hostile())   // 34th: tribute on the road
                 b.add(btn("Demand tribute of " + m.e.kind().name(), "your strength as your best speaker shows it against theirs: a toll at 1x, a quarter at 2x, all at 10x; "
                         + "under 1x a fight", x -> Tribute.menu(pl, x, m)));
@@ -1523,6 +1529,7 @@ final class Travel {
             if (casino != null) b.add(btn("The casino at " + casino, "the house's games for 9 mm rounds: the wheel, blackjack, craps, the old slot machines",
                     x -> Casino.menu(pl, x)));
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
+            if (tw != null && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name())) Joining.town(pl, p, tw.name(), b);   // the 232nd
             if (tw != null) {   // the 187th: a town's own house
                 b.add(btn("An evening at the brothel of " + tw.name(), "no questions asked there", x -> townHouse(pl, x, tw.name(), false)));
                 if (Meds.opened(p, "Condoms") > 0 || Meds.count(p, "Condoms") > 0)

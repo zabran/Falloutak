@@ -1,7 +1,8 @@
 """What the creatures' model scripts share: poses in the turns one means, the previews (GIFs, a sheet of stills, a walk strip)."""
 import math, os, random
+import numpy as np
 from PIL import Image, ImageDraw
-from bbmodel import Bone, Cube, Model, render
+from bbmodel import Bone, Cube, Model, posed_quads, render
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -64,7 +65,25 @@ def faces(side, up=None, down=None, north=None, south=None):
     return {"east": s, "west": s, "north": list(north or s), "south": list(south or s), "up": list(up or s), "down": list(down or s)}
 
 
+def creep(m, anim="walk", steps=48, near=0.6):
+    """Which way a walk carries the animal: the push of its parts on the ground over one cycle, in pixels (what stands on the ground slides back, +Z, under
+    an animal that goes forward, -Z). Above 0 forward, below 0 a moonwalk (232nd: *"The acid slug seems to be going backwards."*); None: nothing touches (a flight)."""
+    a = m.animations[anim]
+    at = [np.array([p for pts, _uv in posed_quads(m, anim, a["length"] * i / steps) for p in pts]) for i in range(steps)]
+    low, push, n = min(p[:, 1].min() for p in at), 0.0, 0
+    if low > 3:
+        return None
+    for i in range(steps):
+        p, q = at[i], at[(i + 1) % steps]
+        on = (p[:, 1] < low + near) & (q[:, 1] < low + near)
+        push += float((q[on, 2] - p[on, 2]).sum())
+        n += int(on.sum())
+    return push / n * steps if n else None
+
+
 def write(m, sides=("walk",), view=None, side=None):
+    way = creep(m) if "walk" in m.animations else None
+    assert way is None or way > 0.5, "%s walks backwards or slides on the spot: %.2f px a cycle" % (m.name, way)
     os.makedirs(os.path.join(ROOT, "models"), exist_ok=True)
     m.save(os.path.join(ROOT, "models", m.name + ".bbmodel"))
     m.texture.save(os.path.join(ROOT, "models", m.name + ".png"))
@@ -76,7 +95,8 @@ def write(m, sides=("walk",), view=None, side=None):
     for an, a in m.animations.items():
         n = max(2, int(a["length"] * 12))
         v = side if an in sides else view
-        frames = [render(m, an, a["length"] * i / n, **v) for i in range(n + 1)]
+        turns = max(1, round(16 / way)) if an == "walk" and way else 1   # so many cycles a block of floor: the floor goes by, and the loop closes
+        frames = [render(m, an, a["length"] * (i % n if turns > 1 else i) / n, roll=16.0 * i / (n * turns) if an == "walk" and way else 0.0, **v) for i in range(n * turns + (0 if turns > 1 else 1))]
         frames[0].save(os.path.join(out, "%s-%s.gif" % (m.name, an)), save_all=True, append_images=frames[1:], duration=1000 // 12, loop=0)
         for i in ([n] if a["loop"] == "hold" else [n // 4, 3 * n // 4] if an in sides else [n // 2]):
             stills.append(("%s %.2f s" % (an, a["length"] * i / n), frames[i]))

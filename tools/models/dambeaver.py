@@ -56,11 +56,14 @@ def gait(t, T_, a):
     return {k: (-a * math.sin(2 * math.pi * t / T_ + (0 if k in ("fl", "br") else math.pi)), 0, 0) for k in LEGS}
 
 
+def lift(t, T_, a): return {k: {"position": (0, a * max(0, -math.cos(2 * math.pi * t / T_ + (0 if k in ("fl", "br") else math.pi))), 0)} for k in LEGS}   # up while it comes forward
+
+
 REST = {k: (0, 0, 0) for k in ("body", "head", "jaw", "tail", "tail2", "fl", "fr", "bl", "br")}
 ANIM = {
     "idle": loop(8, 3.0, lambda t: ({"head": (3 * math.sin(2 * math.pi * t / 3), 10 * math.sin(2 * math.pi * t / 3), 0), "tail": (0, 6 * math.sin(2 * math.pi * t / 3), 0), "jaw": (3 + 3 * math.sin(4 * math.pi * t / 3), 0, 0)}, None)),
     "walk": loop(8, 0.7, lambda t: ({**gait(t, 0.7, 30), "body": (0, 3 * math.sin(2 * math.pi * t / 0.7), 4 * math.sin(2 * math.pi * t / 0.7)), "tail": (0, -10 * math.sin(2 * math.pi * t / 0.7), 0), "head": (0, -3 * math.sin(2 * math.pi * t / 0.7), 0)},
-                                    {"body": {"position": (0, 0.5 * abs(math.sin(2 * math.pi * t / 0.7)), 0)}})),
+                                    {**lift(t, 0.7, 1.8), "body": {"position": (0, 0.5 * abs(math.sin(2 * math.pi * t / 0.7)), 0)}})),
     "gnaw": once(0.9, (0, REST, None), (0.2, {**REST, "head": (16, 0, 0), "jaw": (-30, 0, 0)}, None), (0.35, {**REST, "head": (-14, 0, 0), "jaw": (0, 0, 0)}, None), (0.5, {**REST, "head": (6, 0, 10), "jaw": (-22, 0, 0)}, None),
                  (0.65, {**REST, "head": (-12, 0, -6), "jaw": (0, 0, 0)}, None), (0.9, REST, None)),
     "slap": once(0.8, (0, REST, None), (0.35, {**REST, "tail": (-46, 0, 0), "tail2": (-24, 0, 0)}, None), (0.45, {**REST, "tail": (6, 0, 0), "tail2": (6, 0, 0)}, None), (0.8, REST, None)),

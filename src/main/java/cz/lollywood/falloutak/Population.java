@@ -163,6 +163,8 @@ final class Population {
 
     /** The world's clock: the game hours the GM has passed for everyone (the lesson week counts on it). */
     double worldHours;
+    /** Who asks to be let in ({@link Joining}, the 232nd). */
+    final List<Joining.Guest> gate = new ArrayList<>();
     /** The non-generic areas the players have found (06b §5.4.5: the next one gives each PC 100 × this). */
     int areasFound;
     /** The names the GM gave the areas found (Home Turf's places, besides the base). */

@@ -38,6 +38,15 @@ class ShelterAiTest {
 
     // ------------------------------------------------------------------ the accounts
     @Test
+    void theFirstTryOfTheVeryFirstDay() {
+        assertEquals(0, ShelterAi.tried(AUDITOR, 0), "nobody has tried yet");
+        ShelterAi.password(AUDITOR, rnd);
+        assertFalse(ShelterAi.login(AUDITOR, "nonsense", 0, false, 0, rnd).isEmpty());
+        assertEquals(1, ShelterAi.tried(AUDITOR, 0));
+        assertEquals(0, ShelterAi.tried(AUDITOR, 1), "a new day");
+    }
+
+    @Test
     void fiveAccountsInTheOrderOfTheirRights() {   // the 192nd, his list
         assertEquals(List.of("test", AUDITOR, COMMUNICATION, LEADERSHIP, MAINTENANCE), ShelterAi.ACCOUNTS.stream().map(ShelterAi.Account::key).toList());
         assertTrue(ShelterAi.in("test"), "no password");

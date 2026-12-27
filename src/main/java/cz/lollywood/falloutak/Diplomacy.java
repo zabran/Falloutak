@@ -131,6 +131,9 @@ final class Diplomacy {
         Map<String, Map<String, List<Society.Line>>> wtoward = new TreeMap<>();
         List<Abroad.WorldPlot> wplots = new ArrayList<>();
         List<Abroad.Lean> wleans = new ArrayList<>();
+        /** The 232nd ({@link Joining}): a faction's people gone to us {day, how many}; the month a town was last asked round. */
+        Map<String, List<int[]>> toUs = new TreeMap<>();
+        Map<String, Integer> asked = new TreeMap<>();
         Map<String, Double> danger = new TreeMap<>(), levels = new TreeMap<>(), strengths = new TreeMap<>(), lastStrength = new TreeMap<>(),
                 heads = new TreeMap<>();
         Map<String, Integer> favours = new TreeMap<>();
@@ -376,7 +379,7 @@ final class Diplomacy {
     static double acceptance(String from, String to, String kind, boolean useFavours, int envoy, int word) {
         boolean fear = afraid(to, from) && !enemyOf(to, from);
         return -20 + (view(to, from) + envoy + word) / 2.0 + 10 * (ratio(from, to, 0.1, 4) - 1) + (useFavours ? 20 * favours(to, from) : 0)
-                + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0);
+                + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0) + Joining.opposed(from, to);
     }
 
     /** Its interest [m]: a trade pact always; a defence, an alliance or no aggression while it fears another faction (≥ 25). */
@@ -699,11 +702,12 @@ final class Diplomacy {
                 if (!g.defectTo.isEmpty()) { out.add(g.name + " no longer leans to " + name(g.defectTo)); g.defectTo = ""; g.defectAt = -1; }
                 continue;
             }
-            End end = hostile(to) ? End.PLOT : room(to, pop.members(g.name)) ? End.DEFECT : End.LOBBY;
+            boolean roomy = room(to, pop.members(g.name)), kept = !Society.law(pop, Joining.LEAVING).equals(Joining.FREE), shut = Joining.law(to, Joining.COMING).equals(Joining.CLOSED);
+            End end = hostile(to) ? End.PLOT : roomy && !kept && !shut ? End.DEFECT : End.LOBBY;
             if (!g.defectTo.equals(to)) {
                 g.defectTo = to; g.defectAt = now + DEFECT_DAYS * 24;
                 out.add("! " + g.name + " leans to " + name(to) + " (standing " + Math.round(best + loyal) + ", loyalty " + Math.round(loyal) + "): in a week it "
-                        + (end == End.PLOT ? "plots with its backing" : end == End.DEFECT ? "defects to it" : "presses its cause (they have no room for it)") + " unless won back");
+                        + (end == End.PLOT ? "plots with its backing" : end == End.DEFECT ? "defects to it" : "presses its cause (" + (kept ? "our law keeps it here" : shut ? "they take nobody in" : "they have no room for it") + ")") + " unless won back");
                 continue;
             }
             if (now >= g.defectAt) { todo.add(new Leaning(g.name, to, end)); g.defectTo = ""; g.defectAt = -1; }
@@ -730,7 +734,7 @@ final class Diplomacy {
         g.demand = "closer ties with " + name(f);
         g.demandUntil = now + 7 * Society.HOURS_A_DAY;
         Society.join(pop, g, "leader");
-        return List.of("! " + g.name + " cannot go to " + name(f) + " (no room): it demands closer ties with it and plots for a new leader");
+        return List.of("! " + g.name + " cannot go to " + name(f) + " (" + (!Society.law(pop, Joining.LEAVING).equals(Joining.FREE) ? "our law" : Joining.law(f, Joining.COMING).equals(Joining.CLOSED) ? "they take nobody in" : "no room") + "): it demands closer ties with it and plots for a new leader");
     }
 
     // ------------------------------------------------------------------ the month
@@ -786,6 +790,7 @@ final class Diplomacy {
         }
         out.addAll(coalitions(rnd));
         out.addAll(Abroad.month(rnd));   // stage 6b: the world's groups' plots and coups, the groups leaning to us
+        out.addAll(Joining.month(Joining.dice));   // the 232nd: who comes to our gate, who of ours goes
         out.addAll(subjects(rnd));
         out.addAll(proposals());
         save();
@@ -912,6 +917,7 @@ final class Diplomacy {
             if (t != null) { State s = new Gson().fromJson(t, State.class); if (s != null) st = s; }
         } catch (Exception e) { st = new State(); }
         if (!st.seeded || st.systems.isEmpty()) seed(folder.resolve(START));
+        else newLaws(folder.resolve(START));
     }
 
     /**
@@ -920,6 +926,21 @@ final class Diplomacy {
      * [[kind, a, b]], "subjects": [[sub, over, kind, share]], "radios": [f], "heads": {f: n}, "kin": {f: k}, "loyal": [[f, job, key,
      * v, why]]}. A reputation already there (a deed since) stays.
      */
+    /** Laws the start has and an older world has not (the 232nd's three, {@link Joining}): each faction's own, what the game or the GM set stays. */
+    static void newLaws(Path start) {
+        try {
+            String t = Store.readText(start);
+            JsonObject o = t == null ? null : JsonParser.parseString(t).getAsJsonObject();
+            if (o == null || !o.has("systems")) return;
+            int n = 0;
+            for (var e : o.getAsJsonObject("systems").entrySet()) {
+                FactionSystem s = st.systems.get(e.getKey()), is = new Gson().fromJson(e.getValue(), FactionSystem.class);
+                if (s != null) for (String l : Joining.LAWS.keySet()) if (is.laws.containsKey(l) && s.laws.putIfAbsent(l, is.laws.get(l)) == null) n++;
+            }
+            if (n > 0) save();
+        } catch (Exception e) { /* an unreadable start leaves the world as it is */ }
+    }
+
     static void seed(Path start) {
         String t;
         try { t = Store.readText(start); } catch (Exception e) { return; }

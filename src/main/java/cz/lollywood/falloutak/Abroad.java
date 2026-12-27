@@ -299,9 +299,9 @@ final class Abroad {
             g.xp += n * Diplomacy.workedXp(x.faction);
         }
         double h = Diplomacy.heads(x.faction);
-        if (!Double.isNaN(h)) Diplomacy.st.heads.put(x.faction, Math.max(0, h - n));
         out.add("! " + n + " of " + name(x.faction) + "'s " + x.job + " join us");
-        out.add(Diplomacy.relate(US, x.faction, (int) TAKEN_REP, "took its " + x.job, "the game"));
+        out.addAll(Joining.left(x.faction, n, Joining.HANDS.contains(x.job), false, (int) TAKEN_REP));   // the 232nd: its law on leaving, and how many of it have gone to us
+        if (!Double.isNaN(h)) Diplomacy.st.heads.put(x.faction, Math.max(0, h - n));
         if (!Double.isNaN(h) && h > 0) out.addAll(Diplomacy.taken(US, x.faction, n / h, "its " + x.job));
         Diplomacy.save();
         return out;

@@ -178,7 +178,7 @@ def posed_quads(model, anim=None, t=0.0):
     return quads
 
 
-def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.2, center=(0, 10, -10), ground=True, bg=(34, 38, 46)):
+def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.2, center=(0, 10, -10), ground=True, bg=(34, 38, 46), roll=0.0):
     W, H = size
     tex = np.asarray(model.texture.convert("RGBA"), dtype=np.float32)
     th, tw = tex.shape[:2]
@@ -198,8 +198,8 @@ def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.
         return np.array([W / 2 + q[0] * scale, H / 2 - q[1] * scale, q[2]])
 
     if ground:   # a floor grid, one line a block
-        for k in range(-12, 13):
-            for a, b in (((k * 16, 0, -192), (k * 16, 0, 192)), ((-192, 0, k * 16), (192, 0, k * 16))):
+        for k in range(-12, 13):   # roll: how far the floor has gone by under a walking animal
+            for a, b in (((k * 16, 0, -192), (k * 16, 0, 192)), ((-192, 0, k * 16 + roll % 16), (192, 0, k * 16 + roll % 16))):
                 p0, p1 = proj(a), proj(b)
                 n = int(max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1]))) + 1
                 for s in np.linspace(0, 1, n):

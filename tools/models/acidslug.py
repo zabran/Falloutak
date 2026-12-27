@@ -52,11 +52,12 @@ def model():
 
 
 def wave(t, T, amp):
-    """A wave running forward along the foot: each part lifts and stretches a little after the one behind it."""
+    """A wave running forward along the foot, as a land snail's does: each part lifts a little after the one behind it, comes FORWARD (-Z) while it is up and stands while the body
+    passes over it (the other way round it creeps backwards: `common.creep`)."""
     e = {}
     for i, (name, *_x) in enumerate(PARTS):
         ph = 2 * math.pi * (t / T + i * 0.17)
-        e[name] = {"position": (0, amp * max(0, math.sin(ph)), -amp * 0.6 * math.cos(ph))}
+        e[name] = {"position": (0, amp * max(0, math.sin(ph)), amp * 0.8 * math.cos(ph))}
     return e
 
 

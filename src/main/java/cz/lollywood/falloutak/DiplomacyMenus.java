@@ -78,6 +78,7 @@ final class DiplomacyMenus {
         lines.add(line("Its strength " + num(Diplomacy.strength(f)) + " against our " + num(Diplomacy.strength(US))
                 + (Diplomacy.afraid(f, US) ? "; it is afraid of us (+25 to accept)" : "") + (Diplomacy.favours(f, US) > 0 ? "; it owes us " + Diplomacy.favours(f, US) + " favour(s)" : "")
                 + (Diplomacy.favours(US, f) > 0 ? "; we owe it " + Diplomacy.favours(US, f) : ""), NamedTextColor.GRAY));
+        lines.add(line("Its laws: " + Joining.lawsText(f) + (Joining.opposed(US, f) != 0 ? "; one of you keeps slaves and the other frees them: " + Joining.OPPOSED + " on every treaty" : "") + ".", NamedTextColor.GRAY));
         int envoy = envoy(p, f);
         String known = Standing.known(Menus.pl.character(p), f, true);
         if (!known.isEmpty()) lines.add(line(known, NamedTextColor.GREEN));
@@ -196,6 +197,12 @@ final class DiplomacyMenus {
             lines.add(line(gl.toString(), NamedTextColor.GRAY));
             b.add(btn("Its government (" + sy.government + ")", "after a coup or a change (06b §5)", x -> Menus.ask(x, "A government: " + name(f), "", List.of(Menus.choice("g", "The government", Society.GOVERNMENTS)),
                     form("Keep it", "", (v, y) -> { sy.government = v.getText("g"); Diplomacy.save(); gmFaction(y, f); }), y -> gmFaction(y, f))));
+            b.add(btn("Its laws on people (" + Joining.lawsText(f) + ")", "leaving, newcomers and slavery (06b §6)", x -> Menus.ask(x, "Laws: " + name(f), "",
+                    Joining.LAWS.entrySet().stream().map(e -> Menus.choice(e.getKey(), "On " + e.getKey(), Joining.nowFirst(e.getValue(), Joining.law(f, e.getKey())))).toList(),
+                    form("Keep them", "", (v, y) -> { for (String l : Joining.LAWS.keySet()) sy.laws.put(l, v.getText(l)); Diplomacy.save(); gmFaction(y, f); }), y -> gmFaction(y, f))));
+            if (Joining.slaves(f) >= 1) b.add(btn("The players freed slaves of its", "about " + Math.round(Joining.slaves(f)) + " kept; its number, everybody's who hears", x -> Menus.ask(x, "Slaves freed: " + name(f), "",
+                    List.of(Ui.In.numberRange("n", Component.text("How many"), 1, Math.max(1, Math.round(Joining.slaves(f)))).step(1f).initial(1f).width(300).build()),
+                    form("Enter it", "", (v, y) -> { tell(y, Joining.freed(f, Math.round(v.getFloat("n")), "freed by us")); gmFaction(y, f); }), y -> gmFaction(y, f))));
             b.add(btn("Its leader dies", "a successor by its government (you name him), its groups −10 for a month; a strongman's or a prince's: "
                     + "his passing lines keep 75 % and his subjects −30 (06b §5, the 180th)", x -> { tell(x, Abroad.leaderDies(f, "dead")); gmFaction(x, f); }));
         }

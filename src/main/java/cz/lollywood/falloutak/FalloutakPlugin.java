@@ -138,6 +138,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.schemes = () -> roster.pop.schemes;
         Abroad.population = () -> roster.pop;          // stage 6b: a world group won over, a deed to a class
         Abroad.ourInterest = this::interests;
+        Joining.door = () -> production != null && !production.prologue;
+        Joining.spare = () -> production == null ? 0 : production.powerCap() - production.powerUsed;
+        Joining.draw = () -> Menus.everyone().stream().anyMatch(w -> w.c().hasPerk("Magnetic Personality")) ? 1.25 : 1;
+        Joining.goes = (g, n) -> { List<String> ids = new ArrayList<>(); for (int k = g.heads; k > g.heads - n && k >= 1; k--) ids.add(Population.headId(g.name, k)); removeHeads(ids); };
         Diplomacy.ourLoyalty = (d, why) -> {
             for (Population.Group g : roster.pop.groups) if (g.faction.isEmpty()) Society.add(g.loyaltyLines, "", why, d, Society.SWAY_DAYS, roster.pop.worldHours);
             roster.save();
@@ -188,6 +192,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
+        Joining.oldSaves(roster.pop);   // the 232nd: slaves at work from before the law on them
         if (!Calendar.on()) {   // question 228: a new game's date, an older save's by the season its GM had set
             Calendar.begin((long) Math.floor(roster.pop.worldHours / 24), java.nio.file.Files.isRegularFile(getDataFolder().toPath().resolve("travel.json")));
             Travel.save();

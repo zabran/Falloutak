@@ -183,6 +183,11 @@ class CaptivesTest extends MockGame {
         assertEquals(Captives.GUARDING, gus.activity, "the guard set by a button");
         Ui.Page c = click("Raider");
         assertEquals("Captive Raider", c.title());
+        assertNull(c.button("Put him to work (a slave)"));
+        assertTrue(c.text().contains("your law on slavery (forbidden) does not permit it"), c.text());   // the 232nd
+        assertTrue(c.text().contains("Sell him as a slave: your law forbids it"), c.text());
+        pop.laws.put(Joining.SLAVERY, Joining.PERMITTED);
+        CaptiveMenus.captive(p, "Raider");
         Ui.Page w = click("Put him to work (a slave)");
         assertTrue(pop.person("Raider").slave);
         assertNotNull(w.button("Take him off work"), w.labels().toString());

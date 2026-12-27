@@ -83,7 +83,9 @@ final class CaptiveMenus {
             b.add(btn("Talk him into joining", "your Rhetorics " + Math.round(pc.skill("Rhetorics")) + " against " + need + " (50 + 10 x his loyalty " + c.loyalty
                     + "); a failed try waits a week", x -> talk(x, c)));
         else lines.add(line("Talk him round: not yet, " + why + ".", NamedTextColor.DARK_GRAY));
-        b.add(btn(c.slave ? "Take him off work" : "Put him to work (a slave)", c.slave ? "bound again, idle"
+        String slavery = Society.law(pop, Joining.SLAVERY);   // the 232nd
+        if (!c.slave && !slavery.equals(Joining.PERMITTED)) lines.add(line("Put him to work: your law on slavery (" + slavery + ") does not permit it.", NamedTextColor.DARK_GRAY));
+        else b.add(btn(c.slave ? "Take him off work" : "Put him to work (a slave)", c.slave ? "bound again, idle"
                 : "he works in the base as its people do, still guarded, at 25 % + the guard's Leadership / 4 % of his skill", x -> {
             c.slave = !c.slave;
             c.activity = c.slave ? "Idling" : "Bound";
@@ -101,8 +103,12 @@ final class CaptiveMenus {
             say(x, "You draw a bag of " + c.name + "'s blood" + (c.blood.isBlank() ? "" : " (" + c.blood + ")") + ": a Blood bag in the base's store.");
             captive(x, c.name);
         }));
-        b.add(btn("Hand him over (ransom or sale)", "he leaves the base; the GM settles what you get for him (until the trade part)", x -> confirm(x, c,
-                "Hand " + c.name + " over?", "ransomed or sold: the GM settles the price", "handed over for ransom or sale (the GM settles the price)")));
+        b.add(btn("Hand him over for ransom", "he goes back to his own; the GM settles what you get for him", x -> confirm(x, c,
+                "Hand " + c.name + " over?", "ransomed: the GM settles the price", "handed over for ransom (the GM settles the price)")));
+        String buyer = slavery.equals(Joining.FORBIDDEN) ? null : Joining.buyer();
+        if (buyer == null) lines.add(line("Sell him as a slave: " + (slavery.equals(Joining.FORBIDDEN) ? "your law forbids it" : "nobody within two days' march who trades with you buys slaves") + ".", NamedTextColor.DARK_GRAY));
+        else b.add(btn("Sell him as a slave (" + Barter.money(Joining.price()) + ")", "to " + Diplomacy.name(buyer) + "; those who forbid slavery hear of it", x -> confirm(x, c, "Sell " + c.name + "?",
+                "sold to " + Diplomacy.name(buyer) + " for " + Barter.money(Joining.price()), "sold as a slave", () -> Joining.sold(x, buyer))));
         b.add(btn("Set him free", "he walks away", x -> confirm(x, c, "Set " + c.name + " free?", "he walks away", "set free")));
         b.add(btn("Harvest him (he dies)", "every organ your Medicine reaches, in cold boxes; his blood, skin, sinew, bones and fat into the store" + (Flesh.lawful.getAsBoolean() ? ", his flesh too" : " (the law buries his flesh)") + "; blood group " + (c.blood.isBlank() ? "?" : c.blood),
                 x -> confirm(x, c, "Harvest " + c.name + "?", "HE DIES: his organs into cold boxes, the rest of him into the store", "killed for what he is made of", () -> Flesh.harvest(pl(), x, c))));

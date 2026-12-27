@@ -155,7 +155,7 @@ final class ShelterAi implements Listener {
         if (account.equals(MAINTENANCE)) return "! it asks for a key, not for a password";
         String pw = password(account, rnd), t = typed == null ? "" : typed;
         if (t.isBlank()) return "! no password";
-        if (st.day.getOrDefault(account, 0L) != day) { st.day.put(account, day); st.today.put(account, 0); }
+        if (st.day.getOrDefault(account, -1L) != day) { st.day.put(account, day); st.today.put(account, 0); }
         if (st.today.get(account) >= TRIES * (power ? 2 : 1)) return "! the account takes no more passwords today";
         if (t.equals(pw)) { st.in.add(account); return ""; }
         st.today.merge(account, 1, Integer::sum);
@@ -477,6 +477,9 @@ final class ShelterAi implements Listener {
         Menus.menu(p, "A terminal", lines, b, x -> Prologue.menu(pl, x));
     }
 
+    /** The passwords an account was tried with today (before the first, on day 0 too: none; the bots' round of 0.344.0 broke on it). */
+    static int tried(String account, long day) { return st.day.getOrDefault(account, -1L) == day ? st.today.getOrDefault(account, 0) : 0; }
+
     static void page(FalloutakPlugin pl, Player p, Account a) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
@@ -503,7 +506,7 @@ final class ShelterAi implements Listener {
         long day = Prologue.day(pl);
         if (has(a.key())) lines.add(line("You have its password: " + pw, NamedTextColor.GREEN));
         for (String t : st.tries.getOrDefault(a.key(), List.of())) lines.add(line(reads(cs) ? right(pw, t) : t + ": wrong", NamedTextColor.YELLOW));
-        int left = TRIES * (pl.character(p).hasPerk("Power User") ? 2 : 1) - (st.day.getOrDefault(a.key(), 0L) == day ? st.today.get(a.key()) : 0);
+        int left = TRIES * (pl.character(p).hasPerk("Power User") ? 2 : 1) - tried(a.key(), day);
         lines.add(line("Passwords it takes today: " + Math.max(0, left) + ". " + (reads(cs) ? "You can tell which characters were right." : "With Computer Science " + Txt.f(READ) + " one can tell which characters were right."), NamedTextColor.GRAY));
         in.add(Ui.In.text("pw", Component.text("Password")).initial(has(a.key()) ? pw : "").maxLength(40).build());
         b.add(form("Log in", "big and small letters matter", (v, x) -> {

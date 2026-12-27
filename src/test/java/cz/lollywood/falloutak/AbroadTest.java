@@ -216,7 +216,7 @@ class AbroadTest extends MockGame {
         assertNotNull(g);
         assertEquals(130, g.heads);
         assertEquals(70, Diplomacy.heads(V), 1e-9);
-        assertEquals(40 - 20, Reputation.raw(V), "it took its farmers: −20");
+        assertEquals(40 - 60, Reputation.raw(V), "two thirds of its people gone to us (the 232nd): the most one deed costs");
         assertTrue(g.xp > 0, "their work's XP comes with them");
     }
 

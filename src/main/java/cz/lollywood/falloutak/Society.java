@@ -244,6 +244,7 @@ final class Society {
         LAWS.put(Flesh.LAW, List.of(Flesh.BURIED, Flesh.EATEN));                                     // the 212th ({@link Flesh})
         LAWS.put("brothel", List.of("free", "licensed", "banned"));                                  // the 186th ({@link Venereal})
         LAWS.put("disease", List.of("voluntary", "duty to be treated", "duty and tracing"));
+        LAWS.putAll(Joining.LAWS);                                                                    // the 232nd: leaving, newcomers, slavery
     }
 
     /** The shift law's choices (06b §6). */
@@ -361,6 +362,7 @@ final class Society {
         if (law(pop, Flesh.LAW).equals(Flesh.EATEN)) fav += has(interest, "faith") ? Flesh.FAITH : Flesh.LOYALTY;   // the 212th
         if (law(pop, "trade").equals("the faction only") && has(interest, "trade")) fav -= 10;
         fav += Children.favour(pop, interest);   // the 197th: the laws on the children
+        fav += Joining.favour(pop, interest);    // the 232nd: leaving, newcomers, slavery
         int shift = pop.shift(group);
         if (has(interest, "hours")) fav += shift <= 8 ? 10 : shift >= 12 ? -10 : 0;
         return fav;
