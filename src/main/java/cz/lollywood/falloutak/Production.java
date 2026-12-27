@@ -795,7 +795,7 @@ final class Production {
         double lineSkill, lineLeft;
         String rework = "", gun = "", gunAmmo = "";
         double reworkLeft, gunCond = 100;
-        /** The 222nd: the skill the garage's rework now was ordered with; its autopilot's Pilot ({@link Vehicles#auto}), 0 none; on its own way ({@link Vehicles#SELF}): the hours left, where to (null = home). */
+        /** The 222nd, 223rd: the Pilot the autopilot in the garage's work is written after; its autopilot's Pilot ({@link Vehicles#auto}), 0 none; on its own way ({@link Vehicles#SELF}): the hours left, where to (null = home). */
         double reworkSkill, auto, selfLeft;
         double[] selfTo;
         int gunRounds;

@@ -312,9 +312,13 @@ public final class SheetView {
             (i++ < 7 ? l : rt).row(Icons.tip("iron_sword", co.formula(), Data.note("Character", co.name())), c(co.name(), WHITE),
                     r(f(Math.round(co.value().applyAsDouble(v) * 10) / 10.0), WHITE), c("%", HOW));
         }
-        rt.row(Icons.tip("ender_eye", Rules.SPYCRAFT.formula(), "schemes and disguises (06b §8): not a weapon skill"), c(Rules.SPYCRAFT.name(), WHITE),   // the 171st
-                r(f(Math.round(Rules.SPYCRAFT.value().applyAsDouble(v) * 10) / 10.0), WHITE), c("%", HOW));
+        other(rt, Rules.SPYCRAFT, "ender_eye", "schemes and disguises (06b §8): not a weapon skill", v);   // the 171st
+        other(rt, Rules.TUNING, "minecart", "a motor vehicle reworked in the garage (09f §1): not a weapon skill", v);   // the 223rd
         body.add(sideBySide(l, rt, G));
+    }
+
+    private static void other(Table t, Rules.Combo co, String icon, String what, double[] v) {
+        t.row(Icons.tip(icon, co.formula(), what), c(co.name(), WHITE), r(f(Math.round(co.value().applyAsDouble(v) * 10) / 10.0), WHITE), c("%", HOW));
     }
 
     private static void traits(Character c, List<List<Component>> body) {

@@ -29,7 +29,7 @@ import static cz.lollywood.falloutak.Menus.say;
  * <ul>
  * <li><b>At home</b> the garage's crew keeps every one of them ({@link #needy}, {@link #tend}); they fill their tank from the
  * store as they leave ({@link #refuel}), an electric one with fusion microcells (the 222nd: 20 of them ~1 400 km, {@link #cells}).</li>
- * <li><b>An autopilot</b> (the 222nd: *"CS person can make the car automated"*, {@link Reworks}): its hand is {@value #AUTO} of its programmer's Computer Science
+ * <li><b>An autopilot</b> (the 222nd: *"CS person can make the car automated"*, {@link Reworks}): its hand is {@value #AUTO} of the Pilot of who wrote it or of whoever helped
  * ({@link #auto}); it needs nobody at the wheel, on the road, with a crew or a caravan, and comes or goes home by itself ({@link #send}); in a fight somebody drives.</li>
  * <li><b>With the party</b> ({@link #take}, {@link #leave}): they ride if the seats are enough, else they walk beside a cart; the way is
  * looked for along the roads ({@link #path}), 8 hours a day; what they carry over their own limits lies on the vehicle; a motor needs a
@@ -50,7 +50,7 @@ final class Vehicles {
     private Vehicles() {}
 
     static final String PARTY = "party", TRIP = "trip:", GARAGE = "Garage", SELF = "itself";
-    /** An autopilot's Pilot: so much of the Computer Science of who wrote it [mine, EXAMPLE]. */
+    /** An autopilot's Pilot: so much of its author's or of any pilot's who helped (the 223rd: *"lets make it author's or any cooperating pilot"*) [the share mine, EXAMPLE]. */
     static final double AUTO = 0.75;
     /** Fallout 2's car: its encounters 40 lower in the morning, 30 in the afternoon, the same at night (`fallout-classic.md` §1), read as % [mine]. */
     static final double[] MOTOR_MEET = {0.6, 0.7, 1};

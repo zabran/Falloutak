@@ -33,8 +33,8 @@ import static cz.lollywood.falloutak.Menus.say;
  * </ul>
  * <p>The 222nd, Marek 12-27: *"500 km makes little sense here, lets go with the 1400 km. Also, since the batteries are quite tiny ... you can put in even more batteries as
  * a part of tunning. Also, car tunning is a combination of Engineer and Pilot. And as a part of tunning, CS person can make the car automated."*: an electric drive burns
- * fusion microcells ({@link Vehicles#cells}), 20 of them ~1 400 km; the racks hold more; a motor's rework is checked by half Engineering, half Pilot, the best of each
- * among you and the garage's crew ({@link #tuned}); the *Autopilot* by Computer Science alone: {@link Vehicles#auto}.</p>
+ * fusion microcells ({@link Vehicles#cells}), 20 of them ~1 400 km; the racks hold more; a motor's rework is checked by *Tuning* ({@link Rules#TUNING}, the 223rd), the best
+ * tuner's among you and the garage's crew ({@link #tuned}); the *Autopilot* by Computer Science, and it drives after its author or any pilot who helps ({@link #pilot}, {@link Vehicles#auto}).</p>
  * [the numbers mine, EXAMPLE, but: spirit 26.8 against petrol's 43 MJ a kg [real]; a car's firewood on wood gas by the *Wood-gas car*; 8 mm of steel over 4 m2
  * of a car's sides = 250 kg [real]]
  */
@@ -166,20 +166,20 @@ final class Reworks {
         return null;
     }
 
-    /** The 222nd: a motor's is half Engineering, half Pilot; a cart's by its own craft, the autopilot by its programmer's. */
+    /** The 222nd, 223rd: a motor's is *Tuning*; a cart's by its own craft, the autopilot by its programmer's. */
     static boolean tuned(Building b, Rework r) { return b.kind().vehicle.motor && !r.skill.equals(CS); }
 
-    static String skillText(Building b, Rework r) { return tuned(b, r) ? "Engineering and Pilot, half each," : r.skill; }
+    static String skillText(Building b, Rework r) { return tuned(b, r) ? Rules.TUNING.name() : r.skill; }
 
-    /** Its program written anew by somebody better: no parts, the garage's crew for its test drives. */
+    /** Its program written anew after a better pilot: no parts, the garage's crew for its test drives. */
     static final double REWRITE_H = 8;
 
-    static boolean rewrites(Building b, Rework r, double skill) { return r.name.equals(AUTOPILOT) && b.reworks.contains(AUTOPILOT) && Vehicles.AUTO * skill > b.auto + 0.5; }
+    static boolean rewrites(Building b, Rework r, double pilot) { return r.name.equals(AUTOPILOT) && b.reworks.contains(AUTOPILOT) && Vehicles.AUTO * pilot > b.auto + 0.5; }
 
-    /** Why it cannot be done, or null. */
-    static String refused(Production p, Base base, Building b, Rework r, double skill) {
+    /** Why it cannot be done, or null; {@code pilot} the best who helps with an autopilot. */
+    static String refused(Production p, Base base, Building b, Rework r, double skill, double pilot) {
         if (!fits(b, r)) return "it does not fit";
-        boolean again = rewrites(b, r, skill);
+        boolean again = rewrites(b, r, pilot);
         if (b.reworks.contains(r.name) && !again) return "it has it";
         Rework first = inTheWay(b, r);
         if (first != null) return "take the " + first.name + " off first";
@@ -200,14 +200,14 @@ final class Reworks {
     }
 
     /** Ordered: its parts out of the store, the garage's crew at it from now on. */
-    static String order(Production p, Base base, Building b, Rework r, double skill) {
-        String no = refused(p, base, b, r, skill);
+    static String order(Production p, Base base, Building b, Rework r, double skill, double pilot) {
+        String no = refused(p, base, b, r, skill, pilot);
         if (no != null) return "! " + no;
         boolean again = b.reworks.contains(r.name);
         if (!again) for (var e : parts(r, b).entrySet()) base.takeUnits(e.getKey().substring(0, e.getKey().indexOf('|')), Integer.parseInt(e.getKey().substring(e.getKey().indexOf('|') + 1)), 0, e.getValue());
         if (r.slot.equals("fuel")) cellsBack(b, base, 0);
         b.rework = r.name;
-        b.reworkSkill = skill;
+        b.reworkSkill = pilot;
         b.reworkLeft = again ? REWRITE_H : hours(r, b);
         p.save();
         return r.name + " for " + b.name + ": " + Txt.f(b.reworkLeft) + " hours of the garage's crew.";
@@ -372,16 +372,24 @@ final class Reworks {
     private static void num(StringJoiner j, String what, double a, double z, String unit) { if (Math.abs(a - z) > 0.05) j.add(what + " " + Txt.f(Math.round(a * 10) / 10.0) + " → " + Txt.f(Math.round(z * 10) / 10.0) + unit); }
 
     // ------------------------------------------------------------------ the page
-    /** What a rework is checked by: the 222nd, a motor's by the best Engineering and the best Pilot among you and the garage's crew, half each (an engineer and a driver do it together). */
-    static double skill(FalloutakPlugin pl, Player p, Building b, Rework r) { return tuned(b, r) ? (skill(pl, p, "Engineering") + skill(pl, p, "Pilot")) / 2 : skill(pl, p, r.skill); }
-
-    /** The best of the garage's crew at a skill, or the player's own. */
-    static double skill(FalloutakPlugin pl, Player p, String skill) {
-        double s = pl.character(p).skill(skill);
+    /** What a rework is checked by: a motor's by the best tuner among you and the garage's crew (one person's *Tuning*, as every combined skill), another by its skill's best. */
+    static double skill(FalloutakPlugin pl, Player p, Building b, Rework r) {
+        java.util.function.ToDoubleFunction<Character> of = tuned(b, r) ? c -> Rules.tuning(c.skill("Engineering"), c.skill("Pilot")) : c -> c.skill(r.skill);
+        double s = of.applyAsDouble(pl.character(p));
         List<String> ids = new ArrayList<>();
-        for (Building b : pl.production.buildings) if (Vehicles.GARAGE.equals(b.kind) && b.condition > 0) ids.addAll(b.crew);
-        if (!ids.isEmpty()) for (Production.Worker w : pl.workforce().all()) if (ids.contains(w.id())) s = Math.max(s, w.skill(skill));
+        for (Building g : pl.production.buildings) if (Vehicles.GARAGE.equals(g.kind) && g.condition > 0) ids.addAll(g.crew);
+        if (!ids.isEmpty()) for (Production.Worker w : pl.workforce().all()) if (ids.contains(w.id()) && w.sheet() != null) s = Math.max(s, of.applyAsDouble(w.sheet()) * w.share());
         return s;
+    }
+
+    record Hand(String name, double skill) { }
+
+    /** Whose driving an autopilot is written after (the 223rd: *"author's or any cooperating pilot"*): the best Pilot of you, your party here and everybody of ours at home. */
+    static Hand pilot(FalloutakPlugin pl, Player p) {
+        Hand h = new Hand("yours", pl.character(p).skill("Pilot"));
+        for (Player q : Travel.party(p)) if (q != p && !pl.character(q).dead && pl.character(q).skill("Pilot") > h.skill) h = new Hand(pl.character(q).name.isBlank() ? q.getName() : pl.character(q).name, pl.character(q).skill("Pilot"));
+        for (Production.Worker w : pl.workforce().all()) if (w.skill("Pilot") > h.skill) h = new Hand(w.label(), w.skill("Pilot"));
+        return h;
     }
 
     static void page(FalloutakPlugin pl, Player p, String id) {
@@ -391,16 +399,18 @@ final class Reworks {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> bs = new ArrayList<>();
         lines.add(line(Vehicles.text(b), NamedTextColor.WHITE));
-        lines.add(line("One rework in each place (fuel, plate, gun, bumper, wheels, tank, driver, hitch, exhaust); the garage's crew does it. A motor's takes half Engineering, half Pilot: the best of each among you and the crew; an autopilot Computer Science.", NamedTextColor.GRAY));
+        lines.add(line("One rework in each place (fuel, plate, gun, bumper, wheels, tank, driver, hitch, exhaust); the garage's crew does it. A motor's takes Tuning (" + Rules.TUNING.formula() + "), the best tuner's of you and the crew; an autopilot Computer Science.", NamedTextColor.GRAY));
+        Hand hand = pilot(pl, p);
+        if (Vehicles.drive(b).motor) lines.add(line("An autopilot is written after the best pilot who helps, now " + (hand.name.equals("yours") ? "you" : hand.name) + ", Pilot " + Math.round(hand.skill) + ": it drives as " + Math.round(Vehicles.AUTO * hand.skill) + ".", NamedTextColor.GRAY));
         Drive now = Vehicles.drive(b);
         for (Rework r : ALL.values()) {
             double sk = skill(pl, p, b, r);
-            if (!fits(b, r) || b.reworks.contains(r.name) && !rewrites(b, r, sk)) continue;
-            String no = refused(pr, pl.base, b, r, sk);
+            if (!fits(b, r) || b.reworks.contains(r.name) && !rewrites(b, r, hand.skill)) continue;
+            String no = refused(pr, pl.base, b, r, sk, hand.skill);
             Rework was = in(b, r.slot);
             lines.add(line(r.name + " (" + r.slot + (was == null ? "" : ", in place of " + was.name) + "): " + r.does + ". " + change(now, with(b, r)) + ". " + partsText(parts(r, b)) + ", " + Txt.f(hours(r, b)) + " h, "
                     + skillText(b, r) + " " + r.need + (no == null ? "" : ": " + no), no == null ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY));
-            if (no == null) bs.add(btn(r.name, r.does, x -> { say(x, order(pr, pl.base, b, r, skill(pl, x, b, r))); page(pl, x, id); }));
+            if (no == null) bs.add(btn(r.name, r.does, x -> { say(x, order(pr, pl.base, b, r, skill(pl, x, b, r), pilot(pl, x).skill)); page(pl, x, id); }));
         }
         for (String n : new ArrayList<>(b.reworks)) bs.add(btn("Take off: " + n, "half its parts back", x -> { say(x, off(pr, pl.base, b, n)); page(pl, x, id); }));
         Menus.menu(p, "Rework " + b.name, lines, bs, x -> Works.building(x, id));

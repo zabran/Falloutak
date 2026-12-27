@@ -93,6 +93,15 @@ public final class Rules {
     /** Spycraft from the two skills' values. */
     public static double spycraft(double sneak, double rhetorics) { return sneak / 2 + rhetorics / 2 + 15; }
 
+    /**
+     * TUNING (`09f` §1, the 222nd: *"car tunning is a combination of Engineer and Pilot"*; the 223rd: *"make it into combined skill using one of existing
+     * equations"*): what a motor's rework is checked by. The shape of every combination Engineering is in (Energy Weapons, Alarms, Techno Weapons: 05d §7c, *"the engineering's hard"*).
+     */
+    public static final Combo TUNING = new Combo("Tuning", "½ Engineering + ½ Pilot + 15", v -> tuning(sk(v, "Engineering"), sk(v, "Pilot")));
+
+    /** Tuning from the two skills' values. */
+    public static double tuning(double engineering, double pilot) { return engineering / 2 + pilot / 2 + 15; }
+
     /** The highest a skill goes (Marek 12-13, the 19th: *"Max should be 300, as is max skill level."*); the weapon skills made of two follow their own. */
     public static final int SKILL_MAX = 300;
 

@@ -968,8 +968,8 @@
    "cs": "Co má zástrčku nebo motor: energetické zbraně, elektřina, vozidla, většina výzkumu.",
    "passive": null,
    "weapons": {
-    "en": "Energy Weapons, Techno Weapons, Alarms half",
-    "cs": "Energetické zbraně, Techno zbraně a Poplachy z poloviny"
+    "en": "Energy Weapons, Techno Weapons, Alarms, Tuning half",
+    "cs": "Energetické zbraně, Techno zbraně, Poplachy a Ladění vozidel z poloviny"
    },
    "levels": [
     {
@@ -1273,7 +1273,10 @@
     "en": "every 10: 1 to Initiative, in a cockpit or out of one; a power armour hangs on you less: half its weight at 0, a quarter at 100, nothing from 200",
     "cs": "každých 10: +1 k Iniciativě, v kabině i mimo ni; motorová zbroj na vás visí méně: na 0 půlkou váhy, na 100 čtvrtinou, od 200 vůbec"
    },
-   "weapons": null,
+   "weapons": {
+    "en": "Tuning half",
+    "cs": "Ladění vozidel z poloviny"
+   },
    "levels": [
     {
      "at": 0,
