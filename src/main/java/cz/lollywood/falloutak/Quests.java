@@ -67,7 +67,7 @@ final class Quests {
          *  over to the quest's giver in person, a part at a time (the party's trip to them), the count kept. */
         String give = "", giveType = "";
         int count;
-        /** A "fight" way: done when a fight against this world-map kind is won (its figures all down or gone). */
+        /** A "fight" way: done when a fight against this world-map kind is won (its figures all down or gone); a "track" way: when its trail is followed to the end ({@link Tracks}). */
         String foe = "";
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
         String world = "";
@@ -129,13 +129,13 @@ final class Quests {
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track");
 
     static boolean delivers(Way w) { return w.kind.equals("give") || w.kind.equals("deliver"); }
 
     /** Whether the game resolves this way itself (a fight needs its foe's kind, a visit its place); else the GM's call. */
     static boolean resolves(Way w) {
-        return BUILT.contains(w.kind) && !(w.kind.equals("fight") && w.foe.isEmpty()) && !(w.kind.equals("visit") && w.world.isEmpty());
+        return BUILT.contains(w.kind) && !((w.kind.equals("fight") || w.kind.equals("track")) && w.foe.isEmpty()) && !(w.kind.equals("visit") && w.world.isEmpty());
     }
 
     /** An errand: a quest with no creature to keep (taken from its giver, no care). */
@@ -462,6 +462,27 @@ final class Quests {
             }
     }
 
+    /** The kinds the party's quests ask to track down now (the 231st). */
+    static java.util.Set<String> tracked(Player p) {
+        java.util.Set<String> l = new java.util.HashSet<>();
+        for (Kept k : of(p)) {
+            Def d = def(k);
+            if (d != null && k.stage < d.stages.size()) for (Way w : d.stages.get(k.stage).ways) if (w.kind.equals("track")) l.add(w.foe);
+        }
+        return l;
+    }
+
+    /** The party followed a trail of this kind to its end: a track step of its quests is done; what the journal says, "" when none asked. */
+    static String onTrack(Player p, String kind) {
+        List<String> said = new ArrayList<>();
+        for (Kept k : new ArrayList<>(of(p))) {
+            Def d = def(k);
+            if (d == null || k.stage >= d.stages.size()) continue;
+            for (Way w : d.stages.get(k.stage).ways) if (w.kind.equals("track") && w.foe.equals(kind)) { said.add(stageDone(k, d, "the trail followed to its end")); break; }
+        }
+        return String.join("\n", said);
+    }
+
     /** Each second: a visit step done where the player stands at its place. */
     static void second(Player p) {
         for (Kept k : new ArrayList<>(of(p))) {
@@ -632,6 +653,7 @@ final class Quests {
             case "give", "deliver" -> (w.button.isEmpty() ? "Hand over" : w.button) + " (" + w.count + " " + what(w) + ")";
             case "fight" -> (w.text.isEmpty() ? "a fight" : w.text) + (w.foe.isEmpty() ? "" : " (done when it is won)");
             case "visit" -> w.text.isEmpty() ? "go there" : w.text;
+            case "track" -> (w.text.isEmpty() ? "track it down" : w.text) + " (Travel, Look for tracks: near where it lives)";
             default -> w.text.isEmpty() ? w.kind : w.text;
         };
     }

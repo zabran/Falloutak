@@ -201,6 +201,7 @@ final class Travel {
         Vehicles.cleared.clear();
         Vehicles.sunk.clear();
         Overgrowth.clear();
+        Tracks.clear();
         Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
@@ -238,6 +239,7 @@ final class Travel {
                 if (o.has("roads")) o.getAsJsonArray("roads").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.cleared.add(k); });
                 Calendar.origin = o.has("calendar") ? Long.valueOf(o.get("calendar").getAsLong()) : null;
                 wildWasteland = o.has("wild_wasteland") && o.get("wild_wasteland").getAsBoolean();
+                Tracks.load(o, di, dj);   // the 231st
                 if (o.has("searched")) for (var e : o.getAsJsonObject("searched").entrySet()) {
                     int k = at.applyAsInt(Integer.parseInt(e.getKey()));
                     if (k >= 0) searched.put(k, e.getValue().getAsDouble());
@@ -269,6 +271,7 @@ final class Travel {
         map = m; pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); cleared.clear(); feuds.clear();
         searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
         tick = m != null && m.tick != null ? new Tick(m, new Random(1)) : null; tickFile = null; tickDay = Integer.MIN_VALUE;
+        Tracks.clear();
         start();
     }
 
@@ -313,6 +316,7 @@ final class Travel {
         }
         if (!Vehicles.cleared.isEmpty()) o.add("roads", new Gson().toJsonTree(Vehicles.cleared));   // TODO 82: the stretches somebody cleared
         if (wildWasteland) o.addProperty("wild_wasteland", true);
+        Tracks.save(o);   // the 231st
         o.addProperty("tickDay", tickDay);
         o.add("cleared", new Gson().toJsonTree(cleared));
         o.add("feuds", new Gson().toJsonTree(feuds));
@@ -628,6 +632,13 @@ final class Travel {
         if (!scene.isEmpty()) return "! an encounter waits (" + sceneShort() + "): the menu (go round, ambush, hunt, or go on)";
         WorldMap.Place to = map.place(placeName);
         if (to == null) return "! no such place: " + placeName;
+        String r = goTo(pl, p, to.name(), to.i() + 0.5, to.j() + 0.5, 1, push, rnd);
+        if (!r.startsWith("!")) { dest = to.name(); save(); }
+        return r;
+    }
+
+    /** The march to a point of the map ({@code pace}: 1, a trail's {@link Tracks#PACE}). */
+    static String goTo(FalloutakPlugin pl, Player p, String toName, double ti, double tj, double pace, boolean push, Random rnd) {
         List<Player> ps = party(p);
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
@@ -639,8 +650,8 @@ final class Travel {
         if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
         boolean rides = ride != null && ride.rides();
         double packs = Training.packs(pl.production, null) + Programs.packs(pl.roster.pop);   // the 200th: their dogs and goats with packs; TODO 230: their robots
-        Walk wk = ride == null ? walk(pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, packs), lead.hourOfDay(), marched, push, counter, rnd)
-                : drive(ride, cs.size(), pi, pj, to.i() + 0.5, to.j() + 0.5, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
+        Walk wk = ride == null ? walk(pi, pj, ti, tj, speedFactor(cs, packs) * pace, lead.hourOfDay(), marched, push, counter, rnd)
+                : drive(ride, cs.size(), pi, pj, ti, tj, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
         if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
         Loot.clear();   // the party sets out: the last field's bodies stay behind
         // time passes for the whole party, outside the base
@@ -667,9 +678,9 @@ final class Travel {
         if (wk.rads() > 0) tellGm(String.format(Locale.ROOT, "travel: the party walked through hot ground, %.0f rads each before resistance%s", wk.rads(),
                 counter ? " (heavy ground: no way round)" : " (no Geiger counter)"));
         MapView.walk(pl, fi, fj, pi, pj, (int) Math.min(80, Math.max(10, wk.km() * 4)));   // on Arag's world: 4 ticks a km, 0.5 to 4 s
-        dest = to.name();
+        dest = "";
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
-                to.name(), where(), lead.timeText()));
+                toName, where(), lead.timeText()));
         if (ride == null) { String laid = Snares.march(map, cs, Snares.sectors(fi, fj, pi, pj), rnd); if (!laid.isEmpty()) { out.append(laid).append("\n"); tellGm("travel: traps on the way:" + laid); } }   // the 212th
         if (!wk.encs().isEmpty()) meet(wk.encs(), cs, lead, rnd, out);
         else out.append(" ").append(switch (wk.why()) {
@@ -928,6 +939,7 @@ final class Travel {
         if (r.startsWith("!")) Snares.next = null;
         if (!r.startsWith("!")) {
             talkKind = mode == Arena.Mode.TALK ? talkKey : "";
+            Tracks.fight = Tracks.lair != null ? Arena.current : null;   // the 231st
             clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
             if (mode == Arena.Mode.AMBUSH) for (Met m : scene) if (m.hostile() && m.e.kind().people())
                 Reputation.feud(m.e.kind().key(), "ambushed by the players");   // they were struck first: an enemy (TODO 53)
@@ -990,6 +1002,7 @@ final class Travel {
             clearing = null;
             clearFight = null;
         }
+        Tracks.afterFight();   // the 231st: what fell at the trail's end is gone from its lair
         Bees.afterFight();   // RULED 12-03 (2): a won raid leaves the hive open
         scene.removeIf(m -> m.hostile() || m.hunt);
         save();
@@ -1001,6 +1014,7 @@ final class Travel {
         String t = sceneShort();
         scene.clear();
         dug.clear();
+        Tracks.lair = null;
         return "Done with: " + t;
     }
 
@@ -1491,6 +1505,7 @@ final class Travel {
             b.add(btn(anyHostile() ? "It is over (the GM ran it)" : "Done (go on)", "the encounter is played out: the way is free", x -> { say(x, resolved()); menu(pl, x); }));
             if (!dest.isEmpty() && !anyHostile()) b.add(btn("Then on to " + dest, "after the encounter", x -> { say(x, resolved()); say(x, go(pl, x, dest, false, pl.rnd)); menu(pl, x); }));
         } else {
+            Tracks.buttons(pl, p, lines, b);   // the 231st: the animals' trails
             b.add(btn("Forage here", "hours where you stand: hunt and fish, gather plants and herbs, or scavenge (Survival); "
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "

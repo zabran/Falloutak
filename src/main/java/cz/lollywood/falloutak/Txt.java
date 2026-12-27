@@ -124,6 +124,9 @@ public final class Txt {
         }
     }
 
+    /** The least room beside a table's title for its small print, in px. */
+    static final int SUB_MIN = 80;
+
     /** Words of {@code text} into lines no wider than {@code width} (a word wider than the line is cut by glyphs). */
     static List<String> wrap(String text, int width, boolean bold) {
         List<String> out = new ArrayList<>();
@@ -135,7 +138,7 @@ public final class Txt {
                 String tryLine = cur.isEmpty() ? w : cur + " " + w;
                 if (width(tryLine, bold) <= width) { cur.setLength(0); cur.append(tryLine); continue; }
                 if (!cur.isEmpty()) { out.add(cur.toString()); cur.setLength(0); }
-                while (width(w, bold) > width) {   // a word longer than the line
+                while (w.length() > 1 && width(w, bold) > width) {   // a word longer than the line (its last glyph stays, however narrow the line)
                     int n = 1;
                     while (n < w.length() && width(w.substring(0, n + 1), bold) <= width) n++;
                     out.add(w.substring(0, n));
@@ -213,10 +216,12 @@ public final class Txt {
                     Line l = new Line();
                     l.put(0, t.head());
                     int hx = t.head().width() + 8;
+                    boolean under = inner - hx < SUB_MIN;   // no room beside a long title: under it (0.342.0: the Body page broke on this)
+                    if (under) hx = 12;
                     List<String> sub = t.sub().text().isEmpty() ? List.of() : wrap(t.sub().text(), inner - hx, false);
-                    if (!sub.isEmpty()) l.put(hx, seg(sub.get(0), t.sub().color()));
+                    if (!sub.isEmpty() && !under) l.put(hx, seg(sub.get(0), t.sub().color()));
                     out.add(l);
-                    for (int i = 1; i < sub.size(); i++) { Line m = new Line(); m.put(hx, seg(sub.get(i), t.sub().color())); out.add(m); }
+                    for (int i = under ? 0 : 1; i < sub.size(); i++) { Line m = new Line(); m.put(hx, seg(sub.get(i), t.sub().color())); out.add(m); }
                 } else if (r instanceof Note n) {
                     for (String s : wrap(n.text(), inner - noteX, false)) { Line m = new Line(); m.put(noteX, seg(s, n.color())); out.add(m); }
                 } else if (r instanceof Row rw) {

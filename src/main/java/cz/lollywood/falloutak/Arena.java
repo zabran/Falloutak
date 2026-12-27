@@ -443,6 +443,8 @@ final class Arena {
         @Override public boolean shouldGenerateDecorations() { return false; }
         @Override public boolean shouldGenerateMobs() { return false; }
         @Override public boolean shouldGenerateStructures() { return false; }
+        /** The spawn, given: Minecraft would look for ground in 121 empty chunks, one after another (over a minute on a busy computer: the watchdog killed the server). */
+        @Override public org.bukkit.Location getFixedSpawnLocation(World w, Random r) { return new org.bukkit.Location(w, 0.5, 64, 0.5); }
     }
 
     /** The arena world, made on first use (the test server: its first world). */
@@ -459,6 +461,20 @@ final class Arena {
         Battle.cosmetic(() -> ww.setGameRule(org.bukkit.GameRules.SPAWN_MOBS, false));
         Battle.cosmetic(() -> ww.setGameRule(org.bukkit.GameRules.ADVANCE_WEATHER, false));
         return w;
+    }
+
+    /**
+     * The four arenas' ground loaded in advance, chunk by chunk beside the game, and kept (a little after the start; a real server only):
+     * else the first fight loads some eighty chunks one after another while everybody waits (on a busy computer half a minute, 12-27).
+     */
+    static void warm(FalloutakPlugin pl) {
+        if (use != null || !"Paper".equals(Bukkit.getName())) return;
+        World w = world();
+        if (w == null || !WORLD.equals(w.getName())) return;
+        for (int s = 0; s < TERRAINS.length; s++)
+            for (int cx = s * SLOT - MARGIN >> 4; cx <= s * SLOT + SIZE + MARGIN >> 4; cx++)
+                for (int cz = -MARGIN >> 4; cz <= SIZE + MARGIN >> 4; cz++)
+                    w.getChunkAtAsync(cx, cz, true).thenAccept(c -> { if (c != null) c.addPluginChunkTicket(pl); });
     }
 
     static int slot(String terrain) { for (int k = 0; k < TERRAINS.length; k++) if (TERRAINS[k].equals(terrain)) return k; return 0; }

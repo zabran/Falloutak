@@ -171,6 +171,7 @@ final class Taming {
             return skill + " " + sk + " < " + need + with + ": the " + name(k).toLowerCase(Locale.ROOT) + " breaks away, the rest run.";
         }
         tellGm("taming: " + p.getName() + " caught a " + name(k) + " alive at a meeting" + with);
+        Tracks.caught(1);   // the 231st: at a trail's end, one the fewer in that lair
         pl.save(p.getUniqueId());
         return skill + " " + sk + " ≥ " + need + with + ": you have a " + name(k).toLowerCase(Locale.ROOT) + " held, alive. " + bind(pl.production, k);
     }

@@ -89,6 +89,9 @@ final class Ui {
             return sb.toString();
         }
 
+        /** As a client takes it: a menu with nothing but its way out is a notice (Paper refuses a menu of no buttons; 0.342.0). */
+        Page real() { return type == Type.MULTI && buttons.isEmpty() && exit != null ? new Page(player, title, body, bodyWidth, inputs, Type.NOTICE, List.of(exit), null, 1, escape) : this; }
+
         List<String> labels() { List<String> l = new ArrayList<>(); for (Btn b : buttons) l.add(b.label()); return l; }
 
         /** The button with this label, or else the first whose label starts with it; null if none. */
@@ -120,8 +123,72 @@ final class Ui {
     static Consumer<Page> recorder;
 
     static void show(Page pg) {
-        if (recorder != null) { recorder.accept(pg); return; }
-        pg.player().showDialog(toDialog(pg));
+        String f = fault(pg.real());
+        if (recorder != null) {
+            if (f != null) throw new AssertionError("a real client cannot show \"" + pg.title() + "\": " + f);
+            recorder.accept(pg);
+            return;
+        }
+        if (f != null) {
+            org.bukkit.Bukkit.getLogger().warning("[Falloutak] the page \"" + pg.title() + "\" cannot be shown: " + f);
+            pg.player().sendMessage("! This page cannot be shown (" + f + "): tell the GM.");
+            return;
+        }
+        pg.player().showDialog(toDialog(pg.real()));
+    }
+
+    /** The widest a dialog's button, line or slider may be, and the longest single text the network can write (bytes). */
+    static final int WIDEST = 1024, LONGEST = 65535;
+
+    /**
+     * Why Paper (or the client, which would drop the player) refuses this page, null when it takes it. The rules read from Paper 1.21.11's own
+     * classes (the dialog builders' checks, {@code TextInput}'s codec, {@code StringTemplate.isValidVariableName}): the mock server has no
+     * dialogs, so every page of every test is held against them here.
+     */
+    static String fault(Page pg) {
+        if (pg.buttons().isEmpty()) return "no button";
+        if (pg.type() == Type.CONFIRM && pg.exit() == null) return "a confirmation with no way out";
+        if (pg.type() == Type.MULTI && pg.columns() < 1) return pg.columns() + " columns";
+        if (pg.bodyWidth() < 0 || pg.bodyWidth() > WIDEST) return "lines " + pg.bodyWidth() + " wide";
+        if (long_(pg.title())) return "the title is too long";
+        for (Component c : pg.body()) if (long_(c)) return "a line is too long";
+        List<Btn> all = new ArrayList<>(pg.buttons());
+        if (pg.exit() != null) all.add(pg.exit());
+        for (Btn b : all) {
+            if (b.width() < 0 || b.width() > WIDEST) return "the button \"" + b.label() + "\" is " + b.width() + " wide";
+            if (long_(b.label()) || long_(b.tip())) return "the button \"" + b.label().substring(0, Math.min(40, b.label().length())) + "\" says too much";
+        }
+        Set<String> keys = new HashSet<>();
+        for (In i : pg.inputs()) {
+            String in = "the input \"" + i.key() + "\" ";
+            if (i.key().isEmpty() || !i.key().chars().allMatch(ch -> java.lang.Character.isLetterOrDigit(ch) || ch == '_')) return in + "has a name with more than letters, digits and _";
+            if (!keys.add(i.key())) return in + "is there twice";
+            switch (i.kind()) {
+                case TEXT -> {
+                    if (i.maxLength() < 1) return in + "takes no letter";
+                    if (i.text().length() > i.maxLength()) return in + "starts with " + i.text().length() + " letters of " + i.maxLength();
+                }
+                case RANGE -> {
+                    if (!(i.step() > 0)) return in + "has a step of " + i.step();
+                    if (!(i.initial() >= i.min() && i.initial() <= i.max())) return in + "starts at " + i.initial() + ", outside " + i.min() + " to " + i.max();
+                    if (i.width() < 1 || i.width() > WIDEST) return in + "is " + i.width() + " wide";
+                }
+                case CHOICE -> {
+                    if (i.options().isEmpty()) return in + "offers nothing";
+                    if (new HashSet<>(i.options()).size() < i.options().size()) return in + "offers the same twice";
+                }
+                case BOOL -> { }
+            }
+        }
+        return null;
+    }
+
+    private static boolean long_(String s) { return s != null && s.length() > LONGEST / 3 && s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > LONGEST; }
+
+    private static boolean long_(Component c) {
+        if (c instanceof net.kyori.adventure.text.TextComponent t && long_(t.content())) return true;
+        for (Component k : c.children()) if (long_(k)) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ to Paper's dialogs (a real client only)
