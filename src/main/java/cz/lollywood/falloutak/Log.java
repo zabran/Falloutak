@@ -33,7 +33,8 @@ import java.util.UUID;
  * WHAT THE PLAYERS DID, WRITTEN DOWN (Marek 12-28, the 236th: *"it must be possible to find out what players did from the log. So that we do not have the same issue like in Roll20."*).
  * One file a day, {@code plugins/Falloutak/log/2048-12-28.txt}, a line a thing: the time, who, what. In it go every button a player presses (its page, what he typed), every line the
  * game told him (a hit's whole reckoning, a refusal), what the GM was told, what he took out of a chest or a body and put in, dropped or picked up, what he typed, who came and left.
- * Not in it: the way back, pages only looked at. The GM reads it in his menu (by day, by words) or opens the file.
+ * Of a fight (the 237th: *"please, also log the actions in battle, if they do not count already"*): besides what it tells, what each action cost and where he stood, where he walked, what the action bar
+ * said, how his turn ended, where the others went ({@link Battle}, {@link Tape}). Not in it: the way back, pages only looked at. The GM reads it in his menu (by day, by words) or opens the file.
  */
 final class Log implements Listener {
     /** Where the files are; null (the tests): nothing is written, {@link #LAST} still keeps the lines. */
@@ -78,16 +79,29 @@ final class Log implements Listener {
         line(h, "← " + t);
     }
 
+    /** The words on the action bar in a fight: what was not told him in the chat at the same moment, and not twice the same. */
+    static synchronized void bar(Player p, String text) {
+        String w = who(p);
+        if (toldAt == tick() || text.equals(bars.put(w, text))) return;
+        write(w, "← (bar) " + text);
+    }
+
+    private static final Map<String, String> bars = new HashMap<>();
+    private static int toldAt = -1;
+
+    private static int tick() { return Battle.orElse(org.bukkit.Bukkit::getCurrentTick, () -> 0); }
+
     static synchronized void hears(String who, String text) {
         String t = text.replace('\n', ' ').strip();
         if (t.isEmpty()) return;
+        toldAt = tick();
         if (!t.equals(told)) { hush(); told = t; }
         hearers.add(who);
     }
 
     /** A message to somebody, and into the log when he is a player. */
     static void send(CommandSender to, Component c) {
-        if (to instanceof Player p) hears(who(p), plain(c));
+        if (to instanceof Player p) { hears(who(p), plain(c)); Tape.said(plain(c)); }
         to.sendMessage(c);
     }
 
@@ -199,7 +213,9 @@ final class Log implements Listener {
         if (!d.isEmpty()) write(who(p), "at " + plain(e.getView().title()) + ": " + d + at(p));
     }
 
-    static String at(Player p) { return " (" + p.getWorld().getName() + " " + p.getLocation().getBlockX() + " " + p.getLocation().getBlockY() + " " + p.getLocation().getBlockZ() + ")"; }
+    static String at(Player p) { return " (" + p.getWorld().getName() + " " + spot(p.getLocation()) + ")"; }
+
+    static String spot(org.bukkit.Location l) { return l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ(); }
 
     static String of(ItemStack it) { return it.getAmount() + " × " + name(it); }
 

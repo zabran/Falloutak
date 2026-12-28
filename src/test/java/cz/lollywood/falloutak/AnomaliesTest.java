@@ -305,4 +305,17 @@ class AnomaliesTest extends MockGame {
         plugin.zones.list.removeIf(z -> !z.place.isEmpty());
         plugin.zones.save();
     }
+
+    @Test
+    void inTheVeryMiddleOfThePullNothingBreaks() {
+        org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
+        org.bukkit.Location l = p.getLocation();
+        Zones.Zone z = plugin.zones.anomalyAt(l.getWorld().getName(), l.getX(), l.getY(), l.getZ(), 4, "pull");
+        plugin.anomalies.physical(p, plugin.character(p), z);
+        assertTrue(p.getVelocity().lengthSquared() < 1e-9, "nowhere further to go: " + p.getVelocity());
+        p.teleport(l.clone().add(2, 0, 0));
+        plugin.anomalies.physical(p, plugin.character(p), z);
+        assertEquals(-0.25, p.getVelocity().getX(), 1e-6, "towards the middle");
+        plugin.zones.remove(z);
+    }
 }

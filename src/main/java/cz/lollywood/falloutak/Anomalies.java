@@ -192,7 +192,10 @@ final class Anomalies {
     void physical(Player p, Character c, Zones.Zone z) {
         Location mid = z.centre(p.getWorld());
         switch (z.anomaly) {
-            case "pull" -> p.setVelocity(mid.toVector().subtract(p.getLocation().toVector()).setY(0).normalize().multiply(0.25));
+            case "pull" -> {
+                Vector in = mid.toVector().subtract(p.getLocation().toVector()).setY(0);
+                if (in.lengthSquared() > 1e-6) p.setVelocity(in.normalize().multiply(0.25));   // in its very middle there is nowhere further to pull him (a bot, 12-28: the whole tick broke)
+            }
             case "lift" -> {
                 double floor = z.ball ? z.y1 - z.r : z.y1;
                 if (p.getLocation().getY() < floor + 6) p.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 30, 0, false, false));

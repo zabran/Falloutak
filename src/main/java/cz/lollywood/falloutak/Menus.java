@@ -1499,6 +1499,7 @@ final class Menus {
         Battle.Fight settle = Settled.waiting(pl);
         if (settle != null) b.add(btn("! The fight to settle", "they all want it settled without playing it: what it cost them", x -> Settled.page(pl, x, settle)));
         b.add(btn("The casting call: who answers", "the radio answers to Výběrové řízení temných bohů, each at your word", x -> Capers.bids(pl, x)));
+        b.add(btn("Change what has happened", "the fight going on: the last ten rolls made a hit, a miss or a critical one, their harm taken back or done; one player's turn from its start; the whole fight back at the start of a turn", Tape::page));
         b.add(btn("The log: what they did", "every button pressed, every roll and result, every item taken, by day and by words (a file a day: plugins/Falloutak/log)", Log::page));
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",

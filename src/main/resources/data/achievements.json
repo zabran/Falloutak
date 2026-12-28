@@ -172,8 +172,8 @@
     "name": "The Only Argument He Won",
     "from": "The Only Argument He Won",
     "sign": "",
-    "use": "GM",
-    "text": "Every time a situation physically makes no sense and he can prove it, the physically plausible outcome happens, even against the dice.",
+    "use": "P",
+    "text": "When something makes no physical sense and he can prove it, he says so: the GM changes what has happened to what would really happen, even against the dice.",
     "remind": []
    },
    {
@@ -1196,8 +1196,8 @@
     "name": "Planet Dirt",
     "from": "Planet Dirt",
     "sign": "",
-    "use": "GM",
-    "text": "+10 to a check of history (the GM's: there is no such skill here).",
+    "use": "P",
+    "text": "He knows how the world was before: +10 to take apart, to study and to break into whatever comes from before day D; and wherever the party stands, he alone can say what stood there and what may still lie in it.",
     "remind": []
    }
   ],

@@ -130,6 +130,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         base = new Base(getDataFolder().toPath());
         Travel.load(getDataFolder().toPath());   // part 9d: the world map's travel and its encounter roll
         Reputation.clock = () -> getServer().getOnlinePlayers().stream().mapToInt(q -> character(q).day()).max().orElse(0);
+        Log.dir = getDataFolder().toPath().resolve("log");   // the 236th: what the players did, a file a day
         Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
         Diplomacy.load(getDataFolder().toPath());    // the society's stage 5: between factions (`06c`)
         Diplomacy.clock = () -> (int) Math.floor(roster.pop.worldHours / 24);
@@ -258,7 +259,6 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);
-        Log.dir = getDataFolder().toPath().resolve("log");   // the 236th: what the players did, a file a day
         getServer().getPluginManager().registerEvents(new Log(), this);
         getServer().getScheduler().runTaskTimer(this, Log::flush, 100L, 100L);
         getServer().getScheduler().runTaskTimer(this, () -> Capers.second(this), 40L, 20L);   // the 236th: the kayaks, the gun that goes off by itself

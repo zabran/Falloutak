@@ -400,7 +400,7 @@ final class ShelterAi implements Listener {
     // ------------------------------------------------------------------ who does a step
     /** Who does it: a player, or a group's best in his place. */
     record Hand(String id, String name, String group, Character c) {
-        double skill(String s) { return c.skill(s); }
+        double skill(String s) { return c.skill(s) + Capers.before(c); }   // Planet Dirt: a machine from before day D
         boolean power() { return c.hasPerk("Power User"); }
     }
 
@@ -502,7 +502,7 @@ final class ShelterAi implements Listener {
         lines.add(line(a.key() + ", " + a.whose() + ": " + a.rights() + ".", NamedTextColor.GRAY));
         if (a.key().equals(MAINTENANCE)) { hack(pl, p, a, lines, b); return; }
         String pw = password(a.key(), pl.rnd);
-        double cs = pl.character(p).skill("Computer Science");
+        double cs = pl.character(p).skill("Computer Science") + Capers.before(pl.character(p));
         long day = Prologue.day(pl);
         if (has(a.key())) lines.add(line("You have its password: " + pw, NamedTextColor.GREEN));
         for (String t : st.tries.getOrDefault(a.key(), List.of())) lines.add(line(reads(cs) ? right(pw, t) : t + ": wrong", NamedTextColor.YELLOW));
@@ -511,7 +511,7 @@ final class ShelterAi implements Listener {
         in.add(Ui.In.text("pw", Component.text("Password")).initial(has(a.key()) ? pw : "").maxLength(40).build());
         b.add(form("Log in", "big and small letters matter", (v, x) -> {
             boolean first = !in(a.key());
-            String r = login(a.key(), v.getText("pw"), pl.character(x).skill("Computer Science"), pl.character(x).hasPerk("Power User"), Prologue.day(pl), pl.rnd);
+            String r = login(a.key(), v.getText("pw"), pl.character(x).skill("Computer Science") + Capers.before(pl.character(x)), pl.character(x).hasPerk("Power User"), Prologue.day(pl), pl.rnd);
             save();
             if (r.isEmpty() && first) {
                 if (!has(a.key())) pl.roster.award(x, Rules.checkXp(READ, false), "the " + a.key() + " password");

@@ -242,7 +242,7 @@ final class Laurels {
 
     /** An attack's roll with what he armed: Too Much Prep's best (a 1, then a critical at its worst degree for the target), The Calculator's 50, a fate point, a second roll. {@code log} hears of it. */
     static Combat.Roll roll(Character c, int chance, double cc, int part, int luck, int better, boolean jinxed, IntSupplier d100, StringBuilder log) {
-        if (c == null) return Combat.roll(chance, cc, part, luck, better, jinxed, d100);
+        if (c == null || !Combat.fate.isEmpty()) return Combat.roll(chance, cc, part, luck, better, jinxed, d100);
         Combat.Roll said = Capers.forced(c, chance, cc, part, luck, better, d100, log);   // the 236th: Loaded Dice
         if (said != null) return said;
         if (Capers.right(c, chance)) { int[] k = {0}; log.append(" (the right crit at the right time)"); return Combat.roll(Math.max(1, chance), 100, part, luck, better, false, () -> k[0]++ < 2 ? 1 : 100); }
@@ -281,7 +281,9 @@ final class Laurels {
         if (w == null || !w.id().startsWith("pc:") || w.sheet() == null) return 0;
         Character c = w.sheet();
         double b = c.other(QUIET);
+        if (r != null && r.inputs.stream().anyMatch(i -> i.type.equals("Salvage") && !i.tool)) b += Capers.before(c);   // Planet Dirt (the 237th): what is left of the old world taken apart
         if (!Research.isJob(r)) return b;
+        if (Research.cardOf(r) != null && Menus.pl != null && Menus.pl.production != null && Menus.pl.production.research.containsKey(Research.cardOf(r).id) && Menus.pl.production.research.get(Research.cardOf(r).id).find > 0) b += Capers.before(c);   // ... a find studied
         if (has(c, "suplik-plny-prototypu")) b += TEN;   // Šuplík plný prototypů: to invent anything new
         Research.Card card = Research.cardOf(r);
         if (has(c, "elfske-narodni-obrozeni") && card != null && card.lines.stream().anyMatch(GREEN::contains)) b += TEN;

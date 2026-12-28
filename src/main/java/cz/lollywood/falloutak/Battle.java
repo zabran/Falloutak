@@ -736,6 +736,8 @@ public final class Battle implements Listener {
     static final class Fight {
         /** 05d §7c: the traps the party set in this fight. */
         final List<Trap> traps = new ArrayList<>();
+        /** The 237th: the fight as it was, for the GM. */
+        final Tape tape = new Tape();
         /** TODO 77: the blocks an acid slug crept over ({@link Slime#key}). */
         final Set<Long> slime = new HashSet<>();
         /** TODO 77: the puffballs' spores in the air ({@link Spores}). */
@@ -2813,7 +2815,7 @@ public final class Battle implements Listener {
     /** Shows the boss bar and the action bar now; an event's message stays in the action bar for 2.5 s. */
     void show(Player p, State s, Character c, String event) {
         long now = System.currentTimeMillis();
-        if (event != null) { s.lastEvent = event; s.lastEventAt = now; }
+        if (event != null) { s.lastEvent = event; s.lastEventAt = now; Log.bar(p, event); }
         s.guns = c.skill("Guns");   // TODO 122
         s.gentle = Feats.is(c, "Snatcher");   // the 214th
         s.runs = Feats.is(c, "Run 'n Gun");
@@ -2883,6 +2885,9 @@ public final class Battle implements Listener {
     boolean pay(Player p, State s, Character c, int ap, String what) {
         if (s.film) { Capers.rolls(s); anchor(p, s); return true; }   // the 236th: Broken Cinematic
         if (s.ap < ap) { Sfx.to(p, "ap.lacking"); show(p, s, c, "not enough AP for " + what + " (" + ap + ")"); return false; }
+        walked(p, s);
+        Log.write(Log.who(p), "→ " + what + ": " + ap + " AP (" + s.ap + " → " + (s.ap - ap) + "), " + Rules.STANCES[s.stance()] + " at " + Log.spot(p.getLocation()) + (s.fight == null ? "" : ", round " + s.fight.round));
+        Tape.begins(this, s.fight, p.getUniqueId(), null, p.getName(), what);   // the 237th: the GM may change it
         s.ap -= ap;
         anchor(p, s);
         if (s.seat != null) s.seat.jolted = false;
@@ -2892,6 +2897,21 @@ public final class Battle implements Listener {
             Log.send(p, Component.text("LUCKY ACTION: the " + ap + " AP of " + what + " come back.", NamedTextColor.GOLD));
         }
         return true;
+    }
+
+    /** Into the log: where he went since he last did something. */
+    private void walked(Player p, State s) {
+        String from = s.legs.isEmpty() ? "" : Log.spot(s.legs.get(0).from()), to = Log.spot(p.getLocation());
+        if (!from.isEmpty() && !from.equals(to)) Log.write(Log.who(p), "goes " + from + " → " + to + ", " + Math.max(0, s.apAtAnchor - s.ap) + " AP");
+    }
+
+    /** The 237th: back in his fight (the GM turned time back to when he was still in it). */
+    void rejoin(Player p, State s) {
+        if (states.get(p.getUniqueId()) == s) return;
+        states.put(p.getUniqueId(), s);
+        if (!s.fight.players.contains(p.getUniqueId())) s.fight.players.add(p.getUniqueId());
+        p.showBossBar(s.bar);
+        if (s.wall != null) s.wall.display = wallDisplay(new Location(p.getWorld(), s.wall.x, s.wall.y, s.wall.z), s.wall.yaw);
     }
 
     /** His movement counts from where he stands now, with the AP he has. */
@@ -3193,9 +3213,21 @@ public final class Battle implements Listener {
         String nearest = Capers.blind(p, s, a.target());   // the 236th: Free Hand
         if (!nearest.isEmpty()) { Sfx.to(p, "ap.lacking"); show(p, s, c, nearest); return; }
         final Aim held = a;
-        if (s.ap >= apOf(c, w, m) && Capers.loaded(p, c, who(a.target()) + ", " + w.name + ", " + m.name(), th.chance(), () -> { if (inBattle(p) && !s.enemyTurn) { s.held = held; act(p, s, c, first); } })) return;
-        if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
-        if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble()) && !Feats.escapes(c)) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
+        if (Combat.fate.isEmpty() && s.ap >= apOf(c, w, m) && Capers.loaded(p, c, who(a.target()) + ", " + w.name + ", " + m.name(), th.chance(), () -> { if (inBattle(p) && !s.enemyTurn) { s.held = held; act(p, s, c, first); } })) return;
+        if (!pay(p, s, c, apOf(c, w, m), w.name + ", " + m.name() + " at " + (s.targets.containsKey(a.target().getUniqueId()) ? s.targets.get(a.target().getUniqueId()).name : who(a.target())))) return;
+        if (s.fight != null) {   // the 237th: the same attack once more, by the GM's word
+            final Fight ff = s.fight;
+            final Target was = s.targets.get(a.target().getUniqueId());
+            Tape.again(() -> {
+                Player q = pl.getServer().getPlayer(p.getUniqueId());
+                LivingEntity le = was != null ? Tape.body(ff, was) : held.target();
+                if (q == null || le == null || le.isDead()) return;
+                s.held = new Aim(le, held.part(), held.dist());
+                act(q, s, c, first);
+                s.held = null;
+            });
+        }
+        if (Combat.fate.isEmpty() && misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble()) && !Feats.escapes(c)) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
             Sfx.at(p.getLocation(), "pistol.empty");
             p.getWorld().spawnParticle(org.bukkit.Particle.SMOKE, p.getEyeLocation(), 8, 0.2, 0.2, 0.2, 0.01);
             show(p, s, c, "MISFIRE: a flash in the pan, the " + w.name + " stays loaded (" + apOf(c, w, m) + " AP)");
@@ -3218,7 +3250,8 @@ public final class Battle implements Listener {
         Cos.CosWeapon cw = cosW(s, w);   // TODO 98: its re-rolls a day, of a critical failure or of a miss
         Cos.CosAcc ca = cosAcc(s, w);   // its accessory's re-rolls of a miss, wherever it is fitted
         String by = null;
-        if (r0.critFail()) { if (cw != null && Cos.useToday(c, "fumble:" + s.cos.get(w.tag), cw.fumbleRerolls(), gameDay(p))) by = cw.name(); }
+        if (Combat.sure) { }   // the GM's word stands
+        else if (r0.critFail()) { if (cw != null && Cos.useToday(c, "fumble:" + s.cos.get(w.tag), cw.fumbleRerolls(), gameDay(p))) by = cw.name(); }
         else if (!r0.hit()) {
             if (cw != null && Cos.useToday(c, "miss:" + s.cos.get(w.tag), cw.missRerolls(), gameDay(p))) by = cw.name();
             else if (ca != null && Cos.useToday(c, "miss:" + ca.option() + ":acc", ca.missRerolls(), gameDay(p))) by = ca.name();
@@ -3226,7 +3259,8 @@ public final class Battle implements Listener {
         boolean again = by != null;
         Combat.Roll r = again ? Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100) : r0;
         if (again) Log.send(p, Component.text("The " + by + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
-        r = Feats.lucky(c, r, w.melee(), d100, laurel);   // TODO 58, 59: Slayer, Lucky Crit, Mega Crit
+        if (!Combat.sure) r = Feats.lucky(c, r, w.melee(), d100, laurel);   // TODO 58, 59: Slayer, Lucky Crit, Mega Crit
+        Tape.fell(r);
         Target tg = s.targets.get(a.target().getUniqueId());
         List<String> why = new ArrayList<>();
         double feats = Feats.factor(c, w, tg, silent, why) * Capers.frenzy(s) * Capers.news(c, s, w, r.crit());
@@ -3236,7 +3270,7 @@ public final class Battle implements Listener {
         // the jam (05 §9, round 11): which round sticks; those before it leave the barrel, the stuck one is lost (JA2)
         int jamRound = w.melee() || signature(c, w) || (cw != null && cw.noJam()) ? -1 : Combat.jamAt(cond(s, w), m.ammo(), d100, jamExtra(c));
         if (jamRound < 0 && !w.melee() && Capers.news(c, w) && rnd.nextInt(100) < Capers.NEWS_JAM) jamRound = 0;
-        if (jamRound >= 0 && (Feats.escapes(c) || Capers.rule("jam"))) jamRound = -1;   // the 212th: Lucky Escape
+        if (jamRound >= 0 && (Combat.sure || Feats.escapes(c) || Capers.rule("jam"))) jamRound = -1;   // the 212th: Lucky Escape
         int shots = jamRound < 0 ? m.ammo() : jamRound, spent = jamRound < 0 ? m.ammo() : jamRound + 1;
         if (jamRound >= 0) s.jammed.add(w.name);
         StringBuilder log = new StringBuilder();
@@ -4876,6 +4910,8 @@ public final class Battle implements Listener {
     private void endTurn(Player p, State s, Character c) {
         if (s.enemyTurn) { show(p, s, c, "the raiders' turn: wait"); return; }
         if (s.flight != null) drones.back(p, s, c, "your turn ends");   // TODO 28: back in his body first
+        walked(p, s);
+        Log.write(Log.who(p), "ends his turn" + (s.fight == null ? "" : " (round " + s.fight.round + ")") + ": " + Math.max(0, s.ap) + " AP left, HP " + c.hp + " / " + c.hpMax() + ", " + Rules.STANCES[s.stance()] + " at " + Log.spot(p.getLocation()));
         String hot = Flaws.turn(c, Math.max(0, s.ap));   // TODO 52
         if (!hot.isEmpty()) c.news.add(hot);
         Subdue.wearsOff(s);   // TODO 175: the flash
@@ -5015,7 +5051,7 @@ public final class Battle implements Listener {
         f.block = 0;
         if (f.blocks.isEmpty()) return;
         TurnBlock b0 = f.blocks.get(0);
-        if (b0.party()) { f.turn.clear(); for (Player q : players(f)) if (b0.who().contains(q.getUniqueId())) f.turn.add(q.getUniqueId()); }
+        if (b0.party()) { f.turn.clear(); for (Player q : players(f)) if (b0.who().contains(q.getUniqueId())) f.turn.add(q.getUniqueId()); Tape.turn(this, f, turnOf(f)); }
         else enemyPhase(f, b0.who(), null, () -> nextBlock(f));
     }
 
@@ -5404,6 +5440,13 @@ public final class Battle implements Listener {
             Log.send(q, Component.text("Round " + f.round + ": " + String.join(", ", names) + " (their Initiative first): wait for your turn.", NamedTextColor.GRAY));
             show(q, sq, pl.character(q), String.join(", ", names) + "' turn: wait");
         }
+        Tape.turn(this, f, turnOf(f));   // the 237th: kept, the GM may come back to it
+    }
+
+    private String turnOf(Fight f) {
+        List<String> n = new ArrayList<>();
+        for (Player q : players(f)) if (f.turn.contains(q.getUniqueId())) n.add(q.getName());
+        return n.isEmpty() ? "the players' turn" : String.join(", ", n) + (n.size() == 1 ? "'s turn" : "' turn");
     }
 
     /** The player's turn again: full AP (none if a crit or a fumble took this turn), the movement counted from here. */

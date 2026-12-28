@@ -176,6 +176,18 @@ public final class Combat {
      * often, foes too"*). So a 140 % shot can still fumble: a 100, then Jinxed's coin.
      */
     public static Roll roll(int chance, double critChance, int partTerm, int luck, int betterCrits, boolean jinxed, IntSupplier d100) {
+        String said = fate;
+        if (!said.isEmpty()) { fate = ""; sure = true; return Capers.said(said, chance, critChance, partTerm, luck, betterCrits, d100); }   // the 237th: the GM's word on a roll already fallen
+        Roll r = fall(chance, critChance, partTerm, luck, betterCrits, jinxed, d100);
+        Tape.rolled(r);
+        return r;
+    }
+
+    /** What the next roll is by the GM's word ({@link Tape}), "" = the dice's own; {@code sure}: it was said, no luck of anybody's turns it. */
+    static String fate = "";
+    static boolean sure;
+
+    private static Roll fall(int chance, double critChance, int partTerm, int luck, int betterCrits, boolean jinxed, IntSupplier d100) {
         int d = d100.getAsInt();
         int delta = chance - d;
         if (delta < 0 || d >= 100) {
@@ -403,7 +415,7 @@ public final class Combat {
      * {@code extra} of d6 a round on top (the magnet 2, the Lodestone 1; 09c). Returns the round (0-based) that jams, or −1.
      */
     static int jamAt(double condition, int rounds, java.util.function.IntSupplier d100, int extra) {
-        if (Capers.rule("jam")) return -1;   // Rules First: Fallout 2's guns never jam
+        if (sure || !fate.isEmpty() || Capers.rule("jam")) return -1;   // the GM's word on this shot; Rules First: Fallout 2's guns never jam
         int base = (int) Math.round(75 - 100 * condition);
         for (int i = 0; i < Math.max(1, rounds); i++) {
             if (extra > 0 && 1 + (d100.getAsInt() - 1) * 6 / 100 <= extra) return i;
@@ -477,6 +489,7 @@ public final class Combat {
         int[] hits = new int[chance.length];
         int acc = chance[0] + (crit ? 20 : 0);
         for (int i = 0; i < main; i++) if (d100.getAsInt() <= acc) hits[0]++;
+        if (sure && hits[0] == 0) hits[0] = 1;   // the 237th: the GM said it hits
         int[] extras = {0};
         along(lines.length > 0 ? lines[0] : new int[0], centre - hits[0], chance, hits, extras, d100);
         along(lines.length > 1 ? lines[1] : new int[0], left, chance, hits, extras, d100);

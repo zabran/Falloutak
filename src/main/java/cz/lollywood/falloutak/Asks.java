@@ -78,6 +78,7 @@ final class Asks {
         List<Ui.Btn> b = new ArrayList<>();
         b.add(Menus.form("Send the answer", "he reads it now, or when he next comes", (v, x) -> { answer(a, v.getText("a")); page(x); }));
         b.add(Menus.btn("Done, no answer", "off the list", x -> { answer(a, ""); page(x); }));
+        b.add(Menus.btn("Change what has happened", "the fight's last rolls, his turn, the whole fight back", Tape::page));
         Menus.menu(g, a.what + ": " + a.character, List.of(Menus.line(a.text, NamedTextColor.GOLD)), List.of(Ui.In.text("a", Component.text("Your answer")).maxLength(200).build()), b, Asks::page, 2);
     }
 }

@@ -327,6 +327,7 @@ final class Feats {
     /** Their roll at him, after his luck: a crit rerolled (*Dead Man's Hand*, once a battle), a hit that misses, a crit that is a plain hit. */
     static Combat.Roll against(Battle.State s, Character c, Combat.Roll r, IntSupplier again, StringBuilder log) {
         s.against = r.chance();
+        if (Combat.sure) return r;   // the 237th: the GM's word stands
         if (r.crit() && is(c, "Dead Man's Hand") && !s.handUsed) {
             s.handUsed = true;
             int d = again.getAsInt();

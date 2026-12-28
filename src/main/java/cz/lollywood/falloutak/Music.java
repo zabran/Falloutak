@@ -40,6 +40,8 @@ final class Music {
 
     /** Who thinks better of him there: the community named after the town, else the villages. */
     static String faction(String town) {
+        String seated = Diplomacy.seated(town);
+        if (seated != null) return seated;
         for (Reputation.Faction f : Reputation.COMMUNITIES) if (town.length() > 3 && f.name().contains(town)) return f.key();
         return "community:villages";
     }

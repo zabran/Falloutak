@@ -266,7 +266,7 @@ final class Diplomacy {
         WorldMap m = Travel.map;
         if (m == null) return null;
         if (f.equals(US)) { WorldMap.Place h = Crews.home(); return h == null ? null : new double[]{h.i() + 0.5, h.j() + 0.5}; }
-        String s = st.seats.get(f);
+        String s = st.seats.getOrDefault(f, SEATED.get(f));
         if (s != null) { WorldMap.Place p = m.place(s); if (p != null) return new double[]{p.i() + 0.5, p.j() + 0.5}; }
         WorldMap.Src best = null;
         for (WorldMap.Src b : m.bases) if (f.equals(b.key) && !b.cleared && !b.gone && (best == null || b.fighters > best.fighters)) best = b;
@@ -916,8 +916,56 @@ final class Diplomacy {
             String t = Store.readText(file);
             if (t != null) { State s = new Gson().fromJson(t, State.class); if (s != null) st = s; }
         } catch (Exception e) { st = new State(); }
+        further(folder.resolve(START));
         if (!st.seeded || st.systems.isEmpty()) seed(folder.resolve(START));
-        else newLaws(folder.resolve(START));
+        else { newLaws(folder.resolve(START)); newcomers(folder.resolve(START)); }
+    }
+
+    private static JsonObject start(Path p) {
+        try { String t = Store.readText(p); return t == null ? new JsonObject() : JsonParser.parseString(t).getAsJsonObject(); } catch (Exception e) { return new JsonObject(); }
+    }
+
+    /**
+     * THE BIG COMMUNITIES WITHIN TEN DAYS (TODO 246, the 237th): who is there beside the world map's peoples, where each sits and what its town's market has plenty of, read at every start of the
+     * server from the private {@value #START}: {"communities": [[key, name]], "seats": {key: town}, "sources": [[town, who, [item types]]]}.
+     */
+    static void further(Path start) {
+        JsonObject o = start(start);
+        Reputation.MORE.clear();
+        Barter.FURTHER.clear();
+        SEATED.clear();
+        if (o.has("communities")) for (JsonElement e : o.getAsJsonArray("communities")) Reputation.MORE.add(new Reputation.Faction(e.getAsJsonArray().get(0).getAsString(), e.getAsJsonArray().get(1).getAsString()));
+        if (o.has("seats")) for (var e : o.getAsJsonObject("seats").entrySet()) SEATED.put(e.getKey(), e.getValue().getAsString());
+        if (o.has("sources")) for (JsonElement e : o.getAsJsonArray("sources")) {
+            List<String> kinds = new ArrayList<>();
+            for (JsonElement k : e.getAsJsonArray().get(2).getAsJsonArray()) kinds.add(k.getAsString());
+            Barter.FURTHER.add(new Barter.Source(e.getAsJsonArray().get(0).getAsString(), e.getAsJsonArray().get(1).getAsString(), kinds));
+        }
+        Barter.resettle();
+    }
+
+    /** Where the start seats them: faction → town. */
+    static final Map<String, String> SEATED = new LinkedHashMap<>();
+
+    /** Whose seat a town is, or null. */
+    static String seated(String town) {
+        for (var e : st.seats.entrySet()) if (e.getValue().equals(town)) return e.getKey();
+        for (var e : SEATED.entrySet()) if (e.getValue().equals(town) && !st.seats.containsKey(e.getKey())) return e.getKey();
+        return null;
+    }
+
+    /** Those of the start that a running world has not heard of yet: each comes in whole, with its groups, stances, treaties and lord; what the others did meanwhile stays. */
+    static void newcomers(Path start) {
+        JsonObject o = start(start);
+        if (!o.has("systems")) return;
+        java.util.Set<String> fresh = new java.util.LinkedHashSet<>(o.getAsJsonObject("systems").keySet());
+        fresh.removeAll(st.systems.keySet());
+        pairs(o, f -> true);   // a stance the start did not have before, where nothing has happened between the two yet
+        if (fresh.isEmpty()) return;
+        for (String f : fresh) st.systems.put(f, new Gson().fromJson(o.getAsJsonObject("systems").get(f), FactionSystem.class));
+        fill(o, fresh::contains);
+        save();
+        Menus.tellGm("diplomacy: new on the map: " + fresh.stream().map(Diplomacy::name).collect(java.util.stream.Collectors.joining(", ")));
     }
 
     /**
@@ -949,27 +997,40 @@ final class Diplomacy {
         if (st.systems.isEmpty() && o.has("systems")) for (var e : o.getAsJsonObject("systems").entrySet())   // stage 6, also into an older start
             st.systems.put(e.getKey(), new Gson().fromJson(e.getValue(), FactionSystem.class));
         if (st.seeded) { save(); return; }
+        fill(o, f -> true);
+        st.seeded = true;
+        save();
+    }
+
+    /** The start's rows that touch one of {@code who}. */
+    private static void fill(JsonObject o, java.util.function.Predicate<String> who) {
+        pairs(o, who);
+        rest(o, who);
+    }
+
+    private static void pairs(JsonObject o, java.util.function.Predicate<String> who) {
         if (o.has("reputations")) for (JsonElement e : o.getAsJsonArray("reputations")) {
             JsonArray r = e.getAsJsonArray();
             String a = r.get(0).getAsString(), b = r.get(1).getAsString();
-            if (!Reputation.pairs.containsKey(Reputation.key(a, b))) Reputation.changePair(a, b, r.get(2).getAsInt(), "the start (06d)", "the world");
+            if ((who.test(a) || who.test(b)) && !Reputation.pairs.containsKey(Reputation.key(a, b))) Reputation.changePair(a, b, r.get(2).getAsInt(), "the start (06d)", "the world");
         }
+    }
+
+    private static void rest(JsonObject o, java.util.function.Predicate<String> who) {
         if (o.has("players")) for (var e : o.getAsJsonObject("players").entrySet())
-            if (!Reputation.values.containsKey(e.getKey())) Reputation.change(e.getKey(), e.getValue().getAsInt(), "the start (06d)", "the world");
+            if (who.test(e.getKey()) && !Reputation.values.containsKey(e.getKey())) Reputation.change(e.getKey(), e.getValue().getAsInt(), "the start (06d)", "the world");
         if (o.has("treaties")) for (JsonElement e : o.getAsJsonArray("treaties")) {
             JsonArray r = e.getAsJsonArray();
-            if (!has(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString())) sign(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString(), "the start");
+            if ((who.test(r.get(1).getAsString()) || who.test(r.get(2).getAsString())) && !has(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString())) sign(r.get(1).getAsString(), r.get(2).getAsString(), r.get(0).getAsString(), "the start");
         }
         if (o.has("subjects")) for (JsonElement e : o.getAsJsonArray("subjects")) {
             JsonArray r = e.getAsJsonArray();
-            makeSubject(r.get(0).getAsString(), r.get(1).getAsString(), r.get(2).getAsString(), r.get(3).getAsDouble());
+            if (who.test(r.get(0).getAsString()) || who.test(r.get(1).getAsString())) makeSubject(r.get(0).getAsString(), r.get(1).getAsString(), r.get(2).getAsString(), r.get(3).getAsDouble());
         }
-        if (o.has("radios")) for (JsonElement e : o.getAsJsonArray("radios")) st.radios.add(e.getAsString());
-        if (o.has("heads")) for (var e : o.getAsJsonObject("heads").entrySet()) st.heads.put(e.getKey(), e.getValue().getAsDouble());
-        if (o.has("kin")) for (var e : o.getAsJsonObject("kin").entrySet()) st.kin.put(e.getKey(), e.getValue().getAsString());
-        if (o.has("loyal")) seedLoyal(o.getAsJsonArray("loyal"));
-        st.seeded = true;
-        save();
+        if (o.has("radios")) for (JsonElement e : o.getAsJsonArray("radios")) if (who.test(e.getAsString())) st.radios.add(e.getAsString());
+        if (o.has("heads")) for (var e : o.getAsJsonObject("heads").entrySet()) if (who.test(e.getKey())) st.heads.put(e.getKey(), e.getValue().getAsDouble());
+        if (o.has("kin")) for (var e : o.getAsJsonObject("kin").entrySet()) if (who.test(e.getKey())) st.kin.put(e.getKey(), e.getValue().getAsString());
+        if (o.has("loyal")) { JsonArray l = new JsonArray(); for (JsonElement e : o.getAsJsonArray("loyal")) if (who.test(e.getAsJsonArray().get(0).getAsString())) l.add(e); seedLoyal(l); }
     }
 
     /** `06d`'s starting states of world groups (the 180th's check: Rožná's gone appointer, the cellar gang's engineers' plot, the Rebels'

@@ -64,6 +64,9 @@ final class Reputation {
             new Faction("community:vlasim", "Vlašim's ammunition works"),
             new Faction("community:rozna", "Rožná's uranium miners"));
 
+    /** More of them, from the server's private start of the diplomacy (TODO 246: the big towns within ten days' way): {@link Diplomacy#further}. */
+    static final List<Faction> MORE = new ArrayList<>();
+
     static final Map<String, Integer> values = new LinkedHashMap<>();
     /** The world's factions' reputations with each other (`06c` §1; the 177th: one reputation for every pair), by {@link #key}. */
     static final Map<String, Integer> pairs = new java.util.TreeMap<>();
@@ -115,6 +118,7 @@ final class Reputation {
         if (Travel.map != null)
             for (WorldMap.Kind k : Travel.map.kinds.values())
                 if (Talks.talks(k) && (!k.key().startsWith("creature:") || k.people())) l.add(new Faction(k.key(), k.name()));
+        for (Faction f : MORE) if (l.stream().noneMatch(x -> x.key().equals(f.key()))) l.add(f);
         for (Faction f : COMMUNITIES) if (l.stream().noneMatch(x -> x.key().equals(f.key()))) l.add(f);
         for (String k : values.keySet()) if (l.stream().noneMatch(x -> x.key().equals(k))) l.add(new Faction(k, k));
         return l;

@@ -96,6 +96,26 @@ final class Raiders {
         t.attack = "knife";
     }
 
+    /** Whose steps run now, and where he stood when they began. */
+    private Battle.Target acting;
+    private Location stood;
+
+    /** Into the log: where the last one went in his turn (the 237th). */
+    private void went(Battle.Fight f) {
+        LivingEntity le = acting == null || stood == null ? null : Tape.body(f, acting);
+        if (le != null && !Log.spot(stood).equals(Log.spot(le.getLocation()))) Log.write(acting.name, "goes " + Log.spot(stood) + " → " + Log.spot(le.getLocation()));
+        stood = null;
+    }
+
+    /** The 237th: how this attack is made once more, by the GM's word: at whoever he is now. */
+    private void again(Battle.Fight f, Battle.Target t, Battle.Target o, java.util.function.BiConsumer<LivingEntity, LivingEntity> how) {
+        if (f == null) return;
+        Tape.again(() -> {
+            LivingEntity le = Tape.body(f, t), ol = o == null ? null : Tape.body(f, o);
+            if (le != null && !le.isDead() && (o == null || ol != null && !ol.isDead())) how.accept(le, ol);
+        });
+    }
+
     /** Ticks between two steps of the enemy turn, so it can be followed. */
     static final long TICKS = 6;
     static final int SEARCH = 40;
@@ -120,9 +140,13 @@ final class Raiders {
             List<Player> ps = b.players(f);
             if (ps.isEmpty() || f.over) { if (f.task != null) f.task.cancel(); f.task = null; return; }
             if (f.pending.isEmpty()) {
+                if (!it.hasNext()) went(f);
                 if (!it.hasNext()) { if (f.task != null) f.task.cancel(); f.task = null; done.run(); return; }
                 UUID u = it.next();
                 Battle.Target tu = f.targets.get(u);
+                went(f);
+                acting = tu;
+                stood = tu != null && b.pl.getServer().getEntity(u) instanceof LivingEntity ue ? ue.getLocation() : null;
                 if (tu != null && tu.talking) return;   // the talk on the battle map (09d round 4): they hold while it lasts
                 if (Hack.waits(tu)) { if (!tu.dead && !tu.stopped) b.tell(f, tu.name + " stands still: it waits for an order.", NamedTextColor.GRAY); return; }   // TODO 230
                 if (tu != null && tu.owner != null && !PlayerDrones.ownTurn(f, tu)) return;   // TODO 28: a player's own drone flies in his turn (the thinking one plays its own)
@@ -155,7 +179,10 @@ final class Raiders {
                 else if (prey instanceof UUID v) cross(f, u, v, ps.get(0));
                 return;
             }
-            f.pending.poll().run();
+            Runnable step = f.pending.poll();
+            if (acting != null && f.targets.containsValue(acting)) Tape.begins(b, f, null, acting, acting.name, acting.melee ? "its attack" : "his attack");   // the 237th
+            step.run();
+            if (f.pending.isEmpty()) f.tape.close(b, f);
         }, TICKS, TICKS);
     }
 
@@ -354,6 +381,7 @@ final class Raiders {
         sh.targetAc = o.ac + (o.stance == 1 ? 2 : 0);
         sh.targetDown = o.lying();
         Combat.ToHit th = Combat.toHit(sh);
+        again(f, t, o, (x, y) -> strike(f, x, t, y, o));
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
         Creatures.play(le, Creatures.strike(t));
         StringBuilder log = new StringBuilder(t.name).append(" attacks ").append(o.name).append(" (to hit ").append(th.chance()).append(" %, rolled ").append(r.d100()).append("): ");
@@ -551,6 +579,7 @@ final class Raiders {
         int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
         Combat.Shot sh = aimAt(f, le, t, ol, o, m);
         Combat.ToHit th = Combat.toHit(sh);
+        again(f, t, o, (x, y) -> { Player q = b.players(f).stream().findFirst().orElse(any); fireAt(f, q, x, t, y, o, m, party); });
         Combat.Roll r = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, false, b.d100);
         t.ammo -= spent;
         if (Battle.fusion(w) && spent > 0) t.heat.fired(spent * Battle.drawOf(w), f.round, Battle.heatCap(w));   // TODO 81
@@ -1737,9 +1766,11 @@ final class Raiders {
         int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
         Combat.Shot sh = aim(p, s, c, le, t, m);
         Combat.ToHit th = Combat.toHit(sh);
+        again(s.fight, t, null, (x, y) -> { Player q = b.pl.getServer().getPlayer(p.getUniqueId()); if (q != null) shoot(q, s, c, x, t, m); });
         StringBuilder fate = new StringBuilder();
         Combat.Roll theirs = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), r = Feats.against(s, c, theirs, b.d100, fate);   // TODO 58, 59
         boolean evaded = theirs.hit() && !r.hit();
+        Tape.fell(r);
         t.ammo -= spent;
         if (Battle.fusion(w) && spent > 0) t.heat.fired(spent * Battle.drawOf(w), Battle.roundNow(s), Battle.heatCap(w));   // TODO 81: his fusion gun's heat
         double cf = Combat.conditionDamage(t.gunHealth / w.maxHealth);
@@ -1999,7 +2030,9 @@ final class Raiders {
         CosWear.near(sh, s, c, le.getLocation().distance(p.getLocation()));   // TODO 52
         Combat.ToHit th = Combat.toHit(sh);
         StringBuilder fate = new StringBuilder();
+        again(s.fight, t, null, (x, y) -> { Player q = b.pl.getServer().getPlayer(p.getUniqueId()); if (q != null) bite(q, s, c, x, t); });
         Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
+        Tape.fell(r);
         Creatures.play(le, Creatures.strike(t));
         StringBuilder log = new StringBuilder(t.name).append(" attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));

@@ -343,6 +343,30 @@ final class Capers {
         return 1;
     }
 
+    // ------------------------------------------------------------------ Planet Dirt
+    /** He knows how it was before (the 237th): this much with whatever comes from before day D. */
+    static final int BEFORE = 10;
+
+    static int before(Character c) { return has(c, "planet-dirt") ? BEFORE : 0; }
+
+    /** What stood where the party is, and what may still lie there: by the land round the sector. */
+    static String stood() {
+        if (Travel.map == null || Double.isNaN(Travel.pi)) return "! the party is nowhere on the world map";
+        int[] at = Travel.cell(Travel.pi, Travel.pj);
+        return stood(Travel.where(), Forage.grounds(Travel.map, at[0], at[1]));
+    }
+
+    static String stood(String where, Map<String, Double> land) {
+        List<String> was = new ArrayList<>();
+        for (Map.Entry<String, String> e : List.of(Map.entry("urban", "streets of flats, shops and offices"), Map.entry("wrecks", "works, halls and a busy road"), Map.entry("village", "houses with barns and workshops"),
+                Map.entry("field", "big fields and their machines"), Map.entry("forest", "a managed forest"), Map.entry("water", "ponds or a river"))) if (land.getOrDefault(e.getKey(), 0.0) >= 0.3) was.add(e.getValue());
+        Map<String, Double> lies = new HashMap<>();
+        for (String place : List.of("home", "base")) for (Chests.Thing t : Chests.THINGS.get(place))
+            if (t.ground().equals("urban") || t.ground().equals("wrecks")) lies.merge(t.name(), Chests.weight(t, 2, land), Math::max);
+        List<String> best = lies.entrySet().stream().filter(e -> e.getValue() >= 0.3).sorted((a, b) -> a.getValue().equals(b.getValue()) ? a.getKey().compareTo(b.getKey()) : Double.compare(b.getValue(), a.getValue())).limit(5).map(Map.Entry::getKey).toList();
+        return "you are " + where + ". Before day D: " + (was.isEmpty() ? "nothing anybody would remember" : String.join("; ", was)) + ". " + (best.isEmpty() ? "Nothing from those days is left worth digging for" : "What may still lie here: " + String.join(", ", best)) + ".";
+    }
+
     // ------------------------------------------------------------------ the dice in the GM's hands
     static final String CRIT = "a critical hit", HIT = "a success", MISS = "a failure", FAIL = "a critical failure";
 
@@ -376,6 +400,11 @@ final class Capers {
         if (f.isEmpty() || f.equals("dice")) return null;
         c.forced = "dice";
         log.append(" (Loaded Dice: the GM's word)");
+        return said(f, chance, cc, part, luck, better, d100);
+    }
+
+    /** A roll by the GM's word: one of the four results, or the number itself. */
+    static Combat.Roll said(String f, int chance, double cc, int part, int luck, int better, IntSupplier d100) {
         int[] k = {0};
         return switch (f) {
             case CRIT -> Combat.roll(Math.max(chance, 1), 100, part, luck, better, false, () -> k[0]++ < 2 ? 1 : d100.getAsInt());
@@ -563,6 +592,8 @@ final class Capers {
             case "right-crit" -> b.add(Laurels.btn((c.rightCrit ? "Off: " : "On: ") + "The Right Crit", f.text(), c, f, reopen, () -> { c.rightCrit = !c.rightCrit; return c.rightCrit ? "on: a roll under " + HOPELESS + " % is a sure critical success, at a price" : "off"; }));
             case "otocit-na-vzhuru-nohama" -> { if (c.ridiculous <= System.currentTimeMillis()) b.add(Laurels.btn("Otočit na...", f.text(), c, f, reopen, () -> { c.ridiculous = System.currentTimeMillis() + RIDICULE_MIN * 60_000L; return "+" + RIDICULE + " Rhetorics for " + RIDICULE_MIN + " minutes: quickly, before they think about it"; })); }
             case "still-a-tree" -> b.add(wish(c, f, reopen, "Still a Tree: I would change...", "What do you give up, and what for?"));
+            case "the-only-argument-he-won" -> b.add(wish(c, f, reopen, "This makes no sense!", "What happened, and what would really have happened?"));
+            case "planet-dirt" -> b.add(Laurels.btn("What stood here?", f.text(), c, f, reopen, Capers::stood));
             case "nobody-expects-npc-spies" -> { if (fresh) b.add(wish(c, f, reopen, "Ask the GM: whose man is he?", "Of whom, or of what, do you ask?")); }
             case "nobody-packed-sauerkraut" -> {
                 if (fresh) b.add(Menus.btn("It was packed after all...", f.text(), x -> {

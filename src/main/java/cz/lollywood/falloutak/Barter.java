@@ -258,17 +258,27 @@ final class Barter implements Listener {
             new Source("Náměšť nad Oslavou", "the Dukovanites", List.of("Machinery", "Electronics", "Power")),   // Dalešice's power, the robots
             new Source("Bystřice nad Pernštejnem", "the Vír dam keepers", List.of("Power")));   // the hills' only electric light
 
+    /** ... and those of the big towns within ten days (TODO 246), from the server's private start of the diplomacy: {@link Diplomacy#further}. */
+    static final List<Source> FURTHER = new ArrayList<>();
+
+    static List<Source> allSources() { List<Source> l = new ArrayList<>(SOURCES); l.addAll(FURTHER); return l; }
+
+    /** The sources are other ones now. */
+    static void resettle() { srcMap = null; }
+
     /** The sources' sectors on a map (looked up once a map). */
     private static WorldMap srcMap;
     private static int srcN;
     private static double[][] saltAt, srcAt;
+    private static List<Source> srcs = List.of();
 
     private static void locate(WorldMap m) {
         if (srcMap == m && srcN == m.places.size()) return;
         List<double[]> s = new ArrayList<>();
         for (String n : SALT_WORKS) { WorldMap.Place q = m.place(n); if (q != null) s.add(new double[]{q.i() + 0.5, q.j() + 0.5}); }
-        double[][] c = new double[SOURCES.size()][];
-        for (int k = 0; k < SOURCES.size(); k++) { WorldMap.Place q = m.place(SOURCES.get(k).place()); c[k] = q == null ? null : new double[]{q.i() + 0.5, q.j() + 0.5}; }
+        srcs = allSources();
+        double[][] c = new double[srcs.size()][];
+        for (int k = 0; k < srcs.size(); k++) { WorldMap.Place q = m.place(srcs.get(k).place()); c[k] = q == null ? null : new double[]{q.i() + 0.5, q.j() + 0.5}; }
         saltAt = s.toArray(new double[0][]);
         srcAt = c;
         srcMap = m;
@@ -285,10 +295,10 @@ final class Barter implements Listener {
         double ds = Double.MAX_VALUE;
         for (double[] q : saltAt) ds = Math.min(ds, m.km(i, j, q[0], q[1]));
         l.put(SRC + SALT, saltTerm(ds));
-        for (int k = 0; k < SOURCES.size(); k++) {
+        for (int k = 0; k < srcs.size(); k++) {
             if (srcAt[k] == null) continue;
             double v = Math.max(0, 1 - m.km(i, j, srcAt[k][0], srcAt[k][1]) / SOURCE_KM);
-            if (v > 0) for (String kind : SOURCES.get(k).kinds()) l.merge(SRC + kind, v, Math::max);
+            if (v > 0) for (String kind : srcs.get(k).kinds()) l.merge(SRC + kind, v, Math::max);
         }
         return l;
     }
@@ -385,10 +395,10 @@ final class Barter implements Listener {
         locate(m);
         Source best = null;
         double bd = SOURCE_KM * (1 - MADE);
-        for (int k = 0; k < SOURCES.size(); k++) {
-            if (srcAt[k] == null || !SOURCES.get(k).kinds().contains(kind)) continue;
+        for (int k = 0; k < srcs.size(); k++) {
+            if (srcAt[k] == null || !srcs.get(k).kinds().contains(kind)) continue;
             double d = m.km(t.i() + 0.5, t.j() + 0.5, srcAt[k][0], srcAt[k][1]);
-            if (d <= bd) { bd = d; best = SOURCES.get(k); }
+            if (d <= bd) { bd = d; best = srcs.get(k); }
         }
         return best;
     }

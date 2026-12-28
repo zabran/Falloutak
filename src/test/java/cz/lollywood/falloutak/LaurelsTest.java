@@ -282,9 +282,9 @@ class LaurelsTest extends MockGame {
     @Test
     void researchDoubleUpToTheAverageAndTheQuietOne() {
         Character m = of("mark"), other = of(""), third = of("");
-        Production.Recipe job = null, craft = null;
+        Production.Recipe job = null, craft = null, apart = null;
         for (Production.Recipe r : Research.JOBS.values()) { Research.Card k = Research.cardOf(r); if (k != null && k.lines.stream().noneMatch(Laurels.GREEN::contains)) job = r; }
-        for (Production.Recipe r : Production.RECIPES.values()) if (craft == null && !Research.isJob(r)) craft = r;
+        for (Production.Recipe r : Production.RECIPES.values()) if (!Research.isJob(r)) { if (r.inputs.stream().anyMatch(i -> i.type.equals("Salvage") && !i.tool)) apart = apart == null ? r : apart; else if (craft == null) craft = r; }
         assertNotNull(job);
         final String sk = job.skill;
         Production.Worker a = new Production.Worker("pc:a", "a", m), b = new Production.Worker("g#1", "b", other), c = new Production.Worker("g#2", "c", third);
@@ -294,6 +294,7 @@ class LaurelsTest extends MockGame {
         assertEquals(0, Laurels.work(a, job, List.of(a)), 1e-9, "alone there is no average");
         Achievements.switchOn(m, fx(m, Laurels.STILL), null);
         assertEquals(10, Laurels.work(a, craft, List.of(a)), 1e-9);
+        assertEquals(10 + Capers.BEFORE, Laurels.work(a, apart, List.of(a)), 1e-9, "Planet Dirt (the 237th): what is left of the old world taken apart");
         assertEquals(0, Laurels.work(new Production.Worker("g#1", "b", m), craft, List.of()), 1e-9, "the sheet of a player's character only");
         assertEquals(0, Laurels.work(a, job, List.of(a, c)), Math.max(own, 1), "no more than the average");
         assertEquals(10, Laurels.work(new Production.Worker("pc:g", "g", of("arag")), job, List.of()), 1e-9, "Šuplík plný prototypů");
