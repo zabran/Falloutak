@@ -531,6 +531,7 @@ final class Menus {
         if (ShelterPeople.open(pl, p, "groups")) b.add(btn("Groups", "the base's people: each group's level, its points to spend (any player levels them up), lessons", Menus::groups));
         String dg = Disguise.faction(c);
         b.add(btn("Disguise" + (dg.isEmpty() ? "" : " (as " + Reputation.name(dg) + ")"), "in another faction's marked pieces you pass as one of them (the 170th-171st)", Menus::disguise));
+        if (!Dears.of(c).isEmpty()) b.add(btn("People you know (" + c.dears.size() + ")", "who they are, where they live, what they think of you", x -> Dears.all(pl, x)));   // 257
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
                 CaptiveMenus::captives));
@@ -1902,7 +1903,7 @@ final class Menus {
         Character c = pl.character(p);
         int day = c.day();
         String f = Disguise.faction(c);
-        double o = Disguise.outfit(c), sp = Disguise.spycraft(c) + Bribe.held(c, Bribe.WATCHER), score = Disguise.score(sp, o);
+        double o = Disguise.outfit(c), sp = Disguise.spycraft(c) + Bribe.held(c, Bribe.WATCHER) + (f.isEmpty() ? 0 : Dears.away(c, f, false)), score = Disguise.score(sp, o);
         List<Component> lines = new ArrayList<>();
         if (f.isEmpty()) lines.add(line("You pass as nobody but yourself: the piece on your chest bears no faction's mark and is none's own.", NamedTextColor.WHITE));
         else {
@@ -1923,6 +1924,7 @@ final class Menus {
         List<Ui.Btn> b = new ArrayList<>();
         if (!f.isEmpty()) {
             Bribe.button(pl, p, Bribe.WATCHER, "a watcher", lines, b, Menus::disguise);
+            if (Dears.away(c, f, false) > 0) lines.add(line("One of theirs looks the other way for you, once: +" + Dears.AWAY + ".", NamedTextColor.GREEN));
             b.add(btn("As: " + (c.disguiseRole.isEmpty() ? Disguise.ROLES.get(0) : c.disguiseRole), "one of them, or a part (a priest, a doctor, an official)",
                     x -> pick(x, "As", "Whom you pass as.", Disguise.ROLES, s -> s, s -> "", (y, s) -> {
                         c.disguiseRole = s.equals(Disguise.ROLES.get(0)) ? "" : s;
@@ -1938,7 +1940,7 @@ final class Menus {
                             form("Check", "the watcher's check", (v, y) -> {
                                 double need = Disguise.need(v.getFloat("pe"), Boolean.TRUE.equals(v.getBoolean("kn")), Boolean.TRUE.equals(v.getBoolean("sp")), Disguise.suspicious(c, f, day),
                                         Boolean.TRUE.equals(v.getBoolean("tf")));
-                                double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c) + Bribe.spend(c, Bribe.WATCHER), Disguise.outfit(c)), need, Disguise.outfit(c));
+                                double ch = Disguise.holds(Disguise.score(Disguise.spycraft(c) + Bribe.spend(c, Bribe.WATCHER) + Dears.away(c, f, true), Disguise.outfit(c)), need, Disguise.outfit(c));
                                 boolean held = Rules.sure(ch) || pl.rnd.nextDouble() * 100 < ch || Feats.breaks(c);
                                 if (!held) Disguise.caught(c, f, day);
                                 String m = c.name + "'s disguise: " + (held ? "holds" : "SEEN THROUGH") + " (score " + Math.round(score) + " against " + Math.round(need)
@@ -2064,7 +2066,8 @@ final class Menus {
             in.add(Ui.In.numberRange("def", Component.text("The defence's spycraft (-1: ours, or " + Math.round(Society.FOREIGN_DEFENCE) + ")"), -1, 300).step(1f).initial(-1f).width(300).build());
         }
         in.add(Ui.In.numberRange("a", Component.text("Agents (willing: " + will + ")"), 0, Math.max(1, will)).step(1f).initial(0f).width(300).build());
-        boolean inTheirColours = !gm && !against.isEmpty() && against.equals(Disguise.faction(pl.character(p)));   // the 170th: he is the agent inside
+        int eyes = gm || against.isEmpty() ? 0 : Dears.inside(pl.character(p), against).size();   // 257: who loves him there
+        boolean inTheirColours = eyes > 0 || !gm && !against.isEmpty() && against.equals(Disguise.faction(pl.character(p)));   // the 170th: he is the agent inside
         if ((gm || !against.isEmpty()) && !inTheirColours) in.add(Ui.In.bool("pl", Component.text("An agent placed inside them")).initial(false).build());
         if (kind.equals("back")) in.add(Ui.In.numberRange("f", Component.text("Fighters committed"), 1, 200).step(1f).initial(10f).width(300).build());
         if (kind.equals("back") && gm) in.add(Ui.In.numberRange("lv", Component.text("Their level (-1: the schemer's group's)"), -1, 30).step(1f).initial(-1f).width(300).build());
@@ -2091,6 +2094,7 @@ final class Menus {
                     if (by.name != null && by.name.equalsIgnoreCase(s.schemer)) s.slip = Bribe.held(by, Bribe.SCHEME) + Music.with(by, s.against);   // 206th: greased palms, a day's goodwill
                     String why = Society.start(pop, s, pop.worldHours);
                     if (why != null) { say(x, "! " + why); schemed(x); return; }
+                    s.agents += eyes;
                     if (s.slip > 0) Bribe.spend(by, Bribe.SCHEME);
                     pl.roster.save();
                     double mine = s.skill >= 0 ? s.skill : pl.skillOf(s.schemer, "Spycraft") + s.slip,
@@ -2381,6 +2385,7 @@ final class Menus {
                 + "rads, cold and heat stay: Survival values)", x -> { c.dead = false; c.revived(); c.hp = c.hpMax(); c.bleeding = 0;
             c.survival.put(Rules.Stat.PAIN, 0.0); c.survival.put(Rules.Stat.BLOOD, c.max(Rules.Stat.BLOOD));
             c.survival.put(Rules.Stat.OXYGEN, c.max(Rules.Stat.OXYGEN)); c.oxygenZeroAt = -1; gmOn(x, o); }));
+        b.add(btn("People he knows (" + Dears.of(c).size() + ")", "those he courts: their names, towns, what they think of him; one you play", x -> Dears.gm(x, o)));
         b.add(btn("Survival values", "set his water, food, sleep, poison, cold, heat, Blood and Pain by sliders (rads: Add rads)", x -> survivalForm(x, o)));
         b.add(btn("Effects", "his chems, hangovers, mutations and traits' effects: remove one", x -> effectsList(x, o)));
         if (!c.mutated.isEmpty()) b.add(btn("Mutated genes (" + c.mutated.size() + ")", "the genes his mutations changed (03b §7a): undo one", x -> mutatedList(x, o)));

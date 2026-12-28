@@ -62,7 +62,7 @@ final class Bribe {
     }
 
     /** What he carries that is worth it, each thing once; the first of the kind he would give, at its condition. */
-    private static void pick(FalloutakPlugin pl, Player p, String whom, boolean food, java.util.function.BiConsumer<Player, String> then, Consumer<Player> back) {
+    static void pick(FalloutakPlugin pl, Player p, String whom, boolean food, java.util.function.BiConsumer<Player, String> then, Consumer<Player> back) {
         List<Ui.Btn> b = new ArrayList<>();
         for (Map.Entry<String, int[]> e : Talks.sellable(p).entrySet()) {
             int v = food ? Talks.meatWorth(e.getKey()) : Talks.takenAt(e.getKey(), pl.character(p), Talks.firstCond(p, e.getKey()));

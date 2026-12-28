@@ -454,6 +454,7 @@ final class Diplomacy {
     /** Agents of f placed in g (`06e`: a scheme's agents inside): ours in a faction, or a faction's in our base. */
     static boolean agentsIn(String f, String g) {
         for (Society.Scheme s : schemes.get()) if (s.placed && s.agents > 0 && s.side.equals(f) && s.against.equals(g)) return true;
+        if (f.equals(US) && Dears.eyes(g)) return true;   // 257: one of theirs in love with one of ours
         return false;
     }
 

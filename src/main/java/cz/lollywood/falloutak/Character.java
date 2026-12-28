@@ -260,7 +260,9 @@ public final class Character {
     transient String forced = "";
     transient long ridiculous = 0, sweet = 0;
     /** The 236th ({@link Hearts}): how much each people likes HIM and the day he last tried; his first love and of which people; gone to his happy ending. */
-    public Map<String, Integer> charms = new HashMap<>(), charmDay = new HashMap<>();
+    public Map<String, Integer> charms = new HashMap<>(), charmDay = new HashMap<>();   // 0.346.0's: turned into somebody by Dears
+    /** 257: those he knows, each a person of their own ({@link Dears}). */
+    public List<Dears.Dear> dears = new ArrayList<>();
     public String love = "", loveOf = "";
     public boolean retired = false, widowed = false;
     public double restHours = 0, mendHours = 0, lastMutation = -1e9;

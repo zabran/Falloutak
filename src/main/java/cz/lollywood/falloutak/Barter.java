@@ -1046,8 +1046,11 @@ final class Barter implements Listener {
     /** The deal's difference before the thing: his Economy against theirs, +50 he starts it, their reputation (20th). */
     double base(Screen s, boolean selling) {
         double e = pl.character(s.p).skill("Economy") + (selling && firstHour(s) ? MARKET_FIRST : 0) + (Talks.tradingWith == s.m ? Talks.threat : 0);
-        return Talks.diff(e, theirEconomy(), true, Standing.with(pl.character(s.p), s.m.e.kind().key(), s.town != null));
+        return Talks.diff(e, theirEconomy(), true, liked(s));
     }
+
+    /** What they think of HIM here: their band, his circle, the trader among them who likes him ({@link Dears#market}). */
+    private int liked(Screen s) { Character c = pl.character(s.p); String f = s.m.e.kind().key(); return Standing.with(c, f, s.town != null) + Dears.market(c, f, s.town); }
 
     /** A thing's worth (a queen's: Tier IV). */
     static int value(String id) {
@@ -1225,7 +1228,7 @@ final class Barter implements Listener {
         }
         Talks.haggles++;
         String faction = s.m.e.kind().key();
-        if (Talks.haggles >= Talks.patience + (Standing.with(pl.character(s.p), faction, s.town != null) >= PATIENT_REP ? 1 : 0)) {
+        if (Talks.haggles >= Talks.patience + (liked(s) >= PATIENT_REP ? 1 : 0)) {
             if (rnd.nextBoolean()) {
                 Talks.angry = 1;
                 Talks.ask = ANGRY_DEARER;
@@ -1450,7 +1453,7 @@ final class Barter implements Listener {
         double d = base(s, false);
         s.inv.setItem(INFO, button(Material.PAPER, s.m.e.text(), NamedTextColor.WHITE, "your offer top right, theirs below it; they give no change",
                 "the deal: your Economy " + Math.round(c.skill("Economy")) + " against their " + theirEconomy() + ", +" + Talks.INITIATOR + " you start it, reputation "
-                        + Standing.with(c, s.m.e.kind().key(), s.town != null) + (Standing.own(c, s.m.e.kind().key(), s.town != null) != 0 ? " (your own name in it)" : "") + " = " + Math.round(d),
+                        + liked(s) + (Standing.own(c, s.m.e.kind().key(), s.town != null) != 0 ? " (your own name in it)" : "") + (Dears.market(c, s.m.e.kind().key(), s.town) == 0 ? "" : " (" + Dears.trader(c, s.m.e.kind().key(), s.town).name + ", who " + Dears.stage(Dears.trader(c, s.m.e.kind().key(), s.town)).replace("in love", "is in love").replace("fond of", "is fond of") + ": +" + Dears.market(c, s.m.e.kind().key(), s.town) + ")") + " = " + Math.round(d),
                 "they ask x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.buyFactor(d)) + " of a thing's worth, pay x" + String.format(java.util.Locale.ROOT, "%.2f", Talks.sellFactor(d))
                         + "; what the land has plenty of is cheaper, what it lacks dearer" + (firstHour(s) ? "; your first sale here: Economy +" + MARKET_FIRST : "")));
         List<String> rs = research(s, c.skill("Economy"));   // TODO 113: market research

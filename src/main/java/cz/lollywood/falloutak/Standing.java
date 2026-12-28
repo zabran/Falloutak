@@ -32,7 +32,7 @@ final class Standing {
     static boolean underworld(String f) { return f.startsWith("raiders:") || f.equals("bands"); }
 
     /** His own points with them; {@code rulers} = he deals with those who rule or own there. */
-    static int own(Character c, String f, boolean rulers) { return c == null || f == null ? 0 : (int) Math.round(underworld(f) ? c.other(UNDERWORLD) : rulers ? c.other(ELITES) : 0) + Hearts.liked(c, f); }
+    static int own(Character c, String f, boolean rulers) { return c == null || f == null ? 0 : (int) Math.round(underworld(f) ? c.other(UNDERWORLD) : rulers ? c.other(ELITES) : 0); }
 
     /** Their reputation as he meets it. */
     static int with(Character c, String f, boolean rulers) { int v = Reputation.of(f); return v <= Reputation.ENEMY ? v : v + own(c, f, rulers); }

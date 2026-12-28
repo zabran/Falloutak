@@ -139,6 +139,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.schemes = () -> roster.pop.schemes;
         Abroad.population = () -> roster.pop;          // stage 6b: a world group won over, a deed to a class
         Abroad.ourInterest = this::interests;
+        Dears.all = () -> org.bukkit.Bukkit.getOnlinePlayers().stream().map(this::character).toList();
         Joining.door = () -> production != null && !production.prologue;
         Joining.spare = () -> production == null ? 0 : production.powerCap() - production.powerUsed;
         Joining.draw = () -> Menus.everyone().stream().anyMatch(w -> w.c().hasPerk("Magnetic Personality")) ? 1.25 : 1;
@@ -867,6 +868,11 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         boolean minor = Society.severity(s).equals("minor");   // the 171st: its severity
         out.add("! SCHEME FOUND: " + Society.describe(s) + (s.against.isEmpty() ? (minor ? ": a rebuke at most (a minor one)" : ": an arrest at hand (The faction)") : ""));
         if (s.side.isEmpty() && !s.against.isEmpty()) out.add(Reputation.change(s.against, -(int) Society.loss(s), "our " + s.kind + " scheme found out", s.schemer));
+        if (s.side.isEmpty() && !s.against.isEmpty()) {   // 257: who helped it from inside is held, an agent fewer
+            List<String> held = Dears.schemeFound(characterNamed(s.schemer), s.against);
+            if (!held.isEmpty()) s.agents = Math.max(0, s.agents - 1);
+            out.addAll(held);
+        }
         return out;
     }
 

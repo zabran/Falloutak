@@ -6,17 +6,14 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * CHARMING PEOPLE, A FIRST LOVE, A HAPPY ENDING AND WHAT THE NEXT ONE KEEPS (the 236th, 12-28, translated: *"we should add seduction, so that it is good for something: like recruiting, only it raises how much
- * they like you"*; a *"button to remove current character"* and, when the next is made, *"a new menu to pick the gift"*).
+ * A FIRST LOVE, A HAPPY ENDING AND WHAT THE NEXT ONE KEEPS (the 236th, 12-28: a *"button to remove current character"* and, when the next is made, *"a new menu to pick the gift"*); whom he courts:
+ * {@link Dears}.
  * <ul>
- * <li><b>Charm</b>: anybody may charm one of a people met in peace, on the road or in a town, once a week a people: Rhetorics and {@value #LOOKS} for each point of Charisma over 5 against
- * {@value #BASE} less half of what they think of us; under it a roll. It works: that people likes HIM {@value #GAIN} more ({@link Standing#own}: his talks, his trade, whom he asks to join), at most
- * {@value #MOST}. It fails: {@value #LOSS} less.</li>
- * <li><b>True Happy End's love</b>: the first one he wins with +10 is his love; with her +10 to talk (his button, five minutes), with anybody else −10 to charm as long as she lives.</li>
+ * <li><b>True Happy End's love</b>: the first one he has a good evening with is his love; with her +10 to talk (his button, five minutes) and in the evenings, with anybody else −10 as long as she
+ * lives;</li>
  * <li><b>An heir</b>: a character who goes to his happy ending leaves the next one a gift; one who died leaves him one thing (One More Restart), and the GM is reminded of the price: one perk, or
  * the points of one skill.</li>
  * </ul>
@@ -25,56 +22,7 @@ import java.util.function.Consumer;
 final class Hearts {
     private Hearts() {}
 
-    static final int BASE = 50, GAIN = 5, MOST = 20, LOSS = 2, LOOKS = 5, LOVE = 10, WEEK = 7, SWEET_MIN = 5;
-
-    // ------------------------------------------------------------------ charm
-    static int liked(Character c, String f) { return c == null || f == null ? 0 : c.charms.getOrDefault(f, 0); }
-
-    static int word(Character c, String f) {
-        return (int) Math.round(c.skill("Rhetorics")) + LOOKS * (c.attr(Rules.C, false) - 5) + Music.with(c, f)
-                + (!Laurels.has(c, "true-happy-end") ? 0 : c.widowed ? 0 : c.love.isEmpty() || c.loveOf.equals(f) ? LOVE : -LOVE);
-    }
-
-    static double need(String f) { return Society.clamp(BASE - Reputation.of(f) / 2.0, 10, 150); }
-
-    /** Why he may not try it with them now; "" when he may. */
-    static String not(Character c, String f) {
-        if (Reputation.bandOf(f) == Reputation.Band.ENEMY) return "they shoot at you on sight";
-        Integer at = c.charmDay.get(f);
-        return at != null && Diplomacy.day() < at + WEEK ? "they still talk of the last time: again in " + (at + WEEK - Diplomacy.day()) + " days" : "";
-    }
-
-    static void button(FalloutakPlugin pl, Player p, String f, Consumer<Player> back, List<Ui.Btn> b) {
-        Character c = pl.character(p);
-        String no = not(c, f);
-        double ch = Rules.criticalChance(word(c, f), need(f));
-        if (no.isEmpty()) b.add(Menus.btn("Charm one of them", "Rhetorics and your Charisma, " + word(c, f) + " against " + Math.round(need(f)) + (Rules.sure(ch) ? ": sure" : ": " + Math.round(ch) + " %") + "; it works: they like you " + GAIN
-                + " more (now " + liked(c, f) + ", at most " + MOST + "): in your talks, your trade, when you ask them to join; it fails: " + LOSS + " less; once a week", x -> {
-            for (String s : charm(pl.character(x), f, pl.rnd)) Menus.say(x, s);
-            Menus.tellGm("charm: " + x.getName() + " and " + Diplomacy.name(f) + ": their liking of him " + liked(pl.character(x), f));
-            back.accept(x);
-        }));
-    }
-
-    static List<String> charm(Character c, String f, Random rnd) {
-        String no = not(c, f);
-        if (!no.isEmpty()) return List.of("! " + no);
-        List<String> out = new ArrayList<>();
-        c.charmDay.put(f, Diplomacy.day());
-        int said = Capers.forced(c, 0);
-        double ch = Rules.criticalChance(word(c, f), need(f));
-        boolean ok = said > 0 ? said <= ch : Rules.sure(ch) || rnd.nextDouble() * 100 < ch;
-        if (!ok) ok = Feats.breaks(c);   // the 212th: no roll of his is without his Luck
-        int was = liked(c, f);
-        c.charms.put(f, Math.max(-MOST, Math.min(MOST, was + (ok ? GAIN : -LOSS))));
-        out.add(ok ? "It works. " + Diplomacy.name(f) + " likes you more: " + Diplomacy.sign(was) + " → " + Diplomacy.sign(liked(c, f)) + "." : "! It does not work, and by tomorrow everybody knows: " + Diplomacy.sign(was) + " → " + Diplomacy.sign(liked(c, f)) + ".");
-        if (ok && Laurels.has(c, "true-happy-end") && c.love.isEmpty()) {
-            c.love = "one of " + Diplomacy.name(f);
-            c.loveOf = f;
-            out.add("And this one is different. Your first love: " + c.love + " (your Achievements: give the name, and +" + LOVE + " with them).");
-        }
-        return out;
-    }
+    static final int LOOKS = 5, LOVE = 10, SWEET_MIN = 5;
 
     // ------------------------------------------------------------------ the love
     /** Till when his words are sweeter: +10 with his love. */
@@ -86,10 +34,18 @@ final class Hearts {
             if (sweet(c) == 0) b.add(Laurels.btn("With " + c.love + ": +" + LOVE, "your first love stands before you: +" + LOVE + " Rhetorics for " + SWEET_MIN + " minutes", c, f, reopen, () -> { c.sweet = System.currentTimeMillis() + SWEET_MIN * 60_000L; return "+" + LOVE + " Rhetorics with " + c.love + " for " + SWEET_MIN + " minutes"; }));
         }
         if (!c.widowed) b.add(Menus.btn(c.love.isEmpty() ? "My first love is..." : "My love's name", "who it is: a name", x -> Menus.ask(x, f.name(), "Your first love: +" + LOVE + " with them, −" + LOVE + " to charm anybody else as long as they live.",
-                List.of(Ui.In.text("n", Component.text("The name")).initial(c.love).maxLength(40).build()), Menus.form("So it is", "", (v, y) -> { String n = v.getText("n"); if (n != null && !n.isBlank()) { c.love = n.strip(); Menus.tellGm(c.name + "'s first love: " + c.love); } reopen.run(); }), y -> reopen.run())));
+                List.of(Ui.In.text("n", Component.text("The name")).initial(c.love).maxLength(40).build()), Menus.form("So it is", "", (v, y) -> { String n = v.getText("n"); if (n != null && !n.isBlank()) { Dears.Dear d = c.dears.stream().filter(k -> Dears.loves(c, k)).findFirst().orElse(null); if (d != null) Dears.rename(c, d, n.strip()); else c.love = n.strip(); Menus.tellGm(c.name + "'s first love: " + c.love); } reopen.run(); }), y -> reopen.run())));
         b.add(Menus.btn("A happy ending for " + c.name, "he leaves for good, of his own accord; you make a new character, and he brings a gift from this one", x -> Menus.menu(x, "A happy ending?", List.of(
                 Menus.line(c.name + " goes away and lives happily. It stays so: nobody brings him back.", NamedTextColor.GOLD), Menus.line("You make a new character now; at the end you pick his gift.", NamedTextColor.WHITE)),
                 List.of(Menus.btn("Yes: he goes, and he is happy", "", y -> retire(pl, y, c))), y -> reopen.run())));
+    }
+
+    /** She is dead: nobody is jealous any more. */
+    static void widow(Character c) {
+        Menus.tellGm(c.name + "'s first love (" + c.love + ") is dead.");
+        c.love = "the late " + c.love;
+        c.loveOf = "";
+        c.widowed = true;
     }
 
     static void retire(FalloutakPlugin pl, Player p, Character c) {

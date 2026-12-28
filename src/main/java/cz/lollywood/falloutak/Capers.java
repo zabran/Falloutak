@@ -669,7 +669,7 @@ final class Capers {
         if (f != null) for (Map.Entry<UUID, Character> e : Menus.pl.characters.entrySet()) if (e.getValue() == c) p = Bukkit.getPlayer(e.getKey());
         Battle.State s = p == null ? null : Menus.pl.battle.state(p);
         final Player q = p;
-        if (!c.love.isEmpty() && !c.widowed) b.add(Menus.btn("GM: " + c.name + "'s love is dead", c.love + ": no more −" + Hearts.LOVE + " with anybody else", x -> { Menus.tellGm(c.name + "'s first love (" + c.love + ") is dead."); c.love = "the late " + c.love; c.loveOf = ""; c.widowed = true; reopen.run(); }));
+        if (!c.love.isEmpty() && !c.widowed) b.add(Menus.btn("GM: " + c.name + "'s love is dead", c.love + ": no more −" + Hearts.LOVE + " with anybody else", x -> { Dears.Dear d = c.dears.stream().filter(k -> Dears.loves(c, k)).findFirst().orElse(null); if (d != null) Dears.dead(c, d); else Hearts.widow(c); reopen.run(); }));
         if (s != null && s.film) b.add(Laurels.btn("GM: CUT his film", "his AP go for this turn and the next", c, f, reopen, () -> cut(Menus.pl, q, c)));
     }
 

@@ -329,7 +329,7 @@ class CapersTest extends MockGame {
         assertNotNull(s.fight.plan, "all of them (he is alone) want it");
         Ui.Page q = last("A fight to settle");
         assertEquals(gm, q.player());
-        assertEquals(4, s.fight.plan.ends.size());
+        assertEquals(4, s.fight.plan.ends.keySet().stream().filter(u -> s.fight.targets.get(u).drone == null).count(), "the four of them (their operator may have a drone up: TODO 91)");
         q.click(c.name + ": what it cost", (Object[]) new Object[0]);
         last(c.name + ": what it cost").click("So be it", "h", 7, "b", 1, "l", 1, "p", 40, "t", "a brick on the head");
         last("A fight to settle").click("All of theirs: fled");
@@ -345,24 +345,24 @@ class CapersTest extends MockGame {
 
     // ------------------------------------------------------------------ hearts
     @Test
-    void charmRaisesHowMuchTheyLikeHimAndTheFirstLoveIsJealous() {
+    void theFirstOneHeWinsIsHisLoveAndNobodyElseWillDo() {
         Character s = hold(Character.sample("Spoke"), "spokesman"), o = Character.sample("Other");
         String f = "patrol:towns", g = "traders";
         s.points[Rules.skillIndex("Rhetorics")] = 300;
-        assertEquals(0, Standing.own(s, f, false));
-        List<String> r = Hearts.charm(s, f, new Random(1));
-        assertEquals(Hearts.GAIN, Hearts.liked(s, f), r.toString());
-        assertEquals(Hearts.GAIN, Standing.own(s, f, false), "his talks, his trade, whom he asks to join");
-        assertTrue(Hearts.charm(s, f, new Random(1)).get(0).startsWith("!"), "once a week");
-        assertFalse(s.love.isEmpty(), "the first one is his love");
-        int with = Hearts.word(s, f), other = Hearts.word(s, g);
-        assertEquals(2 * Hearts.LOVE, with - other + Music.with(s, g) - Music.with(s, f));
-        s.widowed = true;
-        assertEquals(Hearts.word(s, f), Hearts.word(s, g) + Music.with(s, f) - Music.with(s, g));
-        o.points[Rules.skillIndex("Rhetorics")] = 0;
-        Hearts.charm(o, g, fixed(99));
-        assertEquals(-Hearts.LOSS, Hearts.liked(o, g));
-        assertTrue(o.love.isEmpty());
+        Dears.Dear a = Dears.make(s, f, "Telč", "healers", false, new Random(1)), b = Dears.make(s, g, "", "traders", false, new Random(2));
+        a.courted = b.courted = Integer.MIN_VALUE;
+        Dears.court(s, a, new Random(1));
+        assertEquals(a.name, s.love, "the first one is his love");
+        assertEquals(2 * Hearts.LOVE, Dears.word(s, a) - Dears.word(s, b) + Music.with(s, g) - Music.with(s, f));
+        Dears.rename(s, a, "Eva Malá");
+        assertTrue(Dears.loves(s, a) && s.love.equals("Eva Malá"));
+        Dears.dead(s, a);
+        assertTrue(s.widowed && s.love.equals("the late Eva Malá"));
+        assertEquals(Hearts.LOOKS * (s.attr(Rules.C, false) - 5) + Math.round(s.skill("Rhetorics")) + Music.with(s, g), Dears.word(s, b));
+        Dears.Dear c = Dears.make(o, g, "", "traders", false, new Random(3));
+        o.points[Rules.skillIndex("Rhetorics")] = 300;
+        Dears.court(o, c, new Random(1));
+        assertTrue(o.love.isEmpty(), "only who holds True Happy End");
     }
 
     @Test
