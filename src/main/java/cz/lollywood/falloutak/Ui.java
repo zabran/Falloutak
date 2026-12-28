@@ -115,6 +115,7 @@ final class Ui {
         void click(String label, Object... changed) {
             Btn b = button(label);
             if (b == null) throw new AssertionError("no button \"" + label + "\" on \"" + title + "\": " + labels());
+            Log.press(player, this, b, answers(changed));
             b.click(player, answers(changed));
         }
     }
@@ -192,9 +193,9 @@ final class Ui {
     }
 
     // ------------------------------------------------------------------ to Paper's dialogs (a real client only)
-    static ActionButton toButton(Btn b) {
+    static ActionButton toButton(Page pg, Btn b) {
         return ActionButton.create(Component.text(b.label()), Component.text(b.tip()), b.width() > 0 ? b.width() : Menus.width(b.label()),
-                DialogAction.customClick((view, audience) -> { if (audience instanceof Player p) b.then().accept(view, p); },
+                DialogAction.customClick((view, audience) -> { if (audience instanceof Player p) { Log.press(p, pg, b, view); b.then().accept(view, p); } },
                         ClickCallback.Options.builder().uses(1).lifetime(Duration.ofMinutes(30)).build()));
     }
 
@@ -220,10 +221,10 @@ final class Ui {
         List<DialogInput> in = new ArrayList<>();
         for (In i : pg.inputs()) in.add(toInput(i));
         List<ActionButton> buttons = new ArrayList<>();
-        for (Btn b : pg.buttons()) buttons.add(toButton(b));
+        for (Btn b : pg.buttons()) buttons.add(toButton(pg, b));
         DialogType type = switch (pg.type()) {
-            case MULTI -> DialogType.multiAction(buttons, pg.exit() == null ? null : toButton(pg.exit()), pg.columns());
-            case CONFIRM -> DialogType.confirmation(buttons.get(0), toButton(pg.exit()));
+            case MULTI -> DialogType.multiAction(buttons, pg.exit() == null ? null : toButton(pg, pg.exit()), pg.columns());
+            case CONFIRM -> DialogType.confirmation(buttons.get(0), toButton(pg, pg.exit()));
             case NOTICE -> DialogType.notice(buttons.get(0));
         };
         return Dialog.create(b -> b.empty().base(DialogBase.builder(Component.text(pg.title())).canCloseWithEscape(pg.escape()).body(body).inputs(in).build())

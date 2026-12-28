@@ -233,6 +233,7 @@ final class Meals {
             j.add(bo.what().substring(bo.what().indexOf(": ") + 2) + " for " + Txt.f(MEAT_HOURS) + " h");
         }
         Flesh.eaten(c, name, j, rnd);   // the 212th
+        if (Capers.rule("meal") && c.hp > 0 && c.hp < c.hpMax()) { int was = c.hp; c.hp = Math.min(c.hpMax(), c.hp + Capers.MEAL_HP); j.add("HP +" + (c.hp - was)); }   // Rules First
         if (tier == 3 && rarity == 3) hotMeal(c, name, j);
         if (tier >= 4) ration(c, rarity, j);
         switch (tier) {

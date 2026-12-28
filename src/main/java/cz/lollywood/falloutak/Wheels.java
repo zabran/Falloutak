@@ -110,7 +110,7 @@ final class Wheels {
             f.targets.put(e.getUniqueId(), t);
             b.label(e, t);
         }
-        if (k > 0) for (Player q : party) q.sendMessage(Component.text("What you travel with stands behind you: get on it (Q, " + BOARD_AP + " AP within "
+        if (k > 0) for (Player q : party) Log.send(q, Component.text("What you travel with stands behind you: get on it (Q, " + BOARD_AP + " AP within "
                 + Txt.f(REACH) + " blocks), or keep it between you and them.", NamedTextColor.AQUA));
     }
 
@@ -287,7 +287,7 @@ final class Wheels {
             Battle.Target t = s.fight.targets.get(seat.on);
             if (t == null || !canDrive(b.pl.character(q), drive(t))) continue;
             b.state(q).seat.drives = true;
-            q.sendMessage(Component.text("You take " + t.name + " over.", NamedTextColor.GREEN));
+            Log.send(q, Component.text("You take " + t.name + " over.", NamedTextColor.GREEN));
             break;
         }
     }

@@ -483,6 +483,7 @@ final class Crews {
         for (String name : c.members) mine += harm(sb, pl.roster.pop.person(name));
         mine += Reworks.harm(sb, vehicles(c));   // the 200th: the guns on their mounts
         for (Production.Beast a : beasts(c)) if (Training.knows(a, Training.Task.FIGHT)) mine += Training.figure(a, a.name, rnd).xp / Rules.KILL_XP;   // the 200th
+        if (Capers.iron(pl.roster.pop.leader)) mine *= 1.1;   // the 236th: Little Putin's own, without allies
         double theirs = harm(e, rnd), r = mine <= 0 ? 99 : theirs / mine;
         boolean holds = r < 1;
         double share = casualties(r);

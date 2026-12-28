@@ -129,6 +129,7 @@ final class Talks {
     static String parley(FalloutakPlugin pl, Player p, Travel.Met m, Player speaker) {
         if (!m.hostile() || !m.seen || !talks(m)) return "! you cannot talk to them";
         Character sc = pl.character(speaker);
+        if (Capers.loaded(speaker, sc, "the talk with " + m.e.kind().name() + "; Rhetorics", (int) Math.round(sc.skill("Rhetorics")), () -> Menus.say(p, parley(pl, p, m, speaker)))) return "The GM sets this roll.";   // the 236th
         Check k = check(sc, SEEN_FIRST + HOSTILE + Bribe.spend(sc, Bribe.talk(m)) + Achievements.talkBonus(sc, m.e.kind().key()), rnd(pl));   // TODO 114: Charismatic, The Orc Question
         Achievements.met(sc, m.e.kind().key());
         int failAt = k.ok() ? 0 : 1 + rnd(pl).nextInt(Battle.TALK_ROUNDS);

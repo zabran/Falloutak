@@ -205,6 +205,11 @@ final class Taming {
         List<String> out = new ArrayList<>();
         if (f == null) return out;
         for (Battle.Target t : f.targets.values()) {
+            if (t.ball != null) {   // the 236th: Kulička goes home with who called it
+                Player m = org.bukkit.Bukkit.getPlayer(t.ball);
+                if (!t.dead && m != null && Menus.pl != null) out.add(m.getName() + "'s: " + Capers.ball(Menus.pl, m, t.foe));
+                continue;
+            }
             if (t.tamed && !t.dead && base != null && into(t.foe) != null) {
                 Into in = into(t.foe);
                 base.addUnits("Livestock", in.tier(), in.rarity(), 1, List.of(in.name()));

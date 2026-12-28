@@ -462,13 +462,16 @@ public final class Forms {
         String cos = Cos.applyPending(draft);   // TODO 97: the CoS shop's grants (perks, numbers, +5 skill points, genes) on the new body
         String handed = Cos.deliver(pp, draft);   // TODO 98: the CoS weapons into his pack
         if (draft.myopic()) { pp.getInventory().addItem(Items.make("gear:Glasses", 1)); draft.wearing.add("Glasses"); }   // 22nd: brought, worn
-        if (!cos.isEmpty()) pp.sendMessage(Component.text("CoS shop: " + cos + (handed.isEmpty() ? "" : " · " + handed), NamedTextColor.GOLD));
+        if (!cos.isEmpty()) Log.send(pp, Component.text("CoS shop: " + cos + (handed.isEmpty() ? "" : " · " + handed), NamedTextColor.GOLD));
         draft.hp = draft.hpMax();
         for (Rules.Stat st : Rules.Stat.values())
             draft.survival.put(st, switch (st) { case POISON, RADS, HYPOTHERMIA, HYPERTHERMIA, PAIN -> 0.0; default -> draft.max(st); });
+        Character old = pl.characters.get(pp.getUniqueId());
+        Hearts.carry(old, draft);   // his achievements are the player's: they stay (as from a group)
+        if (old != null && (old.dead || old.retired)) try { pl.store.saveFallen(pp.getUniqueId(), old); } catch (Exception e) { pl.getLogger().warning("could not keep " + old.name + ": " + e); }
         pl.characters.put(pp.getUniqueId(), draft);
-        pp.sendMessage(Component.text("Character " + draft.name + " created.", NamedTextColor.GREEN));
-        SheetView.open(pp, draft, SheetView.Page.OVERVIEW);
+        Log.send(pp, Component.text("Character " + draft.name + " created.", NamedTextColor.GREEN));
+        Hearts.heir(pl, pp, old, draft, x -> SheetView.open(x, draft, SheetView.Page.OVERVIEW));
     }
 
     // ------------------------------------------------------------------ level-up: skill points, one slider a skill
@@ -519,7 +522,7 @@ public final class Forms {
                         c.unspentSkillPoints -= want[i] - pts;
                         sb.append(Rules.SKILLS.get(i).name()).append(c.hidden(Rules.SKILLS.get(i).name()) ? " (the GM's number)  " : " +" + Txt.f(gain) + " %  ");
                     }
-                    pp.sendMessage(Component.text("Spent: " + sb, NamedTextColor.GREEN));
+                    Log.send(pp, Component.text("Spent: " + sb, NamedTextColor.GREEN));
                     if (onSpent != null) onSpent.accept(pp); else SheetView.open(pp, c, SheetView.Page.SKILLS);   // onSpent opens what follows
                 }),
                 button("Cancel", "nothing spent", (v, pp) -> SheetView.open(pp, c, SheetView.Page.SKILLS)));

@@ -234,7 +234,7 @@ final class Bats {
             String key = p.getUniqueId() + ":" + i;
             if (!Objects.equals(told.get(key), day)) {
                 told.put(key, day);
-                p.sendMessage(Component.text(why, NamedTextColor.GRAY));
+                Log.send(p, Component.text(why, NamedTextColor.GRAY));
             }
             return;
         }

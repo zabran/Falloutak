@@ -344,11 +344,11 @@ class LaurelsTest extends MockGame {
         c.person = "mark";
         c.level = 2;
         List<String> l = names(Achievements.buttons(p, c, () -> { }));
-        assertTrue(l.stream().anyMatch(x -> x.startsWith("Fate Point: +10")) && l.contains("Use: EvGen") && l.stream().anyMatch(x -> x.contains("Mad Morik")), l.toString());
-        assertFalse(Achievements.use(p, c, fx(c, "evgen")).startsWith("!"));
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("Fate Point: +10")) && !l.contains("Use: EvGen") && l.stream().anyMatch(x -> x.contains("Mad Morik")), l.toString());
+        assertEquals("GM", fx(c, "evgen").use(), "the GM's own (the 236th)");
+        assertFalse(Achievements.use(p, c, fx(c, "upside-down-society")).startsWith("!"));
         Achievements.sessions.count = 40;
-        assertTrue(Achievements.use(p, c, fx(c, "evgen")).startsWith("! used this game"));
-        assertFalse(names(Achievements.buttons(p, c, () -> { })).contains("Use: EvGen"));
+        assertTrue(Achievements.use(p, c, fx(c, "upside-down-society")).startsWith("! used this game"));
         c.person = "spokesman";
         c.dead = true;
         l = names(Achievements.buttons(p, c, () -> { }));
@@ -431,7 +431,7 @@ class LaurelsTest extends MockGame {
     @Test
     void buildingInventingJoiningMarchingAndLooting() {
         Character a = of("arag"), n = of("");
-        assertEquals(10, Laurels.recruit(a));
+        assertEquals(0, Laurels.recruit(a), "Founder +10, Little Putin -10");
         assertEquals(1 / 0.9, Laurels.pace(List.of(n, a)), 1e-9);
         assertEquals(1, Laurels.pace(List.of(n)), 1e-9);
         assertEquals(1 / 0.9, Feats.pace(List.of(a)), 1e-9);
@@ -448,7 +448,7 @@ class LaurelsTest extends MockGame {
         assertEquals(0.9, Laurels.builds(house, List.of(other, him)), 1e-9);
         assertEquals(1, Laurels.builds(house, List.of(other)), 1e-9);
         assertEquals(1, Laurels.builds(craft, List.of(him)), 1e-9);
-        for (String id : List.of("kulicka", "vyberove-rizeni-temnych-bohu", "dark-past", "you-are-what-you-eat", "one-more-restart")) assertEquals("game", fx(a, id).limit(), id);
+        for (String id : List.of("kulicka", "vyberove-rizeni-temnych-bohu", "dark-past", "one-more-restart")) assertEquals("game", fx(a, id).limit(), id);
         assertEquals("session", fx(a, "rules-first").limit());
     }
 

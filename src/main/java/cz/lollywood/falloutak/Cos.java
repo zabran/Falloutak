@@ -766,7 +766,7 @@ final class Cos {
                 Player who = Bukkit.getPlayerExact(a[1]);
                 if (who == null) return a[1] + " is not online.";
                 String r = toggle(pl.character(who), a[2]);
-                if (!r.startsWith("!")) { who.sendMessage(net.kyori.adventure.text.Component.text(r, net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE)); pl.save(who.getUniqueId()); }
+                if (!r.startsWith("!")) { Log.send(who, net.kyori.adventure.text.Component.text(r, net.kyori.adventure.text.format.NamedTextColor.DARK_PURPLE)); pl.save(who.getUniqueId()); }
                 return r;
             }
             case "grant", "revoke", "list" -> {

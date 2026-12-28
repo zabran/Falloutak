@@ -136,7 +136,7 @@ final class Prologue {
             say(x, r);
             if (!r.startsWith("!")) {
                 tellGm("prologue: " + r);
-                for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text(r, NamedTextColor.GOLD));
+                for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) Log.send(o, Component.text(r, NamedTextColor.GOLD));
             }
             gmMenu(pl, x);
         }), x -> gmMenu(pl, x))));

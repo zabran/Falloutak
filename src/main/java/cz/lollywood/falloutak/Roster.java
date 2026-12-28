@@ -43,7 +43,7 @@ final class Roster implements CommandExecutor {
         try { pop.save(popFile); } catch (Exception e) { pl.getLogger().warning("could not save population.json: " + e); }
     }
 
-    private static void say(CommandSender s, String text, NamedTextColor col) { s.sendMessage(Component.text(text, col)); }
+    private static void say(CommandSender s, String text, NamedTextColor col) { Log.send(s, Component.text(text, col)); }
 
     private static boolean gm(CommandSender s) {
         if (s.hasPermission("falloutak.gm")) return true;
@@ -142,7 +142,7 @@ final class Roster implements CommandExecutor {
         Character c = pl.character(who);
         String up = c.gainXp(n);
         String g = pool(c.group, n);
-        who.sendMessage(Component.text("+" + n + " XP" + (why.isEmpty() ? "" : " (" + why + ")") + ": " + c.xp + " / "
+        Log.send(who, Component.text("+" + n + " XP" + (why.isEmpty() ? "" : " (" + why + ")") + ": " + c.xp + " / "
                 + Rules.xpForLevel(c.level + 1) + " to level " + (c.level + 1) + "." + (up.isEmpty() ? "" : " " + up), NamedTextColor.GREEN));
         if (!up.isEmpty()) Sfx.to(who, "levelup");
         return who.getName() + " +" + n + (up.isEmpty() ? "" : " (" + up + ")") + (g.isEmpty() ? "" : "; " + g);
@@ -367,7 +367,7 @@ final class Roster implements CommandExecutor {
                 + d.unspentSkillPoints + "." : "") : "The group has no record of its levels from before 0.39.0: its skill points stay as they are.")
                 + (d.perksDue() > 0 ? " Perks to pick: " + d.perksDue() + "." : "") + " " + dead.name + " is kept among the fallen.", NamedTextColor.GREEN);
         java.util.function.Consumer<Player> perks = x -> { if (d.perksDue() > 0) Menus.perkPick(x, d, null); else SheetView.open(x, d, SheetView.Page.OVERVIEW); };
-        if (d.unspentSkillPoints > 0) Forms.spend(p, pl, d, perks); else perks.accept(p);
+        Hearts.heir(pl, p, dead, d, x -> { if (d.unspentSkillPoints > 0) Forms.spend(x, pl, d, perks); else perks.accept(x); });   // the 236th
     }
 
     /** A teacher by name: a player online, else an NPC statblock (a group's or any). */

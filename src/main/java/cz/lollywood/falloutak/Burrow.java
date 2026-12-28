@@ -245,7 +245,7 @@ final class Burrow {
     /** The world map's button while they lie open: an hour's digging, what is found into his pack. */
     static void button(FalloutakPlugin pl, Player p, List<Ui.Btn> b) {
         if (!open()) return;
-        b.add(Menus.btn("Search the Krtek's molehills (1 h)", "heaps as big as a shed: its claws bring up what was buried", x -> { x.sendMessage(net.kyori.adventure.text.Component.text(search(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
+        b.add(Menus.btn("Search the Krtek's molehills (1 h)", "heaps as big as a shed: its claws bring up what was buried", x -> { Log.send(x, net.kyori.adventure.text.Component.text(search(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
     }
 
     static String search(FalloutakPlugin pl, Player p) {

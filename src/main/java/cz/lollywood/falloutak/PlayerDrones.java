@@ -206,8 +206,8 @@ final class PlayerDrones {
         raise(p, s, c, it, d, p.getLocation().clone(), more);
         String m = "Your " + d.name + " is up (" + LAUNCH_AP + " AP)." + more + " Right click it again to fly it ("
                 + (c.hasPerk("Drone Jockey") ? "Drone Jockey: none of your AP" : TAKE_AP + " of your AP") + ").";
-        p.sendMessage(Component.text(m, NamedTextColor.GREEN));
-        for (Player q : b.players(s.fight)) if (!q.equals(p)) q.sendMessage(Component.text(p.getName() + " launches " + d.name + ".", NamedTextColor.GREEN));
+        Log.send(p, Component.text(m, NamedTextColor.GREEN));
+        for (Player q : b.players(s.fight)) if (!q.equals(p)) Log.send(q, Component.text(p.getName() + " launches " + d.name + ".", NamedTextColor.GREEN));
         b.show(p, s, c, "your " + d.name + " is up");
         return m;
     }
@@ -237,13 +237,13 @@ final class PlayerDrones {
             Production.Design d = Items.made(Items.id(it));
             if (!company(d) || Items.up(it) != null || Arena.FOES.get(d.drone.foe) == null) continue;
             if (d.drone.minutes > 0 && Items.charge(it, d.drone) <= 0) {
-                p.sendMessage(Component.text("Your " + d.name + "'s cell is flat: it stays down.", NamedTextColor.GRAY));
+                Log.send(p, Component.text("Your " + d.name + "'s cell is flat: it stays down.", NamedTextColor.GRAY));
                 continue;
             }
             StringBuilder more = new StringBuilder();
             raise(p, s, c, it, d, beside(p, k++), more);
             inv.setItem(i, it);
-            p.sendMessage(Component.text("Your " + d.name + " came along: it is up beside you." + more + " Its controller on your belt, right click flies it.", NamedTextColor.GREEN));
+            Log.send(p, Component.text("Your " + d.name + " came along: it is up beside you." + more + " Its controller on your belt, right click flies it.", NamedTextColor.GREEN));
         }
     }
 
@@ -382,7 +382,7 @@ final class PlayerDrones {
         String m = "You fly your " + d.name + (cost > 0 ? " (" + cost + " of your AP)" : " (Drone Jockey: none of your AP)") + ": its own " + t.ap
                 + " AP, " + Txt.f(Math.round(fl.perBlock * 100) / 100.0) + " AP a block" + (fl.flies ? " (fly up and down as in creative)" : "")
                 + (t.own != null && t.own.link > 0 ? ", within " + t.own.link + " blocks of you" : "") + "; the last hotbar slot takes you back.";
-        p.sendMessage(Component.text(m, NamedTextColor.GREEN));
+        Log.send(p, Component.text(m, NamedTextColor.GREEN));
         b.show(p, s, c, "flying your " + d.name);
         return m;
     }
@@ -565,7 +565,7 @@ final class PlayerDrones {
                 b.label(le, t);
                 m = "A Power " + Rules.roman(tier) + " cell from your pack swapped into your " + d.name + " (" + SWAP_AP + " AP): "
                         + Items.chargeText(t.charge, t.own) + ", it is up again.";
-                p.sendMessage(Component.text(m, NamedTextColor.GREEN));
+                Log.send(p, Component.text(m, NamedTextColor.GREEN));
             }
         }
         b.show(p, s, c, m);
@@ -802,7 +802,7 @@ final class PlayerDrones {
             String want = t.item;
             if (Battle.removeIds(p, id -> id.equals(want), 1) <= 0) continue;
             if (t.dead) {
-                p.sendMessage(Component.text("Your " + d.name + (t.linkLost ? " fell when its link was cut: lost." : t.own != null && t.own.once ? " is spent." : " is wrecked: lost."), NamedTextColor.RED));
+                Log.send(p, Component.text("Your " + d.name + (t.linkLost ? " fell when its link was cut: lost." : t.own != null && t.own.once ? " is spent." : " is wrecked: lost."), NamedTextColor.RED));
                 continue;
             }
             ItemStack back = Items.drone(d, Math.max(1, Math.min(100, 100.0 * t.hp / t.hpMax)), t.charge);

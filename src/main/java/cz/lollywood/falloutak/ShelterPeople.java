@@ -319,6 +319,8 @@ final class ShelterPeople {
         Map<String, Integer> m = new LinkedHashMap<>();
         for (String w : who) m.put(w, 0);
         for (Population.Group g : groups(pl)) { String b = backs(pl, g, who); if (!b.isEmpty()) m.merge(b, pop(pl).grown(g.name), Integer::sum); }
+        int all = sum(m);
+        for (String w : who) if (Capers.votes(w) > 1) m.merge(w, (int) Math.ceil(all / 10.0), Integer::sum);   // the 236th: Maxie for Empress
         return m;
     }
 

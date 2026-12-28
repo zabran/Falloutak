@@ -665,5 +665,5 @@ final class Feats {
         return out + " is gone; " + in + ": " + t.bonus() + "; " + t.drawback() + ".";
     }
 
-    static void news(Player p, String text) { if (!text.isEmpty()) p.sendMessage(Component.text(text.trim(), NamedTextColor.GOLD)); }
+    static void news(Player p, String text) { if (!text.isEmpty()) Log.send(p, Component.text(text.trim(), NamedTextColor.GOLD)); }
 }

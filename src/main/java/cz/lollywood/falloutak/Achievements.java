@@ -183,8 +183,8 @@ final class Achievements {
         Long last = reminded.get(key);
         if (last != null && now - last < REMIND_MS) return;
         reminded.put(key, now);
-        p.sendMessage(Component.text("Your achievements could apply here (sheet, Achievements):", NamedTextColor.LIGHT_PURPLE));
-        for (String s : l) p.sendMessage(Component.text("  " + s, NamedTextColor.LIGHT_PURPLE));
+        Log.send(p, Component.text("Your achievements could apply here (sheet, Achievements):", NamedTextColor.LIGHT_PURPLE));
+        for (String s : l) Log.send(p, Component.text("  " + s, NamedTextColor.LIGHT_PURPLE));
         List<String> names = new ArrayList<>();
         for (Fx f : of(c)) if (f.remind().contains(situation) && !(f.isSwitch() && isOn(c, f))) names.add(f.name() + (f.use().equals("GM") ? " (your switch)" : f.use().equals("A") ? (f.built() ? " (applied by itself)" : " (yours until automatic)") : ""));
         Menus.tellGm(p.getName() + " (" + c.name + "): " + SITUATIONS.getOrDefault(situation, situation) + ", could apply: " + String.join(", ", names));
@@ -404,6 +404,11 @@ final class Achievements {
         Map<String, Integer> used = new HashMap<>();
         /** Whom each holder laid low in this game (Megakills). */
         Map<String, Integer> kills = new HashMap<>();
+        /** The 236th: what waits for the GM ({@link Asks}); the old rule that holds and its session ({@link Capers#RULES}); whom Maxie's holder backs. */
+        List<Asks.Ask> asks = new ArrayList<>();
+        int askNext, ruleSession = -1;
+        String rule = "";
+        Map<String, String> backs = new HashMap<>();
     }
     static Sessions sessions = new Sessions();
     static final int DEATH_SPELL_EVERY = 10;
@@ -449,7 +454,7 @@ final class Achievements {
                 String g = Laurels.gift(pl.character(p), pl.rnd);
                 if (g.isEmpty()) continue;
                 Items.give(p, g, 1);
-                p.sendMessage(Component.text("A stranger you have never seen puts something into your hand and is gone (Divine Support).", NamedTextColor.GOLD));
+                Log.send(p, Component.text("A stranger you have never seen puts something into your hand and is gone (Divine Support).", NamedTextColor.GOLD));
                 Menus.tellGm("Divine Support: a mysterious stranger gave " + p.getName() + " " + g + ".");
             }
             out = "Fallouťák session " + sessions.count + " counted today.";

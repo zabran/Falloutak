@@ -100,11 +100,12 @@ final class Menus {
 
     static Component line(String s, NamedTextColor col) { return Component.text(s, col); }
 
-    static void say(Player p, String s) { for (String l : s.split("\n")) p.sendMessage(Component.text(l, l.startsWith("!") ? NamedTextColor.RED : NamedTextColor.YELLOW)); }
+    static void say(Player p, String s) { for (String l : s.split("\n")) Log.send(p, Component.text(l, l.startsWith("!") ? NamedTextColor.RED : NamedTextColor.YELLOW)); }
 
     /** Tells every GM online (a surgery, a revival: so the GM can object). */
     static void tellGm(String s) {
-        for (Player g : Bukkit.getOnlinePlayers()) if (g.hasPermission("falloutak.gm")) g.sendMessage(Component.text("[GM] " + s, NamedTextColor.GRAY));
+        Log.write("GM", s);
+        for (Player g : Bukkit.getOnlinePlayers()) if (g.hasPermission("falloutak.gm")) Log.send(g, Component.text("[GM] " + s, NamedTextColor.GRAY));
     }
 
     static String pct(double v) { return Txt.f(Math.round(v * 10) / 10.0) + " %"; }
@@ -145,7 +146,7 @@ final class Menus {
     // ------------------------------------------------------------------ who is acted on: a player or an NPC figurant
     /** A character in the world: a player, or an NPC figurant (its statblock; the GM plays it, so it agrees by itself). */
     record Who(String name, Character c, Player player, org.bukkit.entity.Entity entity) {
-        void tell(String s, NamedTextColor col) { if (player != null) player.sendMessage(Component.text(s, col)); }
+        void tell(String s, NamedTextColor col) { if (player != null) Log.send(player, Component.text(s, col)); }
         boolean npc() { return player == null; }
     }
 
@@ -255,6 +256,7 @@ final class Menus {
         b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
                 + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
                 + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
+        Capers.inFight(p, c, b);   // the 236th: his achievements' own
         Cos.Option rage = Cos.rager(c);   // TODO 52: a rage of his (Berserk, RULED 12-12)
         if (rage != null) {
             String no = Cos.rageRefused(c);
@@ -1493,6 +1495,11 @@ final class Menus {
         b.add(btn("Award XP", "kills, checks, a found area, research, a quest (part 6): into the PCs and their groups' pools", Menus::xpMenu));
         b.add(btn("The prologue" + (pl.production.prologue ? " (day " + Prologue.day(pl) + ")" : ""), "TODO 105, the shelter year: start it (day D), end it", x -> Prologue.gmMenu(pl, x)));
         b.add(btn("The last-minute hauls (" + pl.production.hauls.size() + ")", "the prologue: who grabbed what; a pick taken back while all of it is still there", Hauls::gmPage));
+        b.add(btn("What waits for you" + (Asks.open().isEmpty() ? "" : " (" + Asks.open().size() + ")"), "the wishes, the questions and the debts of the achievements: answer them, or strike them off", Asks::page));
+        Battle.Fight settle = Settled.waiting(pl);
+        if (settle != null) b.add(btn("! The fight to settle", "they all want it settled without playing it: what it cost them", x -> Settled.page(pl, x, settle)));
+        b.add(btn("The casting call: who answers", "the radio answers to Výběrové řízení temných bohů, each at your word", x -> Capers.bids(pl, x)));
+        b.add(btn("The log: what they did", "every button pressed, every roll and result, every item taken, by day and by words (a file a day: plugins/Falloutak/log)", Log::page));
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",
                 x -> Quests.gmPage(pl, x)));
@@ -1814,7 +1821,7 @@ final class Menus {
                         String was = pop.leader;
                         pop.leader = s.equals("nobody") ? "" : s;
                         if (!was.isEmpty() && !was.equals(pop.leader) && Society.personal(pop.government))   // the 180th: the leader removed
-                            y.sendMessage(Component.text(Abroad.leaderGone(Diplomacy.US, pop, pop.worldHours), NamedTextColor.YELLOW));
+                            Log.send(y, Component.text(Abroad.leaderGone(Diplomacy.US, pop, pop.worldHours), NamedTextColor.YELLOW));
                         pl.roster.save();
                         faction(y);
                     }, Menus::faction)));
@@ -2189,7 +2196,7 @@ final class Menus {
                     boolean doc = Boolean.TRUE.equals(v.getBoolean("doc"));
                     String r = pl.roster.award(who, Rules.checkXp(v.getFloat("d"), doc), doc ? "Doctor" : "a check");
                     String ho = pl.character(who).handsOn(v.getText("skill"), handsOnSession());
-                    if (!ho.isEmpty()) { who.sendMessage(Component.text(ho, NamedTextColor.GREEN)); pl.save(who.getUniqueId()); r += " · " + ho; }
+                    if (!ho.isEmpty()) { Log.send(who, Component.text(ho, NamedTextColor.GREEN)); pl.save(who.getUniqueId()); r += " · " + ho; }
                     say(x, r);
                     xpMenu(x);
                 }), Menus::xpMenu);
@@ -2323,7 +2330,7 @@ final class Menus {
                         Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock).harder(Laurels.guard(pl));   // Dead Evidence
                         for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd, pl.production::cellEscape)) {
                             say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
-                            for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) o.sendMessage(Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
+                            for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) Log.send(o, Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
                         }
                     }
                     if (all) {   // part 7: the buildings' jobs, power and water by the day, upkeep by the week

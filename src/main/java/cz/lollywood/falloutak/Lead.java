@@ -136,7 +136,7 @@ final class Lead {
         tick(b.pl);
         if (s.fight == null) return;
         figures(b.pl, s.fight);
-        if (c.led > 0 && !s.ledTold) { s.ledTold = true; p.sendMessage(Component.text(c.ledBy + " leads you: +" + Math.round(c.led) + " to every skill while in range.", NamedTextColor.GREEN)); }
+        if (c.led > 0 && !s.ledTold) { s.ledTold = true; Log.send(p, Component.text(c.ledBy + " leads you: +" + Math.round(c.led) + " to every skill while in range.", NamedTextColor.GREEN)); }
         if (c.hasPerk("Rally") && !s.rallied && allNear(b, p, s, c)) rally(b, p, s, c);
     }
 
@@ -173,7 +173,7 @@ final class Lead {
             if (s.fight.turn.contains(u) && !s.fight.done.contains(u) && qs.round == s.fight.round && !qs.enemyTurn) { qs.ap += RALLY; qs.apAtAnchor += RALLY; b.show(q, qs, b.pl.character(q), "+" + RALLY + " AP"); }
             else qs.rally = RALLY;
             who.add(q.getName());
-            q.sendMessage(Component.text(p.getName() + " rallies you: +" + RALLY + " AP.", NamedTextColor.GREEN));
+            Log.send(q, Component.text(p.getName() + " rallies you: +" + RALLY + " AP.", NamedTextColor.GREEN));
         }
         for (Map.Entry<UUID, Battle.Target> e : s.fight.targets.entrySet()) {
             Battle.Target t = e.getValue();
@@ -182,7 +182,7 @@ final class Lead {
         }
         if (who.isEmpty()) return "! nobody in range (" + Math.round(r) + " blocks)";
         s.rallied = true;
-        p.sendMessage(Component.text("You rally " + String.join(", ", who) + ": +" + RALLY + " AP each.", NamedTextColor.GREEN));
+        Log.send(p, Component.text("You rally " + String.join(", ", who) + ": +" + RALLY + " AP each.", NamedTextColor.GREEN));
         return "rallied: " + String.join(", ", who);
     }
 }

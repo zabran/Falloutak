@@ -131,7 +131,7 @@ final class Anomalies {
     void apply(Player p, Character c) {
         Zones.Zone z = c.dead ? null : at(p.getLocation().add(0, 0.5, 0));
         if (z != null && CosWear.unbent(c, z.anomaly)) {   // TODO 52: it bends the world round him, not him; its heart he may still empty
-            if (!z.id.equals(c.anomalyPassed)) p.sendMessage(Component.text("AN ANOMALY: " + KINDS.get(z.anomaly).name() + " (" + KINDS.get(z.anomaly).tell() + "). It parts round you.", NamedTextColor.LIGHT_PURPLE));
+            if (!z.id.equals(c.anomalyPassed)) Log.send(p, Component.text("AN ANOMALY: " + KINDS.get(z.anomaly).name() + " (" + KINDS.get(z.anomaly).tell() + "). It parts round you.", NamedTextColor.LIGHT_PURPLE));
             c.anomalyPassed = z.id;
             if (z.centre(p.getWorld()).distanceSquared(p.getLocation().add(0, 0.5, 0)) <= 2.25) heart(p, z);
             z = null;
@@ -152,7 +152,7 @@ final class Anomalies {
         physical(p, c, z);
         if (!z.id.equals(before)) {
             String s = z.anomaly.equals("mirage") ? mirageEnter(p, c, z) : enter(c, z, pl.zones.round, rnd);
-            p.sendMessage(Component.text(s, NamedTextColor.LIGHT_PURPLE));
+            Log.send(p, Component.text(s, NamedTextColor.LIGHT_PURPLE));
             pl.zones.save();
         }
         if (c.anomalyCentre) heart(p, z);
@@ -163,7 +163,7 @@ final class Anomalies {
     private void heart(Player p, Zones.Zone z) {
         if (z.artifact.isEmpty()) return;
         Items.give(p, "artifact:" + z.artifact, 1);
-        p.sendMessage(Component.text("You take the " + z.artifact + " from the " + KINDS.get(z.anomaly).name() + "'s heart: " + ARTIFACTS.get(z.artifact).text()
+        Log.send(p, Component.text("You take the " + z.artifact + " from the " + KINDS.get(z.anomaly).name() + "'s heart: " + ARTIFACTS.get(z.artifact).text()
                 + " (it acts from your hotbar).", NamedTextColor.GOLD));
         z.artifact = "";
         pl.zones.save();
@@ -481,7 +481,7 @@ final class Anomalies {
         seen.remove(z.id);
         for (Player g : p.getWorld().getPlayers())
             if (g != p && g.hasPermission("falloutak.gm") && g.getLocation().distanceSquared(p.getLocation()) <= 64 * 64)
-                g.sendMessage(Component.text(p.getName() + " is in a mirage and did not see through it (Perception, d100 " + d + " > " + need
+                Log.send(g, Component.text(p.getName() + " is in a mirage and did not see through it (Perception, d100 " + d + " > " + need
                         + "): he sees its figures, monsters and people that are not there.", NamedTextColor.LIGHT_PURPLE));
         return "Something moves at the edge of your sight.";
     }
@@ -879,7 +879,7 @@ final class Anomalies {
         rainWorld = w.getName();
         rainEnd = pl.zones.round + Math.max(1, rounds);
         Battle.cosmetic(() -> { w.setStorm(true); w.setThundering(true); });
-        for (Player p : w.getPlayers()) p.sendMessage(Component.text("THE BLACK RAIN. Out under the sky it burns and it is hot: get under a roof.", NamedTextColor.DARK_RED));
+        for (Player p : w.getPlayers()) Log.send(p, Component.text("THE BLACK RAIN. Out under the sky it burns and it is hot: get under a roof.", NamedTextColor.DARK_RED));
         return "The Black Rain falls on " + w.getName() + " for " + rounds + " rounds: out in it each round +" + Txt.f(RAIN_RADS)
                 + " rads (before resistance) and the acid's d4; a roof or the hazard suit keeps it off.";
     }
@@ -923,19 +923,19 @@ final class Anomalies {
                 signShown = sign;
                 String line = WARNINGS[Math.min(WARNINGS.length - 1, sign)];
                 for (Player p : w.getPlayers()) {
-                    p.sendMessage(Component.text(line, NamedTextColor.GRAY));
+                    Log.send(p, Component.text(line, NamedTextColor.GRAY));
                     Battle.cosmetic(() -> p.playSound(p.getLocation(), sign == 1 ? Sound.ENTITY_BAT_TAKEOFF : Sound.BLOCK_BEACON_AMBIENT, 0.8f, 0.6f));
                 }
             }
             if (warnFor > 0 && rainTicks >= warnFor && (!anyInRounds(w) || pl.zones.round >= warnRound + WARN_ROUNDS)) {
                 String s = breakStorm(w, rainRounds);
-                for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("falloutak.gm")) p.sendMessage(Component.text(s, NamedTextColor.GOLD));
+                for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("falloutak.gm")) Log.send(p, Component.text(s, NamedTextColor.GOLD));
             }
             return;
         }
         if (pl.zones.round >= rainEnd) {
             String s = stop();
-            for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("falloutak.gm")) p.sendMessage(Component.text(s, NamedTextColor.GOLD));
+            for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("falloutak.gm")) Log.send(p, Component.text(s, NamedTextColor.GOLD));
             return;
         }
         for (Player p : w.getPlayers()) {

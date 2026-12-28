@@ -237,7 +237,7 @@ final class Overgrowth {
                         x -> { String r = Lodge.enter(pl, x); Menus.say(x, r); if (r.startsWith("!")) Travel.menu(pl, x); }));
             }
             b.add(Menus.btn("Break the beavers' dam (" + Txt.f(BREAK_H) + " h, shared)", "the road is free again, the pond and its fish are gone",
-                    x -> { x.sendMessage(Component.text(breakDam(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
+                    x -> { Log.send(x, Component.text(breakDam(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
         }
         if (forest(m, Travel.pi, Travel.pj) < 1) {
             Nest n = near(m, Travel.pi, Travel.pj, NEST_MAX);
@@ -246,7 +246,7 @@ final class Overgrowth {
         }
         if (near(m, Travel.pi, Travel.pj, BURN_KM) != null)
             b.add(Menus.btn("Burn the bark beetles' nest (" + BURN_MIN / 60 + " h)", "Survival " + BURN_NEED + " and a fire bottle: the forest stops dying",
-                    x -> { x.sendMessage(Component.text(burn(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
+                    x -> { Log.send(x, Component.text(burn(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
     }
 
     // ------------------------------------------------------------------ the weeks

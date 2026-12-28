@@ -1368,11 +1368,11 @@ final class Barter implements Listener {
         Character buyer = pl.character(p);
         if (!buyer.wanted.isEmpty()) {   // TODO 59: his Fixer's man has it
             Talks.wares.merge(buyer.wanted, 1, Integer::sum);
-            p.sendMessage(Component.text("\"You are looking for " + Talks.name(buyer.wanted) + "? I was told you would come.\" (your Fixer)", NamedTextColor.GOLD));
+            Log.send(p, Component.text("\"You are looking for " + Talks.name(buyer.wanted) + "? I was told you would come.\" (your Fixer)", NamedTextColor.GOLD));
             buyer.wanted = "";
         }
         if (fresh) Appraisal.passOff(this, s, pl.rnd);   // 0.261.0 (28th): some pass a ware off as a better one
-        for (String x : Appraisal.appraise(s, pl.character(p), pl.rnd)) p.sendMessage(Appraisal.told(x));
+        for (String x : Appraisal.appraise(s, pl.character(p), pl.rnd)) Log.send(p, Appraisal.told(x));
         s.inv = Bukkit.createInventory(s, 54, Component.text("Barter: " + (Talks.producer != null ? producerName(s.town, Talks.producer) : m.e.kind().name())));
         render(s);
         p.openInventory(s.inv);
@@ -1533,7 +1533,7 @@ final class Barter implements Listener {
             String news = leave(s);
             Bukkit.getScheduler().runTask(pl, () -> { p.closeInventory(); if (!news.isEmpty()) Menus.say(p, news); Travel.menu(pl, p); });
         } else if (r.equals("research")) Bukkit.getScheduler().runTask(pl, () -> { p.closeInventory(); researchPage(p, s); });
-        else if (!r.isEmpty()) p.sendMessage(Component.text(r, r.startsWith("!") ? NamedTextColor.GRAY : NamedTextColor.GREEN));
+        else if (!r.isEmpty()) Log.send(p, Component.text(r, r.startsWith("!") ? NamedTextColor.GRAY : NamedTextColor.GREEN));
     }
 
     @EventHandler

@@ -152,7 +152,7 @@ public final class Combat {
         int sum = 0;
         for (int v : t.values()) sum += v;
         boolean out = s.blocks > s.range;
-        return new ToHit(out ? 0 : sum, t, out);   // no 95 % cap (Marek 11-14: *"no, I hated that"*)
+        return new ToHit(out ? 0 : Capers.rule("cap") ? Math.min(95, sum) : sum, t, out);   // no 95 % cap (but by Rules First, the 236th) (Marek 11-14: *"no, I hated that"*)
     }
 
     // ------------------------------------------------------------------ the roll
@@ -403,6 +403,7 @@ public final class Combat {
      * {@code extra} of d6 a round on top (the magnet 2, the Lodestone 1; 09c). Returns the round (0-based) that jams, or −1.
      */
     static int jamAt(double condition, int rounds, java.util.function.IntSupplier d100, int extra) {
+        if (Capers.rule("jam")) return -1;   // Rules First: Fallout 2's guns never jam
         int base = (int) Math.round(75 - 100 * condition);
         for (int i = 0; i < Math.max(1, rounds); i++) {
             if (extra > 0 && 1 + (d100.getAsInt() - 1) * 6 / 100 <= extra) return i;
@@ -434,7 +435,8 @@ public final class Combat {
         double dtE = dt / (bypass ? 5.0 : 1.0);
         double drE = dr < 0 ? Math.max(-1, dr)   // TODO 51: a body it harms more (bark in a fire: twice; the necroat's thin skin)
                 : Math.max(0, Math.min(1, (1 - ammoPenetration) * dr / (bypass ? 5.0 : 1.0)));
-        return Math.max(0, (base * dm - dtE) * (1 - drE));
+        double through = Math.max(0, (base * dm - dtE) * (1 - drE));
+        return Capers.rule("fifth") ? Math.max(through, base * dm / 5) : through;   // Rules First: New Vegas's least fifth
     }
 
     /**

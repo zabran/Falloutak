@@ -116,7 +116,7 @@ class AchievementsTest extends MockGame {
         p.setOp(false);
         List<Ui.Btn> b = Achievements.buttons(p, c, () -> {});
         assertTrue(b.stream().anyMatch(x -> x.label().equals("On: The Lieutenant's Coat")));
-        assertTrue(b.stream().anyMatch(x -> x.label().equals("Use: Free Hand")), "a use");
+        assertTrue(b.stream().anyMatch(x -> x.label().startsWith("A kayak of")), "a use");
         assertTrue(b.stream().noneMatch(x -> x.label().contains("Revenge")), "a [GM] switch is not his");
         Achievements.switchOn(c, fx(c, "Let the City Burn"), null);
         assertTrue(Achievements.command(plugin, new String[] {"unlink", p.getName()}).contains("no achievements"));

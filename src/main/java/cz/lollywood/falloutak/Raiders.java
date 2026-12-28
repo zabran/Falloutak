@@ -566,7 +566,7 @@ final class Raiders {
         for (Battle.Target x : f.targets.values()) was.put(x, new boolean[]{x.touched, x.byParty});
         int hp0 = o.hp;
         if (r.critFail()) {
-            Combat.Failure cf2 = Combat.critFailure(r.degree(), Combat.fireWeapon(w.damageType));
+            Combat.Failure cf2 = Combat.critFailure(Capers.misfortune(b, le.getLocation(), r.degree()), Combat.fireWeapon(w.damageType));
             log.append(its.toUpperCase()).append(" CRITICAL FAILURE (degree ").append(r.degree()).append("): ")
                     .append(cf2.names().isEmpty() ? "nothing worse than a miss" : String.join(", ", cf2.names())).append(".");
             failure(any, s, null, le, t, cf2, log);
@@ -642,6 +642,8 @@ final class Raiders {
         Entity e = b.pl.getServer().getEntity(u);
         Battle.Target t = f.targets.get(u);
         if (!(e instanceof LivingEntity le) || t == null) return ps.isEmpty() ? null : ps.get(0);
+        Player innocent = Capers.taunted(f, t, ps);   // the 236th: Jsem nevinný
+        if (innocent != null) return innocent;
         Location at = le.getLocation();
         Player best = null, bestNow = null;
         double bd = Double.MAX_VALUE, bn = Double.MAX_VALUE;
@@ -660,11 +662,11 @@ final class Raiders {
 
     /** A line of the enemies' turn: the player it is about reads it as it is, the others with his name for "you". */
     void say(Player p, String text) {
-        p.sendMessage(Component.text(text, NamedTextColor.RED));
+        Log.send(p, Component.text(text, NamedTextColor.RED));
         Battle.Fight f = b.fightOf(p);
         if (f == null) return;
         String them = text.replaceAll("\\byour\\b", p.getName() + "'s").replaceAll("\\byou\\b", p.getName());
-        for (Player q : b.players(f)) if (!q.equals(p)) q.sendMessage(Component.text(them, NamedTextColor.RED));
+        for (Player q : b.players(f)) if (!q.equals(p)) Log.send(q, Component.text(them, NamedTextColor.RED));
     }
 
     /** `04j` §7h: the double dose's breathing stage has run out at {@code round}: he is dead (the party's kill). */
@@ -1042,7 +1044,7 @@ final class Raiders {
                 if (!covered) qs.apLoss = Math.max(qs.apLoss, HOWL_LOSS);
                 String log = t.name + " howls (" + HOWL_AP + " AP): a blast of sound like a flashbang" + (covered ? "; your ears are covered, it does "
                         + "not stun you" : "; stunned: AP -" + HOWL_LOSS + " next turn") + (ears.isEmpty() ? "" : "; " + ears) + ".";
-                q.sendMessage(Component.text(log, NamedTextColor.RED));
+                Log.send(q, Component.text(log, NamedTextColor.RED));
                 if (b.inBattle(q)) b.show(q, qs, qc, covered ? "the howl" : "stunned by the howl");
             }
         });
@@ -1131,8 +1133,8 @@ final class Raiders {
                     .append(through == n ? "" : " (the rest stopped by what you wear)").append(through > 0 ? ", " + total + " HP" : "")
                     .append(qc.allergic() && through > 0 ? ". YOU ARE ALLERGIC: " + ALLERGY + " times the venom" : "").append(".");
             if (total > 0) b.hitPlayer(q, qs, qc, q.getLocation(), total, Combat.critEffects(Rules.Part.TORSO, 0, qc.attrs(false)), false, 0, log, "cut");
-            for (String v : venom) q.sendMessage(Component.text(v, NamedTextColor.DARK_GREEN));
-            q.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+            for (String v : venom) Log.send(q, Component.text(v, NamedTextColor.DARK_GREEN));
+            Log.send(q, Component.text(log.toString(), NamedTextColor.RED));
             if (b.inBattle(q)) b.show(q, qs, qc, through > 0 ? "stung " + through + " times" : "the stings did not get through");
         }
         if (!anyone) say(p, t.name + " hums round the place: nobody inside it.");
@@ -1213,7 +1215,7 @@ final class Raiders {
 
     /** The end of a drone's attack: the log to him, the line to the others, the hotbar. */
     private void told(Player p, Battle.State s, Character c, Battle.Target t, StringBuilder log, String result) {
-        p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+        Log.send(p, Component.text(log.toString(), NamedTextColor.RED));
         others(p, t.name + " at " + p.getName() + ": " + result.replace(" you", " " + p.getName()) + ".");
         if (b.inBattle(p)) b.show(p, s, c, result);
     }
@@ -1323,7 +1325,7 @@ final class Raiders {
         t.hp = 0;
         Battle.cosmetic(() -> le.setGravity(true));
         blast(p, s, c, landing(p, hit, 1 + b.rnd.nextInt(2)), hit ? p : null, log, t.minDmg, t.maxDmg);
-        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        if (!b.inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); return; }
         b.label(le, t);
         told(p, s, c, t, log, hit ? "the FPV drone burst on you" : "the FPV drone burst beside you");
     }
@@ -1343,7 +1345,7 @@ final class Raiders {
         StringBuilder log = new StringBuilder(t.name).append(" drops a grenade on you from ").append(height).append(" blocks (").append(t.attackAp)
                 .append(" AP). To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100()).append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts beside you.");
         blast(p, s, c, landing(p, hit, Combat.grenadeScatter(height, (lo, hi) -> lo + b.rnd.nextInt(hi - lo + 1))), hit ? p : null, log, t.minDmg, t.maxDmg);
-        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        if (!b.inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); return; }
         if (t.bombs == 0) log.append(" It has dropped its last grenade.");
         told(p, s, c, t, log, hit ? "a grenade on you" : "a grenade beside you");
         if (t.bombs > 0 && t.ap >= t.attackAp && !t.dead) s.pending.addFirst(() -> drop(p, s, c, le, t));
@@ -1371,7 +1373,7 @@ final class Raiders {
                 .append(" AP; its recon sees you). To hit ").append(th.chance()).append(" %. Rolled ").append(r.d100()).append(hit ? ": HIT: it bursts on you." : ": MISS: it bursts nearby.");
         Sfx.at(le.getLocation(), "explosion");
         blast(p, s, c, landing(p, hit, Combat.grenadeScatter(dist, (lo, hi) -> lo + b.rnd.nextInt(hi - lo + 1))), hit ? p : null, log, m[0], m[1]);
-        if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+        if (!b.inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); return; }
         told(p, s, c, t, log, hit ? "a mortar round on you" : "a mortar round near you");
     }
 
@@ -1754,7 +1756,7 @@ final class Raiders {
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
         if (r.critFail()) {
-            Combat.Failure f = Combat.critFailure(r.degree(), Combat.fireWeapon(w.damageType));
+            Combat.Failure f = Combat.critFailure(Capers.misfortune(b, le.getLocation(), r.degree()), Combat.fireWeapon(w.damageType));
             String what = f.names().isEmpty() ? "nothing worse than a miss" : String.join(", ", f.names());
             log.append("HIS CRITICAL FAILURE (degree ").append(r.degree()).append("): ").append(what).append(".");
             failure(p, s, c, le, t, f, log);
@@ -1772,7 +1774,7 @@ final class Raiders {
             try { b.explode(p, s, c, boom, r.hit() ? p : null, r.crit() ? r.degree() : 0, log, w.blastMin, w.blastMax, w.damageType, true); }
             finally { b.spare = 0; }
             was.forEach((o, f) -> { o.touched = f[0]; o.byParty = f[1]; });
-            if (!b.inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); return; }
+            if (!b.inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); return; }
         } else {
             int hits;
             String spray = "";
@@ -1826,14 +1828,14 @@ final class Raiders {
             log.append(" His gun JAMS after ").append(shots).append(" round(s) (condition ").append(Math.round(t.gunHealth / w.maxHealth * 100)).append(" %).");
             b.label(le, t);
         }
-        p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+        Log.send(p, Component.text(log.toString(), NamedTextColor.RED));
         others(p, t.name + " fires at " + p.getName() + ": " + result.replace(" you", " " + p.getName()) + ".");
         if (b.inBattle(p)) b.show(p, s, c, result);
     }
 
     private void others(Player p, String text) {
         Battle.Fight f = b.fightOf(p);
-        if (f != null) for (Player q : b.players(f)) if (!q.equals(p)) q.sendMessage(Component.text(text, NamedTextColor.RED));
+        if (f != null) for (Player q : b.players(f)) if (!q.equals(p)) Log.send(q, Component.text(text, NamedTextColor.RED));
     }
 
     // ------------------------------------------------------------------ the creatures (09d round 2: the world map's encounters)
@@ -2005,7 +2007,7 @@ final class Raiders {
         String result;
         if (r.critFail()) {
             t.lostTurn = true;
-            log.append("ITS CRITICAL FAILURE: it stumbles and loses its next turn.");
+            log.append("ITS CRITICAL FAILURE: it stumbles and loses its next turn.").append(Capers.curse(b, le.getLocation(), t));
             result = t.name + ": critical failure";
         } else if (!r.hit()) {
             log.append("MISS.").append(b.wheels.stops(p, s, r.d100(), th.chance(), t.minDmg + b.rnd.nextInt(Math.max(1, t.maxDmg - t.minDmg + 1))));   // TODO 82
@@ -2074,15 +2076,15 @@ final class Raiders {
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);
             if (dmg > 0 && t.rabies > 0 && !c.dead) {   // TODO 77: a rabid marten's or badger's bite that got through
                 String v = Diseases.expose(c, "Rabies", t.rabies, false, false, b.rnd);
-                if (!v.startsWith("!") && !v.contains("already")) p.sendMessage(Component.text(t.name + "'s bite: " + v.trim(), NamedTextColor.DARK_GREEN));
+                if (!v.startsWith("!") && !v.contains("already")) Log.send(p, Component.text(t.name + "'s bite: " + v.trim(), NamedTextColor.DARK_GREEN));
             }
             if (dmg > 0 && t.venom && !c.dead) {   // 04d §1 (RULED): the attack's roll is the only one that adds poison
                 String v = Poison.bite(c, Poison.part(at), dmg, b.rnd, t.name);   // the venom where it struck (a limb's depot)
-                if (!v.isEmpty()) p.sendMessage(Component.text(v.trim(), NamedTextColor.DARK_GREEN));
+                if (!v.isEmpty()) Log.send(p, Component.text(v.trim(), NamedTextColor.DARK_GREEN));
             }
             if (r.crit()) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);
         }
-        p.sendMessage(Component.text(log.toString(), NamedTextColor.RED));
+        Log.send(p, Component.text(log.toString(), NamedTextColor.RED));
         others(p, t.name + " attacks " + p.getName() + ": " + result.replace(" you", " " + p.getName()) + ".");
         if (b.inBattle(p)) b.show(p, s, c, result);
     }

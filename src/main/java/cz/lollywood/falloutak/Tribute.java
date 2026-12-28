@@ -101,7 +101,7 @@ final class Tribute {
 
     static double rhetorics(FalloutakPlugin pl, List<Player> party) {
         double b = 0;
-        for (Player q : party) { Character c = pl.character(q); if (c != null && !c.dead) b = Math.max(b, c.skill("Rhetorics")); }
+        for (Player q : party) { Character c = pl.character(q); if (c != null && !c.dead) b = Math.max(b, c.skill("Rhetorics") + (Laurels.has(c, "little-putin") ? Capers.IRON : 0)); }
         return b;
     }
 

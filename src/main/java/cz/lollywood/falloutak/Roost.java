@@ -65,7 +65,7 @@ final class Roost {
     static void button(FalloutakPlugin pl, Player p, List<Ui.Btn> b) {
         if (!over()) return;
         b.add(Menus.btn("Shoot the raven with the note", "a gun or a bow in your hands, its skill " + MESSENGER_NEED + " (sure at it): one shot, then it is gone",
-                x -> { x.sendMessage(Component.text(shoot(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
+                x -> { Log.send(x, Component.text(shoot(pl, x), NamedTextColor.GOLD)); Travel.menu(pl, x); }));
     }
 
     static String shoot(FalloutakPlugin pl, Player p) {

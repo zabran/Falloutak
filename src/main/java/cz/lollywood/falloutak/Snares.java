@@ -231,7 +231,7 @@ final class Snares {
                     Character.BlastHit bh = qc.blastHit(Rules.bearing(qs.faceYaw, q.getLocation().getX(), q.getLocation().getZ(), at.getX(), at.getZ()), d.min() + rnd.nextInt(d.max() - d.min() + 1), qs.stance());
                     StringBuilder own = q.equals(p) ? log : new StringBuilder("The mine's cone:");
                     b.hitPlayer(q, qs, qc, at, bh.dmg(), Combat.critEffects(Rules.Part.TORSO, 0, qc.attrs(false)), false, 0, own, "gunshot", null);
-                    if (!q.equals(p) && !own.isEmpty()) q.sendMessage(Component.text(own.toString(), NamedTextColor.RED));
+                    if (!q.equals(p) && !own.isEmpty()) Log.send(q, Component.text(own.toString(), NamedTextColor.RED));
                 }
                 if (!d.friendSafe()) for (Map.Entry<UUID, Battle.Target> en : f.targets.entrySet())
                     if (!en.getValue().dead && b.pl.getServer().getEntity(en.getKey()) instanceof LivingEntity le && Battle.inCone(t.yaw, at.getX(), at.getZ(), le.getLocation().getX(), le.getLocation().getZ(), d.cone(), d.range()))
@@ -280,7 +280,7 @@ final class Snares {
         if (s.enemyTurn) return "! their turn: wait";
         if (!b.pay(p, s, b.pl.character(p), FREE_AP, "the jaws round " + q.getName())) return "! not enough AP (" + FREE_AP + ")";
         o.jaws = -1;
-        q.sendMessage(Component.text(p.getName() + " opens it: your leg is out.", NamedTextColor.GREEN));
+        Log.send(q, Component.text(p.getName() + " opens it: your leg is out.", NamedTextColor.GREEN));
         return "You open it: " + q.getName() + " is free.";
     }
 

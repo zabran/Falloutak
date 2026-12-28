@@ -122,7 +122,7 @@ final class DiplomacyMenus {
     private static int envoy(Player p, String f) { return Reputation.of(f) <= Reputation.ENEMY ? 0 : Standing.own(Menus.pl.character(p), f, true); }
 
     /** What the proposer brings besides his name; a bribe is gone with it. */
-    private static int word(Player p, String f) { Character c = Menus.pl.character(p); return Bribe.spend(c, "treaty:" + f) + Music.with(c, f); }
+    private static int word(Player p, String f) { Character c = Menus.pl.character(p); return Bribe.spend(c, "treaty:" + f) + Music.with(c, f) - (Laurels.has(c, "little-putin") ? Laurels.TEN : 0); }
 
     static void proposal(Player p, String f, String kind) {
         if (kind.equals("trade")) {   // the 177th: the tolls adjustable

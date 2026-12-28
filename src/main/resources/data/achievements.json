@@ -25,7 +25,7 @@
     "from": "Kulička!",
     "sign": "",
     "use": "P",
-    "text": "Once per game he instantly tames a little ball, and it always answers to the name Kulička.",
+    "text": "Once a game he tames an animal at once, any animal, of any size, in the middle of a fight too. From then on its name is Kulička.",
     "remind": [],
     "limit": "game"
    },
@@ -35,7 +35,7 @@
     "from": "Krump.",
     "sign": "",
     "use": "P",
-    "text": "With the pickaxe he can always make a way with minimal effort, but the way may lead somewhere completely unexpected.",
+    "text": "With a pickaxe on him he breaks through the wall he looks at, at once; one time in ten somebody waits on the other side.",
     "remind": []
    },
    {
@@ -64,9 +64,10 @@
     "name": "Unconscious fighter",
     "from": "Unconscious fighter",
     "sign": "",
-    "use": "P",
-    "text": "If he starts his turn at 0 HP or drops to it during the turn, he can keep fighting as normal after a successful DC 10 Charisma saving throw: he acts and moves as usual, but if he is not stabilized he still rolls death saving throws, with disadvantage that turn.",
-    "remind": []
+    "use": "A",
+    "text": "Knocked out, paralysed by pain, dying or in clinical death he rolls his Charisma when his turn comes: a d10 at most as high as his Charisma, and he fights on that turn with all his AP.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "damn-elevator",
@@ -74,7 +75,7 @@
     "from": "Damn Elevator",
     "sign": "",
     "use": "P",
-    "text": "He can turn on an aura of misfortune: whoever rolls a natural 1 fails in the most impossible way. He always breaks the elevator in a way he did not expect. And when he is to blame for his opponents' misfortune, they always have disadvantage on seeing through his deception.",
+    "text": "An aura of misfortune: while it is on, whoever fails critically near him, friend or foe, fails in the worst way there is.",
     "remind": []
    },
    {
@@ -93,7 +94,7 @@
     "from": "Still a Tree",
     "sign": "",
     "use": "P",
-    "text": "He can sacrifice any feature he has to gain a new way of using another feature (or to remove some of its limitations).",
+    "text": "He gives up something he can do for a new way of using something else: he writes down what he wants, and it is settled before the next session.",
     "remind": []
    },
    {
@@ -122,7 +123,7 @@
     "from": "Rules First",
     "sign": "",
     "use": "P",
-    "text": "In a game played without written rules, at the start of each session he sets one rule in writing (a roll, a modifier, a limit), and it holds for that session.",
+    "text": "Once a session he brings back one rule of Fallout 2 or New Vegas that we changed, and it holds for everybody till the next session.",
     "remind": [],
     "limit": "session"
    },
@@ -142,18 +143,9 @@
     "from": "Výběrové řízení temných bohů",
     "sign": "",
     "use": "P",
-    "text": "Once per game he may hold a casting call in which powers compete for his service, but only the evil ones answer.",
+    "text": "Once a game he announces by radio that he offers his service to the best bidder. Only the evil ones answer.",
     "remind": [],
     "limit": "game"
-   },
-   {
-    "id": "crossed-timelines",
-    "name": "Crossed Timelines",
-    "from": "Crossed Timelines",
-    "sign": "",
-    "use": "P",
-    "text": "When timelines cross and he notices, he may offer another explanation and the GM must make it canon; or instead, for each accepted crossing, he adds a piece of his own backstory and the GM must make it work somehow.",
-    "remind": []
    },
    {
     "id": "dark-past",
@@ -161,7 +153,7 @@
     "from": "Dark Past",
     "sign": "",
     "use": "P",
-    "text": "Once a game he recalls a piece of his past — a skill, a contact or an item his character had before — and gains it; but his past comes back with it, as the GM decides.",
+    "text": "Once a game he recalls a piece of his past: what he was and what came back with it, a skill, somebody he knew or a thing he owned. His past comes back with it.",
     "remind": [],
     "limit": "game"
    },
@@ -180,7 +172,7 @@
     "name": "The Only Argument He Won",
     "from": "The Only Argument He Won",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Every time a situation physically makes no sense and he can prove it, the physically plausible outcome happens, even against the dice.",
     "remind": []
    },
@@ -190,7 +182,7 @@
     "from": "Nároďák PTSD",
     "sign": "",
     "use": "P",
-    "text": "The players can agree to auto-resolve a battle and will not end defeated, but the GM still picks the costs.",
+    "text": "When all the players in a fight want it, it is settled without playing it: they do not lose it, and the GM sets what it cost them.",
     "remind": [
      "fight"
     ]
@@ -213,7 +205,7 @@
     "from": "Nobody Packed Sauerkraut",
     "sign": "",
     "use": "P",
-    "text": "Once a game the one supply the party forgot is packed after all (the GM gives it).",
+    "text": "Once a game one plain supply the party forgot is packed after all: he picks it from a list.",
     "remind": [],
     "limit": "game"
    },
@@ -242,10 +234,19 @@
     "name": "One Man QA Team",
     "from": "One Man QA Team",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once a game he names a rule or combination he finds broken; if the GM agrees, it works for him for the rest of that session, and then it is fixed.",
+    "remind": []
+   },
+   {
+    "id": "little-putin",
+    "name": "Little Putin",
+    "from": "Little Putin",
+    "sign": "",
+    "use": "A",
+    "text": "Where strength talks (tribute on the road, a threat in trade, a town's protection) his Rhetorics counts 20 higher, guards break a strike for him at loyalty 0, and the force he leads by costs him half; his crews without allies do a tenth more. But -10 to talk anybody into joining, in a treaty he proposes and in the first talk with strangers.",
     "remind": [],
-    "limit": "game"
+    "built": true
    },
    {
     "id": "the-university-wont-die",
@@ -263,7 +264,7 @@
     "from": "One More Restart",
     "sign": "",
     "use": "P",
-    "text": "His next character keeps one thing of the dead one, his pick, and carries a penalty the GM picks (the GM gives both).",
+    "text": "When a character of his dies, the next one keeps one thing of the dead one, his pick, and carries a penalty the GM picks.",
     "remind": [],
     "limit": "game"
    },
@@ -272,10 +273,9 @@
     "name": "You Are What You Eat",
     "from": "You Are What You Eat",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once per game his character (or a unit of his) takes one innate trait of a creature it killed and ate; the GM says how it shows.",
-    "remind": [],
-    "limit": "game"
+    "remind": []
    },
    {
     "id": "a-dungeon-is-not-the-place-to-get-free-money",
@@ -303,7 +303,7 @@
     "from": "Jsem nevinný",
     "sign": "",
     "use": "P",
-    "text": "A free taunt every time he says he is innocent.",
+    "text": "“I am innocent!”: no AP; the enemy he looks at, or the nearest one, goes for him on its next turn.",
     "remind": []
    },
    {
@@ -312,7 +312,7 @@
     "from": "Otočit na... Vzhůru nohama.",
     "sign": "",
     "use": "P",
-    "text": "+20% to all social interactions when making up something completely ridiculous.",
+    "text": "He makes up something completely ridiculous: +20 Rhetorics for two minutes.",
     "remind": []
    },
    {
@@ -436,9 +436,8 @@
     "from": "Loaded Dice",
     "sign": "",
     "use": "P",
-    "text": "He can drop the rolls entirely (for the session), describe the action instead and let the GM decide.",
-    "remind": [],
-    "limit": "session"
+    "text": "While it is on, the GM sets the result of every roll he makes: attacks, throws and talks.",
+    "remind": []
    },
    {
     "id": "free-hand",
@@ -446,7 +445,7 @@
     "from": "Free Hand",
     "sign": "",
     "use": "P",
-    "text": "When the party gives him a free hand, his Běsnění (berserk) starts at Lv3 and nothing lowers it until the scene ends, and he may do one impossible thing without a roll; the party answers for what he does.",
+    "text": "The party gives him a free hand: till the fight ends he is in a frenzy. His next attack is a sure critical hit, he does a quarter more damage and Pain does not touch him; but each of his turns the first attack goes to whoever stands nearest, an ally too.",
     "remind": [
      "fight"
     ]
@@ -467,16 +466,7 @@
     "from": "Kayak for Two",
     "sign": "",
     "use": "P",
-    "text": "In the water he turns another character into a kayak: it always works.",
-    "remind": []
-   },
-   {
-    "id": "crossed-timelines",
-    "name": "Crossed Timelines",
-    "from": "Crossed Timelines",
-    "sign": "",
-    "use": "P",
-    "text": "When timelines cross and he notices, he may offer another explanation and the GM must make it canon; or instead, for each accepted crossing, he adds a piece of his own backstory and the GM must make it work somehow.",
+    "text": "He turns somebody in the water beside him into a kayak and paddles away in him. The one below loses Oxygen all the while; when he dies, the boat is gone. A hostile act.",
     "remind": []
    },
    {
@@ -485,7 +475,7 @@
     "from": "True Happy End",
     "sign": "",
     "use": "P",
-    "text": "When he retires a character by choice (not by death), it gets a happy ending that stays canon, and his character in the next game starts with one gift from the retired one. And from *Till Death Do Us Part*, merged into it: +10 to win a first love, but −10 with any other afterwards as long as the first one lives.",
+    "text": "He sends his character off to a happy ending of his own accord, and his next one brings a gift from him. And love: +10 with his first love, -10 with anybody else as long as she lives.",
     "remind": []
    },
    {
@@ -792,7 +782,7 @@
     "from": "Nároďák PTSD",
     "sign": "",
     "use": "P",
-    "text": "The players can agree to auto-resolve a battle and will not end defeated, but the GM still picks the costs.",
+    "text": "When all the players in a fight want it, it is settled without playing it: they do not lose it, and the GM sets what it cost them.",
     "remind": [
      "fight"
     ]
@@ -820,7 +810,7 @@
     "from": "Nobody Packed Sauerkraut",
     "sign": "",
     "use": "P",
-    "text": "Once a game the one supply the party forgot is packed after all (the GM gives it).",
+    "text": "Once a game one plain supply the party forgot is packed after all: he picks it from a list.",
     "remind": [],
     "limit": "game"
    },
@@ -840,7 +830,7 @@
     "from": "Nobody Expects NPC Spies",
     "sign": "",
     "use": "P",
-    "text": "Once per game the player may ask the GM which faction a character is from, or which faction caused something, and the GM must answer truthfully.",
+    "text": "Once a game he asks the GM of which faction somebody is, or which one did something, and the GM must answer truthfully.",
     "remind": [
      "talk"
     ],
@@ -851,9 +841,10 @@
     "name": "Maxie for Empress",
     "from": "Maxie for Empress",
     "sign": "",
-    "use": "GM",
-    "text": "+10 % to win any vote or election he or his candidate stands in (the GM's).",
-    "remind": []
+    "use": "A",
+    "text": "+10 % in every election and vote for him, or for the one he backs.",
+    "remind": [],
+    "built": true
    },
    {
     "id": "if-you-cant-beat-them-join-them",
@@ -917,10 +908,9 @@
     "name": "Achievement Unlocked Unlocked",
     "from": "Achievement Unlocked Unlocked",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "The first achievement of each new game is his to name.",
-    "remind": [],
-    "limit": "game"
+    "remind": []
    },
    {
     "id": "not-even-once",
@@ -947,10 +937,9 @@
     "name": "EvGen",
     "from": "EvGen",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once a game he designs one creature by the game's own rules (the GM sets the points), and the GM must put it into the world — as an enemy, an ally or a beast to tame.",
-    "remind": [],
-    "limit": "game"
+    "remind": []
    },
    {
     "id": "trap-works",
@@ -967,18 +956,8 @@
     "name": "No Rules",
     "from": "No Rules",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once a session, an action no rule covers is judged by his description alone, without a roll (the GM judges only whether it is believable).",
-    "remind": [],
-    "limit": "session"
-   },
-   {
-    "id": "crossed-timelines",
-    "name": "Crossed Timelines",
-    "from": "Crossed Timelines",
-    "sign": "",
-    "use": "P",
-    "text": "When timelines cross and he notices, he may offer another explanation and the GM must make it canon; or instead, for each accepted crossing, he adds a piece of his own backstory and the GM must make it work somehow.",
     "remind": []
    },
    {
@@ -996,7 +975,7 @@
     "from": "Nároďák PTSD",
     "sign": "",
     "use": "P",
-    "text": "The players can agree to auto-resolve a battle and will not end defeated, but the GM still picks the costs.",
+    "text": "When all the players in a fight want it, it is settled without playing it: they do not lose it, and the GM sets what it cost them.",
     "remind": [
      "fight"
     ]
@@ -1100,10 +1079,9 @@
     "name": "One Man QA Team",
     "from": "One Man QA Team",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once a game he names a rule or combination he finds broken; if the GM agrees, it works for him for the rest of that session, and then it is fixed.",
-    "remind": [],
-    "limit": "game"
+    "remind": []
    },
    {
     "id": "behind-the-tree",
@@ -1152,10 +1130,9 @@
     "name": "MARK faktor",
     "from": "MARK faktor",
     "sign": "",
-    "use": "P",
+    "use": "GM",
     "text": "Once a game his character may build one thing an age ahead of the world; it fails once in the most unexpected way (the GM picks when), and he himself takes only minimal harm when it does.",
-    "remind": [],
-    "limit": "game"
+    "remind": []
    },
    {
     "id": "mak-gora",
@@ -1236,6 +1213,16 @@
     "built": true
    },
    {
+    "id": "bad-fucking-news",
+    "name": "Bad'Fucking'News",
+    "from": "Bad'Fucking'News",
+    "sign": "",
+    "use": "A",
+    "text": "With the big sniper and anti-materiel rifles a round in twenty sticks, but each critical hit doubles what the rifle does till the end of the round, again and again.",
+    "remind": [],
+    "built": true
+   },
+   {
     "id": "cannibal",
     "name": "Cannibal",
     "from": "Cannibal",
@@ -1251,8 +1238,18 @@
     "from": "The Right Crit at the Right Time",
     "sign": "",
     "use": "P",
-    "text": "In a hopeless situation he can take an action with almost no chance of success and succeed without a roll. But it may have unforeseen consequences.",
+    "text": "While it is on, a roll of his with a chance under 25 % is a sure critical success; each time the GM is told, to make him pay for it later.",
     "remind": []
+   },
+   {
+    "id": "started-blasting",
+    "name": "Anyway, I've started blasting...",
+    "from": "Anyway, I've started blasting...",
+    "sign": "",
+    "use": "A",
+    "text": "Sequence +3, but his gun goes off by itself now and then while he aims it at somebody.",
+    "remind": [],
+    "built": true
    }
   ],
   "faiden": [
@@ -1282,8 +1279,18 @@
     "from": "Broken Cinematic",
     "sign": "",
     "use": "P",
-    "text": "At any time he can enter a cinematic mode in which the characters move only as he says (where possible). But the GM can end the mode at any time, and then everyone gets a free attack on him.",
+    "text": "He turns the fight into a film: nothing costs him AP and he acts whenever he likes, on their turn too. The GM can cut it: then his AP are gone for this turn and the next.",
     "remind": []
+   },
+   {
+    "id": "whos-the-boss",
+    "name": "Who's the boss?",
+    "from": "Who's the boss?",
+    "sign": "",
+    "use": "A",
+    "text": "Endurance +1.",
+    "remind": [],
+    "built": true
    }
   ]
  }

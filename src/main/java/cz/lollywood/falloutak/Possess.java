@@ -130,7 +130,7 @@ final class Possess implements Listener {
         String said = PlainTextComponentSerializer.plainText().serialize(e.message());
         e.setCancelled(true);
         Component line = Component.text("<" + h.name() + "> " + said, NamedTextColor.GOLD);
-        Bukkit.getScheduler().runTask(pl, () -> { for (Player q : Bukkit.getOnlinePlayers()) q.sendMessage(line); });
+        Bukkit.getScheduler().runTask(pl, () -> { for (Player q : Bukkit.getOnlinePlayers()) Log.send(q, line); });
     }
 
     /** A player who comes on line does not see a GM in a body. */

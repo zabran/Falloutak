@@ -289,7 +289,7 @@ public final class Battle implements Listener {
      * given, 5) [EXAMPLE: 30 HP, the tab gives him none]. Blood = 4 x HP max (the workbook). Dying from 0 to -EN HP, dead below.
      */
     static final class Target {
-        final String name;
+        String name;
         /** The whole body's DT and DR: one value, or (TODO 34) the parts' mean by their areas from the front (a blast, a cone, the
          *  kill XP's yardstick and morale read it). */
         int hpMax;   // the 201st: a trained animal's by its level
@@ -362,6 +362,9 @@ public final class Battle implements Listener {
         boolean ally, paid;
         /** RULED 12-08 (8): tamed in this fight (it goes to the base after it); a war beast's tamer (it comes along with him). */
         boolean tamed;
+        /** The 236th: whose Kulička it is; who told it he is innocent, and when. */
+        UUID ball, taunted;
+        int tauntRound;
         UUID beastOf;
         /** The 200th ({@link Training}): which of the trained animals it is; whom its master set it on; at heel by him. */
         String beastId = "";
@@ -577,6 +580,10 @@ public final class Battle implements Listener {
         boolean steadied, packCharged;
         /** TODO 114: Dragon-Blood Tattoo's crit spent, Stun Gun up the Sleeve's free draw spent (this fight). */
         boolean tattooUsed, sleeveUsed;
+        /** The 236th ({@link Capers}): Broken Cinematic runs, a free hand given; Bad News's critical hits this round; the target he had when the GM was asked for the roll. */
+        boolean film, frenzy;
+        int news, newsRound = -1;
+        Aim held;
         long lastLeft, lastRight, lastShown, lastEventAt;
         String lastBarText = "", lastEvent;
         final Map<String, Integer> mode = new HashMap<>(), ammo = new HashMap<>();
@@ -743,6 +750,9 @@ public final class Battle implements Listener {
         boolean negotiable;
         final List<UUID> players = new ArrayList<>();
         final Set<UUID> done = new HashSet<>();
+        /** The 236th ({@link Settled}): who would rather not play it out; what the GM is about to let happen. */
+        final Set<UUID> settle = new HashSet<>();
+        Settled.Plan plan;
         final Deque<Runnable> pending = new ArrayDeque<>();
         org.bukkit.scheduler.BukkitTask task;
         int round = 1;
@@ -882,7 +892,7 @@ public final class Battle implements Listener {
         State s = join(p, c, f);
         dummy(p, s, 8, "Raider (target dummy)");
         dummy(p, s, 3, "Raider, close (target dummy)");
-        p.sendMessage(Component.text("Battle demo: right click = mode (single, burst, aimed), left click AT AN ENEMY = fire; the action bar names the "
+        Log.send(p, Component.text("Battle demo: right click = mode (single, burst, aimed), left click AT AN ENEMY = fire; the action bar names the "
                 + "body part under your crosshair. Shift = next stance (standing, crouched, prone; back to an earlier one on the same block = refunded). "
                 + "Quick items: right click, at an enemy too. F = other hand, E = the pack, walk to spend AP (walking back refunds it), the clock = "
                 + "end turn: then the raiders take their turn and shoot back. /sheet repair = a repair kit on the weapon in hand. /sheet legs 0-2 breaks legs for the test. /sheet battle again "
@@ -902,7 +912,7 @@ public final class Battle implements Listener {
     }
 
     /** A line to everyone in the fight. */
-    void tell(Fight f, String text, NamedTextColor colour) { for (Player q : players(f)) q.sendMessage(Component.text(text, colour)); }
+    void tell(Fight f, String text, NamedTextColor colour) { for (Player q : players(f)) Log.send(q, Component.text(text, colour)); }
 
     /** Puts a player into a fight with the demo's kit (the workbook's pistol, a knife, the quick items). */
     State join(Player p, Character c, Fight f) { return join(p, c, f, false); }
@@ -941,7 +951,7 @@ public final class Battle implements Listener {
         p.showBossBar(s.bar);
         states.put(p.getUniqueId(), s);
         String episode = c.episode(java.util.concurrent.ThreadLocalRandom.current(), true);   // 03b §7b: at the start of each fight (round 8)
-        if (episode != null) p.sendMessage(Component.text(episode, NamedTextColor.LIGHT_PURPLE));
+        if (episode != null) Log.send(p, Component.text(episode, NamedTextColor.LIGHT_PURPLE));
         var inv = p.getInventory();
         if (own) { ownKit(p, s); return s; }
         inv.setItem(0, tagged(Material.IRON_HORSE_ARMOR, "smg", SMG.name, "right hand · the workbook's weapon: 5-12 Normal, range " + SMG.range + ", Accurate",
@@ -1203,7 +1213,7 @@ public final class Battle implements Listener {
         for (int i = pl.character(p).has("Prospector") && !taken[BELT_LAST] ? BELT_LAST : 6; i < 8; i++)   // TODO 59: Prospector, one quick slot fewer
             inv.setItem(i, tagged(Material.GRAY_STAINED_GLASS_PANE, "locked", "no quick slot", "a belt or bandolier gives more quick slots"));
         inv.setItem(8, tagged(Material.CLOCK, "end", "End turn", "click: end your turn; when everyone has, it is theirs"));
-        p.sendMessage(Component.text("Your belt (hotbar keys 3-6): what you put there before the fight is on it. A free belt slot takes a Super Stimpak, "
+        Log.send(p, Component.text("Your belt (hotbar keys 3-6): what you put there before the fight is on it. A free belt slot takes a Super Stimpak, "
                 + "a Hypo, a chem or a medicine dragged from your pack (4 AP to open it); right click uses it on you, " + BELT_AP + " AP.", NamedTextColor.GRAY));
         inv.setHeldItemSlot(0);
         s.kits = 0;
@@ -1326,7 +1336,7 @@ public final class Battle implements Listener {
             Weapon w = weapon(e.getKey());
             Production.Design d = Items.made(e.getValue());
             if (w == null || d == null) continue;
-            if (s.broken.contains(w.name)) { removeIds(p, id -> id.equals(e.getValue()), 1); p.sendMessage(Component.text("Your " + w.name + " is destroyed.", NamedTextColor.RED)); continue; }
+            if (s.broken.contains(w.name)) { removeIds(p, id -> id.equals(e.getValue()), 1); Log.send(p, Component.text("Your " + w.name + " is destroyed.", NamedTextColor.RED)); continue; }
             if (!w.wears || !s.health.containsKey(w.name)) continue;
             double cond = Math.max(0, Math.min(100, s.health.get(w.name) / w.maxHealth * 100));
             recondition(p, e.getValue(), s.cos.get(e.getKey()), cond, s.acc.get(e.getKey()));   // 05d §5: its accessories stay on it
@@ -1411,7 +1421,7 @@ public final class Battle implements Listener {
     void stop(Player p) {
         State s = states.remove(p.getUniqueId());
         if (s == null) return;
-        if (s.env) { p.hideBossBar(s.bar); p.sendMessage(Component.text("The rounds end.", NamedTextColor.AQUA)); return; }
+        if (s.env) { p.hideBossBar(s.bar); Log.send(p, Component.text("The rounds end.", NamedTextColor.AQUA)); return; }
         if (s.flight != null) drones.land(p, s);   // TODO 28: back in his body first
         if (s.seat != null) wheels.off(p, s);   // TODO 82
         Fight f = s.fight;
@@ -1427,24 +1437,24 @@ public final class Battle implements Listener {
         if (s.burning) p.setVisualFire(false);
         if (s.gunfire && roofed(p)) {   // 03b §3c: a gunfight indoors without ear protection rings the ears for an hour
             String r = pl.character(p).ring(1);
-            if (!r.isEmpty()) p.sendMessage(Component.text("A gunfight under a roof: " + r + ".", NamedTextColor.GOLD));
+            if (!r.isEmpty()) Log.send(p, Component.text("A gunfight under a roof: " + r + ".", NamedTextColor.GOLD));
         }
         p.hideBossBar(s.bar);
         for (Zones.Zone z : s.clouds) pl.zones.remove(z);
         p.getInventory().setContents(s.saved);
         if (s.own) { settleGear(p, s); Character ch = pl.character(p); ch.fightEndedAt = ch.now(); }   // 04j §7g: its first hour keeps him awake
-        p.sendMessage(Component.text((f.them.equals("the raiders") ? "Battle demo over" : "The fight is over") + (s.own ? "; your gear is as the fight left it." : "; your inventory is back."), NamedTextColor.AQUA));
+        Log.send(p, Component.text((f.them.equals("the raiders") ? "Battle demo over" : "The fight is over") + (s.own ? "; your gear is as the fight left it." : "; your inventory is back."), NamedTextColor.AQUA));
         List<ItemStack> got = f.spoils.remove(p.getUniqueId());
         if (got != null && !got.isEmpty()) {
             int left = 0;
             for (ItemStack it : got) for (ItemStack rest : p.getInventory().addItem(it).values()) left += rest.getAmount();
-            p.sendMessage(Component.text("You take " + Arena.spoilsText(got) + (left > 0 ? " (" + left + " left behind: no room)" : "") + ".", NamedTextColor.GOLD));
+            Log.send(p, Component.text("You take " + Arena.spoilsText(got) + (left > 0 ? " (" + left + " left behind: no room)" : "") + ".", NamedTextColor.GOLD));
         }
         Feats.fightOver(pl.character(p));   // TODO 59
         f.onLeave.accept(p);
         if (last) {
             for (String m : wheels.settle(f, pl.base, Travel.map == null || Double.isNaN(Travel.pi) ? null : new double[]{Travel.pi, Travel.pj}))   // TODO 82
-                for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) q.sendMessage(Component.text(m + ".", NamedTextColor.GOLD)); }
+                for (UUID u : f.members) { Player q = pl.getServer().getPlayer(u); if (q != null) Log.send(q, Component.text(m + ".", NamedTextColor.GOLD)); }
             for (UUID u : f.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null) e.remove(); }
             for (Trap t : f.traps) Snares.unmark(this, t);
             f.onEnd.run();
@@ -2514,7 +2524,7 @@ public final class Battle implements Listener {
         s.fight.operated.add(o.e().getUniqueId());
         t.healReal(1 - t.hp);
         t.bleeding = 0;
-        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + " has you back: 1 HP, the bleeding stopped.", NamedTextColor.GREEN));
+        if (o.e() instanceof Player q) Log.send(q, Component.text(p.getName() + " has you back: 1 HP, the bleeding stopped.", NamedTextColor.GREEN));
         show(p, s, c, o.name() + " is back at 1 HP");
         return o.name() + " is back at 1 HP, the bleeding stopped (Field Surgeon, once a fight).";
     }
@@ -2534,7 +2544,7 @@ public final class Battle implements Listener {
         String r = dose(o, drug, c);
         Sfx.at(o.e().getLocation(), "stimpak");
         show(p, s, c, drug + " into " + o.name() + " by hand (" + handAp + " AP)");
-        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + " gives you " + drug + " by hand: " + r, NamedTextColor.GREEN));
+        if (o.e() instanceof Player q) Log.send(q, Component.text(p.getName() + " gives you " + drug + " by hand: " + r, NamedTextColor.GREEN));
         return drug + " into " + o.name() + " by hand (" + handAp + " AP): " + r;
     }
 
@@ -2577,7 +2587,7 @@ public final class Battle implements Listener {
         String news = dose(o, drug, c);
         Sfx.at(o.e().getLocation(), "stimpak");
         show(p, s, c, "the " + drug + " dart is in " + o.name());
-        if (o.e() instanceof Player q) q.sendMessage(Component.text(p.getName() + "'s " + drug + " dart in your " + part.label + ": " + news, NamedTextColor.GREEN));
+        if (o.e() instanceof Player q) Log.send(q, Component.text(p.getName() + "'s " + drug + " dart in your " + part.label + ": " + news, NamedTextColor.GREEN));
         return head + ": in the " + part.label + ": " + news;
     }
 
@@ -2709,7 +2719,7 @@ public final class Battle implements Listener {
             Vector to = at.clone().add(0, 0.5, 0).toVector().subtract(eye.toVector());
             if (to.lengthSquared() > 1e-6 && at.getWorld().rayTraceBlocks(eye, to.clone().normalize(), to.length(), FluidCollisionMode.NEVER, true) != null) continue;
             ch.flashUntil = ch.now() + 1;
-            pp.sendMessage(Component.text("The blast's flash in your Cateye eyes: Perception −2 for an hour.", NamedTextColor.GOLD));
+            Log.send(pp, Component.text("The blast's flash in your Cateye eyes: Perception −2 for an hour.", NamedTextColor.GOLD));
         }
     }
 
@@ -2871,6 +2881,7 @@ public final class Battle implements Listener {
 
     /** An action: pays its AP; the movement before it can no longer be refunded (Marek 11-13). */
     boolean pay(Player p, State s, Character c, int ap, String what) {
+        if (s.film) { Capers.rolls(s); anchor(p, s); return true; }   // the 236th: Broken Cinematic
         if (s.ap < ap) { Sfx.to(p, "ap.lacking"); show(p, s, c, "not enough AP for " + what + " (" + ap + ")"); return false; }
         s.ap -= ap;
         anchor(p, s);
@@ -2878,7 +2889,7 @@ public final class Battle implements Listener {
         if (ap > 0 && Feats.proc(c, Feats.ACTION)) {   // TODO 58: Lucky Action
             s.ap += ap;
             s.apAtAnchor += ap;
-            p.sendMessage(Component.text("LUCKY ACTION: the " + ap + " AP of " + what + " come back.", NamedTextColor.GOLD));
+            Log.send(p, Component.text("LUCKY ACTION: the " + ap + " AP of " + what + " come back.", NamedTextColor.GOLD));
         }
         return true;
     }
@@ -3082,7 +3093,18 @@ public final class Battle implements Listener {
         return null;
     }
 
+    /** The 236th, Started blasting: does he hold a loaded gun on somebody he could hit now; and the shot he did not mean. */
+    boolean aiming(Player p, State s, Character c) {
+        Weapon w = heldWeapon(p);
+        if (w == null || w.melee() || w.thrown || ammoOf(s, w) <= 0 || s.broken.contains(w.name) || s.dropped.contains(w.name) || s.jammed.contains(w.name) || s.ap < apOf(c, w, w.modes.get(0))) return false;
+        Aim a = aim(p, reach(s, c, w));
+        return a != null && a.part() != null;
+    }
+
+    void fires(Player p, State s, Character c) { act(p, s, c, heldWeapon(p)); }
+
     private void act(Player p, State s, Character c, Weapon w) {
+        final Weapon first = w;
         Location at = p.getLocation().toBlockLocation();
         s.chi = chiLevel(c, w); s.sting = Evolution.stingReady(c); s.zaps = Bodies.zapsLeft(c);
         Mode m = mode(s, w, at);
@@ -3099,7 +3121,8 @@ public final class Battle implements Listener {
             w = w.swing;
         }
         if (w.melee() && s.stance() == 2) { show(p, s, c, "prone: no melee attacks (the stance table)"); return; }
-        Aim a = aim(p, reach(s, c, w));
+        Aim a = s.held != null ? s.held : aim(p, reach(s, c, w));
+        s.held = null;
         org.bukkit.block.Block puff = a == null && !w.melee() && s.fight != null ? Spores.aimed(p, reach(s, c, w)) : null;   // TODO 77: a puffball shot open
         if (puff != null && !w.thrown && ammoOf(s, w) >= m.need() && !Combat.broken(health(s, w)) && !s.jammed.contains(w.name)) {
             if (!pay(p, s, c, apOf(c, w, m), "shooting the puffball")) return;
@@ -3167,6 +3190,10 @@ public final class Battle implements Listener {
                     + " a third off for each round it does not fire");
             return;
         }
+        String nearest = Capers.blind(p, s, a.target());   // the 236th: Free Hand
+        if (!nearest.isEmpty()) { Sfx.to(p, "ap.lacking"); show(p, s, c, nearest); return; }
+        final Aim held = a;
+        if (s.ap >= apOf(c, w, m) && Capers.loaded(p, c, who(a.target()) + ", " + w.name + ", " + m.name(), th.chance(), () -> { if (inBattle(p) && !s.enemyTurn) { s.held = held; act(p, s, c, first); } })) return;
         if (!pay(p, s, c, apOf(c, w, m), m.name())) return;
         if (misfire(w.lock, w.lock.equals("flint") && p.isInWaterOrRain(), rnd.nextDouble()) && !Feats.escapes(c)) {   // 05d round 7: a flash in the pan; the charge stays in (only a flintlock minds the wet)
             Sfx.at(p.getLocation(), "pistol.empty");
@@ -3183,7 +3210,7 @@ public final class Battle implements Listener {
         else if (carries > 0) s.muffled = true;
         s.reach = Math.max(s.reach, shotReach(w, s.acc.get(w.tag)));   // the 114th: its gun's own reach (JA2's volume)
         boolean silent = s.sneaking && unseen(s, a.target(), p);   // TODO 59: Silent Death
-        double cc = (Rules.critChance(me, c.skill("Sneak")) + Feats.crit(s, c)) * (off ? 2 : 1) * Feats.critTimes(s);   // 05d round 5: the unaware; TODO 59
+        double cc = (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c)) * (off ? 2 : 1) * Feats.critTimes(s);   // 05d round 5: the unaware; TODO 59
         int better = Feats.better(c, w.melee()), downBefore = Feats.down(s);
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
         StringBuilder laurel = new StringBuilder();   // what his achievements did to the roll
@@ -3198,15 +3225,18 @@ public final class Battle implements Listener {
         }
         boolean again = by != null;
         Combat.Roll r = again ? Combat.roll(th.chance(), cc, pt, me[Rules.L], better, jinxed(c), d100) : r0;
-        if (again) p.sendMessage(Component.text("The " + by + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
+        if (again) Log.send(p, Component.text("The " + by + " rolls again (" + (r0.critFail() ? "a critical failure" : "a miss") + ", once of its day's).", NamedTextColor.GOLD));
         r = Feats.lucky(c, r, w.melee(), d100, laurel);   // TODO 58, 59: Slayer, Lucky Crit, Mega Crit
         Target tg = s.targets.get(a.target().getUniqueId());
         List<String> why = new ArrayList<>();
-        double feats = Feats.factor(c, w, tg, silent, why);
+        double feats = Feats.factor(c, w, tg, silent, why) * Capers.frenzy(s) * Capers.news(c, s, w, r.crit());
+        if (s.frenzy) why.add("Free Hand");
+        if (Capers.news(c, w) && s.news > 0) why.add("Bad'Fucking'News");
         boolean burst = !w.melee() && m.ammo() > 1;
         // the jam (05 §9, round 11): which round sticks; those before it leave the barrel, the stuck one is lost (JA2)
         int jamRound = w.melee() || signature(c, w) || (cw != null && cw.noJam()) ? -1 : Combat.jamAt(cond(s, w), m.ammo(), d100, jamExtra(c));
-        if (jamRound >= 0 && Feats.escapes(c)) jamRound = -1;   // the 212th: Lucky Escape
+        if (jamRound < 0 && !w.melee() && Capers.news(c, w) && rnd.nextInt(100) < Capers.NEWS_JAM) jamRound = 0;
+        if (jamRound >= 0 && (Feats.escapes(c) || Capers.rule("jam"))) jamRound = -1;   // the 212th: Lucky Escape
         int shots = jamRound < 0 ? m.ammo() : jamRound, spent = jamRound < 0 ? m.ammo() : jamRound + 1;
         if (jamRound >= 0) s.jammed.add(w.name);
         StringBuilder log = new StringBuilder();
@@ -3233,7 +3263,7 @@ public final class Battle implements Listener {
             result = (w.melee() ? "a blow" : "a shot") + " at nothing: the mirage";
             pl.anomalies.dissolve(a.target());
         } else if (r.critFail()) {
-            Combat.Failure f = Combat.critFailure(r.degree(), Combat.fireWeapon(w.damageType));
+            Combat.Failure f = Combat.critFailure(Capers.misfortune(this, p.getLocation(), r.degree()), Combat.fireWeapon(w.damageType));
             String what = f.names().isEmpty() ? "nothing worse than a miss" : String.join(", ", f.names());
             log.append("CRITICAL FAILURE (degree ").append(r.degree()).append("): ").append(what).append(".");
             result = "critical failure: " + what;
@@ -3242,7 +3272,7 @@ public final class Battle implements Listener {
             Narrator.fumble(p.getLocation(), f, c.female);
         } else if (m.name().equals(KAME)) {   // 05d round 7: the beam strikes everyone on its line
             result = beam(p, s, c, w, a, r, me, log);
-            if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
+            if (!inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         } else if (w.blastMax > 0) {   // a rocket: it explodes where it lands (on him if it hit, 1-3 blocks off if it missed)
             Location boom = a.target().getLocation().toBlockLocation();
             if (!r.hit()) boom.add(rnd.nextInt(5) - 2, 0, rnd.nextInt(5) - 2);
@@ -3255,7 +3285,7 @@ public final class Battle implements Listener {
                 explode(p, s, c, boom, r.hit() ? a.target() : null, r.crit() ? perkDegree(c, w, r.degree()) : 0, log,
                         (int) Math.round(w.blastMin * bm), (int) Math.round(w.blastMax * bm), w.damageType, true);
             } finally { spare = 0; }
-            if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
+            if (!inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         } else {
             int hits;
             String spray = "";
@@ -3406,7 +3436,7 @@ public final class Battle implements Listener {
             boolean twice = Feats.is(c, "Overclock") && w.skill.equals("Energy Weapons");   // TODO 59
             if (w.wears && !Combat.broken(h) && !signature(c, w) && !unbreakable(s, w)) {   // FNV: 0.2 item health a round fired; a Signature Weapon never breaks
                 Production.Design ld = s.own ? loaded(s, w) : null;   // 05d round 1: black-powder loads foul x3
-                s.health.put(w.name, Math.max(1, h - Combat.WEAR_PER_ROUND * (twice ? 2 : 1) * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
+                s.health.put(w.name, Math.max(1, h - (Capers.rule("jam") ? 0 : 1) * Combat.WEAR_PER_ROUND * (twice ? 2 : 1) * spent * (ld != null ? ld.foul : 1) * Math.max(1, m.power() * m.power())));
                 if (Combat.broken(health(s, w))) log.append(" The ").append(w.name).append(" breaks from wear (its last health point): a repair kit (Q).");
             }
             int drawn = drained(s, w, m, spent);   // TODO 108: the power setting's share of the magazine
@@ -3455,7 +3485,7 @@ public final class Battle implements Listener {
                 log.append(" The muzzle flash sets off the ").append(here.name()).append("!");
                 burnAway(p, c);   // it burns away [mine]
                 explode(p, s, c, p.getLocation().toBlockLocation(), null, 0, log);
-                if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
+                if (!inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY)); return; }
             }
         }
         if (w.cell > 0) {   // 05d round 7: each blow drains the cell
@@ -3465,7 +3495,7 @@ public final class Battle implements Listener {
         }
         if (inBattle(p)) log.append(Feats.after(s, c, downBefore, r.hit()));   // TODO 59: a kill's AP, the streak
         if ((w.blastMax > 0 || Combat.fireWeapon(w.damageType)) && inBattle(p)) scorch(p, s, c, w.maxDmg > 0 ? w.maxDmg : w.blastMax, log);
-        p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
+        Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY));
         show(p, s, c, result);
         checkOver(p, s, c);
     }
@@ -3706,7 +3736,7 @@ public final class Battle implements Listener {
             StringBuilder ql = new StringBuilder(toThem);
             Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
             int d = roundsOnPlayer(q, qs, pl.character(q), from, w, rounds, cf, 1, none, false, 0, ql);
-            q.sendMessage(Component.text(ql.toString(), NamedTextColor.RED));
+            Log.send(q, Component.text(ql.toString(), NamedTextColor.RED));
             log.append(" It catches ").append(q.getName()).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
             return d;
         }
@@ -3899,7 +3929,7 @@ public final class Battle implements Listener {
         List<Player> ps = players(f);
         if (!ps.contains(p)) ps.add(p);
         List<String> why = new ArrayList<>();
-        for (Target t : f.targets.values()) if (t.wheels == null)
+        for (Target t : f.targets.values()) if (t.wheels == null && (!t.ally || t.outOfIt()))
             why.add(t.name + ": " + (t.escaped ? "got away" : t.dead ? "dead" : t.dying() ? "dying" : t.asleep ? "asleep" : t.gaveUp ? "gave up" : t.out ? "knocked out"
                     : t.entangled == 2 ? "in the net" : t.broken ? "gun destroyed" : "gun broken"));
         boolean alive = false;
@@ -3910,7 +3940,7 @@ public final class Battle implements Listener {
             State sq = states.get(q.getUniqueId());
             if (sq != null) { sq.enemyTurn = true; sq.over = true; }   // freezes the controls until the end
             Sfx.to(q, "combat.end");
-            q.sendMessage(Component.text(text, NamedTextColor.GREEN));
+            Log.send(q, Component.text(text, NamedTextColor.GREEN));
         }
         for (String m : Hack.afterFight(f)) tell(f, m, NamedTextColor.GREEN);   // TODO 230: before the field's bodies are counted
         settle(f, false);
@@ -3993,7 +4023,7 @@ public final class Battle implements Listener {
         Sfx.at(p.getLocation(), Sfx.body(outright || c.dead ? "death" : "dying", c.female));
         if (!outright && !c.dead) Sfx.to(p, "heart.stop");
         if (s.env) {
-            p.sendMessage(Component.text((c.dead ? "DEAD." : "CLINICAL DEATH" + (c.arrestCause.isEmpty() ? "" : " (" + c.arrestCause + ")") + ": " + clinical(c)), NamedTextColor.DARK_RED));
+            Log.send(p, Component.text((c.dead ? "DEAD." : "CLINICAL DEATH" + (c.arrestCause.isEmpty() ? "" : " (" + c.arrestCause + ")") + ": " + clinical(c)), NamedTextColor.DARK_RED));
             stop(p);
             return;
         }
@@ -4003,7 +4033,7 @@ public final class Battle implements Listener {
             if (s.fight.task != null) { s.fight.task.cancel(); s.fight.task = null; }
             s.fight.pending.clear();
         }
-        p.sendMessage(Component.text((outright ? "FINAL DEATH: killed outright (the head or most of the body destroyed)."
+        Log.send(p, Component.text((outright ? "FINAL DEATH: killed outright (the head or most of the body destroyed)."
                 : (c.arrestCause.isEmpty() ? "CLINICAL DEATH (below −" + c.attrs(false)[Rules.E] + " HP): " : "CLINICAL DEATH (" + c.arrestCause + ", HP kept): ")
                 + clinical(c))
                 + (s.fight.demo ? " The demo ends; your character is restored as it began." : " The fight ends for you: it is real (your own gear): the others can still save you (part 3's revival)."), NamedTextColor.DARK_RED));
@@ -4161,7 +4191,7 @@ public final class Battle implements Listener {
         p.showBossBar(s.bar);
         states.put(p.getUniqueId(), s);
         String what = s.hold && !c.envHarm() ? s.holdWhy : envWhat(c);
-        p.sendMessage(Component.text("ROUNDS: " + what + ". Time stands still between the rounds: move by AP, act and END THE ROUND from your Pip-Boy.", NamedTextColor.GOLD));
+        Log.send(p, Component.text("ROUNDS: " + what + ". Time stands still between the rounds: move by AP, act and END THE ROUND from your Pip-Boy.", NamedTextColor.GOLD));
         show(p, s, c, "rounds: " + what);
     }
 
@@ -4188,10 +4218,10 @@ public final class Battle implements Listener {
         c.minuteAcc += 0.1;
         while (c.minuteAcc >= 60) { c.minuteAcc -= 60; Hud.hour(c); }
         String body = c.takeNews();
-        if (body != null) p.sendMessage(Component.text("Round " + s.round + ": " + body + ".", NamedTextColor.GOLD));
+        if (body != null) Log.send(p, Component.text("Round " + s.round + ": " + body + ".", NamedTextColor.GOLD));
         pl.zones.apply(c, p);
         if (c.dead || c.inArrest()) { died(p, s, c, false); return; }
-        if (!c.envHarm() && !s.hold) { p.sendMessage(Component.text("Out of danger.", NamedTextColor.GREEN)); stop(p); return; }
+        if (!c.envHarm() && !s.hold) { Log.send(p, Component.text("Out of danger.", NamedTextColor.GREEN)); stop(p); return; }
         newTurn(p, s, c);
     }
 
@@ -4234,6 +4264,7 @@ public final class Battle implements Listener {
         int blocks = Math.max(1, (int) Math.round(aimAt.distance(p.getEyeLocation())));
         if (s.fight != null && s.fight.talk != null && s.ap >= 4) breakTalk(s.fight, p);
         boolean fire = kind.equals("fire");   // TODO 77: the fire bottle
+        if (s.ap >= 4 && Capers.loaded(p, c, (te == null ? "a throw at the ground" : "a throw at " + who(te)) + ", " + blocks + " blocks; Grenades", (int) Math.round(skillOf(c, "Grenades")), () -> { if (inBattle(p) && !s.enemyTurn) grenade(p, s, c, range, kind); })) return;   // the 236th
         if (!pay(p, s, c, fire ? Combat.FIRE_BOTTLE_AP : 4, "the throw")) return;
         Sfx.at(p.getLocation(), "grenade.throw");
         String make = Makes.thrown(s.masters, kind);   // TODO 52: a master's own
@@ -4269,7 +4300,7 @@ public final class Battle implements Listener {
         boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
         s.attacked = true;
         StringBuilder laurel = new StringBuilder();
-        Combat.Roll r = Feats.lucky(c, Laurels.roll(c, th.chance(), (Rules.critChance(me, c.skill("Sneak")) + Feats.crit(s, c)) * (unaware ? 2 : 1) * Feats.critTimes(s), 0, me[Rules.L],
+        Combat.Roll r = Feats.lucky(c, Laurels.roll(c, th.chance(), (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c)) * (unaware ? 2 : 1) * Feats.critTimes(s), 0, me[Rules.L],
                 Feats.better(c, false), jinxed(c), d100, laurel), false, d100, laurel);
         StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : kind.equals("flash") ? "flashbang" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
@@ -4282,7 +4313,7 @@ public final class Battle implements Listener {
         if (r.critFail() && r.degree() >= 2 && !Makes.SURE.equals(make)) {   // degree 1 is an ordinary miss: it scatters
             Combat.Failure f = Combat.critFailure(r.degree());
             log.append("CRITICAL FAILURE (degree ").append(r.degree()).append("): ");
-            if (f.losesAmmo()) { log.append("a dud, it does not go off."); p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); show(p, s, c, "a dud"); if (f.losesTurn()) { s.ap = 0; s.apAtAnchor = 0; } return; }
+            if (f.losesAmmo()) { log.append("a dud, it does not go off."); Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY)); show(p, s, c, "a dud"); if (f.losesTurn()) { s.ap = 0; s.apAtAnchor = 0; } return; }
             if (f.hitsRandom()) {
                 List<Entity> others = new ArrayList<>();
                 for (UUID u : s.dummies) { Entity e = pl.getServer().getEntity(u); if (e != null && !e.equals(te) && !e.isDead() && !s.targets.get(u).under) others.add(e); }
@@ -4339,10 +4370,10 @@ public final class Battle implements Listener {
                 explode(p, s, c, boom, null, 0, log);
             }
         }
-        if (!inBattle(p)) { p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY)); return; }
+        if (!inBattle(p)) { Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY)); return; }
         log.append(Feats.after(s, c, downBefore, r.hit()));   // TODO 59
         if (fire || kind.equals("frag")) scorch(p, s, c, fire ? Combat.FIRE_BOTTLE_MAX : Combat.GRENADE_MAX, log);
-        p.sendMessage(Component.text(log.toString(), NamedTextColor.GRAY));
+        Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY));
         show(p, s, c, (fire ? "the fire bottle burst" : kind.equals("smoke") ? "the smoke pot landed" : "the grenade burst") + (direct != null ? " on " + name(direct) : ""));
         checkOver(p, s, c);
     }
@@ -4374,7 +4405,7 @@ public final class Battle implements Listener {
             State os = states.get(owner.getUniqueId());
             if (os != null) os.used.merge("item:" + Items.id(t.snatched), -1, Integer::sum);   // his gear after the fight keeps it (settleGear)
             for (ItemStack left : owner.getInventory().addItem(t.snatched).values()) owner.getWorld().dropItem(owner.getLocation(), left);
-            owner.sendMessage(Component.text("You take your " + Items.title(Items.id(t.snatched)) + " back from the " + t.name + "'s talons.", NamedTextColor.GREEN));
+            Log.send(owner, Component.text("You take your " + Items.title(Items.id(t.snatched)) + " back from the " + t.name + "'s talons.", NamedTextColor.GREEN));
         }
         t.snatched = null;
     }
@@ -4404,7 +4435,7 @@ public final class Battle implements Listener {
             if (!at.getWorld().equals(mid.getWorld()) || at.distance(mid) > Combat.GRENADE_RADIUS + wider + 0.5 || !clearLine(mid, at)) continue;
             String r = Emp.hit(pl.character(q), power, rnd);
             log.append(" ").append(q.equals(p) ? "You" : q.getName()).append(": ").append(r).append(".");
-            if (!q.equals(p)) q.sendMessage(Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
+            if (!q.equals(p)) Log.send(q, Component.text("A pulse grenade's EMP: " + r + ".", NamedTextColor.GOLD));
         }
         Map<UUID, Target> ts = s.fight != null ? s.fight.targets : s.targets;
         for (Map.Entry<UUID, Target> en : new ArrayList<>(ts.entrySet())) {
@@ -4471,7 +4502,8 @@ public final class Battle implements Listener {
         }
         if (fx.heartStops()) log.append(" ").append(c.stopHeart(fx.heart(), true, rnd)).append(".");   // 03b §3c: a chest blow, electricity
         if (fx.dies()) { c.hp = Rules.deathFloor(c.attrs(false)) - 1; log.append(" Killed outright."); }
-        if (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false))) { p.sendMessage(Component.text(log.toString(), NamedTextColor.RED)); log.setLength(0); died(p, s, c, fx.dies()); return; }
+        if (Capers.fightsOn(c) && !fx.dies() && (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false)))) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" CLINICAL DEATH: you lie there, and when your turn comes you roll whether you care."); return; }
+        if (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false))) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); log.setLength(0); died(p, s, c, fx.dies()); return; }
         int kb = Combat.knockback(dmg);
         if (kb > 0) {
             knockback(from, p, kb, log);
@@ -4535,7 +4567,7 @@ public final class Battle implements Listener {
                 StringBuilder sub = new StringBuilder();
                 if (ps != null) hitPlayer(pp, ps, pc, p.getLocation(), dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, sub);
                 else sub.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
-                pp.sendMessage(Component.text("A Kamehameha's beam:" + sub, NamedTextColor.RED));
+                Log.send(pp, Component.text("A Kamehameha's beam:" + sub, NamedTextColor.RED));
                 if (!inBattle(p)) return "the beam";
             }
         }
@@ -4618,7 +4650,7 @@ public final class Battle implements Listener {
                 if (ps != null) hitPlayer(pp, ps, pc, boom, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, sub, "gunshot", null);
                 else sub.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
                 if (pp.equals(p)) log.append(sub);
-                else pp.sendMessage(Component.text("A grenade's blast:" + sub, NamedTextColor.RED));
+                else Log.send(pp, Component.text("A grenade's blast:" + sub, NamedTextColor.RED));
                 if (p != null && !inBattle(p)) return;   // the thrower died in his own blast: the demo has ended
             }
         }
@@ -4630,7 +4662,7 @@ public final class Battle implements Listener {
             String e = pl.character(pp).blast(pp.getEyeLocation().distance(centre), r, rnd);
             if (e.isEmpty()) continue;
             if (pp.equals(p)) log.append(" Your ears: ").append(e).append(".");
-            else pp.sendMessage(Component.text("The blast: " + e + ".", NamedTextColor.RED));
+            else Log.send(pp, Component.text("The blast: " + e + ".", NamedTextColor.RED));
         }
     }
 
@@ -4707,7 +4739,7 @@ public final class Battle implements Listener {
                 if (ps != null) hitPlayer(pp, ps, pc, centre, dmg, Combat.critEffects(Rules.Part.TORSO, 0, pc.attrs(false)), false, 0, mine, "gunshot", null);
                 else mine.append(" ").append(pp.getName()).append(": ").append(Hud.hit(pc, dmg, "normal")).append(".");
                 if (pp.equals(p)) sub.append(mine);
-                else pp.sendMessage(Component.text("A burning " + t.name + " flares beside you:" + mine, NamedTextColor.RED));
+                else Log.send(pp, Component.text("A burning " + t.name + " flares beside you:" + mine, NamedTextColor.RED));
                 if (p != null && !inBattle(p)) return;
             }
         }
@@ -4859,13 +4891,14 @@ public final class Battle implements Listener {
         while (c.minuteAcc >= 60) { c.minuteAcc -= 60; Hud.hour(c); }
         c.fighting = false;
         String body = c.takeNews();
-        if (body != null) p.sendMessage(Component.text(body + ".", NamedTextColor.GOLD));
-        if (c.inArrest()) { died(p, s, c, false); return; }
+        if (body != null) Log.send(p, Component.text(body + ".", NamedTextColor.GOLD));
+        if (c.dead || c.inArrest() && !Capers.fightsOn(c)) { died(p, s, c, false); return; }
         Fight f = s.fight;
         f.done.add(p.getUniqueId());
         s.enemyTurn = true;   // he waits: for the others, then for the enemies
+        Capers.rolls(s);
         if (!partyMaybeDone(f)) {
-            p.sendMessage(Component.text("Your turn is over: waiting for the others.", NamedTextColor.GRAY));
+            Log.send(p, Component.text("Your turn is over: waiting for the others.", NamedTextColor.GRAY));
             show(p, s, c, "waiting for the others");
         }
     }
@@ -4901,14 +4934,14 @@ public final class Battle implements Listener {
             java.util.Set<UUID> half = new java.util.HashSet<>();   // TODO 114: Students in Temptation
             for (Player q : team) if (Achievements.halfXp(pl.character(q), f.negotiable)) half.add(q.getUniqueId());
             String r = pl.roster.killAward(team, hps, slipped > 0 ? "an encounter slipped past on the battle map" : f.them + " beaten", half);
-            for (Player q : team) q.sendMessage(Component.text((slipped > 0 ? "Slipped past " + slipped + " unharmed: their full kill XP. " : "")
+            for (Player q : team) Log.send(q, Component.text((slipped > 0 ? "Slipped past " + slipped + " unharmed: their full kill XP. " : "")
                     + (byOthers > 0 ? byOthers + " fell to the other dangers: theirs counts too. " : "") + r, NamedTextColor.GREEN));
         }
         if (slippedPast || f.field == null) return;   // whoever left the field left the bodies; the demo has none
         List<Player> here = players(f);
         if (here.isEmpty()) return;
         int n = Loot.collect(f, rnd);
-        if (n > 0) for (Player q : here) q.sendMessage(Component.text("The field is yours: " + n + " bod" + (n == 1 ? "y" : "ies")
+        if (n > 0) for (Player q : here) Log.send(q, Component.text("The field is yours: " + n + " bod" + (n == 1 ? "y" : "ies")
                 + " to loot (the Travel menu: The field): search, butcher (Survival), treat or take samples (Medicine).", NamedTextColor.GOLD));
     }
 
@@ -5169,7 +5202,7 @@ public final class Battle implements Listener {
             boolean loves = pl.character(p).has("Animal Husbandry");   // TODO 59: twice what its levels bring; one fight in twenty it panics
             Target t = Training.figure(own, name, rnd, loves ? 2 : 1);   // the 201st: by its level
             Company.weaken(t, "beast:" + own.id);   // the 217th: what hunger and thirst left of it
-            if (loves && rnd.nextInt(100) < 5) { t.flees = true; p.sendMessage(Component.text(name + " panics and will not fight today.", NamedTextColor.GOLD)); }
+            if (loves && rnd.nextInt(100) < 5) { t.flees = true; Log.send(p, Component.text(name + " panics and will not fight today.", NamedTextColor.GOLD)); }
             t.ally = true;
             t.paid = true;   // the party's own: no kill XP for it
             t.beastOf = p.getUniqueId();
@@ -5179,7 +5212,7 @@ public final class Battle implements Listener {
             s.fight.dummies.add(e.getUniqueId());
             s.fight.targets.put(e.getUniqueId(), t);
             label(e, t);
-            p.sendMessage(Component.text(own.name + " came along: it fights beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
+            Log.send(p, Component.text(own.name + " came along: it fights beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
         }
     }
 
@@ -5199,7 +5232,7 @@ public final class Battle implements Listener {
             s.fight.dummies.add(e.getUniqueId());
             s.fight.targets.put(e.getUniqueId(), t);
             label(e, t);
-            p.sendMessage(Component.text(r.name + " walks into the fight beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
+            Log.send(p, Component.text(r.name + " walks into the fight beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
         }
     }
 
@@ -5340,8 +5373,9 @@ public final class Battle implements Listener {
         for (Player q : players(f)) {
             State sq = states.get(q.getUniqueId());
             sq.enemyTurn = true;
+            Capers.rolls(sq);
             sq.round = f.round;
-            q.sendMessage(Component.text("Round " + f.round + ": " + what + ".", label != null ? NamedTextColor.GREEN : NamedTextColor.RED));
+            Log.send(q, Component.text("Round " + f.round + ": " + what + ".", label != null ? NamedTextColor.GREEN : NamedTextColor.RED));
             show(q, sq, pl.character(q), what);
         }
         raiders.run(f, who, label == null, () -> { f.enemyPhase = false; then.run(); });
@@ -5366,7 +5400,8 @@ public final class Battle implements Listener {
             State sq = states.get(q.getUniqueId());
             if (f.turn.contains(q.getUniqueId())) { newTurn(q, sq, pl.character(q)); continue; }
             sq.enemyTurn = true;   // a later slot of the order: he waits
-            q.sendMessage(Component.text("Round " + f.round + ": " + String.join(", ", names) + " (their Initiative first): wait for your turn.", NamedTextColor.GRAY));
+            Capers.rolls(sq);
+            Log.send(q, Component.text("Round " + f.round + ": " + String.join(", ", names) + " (their Initiative first): wait for your turn.", NamedTextColor.GRAY));
             show(q, sq, pl.character(q), String.join(", ", names) + "' turn: wait");
         }
     }
@@ -5390,8 +5425,14 @@ public final class Battle implements Listener {
         boolean out = c.unconscious();   // Oxygen 0 (03b §3c): no turn while it lasts
         boolean lost = s.lostTurns > 0 || out;
         if (s.lostTurns > 0) s.lostTurns--;
+        StringBuilder up = new StringBuilder();   // the 236th: Unconscious fighter
+        boolean wakes = s.fight != null && Capers.wakes(c, lost, () -> 1 + rnd.nextInt(10), up);
+        if (up.length() > 0) tell(s.fight, c.name + ": " + up, wakes ? NamedTextColor.GOLD : NamedTextColor.GRAY);
+        if (wakes) { out = false; lost = false; }
+        else if (up.length() > 0) lost = true;
+        if (Capers.rule("dodge")) s.carry = 0;
         String over = rageOver(p, s, c);   // a rage ends before the AP are counted: the crash's AP come at once
-        if (over != null) { s.noAim = false; p.sendMessage(Component.text(Cos.rageEnd(c, over), NamedTextColor.DARK_RED)); }
+        if (over != null) { s.noAim = false; Log.send(p, Component.text(Cos.rageEnd(c, over), NamedTextColor.DARK_RED)); }
         if (c.has("Waste Roamer")) s.apLoss /= 2;   // TODO 59
         int shockAp = lost ? 0 : Math.min(c.apMax(), s.apLoss);   // 05d round 5: a shock last round
         s.apLoss = 0;
@@ -5399,17 +5440,18 @@ public final class Battle implements Listener {
         if (s.fight != null) { if (s.fight.round <= 1) s.ownTurns = 0; Feats.turn(s, c, fallen(s.fight)); Feats.stranger(this, p, s, c); }
         if (lost) s.free = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max
-        s.ap = s.apAtAnchor = turnAp(c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
+        s.ap = s.apAtAnchor = turnAp(wakes ? Capers.fullAp(c) : c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
         s.rally = 0;
         s.carry = 0;
-        if (carry > 0) p.sendMessage(Component.text(carry + " AP carried over from your last turn.", NamedTextColor.GRAY));
-        if (shockAp > 0) p.sendMessage(Component.text("The shock still in your muscles: " + shockAp + " AP less this turn.", NamedTextColor.RED));
+        Capers.rolls(s);
+        if (carry > 0) Log.send(p, Component.text(carry + " AP carried over from your last turn.", NamedTextColor.GRAY));
+        if (shockAp > 0) Log.send(p, Component.text("The shock still in your muscles: " + shockAp + " AP less this turn.", NamedTextColor.RED));
         Sfx.to(p, lost ? "ap.lacking" : "turn.start");
         String pass = s.env ? "end the round from the Pip-Boy" : "click the clock to pass it";
-        p.sendMessage(Component.text("Round " + s.round + ": your turn" + (out ? " (UNCONSCIOUS: " + pass + ")." : lost ? " (lost: " + pass + ")." : "."), NamedTextColor.AQUA));
+        Log.send(p, Component.text("Round " + s.round + ": your turn" + (out ? " (UNCONSCIOUS: " + pass + ")." : lost ? " (lost: " + pass + ")." : "."), NamedTextColor.AQUA));
         if (s.fight != null && s.fight.talk != null) {
             Talk k = s.fight.talk;
-            p.sendMessage(Component.text((p.getUniqueId().equals(k.speaker) ? "You talk to " + k.who : k.speakerName + " talks to " + k.who) + " (round " + s.round
+            Log.send(p, Component.text((p.getUniqueId().equals(k.speaker) ? "You talk to " + k.who : k.speakerName + " talks to " + k.who) + " (round " + s.round
                     + " of " + TALK_ROUNDS + "): move into position. An attack breaks the talk and catches them off guard; the talk can still go wrong.", NamedTextColor.YELLOW));
         }
         Lead.turn(this, p, s, c);
@@ -5625,9 +5667,9 @@ public final class Battle implements Listener {
         }
         s.apAtAnchor -= snag;
         String torn = s.flight == null && s.seat == null ? Overgrowth.tears(c, to.getBlock()) : "";
-        if (!torn.isEmpty()) p.sendMessage(Component.text(torn, NamedTextColor.GRAY));
+        if (!torn.isEmpty()) Log.send(p, Component.text(torn, NamedTextColor.GRAY));
         String ate = s.flight == null && s.seat == null ? Slime.tread(s.fight, c, to.getBlock()) : "";   // TODO 77: the acid slug's trail
-        if (!ate.isEmpty()) { p.sendMessage(Component.text(ate, NamedTextColor.GRAY)); Items.writeArmour(p, c); }
+        if (!ate.isEmpty()) { Log.send(p, Component.text(ate, NamedTextColor.GRAY)); Items.writeArmour(p, c); }
         if (s.flight == null && s.seat == null) Spores.step(this, s.fight, to.getBlock(), p.getName());   // TODO 77: the puffballs
         setAp(s, c, to);
         if (s.flight != null) { drones.follow(p, s, e.getTo()); show(p, s, c, null); return; }   // the map's edge is his body's, not the drone's

@@ -425,7 +425,7 @@ final class Chests implements Listener {
             fill(e.getInventory(), o, (Feats.is(finder, "Scrounger") ? 1 : 0) + Laurels.stack(finder, rnd));
         }
         List<Watcher> ws = watchers(p, new Location(p.getWorld(), o.x + 0.5, o.y, o.z + 0.5), null);
-        if (!ws.isEmpty()) p.sendMessage(Component.text("Theirs" + (o.owner.isEmpty() ? "" : " (" + o.owner + ")") + ": " + ws.get(0).name()
+        if (!ws.isEmpty()) Log.send(p, Component.text("Theirs" + (o.owner.isEmpty() ? "" : " (" + o.owner + ")") + ": " + ws.get(0).name()
                 + (ws.size() > 1 ? " and " + (ws.size() - 1) + " more" : "") + " can see you: TAKING IS STEALING. A click on a thing shows your chance, a second click tries it.", NamedTextColor.GOLD));
     }
 
@@ -519,7 +519,7 @@ final class Chests implements Listener {
         if (q == null || q.slot() != e.getRawSlot() || now - q.at() > CONFIRM_MS) {   // the first click: what it is and the chance
             e.setCancelled(true);
             pending.put(p.getUniqueId(), new Pending(e.getRawSlot(), now));
-            p.sendMessage(Component.text("STEALING " + amount + " x " + label(it) + (h == Hold.HAND ? " (from his hand)" : h == Hold.WORN ? " (off his body)" : "") + ": "
+            Log.send(p, Component.text("STEALING " + amount + " x " + label(it) + (h == Hold.HAND ? " (from his hand)" : h == Hold.WORN ? " (off his body)" : "") + ": "
                     + (sure ? "sure" : Math.round(t.chance()) + " %") + " (" + t.what() + "). Click it again to try.", NamedTextColor.GOLD));
             return;
         }
@@ -577,11 +577,11 @@ final class Chests implements Listener {
             store.paid.add(once);
             c.fine = 0;
             save();
-            p.sendMessage(Component.text(w.name() + " catches you (" + how + "), looks at you, and decides it must be a mistake: put it back and nobody was here.", NamedTextColor.YELLOW));
+            Log.send(p, Component.text(w.name() + " catches you (" + how + "), looks at you, and decides it must be a mistake: put it back and nobody was here.", NamedTextColor.YELLOW));
             return c;
         }
         String rep = c.faction.isEmpty() ? "" : " " + Reputation.change(c.faction, -REP_CAUGHT, p.getName() + " caught stealing by " + w.name(), "the game");
-        p.sendMessage(Component.text(w.name() + " catches you stealing (" + how + ")!" + rep, NamedTextColor.RED));
+        Log.send(p, Component.text(w.name() + " catches you stealing (" + how + ")!" + rep, NamedTextColor.RED));
         Menus.tellGm(p.getName() + " was caught stealing by " + w.name() + " (" + how + "); asked to give it back and pay " + c.fine
                 + ", or their prison, or a fight" + (c.faction.isEmpty() ? " (no faction named: no reputation lost)" : ""));
         return c;
@@ -717,7 +717,7 @@ final class Chests implements Listener {
         }
         body(h, x, c);
         p.openInventory(h.inv);
-        if (!h.body.isEmpty()) p.sendMessage(Component.text("Below his pockets: what he holds (twice as hard) and wears (almost impossible).", NamedTextColor.GRAY));
+        if (!h.body.isEmpty()) Log.send(p, Component.text("Below his pockets: what he holds (twice as hard) and wears (almost impossible).", NamedTextColor.GRAY));
         return "";
     }
 
@@ -738,7 +738,7 @@ final class Chests implements Listener {
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !e.getPlayer().isSneaking() || Items.npcName(e.getRightClicked()) == null) return;
         e.setCancelled(true);
         String r = pickpocket(e.getPlayer(), e.getRightClicked());
-        if (!r.isEmpty()) e.getPlayer().sendMessage(Component.text(r, NamedTextColor.GRAY));
+        if (!r.isEmpty()) Log.send(e.getPlayer(), Component.text(r, NamedTextColor.GRAY));
     }
 
     @EventHandler

@@ -60,13 +60,13 @@ public final class Hud {
             // 04b §5 (Marek 11-24: washing with soap is a setting): a new bar from his pack when the last one is used up
             if (c.washSoap && c.soapDays <= 0 && carry.containsKey(Diseases.SOAP_ID) && Items.take(p, Diseases.SOAP_ID)) {
                 c.soapDays += Diseases.SOAP_DAYS;
-                p.sendMessage(net.kyori.adventure.text.Component.text("A new bar of soap (it lasts " + Math.round(Diseases.SOAP_DAYS) + " days).",
+                Log.send(p, net.kyori.adventure.text.Component.text("A new bar of soap (it lasts " + Math.round(Diseases.SOAP_DAYS) + " days).",
                         net.kyori.adventure.text.format.NamedTextColor.GRAY));
             }
             if (Diseases.nextBox(c)) {   // the 188th: the next box from his pack, at home from the Infirmary's store
                 boolean own = Meds.take(p, "Antiretrovirals", 1) == 1;
                 if (own || !c.outside && pl.production != null && Venereal.infirmary(pl.production) > 0 && Venereal.dose(pl.base))
-                    p.sendMessage(net.kyori.adventure.text.Component.text(Diseases.hold(c) + (own ? " (from your pack)" : " (from the Infirmary)"),
+                    Log.send(p, net.kyori.adventure.text.Component.text(Diseases.hold(c) + (own ? " (from your pack)" : " (from the Infirmary)"),
                             net.kyori.adventure.text.format.NamedTextColor.GRAY));
             }
             c.soap = (c.washSoap && c.soapDays > 0)
@@ -78,12 +78,12 @@ public final class Hud {
             String det = pl.anomalies.detect(p, carry);      // the anomaly detector (09c §1.4)
             Bodies.strip(p, c);   // TODO 51: nothing fits some bodies
             c.setArmour(Items.readArmour(p), carry.containsKey("gear:Gas filter"), carry.containsKey("gear:CO filter"));
-            for (String said : CosWear.second(p, c, pl.battle.state(p))) p.sendMessage(Component.text(said, NamedTextColor.GOLD));   // TODO 52: what a purchase gives to wear
+            for (String said : CosWear.second(p, c, pl.battle.state(p))) Log.send(p, Component.text(said, NamedTextColor.GOLD));   // TODO 52: what a purchase gives to wear
             if (pl.dream != null) pl.dream.second(p, c, carry);   // TODO 77: a dream frog's fumes, the Dream (12-04)
             // Marek 11-18: "battle rounds should also be active during taking damage from environment"
             // (not in creative or spectator mode: the GM placing a zone around himself is not caught in it)
             boolean gmMode = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
-            if (!gmMode && !pl.battle.inBattle(p) && c.envHarm()) pl.battle.startEnv(p, c);
+            if (!gmMode && !pl.battle.inBattle(p) && c.envHarm() && !Capers.aboard(p)) pl.battle.startEnv(p, c);   // a kayak and its driver: the kayak's own clock
             if (demo.contains(p.getUniqueId())) hour(c);
             if (pl.ravens != null) pl.ravens.second(p, c, pl.battle.inBattle(p));   // TODO 77: the ravens over one lying out there
             if (pl.bats != null) pl.bats.second(p, c, pl.battle.inBattle(p));   // TODO 77: a bats' roost under Jihlava woken
@@ -154,7 +154,7 @@ public final class Hud {
      */
     void gifts(Player p, Character c) {   // package-visible: the tests call it
         if (Cos.raging(c) && !pl.battle.inBattle(p))   // a rage ends with its fight
-            p.sendMessage(Component.text(Cos.rageEnd(c, "the fight is over"), NamedTextColor.DARK_RED));
+            Log.send(p, Component.text(Cos.rageEnd(c, "the fight is over"), NamedTextColor.DARK_RED));
         int haste = (int) Math.round(c.other("haste_shovel"));
         if (haste > 0 && p.getInventory().getItemInMainHand().getType().name().endsWith("_SHOVEL"))
             p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.HASTE, 40, haste - 1, true, false, true));
@@ -168,7 +168,7 @@ public final class Hud {
         Integer last = warned.get(p.getUniqueId());
         if (last != null && seconds - last < 60) return;
         warned.put(p.getUniqueId(), seconds);
-        p.sendMessage(Component.text("Something is wrong here.", NamedTextColor.DARK_RED));
+        Log.send(p, Component.text("Something is wrong here.", NamedTextColor.DARK_RED));
         Battle.cosmetic(() -> p.playSound(p.getLocation(), org.bukkit.Sound.AMBIENT_CAVE, 0.6f, 0.8f));
     }
 

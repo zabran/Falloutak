@@ -199,7 +199,7 @@ final class Npcs {
         f.started = true;
         String intro = "THE FIGHT HERE: " + n[0] + " hostile" + (n[2] > 0 ? ", " + n[2] + " on your side" : "") + (n[1] > 0 ? ", " + n[1]
                 + " neutral (they hold until you attack them)" : "") + ". " + (theyFirst ? "They act first." : "Round 1: YOUR TURN, all of you at once.");
-        for (Player q : party) q.sendMessage(Component.text(intro, NamedTextColor.AQUA));
+        for (Player q : party) Log.send(q, Component.text(intro, NamedTextColor.AQUA));
         pl.battle.begin(f);   // 05-BATTLE §1: round 1's order, the side that starts first
         if (!theyFirst) for (Player q : party) { Battle.State s = pl.battle.state(q); if (s != null) pl.battle.show(q, s, pl.character(q), "round 1: your turn"); }
         return intro;

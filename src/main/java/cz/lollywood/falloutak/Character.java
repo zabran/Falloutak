@@ -254,6 +254,15 @@ public final class Character {
     /** The minutes into the current game hour (the GM passes minutes; a fight's round is 6 s). */
     public double minuteAcc = 0;
     public boolean dead = false;
+    /** The 236th ({@link Capers}): Damn Elevator's misfortune, Loaded Dice and The Right Crit switched on; the GM's word for the next roll, asked and not yet said; till when he tells something ridiculous. */
+    public boolean jinx = false, loaded = false, rightCrit = false;
+    transient boolean asked = false;
+    transient String forced = "";
+    transient long ridiculous = 0, sweet = 0;
+    /** The 236th ({@link Hearts}): how much each people likes HIM and the day he last tried; his first love and of which people; gone to his happy ending. */
+    public Map<String, Integer> charms = new HashMap<>(), charmDay = new HashMap<>();
+    public String love = "", loveOf = "";
+    public boolean retired = false, widowed = false;
     public double restHours = 0, mendHours = 0, lastMutation = -1e9;
     /** The crisis was rolled for this stay at 1 000 rads or more (03b §7b); cleared when the rads fall below 1 000. */
     public boolean crisisRolled = false;

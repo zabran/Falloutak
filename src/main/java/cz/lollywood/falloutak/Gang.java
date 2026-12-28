@@ -212,7 +212,7 @@ final class Gang {
         Location at = new Location(w, g.x() + 0.5, g.y(), g.z() + 0.5);
         for (Player q : w.getPlayers())
             if (q.getLocation().distanceSquared(at) <= 16 * 16)
-                q.sendMessage(Component.text("<Cellar gang guard> " + text, NamedTextColor.GOLD));
+                Log.send(q, Component.text("<Cellar gang guard> " + text, NamedTextColor.GOLD));
     }
 
     /** The gate's page: generic, no scripted talk (the GM plays them). */

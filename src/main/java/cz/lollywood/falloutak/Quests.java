@@ -293,8 +293,8 @@ final class Quests {
         Player o;
         try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException e) { o = null; }
         if (o == null) return;
-        for (Player q : Travel.party(o)) q.sendMessage(Component.text(msg, NamedTextColor.GOLD));
-        if (!Travel.party(o).contains(o)) o.sendMessage(Component.text(msg, NamedTextColor.GOLD));
+        for (Player q : Travel.party(o)) Log.send(q, Component.text(msg, NamedTextColor.GOLD));
+        if (!Travel.party(o).contains(o)) Log.send(o, Component.text(msg, NamedTextColor.GOLD));
     }
 
     /** The players of a quest's owner's party on line (himself among them). */

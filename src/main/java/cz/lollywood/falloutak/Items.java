@@ -758,10 +758,12 @@ final class Items {
     }
 
     /** What these items weigh, in kg (the Minecraft items of the game; the rest weigh nothing). */
+    static boolean rounds(String id) { String[] t = thing(id); Production.Design d = made(id); return t != null && t[0].equals("Rounds") || d != null && "Rounds".equals(d.group); }
+
     static double weight(ItemStack[] items) {
         double s = 0;
         if (items == null) return 0;
-        for (ItemStack it : items) { String id = id(it); if (id != null) s += Meds.stackKg(id, kg(id), it.getAmount()); }   // 04i: a dose's vessel
+        for (ItemStack it : items) { String id = id(it); if (id != null && !(Capers.rule("light") && rounds(id))) s += Meds.stackKg(id, kg(id), it.getAmount()); }   // 04i: a dose's vessel
         return s;
     }
 

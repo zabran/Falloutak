@@ -47,7 +47,9 @@ final class Laurels {
             "praise-the-sun", Map.of("hp_max", 2.0),
             "not-even-once", Map.of("ac", 10.0),
             "et-tu-brute", Map.of("poison_res", 10.0),
-            "hopebringer", Map.of(Standing.ELITES, 5.0, Standing.UNDERWORLD, 5.0));
+            "hopebringer", Map.of(Standing.ELITES, 5.0, Standing.UNDERWORLD, 5.0),
+            "started-blasting", Map.of("sequence", 3.0),
+            "whos-the-boss", Map.of());
 
     /** Does its number stand now: "until a character of his dies for the first time". */
     private static boolean stands(Character c, String id) { return has(c, id) && !(id.equals("not-even-once") && c.diedOnce); }
@@ -56,7 +58,7 @@ final class Laurels {
         c.effects.removeIf(e -> e.slot().startsWith(Achievements.A_SLOT) && FIXED.containsKey(e.slot().substring(Achievements.A_SLOT.length())) && !stands(c, e.slot().substring(Achievements.A_SLOT.length())));
         for (Map.Entry<String, Map<String, Double>> e : FIXED.entrySet())
             if (stands(c, e.getKey()) && c.effects.stream().noneMatch(x -> x.slot().equals(Achievements.A_SLOT + e.getKey())))
-                c.add(new Character.Effect("Achievement: " + Achievements.find(c, e.getKey()).name(), "achievement", Achievements.A_SLOT + e.getKey(), true, new int[7], new LinkedHashMap<>(e.getValue()), 0, null, 100));
+                c.add(new Character.Effect("Achievement: " + Achievements.find(c, e.getKey()).name(), "achievement", Achievements.A_SLOT + e.getKey(), true, e.getKey().equals("whos-the-boss") ? new int[]{0, 0, 1, 0, 0, 0, 0} : new int[7], new LinkedHashMap<>(e.getValue()), 0, null, 100));
     }
 
     /** His final death: the first one ends "Not Even Once" for every character after him. */
@@ -72,7 +74,8 @@ final class Laurels {
     /** BEST GAMEPLAY EVER: +10 to every skill while he is tired; SAVING THE RP: +10 Rhetorics drunk. */
     static double skill(Character c, String skill) {
         if (c.person == null || c.person.isEmpty() || Rules.HIDDEN.contains(skill)) return 0;
-        return (has(c, "best-gameplay-ever") && c.stageNow(Rules.Stat.SLEEP) != null ? TEN : 0) + (skill.equals("Rhetorics") && has(c, "saving-the-rp") && Feats.drunk(c) ? TEN : 0);
+        return (has(c, "best-gameplay-ever") && c.stageNow(Rules.Stat.SLEEP) != null ? TEN : 0) + (skill.equals("Rhetorics") && has(c, "saving-the-rp") && Feats.drunk(c) ? TEN : 0)
+                + (skill.equals("Rhetorics") && c.ridiculous > System.currentTimeMillis() ? Capers.RIDICULE : 0) + (skill.equals("Rhetorics") ? Hearts.sweet(c) : 0);
     }
 
     static int kills(Character c) { return Achievements.sessions.kills.getOrDefault(Achievements.holder(c), 0); }
@@ -168,7 +171,7 @@ final class Laurels {
     static boolean open(Character c) { return on(c, MAD); }
 
     /** The AC of his stance: none for Mad Morik; The University Won't Die's first round. */
-    static int stanceAc(Character c, Battle.State s) { return (open(c) ? 0 : Rules.STANCE_AC[s.stance()]) + university(c, s); }
+    static int stanceAc(Character c, Battle.State s) { return (open(c) ? 0 : Rules.STANCE_AC[s.stance()]) + university(c, s) + (Capers.rule("dodge") ? Math.max(0, s.carry) : 0); }
 
     /** What Mad Morik and MacGyver add to hit, for the attacks that do not count {@code to_hit} themselves. */
     static int edge(Character c) { return (int) Math.round(c.effects.stream().filter(e -> e.slot().startsWith("achievement:")).mapToDouble(e -> e.other().getOrDefault("to_hit", 0.0)).sum()); }
@@ -226,6 +229,7 @@ final class Laurels {
     static String armed(Character c) {
         if (planned(c)) return "your next attack or talk rolls the best there is";
         return switch (c.nextRoll) {
+            case BEST -> "your next attack is a sure critical hit";
             case AVERAGE -> "your next attack or talk takes the average: 50";
             case FATE -> "+" + TEN + " to your next attack or talk";
             case AGAIN -> "your next miss is rolled again";
@@ -239,6 +243,10 @@ final class Laurels {
     /** An attack's roll with what he armed: Too Much Prep's best (a 1, then a critical at its worst degree for the target), The Calculator's 50, a fate point, a second roll. {@code log} hears of it. */
     static Combat.Roll roll(Character c, int chance, double cc, int part, int luck, int better, boolean jinxed, IntSupplier d100, StringBuilder log) {
         if (c == null) return Combat.roll(chance, cc, part, luck, better, jinxed, d100);
+        Combat.Roll said = Capers.forced(c, chance, cc, part, luck, better, d100, log);   // the 236th: Loaded Dice
+        if (said != null) return said;
+        if (Capers.right(c, chance)) { int[] k = {0}; log.append(" (the right crit at the right time)"); return Combat.roll(Math.max(1, chance), 100, part, luck, better, false, () -> k[0]++ < 2 ? 1 : 100); }
+        if (c.nextRoll.equals(BEST)) { c.nextRoll = ""; int[] k = {0}; log.append(" (a free hand: a sure critical hit)"); return Combat.roll(Math.max(1, chance), 100, part, luck, better, false, () -> k[0]++ < 2 ? 1 : d100.getAsInt()); }
         if (planned(c)) {
             c.planningSince = 0;
             log.append(" (Too Much Prep: the best there is)");
@@ -260,6 +268,8 @@ final class Laurels {
     static int[] talkRoll(Character c) {
         if (c == null) return new int[]{0, 0};
         if (planned(c)) { c.planningSince = 0; return new int[]{0, 1}; }
+        int said = Capers.forced(c, 0);
+        if (said > 0) return new int[]{0, said};
         if (c.nextRoll.equals(AVERAGE)) { c.nextRoll = ""; return new int[]{0, 50}; }
         if (c.nextRoll.equals(FATE)) { c.nextRoll = ""; return new int[]{TEN, 0}; }
         return new int[]{0, 0};
@@ -293,11 +303,12 @@ final class Laurels {
 
     /** A talk with people of this kind. */
     static int talk(Character c, String kind) {
-        return (has(c, "trust-no-one") ? -TEN : 0) + (kind != null && kind.startsWith("creature:") && has(c, "join-the-dark-side") ? TEN : 0);
+        return (has(c, "trust-no-one") ? -TEN : 0) + (kind != null && kind.startsWith("creature:") && has(c, "join-the-dark-side") ? TEN : 0)
+                - (has(c, "little-putin") && kind != null && !c.metKinds.contains(kind) ? TEN : 0);
     }
 
     /** Talking a captive into joining: he was beaten or gave up; Founder: anybody. */
-    static int recruit(Character c) { return (has(c, "if-you-cant-beat-them-join-them") ? FIVE : 0) + (has(c, "founder") ? TEN : 0) - (has(c, "trust-no-one") ? TEN : 0); }
+    static int recruit(Character c) { return (has(c, "if-you-cant-beat-them-join-them") ? FIVE : 0) + (has(c, "founder") ? TEN : 0) - (has(c, "trust-no-one") ? TEN : 0) - (has(c, "little-putin") ? TEN : 0); }
 
     /** DEAD EVIDENCE: the guards' Survival while a holder of it is in the base. */
     static double guard(FalloutakPlugin pl) {
@@ -430,6 +441,11 @@ final class Laurels {
             case "fate-point" -> fate(c) + " left";
             case "megakills" -> kills(c) + " laid low: +" + megaPercent(c) + " %";
             case "trip-to-the-west" -> c.west ? "on his way west" : "";
+            case "loaded-dice" -> c.loaded ? "ON" : "off";
+            case "right-crit" -> c.rightCrit ? "ON" : "off";
+            case "damn-elevator" -> c.jinx ? "ON" : "off";
+            case "rules-first" -> Capers.ruled() == null ? "" : Capers.ruled().name();
+            case "maxie-for-empress" -> Achievements.sessions.backs.containsKey(Achievements.holder(c)) ? "backs " + Achievements.sessions.backs.get(Achievements.holder(c)) : "auto";
             case "power-creep" -> c.xpFrozenUntil > Achievements.sessions.count ? "XP frozen: " + (c.xpFrozenUntil - Achievements.sessions.count) : "";
             default -> "";
         };
@@ -460,11 +476,11 @@ final class Laurels {
                 }));
                 return true;
             }
-            default -> { return false; }
+            default -> { return Capers.buttons(viewer, c, f, reopen, b); }
         }
     }
 
-    private static Ui.Btn btn(String name, String tip, Character c, Achievements.Fx f, Runnable reopen, java.util.function.Supplier<String> does) {
+    static Ui.Btn btn(String name, String tip, Character c, Achievements.Fx f, Runnable reopen, java.util.function.Supplier<String> does) {
         return Menus.btn(name, tip, x -> {
             String r = does.get();
             Menus.say(x, r.startsWith("!") ? r : f.name() + ": " + r);
@@ -490,6 +506,7 @@ final class Laurels {
     /** The GM's own on a player's page: a chronicle taken, a dead man who survives. */
     static void gmButtons(Character c, Runnable reopen, List<Ui.Btn> b) {
         Achievements.Fx ch = Achievements.find(c, "chronicler"), de = Achievements.find(c, "kurva-kde-je-deda");
+        Capers.gmButtons(c, reopen, b);
         if (ch != null) for (Map.Entry<Integer, Long> e : c.sessionXp.entrySet())
             b.add(btn("GM: his chronicle of session " + e.getKey(), "he wrote it up: +10 % of its " + e.getValue() + " XP", c, ch, reopen, () -> chronicle(c, e.getKey())));
         if (de != null && c.dead) for (int i = 0; i < 7; i++) {

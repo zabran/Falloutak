@@ -395,7 +395,7 @@ final class ShelterAi implements Listener {
         return "";
     }
 
-    private static void tell(String s) { for (Player o : Bukkit.getOnlinePlayers()) o.sendMessage(Component.text(s, NamedTextColor.GOLD)); }
+    private static void tell(String s) { for (Player o : Bukkit.getOnlinePlayers()) Log.send(o, Component.text(s, NamedTextColor.GOLD)); }
 
     // ------------------------------------------------------------------ who does a step
     /** Who does it: a player, or a group's best in his place. */

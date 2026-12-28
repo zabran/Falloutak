@@ -147,7 +147,7 @@ final class Ravens {
             if (landable(c) && lain(c) >= LAND_MIN - 1e-6) landing.add(id);   // two of them land beside him while they peck
             if (!c.ravensTold) {
                 c.ravensTold = true;
-                p.sendMessage(net.kyori.adventure.text.Component.text("Ravens gather and circle high over you: a sign seen from far by whoever "
+                Log.send(p, net.kyori.adventure.text.Component.text("Ravens gather and circle high over you: a sign seen from far by whoever "
                         + "looks for you." + (landable(c) ? " Alone and down, they will land." : ""), net.kyori.adventure.text.format.NamedTextColor.DARK_GRAY));
             }
         } else {

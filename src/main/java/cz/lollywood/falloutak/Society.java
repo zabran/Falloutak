@@ -577,15 +577,17 @@ final class Society {
 
     /** Force (06b §3, §7): on the group −20 for a year, on every group of the faction −10 (a strongman −5). */
     static void force(Population pop, Population.Group g, String why, double now) {
-        add(g.loyaltyLines, "", why, -20, 365, now);
+        double mild = Capers.iron(pop.leader) ? 0.5 : 1;   // the 236th: Little Putin leads by force, and pays half for it
+        add(g.loyaltyLines, "", why, -20 * mild, 365, now);
         for (Population.Group o : pop.groups)
-            if (o.faction.isEmpty()) add(o.loyaltyLines, "", "the leader's force (" + why + ")", personal(pop.government) ? -5 : -10, 365, now);
+            if (o.faction.isEmpty()) add(o.loyaltyLines, "", "the leader's force (" + why + ")", (personal(pop.government) ? -5 : -10) * mild, 365, now);
     }
 
     /** Break a strike with a group of guards at +20 or more (06b §7); null when done, else why not. */
     static String breakStrike(Population pop, Population.Group g, Population.Group guards, double now) {
         if (guards == null || guards == g) return "no other group to send";
-        if (loyalty(guards, now) < 20) return guards.name + " will not (loyalty " + Math.round(loyalty(guards, now)) + ", needs +20)";
+        int least = Capers.iron(pop.leader) ? 0 : 20;
+        if (loyalty(guards, now) < least) return guards.name + " will not (loyalty " + Math.round(loyalty(guards, now)) + ", needs " + (least == 0 ? "0" : "+" + least) + ")";
         g.striking = false;
         force(pop, g, "its strike broken", now);
         return null;

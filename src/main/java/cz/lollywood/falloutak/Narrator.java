@@ -154,7 +154,7 @@ final class Narrator {
             if (pack && recorder != null) recorder.accept(key, p);
             // a moment after the hit's own sound and its log line; the voice in the listener's head (a narrator, not a sound in the world)
             Runnable out = () -> {
-                p.sendMessage(msg);
+                Log.send(p, msg);
                 if (pack) Battle.cosmetic(() -> p.playSound(p.getLocation(), "falloutak:" + key, SoundCategory.VOICE, 1f, 1f));
             };
             if (Menus.pl != null && Menus.pl.isEnabled()) Battle.cosmetic(() -> Menus.pl.getServer().getScheduler().runTaskLater(Menus.pl, out, 8L));

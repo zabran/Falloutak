@@ -970,14 +970,14 @@ final class Arena {
             border(q, lay);
             Character c = pl.character(q);
             pl.battle.join(q, c, f, true);   // his own gear (09d round 3), and a death in it is real
-            q.sendMessage(Component.text(intro + " Left click AT AN ENEMY = fire, right click = mode, shift = stance, the clock = end your turn; when every one "
+            Log.send(q, Component.text(intro + " Left click AT AN ENEMY = fire, right click = mode, shift = stance, the clock = end your turn; when every one "
                     + "of you has ended his, it is their turn. Walk to the map's edge to get away; the dangers also fight each other.", NamedTextColor.AQUA));
         }
         if (mode == Mode.AMBUSHED) Burrow.lurk(pl, f, party);   // TODO 77: the Krtek waits under their feet
         if ((mode == Mode.AMBUSH || mode == Mode.HUNT) && en > 0 && pn > 0 && !Travel.dug.isEmpty()) {   // 05d §7c: dug before the fight
             List<Battle.Trap> laid = layDug(w, lay, px / pn, pz / pn, py / pn, ex / en, ez / en, mode == Mode.HUNT, Travel.dug, stand);
             f.traps.addAll(laid);
-            for (Player q : party) q.sendMessage(Component.text(laid.size() + " trap(s) you dug wait on their way" + (mode == Mode.HUNT ? " (past the animals, where they will run)" : " (half-way to them)") + ".", NamedTextColor.GOLD));
+            for (Player q : party) Log.send(q, Component.text(laid.size() + " trap(s) you dug wait on their way" + (mode == Mode.HUNT ? " (past the animals, where they will run)" : " (half-way to them)") + ".", NamedTextColor.GOLD));
         }
         Travel.dug.clear();
         if (Snares.next != null && en > 0 && pn > 0) {   // the 212th: their traps on the way to them

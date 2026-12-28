@@ -239,9 +239,9 @@ final class Accessories {
             return "Fitted the " + a[0] + " to the " + gun.name + (old != null ? " (the " + old + " came off)" : "") + ".";
         }
         Map<String, String> acc = fitted(hand);
-        p.sendMessage(Component.text("The " + gun.name + ": " + (acc.isEmpty() ? "nothing fitted" : String.join(", ", acc.values())), NamedTextColor.GOLD));
+        Log.send(p, Component.text("The " + gun.name + ": " + (acc.isEmpty() ? "nothing fitted" : String.join(", ", acc.values())), NamedTextColor.GOLD));
         for (Map.Entry<String, String> e : acc.entrySet()) if (!e.getKey().equals(Makes.SLOT))
-            p.sendMessage(Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
+            Log.send(p, Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/sheet fit off " + e.getKey())));
         int n = 0;
         for (int i = 0; i < p.getInventory().getSize(); i++) {
@@ -249,7 +249,7 @@ final class Accessories {
             String[] a = of(it);
             if (a == null || !fits(a[0], w, gun)) continue;
             n++;
-            p.sendMessage(Component.text("  [fit] " + a[0] + " (" + a[1] + ")" + (acc.containsKey(a[1]) ? ", replacing the " + acc.get(a[1]) : ""), NamedTextColor.GREEN)
+            Log.send(p, Component.text("  [fit] " + a[0] + " (" + a[1] + ")" + (acc.containsKey(a[1]) ? ", replacing the " + acc.get(a[1]) : ""), NamedTextColor.GREEN)
                     .clickEvent(ClickEvent.runCommand("/sheet fit " + i)));
         }
         return n == 0 ? "none of your accessories fits it" : "click one to fit it (Crafting " + FIT_CRAFTING + ")";
@@ -286,9 +286,9 @@ final class Accessories {
             if (old != null) give(p, back(old));
             return "Fitted the " + a.name + " to " + what + (old != null ? " (the " + old + " came off)" : "") + ".";
         }
-        p.sendMessage(Component.text(cap(what) + ": " + (on.isEmpty() ? "no upgrade" : String.join(", ", on.values())), NamedTextColor.GOLD));
+        Log.send(p, Component.text(cap(what) + ": " + (on.isEmpty() ? "no upgrade" : String.join(", ", on.values())), NamedTextColor.GOLD));
         for (Map.Entry<String, String> e : on.entrySet()) if (!e.getKey().equals(Makes.SLOT))
-            p.sendMessage(Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
+            Log.send(p, Component.text("  [take off] " + e.getValue() + " (" + e.getKey() + ")", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/sheet fit off " + e.getKey())));
         int n = 0;
         for (int i = 0; i < p.getInventory().getSize(); i++) {
@@ -296,7 +296,7 @@ final class Accessories {
             Production.Design a = it == null ? null : Upgrades.design(Items.id(it));
             if (a == null) continue;
             n++;
-            p.sendMessage(Component.text("  [fit] " + a.name + " (" + a.category + ")" + (on.containsKey(a.category) ? ", replacing the " + on.get(a.category) : ""), NamedTextColor.GREEN)
+            Log.send(p, Component.text("  [fit] " + a.name + " (" + a.category + ")" + (on.containsKey(a.category) ? ", replacing the " + on.get(a.category) : ""), NamedTextColor.GREEN)
                     .clickEvent(ClickEvent.runCommand("/sheet fit " + i)));
         }
         return n == 0 ? "none of your armour upgrades is in your pack" : "click one to fit it (Crafting " + FIT_CRAFTING + ")";

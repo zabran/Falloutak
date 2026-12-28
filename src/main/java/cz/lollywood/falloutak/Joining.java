@@ -422,6 +422,7 @@ final class Joining {
     /** On the road: one of a people met in peace, once a meeting. */
     static void road(FalloutakPlugin pl, Player p, Travel.Met m, List<Ui.Btn> b) {
         if (m.hostile() || m.asked || !m.e.kind().people() || !Talks.talks(m)) return;
+        Hearts.button(pl, p, m.e.kind().key(), y -> Travel.menu(pl, y), b);   // the 236th
         b.add(btn("Ask whether one of them would join you", "he must like you, bear your government and laws, and be talked round (Rhetorics); some peoples forbid leaving",
                 x -> ask(pl, x, m.e.kind().key(), Math.max(1, m.e.count()), seed(m), y -> Travel.menu(pl, y), () -> m.asked = true)));
     }
@@ -431,6 +432,7 @@ final class Joining {
     /** In a town: an evening's talk, once a month a town. */
     static void town(FalloutakPlugin pl, Player p, String town, List<Ui.Btn> b) {
         String power = Warehouses.lawAt(town), f = power == null ? Music.faction(town) : Diplomacy.st.systems.containsKey("patrol:" + power) ? "patrol:" + power : power;
+        if (Reputation.trades(Reputation.bandOf(f))) Hearts.button(pl, p, f, y -> Travel.menu(pl, y), b);
         int month = Math.floorDiv(Diplomacy.day(), Diplomacy.DAYS_A_MONTH);
         if (Diplomacy.st.asked.getOrDefault(town, Integer.MIN_VALUE) == month || !Reputation.trades(Reputation.bandOf(f))) return;
         b.add(btn("Ask round " + town + " who would move to you", "an evening among its people (" + name(f) + "), once a month: one who likes you, can live under your rule, and is talked round",

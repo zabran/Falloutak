@@ -201,42 +201,42 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         foldHeads();   // TODO 65: the groups as one row each, once
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }
         var cosCmd = getCommand("cos");   // TODO 97: the GM grants the CoS shop's options
-        if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Cos.command(this, s, a)); return true; });
+        if (cosCmd != null) cosCmd.setExecutor((s, c, l, a) -> { Log.send(s, Cos.command(this, s, a)); return true; });
         var chestCmd = getCommand("chest");   // TODO 110: the NPC places' chests (GM)
-        if (chestCmd != null) chestCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? chests.command(p, a) : "Players only."); return true; });
+        if (chestCmd != null) chestCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? chests.command(p, a) : "Players only."); return true; });
         var achCmd = getCommand("achievement");   // TODO 102: a character linked to his player's achievements (GM)
-        if (achCmd != null) achCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Achievements.command(this, a)); return true; });
+        if (achCmd != null) achCmd.setExecutor((s, c, l, a) -> { Log.send(s, Achievements.command(this, a)); return true; });
         var campCmd = getCommand("camp");   // TODO 110 (18th): the camps and the bases' prepared sites (GM)
-        if (campCmd != null) campCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Camps.command(this, p, a) : "Players only."); return true; });
+        if (campCmd != null) campCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? Camps.command(this, p, a) : "Players only."); return true; });
         var gmCmd = getCommand("gm");
         if (gmCmd != null) gmCmd.setExecutor((s, c, l, a) -> {
-            if (!(s instanceof Player p)) { s.sendMessage("Players only."); return true; }
+            if (!(s instanceof Player p)) { Log.send(s, "Players only."); return true; }
             String ses = Achievements.session(this, p, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Prague")));   // 21st: the day we play
-            if (!ses.isEmpty()) p.sendMessage(net.kyori.adventure.text.Component.text(ses, net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE));
+            if (!ses.isEmpty()) Log.send(p, net.kyori.adventure.text.Component.text(ses, net.kyori.adventure.text.format.NamedTextColor.LIGHT_PURPLE));
             Menus.gm(p);
             return true;
         });
         var sndCmd = getCommand("sounds");
-        if (sndCmd != null) sndCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? soundsCommand(p, a) : "Players only."); return true; });
+        if (sndCmd != null) sndCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? soundsCommand(p, a) : "Players only."); return true; });
         var creCmd = getCommand("creature");
-        if (creCmd != null) creCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Creatures.command(p, a) : "Players only."); return true; });
+        if (creCmd != null) creCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? Creatures.command(p, a) : "Players only."); return true; });
         var anCmd = getCommand("anomaly");   // 09c (round 9): the anomalies, their artifacts, the nut and the detector (GMs)
-        if (anCmd != null) anCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Menus.anomalyCommand(p, a) : "Players only."); return true; });
+        if (anCmd != null) anCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? Menus.anomalyCommand(p, a) : "Players only."); return true; });
         var rainCmd = getCommand("blackrain");   // the Black Rain, the surge (round 9; GMs)
-        if (rainCmd != null) rainCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? Menus.rainCommand(p, a) : "Players only."); return true; });
+        if (rainCmd != null) rainCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? Menus.rainCommand(p, a) : "Players only."); return true; });
         var travelCmd = getCommand("travel");   // part 9d (11-23): the party's journey on the world map, a roll every 4 hours
         if (travelCmd != null) travelCmd.setExecutor((s, c, l, a) -> {
-            if (!(s instanceof Player p)) { s.sendMessage("Players only."); return true; }
+            if (!(s instanceof Player p)) { Log.send(s, "Players only."); return true; }
             String r = Travel.command(this, p, a);
             if (r != null) Menus.say(p, r);
             return true;
         });
         var mapsCmd = getCommand("maps");
-        if (mapsCmd != null) mapsCmd.setExecutor((s, c, l, a) -> { s.sendMessage(Maps.command(s, a)); return true; });
+        if (mapsCmd != null) mapsCmd.setExecutor((s, c, l, a) -> { Log.send(s, Maps.command(s, a)); return true; });
         var gameCmd = getCommand("game");   // round 11: save and load a character with its inventory, leave the game and come back
-        if (gameCmd != null) gameCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? saves.command(p, a) : "Players only."); return true; });
+        if (gameCmd != null) gameCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? saves.command(p, a) : "Players only."); return true; });
         var packCmd = getCommand("pack");
-        if (packCmd != null) packCmd.setExecutor((s, c, l, a) -> { s.sendMessage(s instanceof Player p ? packCommand(p, a) : "Players only."); return true; });
+        if (packCmd != null) packCmd.setExecutor((s, c, l, a) -> { Log.send(s, s instanceof Player p ? packCommand(p, a) : "Players only."); return true; });
         saveDefaultConfig();
         // TODO 93: the people's skins only while every player must have our pack (a url set and required)
         Arena.skinsOn = packRequired(getConfig());
@@ -258,6 +258,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);
+        Log.dir = getDataFolder().toPath().resolve("log");   // the 236th: what the players did, a file a day
+        getServer().getPluginManager().registerEvents(new Log(), this);
+        getServer().getScheduler().runTaskTimer(this, Log::flush, 100L, 100L);
+        getServer().getScheduler().runTaskTimer(this, () -> Capers.second(this), 40L, 20L);   // the 236th: the kayaks, the gun that goes off by itself
         Arena.warm(this);   // 0.342.0: the first fight waits for no ground; made before anybody can join (0.343.0: a world made later works through everybody's messages first)
         getServer().getScheduler().runTaskTimer(this, this::saveAll, 1200L, 1200L);   // every minute
     }
@@ -265,7 +269,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         if (possess != null) for (java.util.UUID g : new java.util.ArrayList<>(Possess.byGm.keySet())) { Player gm = getServer().getPlayer(g); if (gm != null) possess.leave(gm); }
-        battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); }
+        battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); Log.flush(); }
 
     /** /sounds: Fallout 2's sounds (the player's own private pack) or Minecraft's, a man's or a woman's body, a test, the list. */
     String soundsCommand(Player p, String[] a) {
@@ -430,7 +434,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!(sender instanceof Player p)) { sender.sendMessage("Players only."); return true; }
+        if (!(sender instanceof Player p)) { Log.send(sender, "Players only."); return true; }
         Character c = character(p);
         String a = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
         switch (a) {
@@ -440,16 +444,16 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             case "spend" -> Forms.spend(p, this, c);
             case "hud" -> toggle(p, hud.showAll, "the sidebar shows all nine stats", "the sidebar shows only the stats past stage 0");
             case "demo" -> toggle(p, hud.demo, "demo clock ON: one second = one game hour (rads +25 an hour here)", "demo clock OFF");
-            case "hit" -> p.sendMessage(Component.text(Hud.hit(c, args.length > 1 ? Integer.parseInt(args[1]) : 10,
+            case "hit" -> Log.send(p, Component.text(Hud.hit(c, args.length > 1 ? Integer.parseInt(args[1]) : 10,
                     args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : ""), NamedTextColor.RED));
-            case "firstaid", "bandage" -> p.sendMessage(Component.text(battle.firstAid(p, c), NamedTextColor.GREEN));
-            case "repair" -> p.sendMessage(Component.text(battle.repair(p, c), NamedTextColor.GREEN));
+            case "firstaid", "bandage" -> Log.send(p, Component.text(battle.firstAid(p, c), NamedTextColor.GREEN));
+            case "repair" -> Log.send(p, Component.text(battle.repair(p, c), NamedTextColor.GREEN));
             case "fit" -> say(p, Accessories.command(p, c, args));   // 05d §5: the accessories
             case "trap" -> say(p, battle.setTrap(p, c, args));   // 05d §7c: set a trap in a fight
             case "pavise" -> say(p, battle.pavise(p, c));   // 05c §11: the standing shield set down, or taken up
             case "legs" -> {
                 c.brokenLegs = Math.max(0, Math.min(2, args.length > 1 ? Integer.parseInt(args[1]) : 0));
-                p.sendMessage(Component.text("broken legs: " + c.brokenLegs + " (movement " + Txt.f(Rules.stepAp(0, c.brokenLegs, c.has("Brittle Bones")))
+                Log.send(p, Component.text("broken legs: " + c.brokenLegs + " (movement " + Txt.f(Rules.stepAp(0, c.brokenLegs, c.has("Brittle Bones")))
                         + " AP a block standing)", NamedTextColor.YELLOW));
             }
             case "battle" -> { if (battle.inBattle(p)) battle.stop(p); else battle.start(p, c); }
@@ -475,12 +479,12 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 hud.showAll.remove(p.getUniqueId());
                 characters.put(p.getUniqueId(), Character.sample(p.getName()));
                 hud.demo.remove(p.getUniqueId());
-                p.sendMessage(Component.text("The sample character is back.", NamedTextColor.GREEN));
+                Log.send(p, Component.text("The sample character is back.", NamedTextColor.GREEN));
             }
             default -> {
                 for (SheetView.Page pg : SheetView.Page.values())
                     if (pg.name().toLowerCase(Locale.ROOT).startsWith(a)) { SheetView.open(p, c, pg); return true; }
-                p.sendMessage(Component.text("The Pip-Boy (right click) opens your actions; right-click someone to act on him; the GM: /gm. "
+                Log.send(p, Component.text("The Pip-Boy (right click) opens your actions; right-click someone to act on him; the GM: /gm. "
                         + "/sheet [overview|skills|weapons|traits|body|survival|combat|achievements] · actions · create · spend · hud · demo · hit <n> [crit|stab] · firstaid · repair · trap [name] · pavise · legs <0-2> · battle · reset"
                         + " · implant · surgery · revive · dose · wait <hours> · mutate <rads> · limb", NamedTextColor.GRAY));
             }
@@ -491,7 +495,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     final Random rnd = new Random();
 
     private static void say(Player p, String text) {
-        for (String line : text.split("\n")) p.sendMessage(Component.text(line, line.startsWith("!") ? NamedTextColor.RED : NamedTextColor.YELLOW));
+        for (String line : text.split("\n")) Log.send(p, Component.text(line, line.startsWith("!") ? NamedTextColor.RED : NamedTextColor.YELLOW));
     }
 
     /**
@@ -506,7 +510,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         e.setCancelled(true);
         double blocks = p.getFallDistance() > 0 ? p.getFallDistance() : e.getDamage() + 3;
         String r = Part3.fall(c, blocks, rnd);
-        if (r != null) p.sendMessage(Component.text(r, NamedTextColor.RED));
+        if (r != null) Log.send(p, Component.text(r, NamedTextColor.RED));
     }
 
     /**
@@ -529,16 +533,16 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (!set.add(p.getUniqueId())) set.remove(p.getUniqueId());
         if (set.contains(p.getUniqueId())) {
             if (set == hud.demo) character(p).locationRads = 25;
-            p.sendMessage(Component.text(on, NamedTextColor.GREEN));
+            Log.send(p, Component.text(on, NamedTextColor.GREEN));
         } else {
             if (set == hud.demo) character(p).locationRads = 0;
-            p.sendMessage(Component.text(off, NamedTextColor.GRAY));
+            Log.send(p, Component.text(off, NamedTextColor.GRAY));
         }
     }
 
     // ------------------------------------------------------------------ the menus' ways in (Marek 11-16: no commands to remember)
     @EventHandler
-    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); unitsOf(e.getPlayer()); }
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); unitsOf(e.getPlayer()); Asks.deliver(e.getPlayer()); }
 
     /** A9 (the 115th): a player's things made before a split into today's units (the pack and the ender chest; what overflows at his feet). */
     void unitsOf(org.bukkit.entity.Player p) {
@@ -586,7 +590,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     }
 
     void tellShelter(List<String> lines) {
-        for (String s : lines) if (s.startsWith("* ")) for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) p.sendMessage(net.kyori.adventure.text.Component.text(s.substring(2), net.kyori.adventure.text.format.NamedTextColor.GOLD));
+        for (String s : lines) if (s.startsWith("* ")) for (Player p : org.bukkit.Bukkit.getOnlinePlayers()) Log.send(p, net.kyori.adventure.text.Component.text(s.substring(2), net.kyori.adventure.text.format.NamedTextColor.GOLD));
     }
 
     ShelterYear.World shelterWorld() {
@@ -963,7 +967,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         List<String> people = new ArrayList<>();
         for (Population.Person m : roster.pop.people) if (!m.captive && !m.machine && m.group != null && !m.group.isBlank()) people.add(m.name);
         for (Character c : characters.values()) if (c.name != null && !c.name.isBlank() && !people.contains(c.name)) people.add(c.name);
-        return Society.autoSuccessor(roster.pop, people, cloutNow(), oldGroup, this::skillOf, this::groupOf,
+        return Society.autoSuccessor(roster.pop, people, cloutNow(), oldGroup, (n, sk) -> skillOf(n, sk) * (List.of("council", "assembly", "chiefdom", "company").contains(roster.pop.government) ? Capers.votes(n) : 1), this::groupOf,
                 g -> { Population.Group x = roster.pop.group(g); return x != null && armed(x); });
     }
 
