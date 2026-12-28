@@ -303,7 +303,7 @@ final class Forage {
         Expect ex = expect(c::skill, ground, activity, season, hour0, hours, weather, stock, party);
         int[] n = new int[CATCHES.size()];
         boolean scav = activity.equals("scavenge");
-        double more = scav ? (Feats.is(c, "Scrounger") ? 1.25 : 1) * (c.has("Prospector") ? 1.25 : 1) : 1;   // TODO 59: one more roll, as one more stack of a place's four
+        double more = scav ? (Feats.is(c, "Scrounger") ? 1.25 : 1) * (c.has("Prospector") ? 1.25 : 1) * Laurels.finds(c) : 1;   // TODO 59: one more roll, as one more stack of a place's four
         for (int k = 0; k < n.length; k++) n[k] = draw(ex.count()[k] * more * (boost == null ? 1 : boost[k]), rnd);
         if (scav && Feats.doubleLoot(c)) for (int k = 0; k < n.length; k++) n[k] *= 2;   // TODO 58: Double Loot
         Map<String, Integer> items = items(n, sv, c.hasPerk("Hunter"));

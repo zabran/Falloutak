@@ -665,6 +665,7 @@ final class Travel {
         List<String> news = new ArrayList<>();
         for (Character c : cs) {
             c.outside = true;
+            Laurels.marches(c, cs.size() == 1, wk.i() - pi, wk.j() - pj, wk.km());   // Trip to the West
             c.walking = !rides;   // 04 §3.1, §3.3: a march's hours are walking; who rides sits
             c.walkKmh = !rides && wk.hours() > 0 ? wk.km() / wk.hours() : 0;   // its food by Pandolf (0.116.0)
             c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot places walked through, over the march

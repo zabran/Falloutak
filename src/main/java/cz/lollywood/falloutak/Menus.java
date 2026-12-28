@@ -1007,8 +1007,8 @@ final class Menus {
         String used = medic == null ? "a dressing" : Meds.dressing(medic);
         if (used == null) return "! a dressing needs hemostatic gauze, a bandage, wound powder or a rag dressing";
         t.add(new Character.Effect("Wounds dressed", "treatment", "treatment:dressing", false, new int[7],
-                new LinkedHashMap<>(Map.of("healing_rate", 1.0)), 24, null, 100));
-        return whose + " wounds dressed (" + used.toLowerCase(java.util.Locale.ROOT) + "): the healing rate +1 for the next 24 hours (healing comes with 8 hours of rest)";
+                new LinkedHashMap<>(Map.of("healing_rate", Laurels.helped(t, me))), 24, null, 100));
+        return whose + " wounds dressed (" + used.toLowerCase(java.util.Locale.ROOT) + "): the healing rate +" + Math.round(Laurels.helped(t, me)) + " for the next 24 hours (healing comes with 8 hours of rest)";
     }
 
     static String stimpak(Player user, Character t, String who) { return inject(user, t, who, "Stimpak"); }

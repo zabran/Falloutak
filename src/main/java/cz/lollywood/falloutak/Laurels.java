@@ -62,6 +62,82 @@ final class Laurels {
     /** His final death: the first one ends "Not Even Once" for every character after him. */
     static void died(Character c) { c.diedOnce = true; if (!Achievements.holder(c).isEmpty()) sync(c); }
 
+    // ------------------------------------------------------------------ Arag's (accepted 12-28; the effects told him, the 235th: "Rest written achievements seem fine")
+    /** His creatures killed a percent of damage here [mine]; the most, his own number (the 235th: the original's cap *"based on the exact number"*). */
+    static final int A_PERCENT = 100, MEGA = 6678;
+    /** Foes that make a great battle; km a march that are "large distances"; the chance of a stranger's gift a session, %; of one more stack in what he opens, % (a tenth of four) [mine]. */
+    static final int GREAT = 10, GIFT = 25, STACK = 40;
+    static final double FAR_KM = 10;
+
+    /** BEST GAMEPLAY EVER: +10 to every skill while he is tired; SAVING THE RP: +10 Rhetorics drunk. */
+    static double skill(Character c, String skill) {
+        if (c.person == null || c.person.isEmpty() || Rules.HIDDEN.contains(skill)) return 0;
+        return (has(c, "best-gameplay-ever") && c.stageNow(Rules.Stat.SLEEP) != null ? TEN : 0) + (skill.equals("Rhetorics") && has(c, "saving-the-rp") && Feats.drunk(c) ? TEN : 0);
+    }
+
+    static int kills(Character c) { return Achievements.sessions.kills.getOrDefault(Achievements.holder(c), 0); }
+
+    /** MEGAKILLS: whom he laid low, in this game, whatever character he played. */
+    static void killed(Character c, int n) { if (n > 0 && has(c, "megakills")) Achievements.sessions.kills.merge(Achievements.holder(c), n, Integer::sum); }
+
+    static int megaPercent(Character c) { return has(c, "megakills") ? Math.min(MEGA, kills(c) / A_PERCENT) : 0; }
+
+    static double mega(Character c) { return 1 + megaPercent(c) / 100.0; }
+
+    /** THE UNIVERSITY WON'T DIE: AC in the first round of a boss fight or a great battle. */
+    static int university(Character c, Battle.State s) { return s != null && s.fight != null && s.fight.round == 1 && has(c, "the-university-wont-die") && great(s.fight) ? TEN : 0; }
+
+    /** Ten foes and more, or one of them as strong as the whole party (the crews' measure: the harm he does before he falls). */
+    static boolean great(Battle.Fight f) {
+        if (f.great != null) return f.great;
+        double best = 0, ours = 0;
+        int n = 0;
+        for (Battle.Target t : f.targets.values()) if (!t.ally && !t.dead && t.wheels == null) { n++; best = Math.max(best, Battle.killXp(t) / (double) Rules.KILL_XP); }
+        if (n < GREAT && Menus.pl != null) for (java.util.UUID u : f.players) { Player q = Bukkit.getPlayer(u); if (q != null) ours += Crews.harm(Menus.pl.character(q), null); }
+        return f.great = n >= GREAT || ours > 0 && best >= ours;
+    }
+
+    /** CARTOGRAPHER: the party with him marches in a tenth less time. */
+    static double pace(List<Character> cs) { return cs.stream().anyMatch(c -> !c.dead && has(c, "cartographer")) ? 1 / 0.9 : 1; }
+
+    /** A DUNGEON IS NOT THE PLACE TO GET FREE MONEY: a tenth more of what he finds: a stack more now and then, a tenth of a scavenge. */
+    static int stack(Character c, Random rnd) { return has(c, "a-dungeon-is-not-the-place-to-get-free-money") && rnd.nextInt(100) < STACK ? 1 : 0; }
+
+    static double finds(Character c) { return has(c, "a-dungeon-is-not-the-place-to-get-free-money") ? 1.1 : 1; }
+
+    /** MASTER BUILDER on the crew: a building takes a tenth less work. */
+    static double builds(Production.Recipe r, java.util.Collection<Production.Worker> crew) {
+        return r.builds != null && crew.stream().anyMatch(w -> w.id().startsWith("pc:") && w.sheet() != null && has(w.sheet(), "master-builder")) ? 0.9 : 1;
+    }
+
+    /** DIVINE SUPPORT: what the others' hands heal in him is doubled. */
+    static double helped(Character c, Character by) { return by != null && by != c && has(c, "divine-support") ? 2 : 1; }
+
+    /** ... and a stranger's gift now and then: one of these, a session in four. */
+    static final List<String> GIFTS = List.of("gear:Stimpak", "gear:Stimpak", "chem:Rad-X", "chem:RadAway", "chem:Morphine", "gear:Adrenaline");
+
+    static String gift(Character c, Random rnd) { return has(c, "divine-support") && rnd.nextInt(100) < GIFT ? GIFTS.get(rnd.nextInt(GIFTS.size())) : ""; }
+
+    /** TRIP TO THE WEST: alone, a long march mostly to the west: until he turns back he cannot die for good; when he turns back, something terrible happens in the west (the GM's). */
+    static void marches(Character c, boolean alone, double di, double dj, double km) {
+        if (!has(c, "trip-to-the-west")) return;
+        if (alone && dj < 0 && -dj >= Math.abs(di) && (km >= FAR_KM || c.west)) { c.west = true; return; }
+        if (!c.west) return;
+        c.west = false;
+        Menus.tellGm("Trip to the West: " + c.name + " comes back from the west: a catastrophe happens there now (yours to play).");
+    }
+
+    /** His final death on that way: it does not take him. */
+    static boolean spared(Character c) {
+        if (!c.west || !has(c, "trip-to-the-west")) return false;
+        c.revived();
+        c.hp = 1;
+        c.bleeding = 0;
+        if (c.survival.getOrDefault(Rules.Stat.BLOOD, 100.0) < c.max(Rules.Stat.BLOOD) / 2) c.survival.put(Rules.Stat.BLOOD, c.max(Rules.Stat.BLOOD) / 2);
+        Menus.tellGm("Trip to the West: " + c.name + " would have died for good, alone on his way west: he lives.");
+        return true;
+    }
+
     /** Mad Morik or Quiet Morik: the one he turns on turns the other off. */
     static void only(Character c, Achievements.Fx f) { if (f.id().startsWith(MODES)) c.effects.removeIf(e -> e.slot().startsWith("achievement:" + MODES) && !e.slot().equals(f.slot())); }
 
@@ -91,8 +167,8 @@ final class Laurels {
     /** Mad Morik takes no cover: neither a shield nor his stance. */
     static boolean open(Character c) { return on(c, MAD); }
 
-    /** The AC of his stance: none for Mad Morik. */
-    static int stanceAc(Character c, Battle.State s) { return open(c) ? 0 : Rules.STANCE_AC[s.stance()]; }
+    /** The AC of his stance: none for Mad Morik; The University Won't Die's first round. */
+    static int stanceAc(Character c, Battle.State s) { return (open(c) ? 0 : Rules.STANCE_AC[s.stance()]) + university(c, s); }
 
     /** What Mad Morik and MacGyver add to hit, for the attacks that do not count {@code to_hit} themselves. */
     static int edge(Character c) { return (int) Math.round(c.effects.stream().filter(e -> e.slot().startsWith("achievement:")).mapToDouble(e -> e.other().getOrDefault("to_hit", 0.0)).sum()); }
@@ -196,6 +272,7 @@ final class Laurels {
         Character c = w.sheet();
         double b = c.other(QUIET);
         if (!Research.isJob(r)) return b;
+        if (has(c, "suplik-plny-prototypu")) b += TEN;   // Šuplík plný prototypů: to invent anything new
         Research.Card card = Research.cardOf(r);
         if (has(c, "elfske-narodni-obrozeni") && card != null && card.lines.stream().anyMatch(GREEN::contains)) b += TEN;
         if (has(c, "five-centimetres") && with != null) {
@@ -219,8 +296,8 @@ final class Laurels {
         return (has(c, "trust-no-one") ? -TEN : 0) + (kind != null && kind.startsWith("creature:") && has(c, "join-the-dark-side") ? TEN : 0);
     }
 
-    /** Talking a captive into joining: he was beaten or gave up. */
-    static int recruit(Character c) { return (has(c, "if-you-cant-beat-them-join-them") ? FIVE : 0) - (has(c, "trust-no-one") ? TEN : 0); }
+    /** Talking a captive into joining: he was beaten or gave up; Founder: anybody. */
+    static int recruit(Character c) { return (has(c, "if-you-cant-beat-them-join-them") ? FIVE : 0) + (has(c, "founder") ? TEN : 0) - (has(c, "trust-no-one") ? TEN : 0); }
 
     /** DEAD EVIDENCE: the guards' Survival while a holder of it is in the base. */
     static double guard(FalloutakPlugin pl) {
@@ -351,6 +428,8 @@ final class Laurels {
         return switch (f.id()) {
             case "too-much-prep" -> c.planningSince <= 0 ? "" : planned(c) ? "READY" : "in " + Math.max(1, PLANNING_MIN - (System.currentTimeMillis() - c.planningSince) / 60_000L) + " min";
             case "fate-point" -> fate(c) + " left";
+            case "megakills" -> kills(c) + " laid low: +" + megaPercent(c) + " %";
+            case "trip-to-the-west" -> c.west ? "on his way west" : "";
             case "power-creep" -> c.xpFrozenUntil > Achievements.sessions.count ? "XP frozen: " + (c.xpFrozenUntil - Achievements.sessions.count) : "";
             default -> "";
         };

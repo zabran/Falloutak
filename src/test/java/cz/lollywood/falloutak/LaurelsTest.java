@@ -54,7 +54,7 @@ class LaurelsTest extends MockGame {
 
     @Test
     void everyAcceptedOneOfHisAndSpokesHasItsEffectHere() {
-        for (String h : List.of("mark", "spokesman")) for (Achievements.Fx f : Achievements.BY.get(h)) {
+        for (String h : List.of("mark", "spokesman", "arag")) for (Achievements.Fx f : Achievements.BY.get(h)) {
             assertTrue(f.text().length() > 10, f.id());
             assertTrue(List.of("", "session", "game").contains(f.limit()), f.id());
         }
@@ -296,6 +296,7 @@ class LaurelsTest extends MockGame {
         assertEquals(10, Laurels.work(a, craft, List.of(a)), 1e-9);
         assertEquals(0, Laurels.work(new Production.Worker("g#1", "b", m), craft, List.of()), 1e-9, "the sheet of a player's character only");
         assertEquals(0, Laurels.work(a, job, List.of(a, c)), Math.max(own, 1), "no more than the average");
+        assertEquals(10, Laurels.work(new Production.Worker("pc:g", "g", of("arag")), job, List.of()), 1e-9, "Šuplík plný prototypů");
     }
 
     @Test
@@ -356,4 +357,141 @@ class LaurelsTest extends MockGame {
     }
 
     private static List<String> names(List<Ui.Btn> b) { List<String> l = new ArrayList<>(); for (Ui.Btn x : b) l.add(x.label()); return l; }
+
+    // ------------------------------------------------------------------ Arag's (accepted 12-28; the 235th)
+    @Test
+    void tiredAndDrunkHeIsBetterAndHisKillsCountForEver() {
+        Character a = of("arag"), n = of("");
+        a.survival.put(Rules.Stat.SLEEP, a.max(Rules.Stat.SLEEP));
+        double guns = a.skill("Guns"), rh = a.skill("Rhetorics"), occ = a.skill("Occultism");
+        a.survival.put(Rules.Stat.SLEEP, 1.0);
+        n.survival.put(Rules.Stat.SLEEP, 1.0);
+        assertNotNull(a.stageNow(Rules.Stat.SLEEP));
+        assertEquals(10, Laurels.skill(a, "Guns"));
+        assertEquals(0, Laurels.skill(n, "Guns"));
+        assertEquals(0, Laurels.skill(a, "Occultism"), "never the hidden one");
+        a.survival.put(Rules.Stat.SLEEP, a.max(Rules.Stat.SLEEP));
+        assertEquals(guns, a.skill("Guns"), 1e-9);
+        assertEquals(occ, a.skill("Occultism"), 1e-9);
+        a.doses.computeIfAbsent("Mead", k -> new ArrayList<>()).add(a.now());
+        assertEquals(rh + 10, a.skill("Rhetorics"), 1e-9);
+        assertEquals(guns, a.skill("Guns"), 1e-9);
+
+        assertEquals(1, Laurels.mega(a), 1e-9);
+        Laurels.killed(a, 99);
+        assertEquals(1, Laurels.mega(a), 1e-9);
+        Laurels.killed(a, 151);
+        assertEquals(1.02, Laurels.mega(a), 1e-9);
+        assertEquals(1.02, Laurels.mega(of("arag")), 1e-9, "his next character too");
+        assertEquals(1.02 * Battle.perkDamage(n, Battle.GEAR.values().iterator().next(), null), Battle.perkDamage(a, Battle.GEAR.values().iterator().next(), null), 1e-9);
+        Laurels.killed(n, 500);
+        assertEquals(1, Laurels.mega(n), 1e-9);
+        Laurels.killed(a, 10_000_000);
+        assertEquals(6678, Laurels.megaPercent(a), "his own number is the cap");
+        assertTrue(Laurels.state(a, fx(a, "megakills")).endsWith("+6678 %"));
+    }
+
+    @Test
+    void whomHeLaysLowIsCountedInTheFight() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.person = "arag";
+        Battle.State s = fight(p, 3);
+        int before = Feats.down(s);
+        assertEquals("", Feats.after(s, c, before, true));
+        assertEquals(0, Laurels.kills(c));
+        s.targets.values().stream().filter(t -> !t.ally).limit(2).forEach(t -> t.dead = true);
+        Feats.after(s, c, before, true);
+        assertEquals(2, Laurels.kills(c));
+    }
+
+    @Test
+    void theUniversityStandsInTheFirstRoundOfAGreatBattle() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.person = "arag";
+        Battle.State s = fight(p, 11);
+        s.fight.round = 1;
+        assertTrue(Laurels.great(s.fight));
+        assertEquals(10, Laurels.university(c, s));
+        assertEquals(Rules.STANCE_AC[s.stance()] + 10, Laurels.stanceAc(c, s));
+        s.fight.round = 2;
+        assertEquals(0, Laurels.university(c, s));
+        s.fight.round = 1;
+        assertEquals(0, Laurels.university(of("mark"), s));
+        s.fight.great = null;
+        int k = 0;
+        for (Battle.Target t : s.fight.targets.values()) if (!t.ally && k++ > 0) t.dead = true;
+        assertEquals(Battle.killXp(s.fight.targets.values().stream().filter(t -> !t.ally && !t.dead).findFirst().orElseThrow()) / Rules.KILL_XP >= Crews.harm(c, null), Laurels.great(s.fight), "one left: great only when he is worth the party");
+        s.fight.great = null;
+        for (Battle.Target t : s.fight.targets.values()) if (!t.dead) t.hpMax = 100_000;
+        assertTrue(Laurels.great(s.fight), "a boss");
+    }
+
+    @Test
+    void buildingInventingJoiningMarchingAndLooting() {
+        Character a = of("arag"), n = of("");
+        assertEquals(10, Laurels.recruit(a));
+        assertEquals(1 / 0.9, Laurels.pace(List.of(n, a)), 1e-9);
+        assertEquals(1, Laurels.pace(List.of(n)), 1e-9);
+        assertEquals(1 / 0.9, Feats.pace(List.of(a)), 1e-9);
+        assertEquals(1.1, Laurels.finds(a), 1e-9);
+        assertEquals(1, Laurels.finds(n), 1e-9);
+        Random r = new Random(3);
+        int more = 0;
+        for (int i = 0; i < 4000; i++) more += Laurels.stack(a, r);
+        assertEquals(0.4, more / 4000.0, 0.03, "a tenth of a place's four stacks");
+        assertEquals(0, Laurels.stack(n, r));
+        assertTrue(fx(a, "the-editor").isSwitch());
+        Production.Recipe house = Production.RECIPES.values().stream().filter(x -> x.builds != null).findFirst().orElseThrow(), craft = Production.RECIPES.values().stream().filter(x -> x.builds == null).findFirst().orElseThrow();
+        Production.Worker him = new Production.Worker("pc:a", "a", a), other = new Production.Worker("pc:n", "n", n);
+        assertEquals(0.9, Laurels.builds(house, List.of(other, him)), 1e-9);
+        assertEquals(1, Laurels.builds(house, List.of(other)), 1e-9);
+        assertEquals(1, Laurels.builds(craft, List.of(him)), 1e-9);
+        for (String id : List.of("kulicka", "vyberove-rizeni-temnych-bohu", "dark-past", "you-are-what-you-eat", "one-more-restart")) assertEquals("game", fx(a, id).limit(), id);
+        assertEquals("session", fx(a, "rules-first").limit());
+    }
+
+    @Test
+    void othersHealHimTwiceAndAStrangerBringsGifts() {
+        Character a = of("arag"), n = of("");
+        assertEquals(2, Meds.hands(a, n), 1e-9);
+        assertEquals(1, Meds.hands(a, a), 1e-9);
+        assertEquals(1, Meds.hands(n, a), 1e-9);
+        Random r = new Random(5);
+        int gifts = 0;
+        for (int i = 0; i < 4000; i++) {
+            String g = Laurels.gift(a, r);
+            if (g.isEmpty()) continue;
+            gifts++;
+            assertNotNull(Items.make(g, 1), g);
+        }
+        assertEquals(0.25, gifts / 4000.0, 0.03);
+        for (String g : Laurels.GIFTS) assertEquals(g, Items.id(Items.make(g, 1)));
+        assertEquals("", Laurels.gift(n, r));
+    }
+
+    @Test
+    void aloneOnHisWayWestHeCannotDie() {
+        Character a = of("arag"), n = of("");
+        Laurels.marches(a, false, 0, -12, 24);
+        assertFalse(a.west, "not in company");
+        Laurels.marches(a, true, 0, 12, 24);
+        assertFalse(a.west, "not to the east");
+        Laurels.marches(a, true, 1, -2, 4);
+        assertFalse(a.west, "not a walk round the corner");
+        Laurels.marches(a, true, 3, -12, 24);
+        assertTrue(a.west);
+        Laurels.marches(a, true, 0, -1, 2);
+        assertTrue(a.west, "the end of the way west is still the way west");
+        a.hp = -50;
+        assertTrue(Laurels.spared(a));
+        assertEquals(1, a.hp);
+        assertFalse(a.inArrest());
+        Laurels.marches(a, true, 0, 12, 24);
+        assertFalse(a.west, "he turned back");
+        assertFalse(Laurels.spared(a));
+        Laurels.marches(n, true, 0, -12, 24);
+        assertFalse(n.west);
+    }
 }

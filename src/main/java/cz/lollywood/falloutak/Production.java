@@ -3228,7 +3228,7 @@ final class Production {
         double h = !r.repairs.isEmpty() && b.job != null && b.job.repairNeed > 0 ? b.job.repairNeed : r.hours * (FELLING.equals(r.id) ? Overgrowth.felling() : 1) * toolFactor(b, r) * Fields.plots(b) * (b.job == null ? 1 : b.job.tilth);   // 162 (a); the 198th; TODO 82
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) h *= 2;
         if (b.job != null && b.job.done > 0 && crew.stream().anyMatch(w -> w.perk("Assembly Line"))) h *= 0.5;
-        return h;
+        return h * Laurels.builds(r, crew);
     }
 
     /** The least a repair run takes [mine, EXAMPLE]. */

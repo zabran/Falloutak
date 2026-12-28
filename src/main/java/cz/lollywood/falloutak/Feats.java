@@ -313,6 +313,7 @@ final class Feats {
     static String after(Battle.State s, Character c, int before, boolean hit) {
         s.streak = hit ? s.streak + 1 : 0;
         if (down(s) <= before) return "";
+        Laurels.killed(c, down(s) - before);
         int back = 0;
         if (is(c, "Grim Reaper's Sprint") && !s.reaped) { s.reaped = true; back += 2; }
         if (c.has("Serial Killer") && !s.killed) { s.killed = true; back += 3; }
@@ -475,7 +476,7 @@ final class Feats {
 
     // ------------------------------------------------------------------ away from the fight
     /** *Pathfinder*: the whole team's world-map travel takes a quarter less time. */
-    static double pace(List<Character> cs) { return cs.stream().anyMatch(c -> !c.dead && is(c, "Pathfinder")) ? 1 / 0.75 : 1; }
+    static double pace(List<Character> cs) { return (cs.stream().anyMatch(c -> !c.dead && is(c, "Pathfinder")) ? 1 / 0.75 : 1) * Laurels.pace(cs); }
 
     /** Stealing and picking a lock: *Master Thief* +50 (+20 until the 213th). */
     static double fingers(Character c) { return is(c, "Master Thief") ? 50 : 0; }

@@ -293,7 +293,7 @@ final class Meds {
     static String inject(Character t, String name, Random rnd) { return inject(t, name, rnd, t); }
 
     /** The hands' share of a healing dose (TODO 59): *Medic!* on another x 1.5, *Mysophobic* x 1.25 from another's hand. */
-    static double hands(Character t, Character by) { return t == by ? 1 : (Feats.is(by, "Medic!") ? 1.5 : 1) * (t.has("Mysophobic") ? 1.25 : 1); }
+    static double hands(Character t, Character by) { return t == by ? 1 : (Feats.is(by, "Medic!") ? 1.5 : 1) * (t.has("Mysophobic") ? 1.25 : 1) * Laurels.helped(t, by); }
 
     static String inject(Character t, String name, Random rnd, Character by) {
         if (t == by && t.has("Mysophobic")) return "! you cannot bring yourself to touch the wound (Mysophobic): another's hand must do it";

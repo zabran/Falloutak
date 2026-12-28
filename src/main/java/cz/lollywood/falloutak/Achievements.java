@@ -311,7 +311,11 @@ final class Achievements {
         } else if (oursDead <= theirsDead && on) c.effects.removeIf(e -> e.slot().equals(ALL_TOO_EASY));
     }
 
-    static void fightOver(Character c) { if (c != null) c.effects.removeIf(e -> e.slot().equals(ALL_TOO_EASY)); }
+    static void fightOver(Character c) {
+        if (c == null) return;
+        c.effects.removeIf(e -> e.slot().equals(ALL_TOO_EASY));
+        if (Menus.pl != null && has(c, "Megakills: 6678")) saveSessions(Menus.pl);
+    }
 
     /** Students in Temptation: half XP from a random encounter's fight with people he could talk to or a creature that did not attack. */
     static boolean halfXp(Character c, boolean negotiable) { return negotiable && has(c, "Students in Temptation"); }
@@ -398,6 +402,8 @@ final class Achievements {
         String day = "";
         /** What was used, "holder|id" → the session it was in (once a session, once a game: {@link Laurels#spent}). */
         Map<String, Integer> used = new HashMap<>();
+        /** Whom each holder laid low in this game (Megakills). */
+        Map<String, Integer> kills = new HashMap<>();
     }
     static Sessions sessions = new Sessions();
     static final int DEATH_SPELL_EVERY = 10;
@@ -439,6 +445,13 @@ final class Achievements {
             sessions.day = d;
             sessions.count++;
             saveSessions(pl);
+            for (Player p : players) {   // Divine Support: a stranger came by
+                String g = Laurels.gift(pl.character(p), pl.rnd);
+                if (g.isEmpty()) continue;
+                Items.give(p, g, 1);
+                p.sendMessage(Component.text("A stranger you have never seen puts something into your hand and is gone (Divine Support).", NamedTextColor.GOLD));
+                Menus.tellGm("Divine Support: a mysterious stranger gave " + p.getName() + " " + g + ".");
+            }
             out = "Fallouťák session " + sessions.count + " counted today.";
         }
         for (Player p : players) {

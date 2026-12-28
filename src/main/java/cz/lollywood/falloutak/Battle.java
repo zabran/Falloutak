@@ -280,7 +280,7 @@ public final class Battle implements Listener {
     /** A shovel swung as a weapon (TODO 52). */
     static boolean shovel(Weapon w) { return w.melee() && w.name.toLowerCase(java.util.Locale.ROOT).contains("shovel"); }
     /** The perks' damage factor: each ×1.25, multiplied (Marek 11-20: *"they probably should multiply, if read as written"*). */
-    static double perkDamage(Character c, Weapon w, Target t) { return (master(c, w) ? 1.25 : 1) * (nemesis(c, t) ? 1.25 : 1); }
+    static double perkDamage(Character c, Weapon w, Target t) { return (master(c, w) ? 1.25 : 1) * (nemesis(c, t) ? 1.25 : 1) * Laurels.mega(c); }
     /** A crit's degree with Signature Weapon: one better, at most 6. */
     static int perkDegree(Character c, Weapon w, int degree) { return signature(c, w) ? Math.min(6, degree + 1) : degree; }
 
@@ -733,6 +733,8 @@ public final class Battle implements Listener {
         final Set<Long> slime = new HashSet<>();
         /** TODO 77: the puffballs' spores in the air ({@link Spores}). */
         final List<Spores.Cloud> spores = new ArrayList<>();
+        /** A great battle or a boss's ({@link Laurels#great}): null until asked. */
+        Boolean great;
         final Map<UUID, Target> targets = new HashMap<>();
         final List<UUID> dummies = new ArrayList<>();
         /** 05 §5 (TODO 13): the GM forced the attack in the talk: a weaker group fights anyway (it still gives up under a third). */
@@ -4327,7 +4329,7 @@ public final class Battle implements Listener {
             pl.zones.apply(c, p);
         } else {
             int more = direct == null ? 0 : Laurels.thrown(c, true, rnd);
-            blast *= Feats.blast(c, fire, true);   // TODO 59
+            blast *= Feats.blast(c, fire, true) * Laurels.mega(c);   // TODO 59
             if (fire) { explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MIN)), more + Laurels.fire(c, true, (int) Math.round(blast * Combat.FIRE_BOTTLE_MAX)), "Fire", false); Laurels.spreads(c, true); }
             else explode(p, s, c, boom, direct, r.crit() ? r.degree() : 0, log, more + (int) Math.round(blast * Combat.GRENADE_MIN), more + (int) Math.round(blast * Combat.GRENADE_MAX));
             Zones.Zone pocket = inBattle(p) ? pl.zones.at(boom.clone().add(0, 1, 0)) : null;

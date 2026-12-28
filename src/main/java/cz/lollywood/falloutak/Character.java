@@ -150,6 +150,8 @@ public final class Character {
     public long planningSince;
     public int fateSpent, xpFrozenUntil;
     public Map<Integer, Long> sessionXp = new java.util.TreeMap<>();
+    /** Alone on a long way west ({@link Laurels#marches}). */
+    public boolean west;
     /** Bleeding = Blood lost a round (absolute, Marek 11-14); broken legs 0-2 (the stance table's 400 % / 800 %). */
     public double locationRads = 0, bleeding = 0;
     /**
@@ -1203,7 +1205,7 @@ public final class Character {
     // ------------------------------------------------------------------ skills
     /** The template's skill bonus (the Ent's Survival +50) + the effects' ("skill:Guns" of a memory chip). */
     public double skillBonus(String skill, boolean permanentOnly) {
-        return tpl().skills().getOrDefault(skill, 0.0) + other("skill:" + skill, permanentOnly) + (permanentOnly ? 0 : armourSkill(skill));
+        return tpl().skills().getOrDefault(skill, 0.0) + other("skill:" + skill, permanentOnly) + (permanentOnly ? 0 : armourSkill(skill) + Laurels.skill(this, skill));
     }
 
     /** TODO 57 ({@link Lead}): what his leader lends to every skill now, who he is, the DT his loyalty gives; counted anew every second. */

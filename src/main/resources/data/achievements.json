@@ -20,6 +20,36 @@
     "built": true
    },
    {
+    "id": "kulicka",
+    "name": "Kulička!",
+    "from": "Kulička!",
+    "sign": "",
+    "use": "P",
+    "text": "Once per game he instantly tames a little ball, and it always answers to the name Kulička.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "krump",
+    "name": "Krump.",
+    "from": "Krump.",
+    "sign": "",
+    "use": "P",
+    "text": "With the pickaxe he can always make a way with minimal effort, but the way may lead somewhere completely unexpected.",
+    "remind": []
+   },
+   {
+    "id": "too-much-prep",
+    "name": "Too Much Prep",
+    "from": "Too Much Prep",
+    "sign": "",
+    "use": "P",
+    "text": "When he has planned something for 30 minutes (press this when you begin), his next attack or talk rolls the best there is: a 1, a critical.",
+    "remind": [
+     "fight"
+    ]
+   },
+   {
     "id": "hopebringer",
     "name": "Hopebringer",
     "from": "Hopebringer",
@@ -65,6 +95,268 @@
     "use": "P",
     "text": "He can sacrifice any feature he has to gain a new way of using another feature (or to remove some of its limitations).",
     "remind": []
+   },
+   {
+    "id": "divine-support",
+    "name": "Divine Support",
+    "from": "Divine Support",
+    "sign": "",
+    "use": "A",
+    "text": "What others heal in him counts twice (a dressing, an injection); one session in four a mysterious stranger leaves him a gift.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "best-gameplay-ever",
+    "name": "Best Gameplay Ever",
+    "from": "Best Gameplay Ever",
+    "sign": "",
+    "use": "A",
+    "text": "+10 to every skill while he is tired (his Sleep in any of its stages).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "rules-first",
+    "name": "Rules First",
+    "from": "Rules First",
+    "sign": "",
+    "use": "P",
+    "text": "In a game played without written rules, at the start of each session he sets one rule in writing (a roll, a modifier, a limit), and it holds for that session.",
+    "remind": [],
+    "limit": "session"
+   },
+   {
+    "id": "megakills",
+    "name": "Megakills: 6678",
+    "from": "Megakills: 6678",
+    "sign": "",
+    "use": "A",
+    "text": "+1 % damage for every 100 he has laid low in this game, whatever character he plays; at most +6678 %.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "vyberove-rizeni-temnych-bohu",
+    "name": "Výběrové řízení temných bohů",
+    "from": "Výběrové řízení temných bohů",
+    "sign": "",
+    "use": "P",
+    "text": "Once per game he may hold a casting call in which powers compete for his service, but only the evil ones answer.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "crossed-timelines",
+    "name": "Crossed Timelines",
+    "from": "Crossed Timelines",
+    "sign": "",
+    "use": "P",
+    "text": "When timelines cross and he notices, he may offer another explanation and the GM must make it canon; or instead, for each accepted crossing, he adds a piece of his own backstory and the GM must make it work somehow.",
+    "remind": []
+   },
+   {
+    "id": "dark-past",
+    "name": "Dark Past",
+    "from": "Dark Past",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game he recalls a piece of his past — a skill, a contact or an item his character had before — and gains it; but his past comes back with it, as the GM decides.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "trip-to-the-west",
+    "name": "Trip to the West",
+    "from": "Trip to the West",
+    "sign": "",
+    "use": "A",
+    "text": "Alone on a march of 10 km and more to the west he cannot die for good until he turns back: he stays at 1 HP; when he comes back, a catastrophe happens in the west (the GM's).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "the-only-argument-he-won",
+    "name": "The Only Argument He Won",
+    "from": "The Only Argument He Won",
+    "sign": "",
+    "use": "P",
+    "text": "Every time a situation physically makes no sense and he can prove it, the physically plausible outcome happens, even against the dice.",
+    "remind": []
+   },
+   {
+    "id": "narodak-ptsd",
+    "name": "Nároďák PTSD",
+    "from": "Nároďák PTSD",
+    "sign": "",
+    "use": "P",
+    "text": "The players can agree to auto-resolve a battle and will not end defeated, but the GM still picks the costs.",
+    "remind": [
+     "fight"
+    ]
+   },
+   {
+    "id": "the-calculator",
+    "name": "The Calculator",
+    "from": "The Calculator",
+    "sign": "",
+    "use": "P",
+    "text": "Once a session his next attack or talk takes the average instead of a roll: 50.",
+    "remind": [
+     "fight"
+    ],
+    "limit": "session"
+   },
+   {
+    "id": "nobody-packed-sauerkraut",
+    "name": "Nobody Packed Sauerkraut",
+    "from": "Nobody Packed Sauerkraut",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game the one supply the party forgot is packed after all (the GM gives it).",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "chronicler",
+    "name": "Chronicler",
+    "from": "Chronicler",
+    "sign": "",
+    "use": "A",
+    "text": "For every session he writes up (a diary, a record, a story) +10 % of that session's XP: the GM's button here.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "saving-the-rp",
+    "name": "Saving the RP",
+    "from": "Saving the RP",
+    "sign": "",
+    "use": "A",
+    "text": "+10 Rhetorics while he is drunk (4 hours after a drink).",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "one-man-qa-team",
+    "name": "One Man QA Team",
+    "from": "One Man QA Team",
+    "sign": "",
+    "use": "P",
+    "text": "Once a game he names a rule or combination he finds broken; if the GM agrees, it works for him for the rest of that session, and then it is fixed.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "the-university-wont-die",
+    "name": "The University Won't Die",
+    "from": "The University Won't Die",
+    "sign": "",
+    "use": "A",
+    "text": "AC +10 in the first round of a boss fight or a great battle: ten foes and more, or one as strong as the whole party.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "one-more-restart",
+    "name": "One More Restart",
+    "from": "One More Restart",
+    "sign": "",
+    "use": "P",
+    "text": "His next character keeps one thing of the dead one, his pick, and carries a penalty the GM picks (the GM gives both).",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "you-are-what-you-eat",
+    "name": "You Are What You Eat",
+    "from": "You Are What You Eat",
+    "sign": "",
+    "use": "P",
+    "text": "Once per game his character (or a unit of his) takes one innate trait of a creature it killed and ate; the GM says how it shows.",
+    "remind": [],
+    "limit": "game"
+   },
+   {
+    "id": "a-dungeon-is-not-the-place-to-get-free-money",
+    "name": "A Dungeon Is Not the Place to Get Free Money",
+    "from": "A Dungeon Is Not the Place to Get Free Money",
+    "sign": "",
+    "use": "A",
+    "text": "A tenth more loot: now and then one more stack in what he opens first, a tenth more from a scavenge.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "suplik-plny-prototypu",
+    "name": "Šuplík plný prototypů",
+    "from": "Šuplík plný prototypů",
+    "sign": "",
+    "use": "A",
+    "text": "+10 in every research.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "jsem-nevinny",
+    "name": "Jsem nevinný",
+    "from": "Jsem nevinný",
+    "sign": "",
+    "use": "P",
+    "text": "A free taunt every time he says he is innocent.",
+    "remind": []
+   },
+   {
+    "id": "otocit-na-vzhuru-nohama",
+    "name": "Otočit na... Vzhůru nohama.",
+    "from": "Otočit na... Vzhůru nohama.",
+    "sign": "",
+    "use": "P",
+    "text": "+20% to all social interactions when making up something completely ridiculous.",
+    "remind": []
+   },
+   {
+    "id": "master-builder",
+    "name": "Master Builder",
+    "from": "Master Builder",
+    "sign": "",
+    "use": "A",
+    "text": "With him on the crew a building takes a tenth less work.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "founder",
+    "name": "Founder",
+    "from": "Founder",
+    "sign": "",
+    "use": "A",
+    "text": "+10 to talk anybody into joining: a captive, a stranger, another faction's people.",
+    "remind": [],
+    "built": true
+   },
+   {
+    "id": "the-editor",
+    "name": "The Editor",
+    "from": "The Editor",
+    "sign": "",
+    "use": "P",
+    "text": "+10 while he forges a paper or looks for a forged one.",
+    "remind": [],
+    "switch": {
+     "all": 10,
+     "hours": 0
+    }
+   },
+   {
+    "id": "cartographer",
+    "name": "Cartographer",
+    "from": "Cartographer",
+    "sign": "",
+    "use": "A",
+    "text": "The party with him marches a tenth faster on the world map.",
+    "remind": [],
+    "built": true
    }
   ],
   "spokesman": [

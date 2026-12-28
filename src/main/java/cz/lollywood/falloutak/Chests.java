@@ -422,7 +422,7 @@ final class Chests implements Listener {
         if (o == null) return;
         if (!o.filled) {
             Character finder = pl.character(p);
-            fill(e.getInventory(), o, Feats.is(finder, "Scrounger") ? 1 : 0);
+            fill(e.getInventory(), o, (Feats.is(finder, "Scrounger") ? 1 : 0) + Laurels.stack(finder, rnd));
         }
         List<Watcher> ws = watchers(p, new Location(p.getWorld(), o.x + 0.5, o.y, o.z + 0.5), null);
         if (!ws.isEmpty()) p.sendMessage(Component.text("Theirs" + (o.owner.isEmpty() ? "" : " (" + o.owner + ")") + ": " + ws.get(0).name()
