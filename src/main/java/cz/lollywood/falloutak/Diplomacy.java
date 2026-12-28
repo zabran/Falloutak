@@ -139,6 +139,8 @@ final class Diplomacy {
         Map<String, Integer> favours = new TreeMap<>();
         Map<String, String> kin = new TreeMap<>(), seats = new TreeMap<>();
         TreeSet<String> radios = new TreeSet<>(), gone = new TreeSet<>();
+        /** The road's toll as agreed with them, a share of the usual (0 none; an {@link Affairs}' deal). */
+        Map<String, Double> tolls = new TreeMap<>();
         List<String> bold = new ArrayList<>();
         List<Treaty> treaties = new ArrayList<>();
         List<Subject> subjects = new ArrayList<>();
@@ -160,6 +162,8 @@ final class Diplomacy {
     static java.util.function.BiFunction<Integer, String, String> ourLoyalty = (d, why) -> "our groups " + sign(d) + " loyalty (" + why + ")";
 
     static int day() { return clock.getAsInt(); }
+
+    static double tollShare(String f) { return st.tolls.getOrDefault(f, 1.0); }
 
     // ------------------------------------------------------------------ who, how strong, where
     /** The players' faction, then every world faction ({@link Reputation#factions}) not eliminated. */

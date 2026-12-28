@@ -194,7 +194,7 @@ final class Dears {
 
     /** Their people's name without what a map says of them in brackets or after a colon. */
     static String folk(String f) {
-        String n = Diplomacy.name(f).replaceAll(" \\([^)]*\\)", "").replaceAll(":.*", "").strip();
+        String n = Diplomacy.name(f).replaceAll(" \\([^)]*\\)", "").replaceAll(":.*", "").replaceAll("'s (occupation patrol|patrol|army|garrison)$", "").strip();
         return n.equals("raiders") ? "the raiders" : n;
     }
 

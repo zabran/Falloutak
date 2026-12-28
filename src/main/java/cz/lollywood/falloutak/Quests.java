@@ -72,7 +72,16 @@ final class Quests {
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
         String world = "";
         int x, y, z, r;
+        /** An affair's "deal" ({@link Affairs}): with whom, what must be thought of us, somebody of theirs fond of him, their seats taken; what it settles, leaves and moves. */
+        String with = "", dear = "", taken = "", owes = "", says = "";
+        Map<String, Integer> standing = new LinkedHashMap<>(), rep = new LinkedHashMap<>();
+        Map<String, Double> toll = new LinkedHashMap<>();
+        List<String> passes = new ArrayList<>();
+        List<Pair> pairs = new ArrayList<>();
     }
+
+    /** What two peoples think of each other moves. */
+    static final class Pair { String a = "", b = ""; int by; }
 
     /**
      * A stage; done, its XP to each of the party on line (Marek 12-05: *"all quests and quest steps should have completition XP rewards"*):
@@ -83,6 +92,9 @@ final class Quests {
         /** The 231st: a world-map kind whose ways the party knows once this stage is passed (a keeper's diary read): {@link #knows}. */
         String knows = "";
         String name = "", text = "", done = "";
+        /** An affair's ({@link Affairs}): its own name, whose side it is, what it comes after, what makes it needless, after what it is too late. */
+        String id = "", side = "", until = "";
+        List<String> after = new ArrayList<>(), skip = new ArrayList<>();
         long xp;
         int level;
         double size;
@@ -96,7 +108,7 @@ final class Quests {
     }
 
     /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
-    static final class End { String text = ""; long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
+    static final class End { String text = ""; List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
 
     /** The base whose items a quest locks or opens (the plugin's; a test's own). */
     static Base base;
@@ -163,7 +175,21 @@ final class Quests {
         List<String> log = new ArrayList<>();
         /** What has been delivered toward the stage's deliveries: "stage:way" → how many. */
         Map<String, Integer> delivered = new LinkedHashMap<>();
+        /** An affair's: the steps passed and how; what the party promised. */
+        Map<String, String> passed = new LinkedHashMap<>();
+        List<String> owed = new ArrayList<>();
     }
+
+    /** The steps that stand open: a straight quest's one, an affair's several. */
+    static List<Stage> open(Kept k, Def d) { return d == null ? List.of() : Affairs.is(d) ? Affairs.open(k, d) : k.stage < d.stages.size() ? List.of(d.stages.get(k.stage)) : List.of(); }
+
+    static boolean over(Kept k, Def d) { return Affairs.is(d) ? Affairs.over(k, d) : k.stage >= d.stages.size(); }
+
+    /** The open step this way belongs to, or null. */
+    static Stage of(Kept k, Way w) { for (Stage s : open(k, def(k))) for (Way x : s.ways) if (x == w) return s; return null; }
+
+    /** His skill for a way. */
+    static double skill(Character c, Way w) { return c.skill(w.skill); }
 
     static final List<Kept> kept = new ArrayList<>();
     static Path file, defsFile;
@@ -414,6 +440,8 @@ final class Quests {
     }
 
     static String dkey(Kept k, Way w) {
+        Stage o = Affairs.is(def(k)) ? of(k, w) : null;
+        if (o != null) return o.id + ":" + o.ways.indexOf(w);
         Stage s = def(k).stages.get(Math.min(k.stage, def(k).stages.size() - 1));
         return k.stage + ":" + s.ways.indexOf(w);
     }
@@ -439,8 +467,9 @@ final class Quests {
     static String give(Player p, Kept k, Way w) {
         Def d = def(k);
         if (!delivers(w)) return "! not a delivery";
-        if (k.stage >= d.stages.size() || d.stages.get(k.stage).ways.stream().noneMatch(x -> x == w)) return "! not this stage's";
-        if (!withGiver(p, d)) return "! hand it over to " + Reputation.name(d.giver) + " in person: where they are";
+        Stage s = of(k, w);
+        if (s == null) return "! not this stage's";
+        if (w.with.isEmpty() ? !withGiver(p, d) : !Affairs.with(w.with)) return "! hand it over to " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " in person: where they are";
         int owed = w.count - deliveredOf(k, w), has = countGiven(p, w);
         if (has <= 0) return "! you carry no " + what(w) + " (" + deliveredOf(k, w) + " of " + w.count + " delivered)";
         int n = Battle.removeIds(p, id -> gives(w, id), Math.min(owed, has));
@@ -449,7 +478,7 @@ final class Quests {
         k.log.add(dayTag() + "You delivered " + n + " " + what(w) + " (" + now + " of " + w.count + ").");
         save();
         if (now < w.count) return "You hand over " + n + " " + what(w) + ": " + now + " of " + w.count + " delivered.";
-        return stageDone(k, d, "delivering " + w.count + " " + what(w));
+        return stageDone(k, d, s, w, "delivering " + w.count + " " + what(w));
     }
 
     /** A fight ended (12-04 (11)): a fight step against one of its kinds, won, is done for the party's quests. */
@@ -458,9 +487,8 @@ final class Quests {
         for (Player p : party)
             for (Kept k : new ArrayList<>(of(p))) {
                 Def d = def(k);
-                if (d == null || k.stage >= d.stages.size()) continue;
-                for (Way w : d.stages.get(k.stage).ways)
-                    if (w.kind.equals("fight") && kinds.contains(w.foe)) { stageDone(k, d, "the fight won"); break; }
+                for (Stage s : open(k, d)) for (Way w : s.ways)
+                    if (w.kind.equals("fight") && kinds.contains(w.foe)) { stageDone(k, d, s, w, "the fight won"); break; }
             }
     }
 
@@ -468,7 +496,8 @@ final class Quests {
     static boolean knows(String kind) {
         for (Kept k : kept) {
             Def d = def(k);
-            if (d != null) for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) if (kind.equals(d.stages.get(i).knows)) return true;
+            if (Affairs.is(d)) { for (Stage s : d.stages) if (Affairs.passed(k, s.id) && kind.equals(s.knows)) return true; }
+            else if (d != null) for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) if (kind.equals(d.stages.get(i).knows)) return true;
         }
         return false;
     }
@@ -478,7 +507,7 @@ final class Quests {
         java.util.Set<String> l = new java.util.HashSet<>();
         for (Kept k : of(p)) {
             Def d = def(k);
-            if (d != null && k.stage < d.stages.size()) for (Way w : d.stages.get(k.stage).ways) if (w.kind.equals("track")) l.add(w.foe);
+            for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("track")) l.add(w.foe);
         }
         return l;
     }
@@ -488,8 +517,7 @@ final class Quests {
         List<String> said = new ArrayList<>();
         for (Kept k : new ArrayList<>(of(p))) {
             Def d = def(k);
-            if (d == null || k.stage >= d.stages.size()) continue;
-            for (Way w : d.stages.get(k.stage).ways) if (w.kind.equals("track") && w.foe.equals(kind)) { said.add(stageDone(k, d, "the trail followed to its end")); break; }
+            for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("track") && w.foe.equals(kind)) { said.add(stageDone(k, d, s, w, "the trail followed to its end")); break; }
         }
         return String.join("\n", said);
     }
@@ -498,12 +526,11 @@ final class Quests {
     static void second(Player p) {
         for (Kept k : new ArrayList<>(of(p))) {
             Def d = def(k);
-            if (d == null || k.stage >= d.stages.size()) continue;
-            for (Way w : d.stages.get(k.stage).ways) {
+            for (Stage s : open(k, d)) for (Way w : s.ways) {
                 if (!w.kind.equals("visit") || !p.getWorld().getName().equals(w.world)) continue;
                 org.bukkit.Location l = p.getLocation();
                 if (Math.hypot(l.getX() - w.x - 0.5, l.getZ() - w.z - 0.5) <= w.r && Math.abs(l.getY() - w.y) <= Math.max(4, w.r)) {
-                    stageDone(k, d, "the place reached");
+                    stageDone(k, d, s, w, "the place reached");
                     break;
                 }
             }
@@ -567,13 +594,15 @@ final class Quests {
         return stageDone(k, d, "its care");
     }
 
-    static String stageDone(Kept k, Def d, String how) {
-        Stage s = d.stages.get(k.stage);
+    static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, d.stages.get(k.stage), null, how); }
+
+    static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
         k.log.add(dayTag() + s.done);
-        k.stage++;
+        if (Affairs.is(d)) { Affairs.pass(k, d, s, w, how); k.stage = Affairs.count(k, d); }
+        else k.stage++;
         k.careDays = 0;
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
-        String next = k.stage < d.stages.size() ? "Next: " + d.stages.get(k.stage).text : d.end.text;
+        String next = over(k, d) ? d.end.text : Affairs.is(d) ? "What now: " + String.join(", ", open(k, d).stream().map(x -> x.name).toList()) + "." : "Next: " + d.stages.get(k.stage).text;
         awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
         locks(d, s.locks, s.opens);                                        // 12-07 (3): what the stage locks or opens
         if (s.chest != null && !s.chest.isEmpty()) {   // TODO 106/110: a cache's chest where he found it
@@ -584,7 +613,7 @@ final class Quests {
                 tellGm("the quest '" + d.name + "': its chest at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
             } else tellGm("the quest '" + d.name + "': its chest waits for " + k.ownerName + " (offline): " + String.join(", ", s.chest));
         }
-        if (k.stage >= d.stages.size()) locks(d, d.end.locks, d.end.opens);
+        if (k.stage >= d.stages.size()) { locks(d, d.end.locks, d.end.opens); for (Pair q : d.end.pairs) Diplomacy.relate(q.a, q.b, q.by, "the quest '" + d.name + "' done", "the game"); }
         if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)
             for (var r : d.reward.entrySet()) {
@@ -648,12 +677,13 @@ final class Quests {
     static String attempt(Kept k, Way w, Character c) {
         Def d = def(k);
         if (!w.kind.equals("check") && !w.kind.equals("tame")) return "! not a check";
-        if (d.stages.get(k.stage).ways.stream().noneMatch(x -> x == w)) return "! not this stage's";
+        Stage s = of(k, w);
+        if (s == null) return "! not this stage's";
         int need = need(d, w);
         double sk = c.skill(w.skill);
         if (sk < need) return "! " + w.skill + " " + need + " needed (you " + Math.round(sk) + ")"
                 + (w.kind.equals("tame") ? ": it shies away from you" : "");
-        return stageDone(k, d, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")");
+        return stageDone(k, d, s, w, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")");
     }
 
     static String label(Def d, Way w) {
@@ -677,7 +707,7 @@ final class Quests {
         for (Kept k : ofParty(p)) {       // the party's quests: the journal (12-04 (11))
             if (!errand(def(k))) continue;
             Def d = def(k);
-            b.add(btn("Quest: " + cap(called(k)) + (k.stage < d.stages.size() ? " (" + d.stages.get(k.stage).name + ")" : " (done)"),
+            b.add(btn("Quest: " + cap(called(k)) + (over(k, d) ? " (done)" : Affairs.is(d) ? " (" + k.stage + " of " + d.stages.size() + " settled)" : " (" + d.stages.get(k.stage).name + ")"),
                     "the journal: what has happened, what you can do now", x -> page(pl, x, k)));
         }
         for (Kept k : of(p)) {
@@ -750,6 +780,7 @@ final class Quests {
      */
     static void errandPage(FalloutakPlugin pl, Player p, Kept k) {
         Def d = def(k);
+        if (Affairs.is(d)) { Affairs.page(pl, p, k); return; }
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line("What has happened:", NamedTextColor.GRAY));
@@ -758,29 +789,43 @@ final class Quests {
             Stage s = d.stages.get(k.stage);
             lines.add(line("What you can do now (" + s.name + "): " + s.text, NamedTextColor.GOLD));
             for (Way w : s.ways) {
-                String prog = delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + " delivered)" : "";
-                lines.add(line(" · " + label(d, w) + prog + (resolves(w) ? "" : " (the GM's call)"), NamedTextColor.YELLOW));
-                if (w.kind.equals("check"))
-                    b.add(btn(label(d, w), "a check, no roll", x -> {
-                        String r = attempt(k, w, pl.character(x));
-                        say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
-                        page(pl, x, k);
-                    }));
-                if (delivers(w))
-                    b.add(btn(label(d, w) + prog, "in person, where " + Reputation.name(d.giver) + " are; you carry " + countGiven(p, w),
-                            x -> { say(x, give(x, k, w)); page(pl, x, k); }));
+                lines.add(line(" · " + label(d, w) + progress(k, w) + (resolves(w) ? "" : " (the GM's call)"), NamedTextColor.YELLOW));
+                wayButton(pl, p, k, w, b);
             }
         } else lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
         if (Works.gm(p)) {
             if (k.stage < d.stages.size())
                 b.add(btn("GM: this stage done", "the GM's call: what the game does not resolve, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
             if (k.stage > 0) b.add(btn("GM: a stage back", "undo the last stage done", x -> { say(x, stageBack(k)); page(pl, x, k); }));
+        }
+        common(pl, p, k, b);
+        Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
+    }
+
+    static String progress(Kept k, Way w) { return delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + " delivered)" : ""; }
+
+    /** The button of a way the game resolves by one: a check, a delivery. */
+    static void wayButton(FalloutakPlugin pl, Player p, Kept k, Way w, List<Ui.Btn> b) {
+        Def d = def(k);
+        if (w.kind.equals("check"))
+            b.add(btn(label(d, w), "a check, no roll", x -> {
+                String r = attempt(k, w, pl.character(x));
+                say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
+                page(pl, x, k);
+            }));
+        if (delivers(w))
+            b.add(btn(label(d, w) + progress(k, w), "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are; you carry " + countGiven(p, w),
+                    x -> { say(x, give(x, k, w)); page(pl, x, k); }));
+    }
+
+    /** Every journal's last buttons. */
+    static void common(FalloutakPlugin pl, Player p, Kept k, List<Ui.Btn> b) {
+        if (Works.gm(p)) {
             b.add(btn("GM: a line in their journal", "what has happened, in your words", x -> noteForm(pl, x, k)));
             b.add(btn("GM: a skill check", "anything they try: who, the skill, how hard (a comparison)", x -> checkForm(pl, x, k)));
         }
         b.add(btn("Try something else (a skill check)", "what you try and with which skill: the GM decides how hard", x -> tryForm(pl, x, k)));
-        if (k.stage < d.stages.size()) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
-        Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
+        if (!over(k, def(k))) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
     }
 
     /** The GM undoes the last stage done (its line in the journal stays, marked). */
@@ -847,7 +892,8 @@ final class Quests {
             Def d = def(k);
             if (errand(d)) {
                 lines.add(line(" " + k.ownerName + ": " + called(k) + ", stage " + k.stage + "/" + d.stages.size(), NamedTextColor.WHITE));
-                if (k.stage < d.stages.size())
+                if (Affairs.is(d)) b.add(btn(k.ownerName + ": the journal", "its steps, the GM's buttons", x -> page(pl, x, k)));
+                else if (k.stage < d.stages.size())
                     b.add(btn(k.ownerName + ": stage done", d.stages.get(k.stage).name, x -> { say(x, stageDone(k, d, "the GM")); gmPage(pl, x); }));
                 continue;
             }

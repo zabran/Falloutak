@@ -1,0 +1,194 @@
+package cz.lollywood.falloutak;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static cz.lollywood.falloutak.Menus.btn;
+import static cz.lollywood.falloutak.Menus.line;
+import static cz.lollywood.falloutak.Menus.say;
+
+/**
+ * AN AFFAIR (258, the 239th: *"This should be about all the related stakeholders"*): a hidden quest with SEVERAL SIDES at once, in the same private file and the same journal as the others
+ * ({@link Quests}). Its steps have names of their own ({@link Quests.Stage#id}), each belongs to a side, and
+ * <ul>
+ * <li>a step opens when those it comes {@code after} are settled ("a|b": any of them), so several stand open together;</li>
+ * <li>it is skipped once one of its {@code skip} is passed (a deal made before, and nobody breaks the thing later), it lapses once its {@code until} is passed (too late for the deal);</li>
+ * <li>its ways, besides every other quest's, are DEALS: with whom one must be, in person or by radio ({@code with}), what must be thought of us ({@code standing}), somebody of theirs who is fond of the
+ * player ({@code dear}, {@link Dears}), their seats taken ({@code taken}: force), a skill; what is not there yet stands with its reason;</li>
+ * <li>a way may settle other steps with it ({@code passes}), leave a promise in the journal ({@code owes}), move what peoples think of us and of each other ({@code rep}, {@code pairs}), and change the
+ * road's toll ({@code toll}: {@link Diplomacy#tollShare}).</li>
+ * </ul>
+ */
+final class Affairs {
+    private Affairs() {}
+
+    static final double NEAR_KM = 2;
+    static final String LAPSED = "(too late)", SKIPPED = "(not needed)";
+
+    static boolean is(Quests.Def d) { return d != null && d.stages.stream().anyMatch(s -> !s.id.isEmpty()); }
+
+    // ------------------------------------------------------------------ which steps stand open
+    static boolean passed(Quests.Kept k, String id) { return k.passed.containsKey(id); }
+
+    /** Why this step is never done any more: skipped, or too late; "" while it may be. */
+    static String gone(Quests.Kept k, Quests.Stage s) {
+        for (String id : s.skip) if (passed(k, id)) return SKIPPED;
+        return !s.until.isEmpty() && passed(k, s.until) ? LAPSED : "";
+    }
+
+    static boolean settled(Quests.Kept k, Quests.Def d, String id) {
+        if (passed(k, id)) return true;
+        for (Quests.Stage s : d.stages) if (s.id.equals(id)) return !gone(k, s).isEmpty();
+        return false;
+    }
+
+    static boolean ready(Quests.Kept k, Quests.Def d, Quests.Stage s) {
+        for (String a : s.after) { boolean any = false; for (String id : a.split("\\|")) any |= settled(k, d, id); if (!any) return false; }
+        return true;
+    }
+
+    static List<Quests.Stage> open(Quests.Kept k, Quests.Def d) {
+        List<Quests.Stage> l = new ArrayList<>();
+        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && ready(k, d, s)) l.add(s);
+        return l;
+    }
+
+    static int count(Quests.Kept k, Quests.Def d) { int n = 0; for (Quests.Stage s : d.stages) if (settled(k, d, s.id)) n++; return n; }
+
+    static boolean over(Quests.Kept k, Quests.Def d) { return count(k, d) >= d.stages.size(); }
+
+    /** The sides in the order of their steps. */
+    static Set<String> sides(Quests.Def d) { Set<String> l = new LinkedHashSet<>(); for (Quests.Stage s : d.stages) l.add(s.side); return l; }
+
+    // ------------------------------------------------------------------ what a deal asks
+    /** Is the party with them: met on the road, in a town of theirs, by one of their bases; or does our radio reach theirs. */
+    static boolean with(String f) {
+        for (Travel.Met m : Travel.scene) if (m.e.kind().key().equals(f) && !m.hostile()) return true;
+        WorldMap.Place t = Barter.town();
+        if (t != null && Joining.whose(t.name()).equals(f)) return true;
+        if (Travel.map != null && !Double.isNaN(Travel.pi)) for (WorldMap.Src s : Travel.map.bases)
+            if (!s.lair && !s.cleared && f.equals(s.type + ":" + s.group) && !s.hidden && Travel.map.km(Travel.pi, Travel.pj, s.i + 0.5, s.j + 0.5) <= NEAR_KM) return true;
+        return Diplomacy.radio(Diplomacy.US) && Diplomacy.radio(f);
+    }
+
+    /** Their seats on the world map: {standing, all}. */
+    static int[] seats(String f) {
+        int[] n = {0, 0};
+        if (Travel.map != null) for (WorldMap.Src s : Travel.map.bases)
+            if (!s.lair && f.equals(s.type + ":" + s.group) && (s.kind.equals("seat") || f.startsWith("patrol:") && s.kind.equals("patrol"))) { n[1]++; if (!s.cleared) n[0]++; }
+        return n;
+    }
+
+    /** One of theirs fond of him, or null. */
+    static Dears.Dear dear(Character c, String f) { for (Dears.Dear d : Dears.of(c)) if (d.f.equals(f) && !d.held && !d.home && d.liking >= Dears.FOND) return d; return null; }
+
+    /** What this way still wants; "" when it can be taken now. */
+    static String wants(Character c, Quests.Way w) {
+        if (!w.taken.isEmpty()) {
+            int[] n = seats(w.taken);
+            return n[1] == 0 ? "nobody knows where their seats are" : n[0] > 0 ? "their seats still stand (" + n[0] + " of " + n[1] + ")" : "";
+        }
+        for (var e : w.standing.entrySet()) if (Reputation.of(e.getKey()) < e.getValue())
+            return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
+        if (!w.dear.isEmpty() && dear(c, w.dear) == null) return "nobody among them is fond of you (+" + Dears.FOND + ")";
+        if (!w.with.isEmpty() && w.dear.isEmpty() && !with(w.with)) return "with " + Dears.folk(w.with) + " in person, or by radio";
+        return w.skill.isEmpty() || Quests.skill(c, w) >= w.need ? "" : w.skill + " " + w.need + " needed (you " + Math.round(Quests.skill(c, w)) + ")";
+    }
+
+    static String label(Character c, Quests.Way w) {
+        Dears.Dear d = w.dear.isEmpty() ? null : dear(c, w.dear);
+        return (w.button.isEmpty() ? w.text : w.button).replace("{name}", d == null ? "somebody of theirs" : d.name) + (w.skill.isEmpty() ? "" : " (" + w.skill + " " + w.need + ")");
+    }
+
+    /** A deal struck: its step is passed, and what it brings with it. */
+    static String deal(Quests.Kept k, Quests.Stage s, Quests.Way w, Character c) {
+        Quests.Def d = Quests.def(k);
+        if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
+        String no = wants(c, w);
+        return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : "! " + no;
+    }
+
+    /** The step's marks and its way's consequences (from {@link Quests#stageDone}). */
+    static void pass(Quests.Kept k, Quests.Def d, Quests.Stage s, Quests.Way w, String how) {
+        k.passed.put(s.id, how);
+        if (w == null) return;
+        for (String id : w.passes) k.passed.putIfAbsent(id, how);
+        if (!w.says.isEmpty()) k.log.add(Quests.dayTag() + w.says);
+        if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
+        effects(d, w.rep, w.pairs, w.toll);
+    }
+
+    static void effects(Quests.Def d, Map<String, Integer> rep, List<Quests.Pair> pairs, Map<String, Double> toll) {
+        String why = "the quest '" + d.name + "'";
+        for (var e : rep.entrySet()) Reputation.change(e.getKey(), e.getValue(), why, "the game");
+        for (Quests.Pair p : pairs) Diplomacy.relate(p.a, p.b, p.by, why, "the game");
+        if (!toll.isEmpty()) { Diplomacy.st.tolls.putAll(toll); Diplomacy.save(); }
+    }
+
+    // ------------------------------------------------------------------ the journal
+    static void page(FalloutakPlugin pl, Player p, Quests.Kept k) {
+        Quests.Def d = Quests.def(k);
+        Character c = pl.character(p);
+        List<Component> lines = new ArrayList<>();
+        List<Ui.Btn> b = new ArrayList<>();
+        lines.add(line("What has happened:", NamedTextColor.GRAY));
+        for (String s : k.log.subList(Math.max(0, k.log.size() - 8), k.log.size())) lines.add(line(" " + s, NamedTextColor.WHITE));
+        for (String o : k.owed) lines.add(line("Promised: " + o, NamedTextColor.LIGHT_PURPLE));
+        List<Quests.Stage> open = open(k, d);
+        for (String side : sides(d)) {
+            List<Quests.Stage> mine = d.stages.stream().filter(s -> s.side.equals(side)).toList(), now = open.stream().filter(s -> s.side.equals(side)).toList();
+            boolean over = mine.stream().allMatch(s -> settled(k, d, s.id));
+            if (over && mine.stream().noneMatch(s -> passed(k, s.id))) continue;
+            lines.add(line((side.isEmpty() ? "The rest" : side) + (over ? ": settled." : now.isEmpty() ? ": later." : ":"), over ? NamedTextColor.DARK_GREEN : now.isEmpty() ? NamedTextColor.DARK_GRAY : NamedTextColor.GOLD));
+            for (Quests.Stage s : now) {
+                lines.add(line(" " + s.name + ": " + s.text + (s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
+                for (Quests.Way w : s.ways) {
+                    if (!w.kind.equals("deal")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
+                    String no = wants(c, w);
+                    if (no.isEmpty()) b.add(btn(label(c, w), w.text + (w.skill.isEmpty() ? "" : " (a check, no roll)"), x -> { say(x, deal(k, s, w, pl.character(x))); Quests.page(pl, x, k); }));
+                    else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
+                }
+            }
+        }
+        if (over(k, d)) lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
+        if (Works.gm(p)) {
+            for (Quests.Stage s : open) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Quests.page(pl, x, k); }));
+            if (!k.passed.isEmpty()) b.add(btn("GM: a step back", "undo one that was passed; what it brought stays", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.passed.keySet()), id -> name(d, id), id -> k.passed.get(id),
+                    (y, id) -> { k.passed.remove(id); k.stage = count(k, d); k.log.add(Quests.dayTag() + "(the GM took back: " + name(d, id) + ")"); Quests.save(); Quests.page(pl, y, k); }, y -> Quests.page(pl, y, k))));
+            if (!k.owed.isEmpty()) b.add(btn("GM: a promise kept", "it leaves the journal's list", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.owed), o -> o, o -> "",
+                    (y, o) -> { k.owed.remove(o); k.log.add(Quests.dayTag() + "You kept your word: " + o); Quests.save(); Quests.page(pl, y, k); }, y -> Quests.page(pl, y, k))));
+        }
+        Quests.common(pl, p, k, b);
+        Menus.menu(p, d.name, lines, b, Menus::actions);
+    }
+
+    static String name(Quests.Def d, String id) { for (Quests.Stage s : d.stages) if (s.id.equals(id)) return s.name; return id; }
+
+    /** What does not hold together in an affair's definition (the tests, and the GM's page on loading). */
+    static List<String> errors(Quests.Def d) {
+        List<String> l = new ArrayList<>();
+        Set<String> ids = new LinkedHashSet<>();
+        for (Quests.Stage s : d.stages) if (s.id.isEmpty() || !ids.add(s.id)) l.add(d.key + ": a step with no id of its own: " + s.name);
+        for (Quests.Stage s : d.stages) {
+            List<String> named = new ArrayList<>(s.skip);
+            for (String a : s.after) named.addAll(List.of(a.split("\\|")));
+            if (!s.until.isEmpty()) named.add(s.until);
+            for (Quests.Way w : s.ways) named.addAll(w.passes);
+            for (String id : named) if (!ids.contains(id)) l.add(d.key + "/" + s.id + ": no step " + id);
+        }
+        Quests.Kept k = new Quests.Kept();
+        for (int i = 0; i <= d.stages.size() && !over(k, d); i++) {   // can it be played to its end, step after step
+            List<Quests.Stage> o = open(k, d);
+            if (o.isEmpty()) { l.add(d.key + ": stuck after " + k.passed.keySet()); break; }
+            k.passed.put(o.get(0).id, "x");
+        }
+        return l;
+    }
+}

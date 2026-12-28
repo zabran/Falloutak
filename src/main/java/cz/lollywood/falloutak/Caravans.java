@@ -1167,7 +1167,7 @@ final class Caravans {
     /** `06c` §2: a trade pact with the kind or its power: its share of the toll, or its tax of the goods' worth (the 178th). */
     static int pact(Trip t, WorldMap.Kind k, int due) {
         String key = Diplomacy.treaty(Diplomacy.US, k.key(), "trade") != null ? k.key() : powerOf(k.key());
-        return Diplomacy.charge(Diplomacy.US, key, due, worth(t.cargo));
+        return (int) Math.round(Diplomacy.charge(Diplomacy.US, key, due, worth(t.cargo)) * Diplomacy.tollShare(k.key()));
     }
 
     static boolean patrolKind(WorldMap.Kind k) { return k.key().startsWith("patrol:") || k.key().startsWith("army:"); }

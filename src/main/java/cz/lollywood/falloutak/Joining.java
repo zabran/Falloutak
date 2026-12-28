@@ -430,9 +430,17 @@ final class Joining {
 
     private static long seed(Travel.Met m) { if (m.seed == 0) m.seed = 1 + dice.nextInt(Integer.MAX_VALUE - 1); return m.seed; }
 
+    /** Whose a town is: a people's own seat, else whose patrols hold it, else the villages'. */
+    static String whose(String town) {
+        String seat = Diplomacy.seated(town);
+        if (seat != null) return seat;
+        String power = Warehouses.lawAt(town);
+        return power == null ? Music.faction(town) : Diplomacy.st.systems.containsKey("patrol:" + power) ? "patrol:" + power : power;
+    }
+
     /** In a town: an evening's talk, once a month a town. */
     static void town(FalloutakPlugin pl, Player p, String town, List<Ui.Btn> b) {
-        String power = Warehouses.lawAt(town), f = power == null ? Music.faction(town) : Diplomacy.st.systems.containsKey("patrol:" + power) ? "patrol:" + power : power;
+        String f = whose(town);
         Dears.button(pl, p, f, town, y -> Travel.menu(pl, y), b);
         int month = Math.floorDiv(Diplomacy.day(), Diplomacy.DAYS_A_MONTH);
         if (Diplomacy.st.asked.getOrDefault(town, Integer.MIN_VALUE) == month || !Reputation.trades(Reputation.bandOf(f))) return;

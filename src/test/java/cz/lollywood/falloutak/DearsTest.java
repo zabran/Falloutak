@@ -65,6 +65,9 @@ class DearsTest extends MockGame {
         assertEquals(t.name + ", a travelling trader, met on the road", Dears.who(t));
         assertEquals(v.name + ", a healer of " + Dears.folk("community:telc"), Dears.who(v), "the town said once");
         assertFalse(Dears.folk("raiders:cellar").contains("("));
+        Reputation.MORE.add(new Reputation.Faction("x:u", "the Union's patrol: androids and a guard robot (papers)"));
+        assertEquals("the Union", Dears.folk("x:u"));
+        Reputation.MORE.removeIf(f -> f.key().equals("x:u"));
         List<Ui.Btn> b = new ArrayList<>();
         PlayerMock p = player();
         Dears.button(plugin, p, KIDS, "Třešť", x -> { }, b);
