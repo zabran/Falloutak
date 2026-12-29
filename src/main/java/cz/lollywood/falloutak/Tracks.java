@@ -119,7 +119,12 @@ final class Tracks {
 
     // ------------------------------------------------------------------ the party's
     /** The party's best tracker now: his Survival as a scout's. */
-    static double skill(FalloutakPlugin pl, Player p) { List<Character> cs = new ArrayList<>(); for (Player q : Travel.party(p)) cs.add(pl.character(q)); return Travel.scouting(cs); }
+    static double skill(FalloutakPlugin pl, Player p) {
+        List<Character> cs = new ArrayList<>();
+        double nose = 0;
+        for (Player q : Travel.party(p)) { cs.add(pl.character(q)); nose = Math.max(nose, Genes.track(pl.character(q))); }
+        return Travel.scouting(cs) + nose;   // TODO 269: a nose on the trail
+    }
 
     private static int nose(FalloutakPlugin pl) { return pl.production == null ? 0 : Training.nose(pl.production, null); }
 

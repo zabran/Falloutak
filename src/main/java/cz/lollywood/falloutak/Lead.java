@@ -44,7 +44,7 @@ final class Lead {
     record Led(double by, String who, UUID from) { static final Led NONE = new Led(0, "", null); }
 
     /** Whether a leader's bonus works on him at all. */
-    static boolean follows(Character c) { return !c.has("Lone Wolf") && !c.hasGene("Non serviam") && !c.hasGene("No master"); }
+    static boolean follows(Character c) { return !c.has("Lone Wolf") && c.other("own_master") <= 0; }   // TODO 269: by its key
 
     /** How far his word carries, in blocks. */
     static double range(Character c) {

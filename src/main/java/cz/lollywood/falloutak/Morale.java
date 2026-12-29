@@ -74,7 +74,7 @@ final class Morale {
 
     /** A player's guard: his AC with his armour, his chest piece's Normal DT and DR. */
     static Guard guard(Character c) {
-        return new Guard(Rules.ac(c.attrs(false)) + c.armourAc(), c.dtAt(Rules.Part.TORSO, "Normal"), c.drAt(Rules.Part.TORSO, "Normal"));
+        return new Guard(c.agilityAc() + c.armourAc(), c.dtAt(Rules.Part.TORSO, "Normal"), c.drAt(Rules.Part.TORSO, "Normal"));
     }
 
     /** The average of guards (the party's players). */

@@ -157,6 +157,7 @@ final class Diseases {
         if (active(c, d.name()) != null) return d.name() + ": already ill with it";
         vaccinesAtStart(c);
         double ch = Achievements.gut(c, d.name(), pct), kept = kept(c, d.name());   // TODO 114: Out of Toilet Paper
+        if (GUT.contains(d.name())) ch *= Genes.gut(c);   // TODO 269: a gut the germs find harder to settle in
         StringJoiner why = new StringJoiner(", ");
         if (kept > 0) { ch *= 1 - kept; why.add("protected " + Math.round(100 * kept) + " %"); }
         double res = resistance(c);
@@ -446,7 +447,7 @@ final class Diseases {
     static void cancerYear(Character c, Random rnd) {
         long h = Math.round(c.clock);
         if (h < 2 * YEAR || h % (long) YEAR != 0 || c.lifetimeRads <= 0 || active(c, "Cancer") != null) return;
-        double pct = c.lifetimeRads * 0.002;
+        double pct = c.lifetimeRads * 0.002 * Genes.cancer(c);   // TODO 269: the Cancer slot's genes
         if (100 * rnd.nextDouble() < pct && !c.luck(rnd).ok()) infect(c, ALL.get("Cancer"), rnd);   // Lucky Escape (04d §4)
     }
 

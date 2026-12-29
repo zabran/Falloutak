@@ -199,6 +199,9 @@ public final class SheetView {
     /** The keys shown by their name only (switches, not amounts). */
     static final java.util.Set<String> SWITCHES = java.util.Set.of("senses", "sleep_stages", "opioid", "depressant", "tolerant", "no_knockdown", "no_knockout",
             "danger_sense", "haste_shovel", "evolution", "hunger_sooner",
+            // TODO 269: the genes' switches (a word, not a number)
+            "sinks", "swim", "stands", "clot", "heat_muscle", "unseen_bleeding", "nerves", "milk", "chem_now", "own_res_off", "venom_nerve",
+            "no_scent", "sunburn", "sun_proof", "spark", "free_tag", "no_agility_ac", "flush", "gut_ill",
             "withdrawal_off", "mend_limb", "rest_double", "sleep_aid", "rebound", "now_naloxone", "light_sensitive", "cold_hands");
 
     /** An effect's numbers as they work now (an implant's scaled by its condition). */
@@ -244,6 +247,27 @@ public final class SheetView {
                 case "lesson" -> "x his lessons' XP"; case "research" -> "x the research he works on"; case "insect_biology" -> "% Biology with bees and insects";
                 case "charge" -> "melee damage a block run at the foe that turn (at most +8)";
                 case "harvest_lead" -> "(share) the harvest of every field and grow room his group works while he works at the base";
+                // TODO 269: the genes that were only words
+                case "limb_tough" -> "x the damage a crit needs to cripple a limb"; case "limb_weak" -> "(share) the crits on a limb that cripple it anyway";
+                case "sinks" -> "sinks: slow in the water"; case "swim" -> "swims as it walks"; case "stands" -> "never knocked down or back";
+                case "clot" -> "thick blood: a clot after a week in bed"; case "heat_muscle" -> "the heat breaks the muscle down at work";
+                case "gut" -> "x a gut infection caught"; case "gut_ill" -> "a yearly roll for a gut that turns on itself";
+                case "cancer" -> "x cancer's yearly roll"; case "heart" -> "x a blow or a shock stopping the heart";
+                case "heat_later" -> "heat stages later"; case "heat_sooner" -> "heat stages sooner"; case "cold_later" -> "cold stages later"; case "cold_sooner" -> "cold stages sooner";
+                case "pain_ignored" -> "Pain ignored on top of Survival"; case "wound_worse" -> "wound classes worse (harm nobody feels)";
+                case "unseen_bleeding" -> "your bleeding is not shown to you"; case "nerves" -> "nerves grow into implants, limbs and grafts";
+                case "anaesthetic" -> "(share) of the pain an anaesthetic leaves"; case "sulfa" -> "(share) of his Blood a drug he cannot bear costs";
+                case "food_harm" -> "(share) less harm from a poor tier's food"; case "food_germs" -> "(share) less from spoiled food";
+                case "taste" -> "(share) of bad food and water tasted and left"; case "milk" -> "fresh milk feeds half and costs water";
+                case "chem_hours" -> "(share) a chem's hours"; case "after_hours" -> "(share) an after-effect's hours"; case "chem_now" -> "chems work at once";
+                case "own_res_off" -> "the body's own part of the rad and poison resistance is lost"; case "starve_muscle" -> "(share) of starvation's Strength loss";
+                case "venom_nerve" -> "the paralysing poisons do nothing"; case "field_poison" -> "(share) less of the nerve poisons"; case "mouth_poison" -> "(share) less of what is swallowed";
+                case "no_scent" -> "nothing of him on the wind"; case "track" -> "% Survival on a trail"; case "heartbeat" -> "blocks within which he hears a heartbeat";
+                case "spot" -> "% to spot a trap or an ambush"; case "spot_f" -> "% to spot one (a woman's eyes)"; case "wires" -> "% taking a trap apart";
+                case "true_faces" -> "% a scheme against us is found"; case "threaten" -> "Economy more when he leans on somebody";
+                case "sunburn" -> "sunburn in bright sun"; case "sun_proof" -> "no sun harm"; case "bones_slow" -> "(share) slower a broken leg knits";
+                case "day_food" -> "(share) less food by day in the sun"; case "spark" -> "a spark in the forearm (a match in the wet)";
+                case "free_tag" -> "a free tag of his own"; case "no_agility_ac" -> "no AC from Agility"; case "flush" -> "a drink turns the face red (C -1 an hour)";
                 default -> k.startsWith("skill:") ? k.substring(6) + " %" : k.startsWith("gear:") ? "a built-in " + k.substring(5) : k.replace('_', ' ');
             };
             if (SWITCHES.contains(k) || k.startsWith("gear:")) sb.append(sb.isEmpty() ? "" : ", ").append(label);
@@ -453,8 +477,8 @@ public final class SheetView {
         int[] a = c.attrs(false);
         double[] sk = c.skills();
         Table l = new Table(P).minWidths(LABEL, 36, 22).gap(6).title("Combat", null)
-                .row(tip("Agility " + Rules.ac(a) + " + the armour " + c.armourAc() + " (each piece's share of its set's AC, 05c) + the stance", null), c("AC", WHITE),
-                        r(String.valueOf(Rules.ac(a) + c.armourAc()), WHITE), NONE, NONE)
+                .row(tip("Agility " + c.agilityAc() + " + the armour " + c.armourAc() + " (each piece's share of its set's AC, 05c) + the stance", null), c("AC", WHITE),
+                        r(String.valueOf(c.agilityAc() + c.armourAc()), WHITE), NONE, NONE)
                 .row(tip("2 × Perception + implants", null), c("Initiative", WHITE), r(String.valueOf(c.initiative()), WHITE), NONE, NONE)
                 .row(tip("the template's (the orc's 3 % in melee)", null), c("Damage bonus", WHITE), r(f(Math.round(c.tpl().bonusDamage() * 100)), WHITE), c("%", HOW), NONE)
                 .row(tip("S − 5, at least 1", null), c("Melee bonus", WHITE), r(String.valueOf(Rules.meleeBonus(a)), WHITE), NONE, NONE)

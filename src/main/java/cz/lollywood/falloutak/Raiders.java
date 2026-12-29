@@ -1224,7 +1224,7 @@ final class Raiders {
         sh.blind = t.blind;
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
-        sh.targetAc = Rules.ac(c.attrs(false)) + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
+        sh.targetAc = c.agilityAc() + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
         sh.targetProne = s.stance() == 2;
         sh.range = range;
         sh.spotted = spotted(s.fight, t, p, true);   // spotting (Marek 11-30)
@@ -1721,7 +1721,7 @@ final class Raiders {
         Battle.veil(b.pl.zones, eye, p.getEyeLocation(), sh, false);   // the Trhač's pollen hides the player from him too
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
-        sh.targetAc = Rules.ac(c.attrs(false)) + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held   // + the armour's AC (05c)
+        sh.targetAc = c.agilityAc() + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held   // + the armour's AC (05c)
         sh.targetProne = s.stance() == 2;
         sh.obstacles = inTheWay(eye, p, le) + (s.smokeRound == s.round ? 1 : 0)   // 05d round 7: his black-powder smoke hides him
                 + b.shieldObscures(p, s, le.getLocation())   // 05c §11: a holed shield in front of him
@@ -2024,7 +2024,7 @@ final class Raiders {
         if (gas[1] != 0) sh.extra.put("gas", gas[1]);
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
-        sh.targetAc = Rules.ac(c.attrs(false)) + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
+        sh.targetAc = c.agilityAc() + Laurels.stanceAc(c, s) + c.armourAc() + Battle.cosAc(s);   // TODO 98: a CoS weapon held
         sh.targetProne = s.stance() == 2;
         sh.huge = c.tpl().huge();
         Battle.Weapon held = b.heldWeapon(p);   // 05d round 5: his guard, a blade or his fists ready (a gun: none)

@@ -34,10 +34,14 @@
    "slot": "Frame",
    "tier": "T1",
    "load": 0,
-   "text": "a limb crippled at x1.5 the damage; sinks: swimming Athletics -30",
+   "text": "a crit cripples a limb a third less often; sinks: half as quick in the water",
    "free": true,
    "real": "LRP5, one copy",
-   "family": "LRP5/SOST"
+   "family": "LRP5/SOST",
+   "other": {
+    "limb_tough": 1.5,
+    "sinks": 1
+   }
   },
   {
    "name": "Highlander",
@@ -57,9 +61,12 @@
    "slot": "Skin",
    "tier": "T1",
    "load": 3,
-   "text": "scent-tracking finds you at half",
+   "text": "an animal that hunts by its nose notices you at half (when all of you are)",
    "free": true,
-   "real": "ABCC11, dry earwax"
+   "real": "ABCC11, dry earwax",
+   "other": {
+    "no_scent": 1
+   }
   },
   {
    "name": "Bright",
@@ -72,6 +79,9 @@
    "mods": {
     "intelligence": 1,
     "perception": -1
+   },
+   "other": {
+    "short_sight": 1
    }
   },
   {
@@ -96,7 +106,7 @@
    "slot": "Temperament",
    "tier": "T1",
    "load": 0,
-   "text": "ignores Pain 10 more (the Pain check); science skills -5 %",
+   "text": "ignores Pain 10 more (nothing more with a Pain gene of Tier III); science skills -5 %",
    "free": true,
    "real": "COMT Val/Val",
    "skills": {
@@ -105,6 +115,9 @@
     "Chemistry": -5,
     "Biology": -5,
     "Medicine": -5
+   },
+   "other": {
+    "pain_ignored": 10
    }
   },
   {
@@ -115,7 +128,10 @@
    "text": "isolation +10 %; the starvation stage one step sooner",
    "free": true,
    "real": "CPT1A, the Arctic peoples",
-   "iso": 0.1
+   "iso": 0.1,
+   "other": {
+    "hunger_sooner": 1
+   }
   },
   {
    "name": "Broad HLA",
@@ -136,18 +152,26 @@
    "slot": "Immunity",
    "tier": "T1",
    "load": 4,
-   "text": "gut infections caught x1/2; a yearly 2 % Crohn's roll",
+   "text": "gut infections caught x1/2; 2 % a year a sick gut: a month of E -1 and food x1.25",
    "free": true,
-   "real": "FUT2, norovirus-proof"
+   "real": "FUT2, norovirus-proof",
+   "other": {
+    "gut": 0.5,
+    "gut_ill": 2
+   }
   },
   {
    "name": "Healthy liver",
    "slot": "Liver",
    "tier": "T1",
    "load": 4,
-   "text": "alcohol and Tier I-II food harm x0.75",
+   "text": "drink's after-effects and Tier I-II food's rads x0.75",
    "free": true,
-   "real": "HSD17B13"
+   "real": "HSD17B13",
+   "other": {
+    "food_harm": 0.25,
+    "drink_harm": 0.25
+   }
   },
   {
    "name": "Flusher",
@@ -156,7 +180,11 @@
    "load": -5,
    "text": "alcohol addiction x0.2; a drink: C -1 for its hour (red face)",
    "free": true,
-   "real": "ALDH2*2, East Asia"
+   "real": "ALDH2*2, East Asia",
+   "other": {
+    "addiction:Alcohol": -0.8,
+    "flush": 1
+   }
   },
   {
    "name": "DEC2",
@@ -195,9 +223,13 @@
    "slot": "Ears and nose",
    "tier": "T1",
    "load": 3,
-   "text": "gas and spoiled food smelt: +10 % to spot them",
+   "text": "smells a gas (not CO) a round before it bites: that round's harm is spared; tastes what is spoiled: 1 bad meal or drink in 10 left alone",
    "free": true,
-   "real": "smell receptor variants"
+   "real": "smell receptor variants",
+   "other": {
+    "nose": 1,
+    "taste": 0.1
+   }
   },
   {
    "name": "Mild FAAH",
@@ -215,10 +247,13 @@
    "slot": "Pain",
    "tier": "T1",
    "load": -8,
-   "text": "Pain x1.2, anaesthesia needs x1.2 (a drawback)",
+   "text": "Pain x1.2; an anaesthetic leaves a fifth of the pain (a drawback)",
    "free": true,
    "real": "MC1R",
-   "pain": 1.2
+   "pain": 1.2,
+   "other": {
+    "anaesthetic": 0.2
+   }
   },
   {
    "name": "Sweaty",
@@ -228,7 +263,10 @@
    "text": "the heat stage one step later; water x1.1",
    "free": true,
    "real": "EDAR, more sweat glands",
-   "water": 1.1
+   "water": 1.1,
+   "other": {
+    "heat_later": 1
+   }
   },
   {
    "name": "CYP2D6 ultrarapid",
@@ -237,7 +275,11 @@
    "load": 0,
    "text": "codeine twice as strong, its addiction x2",
    "free": true,
-   "real": "2-10 % of people"
+   "real": "2-10 % of people",
+   "other": {
+    "power:Codeine": 1,
+    "addiction:Codeine": 1
+   }
   },
   {
    "name": "CYP2D6 poor",
@@ -246,7 +288,10 @@
    "load": -5,
    "text": "codeine does nothing",
    "free": true,
-   "real": "~7 % of Europeans"
+   "real": "~7 % of Europeans",
+   "other": {
+    "power:Codeine": -1
+   }
   },
   {
    "name": "Slow caffeine",
@@ -255,34 +300,47 @@
    "load": 1,
    "text": "caffeine lasts x2",
    "free": true,
-   "real": "CYP1A2"
+   "real": "CYP1A2",
+   "other": {
+    "hours:Caffeine": 1
+   }
   },
   {
    "name": "Fair",
    "slot": "Skin",
    "tier": "T1",
    "load": 0,
-   "text": "enough vitamin D under the nuclear autumn's grey; sunburn in bright sun (Pain 5 an hour)",
+   "text": "sunburn in bright sun: Pain 5 an hour from the second hour",
    "free": true,
-   "real": "SLC24A5, MC1R"
+   "real": "SLC24A5, MC1R",
+   "other": {
+    "sunburn": 1
+   }
   },
   {
    "name": "Dark",
    "slot": "Skin",
    "tier": "T1",
    "load": 0,
-   "text": "no sun harm; vitamin D short in the grey years",
+   "text": "no sun hurts it; too little vitamin D in the grey years: a broken leg knits a quarter slower",
    "free": true,
-   "real": "SLC24A5"
+   "real": "SLC24A5",
+   "other": {
+    "sun_proof": 1,
+    "bones_slow": 0.25
+   }
   },
   {
    "name": "Tetrachromat",
    "slot": "Eyes",
    "tier": "T1",
    "load": 3,
-   "text": "spotting +10 % (women only)",
+   "text": "+10 % to spot a trap or an ambush (women only)",
    "free": true,
-   "real": "OPN1LW"
+   "real": "OPN1LW",
+   "other": {
+    "spot_f": 10
+   }
   },
   {
    "name": "Myopic",
@@ -291,7 +349,10 @@
    "load": -8,
    "text": "long range -10 without glasses (a drawback)",
    "free": true,
-   "real": "polygenic"
+   "real": "polygenic",
+   "other": {
+    "short_sight": 1
+   }
   },
   {
    "name": "Tall",
@@ -334,9 +395,13 @@
    "slot": "Cancer",
    "tier": "T1",
    "load": 5,
-   "text": "cancer and heart rolls x0.8",
+   "text": "cancer x0.8; a blow or a shock stops the heart x0.8 as often",
    "free": true,
-   "real": "CETP I405V, APOE2"
+   "real": "CETP I405V, APOE2",
+   "other": {
+    "cancer": 0.8,
+    "heart": 0.8
+   }
   },
   {
    "name": "Diver",
@@ -356,11 +421,12 @@
    "slot": "Breath",
    "tier": "T2",
    "load": 6,
-   "text": "breath held 3 min (Oxygen 30), swimming Athletics +10",
+   "text": "breath held 3 min (Oxygen 30), a third of the water's drag gone",
    "free": true,
    "real": "PDE10A, a big spleen, the sea nomads",
    "other": {
-    "breath": 30
+    "breath": 30,
+    "swim": 0.33
    },
    "family": "diving"
   },
@@ -383,11 +449,12 @@
    "slot": "Metabolism",
    "tier": "T1",
    "load": 0,
-   "text": "healing rate +2; the Endurance and Survival parts of rad and poison resistance are lost [the loss not counted yet]",
+   "text": "healing rate +2; the Endurance and Survival parts of rad and poison resistance are lost",
    "free": true,
    "rule": "Fast Metabolism",
    "other": {
-    "healing_rate": 2
+    "healing_rate": 2,
+    "own_res_off": 1
    }
   },
   {
@@ -446,12 +513,13 @@
    "slot": "Temperament",
    "tier": "T1",
    "load": 0,
-   "text": "Initiative +5; no AC from Agility [the AC not counted yet]",
+   "text": "Initiative +5; no AC from Agility",
    "free": true,
    "real": "DRD4 / COMT: high risk tolerance",
    "rule": "Kamikaze",
    "other": {
-    "sequence": 5
+    "sequence": 5,
+    "no_agility_ac": 1
    }
   },
   {
@@ -484,7 +552,10 @@
    "load": 0,
    "text": "an addiction wears off twice as fast; twice the chance to get addicted",
    "free": true,
-   "rule": "Chem Reliant"
+   "rule": "Chem Reliant",
+   "other": {
+    "after_hours": -0.5
+   }
   },
   {
    "name": "Chem resistant",
@@ -493,7 +564,10 @@
    "load": 0,
    "text": "half the chance to get addicted; chems last half as long",
    "free": true,
-   "rule": "Chem Resistant"
+   "rule": "Chem Resistant",
+   "other": {
+    "chem_hours": -0.5
+   }
   },
   {
    "name": "Lean muscle",
@@ -533,7 +607,10 @@
    "mods": {
     "strength": 2
    },
-   "family": "MSTN"
+   "family": "MSTN",
+   "other": {
+    "starve_muscle": 0.5
+   }
   },
   {
    "name": "Heavy muscle",
@@ -556,22 +633,29 @@
    "slot": "Muscle",
    "tier": "T3",
    "load": 10,
-   "text": "never knocked down or back (part 5)",
+   "text": "never knocked down or back",
    "free": false,
-   "real": "RimWorld's"
+   "real": "RimWorld's",
+   "other": {
+    "stands": 1
+   }
   },
   {
    "name": "Mäntyranta",
    "slot": "Blood",
    "tier": "T2",
    "load": 10,
-   "text": "E +1, Blood max +25 %; thick blood: a clot roll when bedridden",
+   "text": "E +1, Blood max +25 %; thick blood: after a week in bed a clot, 2 % a day: breathless, E -2 for a week",
    "free": false,
    "real": "EPOR, a Finnish skier's family: more red cells",
    "mods": {
     "endurance": 1
    },
-   "family": "EPAS1/EPOR"
+   "family": "EPAS1/EPOR",
+   "other": {
+    "blood_max": 0.25,
+    "clot": 1
+   }
   },
   {
    "name": "Oxygen tuned",
@@ -584,7 +668,8 @@
     "endurance": 1
    },
    "other": {
-    "gas_blood": 0.5
+    "gas_blood": 0.5,
+    "blood_max": 0.25
    },
    "family": "EPAS1/EPOR"
   },
@@ -640,73 +725,96 @@
    "slot": "Blood",
    "tier": "T1",
    "load": 0,
-   "text": "malaria caught x0.5, its severe stages x0.1; at the heat stage 3+ while running an Endurance roll or HP -1d6 (muscle breakdown)",
+   "text": "malaria caught x0.5, its severe stages x0.1 (none here); marching or fighting at Critical heat, an Endurance roll or HP -1d6 an hour (muscle breakdown)",
    "free": true,
-   "real": "HBB E6V, one copy, West Africa: in a Kenyan cohort ~50 % less mild and ~90 % less severe malaria"
+   "real": "HBB E6V, one copy, West Africa: in a Kenyan cohort ~50 % less mild and ~90 % less severe malaria",
+   "other": {
+    "heat_muscle": 1
+   }
   },
   {
    "name": "G6PD-deficient",
    "slot": "Blood",
    "tier": "T1",
    "load": -3,
-   "text": "malaria x0.75; fava beans, primaquine and sulfa drugs: Blood -25 %",
+   "text": "malaria x0.75 (none here); sulfa drugs: Blood -25 %",
    "free": true,
-   "real": "G6PD A-, the Mediterranean and Africa"
+   "real": "G6PD A-, the Mediterranean and Africa",
+   "other": {
+    "sulfa": 0.25
+   }
   },
   {
    "name": "Superclotting",
    "slot": "Blood",
    "tier": "T2",
    "load": 10,
-   "text": "bleeding x1/2; a clot roll when bedridden",
+   "text": "bleeding x1/2; after a week in bed a clot, 2 % a day: breathless, E -2 for a week",
    "free": false,
    "real": "RimWorld's",
-   "bleed": 0.5
+   "bleed": 0.5,
+   "other": {
+    "clot": 1
+   }
   },
   {
    "name": "Unbreakable",
    "slot": "Frame",
    "tier": "T2",
    "load": 0,
-   "text": "HP +2, a limb crippled at x2 the damage; sinks",
+   "text": "HP +2, a crit cripples a limb half as often; sinks: half as quick in the water",
    "free": false,
    "real": "LRP5 G171V, the family whose bones held in a car crash",
    "hp": 2,
-   "family": "LRP5/SOST"
+   "family": "LRP5/SOST",
+   "other": {
+    "limb_tough": 2,
+    "sinks": 1
+   }
   },
   {
    "name": "Sclerostin off",
    "slot": "Frame",
    "tier": "T3",
    "load": 10,
-   "text": "HP +3, crippled at x2, no bone loss; sinks",
+   "text": "HP +3, a crit cripples a limb half as often; sinks: half as quick in the water",
    "free": false,
    "real": "SOST: mice keep their bone",
    "hp": 3,
-   "family": "LRP5/SOST"
+   "family": "LRP5/SOST",
+   "other": {
+    "limb_tough": 2,
+    "sinks": 1
+   }
   },
   {
    "name": "Bone lattice",
    "slot": "Frame",
    "tier": "T4",
    "load": 10,
-   "text": "HP +5, crippled at x2.5",
+   "text": "HP +5, a crit cripples a limb three times in five less",
    "free": false,
    "hp": 5,
-   "family": "LRP5/SOST"
+   "family": "LRP5/SOST",
+   "other": {
+    "limb_tough": 2.5
+   }
   },
   {
    "name": "Light frame",
    "slot": "Frame",
    "tier": "T3",
    "load": 0,
-   "text": "A +2, HP -5, crippled at x0.75 (the elf's)",
+   "text": "A +2, HP -5, a third of the crits on a limb cripple it that would not (the elf's)",
    "free": false,
    "mods": {
     "agility": 2
    },
    "hp": -5,
-   "adult": false
+   "adult": false,
+   "other": {
+    "limb_weak": 0.33
+   }
   },
   {
    "name": "Cat frame",
@@ -785,13 +893,16 @@
    "slot": "Frame",
    "tier": "T4",
    "load": 0,
-   "text": "A +3, HP -5, crippled at x0.75 (the Fallen Angel's)",
+   "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
    "free": false,
    "mods": {
     "agility": 3
    },
    "hp": -5,
-   "adult": false
+   "adult": false,
+   "other": {
+    "limb_weak": 0.33
+   }
   },
   {
    "name": "FAAH-OUT",
@@ -819,7 +930,11 @@
    "free": false,
    "real": "SCN9A, both copies",
    "pain": 0.0,
-   "family": "FAAH/SCN9A"
+   "family": "FAAH/SCN9A",
+   "other": {
+    "wound_worse": 1,
+    "unseen_bleeding": 1
+   }
   },
   {
    "name": "Pain gate",
@@ -836,9 +951,12 @@
    "slot": "Pain",
    "tier": "T3",
    "load": 10,
-   "text": "nerves grow into electrodes and around damage: the Neural Link one tier faster, a replacement implant one step better, a bionic limb +10 % and its penalties halved, a crippled limb's nerve harm heals twice as fast, no phantom pain (03d §10, ACCEPTED 11-17)",
+   "text": "nerves grow into electrodes and around damage: the Neural Link, Cyber Eyes and the Audio Implant work a tier better, a Spinal Booster's legs +25 %; a powered or bionic limb +10 %, a poorer hand's to-hit loss halved; a grafted arm's nerves grow twice as fast (03d §10, ACCEPTED 11-17)",
    "free": false,
-   "real": "nerve growth factors"
+   "real": "nerve growth factors",
+   "other": {
+    "nerves": 1
+   }
   },
   {
    "name": "Marsili",
@@ -848,7 +966,10 @@
    "text": "Pain x0.25; burns go unnoticed: fire damage +10 %",
    "free": false,
    "real": "ZFHX2, an Italian family that feels touch and heat but little pain (Habib et al. 2018)",
-   "pain": 0.25
+   "pain": 0.25,
+   "other": {
+    "fire_res": -10
+   }
   },
   {
    "name": "Short sleep tuned",
@@ -889,7 +1010,11 @@
    "text": "isolation +20 %, the cold stage one step later; the heat stage one step sooner",
    "free": false,
    "real": "TBX15/WARS2, the Inuit, from the Denisovans",
-   "iso": 0.2
+   "iso": 0.2,
+   "other": {
+    "cold_later": 1,
+    "heat_sooner": 1
+   }
   },
   {
    "name": "Fur",
@@ -902,7 +1027,10 @@
    "mods": {
     "charisma": -1
    },
-   "iso": 0.3
+   "iso": 0.3,
+   "other": {
+    "heat_sooner": 1
+   }
   },
   {
    "name": "Thermal fat",
@@ -920,7 +1048,10 @@
    "load": 0,
    "text": "isolation +20 %; the heat stage one step sooner (the catfolk's)",
    "free": false,
-   "iso": 0.2
+   "iso": 0.2,
+   "other": {
+    "heat_sooner": 1
+   }
   },
   {
    "name": "Insulating fat",
@@ -944,6 +1075,10 @@
    "free": false,
    "mods": {
     "endurance": 1
+   },
+   "other": {
+    "cold_later": 1,
+    "heat_sooner": 1
    }
   },
   {
@@ -953,7 +1088,10 @@
    "load": 10,
    "text": "the heat stage two steps later",
    "free": false,
-   "real": "RimWorld's"
+   "real": "RimWorld's",
+   "other": {
+    "heat_later": 2
+   }
   },
   {
    "name": "Fireproof",
@@ -961,7 +1099,11 @@
    "tier": "T4",
    "load": 20,
    "text": "the heat stage two steps later, fire damage x0.5 (the Tiefling's; no real gene)",
-   "free": false
+   "free": false,
+   "other": {
+    "heat_later": 2,
+    "fire_res": 50
+   }
   },
   {
    "name": "Strong immunity",
@@ -994,7 +1136,10 @@
    "load": 0,
    "text": "eats human flesh without kuru (the trait Garrakg Returnz's body; its Survival and C stay the trait's)",
    "free": false,
-   "real": "PRNP G127V, the Fore of Papua New Guinea"
+   "real": "PRNP G127V, the Fore of Papua New Guinea",
+   "other": {
+    "flesh_proof": 1
+   }
   },
   {
    "name": "Scavenger",
@@ -1004,62 +1149,83 @@
    "text": "poison and disease +10 %; rotten and raw food's germs x1/2 (the beasts')",
    "free": false,
    "real": "a vulture's acid stomach and gut flora (Roggenbuck et al. 2014)",
-   "poison": 0.1
+   "poison": 0.1,
+   "other": {
+    "food_germs": 0.5
+   }
   },
   {
    "name": "Venom-proof",
    "slot": "Immunity",
    "tier": "T3",
    "load": 5,
-   "text": "the paralysing snake venoms (cobras, mambas: the African League's) do nothing; the adder's venom is another kind",
+   "text": "poisons that paralyse the nerves (cobra venom, the arrow poisons) do nothing; the adder's and the hornet's venom is another kind",
    "free": false,
-   "real": "CHRNA1 W187R, the honey badger's and the mongoose's: a nerve receptor cobra toxin cannot bind"
+   "real": "CHRNA1 W187R, the honey badger's and the mongoose's: a nerve receptor cobra toxin cannot bind",
+   "other": {
+    "venom_nerve": 1
+   }
   },
   {
    "name": "Arsenic-proof",
    "slot": "Liver",
    "tier": "T2",
    "load": 0,
-   "text": "bad water's poison x1/2",
+   "text": "poison swallowed, with food or water, x1/2",
    "free": false,
-   "real": "AS3MT, the Andes"
+   "real": "AS3MT, the Andes",
+   "other": {
+    "mouth_poison": 0.5
+   }
   },
   {
    "name": "Big liver",
    "slot": "Liver",
    "tier": "T3",
    "load": 10,
-   "text": "poison and disease +10 %, chems last x0.75 (the orc's)",
+   "text": "poison and disease +10 %, chems and their after-effects last x0.75 (the orc's)",
    "free": false,
-   "poison": 0.1
+   "poison": 0.1,
+   "other": {
+    "chem_hours": -0.25
+   }
   },
   {
    "name": "Toxin immunity",
    "slot": "Liver",
    "tier": "T4",
    "load": 20,
-   "text": "poison and disease +40 %, chems last x0.75",
+   "text": "poison and disease +40 %, chems and their after-effects last x0.75",
    "free": false,
    "real": "RimWorld's",
-   "poison": 0.4
+   "poison": 0.4,
+   "other": {
+    "chem_hours": -0.25
+   }
   },
   {
    "name": "Grave liver",
    "slot": "Liver",
    "tier": "T3",
    "load": 10,
-   "text": "poison and disease +25 % (the revenant's)",
+   "text": "poison and disease +25 %, chems and their after-effects last x0.75 (the revenant's)",
    "free": false,
-   "poison": 0.25
+   "poison": 0.25,
+   "other": {
+    "chem_hours": -0.25
+   }
   },
   {
    "name": "PON1 fast",
    "slot": "Liver",
    "tier": "T1",
    "load": 3,
-   "text": "the farms' pesticide poisons x0.5",
+   "text": "nerve poisons (the farms' pesticides, nerve gas) x0.5",
    "free": true,
-   "real": "PON1 192R breaks organophosphates down faster"
+   "real": "PON1 192R breaks organophosphates down faster",
+   "other": {
+    "field_poison": 0.5
+   }
   },
   {
    "name": "Addiction-resistant",
@@ -1131,10 +1297,13 @@
    "slot": "Skin",
    "tier": "T3",
    "load": 0,
-   "text": "green mossy hair, tough and fast-growing: food x0.9 by day outdoors once long, sleep x0.75, isolation +10 % when long (Gerald's CoS gift)",
+   "text": "green mossy hair, tough and fast-growing: food x0.9 by day in the sun, sleep x0.75, isolation +10 % (Gerald's CoS gift)",
    "free": false,
    "sleep": 0.75,
-   "iso": 0.1
+   "iso": 0.1,
+   "other": {
+    "day_food": 0.1
+   }
   },
   {
    "name": "Dense skin",
@@ -1197,19 +1366,26 @@
    "slot": "Eyes",
    "tier": "T1",
    "load": 0,
-   "text": "+10 % to spot a camouflaged foe or trap; red and green signals and wires confused (-10 % on those)",
+   "text": "+10 % to spot a trap or an ambush (camouflage does not fool it); -10 % to take a trap apart (red and green wires)",
    "free": true,
-   "real": "red-green, 8 % of European men; dichromats break colour camouflage (Morgan, Adam and Mollon 1992)"
+   "real": "red-green, 8 % of European men; dichromats break colour camouflage (Morgan, Adam and Mollon 1992)",
+   "other": {
+    "spot": 10,
+    "wires": -10
+   }
   },
   {
    "name": "Watcher's eyes",
    "slot": "Eyes",
    "tier": "T4",
    "load": 20,
-   "text": "P +2; true faces: +25 % to see through disguises, lies and hidden intent (the Fallen Angel's)",
+   "text": "P +2; true faces: +25 % to find out a scheme against us (the Fallen Angel's)",
    "free": false,
    "mods": {
     "perception": 2
+   },
+   "other": {
+    "true_faces": 25
    }
   },
   {
@@ -1217,10 +1393,13 @@
    "slot": "Eyes",
    "tier": "T4",
    "load": 20,
-   "text": "P +3; true faces (the graced Fallen Angel's)",
+   "text": "P +3; true faces: +25 % to find out a scheme against us (the graced Fallen Angel's)",
    "free": false,
    "mods": {
     "perception": 3
+   },
+   "other": {
+    "true_faces": 25
    }
   },
   {
@@ -1239,19 +1418,26 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 10,
-   "text": "tracking +30 %",
+   "text": "Survival +30 % on a trail",
    "free": false,
-   "real": "a dog's smell receptors"
+   "real": "a dog's smell receptors",
+   "other": {
+    "track": 30
+   }
   },
   {
    "name": "Keen senses",
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 10,
-   "text": "P +1: hears a heartbeat within 2 hexes, smells blood (the dhampir's)",
+   "text": "P +1: hears a heartbeat within 2 blocks, smells blood: Survival +10 % on a trail (the dhampir's)",
    "free": false,
    "mods": {
     "perception": 1
+   },
+   "other": {
+    "heartbeat": 2,
+    "track": 10
    }
   },
   {
@@ -1259,10 +1445,14 @@
    "slot": "Ears and nose",
    "tier": "T4",
    "load": 20,
-   "text": "P +3: hears heartbeats through a wall, smells blood a street away (the vampire's)",
+   "text": "P +3: hears a heartbeat within 8 blocks, through a wall too, smells blood a street away: Survival +30 % on a trail (the vampire's)",
    "free": false,
    "mods": {
     "perception": 3
+   },
+   "other": {
+    "heartbeat": 8,
+    "track": 30
    }
   },
   {
@@ -1270,9 +1460,12 @@
    "slot": "Ears and nose",
    "tier": "T1",
    "load": 0,
-   "text": "bitter poisons in food and water noticed +10 %",
+   "text": "tastes what is bitter or spoiled: 1 bad meal or drink in 10 left alone",
    "free": true,
-   "real": "TAS2R38 and others, ~25 % of people"
+   "real": "TAS2R38 and others, ~25 % of people",
+   "other": {
+    "taste": 0.1
+   }
   },
   {
    "name": "Tough eardrums",
@@ -1291,7 +1484,7 @@
    "slot": "Growth",
    "tier": "T2",
    "load": 0,
-   "text": "cancer rolls x0.1; ~1.2 m: S -2, A +1, HP -3, Sneak +15 %",
+   "text": "cancer x0.1; ~1.2 m: S -2, A +1, HP -3, Sneak +15 %",
    "free": false,
    "real": "GHR, both copies, an Ecuadorian village",
    "mods": {
@@ -1302,7 +1495,10 @@
    "skills": {
     "Sneak": 15
    },
-   "adult": false
+   "adult": false,
+   "other": {
+    "cancer": 0.1
+   }
   },
   {
    "name": "Booroola",
@@ -1343,36 +1539,50 @@
    "slot": "Cancer",
    "tier": "T3",
    "load": 10,
-   "text": "cancer rolls x0.25",
+   "text": "cancer x0.25",
    "free": false,
-   "real": "20 copies of TP53 in elephants (Abegglen et al. 2015)"
+   "real": "20 copies of TP53 in elephants (Abegglen et al. 2015)",
+   "other": {
+    "cancer": 0.25
+   }
   },
   {
    "name": "Mole-rat",
    "slot": "Cancer",
    "tier": "T4",
    "load": 20,
-   "text": "cancer x0.1, slow ageing (the Fallen Angel's unaging)",
+   "text": "cancer x0.1; a blow or a shock stops the heart x0.5 as often; slow ageing (the Fallen Angel's unaging; the years after, the GM's)",
    "free": false,
-   "real": "the naked mole rat's HAS2"
+   "real": "the naked mole rat's HAS2",
+   "other": {
+    "cancer": 0.1,
+    "heart": 0.5
+   }
   },
   {
    "name": "PCSK9 off",
    "slot": "Cancer",
    "tier": "T2",
    "load": 5,
-   "text": "heart rolls x0.2",
+   "text": "clean arteries: a blow or a shock stops the heart x0.2 as often",
    "free": false,
-   "real": "PCSK9 loss, both copies: very low LDL"
+   "real": "PCSK9 loss, both copies: very low LDL",
+   "other": {
+    "heart": 0.2
+   }
   },
   {
    "name": "Long life",
    "slot": "Cancer",
    "tier": "T3",
    "load": 10,
-   "text": "ageing slowed",
+   "text": "cancer x0.5; a blow or a shock stops the heart x0.5 as often; ageing slowed (the years after, the GM's)",
    "free": false,
-   "real": "SERPINE1 null, an Amish family living ~10 years longer"
+   "real": "SERPINE1 null, an Amish family living ~10 years longer",
+   "other": {
+    "cancer": 0.5,
+    "heart": 0.5
+   }
   },
   {
    "name": "Dsup",
@@ -1392,7 +1602,10 @@
    "text": "rad +40 %, cancer x0.5",
    "free": false,
    "real": "Dsup + repair tuned; CTNNB1 in mice",
-   "rad": 0.4
+   "rad": 0.4,
+   "other": {
+    "cancer": 0.5
+   }
   },
   {
    "name": "Fragile DNA",
@@ -1419,7 +1632,10 @@
    "tier": "T3",
    "load": 10,
    "text": "its therapies' conflict roll +1, radiation never twists them (only switches them off), no infection rolls from implants (the necroat's, 03d §11)",
-   "free": false
+   "free": false,
+   "other": {
+    "therapy_steady": 1
+   }
   },
   {
    "name": "Diving reflex",
@@ -1429,7 +1645,8 @@
    "text": "breath held 5 min (Oxygen 50), swims as it walks (the necroat's)",
    "free": false,
    "other": {
-    "breath": 50
+    "breath": 50,
+    "swim": 1
    },
    "family": "diving"
   },
@@ -1464,7 +1681,7 @@
    "slot": "Mind",
    "tier": "T2",
    "load": 0,
-   "text": "I +1; P -1 after 40",
+   "text": "I +1; P -1 after 40 (the GM's: nobody's age is counted)",
    "free": false,
    "real": "RIMS1 R844H",
    "mods": {
@@ -1511,7 +1728,7 @@
    "slot": "Mind",
    "tier": "T4",
    "load": 20,
-   "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the Fallen Angel's)",
+   "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the GM's talk; the Fallen Angel's)",
    "free": false,
    "real": "a hyperpolyglot's language centre; FOXP2, the speech gene",
    "mods": {
@@ -1576,6 +1793,9 @@
    "free": false,
    "skills": {
     "Leadership": 20
+   },
+   "other": {
+    "own_master": 1
    }
   },
   {
@@ -1583,10 +1803,13 @@
    "slot": "Temperament",
    "tier": "T4",
    "load": 20,
-   "text": "as Non serviam, and immune to charm, mind control and possession (the graced Fallen Angel's)",
+   "text": "as Non serviam; no chem's or creature's hold on the mind (the GM's; the graced Fallen Angel's)",
    "free": false,
    "skills": {
     "Leadership": 20
+   },
+   "other": {
+    "own_master": 1
    }
   },
   {
@@ -2135,14 +2358,17 @@
    "skills": {
     "Crafting": -5
    },
-   "adult": false
+   "adult": false,
+   "other": {
+    "swim": 1
+   }
   },
   {
    "name": "Six fingers",
    "slot": "ORGAN",
    "tier": "T3",
    "load": 0,
-   "text": "Crafting +10 %, gloves fit nobody",
+   "text": "Crafting +10 %, gloves fit nobody (a look)",
    "free": false,
    "real": "HOXA11, Church's list",
    "skills": {
@@ -2242,9 +2468,12 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "a small electric organ in the forearm: a snap lights tinder, a touch shocks for 1 (the Tiefling's)",
+   "text": "a small electric organ in the forearm: a snap lights a fuse or a match in the wet too, a touch shocks for 1 (the Tiefling's)",
    "free": false,
-   "adult": false
+   "adult": false,
+   "other": {
+    "spark": 1
+   }
   },
   {
    "name": "Glide wings",
@@ -2309,10 +2538,12 @@
    "slot": "Metabolism",
    "tier": "T2",
    "load": 10,
-   "text": "healing +3, chems at once, their after-effects and withdrawal x0.75, no resistance lost",
+   "text": "healing +3, chems at once in cold and thirst too, their after-effects and withdrawal x0.75, no resistance lost",
    "free": false,
    "other": {
-    "healing_rate": 3
+    "healing_rate": 3,
+    "after_hours": -0.25,
+    "chem_now": 1
    }
   },
   {
@@ -2345,7 +2576,10 @@
    "load": -3,
    "text": "fresh milk feeds half and costs 10 water",
    "free": true,
-   "real": "no lactase persistence: ~24 % of Czechs in a 2017 sample, most of the world"
+   "real": "no lactase persistence: ~24 % of Czechs in a 2017 sample, most of the world",
+   "other": {
+    "milk": 1
+   }
   },
   {
    "name": "Fat storer",
@@ -2453,10 +2687,13 @@
    "slot": "Look",
    "tier": "T3",
    "load": 5,
-   "text": "red skin, horn studs: C +1, intimidation +10 % (the Tiefling's)",
+   "text": "red skin, horn studs: C +1; a threat bites: Economy +10 more in the deal (the Tiefling's)",
    "free": false,
    "mods": {
     "charisma": 1
+   },
+   "other": {
+    "threaten": 10
    }
   },
   {
@@ -2465,7 +2702,10 @@
    "tier": "T1",
    "load": 0,
    "text": "a hair colour: C +1 with those who like it, -1 with those who don't (the GM's call)",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: eyes",
@@ -2473,7 +2713,10 @@
    "tier": "T1",
    "load": 0,
    "text": "an eye colour: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: skin pattern",
@@ -2481,7 +2724,10 @@
    "tier": "T1",
    "load": 0,
    "text": "a skin tone or pattern: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: glow",
@@ -2489,7 +2735,11 @@
    "tier": "T1",
    "load": 0,
    "text": "a soft glow in the dark: C +1 or -1 by taste, Sneak -20 % in the dark",
-   "free": false
+   "free": false,
+   "other": {
+    "sneak_dark": -20,
+    "look": 1
+   }
   },
   {
    "name": "Fashion: animal ears",
@@ -2497,7 +2747,10 @@
    "tier": "T2",
    "load": 0,
    "text": "cat, fox or wolf ears (your pick), slit pupils with them if you like: they only look, no better hearing; C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: animal ears and a tail",
@@ -2505,7 +2758,10 @@
    "tier": "T2",
    "load": 0,
    "text": "cat, fox or wolf ears and a hanging tail: they only look (no hearing, no balance); C +1 or -1 by taste; armour takes the tailed fit",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: elf ears",
@@ -2513,7 +2769,10 @@
    "tier": "T2",
    "load": 0,
    "text": "long pointed ears that only look: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: slit pupils",
@@ -2521,7 +2780,10 @@
    "tier": "T2",
    "load": 0,
    "text": "slit pupils in any eye colour, no night sight: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: horn buds",
@@ -2529,7 +2791,10 @@
    "tier": "T2",
    "load": 0,
    "text": "small horns that only look: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: fangs",
@@ -2537,17 +2802,26 @@
    "tier": "T2",
    "load": 0,
    "text": "long canines that only look: C +1 or -1 by taste",
-   "free": false
+   "free": false,
+   "other": {
+    "look": 1
+   }
   },
   {
    "name": "Fashion: charming look",
    "slot": "Look",
    "tier": "T3",
    "load": 5,
-   "text": "a T2 look made so well that it charms: C +1 with everyone, Rhetorics +10 % to persuade (the GM's)",
+   "text": "a T2 look made so well that it charms: C +1 with everyone, Rhetorics +10 %",
    "free": false,
    "mods": {
     "charisma": 1
+   },
+   "other": {
+    "look": 1
+   },
+   "skills": {
+    "Rhetorics": 10
    }
   },
   {
@@ -2750,9 +3024,12 @@
    "slot": "Aptitude",
    "tier": "T4",
    "load": 10,
-   "text": "a free tag on Crafting (weapons and metals), Biology (roots) or a science (the stars), chosen at birth (the Fallen Angel's)",
+   "text": "a free tag of his own at creation, on top of the three (what the Watchers taught: metals, roots or the stars) (the Fallen Angel's)",
    "free": false,
-   "aptitude": "tag"
+   "aptitude": "tag",
+   "other": {
+    "free_tag": 1
+   }
   },
   {
    "name": "Ghoul",

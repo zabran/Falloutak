@@ -319,7 +319,7 @@ public final class Forms {
         for (Rules.Skill s : Rules.SKILLS)
             if (offer.contains(s.name()))
                 in.add(Ui.In.bool(key(s.name()), Component.text(s.name() + "  (" + s.formula() + ")" + (Guide.has(s.name()) ? ": " + Guide.ROWS.get(s.name()).en + Guide.still(Guide.ROWS.get(s.name())) : ""))).initial(draft.tags.contains(s.name())).build());
-        show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly three skills: they start better and grow twice as fast."
+        show(p, "New character · 3 · three tags", List.of(Component.text("Tag exactly " + (3 + Genes.freeTags(draft)) + " skills: they start better and grow twice as fast."
                         + (free.isEmpty() ? "" : " Tagged free by the CoS shop, on top of the three: " + String.join(", ", free) + "."))),
                 in,
                 button("Next", "check the three, then the traits", (v, pp) -> {
@@ -328,8 +328,9 @@ public final class Forms {
                     draft.tags.clear();
                     draft.tags.addAll(chosen);
                     draft.tags.addAll(free);
-                    if (chosen.size() != 3) {
-                        notice(pp, chosen.size() + " tagged", "Tag exactly three skills (you tagged " + chosen.size() + ").",
+                    int want = 3 + Genes.freeTags(draft);   // TODO 269: a gene that gives a tag of its own (the Watchers' arts)
+                    if (chosen.size() != want) {
+                        notice(pp, chosen.size() + " tagged", "Tag exactly " + want + " skills (you tagged " + chosen.size() + ").",
                                 button("Back", "fix the tags", (v2, p2) -> tags(p2, pl, draft)));
                         return;
                     }

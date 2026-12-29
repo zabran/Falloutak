@@ -54,7 +54,7 @@ final class Wounds {
 
     /** Its infection roll in % now (the ladder, half steps half the way; Filthy × 2 as `04b` round 9). */
     static double pct(Character c, Wound w) {
-        double i = Math.max(0, Math.min(LADDER.length - 1, index(w.cls) + w.shift));
+        double i = Math.max(0, Math.min(LADDER.length - 1, index(w.cls) + w.shift + c.other("wound_worse")));   // TODO 269: harm nobody feels is tended late
         int lo = (int) Math.floor(i);
         double p = lo >= LADDER.length - 1 ? LADDER[LADDER.length - 1] : LADDER[lo] + (i - lo) * (LADDER[lo + 1] - LADDER[lo]);
         return p * (c.unwashedDays >= 7 ? 2 : 1);

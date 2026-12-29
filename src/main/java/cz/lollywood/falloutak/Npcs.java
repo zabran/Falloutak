@@ -65,7 +65,7 @@ final class Npcs {
     /** A figurant's statblock as a figure of the fight: its HP now, Agility's AC with the armour's, DT and DR, Guns; a pistol. */
     static Battle.Target target(String name, Character c, Side side) {
         int[] a = c.attrs(false);
-        Battle.Target t = new Battle.Target(name, c.hpMax(), Rules.ac(a) + c.armourAc(), c.dt(), c.dr(), a, (int) Math.round(c.skill("Guns")));
+        Battle.Target t = new Battle.Target(name, c.hpMax(), c.agilityAc() + c.armourAc(), c.dt(), c.dr(), a, (int) Math.round(c.skill("Guns")));
         t.hp = Math.max(1, Math.min(c.hp, c.hpMax()));
         t.byParty = false;
         t.reserve = RESERVE;

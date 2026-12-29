@@ -96,7 +96,7 @@ public final class Hud {
                 p.sendActionBar(Component.text("HP " + c.hp + "/" + c.hpMax(), c.hp > 0 ? NamedTextColor.RED : NamedTextColor.DARK_RED)
                         .append(Component.text(" · AP " + c.apMax(), NamedTextColor.AQUA))
                         .append(Component.text(" · Rads " + Math.round(rads), NamedTextColor.YELLOW))
-                        .append(Component.text(c.bleeding > 0 ? " · BLEEDING " + Txt.f(c.bleeding) + " Blood/round" : "", NamedTextColor.DARK_RED))
+                        .append(Component.text(c.bleeding > 0 && c.other("unseen_bleeding") <= 0 ? " · BLEEDING " + Txt.f(c.bleeding) + " Blood/round" : "", NamedTextColor.DARK_RED))   // TODO 269: no pain, no warning
                         .append(Component.text(det, NamedTextColor.LIGHT_PURPLE))
                         .append(Component.text(carry.containsKey("gear:Geiger counter") ? " · GEIGER " + Txt.f(Math.round(c.locationRads * 10) / 10.0) + " rads/h" : "", NamedTextColor.YELLOW))
                         .append(Component.text(pl.anomalies.rainNote(p, c), NamedTextColor.DARK_RED))   // the Black Rain's countdown (round 10)
@@ -158,6 +158,11 @@ public final class Hud {
         int haste = (int) Math.round(c.other("haste_shovel"));
         if (haste > 0 && p.getInventory().getItemInMainHand().getType().name().endsWith("_SHOVEL"))
             p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.HASTE, 40, haste - 1, true, false, true));
+        // TODO 269: a body built for the water swims as it walks; a dense one sinks
+        if (p.isInWater()) {
+            if (c.other("swim") > 0) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DOLPHINS_GRACE, 40, 0, true, false, false));
+            if (c.other("sinks") > 0) p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOWNESS, 40, 1, true, false, false));
+        }
         double reach = c.other("danger_sense");
         if (reach <= 0) return;
         boolean danger = !p.getWorld().getNearbyEntities(p.getLocation(), reach, reach, reach,
@@ -297,6 +302,8 @@ public final class Hud {
         if (rebound != null) c.news.add(rebound);
         String knit = c.splintHour();       // 0.108.0: a splinted leg knits in 6 weeks
         if (knit != null) c.news.add(knit);
+        String gn = Genes.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // TODO 269: the bed's clot, the heat's muscle, the gut's year
+        if (gn != null) c.news.add(gn);
         List<Character.Effect> next = new ArrayList<>();
         boolean release = false;
         for (Character.Effect e : new ArrayList<>(c.effects)) {

@@ -866,6 +866,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         List<String> out = new ArrayList<>();
         double power = Society.power(roster.pop, this::armed);
         Society.named = this::characterNamed;   // the 212th: his luck
+        List<Character> ours = new ArrayList<>();
+        for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) ours.add(character(p));
+        Society.insight = Genes.trueFaces(ours);   // TODO 269: eyes that read a face find a scheme against us
         for (Society.Roll r : Society.roll(roster.pop, rnd, n -> skillOf(n, "Spycraft"), ourDefence())) {
             if (r.found()) out.addAll(found(r.scheme()));
             if (r.done()) out.addAll(succeed(r.scheme(), power, now));

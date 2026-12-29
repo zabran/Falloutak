@@ -168,7 +168,8 @@ final class Snares {
 
     /** What the eye has to beat. */
     static double sight(Character c, Data.TrapDef d, double setter, boolean careful) {
-        return 10 * c.attr(Rules.P, false) + Battle.weaponSkill(c, d.kind()) / 2 - setter / 2 + d.spot() + (careful ? CAREFUL : 0) + (c.other("danger_sense") > 0 ? SENSE : 0);
+        return 10 * c.attr(Rules.P, false) + Battle.weaponSkill(c, d.kind()) / 2 - setter / 2 + d.spot() + (careful ? CAREFUL : 0)
+                + (c.other("danger_sense") > 0 ? SENSE : 0) + Genes.spot(c);   // TODO 269: eyes that break camouflage
     }
 
     private static void look(Battle b, Player p, Battle.State s, Character c, Location to) {
@@ -290,7 +291,8 @@ final class Snares {
         return l;
     }
 
-    static double hand(Character c, Battle.Trap t) { return Battle.weaponSkill(c, t.def.kind()) + (Feats.is(c, "Thief") ? 25 : 0); }
+    /** TODO 269: red and green are one colour to some eyes ({@code wires}): a trap comes apart the worse for it. */
+    static double hand(Character c, Battle.Trap t) { return Battle.weaponSkill(c, t.def.kind()) + (Feats.is(c, "Thief") ? 25 : 0) + Genes.wires(c); }
 
     static double chance(Character c, Battle.Trap t) { return Rules.criticalChance(hand(c, t), t.setterSkill); }
 

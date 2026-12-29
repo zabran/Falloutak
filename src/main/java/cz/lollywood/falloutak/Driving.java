@@ -248,7 +248,7 @@ final class Driving {
         if (t.dead || vs == null || vs.seat != null || !b.inBattle(v) || !near(v, le.getLocation().getBlockX(), le.getLocation().getBlockY(), le.getLocation().getBlockZ())) return t.name + " drives past.";
         Character vc = b.pl.character(v);
         Drive d = Vehicles.drive(t.prize);
-        int chance = Wheels.ramChance(t.pilot, Rules.ac(vc.attrs(false)) + vc.armourAc()), roll = b.d100.getAsInt();
+        int chance = Wheels.ramChance(t.pilot, vc.agilityAc() + vc.armourAc()), roll = b.d100.getAsInt();
         StringBuilder log = new StringBuilder(t.name).append(" drives at ").append(v.getName()).append(" (").append(chance).append(" %, rolled ").append(roll).append("): ");
         if (roll > chance || Feats.proc(vc, Feats.EVADE)) return log.append(v.getName()).append(" jumps aside.").toString();
         int dmg = Math.max(0, Wheels.ramDamage(d, run, t.pilot, b.rnd) - vc.dtAt(Rules.Part.TORSO, "Normal"));

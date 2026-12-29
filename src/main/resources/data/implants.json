@@ -292,18 +292,23 @@
    "notes": "plates, rods and nails today (mature)",
    "tiers": {
     "2": {
-     "notes": "a crippled limb usable after its operation, healing x1.5 for it"
+     "notes": "a crippled limb usable after its operation, healing x1.5 for it",
+     "other": {
+      "crippled_heal": 1.5
+     }
     },
     "3": {
-     "notes": "a limb crippled only at x1.5 the damage",
+     "notes": "a crit cripples a limb a third less often",
      "other": {
-      "hp_max": 3
+      "hp_max": 3,
+      "limb_tough": 1.5
      }
     },
     "4": {
-     "notes": "a limb crippled only at double the damage",
+     "notes": "a crit cripples a limb half as often",
      "other": {
-      "hp_max": 5
+      "hp_max": 5,
+      "limb_tough": 2
      }
     }
    }

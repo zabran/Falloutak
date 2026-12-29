@@ -80,6 +80,16 @@ final class Poison {
         if (venomous) c.venom = Math.min(after, c.venom + (after - before));
     }
 
+    /**
+     * TODO 269: poison of a named kind ("nerve" the farms' and the army's, "mouth" what is swallowed, "venom" a bite): the genes let
+     * through only their share of it ({@link Genes#poisonShare}). Returns what they did, for the log ("" = nothing).
+     */
+    static String addOfKind(Character c, double v, String kind) {
+        double share = Genes.poisonShare(c, kind);
+        if (share > 0) addBar(c, v * share, "venom".equals(kind));
+        return Genes.poisonText(c, kind);
+    }
+
     /** Takes {@code v} of venom out of the bar (an antidote's work). */
     static void takeVenom(Character c, double v) {
         double t = Math.min(Math.max(0, v), c.venom);
@@ -514,7 +524,7 @@ final class Poison {
 
     /** /sheet poison [bite &lt;part&gt; &lt;damage&gt; | &lt;act&gt; [limb] | clear] (the GM's: every check passes). */
     static String command(Character c, String[] a, Random rnd) {
-        String usage = "! /sheet poison [bite <part> <damage> | add <poison> [venom] | <act> [limb] | clear]; parts: " + String.join(", ", LIMBS)
+        String usage = "! /sheet poison [bite <part> <damage> | add <poison> [venom|nerve|mouth] | <act> [limb] | clear]; parts: " + String.join(", ", LIMBS)
                 + ", torso, head, groin; acts: " + String.join(", ", ON_LIMB) + " <limb>, " + String.join(", ", ON_BODY);
         if (a.length < 2) return show(c);
         String what = a[1].toLowerCase(Locale.ROOT);
@@ -527,8 +537,9 @@ final class Poison {
             }
             case "add" -> {
                 if (a.length < 3) return usage;
-                addBar(c, Double.parseDouble(a[2]), a.length > 3 && a[3].equalsIgnoreCase("venom"));
-                return show(c);
+                String kind = a.length > 3 ? a[3].toLowerCase(Locale.ROOT) : "";
+                String by = addOfKind(c, Double.parseDouble(a[2]), kind);   // TODO 269: nerve, mouth or venom
+                return (by.isEmpty() ? "" : by.trim() + " ") + show(c);
             }
             case "clear" -> {
                 c.survival.put(Rules.Stat.POISON, 0.0);

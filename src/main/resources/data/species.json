@@ -289,10 +289,14 @@
      "slot": "Frame",
      "tier": "T1",
      "load": 0,
-     "text": "a limb crippled at x1.5 the damage; sinks: swimming Athletics -30",
+     "text": "a crit cripples a limb a third less often; sinks: half as quick in the water",
      "free": true,
      "real": "LRP5, one copy",
-     "family": "LRP5/SOST"
+     "family": "LRP5/SOST",
+     "other": {
+      "limb_tough": 1.5,
+      "sinks": 1
+     }
     },
     {
      "name": "Big boned",
@@ -310,7 +314,11 @@
     }
    ],
    "notes": "the playstyle: carrying, building, melee; genes Power fibres, Dense bones, Big boned (03c §6), load +0",
-   "water_factor": 2.0
+   "water_factor": 2.0,
+   "other": {
+    "limb_tough": 1.5,
+    "sinks": 1
+   }
   },
   {
    "name": "Scout",
@@ -368,9 +376,12 @@
      "slot": "Skin",
      "tier": "T1",
      "load": 3,
-     "text": "scent-tracking finds you at half",
+     "text": "an animal that hunts by its nose notices you at half (when all of you are)",
      "free": true,
-     "real": "ABCC11, dry earwax"
+     "real": "ABCC11, dry earwax",
+     "other": {
+      "no_scent": 1
+     }
     },
     {
      "name": "Thrifty",
@@ -396,7 +407,8 @@
     "Survival": 20
    },
    "other": {
-    "gas_blood": 0.75
+    "gas_blood": 0.75,
+    "no_scent": 1
    }
   },
   {
@@ -434,6 +446,9 @@
      "mods": {
       "intelligence": 1,
       "perception": -1
+     },
+     "other": {
+      "short_sight": 1
      }
     },
     {
@@ -472,6 +487,9 @@
     "Chemistry": 5,
     "Biology": 5,
     "Medicine": 5
+   },
+   "other": {
+    "short_sight": 1
    }
   },
   {
@@ -506,7 +524,10 @@
      "text": "isolation +10 %; the starvation stage one step sooner",
      "free": true,
      "real": "CPT1A, the Arctic peoples",
-     "iso": 0.1
+     "iso": 0.1,
+     "other": {
+      "hunger_sooner": 1
+     }
     },
     {
      "name": "Broad HLA",
@@ -527,14 +548,21 @@
      "slot": "Liver",
      "tier": "T1",
      "load": 4,
-     "text": "alcohol and Tier I-II food harm x0.75",
+     "text": "drink's after-effects and Tier I-II food's rads x0.75",
      "free": true,
-     "real": "HSD17B13"
+     "real": "HSD17B13",
+     "other": {
+      "food_harm": 0.25,
+      "drink_harm": 0.25
+     }
     }
    ],
    "notes": "the playstyle: cold, disease, bad food; genes Arctic fat-burner, Broad HLA, Healthy liver (03c §6), load +6",
    "other": {
-    "allergy": 1.0
+    "hunger_sooner": 1,
+    "allergy": 1.0,
+    "food_harm": 0.25,
+    "drink_harm": 0.25
    }
   },
   {
@@ -569,7 +597,10 @@
      "text": "isolation +10 %; the starvation stage one step sooner",
      "free": true,
      "real": "CPT1A, the Arctic peoples",
-     "iso": 0.1
+     "iso": 0.1,
+     "other": {
+      "hunger_sooner": 1
+     }
     },
     {
      "name": "Broad HLA",
@@ -590,9 +621,13 @@
      "slot": "Liver",
      "tier": "T1",
      "load": 4,
-     "text": "alcohol and Tier I-II food harm x0.75",
+     "text": "drink's after-effects and Tier I-II food's rads x0.75",
      "free": true,
-     "real": "HSD17B13"
+     "real": "HSD17B13",
+     "other": {
+      "food_harm": 0.25,
+      "drink_harm": 0.25
+     }
     },
     {
      "name": "Rh-null",
@@ -607,7 +642,10 @@
    ],
    "notes": "the playstyle: the Survivor with Rh-null blood: tougher, but nobody can save him; genes Arctic fat-burner, Broad HLA, Healthy liver, Rh-null (03c §6), load +6",
    "other": {
-    "allergy": 1.0
+    "hunger_sooner": 1,
+    "allergy": 1.0,
+    "food_harm": 0.25,
+    "drink_harm": 0.25
    }
   },
   {
@@ -650,9 +688,13 @@
      "slot": "Ears and nose",
      "tier": "T1",
      "load": 3,
-     "text": "gas and spoiled food smelt: +10 % to spot them",
+     "text": "smells a gas (not CO) a round before it bites: that round's harm is spared; tastes what is spoiled: 1 bad meal or drink in 10 left alone",
      "free": true,
-     "real": "smell receptor variants"
+     "real": "smell receptor variants",
+     "other": {
+      "nose": 1,
+      "taste": 0.1
+     }
     },
     {
      "name": "Twitchy",
@@ -672,6 +714,8 @@
    "notes": "the playstyle: night shifts, guarding, the first to react; genes DEC2, Keen nose, Twitchy (03c §6), load +13",
    "sleep_factor": 0.75,
    "other": {
+    "nose": 1,
+    "taste": 0.1,
     "sequence": 10,
     "to_hit": -10
    }
@@ -730,7 +774,7 @@
      "slot": "Temperament",
      "tier": "T1",
      "load": 0,
-     "text": "ignores Pain 10 more (the Pain check); science skills -5 %",
+     "text": "ignores Pain 10 more (nothing more with a Pain gene of Tier III); science skills -5 %",
      "free": true,
      "real": "COMT Val/Val",
      "skills": {
@@ -739,6 +783,9 @@
       "Chemistry": -5,
       "Biology": -5,
       "Medicine": -5
+     },
+     "other": {
+      "pain_ignored": 10
      }
     },
     {
@@ -765,6 +812,7 @@
     "Medicine": -5
    },
    "other": {
+    "pain_ignored": 10,
     "ap": -1
    }
   },
@@ -797,11 +845,12 @@
      "slot": "Breath",
      "tier": "T2",
      "load": 6,
-     "text": "breath held 3 min (Oxygen 30), swimming Athletics +10",
+     "text": "breath held 3 min (Oxygen 30), a third of the water's drag gone",
      "free": true,
      "real": "PDE10A, a big spleen, the sea nomads",
      "other": {
-      "breath": 30
+      "breath": 30,
+      "swim": 0.33
      },
      "family": "diving"
     },
@@ -839,7 +888,8 @@
     "Sneak": 10
    },
    "other": {
-    "breath": 30
+    "breath": 30,
+    "swim": 0.33
    }
   },
   {
@@ -867,19 +917,25 @@
    "bonus_damage": 0,
    "senses": "dark halved",
    "notes": "a tapetum and large ears (P +1); no glare",
+   "other": {
+    "limb_weak": 0.33
+   },
    "genes": [
     {
      "name": "Light frame",
      "slot": "Frame",
      "tier": "T3",
      "load": 0,
-     "text": "A +2, HP -5, crippled at x0.75 (the elf's)",
+     "text": "A +2, HP -5, a third of the crits on a limb cripple it that would not (the elf's)",
      "free": false,
      "mods": {
       "agility": 2
      },
      "hp": -5,
-     "adult": false
+     "adult": false,
+     "other": {
+      "limb_weak": 0.33
+     }
     },
     {
      "name": "Tapetum",
@@ -935,6 +991,10 @@
    },
    "food_factor": 1.25,
    "notes": "double-muscled; bonus melee damage 3 %; food x 1.25",
+   "other": {
+    "chem_hours": -0.25,
+    "food_germs": 0.5
+   },
    "genes": [
     {
      "name": "Double muscle",
@@ -967,9 +1027,12 @@
      "slot": "Liver",
      "tier": "T3",
      "load": 10,
-     "text": "poison and disease +10 %, chems last x0.75 (the orc's)",
+     "text": "poison and disease +10 %, chems and their after-effects last x0.75 (the orc's)",
      "free": false,
-     "poison": 0.1
+     "poison": 0.1,
+     "other": {
+      "chem_hours": -0.25
+     }
     },
     {
      "name": "Bull heart",
@@ -991,7 +1054,10 @@
      "text": "poison and disease +10 %; rotten and raw food's germs x1/2 (the beasts')",
      "free": false,
      "real": "a vulture's acid stomach and gut flora (Roggenbuck et al. 2014)",
-     "poison": 0.1
+     "poison": 0.1,
+     "other": {
+      "food_germs": 0.5
+     }
     },
     {
      "name": "Wild instinct",
@@ -1038,6 +1104,8 @@
    "fall_factor": 0.5,
    "notes": "retractable claws: unarmed +3 damage; half falling damage; the heat stage one step sooner",
    "other": {
+    "food_germs": 0.5,
+    "heat_sooner": 1,
     "unarmed_dmg": 3
    },
    "genes": [
@@ -1078,7 +1146,10 @@
      "load": 0,
      "text": "isolation +20 %; the heat stage one step sooner (the catfolk's)",
      "free": false,
-     "iso": 0.2
+     "iso": 0.2,
+     "other": {
+      "heat_sooner": 1
+     }
     },
     {
      "name": "Claws",
@@ -1100,7 +1171,10 @@
      "text": "poison and disease +10 %; rotten and raw food's germs x1/2 (the beasts')",
      "free": false,
      "real": "a vulture's acid stomach and gut flora (Roggenbuck et al. 2014)",
-     "poison": 0.1
+     "poison": 0.1,
+     "other": {
+      "food_germs": 0.5
+     }
     }
    ]
   },
@@ -1129,7 +1203,8 @@
    "bonus_damage": 0,
    "notes": "the discharge: 1d6 Lightning at touch + an Endurance roll against a round's stun (2d6 against a robot or android), 3 a day, each an hour of food",
    "other": {
-    "discharge": 1
+    "discharge": 1,
+    "food_germs": 0.5
    },
    "genes": [
     {
@@ -1201,7 +1276,10 @@
      "text": "poison and disease +10 %; rotten and raw food's germs x1/2 (the beasts')",
      "free": false,
      "real": "a vulture's acid stomach and gut flora (Roggenbuck et al. 2014)",
-     "poison": 0.1
+     "poison": 0.1,
+     "other": {
+      "food_germs": 0.5
+     }
     }
    ],
    "rest": "L +2"
@@ -1243,9 +1321,9 @@
    "food_factor": 2.0,
    "notes": "a giant (~2.5 m) with bark: fire damage x 2; leaves; enrooting (no food once its leaves are grown); HP 73-100",
    "other": {
-    "rooting": 1,
+    "bare": 1,
     "fire_res": -100,
-    "bare": 1
+    "rooting": 1
    },
    "genes": [
     {
@@ -1388,6 +1466,11 @@
    },
    "sun": "pain",
    "notes": "aquatic: swims as it walks, holds its breath 5 minutes; a bonus with therapies (their session)",
+   "other": {
+    "breath": 50,
+    "swim": 2,
+    "therapy_steady": 1
+   },
    "genes": [
     {
      "name": "Diving reflex",
@@ -1397,7 +1480,8 @@
      "text": "breath held 5 min (Oxygen 50), swims as it walks (the necroat's)",
      "free": false,
      "other": {
-      "breath": 50
+      "breath": 50,
+      "swim": 1
      },
      "family": "diving"
     },
@@ -1432,7 +1516,10 @@
      "tier": "T3",
      "load": 10,
      "text": "its therapies' conflict roll +1, radiation never twists them (only switches them off), no infection rolls from implants (the necroat's, 03d §11)",
-     "free": false
+     "free": false,
+     "other": {
+      "therapy_steady": 1
+     }
     },
     {
      "name": "Webbing",
@@ -1444,7 +1531,10 @@
      "skills": {
       "Crafting": -5
      },
-     "adult": false
+     "adult": false,
+     "other": {
+      "swim": 1
+     }
     }
    ],
    "rest": "L +2"
@@ -1477,7 +1567,10 @@
    "sun": "pain",
    "notes": "mostly ordinary food, blood at most half of it",
    "other": {
-    "blood_food": 1
+    "blood_food": 1,
+    "breath": 20,
+    "heartbeat": 2,
+    "track": 10
    },
    "genes": [
     {
@@ -1510,10 +1603,14 @@
      "slot": "Ears and nose",
      "tier": "T3",
      "load": 10,
-     "text": "P +1: hears a heartbeat within 2 hexes, smells blood (the dhampir's)",
+     "text": "P +1: hears a heartbeat within 2 blocks, smells blood: Survival +10 % on a trail (the dhampir's)",
      "free": false,
      "mods": {
       "perception": 1
+     },
+     "other": {
+      "heartbeat": 2,
+      "track": 10
      }
     },
     {
@@ -1597,7 +1694,10 @@
    "sun": "protoporphyria",
    "notes": "blood only, ~1.5 l a day; fed (a feeding in 24 h): healing rate +3; at clinical death torpor while not burned",
    "other": {
-    "blood_food": 2
+    "blood_food": 2,
+    "heartbeat": 8,
+    "starve_muscle": 0.5,
+    "track": 30
    },
    "genes": [
     {
@@ -1642,10 +1742,14 @@
      "slot": "Ears and nose",
      "tier": "T4",
      "load": 20,
-     "text": "P +3: hears heartbeats through a wall, smells blood a street away (the vampire's)",
+     "text": "P +3: hears a heartbeat within 8 blocks, through a wall too, smells blood a street away: Survival +30 % on a trail (the vampire's)",
      "free": false,
      "mods": {
       "perception": 3
+     },
+     "other": {
+      "heartbeat": 8,
+      "track": 30
      }
     },
     {
@@ -1659,7 +1763,10 @@
      "mods": {
       "strength": 2
      },
-     "family": "MSTN"
+     "family": "MSTN",
+     "other": {
+      "starve_muscle": 0.5
+     }
     },
     {
      "name": "Apex frame",
@@ -1778,6 +1885,11 @@
    "healing_rate": 3,
    "at_death": "self-mend",
    "notes": "holds its breath 10 minutes; smoke, gas and drowning at a fifth of the speed; at clinical death mends 1 HP a day, -10 % XP",
+   "other": {
+    "breath": 100,
+    "chem_hours": -0.25,
+    "gas_lungs": 0.2
+   },
    "genes": [
     {
      "name": "Anoxia",
@@ -1845,9 +1957,12 @@
      "slot": "Liver",
      "tier": "T3",
      "load": 10,
-     "text": "poison and disease +25 % (the revenant's)",
+     "text": "poison and disease +25 %, chems and their after-effects last x0.75 (the revenant's)",
      "free": false,
-     "poison": 0.25
+     "poison": 0.25,
+     "other": {
+      "chem_hours": -0.25
+     }
     }
    ]
   },
@@ -1886,6 +2001,10 @@
    "bleed_factor": 0.5,
    "sleep_factor": 0.75,
    "notes": "runs cold (~30 °C): 6 h of sleep do for 8; the cold stage one step later, the heat stage one step sooner",
+   "other": {
+    "cold_later": 1,
+    "heat_sooner": 1
+   },
    "genes": [
     {
      "name": "Cold metabolism",
@@ -1957,6 +2076,10 @@
      "free": false,
      "mods": {
       "endurance": 1
+     },
+     "other": {
+      "cold_later": 1,
+      "heat_sooner": 1
      }
     },
     {
@@ -2129,19 +2252,30 @@
     "Sneak": -10
    },
    "notes": "black feathered wings that glide (no fall damage from up to 20 m, half above); unaging; sleep x0.5; the tongues; true faces; the angel radio (a radio implant in the ears' slot); the Watchers' arts (a free tag); Non serviam; Hunted (03f §2b)",
+   "other": {
+    "cancer": 0.1,
+    "free_tag": 1,
+    "heart": 0.5,
+    "limb_weak": 0.33,
+    "own_master": 1,
+    "true_faces": 25
+   },
    "genes": [
     {
      "name": "Hollow bones",
      "slot": "Frame",
      "tier": "T4",
      "load": 0,
-     "text": "A +3, HP -5, crippled at x0.75 (the Fallen Angel's)",
+     "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
      "free": false,
      "mods": {
       "agility": 3
      },
      "hp": -5,
-     "adult": false
+     "adult": false,
+     "other": {
+      "limb_weak": 0.33
+     }
     },
     {
      "name": "Glide wings",
@@ -2162,10 +2296,13 @@
      "slot": "Eyes",
      "tier": "T4",
      "load": 20,
-     "text": "P +2; true faces: +25 % to see through disguises, lies and hidden intent (the Fallen Angel's)",
+     "text": "P +2; true faces: +25 % to find out a scheme against us (the Fallen Angel's)",
      "free": false,
      "mods": {
       "perception": 2
+     },
+     "other": {
+      "true_faces": 25
      }
     },
     {
@@ -2173,7 +2310,7 @@
      "slot": "Mind",
      "tier": "T4",
      "load": 20,
-     "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the Fallen Angel's)",
+     "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the GM's talk; the Fallen Angel's)",
      "free": false,
      "real": "a hyperpolyglot's language centre; FOXP2, the speech gene",
      "mods": {
@@ -2196,9 +2333,13 @@
      "slot": "Cancer",
      "tier": "T4",
      "load": 20,
-     "text": "cancer x0.1, slow ageing (the Fallen Angel's unaging)",
+     "text": "cancer x0.1; a blow or a shock stops the heart x0.5 as often; slow ageing (the Fallen Angel's unaging; the years after, the GM's)",
      "free": false,
-     "real": "the naked mole rat's HAS2"
+     "real": "the naked mole rat's HAS2",
+     "other": {
+      "cancer": 0.1,
+      "heart": 0.5
+     }
     },
     {
      "name": "Angel's rest",
@@ -2218,6 +2359,9 @@
      "free": false,
      "skills": {
       "Leadership": 20
+     },
+     "other": {
+      "own_master": 1
      }
     },
     {
@@ -2238,9 +2382,12 @@
      "slot": "Aptitude",
      "tier": "T4",
      "load": 10,
-     "text": "a free tag on Crafting (weapons and metals), Biology (roots) or a science (the stars), chosen at birth (the Fallen Angel's)",
+     "text": "a free tag of his own at creation, on top of the three (what the Watchers taught: metals, roots or the stars) (the Fallen Angel's)",
      "free": false,
-     "aptitude": "tag"
+     "aptitude": "tag",
+     "other": {
+      "free_tag": 1
+     }
     }
    ],
    "rest": "L -2"
@@ -2275,10 +2422,16 @@
    },
    "notes": "her grace taken back (03f §2c, a quest): the wings fly; the healing touch, the smite of light, be not afraid; no master: immune to charm, mind control and possession",
    "other": {
-    "fly": 10,
     "awe": 1,
+    "cancer": 0.1,
+    "fly": 10,
+    "free_tag": 1,
+    "healing_touch": 1,
+    "heart": 0.5,
+    "limb_weak": 0.33,
+    "own_master": 1,
     "smite": 1,
-    "healing_touch": 1
+    "true_faces": 25
    },
    "genes": [
     {
@@ -2286,13 +2439,16 @@
      "slot": "Frame",
      "tier": "T4",
      "load": 0,
-     "text": "A +3, HP -5, crippled at x0.75 (the Fallen Angel's)",
+     "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
      "free": false,
      "mods": {
       "agility": 3
      },
      "hp": -5,
-     "adult": false
+     "adult": false,
+     "other": {
+      "limb_weak": 0.33
+     }
     },
     {
      "name": "Seraph wings",
@@ -2343,10 +2499,13 @@
      "slot": "Eyes",
      "tier": "T4",
      "load": 20,
-     "text": "P +3; true faces (the graced Fallen Angel's)",
+     "text": "P +3; true faces: +25 % to find out a scheme against us (the graced Fallen Angel's)",
      "free": false,
      "mods": {
       "perception": 3
+     },
+     "other": {
+      "true_faces": 25
      }
     },
     {
@@ -2354,7 +2513,7 @@
      "slot": "Mind",
      "tier": "T4",
      "load": 20,
-     "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the Fallen Angel's)",
+     "text": "I +2; a language's gist after an hour of listening, spoken after a day, fluent after a week (the GM's talk; the Fallen Angel's)",
      "free": false,
      "real": "a hyperpolyglot's language centre; FOXP2, the speech gene",
      "mods": {
@@ -2377,9 +2536,13 @@
      "slot": "Cancer",
      "tier": "T4",
      "load": 20,
-     "text": "cancer x0.1, slow ageing (the Fallen Angel's unaging)",
+     "text": "cancer x0.1; a blow or a shock stops the heart x0.5 as often; slow ageing (the Fallen Angel's unaging; the years after, the GM's)",
      "free": false,
-     "real": "the naked mole rat's HAS2"
+     "real": "the naked mole rat's HAS2",
+     "other": {
+      "cancer": 0.1,
+      "heart": 0.5
+     }
     },
     {
      "name": "Angel's rest",
@@ -2395,10 +2558,13 @@
      "slot": "Temperament",
      "tier": "T4",
      "load": 20,
-     "text": "as Non serviam, and immune to charm, mind control and possession (the graced Fallen Angel's)",
+     "text": "as Non serviam; no chem's or creature's hold on the mind (the GM's; the graced Fallen Angel's)",
      "free": false,
      "skills": {
       "Leadership": 20
+     },
+     "other": {
+      "own_master": 1
      }
     },
     {
@@ -2419,9 +2585,12 @@
      "slot": "Aptitude",
      "tier": "T4",
      "load": 10,
-     "text": "a free tag on Crafting (weapons and metals), Biology (roots) or a science (the stars), chosen at birth (the Fallen Angel's)",
+     "text": "a free tag of his own at creation, on top of the three (what the Watchers taught: metals, roots or the stars) (the Fallen Angel's)",
      "free": false,
-     "aptitude": "tag"
+     "aptitude": "tag",
+     "other": {
+      "free_tag": 1
+     }
     }
    ],
    "rest": "L +2"

@@ -225,6 +225,12 @@ final class Meals {
         int home = homeTier("Food", name);
         boolean named = home > 0;
         if (!named) home = tier;
+        // TODO 269: fresh milk feeds half and costs water to a body that cannot take it
+        if (Genes.milkWater(c) > 0 && name != null && name.toLowerCase(java.util.Locale.ROOT).endsWith("milk")) {
+            bump(c, Rules.Stat.FOOD, -got / 2);
+            bump(c, Rules.Stat.WATER, -Genes.milkWater(c));
+            j.add("the milk does not agree with you: half of it feeds, and " + Math.round(Genes.milkWater(c)) + " water goes with it");
+        }
         Boost bo = BOOSTS.get(name);
         if (bo != null) {   // the TTR's condition 1 (Marek 11-28: "Should cooked meat get Strength +1 for 2 hours - yes"; 12-03 the venison)
             int[] special = new int[7];
@@ -460,7 +466,8 @@ final class Meals {
 
     private static void rads(Character c, double rads, StringJoiner j) {
         if (rads <= 0) return;
-        double got = rads * (Feats.is(c, "Lead Belly") ? 0.5 : 1) * (1 - Math.min(100, c.resistances()[1]) / 100);   // TODO 59
+        // TODO 59; TODO 269: a healthy liver takes a quarter of a poor tier's harm away
+        double got = rads * (Feats.is(c, "Lead Belly") ? 0.5 : 1) * Genes.foodHarm(c) * (1 - Math.min(100, c.resistances()[1]) / 100);
         if (got <= 0) return;
         c.survival.put(Rules.Stat.RADS, Math.min(2000, c.survival.getOrDefault(Rules.Stat.RADS, 0.0) + got));
         j.add("+" + Diseases.f(got) + " rads");
@@ -469,13 +476,16 @@ final class Meals {
     private static void roll(Character c, String disease, double pct, StringJoiner j, Random rnd) {
         if (pct <= 0 || Feats.is(c, "Survivalist")) return;   // TODO 59: he eats anything
         if (Feats.is(c, "Lead Belly")) pct /= 2;
+        if (Genes.tasted(c, rnd)) { j.add("you taste what is wrong with it and put it aside"); return; }   // TODO 269: a nose, a tongue
+        pct *= Genes.foodGerms(c);   // TODO 269: a gut used to carrion
         String r = Diseases.expose(c, disease, pct, false, false, rnd);
         if (r.contains("CAUGHT")) j.add(r);
     }
 
     /** The water's germs: a roll a day for 2 l (`pctDay`), then the disease by its shares, its own roll × (1 − resistance). */
     static void germs(Character c, double pctDay, double litres, Object[][] mix, StringJoiner j, Random rnd) {
-        if (100 * rnd.nextDouble() >= chance(pctDay, litres / 2) || Feats.escapes(c)) return;
+        if (Genes.tasted(c, rnd)) { j.add("you taste it and spit it out"); return; }   // TODO 269: a nose, a tongue
+        if (100 * rnd.nextDouble() >= chance(pctDay, litres / 2) * Genes.foodGerms(c) || Feats.escapes(c)) return;
         double total = 0;
         for (Object[] m : mix) total += (Double) m[1];
         double u = total * rnd.nextDouble();

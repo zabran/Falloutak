@@ -268,6 +268,9 @@ public final class Character {
     public double restHours = 0, mendHours = 0, lastMutation = -1e9;
     /** The crisis was rolled for this stay at 1 000 rads or more (03b §7b); cleared when the rads fall below 1 000. */
     public boolean crisisRolled = false;
+
+    /** TODO 269: the hours in bed in a row (asleep, a broken leg, clinical death): the blood genes' clot ({@link Genes#hour}). */
+    public double bedHours = 0;
     /** The ghoul line this body went through (03b §7b): "leathered", "husk", "glowing" in order; a jump skips the stages between. */
     public List<String> ghoulPath = new ArrayList<>();
     /** The glowing one (03b §7b, round 9): the rads it shed in this 8-hour block (+1 healing a 4), and the hours of the block. */
@@ -293,6 +296,9 @@ public final class Character {
     public boolean air = true;
     /** The gas here (a {@link Rules#GASES} name, "" = none) and its strength 1-3 (× the row), set by the GM. */
     public String gas = "";
+
+    /** TODO 269: the gas a keen nose has already smelt (its first round was spared); "" = out of it. */
+    public String nosedGas = "";
     public int gasStrength = 1;
     /** A held breath (a choice: it spends Oxygen and keeps the gas out); what is worn (Gas mask, Air bottle, Earplugs, Electronic muffs). */
     public boolean holdingBreath = false;
@@ -733,10 +739,7 @@ public final class Character {
     }
 
     /** The necroat's body, made to take changes (03d §11): the conflict roll +1, radiation never twists, no implant infections. */
-    public boolean madeForChange() {
-        for (Data.Gene g : tpl().genes()) if (g.name().equals("Made for change")) return true;
-        return false;
-    }
+    public boolean madeForChange() { return other("therapy_steady") > 0; }   // TODO 269: by its key, not by its name
 
     /** An Immunity therapy of T2 or more: a T I-II implant's infection roll halved (03d §10). */
     public boolean immunityTherapy() {
@@ -1132,7 +1135,7 @@ public final class Character {
      */
     public boolean ignoresPain() {
         double pain = painFelt();
-        return pain > 0 && Rules.check(painCheckSurvival(), pain);
+        return pain > 0 && Rules.check(painCheckSurvival() + Genes.painIgnored(this), pain);   // TODO 269: Warrior ignores 10 more
     }
 
     /**
@@ -1227,6 +1230,9 @@ public final class Character {
     public String stageOf(Rules.Stat st, double v, double max) {
         if (st == Rules.Stat.RADS && glowing()) return Rules.glowStage(v);
         if (st == Rules.Stat.FOOD && other("hunger_sooner") > 0) v = Math.max(0, v - 0.2 * max);   // Vampire mitochondria: hunger a stage sooner
+        // TODO 269, 48: a gene that moves a heat or cold stage (sweat, fur, fat, tolerance, the husk's dry skin) moves the bar by a stage
+        if (st == Rules.Stat.HYPERTHERMIA) v = Math.max(0, v - Genes.STAGE * Genes.heatShift(this) * max);
+        if (st == Rules.Stat.HYPOTHERMIA) v = Math.max(0, v - Genes.STAGE * Genes.coldShift(this) * max);
         return Rules.stage(st, v, max);
     }
 
@@ -1406,10 +1412,11 @@ public final class Character {
         double[] sk = skills();
         double surv = sk[Rules.skillIndex("Survival")];
         Data.Template t = tpl();
+        double own = other("own_res_off") > 0 ? 0 : 1;   // TODO 269, Fast metabolism: *"the Endurance and Survival parts of rad and poison resistance are lost"*
         return new double[]{
                 sk[Rules.skillIndex("Athletics")] / 10 + 100 * t.damageRes() + other("dr"),
-                2 * a[Rules.E] + surv / 10 + 100 * t.radRes() + other("rad_res") + armourRes(true),
-                5 * a[Rules.E] + surv / 4 + 100 * t.poisonRes() + other("poison_res") + armourRes(false),
+                own * (2 * a[Rules.E] + surv / 10) + 100 * t.radRes() + other("rad_res") + armourRes(true),
+                own * (5 * a[Rules.E] + surv / 4) + 100 * t.poisonRes() + other("poison_res") + armourRes(false),
                 other("fire_res"), other("heat_res"),
                 100 * t.isolation() + other("isolation")};
     }
@@ -1429,7 +1436,8 @@ public final class Character {
         if (st == Rules.Stat.OXYGEN) return breathRounds();
         int[] a = lagAttrs != null ? lagAttrs : attrs(true);
         double sv = lagAttrs != null && lagSurvival >= 0 ? lagSurvival : ownSurvival();
-        return Rules.max(st, a, sv, points[Rules.skillIndex("Survival")], hpMaxBase(), hpBonus());
+        double m = Rules.max(st, a, sv, points[Rules.skillIndex("Survival")], hpMaxBase(), hpBonus());
+        return st == Rules.Stat.BLOOD ? m * (1 + other("blood_max", true)) : m;   // TODO 269: the blood genes' bigger store
     }
 
     /**
@@ -1505,7 +1513,8 @@ public final class Character {
     public String splintHour() {
         trimSplints();
         for (Iterator<Double> it = splints.iterator(); it.hasNext(); ) {
-            if (now() - it.next() < SPLINT_HOURS / Evolution.crippledHeal(this) - 1e-9) continue;   // Regeneration: crippled limbs faster
+            // Regeneration: crippled limbs faster; TODO 269 (Dark): a quarter slower under the nuclear autumn's grey
+            if (now() - it.next() < SPLINT_HOURS * (1 + other("bones_slow")) / Evolution.crippledHeal(this) - 1e-9) continue;
             it.remove();
             brokenLegs = Math.max(0, brokenLegs - 1);
             return "a splinted leg has knit (" + brokenLegs + " broken)";
@@ -1575,7 +1584,8 @@ public final class Character {
             case WATER -> power || baseWater || Bodies.rooted(this) ? 0 : (h - th[2]) * t.waterFactor() * (1 + other("water_need"));   // an artifact's price (the ember: x1.25)
             // 04 §3.3 (RULED 11-15): food by the activity and the shivering, slowed by the Starvation stage
             case FOOD -> baseFood && !power ? 0 : -Rules.FOOD_ADAPT[Rules.fallingLevel(fraction(Rules.Stat.FOOD))]
-                    * (activityFood(act) + th[3] / Rules.SHIVER_MAX) * t.foodFactor() * (1 + other("food_need")) * (Bodies.rooted(this) ? Bodies.rootFood(this) : 1);   // a synthetic body: its power; the green heart x1.25; TODO 51: rooted
+                    * (activityFood(act) + th[3] / Rules.SHIVER_MAX) * t.foodFactor() * (1 + other("food_need")) * (Bodies.rooted(this) ? Bodies.rootFood(this) : 1)
+                    * (inSun ? Math.max(0.1, 1 - other("day_food")) : 1);   // a synthetic body: its power; the green heart x1.25; TODO 51: rooted; TODO 269: the moss hair by day
             case SLEEP -> h < 0 ? h * t.sleepFactor() * (1 + other("sleep_need"))   // the need (DEC2: x0.75; Mentats x1.5, 04i §6a); a synthetic body: its memory
                     : Math.min(h * (other("rest_double") > 0 ? 2 : 1),   // Nightcap (04j §7c): 4 hours of sleep count as 8
                                Math.max(0, max(Rules.Stat.SLEEP) - sleepDebt - survival.getOrDefault(Rules.Stat.SLEEP, 0.0)));   // 04 §3.4: only to the maximum minus the debt
@@ -1699,6 +1709,7 @@ public final class Character {
         String free = null;
         for (int k = 1; k <= n && free == null; k++) if (inSlot("implant:" + im.slot() + "#" + k) == null) free = "implant:" + im.slot() + "#" + k;
         if (free == null) return "the " + im.slot() + " slot is taken (" + n + " " + (n == 1 ? "implant" : "implants") + "): remove one first";
+        if (Genes.nerves(this) && im.at(tier + 1) != null) at = im.at(tier + 1);   // TODO 46: the nerves grow into it, so it works a tier better
         Map<String, Double> other = new LinkedHashMap<>(at.other());
         if (im.skillChoice() != 0) {
             if (chosenSkill == null) return im.name() + ": name the skill (e.g. Guns)";
@@ -1888,7 +1899,7 @@ public final class Character {
                 }
             }
             if (e.slot().startsWith("limb:"))
-                o.put("efficiency", Math.min(LIMB_FULL, LIMB_START + (LIMB_FULL - LIMB_START) * h / (LIMB_DAYS * 24)));
+                o.put("efficiency", Math.min(LIMB_FULL, LIMB_START + (LIMB_FULL - LIMB_START) * h / (LIMB_DAYS * 24 / (Genes.nerves(this) ? 2 : 1))));   // TODO 46: twice as fast
             if (why == null) {
                 effects.set(i, new Effect(e.name(), e.source(), e.slot(), true, e.mods(), o, 0, e.next(), e.condition()));
                 continue;
@@ -1913,13 +1924,16 @@ public final class Character {
     /** A limb's efficiency in %: a natural one 100, else the prosthesis's (hook 50, peg 60, mechanical 80, powered 100, bionic 120) × its condition. */
     public double efficiency(String limb) {
         Effect e = inSlot("limb:" + limb);
-        return e == null ? 100 : e.other("efficiency");
+        if (e == null) return 100;
+        double eff = e.other("efficiency");
+        return Genes.nerves(this) && eff >= 100 ? eff + 10 : eff;   // TODO 46: nerves grow into a powered or bionic limb
     }
 
     /** The to-hit of an attack with the main hand (the right arm), and the other one too with a two-handed weapon. */
     public int armToHit(boolean twoHanded) {
         double eff = twoHanded ? Math.min(efficiency("right_arm"), efficiency("left_arm")) : efficiency("right_arm");
-        return Rules.prostheticToHit(eff);
+        int k = Rules.prostheticToHit(eff);
+        return k < 0 && Genes.nerves(this) ? k / 2 : k;   // TODO 46: nerves grow around the damage, so a poorer hand loses half as much
     }
 
     /** Missing legs (no prosthesis): each moves as a broken leg does (the stance table's 400 %, both 800 %) [mine]. */
@@ -1984,8 +1998,14 @@ public final class Character {
             other.put("rads_per_hour", -k * (50 + skill("Medicine")) / s.hours());
         }
         int n = nextStage(ch, i);
-        double hours = s.hours() * (i == 0 && hasPerk("Pharmacist") ? 2 : 1);   // TODO 59: what he takes lasts twice as long
+        // TODO 59: what he takes lasts twice as long; TODO 269: a big liver shortens it, a slow breakdown lengthens this chem's own
+        double hours = s.hours() * (i == 0 && hasPerk("Pharmacist") ? 2 : 1) * Genes.chemHours(this, i, ch.name()) * Genes.hours(this, ch.name());
         int[] mods = s.mods().clone();
+        double power = Genes.power(this, ch.name());   // TODO 269: this chem twice as strong, or nothing at all (the chem-response genes)
+        if (power != 1) {
+            for (int k = 0; k < mods.length; k++) mods[k] = (int) Math.round(mods[k] * power);
+            other.replaceAll((k, v) -> OLD_FRIEND_SWITCHES.contains(k) ? (power > 0 ? v : 0) : v * power);
+        }
         if (i == 0 && oldFriend(ch)) {   // Old Friend (02c): the effect x1.5 (a switch such as a sleep stage off stays one)
             for (int k = 0; k < mods.length; k++) mods[k] = (int) (Math.signum(mods[k]) * Math.round(Math.abs(mods[k]) * 1.5));
             other.replaceAll((k, v) -> OLD_FRIEND_SWITCHES.contains(k) ? v : v * 1.5);
@@ -2054,13 +2074,15 @@ public final class Character {
             Effect cur = inSlot("chem:" + ch.name());
             if (cur != null && cur.name().endsWith("(dependence)")) { addictions.add(ch.name()); sb.append("in dependence: ADDICTED again at once. "); }
             else if (ch.chance() > 0 && !(ch.perDay() && usedToday)) {
-                double p = Rules.addictionChance(ch.chance(), has("Chem Reliant"), has("Chem Resistant"), recent) * Math.max(0, 1 + other("addiction"));   // the Mood Stimulator (03b §3b)
+                double p = Rules.addictionChance(ch.chance(), has("Chem Reliant"), has("Chem Resistant"), recent)
+                        * Math.max(0, 1 + other("addiction")) * Genes.addiction(this, ch.name());   // the Mood Stimulator (03b §3b); TODO 269: this chem's own gene
                 boolean got = rnd.nextDouble() < p && !Feats.escapes(this);
                 if (got) addictions.add(ch.name());
                 sb.append("addiction roll ").append(Math.round(p * 100)).append(" %").append(recent > 0 ? " (" + recent + " earlier dose(s) in 7 days)" : "")
                         .append(got ? ": ADDICTED. " : ": not addicted. ");
             }
         }
+        sb.append(Genes.flush(this, ch));   // TODO 269: a liver gene's flush (an hour of C -1)
         if (ch.name().equals(Dream.CHEM)) sb.append(Dream.swallow(this));   // RULED 12-04 (2): the frog's sweat, its effect the Dream's own
         if (ch.effect() != null) {
             Effect e = stageEffect(ch, 0);
@@ -2764,6 +2786,14 @@ public final class Character {
      */
     public String sunHour() {
         String kind = tpl().sun();
+        // TODO 269: fair skin burns in bright sun (Pain 5 an hour from the second), dark skin takes no sun harm at all
+        if (kind.isEmpty() && other("sunburn") > 0 && other("sun_proof") <= 0 && inSun && !dead) {
+            sunHours += 1;
+            if (sunHours < 2) return null;
+            addPain(5);
+            return "sunburn: Pain 5 (" + Math.round(sunHours) + " hours in bright sun)";
+        }
+        if (other("sun_proof") > 0 && kind.isEmpty()) { sunHours = 0; return null; }
         if (kind.isEmpty() || !inSun || dead) { sunHours = 0; return null; }
         sunHours += 1;
         if (kind.equals("pain")) { addPain(10); return "the sun hurts: Pain 10 (an hour in bright sun)"; }
@@ -2813,7 +2843,11 @@ public final class Character {
                     out.add("UNCONSCIOUS: Oxygen 0 (the heart stops after " + Math.max(1, attrs(false)[Rules.E]) + " minutes without air)");
                 }
             } else oxygenZeroAt = -1;
-            if (g != null && !g.bad()) {   // the lungs: Poison and Pain
+            // TODO 269: a nose that knows the smell (not the one with none) gives a round's warning: that round's harm is spared
+            boolean warned = g != null && !g.bad() && other("nose") > 0 && !g.name().equals("carbon monoxide") && !nosedGas.equals(g.name());
+            if (warned) { nosedGas = g.name(); out.add("you smell it a breath before it bites (" + g.name() + "): this round does you nothing"); }
+            if (g == null || g.bad()) nosedGas = "";
+            if (g != null && !g.bad() && !warned) {   // the lungs: Poison and Pain
                 double f = gasPower() * gasFactor(g);
                 if (!shielded(g)) {
                     addPoison(g.poison() * f);
@@ -3148,10 +3182,7 @@ public final class Character {
      *  glasses on (Marek 12-13, 22nd: glasses an item) [the range mine]. */
     public static final int MYOPIA_RANGE = 10;
 
-    public boolean myopic() {
-        for (Data.Gene g : tpl().genes()) if (g.name().equals("Myopic") || g.name().equals("Bright")) return true;
-        return false;
-    }
+    public boolean myopic() { return other("short_sight") > 0; }   // TODO 269: by its key, not by its name
 
     /** Short-sighted with no glasses on. */
     public boolean nearSightedNow() { return myopic() && !wearing.contains("Glasses"); }
@@ -3333,6 +3364,9 @@ public final class Character {
     }
 
     /** 0 light (to 6 kg), 1 medium (to 13), 2 heavy (to 25), 3 super-heavy. */
+    /** TODO 269 (Reckless): the AC his Agility gives, none to a body that never guards itself. */
+    public int agilityAc() { return other("no_agility_ac") > 0 ? 0 : Rules.ac(attrs(false)); }
+
     public int armourClass() {
         double kg = wornKg();
         int k = 0;

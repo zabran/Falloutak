@@ -135,7 +135,8 @@ final class Travel {
     /** The spotting check's Survival: the party's best, each with his own bonus against an ambush ({@code ambush_survival}, 12-12). */
     static double scouting(List<Character> cs) {
         double b = 0;
-        for (Character c : cs) if (!c.dead) b = Math.max(b, c.skill("Survival") * (Feats.is(c, "Scout") ? 1.2 : 1) + c.other("ambush_survival"));   // TODO 59: a Scout sees a fifth farther
+        // TODO 59: a Scout sees a fifth farther; TODO 269: eyes that break camouflage see an ambush too
+        for (Character c : cs) if (!c.dead) b = Math.max(b, c.skill("Survival") * (Feats.is(c, "Scout") ? 1.2 : 1) + c.other("ambush_survival") + Genes.spot(c));
         return b;
     }
     static String sceneTerrain = "field";
@@ -772,7 +773,9 @@ final class Travel {
             if (fight && !seen && ham && Hack.onAir(e.kind().key())) { seen = glimpsed = true; heard = true; }   // the 214th, Radio Ham: they talk to each other
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
-            if (!glimpsed && !sneaking && e.kind().notice() < cond + partyTerm(cs.size(), ride == null ? PARTY_LOUD : ride.loud())) {   // its senses against the same, no roll
+            // its senses against the same, no roll; TODO 269: nothing of them on the wind, so a beast notices them at half
+            double notices = e.kind().notice() * (cs.stream().allMatch(Genes::noScent) ? 0.5 : 1);
+            if (!glimpsed && !sneaking && notices < cond + partyTerm(cs.size(), ride == null ? PARTY_LOUD : ride.loud())) {
                 passed.add(e.text());
                 continue;
             }

@@ -405,7 +405,7 @@ final class Loot {
     static String track(FalloutakPlugin pl, Player p, Body x) {
         if (!x.trail || x.lost || x.asleep) return "! no trail to follow";
         Character c = pl.character(p);
-        long sv = Math.round(c.skill("Survival"));
+        long sv = Math.round(c.skill("Survival") + Genes.track(c));   // TODO 269: a nose on the trail
         int need = trailNeed(pl);
         if (sv < need) { x.lost = true; return "You lose " + x.name + "'s trail (Survival " + sv + " of " + need + "): it wakes somewhere and is gone." + spend(c, 20); }
         x.asleep = true;

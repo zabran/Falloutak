@@ -2650,6 +2650,11 @@ public final class Battle implements Listener {
             reach = states.get(q.getUniqueId()).reach;
             if (sound == Senses.MUFFLED) sound = Senses.LOUD;   // its third already in the reach
         }
+        if (watcher instanceof Player wp) {   // TODO 269: senses that hear a heartbeat, a wall between them or not
+            Target ot = figure(other);
+            double hb = Genes.heartbeat(pl.character(wp));
+            if (hb > 0 && d <= hb + 1e-9 && (ot == null || !ot.machine)) return true;
+        }
         Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, light, stance, phiH, sound, sneak, reach);
         if (sound != Senses.LOUD && Overgrowth.hides(o.getBlock())) seen = new Senses.Seen(seen.sight() * Overgrowth.HIDDEN, seen.hear(), seen.loud(), seen.sneak());   // TODO 77: in a bush
         if (t.tremor) {   // TODO 77: the Krtek feels the ground, it sees nothing
@@ -3214,7 +3219,8 @@ public final class Battle implements Listener {
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
         Combat.ToHit th = Combat.toHit(sh);
         if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + rangeOf(s, w) + " blocks)"); return; }
-        if (w.lock.equals("match") && p.isInWaterOrRain()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
+        // TODO 269: a spark in the forearm lights the match in the wet (the Tiefling's gene)
+        if (w.lock.equals("match") && p.isInWaterOrRain() && !Genes.spark(c)) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
         if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w))) {   // TODO 81: it must cool first
             Sfx.to(p, "ap.lacking");
             show(p, s, c, "the " + w.name + " must cool (heat " + s.heat.get(w.tag).percent(roundNow(s), heatCap(w)) + " %): it fires again under 50 %,"
@@ -4538,14 +4544,20 @@ public final class Battle implements Listener {
         else if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
         if (fx.losesTurn() && psycho) log.append(" Psycho: the stun does not take.");
         else if (fx.losesTurn()) { s.lostTurns = Math.max(s.lostTurns, 1); log.append(" You lose your next turn."); }
-        if (fx.crippledArm()) { s.armCrippled = true; log.append(" Your arm is crippled."); }
-        if (fx.crippledLeg()) { c.brokenLegs = Math.min(2, c.brokenLegs + 1); log.append(" A leg is crippled (").append(c.brokenLegs).append(" broken)."); }
+        // TODO 269: the frame's genes (dense bones hold, a light frame gives way; a laced skeleton the same)
+        boolean armGone = Genes.cripples(c, fx.crippledArm(), d100.getAsInt()) || Genes.weakFrame(c, crit, part, d100.getAsInt()) && part.name().endsWith("ARM");
+        boolean legGone = Genes.cripples(c, fx.crippledLeg(), d100.getAsInt()) || Genes.weakFrame(c, crit, part, d100.getAsInt()) && part.name().endsWith("LEG");
+        if ((fx.crippledArm() && !armGone) || (fx.crippledLeg() && !legGone)) log.append(" Your frame holds: the limb is not crippled.");
+        if (armGone) { s.armCrippled = true; log.append(" Your arm is crippled."); }
+        if (legGone) { c.brokenLegs = Math.min(2, c.brokenLegs + 1); log.append(" A leg is crippled (").append(c.brokenLegs).append(" broken)."); }
         if (fx.blinded()) { s.blind = true; log.append(" You are blinded."); }
         if (fx.dropsWeapon()) {
             Weapon held = heldWeapon(p);
             if (held != null) { s.dropped.add(held.name); log.append(" You drop the ").append(held.name).append("."); }
         }
-        if (fx.heartStops()) log.append(" ").append(c.stopHeart(fx.heart(), true, rnd)).append(".");   // 03b §3c: a chest blow, electricity
+        // 03b §3c: a chest blow, electricity; TODO 269: a heart the Cancer slot's genes keep clean holds where another gives out
+        if (fx.heartStops() && Genes.heartHolds(c, rnd)) log.append(" Your heart holds (it is a sound one).");
+        else if (fx.heartStops()) log.append(" ").append(c.stopHeart(fx.heart(), true, rnd)).append(".");
         if (fx.dies()) { c.hp = Rules.deathFloor(c.attrs(false)) - 1; log.append(" Killed outright."); }
         if (Capers.fightsOn(c) && !fx.dies() && (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false)))) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" CLINICAL DEATH: you lie there, and when your turn comes you roll whether you care."); return; }
         if (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false))) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); log.setLength(0); died(p, s, c, fx.dies()); return; }

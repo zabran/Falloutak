@@ -805,12 +805,16 @@ final class Society {
      */
     static java.util.function.Function<String, Character> named = n -> null;   // a player's character by his name (FalloutakPlugin)
 
+    /** TODO 269: how much better our own people read a face ({@code true_faces}, %), set by the plugin before the week's roll. */
+    static double insight = 0;
+
     static List<Roll> roll(Population pop, Random rnd, java.util.function.ToDoubleFunction<String> spycraft, double ourDefence) {
         List<Roll> out = new ArrayList<>();
         for (Scheme s : new ArrayList<>(pop.schemes)) {
             double me = s.skill >= 0 ? s.skill : spycraft.applyAsDouble(s.schemer) + s.slip;
             double def = s.defence >= 0 ? s.defence : s.against.isEmpty() ? ourDefence : FOREIGN_DEFENCE;
             double p = success(me, s.agents, def), q = discovery(me, s.agents, def);
+            if (s.against.isEmpty() && insight > 0) q = Math.min(1, q * (1 + insight / 100));   // TODO 269: a scheme against us is seen in the face
             Character who = s.side.isEmpty() ? named.apply(s.schemer) : null;   // the 212th: the luck of a player's character
             boolean done = rnd.nextDouble() < p || Feats.breaks(who);
             boolean found = !s.discovered && rnd.nextDouble() < q && !Feats.escapes(who);

@@ -183,7 +183,7 @@ final class Tribute {
 
     static String threatenAt(Player p, Travel.Met m, double r) {
         String key = m.e.kind().key();
-        int bonus = threatBonus(r);
+        int bonus = threatBonus(r) + (threatBonus(r) > 0 ? Genes.threaten(Menus.pl == null ? null : Menus.pl.character(p)) : 0);   // TODO 269: horns and red skin
         if (bonus == 0 && r > 1 && Menus.pl != null && Menus.pl.character(p).has("Asshole")) bonus = 25;   // TODO 59: whoever is weaker always gives way to him
         if (bonus == 0) {
             Talks.broke = true;

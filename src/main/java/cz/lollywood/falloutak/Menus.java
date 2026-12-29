@@ -1229,6 +1229,11 @@ final class Menus {
                         if (str <= 0) { say(y, "! these " + n + " no longer work (over 10 years past day D)"); return; }
                         int took = Meds.take(y, n, need);
                         String r = Diseases.treat(o.c(), name, "antibiotics", fam, str);
+                        double cost = Genes.bloodCost(o.c(), n);   // TODO 269: a blood gene that cannot bear this drug
+                        if (cost > 0 && took > 0) {
+                            o.c().survival.put(Rules.Stat.BLOOD, Math.max(0, o.c().survival.getOrDefault(Rules.Stat.BLOOD, 0.0) - cost));
+                            r += "; his blood cannot bear " + n + ": Blood -" + Math.round(cost);
+                        }
                         Diseases.Case kc = Diseases.active(o.c(), name);
                         if (kc != null && took < need) kc.abxDays = took;
                         r += " (" + took + " of the " + need + " doses" + (took < need ? ": a short course" : "") + ")";

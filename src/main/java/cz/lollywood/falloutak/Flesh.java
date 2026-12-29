@@ -42,7 +42,7 @@ final class Flesh {
     static BooleanSupplier lawful = LAWFUL;
 
     /** He eats it as any other meat; the achievement *Cannibal* too (the 213th: *"people with Cannibal achievements should be immune to the hand shaking effect"*). */
-    static boolean immune(Character c) { return c.has("Garrakg Returnz") || c.hasGene("Prion-proof") || Achievements.has(c, "Cannibal"); }
+    static boolean immune(Character c) { return c.has("Garrakg Returnz") || c.other("flesh_proof") > 0 || Achievements.has(c, "Cannibal"); }   // TODO 269: by its key
 
     /** What a meal of a man brings: Strength +1, to a *Cannibal* one more (his own words: *"+1 with things made from the remains of his own kind"*). */
     static int boost(Character c, String name) { return OF_MEN.contains(name) && Achievements.has(c, "Cannibal") ? 2 : 1; }

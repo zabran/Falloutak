@@ -596,6 +596,7 @@ public final class Data {
                     case "husk" -> {
                         set[Rules.C] = -4; set[Rules.I] = -2; setAt[Rules.C] = setAt[Rules.I] = 3;
                         put.accept("Metabolism", new Object[]{"healing_half", 1.0, "healing × ½"});
+                        put.accept("Heat", new Object[]{"heat_sooner", 1.0, "no sweat: the heat comes a stage sooner"});   // TODO 48
                         if (walked) put.accept("Pain", new Object[]{"pain_gain", -0.25, "the dried nerves, Pain gained × ¾"});
                     }
                     case "glowing" -> {
