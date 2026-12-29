@@ -1022,13 +1022,13 @@ public final class Character {
             for (String st : sts) {
                 if (withoutPain && isPainStage(st)) continue;
                 Data.EffectRow r = Data.EFFECTS.get(st);
-                if (r != null && Rules.gated(st)) gated += r.mods()[i];
+                if (r != null && Rules.gated(st)) gated += Genes.starved(this, st, i, r.mods()[i]);
             }
             v = gated < 0 ? Math.max(Math.min(v, 1), v + gated) : v + gated;
             for (String st : sts) {
                 if (withoutPain && isPainStage(st)) continue;
                 Data.EffectRow r = Data.EFFECTS.get(st);
-                if (r != null && !Rules.gated(st)) v += r.mods()[i];
+                if (r != null && !Rules.gated(st)) v += Genes.starved(this, st, i, r.mods()[i]);
             }
             if (i == Rules.P) v += gasPenalty()[0] - hearingLoss();   // 03b §3c: the gas, the ears
             if (i == Rules.P && lightHurts()) v -= 2;   // Cateye (04i §6a): in the sun or after a flash
@@ -2106,6 +2106,7 @@ public final class Character {
 
     /** The stage that slows an opioid (04g §5, RULED: *"cold or dehydrated it works slowly"*): a Hypothermia or Dehydration stage, or null. */
     String slowStage() {
+        if (other("chem_now") > 0) return null;   // Racing metabolism: at once in cold and thirst too
         for (String s : stages()) if (s.endsWith("Hypothermia") || s.endsWith("Dehydration")) return s;
         return null;
     }

@@ -110,7 +110,7 @@ class ChemsRoundTwoTest extends MockGame {
         c.dose(chem("Psycho"), calm());
         StringBuilder log = new StringBuilder();
         plugin.battle.hitPlayer(a, s, c, a.getLocation(), 1, fx, true, 3, log);
-        assertTrue(log.toString().contains("Psycho: you stay on your feet"), log.toString());
+        assertTrue(log.toString().contains("You stay on your feet"), log.toString());
         assertEquals(0, s.lostTurns, "the stun does not take");
         assertTrue(s.legs.stream().noneMatch(l -> l.stance() == 2), "not prone");
         c.effects.removeIf(e -> e.slot().equals("chem:Psycho"));

@@ -84,7 +84,7 @@ class ChestsTest extends MockGame {
 
     @Test
     void aCachesGeneIsOneTheBankLacks() {   // 18th: "random gene that is not yet in the bank"
-        List<String> t3 = Data.GENES.values().stream().filter(g -> g.tierNo() == 3 && !g.slot().equals("ORGAN") && g.adult()).map(Data.Gene::name).toList();
+        List<String> t3 = Data.GENES.values().stream().filter(g -> g.tierNo() == 3 && !g.slot().equals("ORGAN") && g.adult() && !Data.WILD.contains(g.name())).map(Data.Gene::name).toList();
         assertTrue(t3.size() > 2);
         List<String> bank = new java.util.ArrayList<>(t3.subList(1, t3.size()));   // all but the first
         for (int seed = 0; seed < 10; seed++) assertEquals(t3.get(0), Chests.gene(3, bank, new Random(seed)), "the one it lacks");

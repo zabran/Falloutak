@@ -44,6 +44,25 @@ class WildGenesTest extends MockGame {
         for (String f : Taming.INTO.keySet()) assertNotNull(WildGenes.ofFoe(f), f + " can be tamed, so it has genes");
     }
 
+    /** The 248th: *"It makes very little sense for them to have human genes. I would recommand about 100 of them or more."* */
+    @Test
+    void theirGenesAreTheirOwn() {
+        assertTrue(Data.WILD.size() >= 100, "" + Data.WILD.size());
+        Set<String> had = new HashSet<>();
+        for (WildGenes.Pool p : WildGenes.POOLS.values()) {
+            long own = p.genes().stream().filter(Data.WILD::contains).count();
+            assertTrue(own >= 4, p.key() + ": " + own + " of its own, the rest the bank's older ones of a beast");
+            for (String person : List.of("Red-haired", "Myopic", "Milk-intolerant", "Bright", "Tall", "Mild FAAH", "Heavy muscle", "Calm")) assertFalse(p.genes().contains(person), p.key() + ": " + person);
+            had.addAll(p.genes());
+        }
+        for (String g : Data.WILD) {
+            assertTrue(had.contains(g), g + ": from somebody");
+            assertFalse(plugin.base.banks(g), g + ": not in the bank at the start");
+        }
+        for (int i = 0; i < 200; i++) for (String g : WildGenes.human(new Random(i))) assertFalse(Data.WILD.contains(g), "a man with " + g);
+        for (int i = 0; i < 300; i++) assertFalse(Data.WILD.contains(Chests.gene(2 + i % 3, List.of(), new Random(i))), "a pre-war therapy");
+    }
+
     @Test
     void whereItLivedAddsToItsGenes() {
         assertEquals(0, WildGenes.mutations("boar", 0));
@@ -161,9 +180,9 @@ class WildGenesTest extends MockGame {
         Character c = plugin.character(p);
         WildGenes.Pool tiger = WildGenes.POOLS.get("tiger");
         int s = c.attr(Rules.S, true);
-        String r = WildGenes.eat(c, tiger, "Heavy muscle", new Random(2));
+        String r = WildGenes.eat(c, tiger, "Pounce", new Random(2));
         assertTrue(r.contains("for good, and with it"), r);
-        assertEquals(s + 2, c.attr(Rules.S, true));
+        assertEquals(s + 1, c.attr(Rules.S, true));
         assertEquals(2, c.therapies.stream().filter(t -> t.hours == 0).count());
         assertTrue(tiger.drawbacks().stream().anyMatch(g -> c.therapies.stream().anyMatch(t -> t.gene.equals(g.name()))));
         assertTrue(WildGenes.eat(c, tiger, "Fur", new Random(2)).startsWith("!"));

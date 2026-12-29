@@ -1740,11 +1740,11 @@
    "slot": "Temperament",
    "tier": "T2",
    "load": 0,
-   "text": "morale checks +10",
+   "text": "ignores Pain 5 more: it is noted and put aside",
    "free": false,
    "real": "NR3C1, low PTSD risk",
    "other": {
-    "morale": 10
+    "pain_ignored": 5
    }
   },
   {
@@ -1752,11 +1752,11 @@
    "slot": "Temperament",
    "tier": "T3",
    "load": 10,
-   "text": "never panics",
+   "text": "the hand never shakes: aimed shots +10 %",
    "free": false,
    "real": "RimWorld's",
    "other": {
-    "morale": 100
+    "aimed": 10
    }
   },
   {
@@ -1764,11 +1764,11 @@
    "slot": "Temperament",
    "tier": "T1",
    "load": 0,
-   "text": "morale +5, Initiative -2",
+   "text": "sleeps well: sleep need x0.95, Initiative -2",
    "free": true,
    "real": "TPH2, low anxiety",
+   "sleep": 0.95,
    "other": {
-    "morale": 5,
     "sequence": -2
    }
   },
@@ -3102,6 +3102,2153 @@
    "free": false,
    "real": "fiction",
    "poison": 0.1
+  },
+  {
+   "name": "Headlong rush",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "melee damage +1 for each block run at the foe that turn (at most +8); no AC from Agility",
+   "free": false,
+   "real": "the boar's",
+   "other": {
+    "charge": 1,
+    "no_agility_ac": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Draught back",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "S +1, carries 10 kg more, A -1",
+   "free": false,
+   "real": "the ox's and the horse's",
+   "mods": {
+    "strength": 1,
+    "agility": -1
+   },
+   "other": {
+    "carry_kg": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Bounding legs",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "AP +1, falling damage x0.75, HP -3",
+   "free": false,
+   "real": "the deer's and the rabbit's",
+   "hp": -3,
+   "fall": 0.75,
+   "other": {
+    "ap": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Tireless trot",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "E +1, Athletics +10 %",
+   "free": false,
+   "real": "the wolf's",
+   "mods": {
+    "endurance": 1
+   },
+   "skills": {
+    "Athletics": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Pounce",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 15,
+   "text": "S +1, melee damage +1 for every two blocks run at the foe that turn",
+   "free": false,
+   "real": "the big cats'",
+   "mods": {
+    "strength": 1
+   },
+   "other": {
+    "charge": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Flight muscle",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "S +1, AP +1, food x1.3",
+   "free": false,
+   "real": "the birds'",
+   "mods": {
+    "strength": 1
+   },
+   "food": 1.3,
+   "other": {
+    "ap": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Slug's pace",
+   "slot": "Muscle",
+   "tier": "T2",
+   "load": -10,
+   "text": "AP -2 (a drawback)",
+   "free": false,
+   "real": "the slug's",
+   "other": {
+    "ap": -2
+   },
+   "wild": true
+  },
+  {
+   "name": "Stoop",
+   "slot": "Muscle",
+   "tier": "T4",
+   "load": 15,
+   "text": "crit chance +5 %, melee damage +1 for each block run at the foe that turn (at most +8), HP -3",
+   "free": false,
+   "real": "the eagle-owl's",
+   "hp": -3,
+   "other": {
+    "crit": 5,
+    "charge": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Ram's skull",
+   "slot": "Frame",
+   "tier": "T3",
+   "load": 10,
+   "text": "HP +3, never knocked out; A -1",
+   "free": false,
+   "real": "the mouflon's and the goat's",
+   "mods": {
+    "agility": -1
+   },
+   "hp": 3,
+   "other": {
+    "no_knockout": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Glass legs",
+   "slot": "Frame",
+   "tier": "T2",
+   "load": -8,
+   "text": "Endurance -3 when a crit would cripple a limb (a drawback)",
+   "free": false,
+   "real": "the horse's and the deer's",
+   "other": {
+    "cripple_e": -3
+   },
+   "wild": true
+  },
+  {
+   "name": "Folding ribs",
+   "slot": "Frame",
+   "tier": "T3",
+   "load": 5,
+   "text": "A +1, Sneak +15 %: through any gap the head fits; HP -4",
+   "free": false,
+   "real": "the rat's and the marten's",
+   "mods": {
+    "agility": 1
+   },
+   "hp": -4,
+   "skills": {
+    "Sneak": 15
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Boneless",
+   "slot": "Frame",
+   "tier": "T3",
+   "load": 0,
+   "text": "Endurance +6 when a crit would cripple a limb, half falling damage; S -2",
+   "free": false,
+   "real": "the slug's",
+   "mods": {
+    "strength": -2
+   },
+   "fall": 0.5,
+   "other": {
+    "cripple_e": 6
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Bird bones",
+   "slot": "Frame",
+   "tier": "T3",
+   "load": 0,
+   "text": "A +2, HP -4, Endurance -2 when a crit would cripple a limb",
+   "free": false,
+   "real": "the birds' and the bat's",
+   "mods": {
+    "agility": 2
+   },
+   "hp": -4,
+   "other": {
+    "cripple_e": -2
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Waddle",
+   "slot": "Frame",
+   "tier": "T2",
+   "load": -8,
+   "text": "A -1 (a drawback)",
+   "free": false,
+   "real": "the duck's and the goose's",
+   "mods": {
+    "agility": -1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Deep chest",
+   "slot": "Blood",
+   "tier": "T3",
+   "load": 10,
+   "text": "E +1, HP +4, Blood max +15 %",
+   "free": false,
+   "real": "the horse's",
+   "mods": {
+    "endurance": 1
+   },
+   "hp": 4,
+   "other": {
+    "blood_max": 0.15
+   },
+   "wild": true
+  },
+  {
+   "name": "Headless run",
+   "slot": "Blood",
+   "tier": "T3",
+   "load": 5,
+   "text": "the clinical-death window x1.75: the body has not heard the news yet; bleeding x1.25",
+   "free": false,
+   "real": "the hen's",
+   "window": 1.75,
+   "bleed": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Numbing spit",
+   "slot": "Pain",
+   "tier": "T3",
+   "load": 5,
+   "text": "Pain x0.6; bleeding x1.25",
+   "free": false,
+   "real": "the tick's",
+   "pain": 0.6,
+   "bleed": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Worse when wounded",
+   "slot": "Pain",
+   "tier": "T3",
+   "load": 8,
+   "text": "Pain x0.8, ignores Pain 10 more",
+   "free": false,
+   "real": "the boar's and the badger's",
+   "pain": 0.8,
+   "other": {
+    "pain_ignored": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Standing sleep",
+   "slot": "Sleep",
+   "tier": "T3",
+   "load": 10,
+   "text": "sleep need x0.7, Initiative -3",
+   "free": false,
+   "real": "the horse's and the cow's",
+   "sleep": 0.7,
+   "other": {
+    "sequence": -3
+   },
+   "wild": true
+  },
+  {
+   "name": "Winter sleeper",
+   "slot": "Sleep",
+   "tier": "T3",
+   "load": 0,
+   "text": "food x0.8, sleep need x1.25",
+   "free": false,
+   "real": "the badger's and the bat's",
+   "food": 0.8,
+   "sleep": 1.25,
+   "wild": true
+  },
+  {
+   "name": "One eye open",
+   "slot": "Sleep",
+   "tier": "T3",
+   "load": 10,
+   "text": "sleep need x0.85, Survival +20 % against an ambush",
+   "free": false,
+   "real": "the birds'",
+   "sleep": 0.85,
+   "other": {
+    "ambush_survival": 20
+   },
+   "wild": true
+  },
+  {
+   "name": "Nocturnal",
+   "slot": "Sleep",
+   "tier": "T3",
+   "load": 0,
+   "text": "Sneak +20 % in the dark; P -2 in the sun",
+   "free": false,
+   "real": "the night beasts'",
+   "other": {
+    "sneak_dark": 20,
+    "light_sensitive": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Cold-blooded",
+   "slot": "Cold",
+   "tier": "T2",
+   "load": 0,
+   "text": "food x0.75; the cold stage two steps sooner",
+   "free": false,
+   "real": "the snake's and the fish's",
+   "food": 0.75,
+   "other": {
+    "cold_sooner": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "No sweat",
+   "slot": "Heat",
+   "tier": "T2",
+   "load": -8,
+   "text": "the heat stage one step sooner (a drawback)",
+   "free": false,
+   "real": "the pig's and the dog's",
+   "other": {
+    "heat_sooner": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Lather",
+   "slot": "Heat",
+   "tier": "T3",
+   "load": 5,
+   "text": "the heat stage two steps later; water x1.25",
+   "free": false,
+   "real": "the horse's",
+   "water": 1.25,
+   "other": {
+    "heat_later": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "Tin-can gut",
+   "slot": "Immunity",
+   "tier": "T3",
+   "load": 8,
+   "text": "spoiled food's germs x0.25, poison swallowed x0.75, gut infections caught x0.5",
+   "free": false,
+   "real": "the goat's",
+   "other": {
+    "food_germs": 0.75,
+    "mouth_poison": 0.25,
+    "gut": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Washes its food",
+   "slot": "Immunity",
+   "tier": "T3",
+   "load": 4,
+   "text": "spoiled food's germs x0.5, 1 bad meal or drink in 10 left alone; water x1.15",
+   "free": false,
+   "real": "the raccoon's",
+   "water": 1.15,
+   "other": {
+    "food_germs": 0.5,
+    "taste": 0.1
+   },
+   "wild": true
+  },
+  {
+   "name": "Barn-weak",
+   "slot": "Immunity",
+   "tier": "T2",
+   "load": -8,
+   "text": "poison and disease -15 % (a drawback)",
+   "free": false,
+   "real": "the farm animals'",
+   "poison": -0.15,
+   "wild": true
+  },
+  {
+   "name": "Catnip fool",
+   "slot": "Chem response",
+   "tier": "T2",
+   "load": -8,
+   "text": "addiction x1.5 (a drawback)",
+   "free": false,
+   "real": "the big cats'",
+   "other": {
+    "addiction": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Windfall drunk",
+   "slot": "Chem response",
+   "tier": "T2",
+   "load": -5,
+   "text": "alcohol half as strong again, its addiction x2 (a drawback)",
+   "free": false,
+   "real": "the hornet's and the boar's",
+   "other": {
+    "power:Alcohol": 0.5,
+    "addiction:Alcohol": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Shoulder shield",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 5,
+   "text": "DT +2 against every damage type, A -1",
+   "free": false,
+   "real": "the boar's",
+   "mods": {
+    "agility": -1
+   },
+   "dt": 2,
+   "wild": true
+  },
+  {
+   "name": "Pink skin",
+   "slot": "Skin",
+   "tier": "T2",
+   "load": -5,
+   "text": "sunburn in bright sun: Pain 5 an hour from the second hour (a drawback)",
+   "free": false,
+   "real": "the pig's",
+   "other": {
+    "sunburn": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Musky",
+   "slot": "Skin",
+   "tier": "T2",
+   "load": -8,
+   "text": "C -1, Sneak -5 %: everybody knows who was here (a drawback)",
+   "free": false,
+   "real": "the marten's and the badger's",
+   "mods": {
+    "charisma": -1
+   },
+   "skills": {
+    "Sneak": -5
+   },
+   "wild": true
+  },
+  {
+   "name": "Loose hide",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 10,
+   "text": "AC +5, DT +1 against every damage type: a bite gets only skin",
+   "free": false,
+   "real": "the badger's",
+   "dt": 1,
+   "other": {
+    "ac": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "Oiled down",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 5,
+   "text": "isolation +15 %, the cold stage one step later; fire damage +15 %",
+   "free": false,
+   "real": "the duck's and the beaver's",
+   "iso": 0.15,
+   "other": {
+    "cold_later": 1,
+    "fire_res": -15
+   },
+   "wild": true
+  },
+  {
+   "name": "Slime coat",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 3,
+   "text": "AC +5: hard to hold; poison and disease +10 %; C -2",
+   "free": false,
+   "real": "the carp's and the slug's",
+   "mods": {
+    "charisma": -2
+   },
+   "poison": 0.1,
+   "other": {
+    "ac": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "Dries out",
+   "slot": "Skin",
+   "tier": "T2",
+   "load": -8,
+   "text": "water x1.3 (a drawback)",
+   "free": false,
+   "real": "the slug's and the frog's",
+   "water": 1.3,
+   "wild": true
+  },
+  {
+   "name": "Shed skin",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 8,
+   "text": "healing x1.25; the old one lies about the house",
+   "free": false,
+   "real": "the adder's and the spider's",
+   "heal": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Greasy hide",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 0,
+   "text": "isolation +25 %, AC +5; fire damage +40 %, C -1",
+   "free": false,
+   "real": "the Ropák's",
+   "mods": {
+    "charisma": -1
+   },
+   "iso": 0.25,
+   "other": {
+    "ac": 5,
+    "fire_res": -40
+   },
+   "wild": true
+  },
+  {
+   "name": "Chitin",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 5,
+   "text": "DT +2 against every damage type, healing rate -1",
+   "free": false,
+   "real": "the insects' and the spider's",
+   "dt": 2,
+   "other": {
+    "healing_rate": -1
+   },
+   "wild": true
+  },
+  {
+   "name": "Silent feathers",
+   "slot": "Skin",
+   "tier": "T4",
+   "load": 15,
+   "text": "Sneak +30 %, isolation +10 %; fire damage +20 %",
+   "free": false,
+   "real": "the eagle-owl's",
+   "iso": 0.1,
+   "skills": {
+    "Sneak": 30
+   },
+   "other": {
+    "fire_res": -20
+   },
+   "wild": true
+  },
+  {
+   "name": "Ghost coat",
+   "slot": "Skin",
+   "tier": "T4",
+   "load": 15,
+   "text": "takes the colour of what is behind it: AC +10, Sneak +20 %; isolation -10 %",
+   "free": false,
+   "real": "the ghost dog's",
+   "iso": -0.1,
+   "skills": {
+    "Sneak": 20
+   },
+   "other": {
+    "ac": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Side eyes",
+   "slot": "Eyes",
+   "tier": "T2",
+   "load": 3,
+   "text": "+15 % to spot a trap or an ambush, aimed shots -10 %",
+   "free": false,
+   "real": "the grazers' and the birds'",
+   "other": {
+    "spot": 15,
+    "aimed": -10
+   },
+   "wild": true
+  },
+  {
+   "name": "Small eyes",
+   "slot": "Eyes",
+   "tier": "T2",
+   "load": -8,
+   "text": "long range -10 without glasses, -5 % to spot a trap or an ambush (a drawback)",
+   "free": false,
+   "real": "the boar's and the badger's",
+   "other": {
+    "short_sight": 1,
+    "spot": -5
+   },
+   "wild": true
+  },
+  {
+   "name": "Born blind",
+   "slot": "Eyes",
+   "tier": "T2",
+   "load": -15,
+   "text": "P -2 (a drawback)",
+   "free": false,
+   "real": "the Krtek's",
+   "mods": {
+    "perception": -2
+   },
+   "wild": true
+  },
+  {
+   "name": "Cold stare",
+   "slot": "Eyes",
+   "tier": "T3",
+   "load": 8,
+   "text": "a stare that unsettles a foe, once a fight (-10 to all it rolls)",
+   "free": false,
+   "real": "the big cats' and the adder's",
+   "other": {
+    "stare": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Eight eyes",
+   "slot": "Eyes",
+   "tier": "T4",
+   "load": 15,
+   "text": "P +2, +10 % to spot a trap or an ambush; C -2",
+   "free": false,
+   "real": "the silk spider's",
+   "mods": {
+    "perception": 2,
+    "charisma": -2
+   },
+   "other": {
+    "spot": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Rooting snout",
+   "slot": "Ears and nose",
+   "tier": "T3",
+   "load": 8,
+   "text": "Survival +15 % on a trail, 1 bad meal or drink in 4 left alone",
+   "free": false,
+   "real": "the pig's and the boar's",
+   "other": {
+    "track": 15,
+    "taste": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Echo-ear",
+   "slot": "Ears and nose",
+   "tier": "T3",
+   "load": 10,
+   "text": "the dark halved, hears a heartbeat within 3 blocks; it clicks: Sneak -5 %",
+   "free": false,
+   "real": "the bat's",
+   "senses": 1,
+   "skills": {
+    "Sneak": -5
+   },
+   "other": {
+    "heartbeat": 3
+   },
+   "wild": true
+  },
+  {
+   "name": "Side line",
+   "slot": "Ears and nose",
+   "tier": "T3",
+   "load": 8,
+   "text": "feels the water, or the air, move: Survival +20 % against an ambush, Initiative +5",
+   "free": false,
+   "real": "the carp's and the pike's",
+   "other": {
+    "ambush_survival": 20,
+    "sequence": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "Ground-feel",
+   "slot": "Ears and nose",
+   "tier": "T3",
+   "load": 10,
+   "text": "feels a heartbeat within 5 blocks, Survival +10 % against an ambush",
+   "free": false,
+   "real": "the Krtek's",
+   "other": {
+    "heartbeat": 5,
+    "ambush_survival": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Big litter",
+   "slot": "Growth",
+   "tier": "T3",
+   "load": 10,
+   "text": "healing rate +1, food x1.1; a herd bears half as many young again",
+   "free": false,
+   "real": "the pig's and the rabbit's",
+   "food": 1.1,
+   "other": {
+    "healing_rate": 1,
+    "young": 0.5
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Egg-layer",
+   "slot": "Growth",
+   "tier": "T3",
+   "load": 5,
+   "text": "HP +3, a broken leg knits a quarter slower (the shell took the lime); a herd bears half as many young again",
+   "free": false,
+   "real": "the hen's and the goose's",
+   "hp": 3,
+   "other": {
+    "bones_slow": 0.25,
+    "young": 0.5
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Made not to last",
+   "slot": "Cancer",
+   "tier": "T4",
+   "load": -15,
+   "text": "HP -5, healing rate -1: the leash its makers left in (a drawback)",
+   "free": false,
+   "real": "the laboratory beasts'",
+   "hp": -5,
+   "other": {
+    "healing_rate": -1
+   },
+   "wild": true
+  },
+  {
+   "name": "Royal jelly",
+   "slot": "Cancer",
+   "tier": "T4",
+   "load": 20,
+   "text": "cancer x0.25, a blow or a shock stops the heart x0.25 as often, healing rate +1; food x1.1",
+   "free": false,
+   "real": "the bee queen's",
+   "food": 1.1,
+   "other": {
+    "cancer": 0.25,
+    "heart": 0.25,
+    "healing_rate": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Hot-ground born",
+   "slot": "Radiation",
+   "tier": "T3",
+   "load": 10,
+   "text": "rad +30 %, HP -3",
+   "free": false,
+   "real": "the Radmie's and the Trhač's",
+   "rad": 0.3,
+   "hp": -3,
+   "wild": true
+  },
+  {
+   "name": "Soaks it up",
+   "slot": "Radiation",
+   "tier": "T2",
+   "load": -8,
+   "text": "rad -25 % (a drawback)",
+   "free": false,
+   "real": "the boar's, the deer's and the mushroom's",
+   "rad": -0.25,
+   "wild": true
+  },
+  {
+   "name": "Flat face",
+   "slot": "Breath",
+   "tier": "T2",
+   "load": -8,
+   "text": "the heat stage one step sooner, sleep need x1.1, and it snores (a drawback)",
+   "free": false,
+   "real": "the lapdog's",
+   "sleep": 1.1,
+   "other": {
+    "heat_sooner": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "The way home",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 10,
+   "text": "Survival +15 %, +10 % more on a trail",
+   "free": false,
+   "real": "the pigeon's and the bee's",
+   "skills": {
+    "Survival": 15
+   },
+   "other": {
+    "track": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Reads faces",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 10,
+   "text": "Rhetorics +10 %, a scheme against us is found +10 % more often",
+   "free": false,
+   "real": "the dog's",
+   "skills": {
+    "Rhetorics": 10
+   },
+   "other": {
+    "true_faces": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Rat's hunch",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 10,
+   "text": "leaves the ship first: senses a hidden danger within 10 blocks; C -1",
+   "free": false,
+   "real": "the rat's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "danger_sense": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Burrow-born",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 5,
+   "text": "Sneak +25 % below ground",
+   "free": false,
+   "real": "the badger's and the rabbit's",
+   "other": {
+    "sneak_below": 25
+   },
+   "wild": true
+  },
+  {
+   "name": "Fox's wit",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 10,
+   "text": "Sneak +10 %, Economy +10 %",
+   "free": false,
+   "real": "the fox's",
+   "skills": {
+    "Sneak": 10,
+    "Economy": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Hive mind",
+   "slot": "Mind",
+   "tier": "T4",
+   "load": 15,
+   "text": "I +1, Crafting +10 %, the harvest of his group's fields +10 % while he works at the base",
+   "free": false,
+   "real": "the giant bee's",
+   "mods": {
+    "intelligence": 1
+   },
+   "skills": {
+    "Crafting": 10
+   },
+   "other": {
+    "harvest_lead": 0.1
+   },
+   "wild": true
+  },
+  {
+   "name": "Freezes in the lights",
+   "slot": "Temperament",
+   "tier": "T2",
+   "load": -8,
+   "text": "Initiative -10 (a drawback)",
+   "free": false,
+   "real": "the deer's and the rabbit's",
+   "other": {
+    "sequence": -10
+   },
+   "wild": true
+  },
+  {
+   "name": "No retreat",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 10,
+   "text": "never knocked down or stunned, ignores Pain 5 more; C -1",
+   "free": false,
+   "real": "the badger's and the goose's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "no_knockdown": 1,
+    "pain_ignored": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "Quicksilver",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 5,
+   "text": "A +2, food x1.25",
+   "free": false,
+   "real": "the marten's",
+   "mods": {
+    "agility": 2
+   },
+   "food": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Lone hunter",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 5,
+   "text": "Survival +15 %; no leader's bonus works on him",
+   "free": false,
+   "real": "the tiger's and the eagle-owl's",
+   "skills": {
+    "Survival": 15
+   },
+   "other": {
+    "own_master": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Swarm anger",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 5,
+   "text": "an unarmed blow costs 1 AP less, to hit -5",
+   "free": false,
+   "real": "the hornet's",
+   "other": {
+    "ap_unarmed": -1,
+    "to_hit": -5
+   },
+   "wild": true
+  },
+  {
+   "name": "Patient ambush",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 8,
+   "text": "Sneak +15 %, crit chance +3 %, Initiative -5",
+   "free": false,
+   "real": "the pike's and the spider's",
+   "skills": {
+    "Sneak": 15
+   },
+   "other": {
+    "crit": 3,
+    "sequence": -5
+   },
+   "wild": true
+  },
+  {
+   "name": "Goose temper",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 5,
+   "text": "Initiative +5, a threat bites: Economy +15 more in the deal; Rhetorics -10 %",
+   "free": false,
+   "real": "the goose's",
+   "skills": {
+    "Rhetorics": -10
+   },
+   "other": {
+    "sequence": 5,
+    "threaten": 15
+   },
+   "wild": true
+  },
+  {
+   "name": "Off a duck's back",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 5,
+   "text": "ignores Pain 10 more, Rhetorics +5 %",
+   "free": false,
+   "real": "the duck's",
+   "skills": {
+    "Rhetorics": 5
+   },
+   "other": {
+    "pain_ignored": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Four stomachs",
+   "slot": "Metabolism",
+   "tier": "T3",
+   "load": 5,
+   "text": "food x0.65, water x1.25",
+   "free": false,
+   "real": "the cud-chewers'",
+   "food": 0.65,
+   "water": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Bottomless hunger",
+   "slot": "Metabolism",
+   "tier": "T2",
+   "load": -10,
+   "text": "food x1.4 (a drawback)",
+   "free": false,
+   "real": "the hunters'",
+   "food": 1.4,
+   "wild": true
+  },
+  {
+   "name": "Rare meals",
+   "slot": "Metabolism",
+   "tier": "T3",
+   "load": 3,
+   "text": "food x0.5, healing rate -1, Initiative -3",
+   "free": false,
+   "real": "the adder's and the tick's",
+   "food": 0.5,
+   "other": {
+    "healing_rate": -1,
+    "sequence": -3
+   },
+   "wild": true
+  },
+  {
+   "name": "Gizzard",
+   "slot": "Metabolism",
+   "tier": "T2",
+   "load": 4,
+   "text": "food x0.9, Tier I-II food's rads x0.75; it wants a pebble now and then",
+   "free": false,
+   "real": "the birds'",
+   "food": 0.9,
+   "other": {
+    "food_harm": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Oil drinker",
+   "slot": "Metabolism",
+   "tier": "T3",
+   "load": 5,
+   "text": "food x0.75, Tier I-II food's rads x0.5; smells of petrol: C -1",
+   "free": false,
+   "real": "the Ropák's",
+   "mods": {
+    "charisma": -1
+   },
+   "food": 0.75,
+   "other": {
+    "food_harm": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Regrown leg",
+   "slot": "Metabolism",
+   "tier": "T4",
+   "load": 15,
+   "text": "healing rate +2, a splinted leg knits twice as fast, a missing limb grows back in a year",
+   "free": false,
+   "real": "the dream frog's",
+   "other": {
+    "healing_rate": 2,
+    "crippled_heal": 2,
+    "regrow": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Dappled coat",
+   "slot": "Look",
+   "tier": "T3",
+   "load": 5,
+   "text": "Sneak +15 %, C -1",
+   "free": false,
+   "real": "the fawn's and the leopard's",
+   "mods": {
+    "charisma": -1
+   },
+   "skills": {
+    "Sneak": 15
+   },
+   "wild": true
+  },
+  {
+   "name": "Rapeseed mane",
+   "slot": "Look",
+   "tier": "T3",
+   "load": 0,
+   "text": "yellow flowers down the back, and bees: food x0.85 by day in the sun, AC +3; allergies, C -2",
+   "free": false,
+   "real": "the Trhač's",
+   "mods": {
+    "charisma": -2
+   },
+   "other": {
+    "day_food": 0.15,
+    "ac": 3,
+    "allergy": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Dam-builder",
+   "slot": "Aptitude",
+   "tier": "T3",
+   "load": 10,
+   "text": "Engineering +20 %",
+   "free": false,
+   "real": "the beaver's",
+   "skills": {
+    "Engineering": 20
+   },
+   "aptitude": "Engineering",
+   "wild": true
+  },
+  {
+   "name": "Alpha's voice",
+   "slot": "Aptitude",
+   "tier": "T3",
+   "load": 10,
+   "text": "Leadership +20 %",
+   "free": false,
+   "real": "the wolf's",
+   "skills": {
+    "Leadership": 20
+   },
+   "aptitude": "Leadership",
+   "wild": true
+  },
+  {
+   "name": "Tusks",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "unarmed +4; C -1",
+   "free": false,
+   "real": "the boar's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "unarmed_dmg": 4
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Horns",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "unarmed +3, a threat bites: Economy +10 more in the deal; Sneak -5 %",
+   "free": false,
+   "real": "the bull's and the ram's",
+   "skills": {
+    "Sneak": -5
+   },
+   "other": {
+    "unarmed_dmg": 3,
+    "threaten": 10
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Antlers",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "unarmed +3, C +1; every branch and doorway: Sneak -15 %",
+   "free": false,
+   "real": "the stag's",
+   "mods": {
+    "charisma": 1
+   },
+   "skills": {
+    "Sneak": -15
+   },
+   "other": {
+    "unarmed_dmg": 3
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Hard hooves",
+   "slot": "ORGAN",
+   "tier": "T2",
+   "load": 3,
+   "text": "unarmed +2, Athletics +5 %; they clop: Sneak -10 %",
+   "free": false,
+   "real": "the hoofed beasts'",
+   "skills": {
+    "Athletics": 5,
+    "Sneak": -10
+   },
+   "other": {
+    "unarmed_dmg": 2
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Velvet pads",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "Sneak +15 %",
+   "free": false,
+   "real": "the cats' and the marten's",
+   "skills": {
+    "Sneak": 15
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Balancing tail",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "A +1, falling damage x0.75 (armour takes the tailed fit)",
+   "free": false,
+   "real": "the snow leopard's and the marten's",
+   "mods": {
+    "agility": 1
+   },
+   "fall": 0.75,
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Tiger's roar",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "a threat bites: Economy +20 more in the deal; cannot whisper: Sneak -5 %",
+   "free": false,
+   "real": "the tiger's",
+   "skills": {
+    "Sneak": -5
+   },
+   "other": {
+    "threaten": 20
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Bone-cracker jaws",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "unarmed +4, food x0.95 (the marrow too); Rhetorics -5 %",
+   "free": false,
+   "real": "the wolf's and the dog's",
+   "food": 0.95,
+   "skills": {
+    "Rhetorics": -5
+   },
+   "other": {
+    "unarmed_dmg": 4
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Digging paws",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "digs half as fast again, unarmed +2; Crafting -5 %",
+   "free": false,
+   "real": "the badger's and the Krtek's",
+   "skills": {
+    "Crafting": -5
+   },
+   "other": {
+    "dig_speed": 0.5,
+    "unarmed_dmg": 2
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Skin wings",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "a skin from wrist to hip: falling damage x0.4; HP -3",
+   "free": false,
+   "real": "the bat's",
+   "hp": -3,
+   "fall": 0.4,
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Chisel teeth",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "Crafting +10 %, unarmed +1; C -1",
+   "free": false,
+   "real": "the beaver's and the rat's",
+   "mods": {
+    "charisma": -1
+   },
+   "skills": {
+    "Crafting": 10
+   },
+   "other": {
+    "unarmed_dmg": 1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Flat tail",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "swims as it walks; a slap warns the others: Survival +10 % against an ambush; Sneak -5 %",
+   "free": false,
+   "real": "the beaver's",
+   "skills": {
+    "Sneak": -5
+   },
+   "other": {
+    "swim": 1,
+    "ambush_survival": 10
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Gills",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "breath held 6 min (Oxygen 60); water x1.15",
+   "free": false,
+   "real": "the carp's",
+   "water": 1.15,
+   "other": {
+    "breath": 60
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Acid slime",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 5,
+   "text": "20 poison through an unarmed hit, three a day; C -1",
+   "free": false,
+   "real": "the acid slug's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "sting": 20
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Heat pits",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "the dark halved, +10 % to spot a trap or an ambush",
+   "free": false,
+   "real": "the Radmie's",
+   "senses": 1,
+   "other": {
+    "spot": 10
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Venom fangs",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "30 poison through an unarmed hit, three a day; C -1",
+   "free": false,
+   "real": "the Radmie's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "sting": 30
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Stinger",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "20 poison through an unarmed hit, three a day; unarmed +1",
+   "free": false,
+   "real": "the hornet's and the bee's",
+   "other": {
+    "sting": 20,
+    "unarmed_dmg": 1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Balloon belly",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 3,
+   "text": "Blood max +25 %, food x0.9; A -1",
+   "free": false,
+   "real": "the tick's",
+   "mods": {
+    "agility": -1
+   },
+   "food": 0.9,
+   "other": {
+    "blood_max": 0.25
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Second head",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 10,
+   "text": "P +2, Survival +20 % against an ambush: one of them is always awake; C -3, food x1.2",
+   "free": false,
+   "real": "the two-headed deer's",
+   "mods": {
+    "perception": 2,
+    "charisma": -3
+   },
+   "food": 1.2,
+   "other": {
+    "ambush_survival": 20
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Copper tooth",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 10,
+   "text": "Engineering +10 %, +15 % to take a trap apart, a bite on a wire sparks: a fuse or a match lights in the wet too",
+   "free": false,
+   "real": "the copper fox's",
+   "skills": {
+    "Engineering": 10
+   },
+   "other": {
+    "wires": 15,
+    "spark": 1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Latch fingers",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "Sneak +20 % (a lock or a pocket is the Sneak's), Crafting +5 %, +15 % to take a trap apart",
+   "free": false,
+   "real": "the lock raccoon's",
+   "skills": {
+    "Sneak": 20,
+    "Crafting": 5
+   },
+   "other": {
+    "wires": 15
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Spinnerets",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 10,
+   "text": "Crafting +15 %, +20 % with a trap that holds and to hit with a net, bolas or lasso",
+   "free": false,
+   "real": "the silk spider's",
+   "skills": {
+    "Crafting": 15
+   },
+   "other": {
+    "restrain_bonus": 20
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Clinging feet",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "Athletics +10 %, half falling damage",
+   "free": false,
+   "real": "the spider's and the slug's",
+   "fall": 0.5,
+   "skills": {
+    "Athletics": 10
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Howler's throat",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "the howl, once a fight: who hears it runs for 1d4 turns, he stands still till his next; Sneak -10 %",
+   "free": false,
+   "real": "the howler's",
+   "skills": {
+    "Sneak": -10
+   },
+   "other": {
+    "awe": 1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Dream sweat",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 10,
+   "text": "Occultism +20 %, Pain x0.9; C -1: his handshake is remembered",
+   "free": false,
+   "real": "the dream frog's",
+   "mods": {
+    "charisma": -1
+   },
+   "pain": 0.9,
+   "skills": {
+    "Occultism": 20
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Sticky tongue",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 8,
+   "text": "a third hand: a reload costs 1 AP less; Rhetorics -5 %",
+   "free": false,
+   "real": "the frog's",
+   "skills": {
+    "Rhetorics": -5
+   },
+   "other": {
+    "reload_ap": -1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Steel beak",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 10,
+   "text": "unarmed +6; Rhetorics -10 %",
+   "free": false,
+   "real": "the guard goose's",
+   "skills": {
+    "Rhetorics": -10
+   },
+   "other": {
+    "unarmed_dmg": 6
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Rabbit's foot",
+   "slot": "ORGAN",
+   "tier": "T3",
+   "load": 10,
+   "text": "L +1, Athletics +5 %; it did not help the rabbit",
+   "free": false,
+   "real": "the rabbit's",
+   "mods": {
+    "luck": 1
+   },
+   "skills": {
+    "Athletics": 5
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Deep roots",
+   "slot": "Muscle",
+   "tier": "T2",
+   "load": 5,
+   "text": "never knocked down or stunned; A -1",
+   "free": false,
+   "real": "the plants'",
+   "mods": {
+    "agility": -1
+   },
+   "other": {
+    "no_knockdown": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Bast fibre",
+   "slot": "Muscle",
+   "tier": "T3",
+   "load": 10,
+   "text": "S +1, Endurance +2 when a crit would cripple a limb",
+   "free": false,
+   "real": "the flax's and the hemp's",
+   "mods": {
+    "strength": 1
+   },
+   "other": {
+    "cripple_e": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "Stiff straw",
+   "slot": "Frame",
+   "tier": "T3",
+   "load": 2,
+   "text": "HP +2, Endurance +3 when a crit would cripple a limb; fire damage +15 %",
+   "free": false,
+   "real": "the grain's",
+   "hp": 2,
+   "other": {
+    "cripple_e": 3,
+    "fire_res": -15
+   },
+   "wild": true
+  },
+  {
+   "name": "Paper petals",
+   "slot": "Frame",
+   "tier": "T2",
+   "load": -5,
+   "text": "HP -3 (a drawback)",
+   "free": false,
+   "real": "the poppy's",
+   "hp": -3,
+   "wild": true
+  },
+  {
+   "name": "Oily seed",
+   "slot": "Blood",
+   "tier": "T3",
+   "load": 5,
+   "text": "a blow or a shock stops the heart x0.5 as often, isolation +10 %; fire damage +20 %",
+   "free": false,
+   "real": "the rape's",
+   "iso": 0.1,
+   "other": {
+    "heart": 0.5,
+    "fire_res": -20
+   },
+   "wild": true
+  },
+  {
+   "name": "Racing sap",
+   "slot": "Blood",
+   "tier": "T3",
+   "load": 5,
+   "text": "AP +1, Initiative +5; sleep need x1.2, the heat stage one step sooner",
+   "free": false,
+   "real": "the ephedra's",
+   "sleep": 1.2,
+   "other": {
+    "ap": 1,
+    "sequence": 5,
+    "heat_sooner": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Poppy milk",
+   "slot": "Pain",
+   "tier": "T3",
+   "load": 0,
+   "text": "Pain x0.5; addiction x1.5",
+   "free": false,
+   "real": "the poppy's",
+   "pain": 0.5,
+   "other": {
+    "addiction": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Opens at noon",
+   "slot": "Sleep",
+   "tier": "T3",
+   "load": 5,
+   "text": "sleep need x0.8, Initiative -5: nobody to talk to before noon",
+   "free": false,
+   "real": "the chicory's",
+   "sleep": 0.8,
+   "other": {
+    "sequence": -5
+   },
+   "wild": true
+  },
+  {
+   "name": "Winter-hard",
+   "slot": "Cold",
+   "tier": "T2",
+   "load": 3,
+   "text": "the cold stage two steps later, the heat stage one step sooner",
+   "free": false,
+   "real": "the winter crops'",
+   "other": {
+    "cold_later": 2,
+    "heat_sooner": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Wilts",
+   "slot": "Heat",
+   "tier": "T2",
+   "load": -10,
+   "text": "the heat stage one step sooner, water x1.2 (a drawback)",
+   "free": false,
+   "real": "the plants'",
+   "water": 1.2,
+   "other": {
+    "heat_sooner": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Root guests",
+   "slot": "Immunity",
+   "tier": "T3",
+   "load": 8,
+   "text": "poison and disease +15 %, gut infections caught x0.5, food x0.95: somebody small lives there and pays rent",
+   "free": false,
+   "real": "the beans' and the clover's",
+   "poison": 0.15,
+   "food": 0.95,
+   "other": {
+    "gut": 0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Feeds on rot",
+   "slot": "Immunity",
+   "tier": "T3",
+   "load": 4,
+   "text": "spoiled food's germs x0.25, Tier I-II food's rads x0.75; C -1",
+   "free": false,
+   "real": "the mushroom's",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "food_germs": 0.75,
+    "food_harm": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Arrow sap",
+   "slot": "Immunity",
+   "tier": "T3",
+   "load": 8,
+   "text": "poisons that paralyse the nerves do nothing, poison and disease +10 %; Initiative -3",
+   "free": false,
+   "real": "the moonseed's",
+   "poison": 0.1,
+   "other": {
+    "venom_nerve": 1,
+    "sequence": -3
+   },
+   "wild": true
+  },
+  {
+   "name": "Bitter sap",
+   "slot": "Liver",
+   "tier": "T2",
+   "load": 3,
+   "text": "poison and disease +15 %, C -1",
+   "free": false,
+   "real": "the bitter plants'",
+   "mods": {
+    "charisma": -1
+   },
+   "poison": 0.15,
+   "wild": true
+  },
+  {
+   "name": "Mustard bite",
+   "slot": "Liver",
+   "tier": "T3",
+   "load": 5,
+   "text": "spoiled food's germs x0.5, nerve poisons (the farms' pesticides, nerve gas) x0.75",
+   "free": false,
+   "real": "the rape's and the cabbage's",
+   "other": {
+    "food_germs": 0.5,
+    "field_poison": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Bitter root",
+   "slot": "Liver",
+   "tier": "T3",
+   "load": 8,
+   "text": "Tier I-II food's rads x0.75, every chem's after-effects x0.75, a drink's x0.5",
+   "free": false,
+   "real": "the chicory's",
+   "other": {
+    "food_harm": 0.25,
+    "after_hours": -0.25,
+    "drink_harm": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Windy",
+   "slot": "Liver",
+   "tier": "T2",
+   "load": -8,
+   "text": "Sneak -15 % (a drawback)",
+   "free": false,
+   "real": "the beans'",
+   "skills": {
+    "Sneak": -15
+   },
+   "wild": true
+  },
+  {
+   "name": "Nicotine sap",
+   "slot": "Chem response",
+   "tier": "T3",
+   "load": 3,
+   "text": "nicotine lasts x2, its addiction x0.5",
+   "free": false,
+   "real": "the tobacco's",
+   "other": {
+    "hours:Nicotine": 1,
+    "addiction:Nicotine": -0.5
+   },
+   "wild": true
+  },
+  {
+   "name": "Green skin",
+   "slot": "Skin",
+   "tier": "T2",
+   "load": -8,
+   "text": "poison and disease -10 %, C -1 (a drawback)",
+   "free": false,
+   "real": "the potato's and the tobacco's",
+   "mods": {
+    "charisma": -1
+   },
+   "poison": -0.1,
+   "wild": true
+  },
+  {
+   "name": "Layered leaves",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 5,
+   "text": "DT +1 against every damage type, isolation +25 %; A -1",
+   "free": false,
+   "real": "the cabbage's",
+   "mods": {
+    "agility": -1
+   },
+   "dt": 1,
+   "iso": 0.25,
+   "wild": true
+  },
+  {
+   "name": "Nettle skin",
+   "slot": "Skin",
+   "tier": "T3",
+   "load": 5,
+   "text": "DT +1 against every damage type, unarmed +2; nobody hugs him: C -1",
+   "free": false,
+   "real": "the nettle's",
+   "mods": {
+    "charisma": -1
+   },
+   "dt": 1,
+   "other": {
+    "unarmed_dmg": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "Eyes all over",
+   "slot": "Eyes",
+   "tier": "T3",
+   "load": 8,
+   "text": "+10 % to spot a trap or an ambush, Survival +10 % more against an ambush",
+   "free": false,
+   "real": "the potato's",
+   "other": {
+    "spot": 10,
+    "ambush_survival": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Ears of grain",
+   "slot": "Ears and nose",
+   "tier": "T3",
+   "load": 5,
+   "text": "P +1; allergies",
+   "free": false,
+   "real": "the grain's",
+   "mods": {
+    "perception": 1
+   },
+   "other": {
+    "allergy": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Threads in the dark",
+   "slot": "Mind",
+   "tier": "T3",
+   "load": 10,
+   "text": "I +1, Sneak +10 % below ground",
+   "free": false,
+   "real": "the mushroom's",
+   "mods": {
+    "intelligence": 1
+   },
+   "other": {
+    "sneak_below": 10
+   },
+   "wild": true
+  },
+  {
+   "name": "Mellow",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 3,
+   "text": "C +1, ignores Pain 5 more; Initiative -8",
+   "free": false,
+   "real": "the hemp's",
+   "mods": {
+    "charisma": 1
+   },
+   "other": {
+    "pain_ignored": 5,
+    "sequence": -8
+   },
+   "wild": true
+  },
+  {
+   "name": "Twitching sap",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 3,
+   "text": "A +1, Initiative +5; Pain x1.25",
+   "free": false,
+   "real": "the strychnos'",
+   "mods": {
+    "agility": 1
+   },
+   "pain": 1.25,
+   "other": {
+    "sequence": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "Weed's will",
+   "slot": "Temperament",
+   "tier": "T3",
+   "load": 10,
+   "text": "E +1, HP +2",
+   "free": false,
+   "real": "the weeds'",
+   "mods": {
+    "endurance": 1
+   },
+   "hp": 2,
+   "wild": true
+  },
+  {
+   "name": "Sun-fed",
+   "slot": "Metabolism",
+   "tier": "T3",
+   "load": 5,
+   "text": "food x0.75 by day in the sun; a green tint: C -1",
+   "free": false,
+   "real": "the green plants'",
+   "mods": {
+    "charisma": -1
+   },
+   "other": {
+    "day_food": 0.25
+   },
+   "wild": true
+  },
+  {
+   "name": "Desert twigs",
+   "slot": "Metabolism",
+   "tier": "T3",
+   "load": 5,
+   "text": "water x0.5, healing rate -1",
+   "free": false,
+   "real": "the ephedra's",
+   "water": 0.5,
+   "other": {
+    "healing_rate": -1
+   },
+   "wild": true
+  },
+  {
+   "name": "Four leaves",
+   "slot": "Look",
+   "tier": "T3",
+   "load": 8,
+   "text": "L +1, HP -2: everybody wants to pick him",
+   "free": false,
+   "real": "the clover's",
+   "mods": {
+    "luck": 1
+   },
+   "hp": -2,
+   "wild": true
+  },
+  {
+   "name": "Morning blue",
+   "slot": "Look",
+   "tier": "T2",
+   "load": 3,
+   "text": "eyes and hair as a field in flower: C +1; faded by noon: Initiative -3",
+   "free": false,
+   "real": "the flax's",
+   "mods": {
+    "charisma": 1
+   },
+   "other": {
+    "sequence": -3
+   },
+   "wild": true
   }
  ]
 }

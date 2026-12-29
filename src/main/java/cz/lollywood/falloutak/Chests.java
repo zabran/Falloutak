@@ -242,7 +242,7 @@ final class Chests implements Listener {
     static String gene(int tier, java.util.Collection<String> bank, Random r) {
         List<String> all = new ArrayList<>(), lacking = new ArrayList<>();
         for (Data.Gene g : Data.GENES.values()) {
-            if (g.tierNo() != tier || g.slot().equals("ORGAN") || !g.adult()) continue;
+            if (g.tierNo() != tier || g.slot().equals("ORGAN") || !g.adult() || Data.WILD.contains(g.name())) continue;
             all.add(g.name());
             if (bank == null || !bank.contains(g.name())) lacking.add(g.name());
         }

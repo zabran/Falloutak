@@ -2195,7 +2195,7 @@ public final class Battle implements Listener {
         if (Feats.passes(c, roll, need)) return " The shock: " + e + " Electrical, you endure it (d100 " + roll + (roll <= need ? " <= " : ", lucky, against ") + need + ")." + emp;
         int lose = Math.max(2, e);
         s.apLoss = Math.max(s.apLoss, lose);
-        boolean down = e >= 8 && !Feats.is(c, "Stonewall");
+        boolean down = e >= 8 && !Feats.is(c, "Stonewall") && !Genes.stands(c);
         if (down) { s.legs.clear(); s.legs.add(new Leg(2, p.getLocation().toBlockLocation())); }
         return " The shock: " + e + " Electrical, you do not endure it (d100 " + roll + " > " + Math.max(0, need) + "): AP -" + lose + " next turn"
                 + (down ? ", knocked down" : "") + "." + emp;
@@ -4551,11 +4551,11 @@ public final class Battle implements Listener {
         log.append(c.wearOnHit(part, dmg, crit));
         Location here = p.getLocation().toBlockLocation();
         boolean psycho = c.other("no_knockdown") > 0;   // 04i §6a (RULED 11-27): Psycho ignores being knocked down and stunned
-        if (fx.knockedDown() && psycho) log.append(" Psycho: you stay on your feet.");
+        if (fx.knockedDown() && Genes.stands(c)) log.append(" You stay on your feet.");
         else if (fx.knockedDown() && !Feats.is(c, "Stonewall")) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked down: prone."); }
         if (fx.knockedOut() && c.other("no_knockout") > 0) log.append(" You stay conscious.");   // the CoS shop's 12-12 (a rage)
         else if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
-        if (fx.losesTurn() && psycho) log.append(" Psycho: the stun does not take.");
+        if (fx.losesTurn() && psycho) log.append(" The stun does not take.");
         else if (fx.losesTurn()) { s.lostTurns = Math.max(s.lostTurns, 1); log.append(" You lose your next turn."); }
         if (fx.crippledArm()) { s.armCrippled = true; log.append(" Your arm is crippled."); }
         if (fx.crippledLeg()) { c.brokenLegs = Math.min(2, c.brokenLegs + 1); log.append(" A leg is crippled (").append(c.brokenLegs).append(" broken)."); }
@@ -4570,7 +4570,7 @@ public final class Battle implements Listener {
         if (fx.dies()) { c.hp = Rules.deathFloor(c.attrs(false)) - 1; log.append(" Killed outright."); }
         if (Capers.fightsOn(c) && !fx.dies() && (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false)))) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" CLINICAL DEATH: you lie there, and when your turn comes you roll whether you care."); return; }
         if (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false))) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); log.setLength(0); died(p, s, c, fx.dies()); return; }
-        int kb = Combat.knockback(dmg);
+        int kb = Genes.stands(c) ? 0 : Combat.knockback(dmg);
         if (kb > 0) {
             knockback(from, p, kb, log);
             int st = s.stance();

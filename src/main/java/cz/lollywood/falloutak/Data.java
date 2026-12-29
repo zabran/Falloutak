@@ -203,6 +203,8 @@ public final class Data {
 
     /** The genes a player may build his own template from (03c, Marek 11-16: "the T1 and some of the weaker T2, that are used here"). */
     public static final Map<String, Gene> GENES = new LinkedHashMap<>();
+    /** The animals' and plants' own genes (the 248th: *"It makes very little sense for them to have human genes."*): only out of a sample of theirs, never born in a man, never in a pre-war therapy. */
+    public static final Set<String> WILD = new HashSet<>();
     /** A player's own template: its name in {@link Character#template}. */
     public static final String CUSTOM = "Own genes";
     /**
@@ -764,7 +766,7 @@ public final class Data {
                     s(o, "notes", ""), d(o, "pain_gain", 1), o.has("genome") && o.get("genome").getAsBoolean(), d(o, "sleep_factor", 1),
                     genes(o), nums(o, "other")));
         }
-        for (JsonElement e : rows("genes")) { Gene g = gene(e.getAsJsonObject()); GENES.put(g.name(), g); }
+        for (JsonElement e : rows("genes")) { Gene g = gene(e.getAsJsonObject()); GENES.put(g.name(), g); if (e.getAsJsonObject().has("wild")) WILD.add(g.name()); }
         for (JsonElement e : rows("sets")) {
             JsonObject o = e.getAsJsonObject();
             SETS.put(o.get("name").getAsString(), new GeneSet(o.get("name").getAsString(), strs(o, "genes"), strs(o, "puberty_only"), s(o, "shop", "")));

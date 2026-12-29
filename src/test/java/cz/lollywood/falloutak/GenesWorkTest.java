@@ -42,7 +42,39 @@ class GenesWorkTest extends MockGame {
         List<String> idle = new ArrayList<>();
         for (Data.Gene g : Data.GENES.values()) if (!works(g)) idle.add(g.name() + " (" + g.slot() + " " + g.tier() + ")");
         assertEquals(List.of(), idle, "a gene that does nothing: give it a number or a key in the Lore's fallout_part3_json.py (TODO 269)");
-        assertEquals(241, Data.GENES.size(), "the gene count: raise it here when one is added");
+        assertEquals(382, Data.GENES.size(), "the gene count: raise it here when one is added");
+    }
+
+    /** A key is only a word too, if no rule asks for it (12-29: four keys stood on the sheet and in no law, *Unstoppable*'s among them): every one is read somewhere outside the sheet. */
+    @Test
+    void everyKeyOfAGeneIsReadBySomeRule() throws Exception {
+        StringBuilder code = new StringBuilder();
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/java/cz/lollywood/falloutak"))) {
+            for (java.nio.file.Path f : files.sorted().toList()) if (!List.of("SheetView.java", "Data.java").contains(f.getFileName().toString())) code.append(java.nio.file.Files.readString(f));
+        }
+        java.util.Set<String> unread = new java.util.TreeSet<>();
+        for (Data.Gene g : Data.GENES.values()) for (String k : g.other().keySet()) if (code.indexOf("\"" + (k.contains(":") ? k.substring(0, k.indexOf(':') + 1) : k + "\"")) < 0) unread.add(k);
+        assertEquals(java.util.Set.of("climb"), unread, "only the GM's own check may be a word");
+    }
+
+    @Test
+    void theFeetTheKnifeTheHungerAndTheColdAskTheGenes() {
+        assertTrue(Genes.stands(with("Unstoppable")));
+        assertTrue(Genes.stands(with("Deep roots")));
+        assertFalse(Genes.stands(with()));
+        Character red = with("Red-haired"), any = with();
+        for (Character c : List.of(red, any)) { c.survival.put(Rules.Stat.PAIN, 0.0); Poison.loseLimb(c, "left arm", true, new Random(1)); }
+        assertEquals(12, red.survival.get(Rules.Stat.PAIN), 1e-9, "a fifth of the 60 gets through");
+        assertEquals(0, any.survival.get(Rules.Stat.PAIN), 1e-9);
+        Character fed = with("Designer muscle"), thin = with("Designer muscle"), plain = with(), poor = with();
+        for (Character c : List.of(thin, poor)) c.survival.put(Rules.Stat.FOOD, 0.3 * c.max(Rules.Stat.FOOD));
+        for (Character c : List.of(fed, plain)) c.survival.put(Rules.Stat.FOOD, (double) c.max(Rules.Stat.FOOD));
+        assertEquals(3, plain.attr(Rules.S, false) - poor.attr(Rules.S, false), "Critical Starvation");
+        assertEquals(1, fed.attr(Rules.S, false) - thin.attr(Rules.S, false), "half of it, down");
+        Character quick = with("Racing metabolism");
+        for (Character c : List.of(quick, any)) c.survival.put(Rules.Stat.WATER, 0.1 * c.max(Rules.Stat.WATER));
+        assertNotNull(any.slowStage());
+        assertNull(quick.slowStage());
     }
 
     /** The Perception the fitted ear implant costs or gives. */

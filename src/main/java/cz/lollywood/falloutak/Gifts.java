@@ -161,7 +161,7 @@ final class Gifts {
                 String tier = next(g, had);
                 for (Data.Gene x : Data.GENES.values()) {
                     if (had.isEmpty() ? packOf(g, x.tier()) == null : !x.tier().equals(tier)) continue;
-                    if (had.contains(x.name()) || c.therapyBar(x, false) != null) continue;
+                    if (had.contains(x.name()) || Data.WILD.contains(x.name()) || c.therapyBar(x, false) != null) continue;
                     l.add(new Choice(x.name() + " (" + x.tier() + ")", x.slot() + ": " + x.text(), p -> gene(c, entry, g, x)));
                 }
             }

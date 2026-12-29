@@ -475,9 +475,10 @@ final class Poison {
         c.fitLimb(limb, "missing");
         c.hp -= 5;
         bump(c, Rules.Stat.BLOOD, -0.25 * c.max(Rules.Stat.BLOOD));
-        if (!anaesthetic) c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 60);
+        double felt = 60 * (anaesthetic ? Genes.anaesthetic(c) : 1);
+        if (felt > 0) c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + felt);
         Wounds.open(c, SURGICAL, true);
-        return "HP −5, a quarter of the Blood" + (anaesthetic ? "" : ", Pain +60") + ", an infection roll; the " + where(limb) + " is missing (a prosthesis later)";
+        return "HP −5, a quarter of the Blood" + (felt > 0 ? ", Pain +" + Math.round(felt) : "") + ", an infection roll; the " + where(limb) + " is missing (a prosthesis later)";
     }
 
     private static void bump(Character c, Rules.Stat st, double v) {

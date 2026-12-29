@@ -28,7 +28,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
 
 /**
  * THE GENES OF ANIMALS AND PLANTS (TODO 116; Marek 12-13, the 23rd: *"extraction of genes from animals and updating animals should be some separate researches that use both Medical and Biology"*; the 244th: *"it could have a lot more genes,
- * depending and circumstances"*). The law is the people's (Lore `03b` §1): one gene a slot, every gene one of the bank's own ({@link Data#GENES}). `data/wildgenes.json` holds what is known of each kind, its {@link Pool}; ONE animal carries one gene in
+ * depending and circumstances"*). The law is the people's (Lore `03b` §1): one gene a slot; the genes are the animals' own ({@link Data#WILD}, the 248th: *"It makes very little sense for them to have human genes."*) and the bank's older ones of a beast. `data/wildgenes.json` holds what is known of each kind, its {@link Pool}; ONE animal carries one gene in
  * each slot of it, and where it lived adds to it ({@link #mutations}).
  * <ul>
  * <li><b>{@link #ANIMALS}</b> (the first card): a tissue sample from the field ({@link Loot#sample}) is read at the gene bank, and so are the base's own herds and plants: their genes into the bank. A man's sample goes by the older card, Gene extraction.</li>
@@ -90,7 +90,7 @@ final class WildGenes {
     /** A man's, as born: one in most slots, the common ones (T1) four times as often as the uncommon (T2); no looks, no organs. */
     static List<String> human(Random r) {
         Map<String, List<Data.Gene>> by = new LinkedHashMap<>();
-        for (Data.Gene g : Data.GENES.values()) if (g.tierNo() <= 2 && !Set.of("ORGAN", "Look", "Aptitude", Data.NECROSIS).contains(g.slot()) && !g.real().isEmpty()) by.computeIfAbsent(g.key(), k -> new ArrayList<>()).add(g);
+        for (Data.Gene g : Data.GENES.values()) if (g.tierNo() <= 2 && !Data.WILD.contains(g.name()) && !Set.of("ORGAN", "Look", "Aptitude", Data.NECROSIS).contains(g.slot()) && !g.real().isEmpty()) by.computeIfAbsent(g.key(), k -> new ArrayList<>()).add(g);
         List<String> l = new ArrayList<>();
         for (List<Data.Gene> v : by.values()) {
             int n = v.stream().mapToInt(g -> g.tierNo() == 1 ? 4 : 1).sum(), k = r.nextInt(n);

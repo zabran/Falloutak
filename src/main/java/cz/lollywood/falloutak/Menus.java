@@ -1199,7 +1199,7 @@ final class Menus {
                 double pain0 = o.c().survival.getOrDefault(Rules.Stat.PAIN, 0.0);
                 String r = Diseases.treat(o.c(), name, act, "", 1, pl.character(x));
                 if (used != null && used.startsWith("anaesthesia")) {
-                    o.c().survival.put(Rules.Stat.PAIN, pain0);
+                    o.c().survival.put(Rules.Stat.PAIN, pain0 + Genes.anaesthetic(o.c()) * Math.max(0, o.c().survival.getOrDefault(Rules.Stat.PAIN, 0.0) - pain0));
                     if (used.contains("chloroform") && pl.character(x).skill("Medicine") < Meds.CHLOROFORM_NEED) {
                         o.c().arrestAt = o.c().now();
                         o.c().arrestCause = "chloroform";

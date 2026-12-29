@@ -13,27 +13,21 @@
     "Wild boar"
    ],
    "genes": [
+    "Shoulder shield",
     "Thick hide",
-    "Thick skin",
+    "Tusks",
+    "Rooting snout",
     "Scent",
-    "Keen nose",
     "Insulating fat",
     "Fur",
-    "Venom-proof",
     "Scavenger",
-    "Warrior",
-    "Reckless",
-    "Dense bones",
-    "Unbreakable",
-    "Heavy muscle",
-    "Power fibres",
-    "Big liver",
-    "Healthy liver",
-    "Fat storer",
-    "Myopic",
-    "Colour-blind",
-    "Sharp",
-    "Fair"
+    "Venom-proof",
+    "Headlong rush",
+    "Worse when wounded",
+    "Small eyes",
+    "Soaks it up",
+    "Windfall drunk",
+    "No sweat"
    ]
   },
   {
@@ -49,24 +43,19 @@
     "Vepřo knedlo zelo"
    ],
    "genes": [
-    "Double muscle",
-    "Heavy muscle",
-    "Fat storer",
-    "Big boned",
-    "Venom-proof",
-    "Scavenger",
-    "Scent",
+    "Pink skin",
+    "Tusks",
+    "Rooting snout",
+    "Hard hooves",
     "Insulating fat",
-    "Sharp",
-    "Bright",
-    "Myopic",
-    "Healthy liver",
-    "Fair",
-    "Worrier",
-    "Calm",
-    "Sleepy",
-    "Compact",
-    "Bull heart"
+    "Barn-weak",
+    "Scavenger",
+    "Big litter",
+    "Double muscle",
+    "Bull heart",
+    "Small eyes",
+    "No sweat",
+    "Windfall drunk"
    ]
   },
   {
@@ -83,26 +72,19 @@
     "Clean milk"
    ],
    "genes": [
+    "Horns",
+    "Four stomachs",
+    "Draught back",
     "Double muscle",
-    "Lean muscle",
-    "Thrifty",
-    "Milk-intolerant",
-    "Calm",
-    "Steady",
-    "Dense bones",
+    "Hard hooves",
+    "Standing sleep",
+    "Side eyes",
     "Tapetum",
-    "Colour-blind",
-    "Short sleep tuned",
-    "Bull heart",
     "Thick hide",
-    "Red-haired",
-    "Mild FAAH",
-    "Heat tolerant",
-    "Sweaty",
-    "Tall",
-    "Booroola",
-    "Scavenger",
-    "Fur"
+    "Bull heart",
+    "Big ears",
+    "Fur",
+    "Barn-weak"
    ]
   },
   {
@@ -117,23 +99,18 @@
     "Horses"
    ],
    "genes": [
-    "Endurance fibres",
-    "Unstoppable",
+    "Lather",
+    "Deep chest",
     "Bull heart",
-    "Oxygen tuned",
-    "Short sleep tuned",
+    "Draught back",
+    "Bounding legs",
+    "Hard hooves",
+    "Standing sleep",
+    "Side eyes",
     "Tapetum",
-    "Sharp sight",
-    "Worrier",
-    "Hair trigger",
-    "Sweaty",
-    "Brittle bones",
-    "Light frame",
     "Big ears",
-    "Tall",
-    "Fur",
-    "Mild FAAH",
-    "Fast metabolism"
+    "Glass legs",
+    "Fur"
    ]
   },
   {
@@ -147,21 +124,18 @@
     "Goat milk"
    ],
    "genes": [
+    "Horns",
+    "Ram's skull",
+    "Tin-can gut",
     "Scavenger",
-    "Thrifty",
-    "Light frame",
+    "Four stomachs",
+    "Hard hooves",
+    "Bounding legs",
+    "Side eyes",
     "Tapetum",
-    "Reckless",
-    "Warrior",
-    "Fur",
-    "Big liver",
-    "Endurance fibres",
     "Booroola",
-    "Compact",
-    "Scent",
-    "Sharp",
-    "Healthy liver",
-    "Milk-intolerant"
+    "Fur",
+    "Freezes in the lights"
    ]
   },
   {
@@ -176,18 +150,18 @@
     "Mouflons"
    ],
    "genes": [
-    "Unbreakable",
-    "Fur",
+    "Horns",
+    "Ram's skull",
+    "Four stomachs",
+    "Hard hooves",
+    "Bounding legs",
+    "Side eyes",
     "Tapetum",
-    "Sharp sight",
-    "Thrifty",
-    "Worrier",
+    "Big ears",
     "Booroola",
-    "Endurance fibres",
-    "Highlander",
-    "Oxygen tuned",
-    "Keen nose",
-    "Milk-intolerant"
+    "Fur",
+    "Soaks it up",
+    "Standing sleep"
    ]
   },
   {
@@ -203,20 +177,22 @@
     "Deer"
    ],
    "genes": [
-    "Light frame",
-    "Brittle bones",
+    "Antlers",
+    "Hard hooves",
+    "Four stomachs",
+    "Dappled coat",
+    "Bounding legs",
+    "Glass legs",
+    "Side eyes",
     "Tapetum",
-    "Sharp sight",
     "Big ears",
     "Scent",
-    "Worrier",
-    "Endurance fibres",
-    "Fast metabolism",
+    "Standing sleep",
+    "Freezes in the lights",
+    "Soaks it up",
     "Fur",
-    "Brown fat",
     "Bull heart",
-    "Long-lived family",
-    "Short sleep tuned"
+    "Windfall drunk"
    ]
   },
   {
@@ -231,27 +207,19 @@
     "Dogs"
    ],
    "genes": [
+    "Reads faces",
+    "Bone-cracker jaws",
+    "Tireless trot",
+    "Double muscle",
+    "Flat face",
     "Scent",
     "Keen senses",
     "Tapetum",
-    "Colour-blind",
     "Scavenger",
-    "Broad HLA",
-    "Steady",
-    "Warrior",
-    "Calm",
-    "Endurance fibres",
-    "Double muscle",
-    "Thrifty",
     "Fur",
     "Short fur",
-    "Compact",
-    "Laron",
-    "Tall",
-    "Sharp",
-    "Sleepy",
-    "Unbreakable",
-    "Mild FAAH"
+    "Big litter",
+    "No sweat"
    ]
   },
   {
@@ -266,23 +234,18 @@
     "Wolves"
    ],
    "genes": [
+    "Alpha's voice",
+    "Bone-cracker jaws",
+    "Tireless trot",
     "Scent",
     "Keen senses",
     "Tapetum",
-    "Strong immunity",
-    "Scavenger",
-    "Warrior",
-    "Steady",
-    "Endurance fibres",
-    "Lean muscle",
     "Fur",
-    "Cold-adapted",
-    "Unbreakable",
+    "Scavenger",
     "Bull heart",
-    "Thrifty",
-    "DEC2",
-    "Tough skin",
-    "Milk-intolerant"
+    "Nocturnal",
+    "Bottomless hunger",
+    "No sweat"
    ]
   },
   {
@@ -297,20 +260,19 @@
     "Tigers"
    ],
    "genes": [
-    "Predator frame",
-    "Cat frame",
+    "Tiger's roar",
+    "Pounce",
     "Claws",
+    "Velvet pads",
+    "Cat frame",
+    "Cold stare",
     "Tapetum",
-    "Heavy muscle",
-    "Unstoppable",
     "Keen senses",
     "Short fur",
-    "Sleepy",
-    "Dead calm",
-    "Thick skin",
-    "Scavenger",
-    "Milk-intolerant",
-    "Bull heart"
+    "Lone hunter",
+    "Dappled coat",
+    "Catnip fool",
+    "Bottomless hunger"
    ]
   },
   {
@@ -325,17 +287,19 @@
     "Snow leopards"
    ],
    "genes": [
-    "Cat frame",
+    "Pounce",
     "Claws",
+    "Velvet pads",
+    "Balancing tail",
+    "Cat frame",
+    "Cold stare",
     "Tapetum",
-    "Highlander",
-    "Oxygen tuned",
-    "Fur",
     "Keen senses",
-    "Calm",
-    "Sleepy",
-    "Lean muscle",
-    "Fast metabolism"
+    "Fur",
+    "Lone hunter",
+    "Dappled coat",
+    "Catnip fool",
+    "Bottomless hunger"
    ]
   },
   {
@@ -348,18 +312,19 @@
    ],
    "had": [],
    "genes": [
+    "Quicksilver",
+    "Lone hunter",
+    "Musky",
+    "Folding ribs",
     "Cat frame",
+    "Velvet pads",
+    "Balancing tail",
     "Claws",
     "Scent",
-    "Hair trigger",
-    "Reckless",
-    "Fast metabolism",
-    "Racing metabolism",
-    "Fur",
-    "Compact",
     "Tapetum",
-    "Scavenger",
-    "Milk-intolerant"
+    "Fur",
+    "Nocturnal",
+    "Bottomless hunger"
    ]
   },
   {
@@ -372,20 +337,21 @@
    ],
    "had": [],
    "genes": [
-    "Tough skin",
-    "Thick hide",
-    "Venom-proof",
-    "Strong immunity",
+    "Loose hide",
+    "Musky",
+    "No retreat",
+    "Digging paws",
     "Claws",
+    "Worse when wounded",
+    "Venom-proof",
+    "Scavenger",
     "Scent",
-    "Marsili",
-    "FAAH-OUT",
-    "Fat storer",
-    "Myopic",
-    "Warrior",
+    "Small eyes",
+    "Winter sleeper",
+    "Nocturnal",
+    "Burrow-born",
     "Fur",
-    "Sleepy",
-    "Dense bones"
+    "Insulating fat"
    ]
   },
   {
@@ -398,16 +364,17 @@
    ],
    "had": [],
    "genes": [
-    "Strong immunity",
-    "Keen senses",
+    "Echo-ear",
     "Big ears",
-    "Light frame",
-    "Long life",
-    "Sleepy",
-    "Oxygen tuned",
-    "Racing metabolism",
-    "Myopic",
-    "Cold blood"
+    "Skin wings",
+    "Bird bones",
+    "Clinging feet",
+    "Winter sleeper",
+    "Nocturnal",
+    "Cold blood",
+    "Short fur",
+    "Small eyes",
+    "Bottomless hunger"
    ]
   },
   {
@@ -420,19 +387,19 @@
     "Rats"
    ],
    "genes": [
-    "Scavenger",
-    "Prion-proof",
-    "Scent",
-    "Arsenic-proof",
-    "Big liver",
-    "Fast metabolism",
-    "Compact",
+    "Rat's hunch",
+    "Burrow-born",
+    "Chisel teeth",
+    "Folding ribs",
+    "Balancing tail",
     "Clever paws",
-    "Reckless",
-    "Myopic",
-    "Sharp",
-    "ADRB1",
-    "Quick study"
+    "Scavenger",
+    "Garbage gut",
+    "Scent",
+    "Big litter",
+    "Nocturnal",
+    "Short fur",
+    "Small eyes"
    ]
   },
   {
@@ -445,17 +412,15 @@
     "Pigeons"
    ],
    "genes": [
-    "Light frame",
-    "Sharp sight",
-    "Tetrachromat",
-    "Oxygen tuned",
-    "Fast metabolism",
-    "Steady",
-    "Endurance fibres",
-    "Bright",
+    "The way home",
+    "Flight muscle",
+    "Bird bones",
+    "Gizzard",
+    "Side eyes",
+    "One eye open",
     "Scavenger",
-    "Compact",
-    "Brittle bones"
+    "Barn-weak",
+    "Bull heart"
    ]
   },
   {
@@ -468,20 +433,18 @@
     "Rabbits"
    ],
    "genes": [
+    "Rabbit's foot",
+    "Chisel teeth",
+    "Burrow-born",
+    "Bounding legs",
     "Big ears",
-    "Worrier",
-    "Fast metabolism",
-    "Thrifty",
-    "Booroola",
-    "Compact",
-    "Power fibres",
+    "Side eyes",
+    "Big litter",
     "Short fur",
-    "Brittle bones",
-    "Tapetum",
-    "ADRB1",
-    "Scavenger",
-    "Fair",
-    "Milk-intolerant"
+    "Freezes in the lights",
+    "Glass legs",
+    "No sweat",
+    "Barn-weak"
    ]
   },
   {
@@ -496,19 +459,18 @@
     "Clean eggs"
    ],
    "genes": [
-    "Light frame",
-    "Brittle bones",
-    "Tetrachromat",
-    "Myopic",
-    "Reckless",
-    "Worrier",
-    "Fast metabolism",
-    "Compact",
-    "ADRB1",
-    "Scavenger",
+    "Headless run",
+    "Egg-layer",
+    "Gizzard",
+    "Bird bones",
     "Double muscle",
-    "Red cheeks",
-    "Brown fat"
+    "One eye open",
+    "Side eyes",
+    "Small eyes",
+    "Scavenger",
+    "Barn-weak",
+    "Freezes in the lights",
+    "No sweat"
    ]
   },
   {
@@ -521,16 +483,19 @@
     "Runner ducks"
    ],
    "genes": [
+    "Off a duck's back",
+    "Waddle",
+    "Bird bones",
+    "Oiled down",
     "Webbing",
+    "Egg-layer",
+    "Gizzard",
+    "Flight muscle",
+    "One eye open",
+    "Side eyes",
+    "Diving reflex",
     "Insulating fat",
-    "Brown fat",
-    "Diver",
-    "Light frame",
-    "Brittle bones",
-    "Tetrachromat",
-    "Scavenger",
-    "DEC2",
-    "Calm"
+    "Barn-weak"
    ]
   },
   {
@@ -543,18 +508,16 @@
     "Raw fish"
    ],
    "genes": [
-    "Diving reflex",
-    "Cold blood",
+    "Gills",
+    "Side line",
+    "Slime coat",
     "Aquatic skin",
-    "Calm",
-    "Scavenger",
-    "Fat storer",
-    "Keen nose",
-    "Cold-adapted",
-    "Colour-blind",
-    "Long life",
-    "Milk-intolerant",
-    "Dead calm"
+    "Dries out",
+    "Cold-blooded",
+    "Diving reflex",
+    "Patient ambush",
+    "Side eyes",
+    "Scavenger"
    ]
   },
   {
@@ -567,15 +530,17 @@
    ],
    "had": [],
    "genes": [
-    "Cold blood",
-    "Aquatic skin",
-    "Moss hair",
+    "Acid slime",
+    "Boneless",
+    "Slug's pace",
+    "Slime coat",
+    "Dries out",
+    "Clinging feet",
+    "Cold-blooded",
     "Garbage gut",
-    "Keen nose",
-    "Light-sensitive",
-    "Marsili",
-    "Calm",
-    "Sleepy"
+    "Cold blood",
+    "Nocturnal",
+    "Small eyes"
    ]
   },
   {
@@ -590,19 +555,18 @@
     "Dam beavers"
    ],
    "genes": [
+    "Dam-builder",
+    "Flat tail",
+    "Chisel teeth",
     "Webbing",
-    "Diving reflex",
+    "Clever paws",
+    "Oiled down",
+    "Thick hide",
     "Insulating fat",
     "Fur",
-    "Dense bones",
-    "Maker's hands",
-    "Keen nose",
-    "Myopic",
-    "Thick hide",
-    "Steady",
-    "Heavy muscle",
-    "Sharp",
-    "Big boned"
+    "Diving reflex",
+    "Burrow-born",
+    "Small eyes"
    ]
   },
   {
@@ -617,17 +581,19 @@
     "Radmie"
    ],
    "genes": [
-    "Venom-proof",
-    "Cold blood",
-    "Keen nose",
-    "Calm",
-    "Marsili",
-    "Thrifty",
+    "Heat pits",
+    "Venom fangs",
+    "Shed skin",
     "Tough skin",
-    "Unstoppable",
-    "Dsup",
-    "Night owl",
-    "Sleepy"
+    "Rare meals",
+    "Patient ambush",
+    "Cold stare",
+    "Small eyes",
+    "Venom-proof",
+    "Cold-blooded",
+    "Winter sleeper",
+    "Cold blood",
+    "Hot-ground born"
    ]
   },
   {
@@ -642,19 +608,19 @@
     "Trhač"
    ],
    "genes": [
+    "Rapeseed mane",
+    "Tusks",
+    "Shoulder shield",
     "Thick hide",
-    "Heavy muscle",
-    "Unstoppable",
-    "Unbreakable",
-    "Dense bones",
-    "Venom-proof",
-    "Warrior",
+    "Headlong rush",
+    "Rooting snout",
+    "Worse when wounded",
     "Bull heart",
-    "Big boned",
-    "Dsup",
+    "Garbage gut",
     "Insulating fat",
-    "Myopic",
-    "Garbage gut"
+    "Hot-ground born",
+    "Small eyes",
+    "No sweat"
    ]
   },
   {
@@ -670,18 +636,17 @@
     "Krtek"
    ],
    "genes": [
-    "Six fingers",
-    "Oxygen tuned",
+    "Ground-feel",
     "Scent",
-    "Myopic",
+    "Born blind",
+    "Digging paws",
     "Claws",
+    "Burrow-born",
+    "Thick hide",
     "Short fur",
-    "Fast metabolism",
-    "Dsup",
-    "ADRB1",
-    "Heavy muscle",
-    "Worrier",
-    "Elephant p53"
+    "Cold blood",
+    "Hot-ground born",
+    "Bottomless hunger"
    ]
   },
   {
@@ -696,17 +661,17 @@
     "Ropák"
    ],
    "genes": [
+    "Oil drinker",
+    "Greasy hide",
+    "Rooting snout",
+    "Tusks",
     "Garbage gut",
     "Scavenger",
-    "Big liver",
-    "Dsup",
     "Insulating fat",
-    "Fat storer",
-    "Thick skin",
-    "Calm",
-    "Heat tolerant",
-    "Sleepy",
-    "Healthy liver"
+    "Big litter",
+    "Hot-ground born",
+    "Small eyes",
+    "No sweat"
    ]
   },
   {
@@ -719,16 +684,17 @@
    ],
    "had": [],
    "genes": [
-    "Superclotting",
+    "Balloon belly",
+    "Numbing spit",
     "Half blood gut",
+    "Chitin",
+    "Shed skin",
+    "Clinging feet",
+    "Rare meals",
+    "Patient ambush",
+    "Cold-blooded",
     "Cold blood",
-    "Thrifty",
-    "Marsili",
-    "Keen nose",
-    "Scavenger",
-    "Tough skin",
-    "Calm",
-    "Myopic"
+    "Small eyes"
    ]
   },
   {
@@ -742,17 +708,15 @@
    ],
    "had": [],
    "genes": [
-    "Wrist sting I",
-    "Warrior",
-    "Reckless",
-    "Light frame",
-    "Tetrachromat",
-    "Fast metabolism",
-    "ADRB1",
+    "Stinger",
+    "Swarm anger",
+    "Chitin",
+    "Clinging feet",
+    "Side eyes",
     "Venom-proof",
-    "Sharp sight",
-    "Brown fat",
-    "Brittle bones"
+    "Cold-blooded",
+    "Bottomless hunger",
+    "Windfall drunk"
    ]
   },
   {
@@ -768,18 +732,20 @@
     "Two-headed venison"
    ],
    "genes": [
-    "Quick study",
+    "Second head",
+    "Antlers",
+    "Hard hooves",
+    "Four stomachs",
+    "Dappled coat",
+    "Bounding legs",
+    "Glass legs",
     "Night eyes",
     "Big ears",
-    "Light frame",
-    "Endurance fibres",
-    "Worrier",
+    "Standing sleep",
+    "Freezes in the lights",
+    "Soaks it up",
     "Fur",
-    "Fast metabolism",
-    "Made for change",
-    "ATM carrier",
-    "Bull heart",
-    "Short sleep tuned"
+    "Made not to last"
    ]
   },
   {
@@ -794,18 +760,20 @@
     "Copper foxes"
    ],
    "genes": [
-    "Hunter's senses",
-    "Night eyes",
-    "Cat frame",
+    "Fox's wit",
+    "Copper tooth",
     "Spark fingers",
+    "Velvet pads",
+    "Cat frame",
+    "Hunter's senses",
+    "Scent",
+    "Night eyes",
+    "Tapetum",
     "Garbage gut",
     "Fur",
-    "Sharp-plus",
-    "Racing metabolism",
-    "Dead calm",
-    "Fragile DNA",
-    "Claws",
-    "Compact"
+    "Nocturnal",
+    "Big litter",
+    "Made not to last"
    ]
   },
   {
@@ -820,17 +788,18 @@
     "Lock raccoons"
    ],
    "genes": [
+    "Latch fingers",
     "Clever paws",
-    "Raccoon frame",
+    "Washes its food",
     "Garbage gut",
+    "Raccoon frame",
     "Masked face",
     "Night eyes",
-    "Designer mind",
     "Fur",
-    "Reckless",
-    "Fragile DNA",
-    "Maker's hands",
-    "Impervious"
+    "Insulating fat",
+    "Nocturnal",
+    "Winter sleeper",
+    "Made not to last"
    ]
   },
   {
@@ -845,16 +814,18 @@
     "Eagle-owls"
    ],
    "genes": [
+    "Silent feathers",
+    "Stoop",
+    "Flight muscle",
     "Hollow bones",
-    "Night eyes",
-    "Hunter's senses",
     "Claws",
-    "Dead calm",
-    "Racing metabolism",
-    "Oxygen reserve",
-    "Fragile DNA",
-    "Fur",
-    "Rarely tired"
+    "Night eyes",
+    "Cold stare",
+    "Hunter's senses",
+    "Lone hunter",
+    "Nocturnal",
+    "Bottomless hunger",
+    "Made not to last"
    ]
   },
   {
@@ -869,15 +840,18 @@
     "Silk spiders"
    ],
    "genes": [
-    "Bone lattice",
-    "Cold blood",
-    "Dead calm",
-    "Toxin immunity",
-    "Wrist sting II",
-    "Fragile DNA",
-    "Night eyes",
-    "Thrifty",
-    "Dense skin"
+    "Spinnerets",
+    "Eight eyes",
+    "Clinging feet",
+    "Chitin",
+    "Shed skin",
+    "Patient ambush",
+    "Lone hunter",
+    "Rare meals",
+    "Venom-proof",
+    "Cold-blooded",
+    "Nocturnal",
+    "Made not to last"
    ]
   },
   {
@@ -897,20 +871,18 @@
     "Templated dogs"
    ],
    "genes": [
+    "Howler's throat",
+    "Ghost coat",
+    "Thick hide",
+    "Bone-cracker jaws",
+    "Electric organ",
+    "Tireless trot",
     "Hunter's senses",
     "Night eyes",
-    "Designer muscle",
-    "Pain gate",
-    "Thick hide",
-    "Fireproof",
-    "Spark fingers",
-    "Dead calm",
-    "Apex frame",
-    "Perfect immunity",
-    "Rarely tired",
-    "Regeneration",
-    "Fragile DNA",
-    "Oxygen reserve"
+    "Worse when wounded",
+    "Short fur",
+    "Bottomless hunger",
+    "Made not to last"
    ]
   },
   {
@@ -928,16 +900,17 @@
     "Honey"
    ],
    "genes": [
-    "Wrist sting II",
-    "Hollow bones",
-    "Tetrachromat",
-    "Rarely tired",
-    "Steady",
-    "Perfect immunity",
-    "Racing metabolism",
-    "Thermal fat",
-    "Fragile DNA",
-    "Green thumb"
+    "Stinger",
+    "Hive mind",
+    "The way home",
+    "Royal jelly",
+    "Made not to last",
+    "Swarm anger",
+    "Chitin",
+    "Clinging feet",
+    "Side eyes",
+    "Venom-proof",
+    "Cold-blooded"
    ]
   },
   {
@@ -950,16 +923,20 @@
    ],
    "had": [],
    "genes": [
-    "Regeneration III",
-    "Aquatic skin",
-    "Diving reflex",
-    "Impervious",
-    "Cold blood",
-    "Toxin immunity",
-    "Fragile DNA",
-    "Dead calm",
+    "Dream sweat",
+    "Sticky tongue",
+    "Regrown leg",
+    "Slime coat",
+    "Dries out",
     "Webbing",
-    "Sleepy"
+    "Bounding legs",
+    "Patient ambush",
+    "Anoxia",
+    "Diving reflex",
+    "Winter sleeper",
+    "Nocturnal",
+    "Cold-blooded",
+    "Made not to last"
    ]
   },
   {
@@ -974,17 +951,20 @@
     "Guard geese"
    ],
    "genes": [
+    "Goose temper",
+    "No retreat",
+    "Steel beak",
+    "Waddle",
     "Hollow bones",
-    "Oxygen reserve",
+    "Oiled down",
+    "Webbing",
+    "Egg-layer",
+    "Gizzard",
+    "Flight muscle",
+    "One eye open",
     "Night eyes",
-    "Dead calm",
-    "Warrior",
-    "Thermal fat",
-    "Hunter's senses",
-    "Fragile DNA",
-    "Fat storer",
-    "Rarely tired",
-    "Webbing"
+    "Insulating fat",
+    "Made not to last"
    ]
   },
   {
@@ -997,15 +977,16 @@
    ],
    "had": [],
    "genes": [
-    "Raccoon frame",
+    "Latch fingers",
     "Clever paws",
+    "Washes its food",
     "Garbage gut",
+    "Raccoon frame",
     "Masked face",
-    "Sharp-plus",
-    "Fur",
     "Tapetum",
-    "Haggler",
-    "Calm"
+    "Fur",
+    "Nocturnal",
+    "Winter sleeper"
    ]
   },
   {
@@ -1022,15 +1003,13 @@
     "Bramboráky"
    ],
    "genes": [
-    "Thrifty",
-    "Regeneration I",
-    "Big liver",
-    "Compact",
-    "Cold-adapted",
-    "Light-sensitive",
-    "Fat storer",
-    "Endurance fibres",
-    "Sleepy"
+    "Eyes all over",
+    "Green skin",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   },
   {
@@ -1047,15 +1026,12 @@
     "Milled flour"
    ],
    "genes": [
-    "Tall",
-    "Compact",
-    "Thrifty",
-    "Fair",
-    "Endurance fibres",
-    "Steady",
-    "Heat tolerant",
-    "Brittle bones",
-    "Booroola"
+    "Stiff straw",
+    "Ears of grain",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Wilts"
    ]
   },
   {
@@ -1069,14 +1045,12 @@
     "Dried beans"
    ],
    "genes": [
-    "G6PD-deficient",
-    "Lean muscle",
-    "Thrifty",
-    "Healthy liver",
-    "PCSK9 off",
-    "Tall",
-    "Milk-intolerant",
-    "Strong immunity"
+    "Root guests",
+    "Windy",
+    "Bitter sap",
+    "Deep roots",
+    "Sun-fed",
+    "Wilts"
    ]
   },
   {
@@ -1090,13 +1064,12 @@
     "Oil cake"
    ],
    "genes": [
-    "PCSK9 off",
-    "Brown fat",
-    "Insulating fat",
-    "Tall",
-    "PON1 fast",
-    "Fashion: hair",
-    "Flusher"
+    "Oily seed",
+    "Mustard bite",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Wilts"
    ]
   },
   {
@@ -1110,13 +1083,12 @@
     "Linseed oil"
    ],
    "genes": [
-    "Lean muscle",
-    "PCSK9 off",
-    "Light frame",
-    "Fashion: eyes",
-    "Tough skin",
-    "Calm",
-    "G6PD-deficient"
+    "Bast fibre",
+    "Morning blue",
+    "Winter-hard",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   },
   {
@@ -1129,12 +1101,13 @@
     "Hay"
    ],
    "genes": [
-    "Green thumb",
+    "Four leaves",
+    "Root guests",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
     "Moss hair",
-    "Thrifty",
-    "Steady",
-    "Rh-null",
-    "Light-sensitive"
+    "Wilts"
    ]
   },
   {
@@ -1147,13 +1120,12 @@
     "Sauerkraut"
    ],
    "genes": [
-    "Broad HLA",
-    "Big liver",
-    "Elephant p53",
-    "Arctic fat-burner",
-    "Moss hair",
-    "Compact",
-    "Flusher"
+    "Layered leaves",
+    "Mustard bite",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Wilts"
    ]
   },
   {
@@ -1168,15 +1140,14 @@
     "Wild mushrooms"
    ],
    "genes": [
-    "Cold blood",
-    "Garbage gut",
-    "Dsup",
-    "Light-sensitive",
-    "Night owl",
-    "Grey pallor",
-    "Made for change",
-    "Big liver",
-    "Calm"
+    "Feeds on rot",
+    "Threads in the dark",
+    "Soaks it up",
+    "Hot-ground born",
+    "Slime coat",
+    "Dries out",
+    "Nocturnal",
+    "Bitter sap"
    ]
   },
   {
@@ -1189,16 +1160,14 @@
     "Wild greens"
    ],
    "genes": [
+    "Nettle skin",
     "Moss hair",
-    "Marsili",
-    "Strong immunity",
-    "Oxygen tuned",
-    "Superclotting",
-    "Tough skin",
-    "Wild instinct",
-    "Green thumb",
-    "Light-sensitive",
-    "Fashion: hair"
+    "Weed's will",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   },
   {
@@ -1211,13 +1180,13 @@
     "Cannabis"
    ],
    "genes": [
-    "FAAH-OUT",
-    "Calm",
-    "Sleepy",
-    "Tall",
-    "Fat storer",
-    "Tough skin",
-    "Chem resistant"
+    "Bast fibre",
+    "Deep roots",
+    "Mellow",
+    "Sun-fed",
+    "Bitter sap",
+    "Moss hair",
+    "Wilts"
    ]
   },
   {
@@ -1230,14 +1199,12 @@
     "Opium"
    ],
    "genes": [
-    "Mild FAAH",
-    "CYP2D6 ultrarapid",
-    "Calm",
-    "Chem reliant",
-    "Fashion: hair",
-    "Sleepy",
-    "No pain",
-    "Light frame"
+    "Poppy milk",
+    "Paper petals",
+    "Winter-hard",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   },
   {
@@ -1250,13 +1217,12 @@
     "Nicotine"
    ],
    "genes": [
-    "Slow caffeine",
-    "PON1 fast",
-    "Bright",
-    "Big liver",
-    "Chem reliant",
-    "Tall",
-    "ATM carrier"
+    "Nicotine sap",
+    "Green skin",
+    "Deep roots",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   },
   {
@@ -1269,13 +1235,13 @@
     "Ephedra"
    ],
    "genes": [
-    "Reckless",
-    "Fast metabolism",
-    "Endurance fibres",
-    "Short sleep tuned",
-    "Heat tolerant",
-    "Sleepy",
-    "Hair trigger"
+    "Racing sap",
+    "Desert twigs",
+    "Sun-fed",
+    "Deep roots",
+    "Winter-hard",
+    "Bitter sap",
+    "Soaks it up"
    ]
   },
   {
@@ -1288,13 +1254,12 @@
     "Ersatz coffee"
    ],
    "genes": [
-    "Healthy liver",
-    "Slow caffeine",
-    "Fashion: eyes",
-    "Thrifty",
-    "Supertaster",
-    "Cold-adapted",
-    "Flusher"
+    "Bitter root",
+    "Opens at noon",
+    "Deep roots",
+    "Winter-hard",
+    "Sun-fed",
+    "Wilts"
    ]
   },
   {
@@ -1308,12 +1273,12 @@
     "Strychnos seedling"
    ],
    "genes": [
-    "Big liver",
-    "Hair trigger",
-    "Unstoppable",
-    "Tall",
-    "Supertaster",
-    "Brittle bones"
+    "Arrow sap",
+    "Twitching sap",
+    "Deep roots",
+    "Sun-fed",
+    "Bitter sap",
+    "Wilts"
    ]
   }
  ]

@@ -40,6 +40,15 @@ public final class Genes {
      */
     static int frame(Character c) { return c == null ? 0 : (int) Math.round(c.other("cripple_e")); }
 
+    /** Nothing takes him off his feet ({@code stands}: *Unstoppable*): neither thrown down nor back; the stun is another key ({@code no_knockdown}: Psycho, roots, a goose). */
+    static boolean stands(Character c) { return c != null && (c.other("stands") > 0 || c.other("no_knockdown") > 0); }
+
+    /** The share of the Pain an anaesthetic leaves ({@code anaesthetic}: *Red-haired*). */
+    static double anaesthetic(Character c) { return c == null ? 0 : Math.min(1, c.other("anaesthetic")); }
+
+    /** What a hungry body loses of its Strength, × this ({@code starve_muscle}: *Designer muscle* half). */
+    static int starved(Character c, String stage, int attr, int mod) { return attr == Rules.S && mod < 0 && stage.endsWith("Starvation") ? (int) Math.ceil(mod * (1 - Math.min(1, c.other("starve_muscle"))) - 1e-9) : mod; }
+
     // ------------------------------------------------------------------ the heart (the Cancer slot's genes)
     /** Cancer's yearly roll × this ({@code cancer}: *Elephant p53* 0.25, *Mole-rat* 0.1, *Rad shield* 0.5). */
     static double cancer(Character c) { return factor(c, "cancer"); }
