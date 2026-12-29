@@ -392,7 +392,7 @@ final class WorldMap {
     /** A coarse kind a power's own patrols leave be (TODO 140): its patrols and armies, the traders. */
     static boolean peaceful(String key) { return key.startsWith("patrol") || key.startsWith("army") || key.equals("traders"); }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
-    int groundAt(int i, int j) { return ground[i * w + j]; }
+    int groundAt(int i, int j) { int g = ground[i * w + j]; return g <= 0 || Diplomacy.st.cleaned.isEmpty() ? g : Math.max(0, g - Diplomacy.eased(this, i, j)); }
 
     /**
      * THE RADIATION PLACES (Marek 12-16, 77th: *"the radiation areas are "places", there should be areas where you can get irradiated, if
@@ -408,7 +408,7 @@ final class WorldMap {
     /** The rads an hour in a sector in the game's year: its hot patch's, else 0. */
     double spotRads(int i, int j, double years) {
         if (!inside(i, j)) return 0;
-        int g = Math.max(0, Math.min(3, (int) ground[i * w + j]));
+        int g = Math.max(0, Math.min(3, groundAt(i, j)));
         return spot(seed, g, Math.floorDiv(i, SPOT_PATCH), Math.floorDiv(j, SPOT_PATCH), years);
     }
 
@@ -499,7 +499,7 @@ final class WorldMap {
             if (k == 0) continue;
             d.merge(b.key, k * (b.fighters * outShare / b.party * hoursOut / 12) / area, Double::sum);
         }
-        if (inside(i, j) && traded(i, j) && ground[i * w + j] <= 1 && roadSum > 0 && road16[i * w + j] > 0)
+        if (inside(i, j) && traded(i, j) && groundAt(i, j) <= 1 && roadSum > 0 && road16[i * w + j] > 0)
             d.merge("traders", road16[i * w + j] / 16.0 / roadSum * traders * hoursOut / 12 / area, Double::sum);
         if (coarseCell > 0 && inside(i, j)) {
             int c = (i / coarseCell) * coarseW + j / coarseCell;

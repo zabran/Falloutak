@@ -354,12 +354,14 @@ final class Tick {
     // ------------------------------------------------------------------ the GM's
     /** Every raider base within km of (i, j) is gone; what it held comes off the region's raiders for good; a group with no base left
      *  leaves its ground to whoever moves in. Returns {bases, fighters}. */
-    double[] clear(double i0, double j0, double km) {
+    double[] clear(double i0, double j0, double km) { return clear(b -> dist(b.i + 0.5, b.j + 0.5, i0, j0) <= km); }
+
+    double[] clear(java.util.function.Predicate<WorldMap.Src> which) {
         double[] before = {raiders(0), raiders(1)};
         double n = 0, f = 0;
         java.util.Set<String> lost = new java.util.HashSet<>();
         for (WorldMap.Src b : m.bases) {
-            if (b.cleared || !b.type.equals("raiders") || dist(b.i + 0.5, b.j + 0.5, i0, j0) > km) continue;
+            if (b.cleared || !b.type.equals("raiders") || !which.test(b)) continue;
             b.cleared = true; n++; f += b.fighters; lost.add(b.group);
         }
         // what came off each economy stays off it (`09j` H)

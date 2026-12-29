@@ -152,6 +152,13 @@ final class Talks {
     /** As agreed with them ({@link Diplomacy#tollShare}). */
     static int toll(Player p, String f) { return (int) Math.round(toll(p) * Diplomacy.tollShare(f)); }
 
+    /** What these want of him: whatever came into their heads (the 242nd; {@link Tolls}), of friends never more than the fair hour a head. */
+    static int toll(Player p, Travel.Met m) {
+        if (m.tollHours < 0) { m.tollHours = Tolls.hours(Tolls.dice); m.tollWhy = Tolls.why(Tolls.dice); }
+        double h = Reputation.of(m.e.kind().key()) >= Reputation.FRIENDLY ? Math.min(1, m.tollHours) : m.tollHours;
+        return (int) Math.round(toll(p, m.e.kind().key()) * h);
+    }
+
     /** A peaceful talk's menu: a toll (raiders, bands) or news (patrols); traders go to the barter. */
     static void talkMenu(FalloutakPlugin pl, Player p, Travel.Met m) {
         if (m.e.type().equals("trade")) { tradeMenu(pl, p, m); return; }
@@ -163,19 +170,19 @@ final class Talks {
         if (!known.isEmpty()) lines.add(line(known, NamedTextColor.GREEN));
         Standing.button(b, pl, p, m.e.kind().key(), x -> talkMenu(pl, x, m));
         if (m.asOwn) lines.add(line("They take you for their own (your disguise): no toll, the road is open.", NamedTextColor.GREEN));   // the 170th
-        else if (raiderKind(m.e.kind()) && toll(p, m.e.kind().key()) <= 0) {
-            lines.add(line("They know you and step aside: no toll on this road any more.", NamedTextColor.GREEN));
+        else if (raiderKind(m.e.kind()) && toll(p, m) <= 0) {
+            lines.add(line(toll(p, m.e.kind().key()) <= 0 ? "They know you and step aside: no toll on this road any more." : "They look you over, shrug and wave you through: no toll today.", NamedTextColor.GREEN));
             b.add(btn("Walk on", "nothing more", x -> { Travel.scene.remove(m); paid = 0; Travel.menu(pl, x); }));
         }
         else if (raiderKind(m.e.kind())) {
-            int toll = toll(p, m.e.kind().key());
-            lines.add(line("They block the way and want a toll: goods worth " + toll + " (" + Math.round(TOLL_A_HEAD * Diplomacy.tollShare(m.e.kind().key())) + " a head), at what they would pay. Paid so far: " + paid + ".", NamedTextColor.YELLOW));
+            int toll = toll(p, m);
+            lines.add(line("They block the way and want a toll: goods worth " + toll + " (" + Math.round(1.0 * toll / Math.max(1, Travel.party(p).size())) + " a head), " + m.tollWhy + "; at what they would pay. Paid so far: " + paid + ".", NamedTextColor.YELLOW));
             for (Map.Entry<String, int[]> e : sellable(p).entrySet()) {
                 int v = takenAt(e.getKey(), pl.character(p), firstCond(p, e.getKey()));   // 162 (a): the one he would give, at its condition
                 b.add(btn("Give: " + name(e.getKey()) + " (" + v + ")", "one of " + e.getValue()[2] + " you carry, toward the toll", x -> {
                     double got = takeOne(x, e.getKey(), null);
                     if (got >= 0) paid += takenAt(e.getKey(), pl.character(x), got);
-                    if (paid >= toll(x, m.e.kind().key())) { say(x, "The toll is paid (" + paid + "): they step aside."); tellGm("travel: " + x.getName() + " paid the toll to " + m.e.kind().name()); Travel.scene.remove(m); paid = 0; Travel.menu(pl, x); }
+                    if (paid >= toll(x, m)) { say(x, "The toll is paid (" + paid + "): they step aside."); tellGm("travel: " + x.getName() + " paid the toll to " + m.e.kind().name()); Travel.scene.remove(m); paid = 0; Travel.menu(pl, x); }
                     else talkMenu(pl, x, m);
                 }));
             }

@@ -85,6 +85,9 @@ final class Travel {
         /** The 232nd ({@link Joining}): one of them asked already; whom one meets among them. */
         boolean asked;
         long seed;
+        /** The 242nd ({@link Tolls}): how many hours' work a head these want of the party, and what for; -1 not yet said. */
+        double tollHours = -1;
+        String tollWhy = "";
         Met(WorldMap.Encounter e, boolean seen) { this(e, seen, seen); }
         Met(WorldMap.Encounter e, boolean seen, boolean glimpsed) { this.e = e; this.seen = seen; this.glimpsed = seen || glimpsed; }
         boolean hostile() { return e.type().equals("fight"); }
@@ -1539,7 +1542,7 @@ final class Travel {
             if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name())) Bribe.button(pl, p, "leader:" + tw.name(), "the leader of " + tw.name(), lines, b, x -> menu(pl, x));
             if (tw != null && !Caravans.routes.isEmpty() && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name()))
                 b.add(btn("The leader of " + tw.name(), "a deal for your trade routes: " + Math.round(100 * Caravans.AGREED_TAX) + " % on its market, not an outsider's "
-                        + Math.round(100 * Caravans.OUTSIDER_TAX) + " % (Rhetorics and Economy " + Caravans.DEAL_SKILL + ", one of you or two)", x -> {
+                        + Math.round(100 * Tolls.tax(tw.name())) + " % this week (Rhetorics and Economy " + Caravans.DEAL_SKILL + ", one of you or two)", x -> {
                             List<Character> cs = new ArrayList<>();   // 29th: both skills, each may be another's
                             for (Player q : party(x)) cs.add(pl.character(q));
                             say(x, Caravans.deal(pl, cs, tw.name()));

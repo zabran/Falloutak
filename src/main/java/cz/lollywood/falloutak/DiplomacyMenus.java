@@ -165,6 +165,9 @@ final class DiplomacyMenus {
         if (!Diplomacy.st.gone.isEmpty()) b.add(btn("Eliminated: " + Diplomacy.st.gone.size(), String.join(", ", Diplomacy.st.gone.stream().map(Diplomacy::name).toList()), x -> {
             Diplomacy.st.gone.clear(); Diplomacy.save(); say(x, "Every faction counted again (an eliminated one comes back if its bases do)"); gm(x);
         }));
+        lines.add(line("The Union: " + (Union.NAME.containsKey(Diplomacy.st.union) ? Union.NAME.get(Diplomacy.st.union) + ", its order " + Math.round(Union.km()) + " km farther than at first" : "no government (its patrols hold what they held)") + ".", NamedTextColor.AQUA));
+        b.add(btn("The Union's government", "none, one country, a federation, the old loose one: its order spreads from its lands, the tolls there by the book, the raiders' camps cleared",
+                x -> Menus.pick(x, "The Union", "", List.of("", "central", "federation", "loose"), u -> u.isEmpty() ? "no government" : Union.NAME.get(u), u -> u.isEmpty() ? "as now" : Math.round(Union.KM.get(u)) + " km a month", (y, u) -> { say(y, Union.found(u)); gm(y); }, DiplomacyMenus::gm)));
         b.add(btn("Run the month now", "fading, growth, treaties, the bold, coalitions, subjects, proposals", x -> {
             tell(x, Diplomacy.month(new java.util.Random()));
             gm(x);

@@ -191,8 +191,10 @@ class ArenaTest extends MockGame {
         if (plugin.battle.inBattle(a) && !f.over) {
             assertEquals(1, f.round, "then his turn in round 1");
             assertFalse(plugin.battle.state(a).enemyTurn);
-            // he has AP unless his body has none to give: unconscious, or Paralyzed by Pain (75+: a crit's +25 on top of the hit's 3 a HP)
-            assertTrue(plugin.battle.state(a).ap > 0 || plugin.character(a).unconscious() || plugin.character(a).apMax() == 0,
+            // he has AP unless his body has none to give: unconscious, or Paralyzed by Pain (75+: a crit's +25 on top of the hit's 3 a HP); or a critical hit took this turn of his (12-29)
+            boolean struck = false;
+            for (String m = a.nextMessage(); m != null; m = a.nextMessage()) struck |= m.contains("You lose your next turn") || m.contains("You are knocked out");
+            assertTrue(struck || plugin.battle.state(a).ap > 0 || plugin.character(a).unconscious() || plugin.character(a).apMax() == 0,
                     "AP " + plugin.battle.state(a).ap + ", HP " + plugin.character(a).hp + ", AP max " + plugin.character(a).apMax());
             boolean theyLead = f.targets.values().stream().anyMatch(t -> !t.dead && Battle.initiative(t) > plugin.character(a).initiative());
             plugin.battle.endTurnFor(a);

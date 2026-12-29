@@ -405,6 +405,9 @@ public final class Battle implements Listener {
         int howledRound = -99;
         /** TODO 77 (RULED 12-04 (1)): a dream frog's fumes, their reach in blocks (`Dream`); 0 = none. */
         double fumes;
+        /** The 242nd ({@link Core}): it burns the radiation it has stored; what is left of it, rads. */
+        Core.Spec core;
+        double left;
         /** TODO 77 (RULED 12-04 (2)): a guard goose's steel beak: light armour's DT halved ({@link Raiders#beakDt}). */
         boolean pierceLight;
         /** TODO 77 (the Pirates' eagle-owl, a candidate: Marek 12-02 *"could be"*): it STOOPS at the head ({@link Raiders#stoop}) and

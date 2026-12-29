@@ -42,12 +42,11 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li>time moves with the GM's Pass time, as the crews' and the base's.</li>
  *   <li>TOLLS AND TAXES (28th: *"we should look into the toll+tax issue seriously"*; the survey: the `game-mechanics-research` skill,
  *   `reference/trade.md`; 29th: *"flat tax per person etc. would work better for most communities. But some tolls may ask for similar
- *   percental tax, if it makes sense."*): a power's patrol met in peace on the road charges each carrier ({@value Talks#TOLL_A_HEAD} a
- *   person, as the party pays raiders; {@value #ANIMAL_TOLLS} times that a pack animal), so a road held by many patrols costs more; a
- *   power's army in its own land keeps a customs post and takes a share of the goods' worth ({@value #CUSTOMS}, the Sound's and the
- *   pound toll's 1-2 %); raiders: a flat toll from a caravan of friends (29th: *"even some riders may ask for reasonable flat tolls if
- *   you have good reputation with them"*: {@value Reputation#FRIENDLY}), else by its strength (below); a town taxes an outsider's trade on
- *   its market {@value #OUTSIDER_TAX} of each unit's price, the base's own town nothing.</li>
+ *   percental tax, if it makes sense."*; the 242nd: reasonable in the Union's lands, *"completely random and unreasonable"* out of them): {@link Tolls}: a patrol
+ *   met in peace takes the book's flat toll a head in the Union's land, whatever it likes outside; the Union's army in its own land keeps a customs post and
+ *   takes a share of the goods' worth ({@value #CUSTOMS}, the Sound's and the pound toll's 1-2 %); raiders: the flat toll from a caravan of friends (29th: *"even some
+ *   riders may ask for reasonable flat tolls if you have good reputation with them"*: {@value Reputation#FRIENDLY}), else by its strength (below); a town taxes an
+ *   outsider's trade on its market by its place ({@link Tolls#tax}), the base's own town nothing.</li>
  *   <li>THE AGREEMENT (28th: *"either the deal with local leader, or trade just directly with the supplier (but local leader may later
  *   want a cut if not made the agreement before)"*): the leader's deal, made in person (Rhetorics and Economy {@value #DEAL_SKILL}, 29th:
  *   *"it needs both, but each can be with a different person"*: the best of the party in the town at each), lowers the tax to {@value #AGREED_TAX}; trading directly, the route buys its town's own produce from the
@@ -79,7 +78,7 @@ final class Caravans {
 
     static final double DAY_KM = Crews.DAY_KM, PERSON_KG = 25, ANIMAL_KG = 100, WEEK_H = 168;
     static final String ACTIVITY = "caravan";
-    static final int MAX_LEDGER = 12, ANIMAL_TOLLS = 3, DEAL_SKILL = 75;
+    static final int MAX_LEDGER = 12, DEAL_SKILL = 75;
     static final double OUTSIDER_TAX = 0.10, AGREED_TAX = 0.05, NOTICE = 0.25, CUSTOMS = 0.02;
     /** Raiders weigh the caravan: the ratio past which they take a quarter or it keeps them off; a stall's day of a town's market, its
      *  longest stay [mine, EXAMPLE]. */
@@ -170,7 +169,8 @@ final class Caravans {
     static double tax(String town) {
         if (Crews.home() != null && Crews.home().name().equals(town)) return 0;
         Deal d = deals.get(town);
-        return d != null && d.kind.equals("leader") ? d.rate : OUTSIDER_TAX;
+        double stranger = Tolls.tax(town);
+        return d != null && d.kind.equals("leader") ? Math.min(d.rate, stranger) : stranger;
     }
 
     static String deal(FalloutakPlugin pl, Character c, String town) { return deal(pl, List.of(c), town); }
@@ -196,7 +196,7 @@ final class Caravans {
         String who = talker == reckoner ? c.name : talker.name + " and " + reckoner.name;
         tellGm("caravans: " + who + " made a deal with the leader of " + town + ": the routes pay " + Math.round(100 * n.rate) + " % on its market");
         return "The leader of " + town + " agrees: your routes trade on its market for " + Math.round(100 * n.rate) + " % (an outsider pays "
-                + Math.round(100 * OUTSIDER_TAX) + " %), at prices " + reckoner.name + " set (Economy " + Math.round(ec) + ", nobody pays for starting the trade).";
+                + Math.round(100 * Tolls.tax(town)) + " % this week), at prices " + reckoner.name + " set (Economy " + Math.round(ec) + ", nobody pays for starting the trade).";
     }
 
     /** What a member's word is worth to somebody: his Rhetorics, what he slipped him, his music there today. */
@@ -392,6 +392,8 @@ final class Caravans {
         Map<String, Integer> cargo = new LinkedHashMap<>();
         Map<String, Integer> sold = new LinkedHashMap<>(), bought = new LinkedHashMap<>(), paid = new LinkedHashMap<>();
         int income, spent, taxes, tolls;
+        /** Who took a toll, and the day of the last ({@link Tolls}: none takes it twice a day). */
+        Map<String, Integer> tolled = new LinkedHashMap<>();
         List<String> log = new ArrayList<>();
         /** Carriers not of the base (hired hands or the leader's people), the escort's soldiers, the wages paid, the worth that went out. */
         int hired, soldiers, wages, startWorth;
@@ -1131,15 +1133,22 @@ final class Caravans {
     /**
      * Raiders who talk weigh the caravan (31st: *"they must either fight them off or never go the route with these. Or have deal with them
      * (20+ reputation). Raider also should not try to mess with them if they are strong enough"*): a caravan stronger than they are passes;
-     * up to {@value #STRONG} times its strength they ask a flat toll a carrier; past it they take a quarter of the goods; friends
-     * ({@value Reputation#FRIENDLY}) never more than the flat toll.
+     * up to {@value #STRONG} times its strength they ask what comes into their heads ({@link Tolls#whim}); past it they take anything up to half; friends
+     * ({@value Reputation#FRIENDLY}) never more than the fair toll.
      */
     static String raiders(Trip t, WorldMap.Kind k, double harm, double strength) {
         if (strength >= harm) return k.name() + " weighed the caravan and let it pass";
-        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", pact(t, k, tollOf(carriers(t), tollBeasts(t))));
-        if (harm < STRONG * strength) return toll(t, k.name() + " (no fight worth it)", pact(t, k, tollOf(carriers(t), tollBeasts(t))));
-        for (var c : t.cargo.entrySet()) c.setValue((int) Math.floor(c.getValue() * (1 - Crews.TOLL)));
-        return k.name() + " took a toll: a quarter of the goods";
+        if (Reputation.of(k.key()) >= Reputation.FRIENDLY) return toll(t, k.name() + " (friends)", pact(t, k, Tolls.flat(carriers(t), tollBeasts(t))), "");
+        if (harm < STRONG * strength) return whim(t, k, Tolls.whim(Tolls.WILD, Tolls.dice));
+        double share = Tolls.robbed(Tolls.dice) * Diplomacy.tollShare(k.key());
+        for (var c : t.cargo.entrySet()) c.setValue((int) Math.floor(c.getValue() * (1 - share)));
+        return k.name() + " took what they liked: " + Tolls.pct(share) + " of the goods";
+    }
+
+    /** A toll by whim, and what for. */
+    private static String whim(Trip t, WorldMap.Kind k, double share) {
+        if (share <= 0) return k.name() + " waved the caravan through";
+        return toll(t, k.name(), pact(t, k, (int) Math.ceil(share * (worth(t.cargo) + t.purse) - 1e-9)), ", " + Tolls.why(Tolls.dice));
     }
 
     /** The caravan's strength: its people, the hired (or the leader's people) as the group's statblock, its escort. */
@@ -1157,12 +1166,24 @@ final class Caravans {
         WorldMap.Kind k = e.kind();
         if (t.soldiers > 0 && (patrolKind(k) || customsKind(k)) && samePower(k.key(), t.escort)) return k.name() + " let its own power's escort pass";
         Route rt = route(t.route);
-        if ((patrolKind(k) || customsKind(k)) && rt != null && rt.passes != null && rt.passes.containsKey(powerOf(k.key())))
+        double km = Travel.map == null ? Double.NaN : law(t);
+        if ((patrolKind(k) || customsKind(k)) && rt != null && rt.passes != null && (rt.passes.containsKey(powerOf(k.key())) || km <= 0 && rt.passes.containsKey("union")))
             return k.name() + " let the caravan by on its pass";
-        if (customsKind(k)) return toll(t, k.name() + "'s customs", pact(t, k, customs(t.cargo)));
-        if (patrolKind(k)) return toll(t, k.name(), pact(t, k, tollOf(carriers(t), tollBeasts(t))));
-        return null;
+        if (!patrolKind(k)) return null;
+        if (km <= 0 || Tolls.union(k.key())) {   // the Union: by the book
+            if (customsKind(k)) return toll(t, k.name() + "'s customs", pact(t, k, customs(t.cargo)), "");
+            if (again(t, "union")) return k.name() + " looked at today's stamp";
+            return toll(t, k.name(), pact(t, k, Tolls.flat(carriers(t), tollBeasts(t))), ", by the book, and a stamp for the day");
+        }
+        if (again(t, k.key())) return k.name() + " knew the caravan: they had their toll today";
+        return whim(t, k, Tolls.share(km, Tolls.dice));
     }
+
+    /** Whether these had their toll of the caravan today; from now on they had. */
+    private static boolean again(Trip t, String who) { Integer d = t.tolled.put(who, Travel.today); return d != null && d == Travel.today; }
+
+    /** Km from the Union's land where the caravan is. */
+    private static double law(Trip t) { int[] c = at(t); return Tolls.km(Travel.map, c[0], c[1]); }
 
     /** `06c` §2: a trade pact with the kind or its power: its share of the toll, or its tax of the goods' worth (the 178th). */
     static int pact(Trip t, WorldMap.Kind k, int due) {
@@ -1181,16 +1202,11 @@ final class Caravans {
     /** Those who carry: the group's people and the hired (or the leader's people). */
     static int carriers(Trip t) { return t.members.size() + t.hired; }
 
-    /** A power's road toll for each carrier: {@value Talks#TOLL_A_HEAD} a person, {@value #ANIMAL_TOLLS} times it an animal. */
-    static int tollOf(int people, int animals) { return Talks.TOLL_A_HEAD * (people + ANIMAL_TOLLS * animals); }
-
-    static String toll(Trip t, String who) { return toll(t, who, tollOf(carriers(t), tollBeasts(t))); }
-
-    /** A toll due, from the purse, else in goods at their worth (21st: *"they only want goods of some value"*). */
-    static String toll(Trip t, String who, int due) {
+    /** A toll due, from the purse, else in goods at their worth (21st: *"they only want goods of some value"*); {@code why} what they say it is for. */
+    static String toll(Trip t, String who, int due, String why) {
         int[] p = pay(t, due);
         t.tolls += p[0] + p[1];
-        return who + " took the road's toll: " + Barter.money(p[0]) + (p[1] > 0 ? " and goods worth " + p[1] : "");
+        return who + " took the road's toll: " + Barter.money(p[0]) + (p[1] > 0 ? " and goods worth " + p[1] : "") + why;
     }
 
     /** What is due, from the purse, else in goods at their worth: {from the purse, in goods}. */
@@ -1324,7 +1340,7 @@ final class Caravans {
                 b.move(town, o.kind(), -v);
                 t.cargo.merge(o.row(), 1, Integer::sum);
                 paidX += cost; taxX += u * r0; n++;
-                if (producer && direct) evadedX += u * OUTSIDER_TAX;
+                if (producer && direct) evadedX += u * Tolls.tax(town);
             }
             int paid = (int) Math.ceil(paidX - 1e-9);   // the purchase's sum rounded once
             t.purse -= paid;
@@ -1347,7 +1363,7 @@ final class Caravans {
             deal.evaded += evaded;
             if (rnd.nextDouble() < NOTICE) {   // the leader notices: the tax he missed, and his cut from now on
                 deal.kind = "cut"; deal.rate = OUTSIDER_TAX; deal.demand = deal.evaded; deal.evaded = 0;
-                if (t.purse >= deal.demand) { t.purse -= deal.demand; t.taxes += deal.demand; notice = "; its leader noticed and took the " + Barter.money(deal.demand) + " he missed, and " + Math.round(100 * OUTSIDER_TAX) + " % from now on"; deal.demand = 0; }
+                if (t.purse >= deal.demand) { t.purse -= deal.demand; t.taxes += deal.demand; notice = "; its leader noticed and took the " + Barter.money(deal.demand) + " he missed, and an outsider's tax from now on"; deal.demand = 0; }
                 else { deal.closed = true; notice = "; its leader noticed: he wants " + Barter.money(deal.demand) + " he missed, the town is closed to the route until paid"; }
                 tellGm("caravans: the leader of " + town + " noticed " + r.name + " trading past him" + notice);
             }
@@ -1397,21 +1413,23 @@ final class Caravans {
         return name + " is home: " + line;
     }
 
-    /** A leg's hazards walked: {hostile meetings, patrols' flat tolls, customs posts} expected (by day, the season's tables). */
+    /** A leg's hazards walked: {hostile meetings, patrols who take a toll, customs posts} expected (by day, the season's tables); how far from the Union's land its worst stretch is (km, NaN unknown). */
     static double[] legHazards(double fi, double fj, double ti, double tj) {
-        double km = Travel.map.km(fi, fj, ti, tj), fight = 0, patrol = 0, posts = 0;
+        double km = Travel.map.km(fi, fj, ti, tj), fight = 0, patrol = 0, posts = 0, wild = Double.NaN;
         int n = Math.max(1, (int) Math.ceil(km));
         double dt = Crews.walkHours(km / n);
         for (int k = 0; k < n; k++) {
             int i = (int) Math.floor(fi + (ti - fi) * (k + 0.5) / n), j = (int) Math.floor(fj + (tj - fj) * (k + 0.5) / n);
             if (!Travel.map.inside(i, j)) continue;
+            double law = Tolls.km(Travel.map, i, j);
+            if (!(law <= wild)) wild = Double.isNaN(law) ? wild : law;
             for (WorldMap.Row row : Travel.map.table(i, j, Travel.season, true)) {
                 fight += row.fight() * dt;
                 if (customsKind(row.kind())) posts += row.peace() * dt;
                 else if (patrolKind(row.kind())) patrol += row.peace() * dt;
             }
         }
-        return new double[]{fight, patrol, posts};
+        return new double[]{fight, patrol, posts, wild};
     }
 
     static String dangerWord(double h) {
@@ -1440,7 +1458,7 @@ final class Caravans {
             String danger = surv >= 100 ? Math.round(100 * (1 - Math.exp(-h[0]))) + " % a hostile meeting" : surv >= 50 ? dangerWord(h[0]) : "";
             double[] hk = hot(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);   // 77th: the hot patches, gone round
             if (surv >= 50 && hk[0] >= 0.05) danger += String.format(Locale.ROOT, "%shot ground %.1f km, gone round (+%s)", danger.isEmpty() ? "" : ", ", hk[0], Hud.clock(hk[1] * 60));
-            String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrol tolls of %s", h[1], Barter.money(tollOf(r.people + (r.leader.isEmpty() ? r.hands : 0), r.animals)))
+            String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrols who take a toll (%s)", h[1], h[3] <= 0 ? Tolls.law(h[3]) : "up to " + Tolls.pct(Tolls.top(h[3])) + " of all you carry, each as he likes")
                     + (h[2] >= 0.05 ? String.format(Locale.ROOT, ", about %.1f customs posts taking %d %% of the goods' worth", h[2], Math.round(100 * CUSTOMS)) : "");
             l.add(a.name() + " - " + z.name() + " (" + Math.round(Travel.map.km(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5)) + " km): "
                     + danger + (!danger.isEmpty() && !toll.isEmpty() ? ", " : "") + toll);
@@ -1451,12 +1469,12 @@ final class Caravans {
 
     static String terms(String town) {
         Deal d = deals.get(town);
-        if (d == null) return "an outsider's tax, " + Math.round(100 * OUTSIDER_TAX) + " %; no deal with its leader";
+        if (d == null) return "an outsider's tax, " + Math.round(100 * Tolls.tax(town)) + " % this week; no deal with its leader";
         return switch (d.kind) {
             case "leader" -> "the leader's deal, " + Math.round(100 * d.rate) + " %, its prepared prices (Economy " + Math.round(d.economy) + ")";
             case "direct" -> "its own produce bought from the producer, untaxed (" + Barter.money(d.evaded) + " so far past the leader); the market "
-                    + Math.round(100 * OUTSIDER_TAX) + " %";
-            default -> "the leader's cut, " + Math.round(100 * OUTSIDER_TAX) + " %" + (d.closed ? "; CLOSED until " + Barter.money(d.demand) + " is paid" : "");
+                    + Math.round(100 * Tolls.tax(town)) + " %";
+            default -> "the leader's cut, " + Math.round(100 * Tolls.tax(town)) + " %" + (d.closed ? "; CLOSED until " + Barter.money(d.demand) + " is paid" : "");
         };
     }
 

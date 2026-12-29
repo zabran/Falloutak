@@ -29,7 +29,7 @@ import static cz.lollywood.falloutak.Menus.say;
 final class Affairs {
     private Affairs() {}
 
-    static final double NEAR_KM = 2;
+    static final double NEAR_KM = 2, AT_KM = 6;
     static final String LAPSED = "(too late)", SKIPPED = "(not needed)";
 
     static boolean is(Quests.Def d) { return d != null && d.stages.stream().anyMatch(s -> !s.id.isEmpty()); }
@@ -86,11 +86,73 @@ final class Affairs {
         return n;
     }
 
+    /** The party in or by this town. */
+    static boolean at(String town) {
+        WorldMap.Place q = Travel.map == null || Double.isNaN(Travel.pi) ? null : Travel.map.place(town);
+        return q != null && Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5) <= AT_KM;
+    }
+
+    /** Somebody glowing in his party (himself too). */
+    static boolean glowing(Character c) {
+        if (c.glowing()) return true;
+        if (Menus.pl != null) for (Player q : org.bukkit.Bukkit.getOnlinePlayers()) { Character x = Menus.pl.characters.get(q.getUniqueId()); if (x != null && !x.dead && x.glowing()) return true; }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ a creature hunted (the 242nd: {@link Core})
+    /** Why it cannot be hunted now, or "". */
+    static String huntWants(Quests.Kept k, Character c, Quests.Way w) {
+        String no = wants(k, c, w);
+        return !no.isEmpty() ? no : k.hunted == c.day() ? "its trail is cold till tomorrow" : "";
+    }
+
+    /** Found and faced on the battle map; what comes of it when the fight is over ({@link #hunted}). */
+    static String hunt(FalloutakPlugin pl, Player p, Quests.Kept k, Quests.Stage s, Quests.Way w) {
+        Quests.Def d = Quests.def(k);
+        if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
+        Character c = pl.character(p);
+        String no = huntWants(k, c, w);
+        if (!no.isEmpty()) return "! " + no;
+        Arena.Foe f = Quests.foes.get(w.foe);
+        if (f == null) return "! nobody knows what it is (" + w.foe + ")";
+        if (f.core() != null && k.hunted != Integer.MIN_VALUE) Core.rest(f.key(), f.core(), c.day() - k.hunted);
+        WorldMap.Kind kind = new WorldMap.Kind("quest:" + w.foe, f.name(), 1, 0, 1, new double[]{1, 1, 1, 1}, "fight", 1, 0, 20, 0);
+        String terrain = Travel.map == null || Double.isNaN(Travel.pi) ? "town" : Travel.map.terrainAt((int) Travel.pi, (int) Travel.pj);
+        String r = Arena.fight(pl, Travel.party(p), terrain, List.of(new Arena.Group(kind, 1, false)), Arena.Mode.AMBUSH, pl.rnd.nextLong(), () -> hunted(k, s, w));
+        if (!r.startsWith("!")) { k.hunted = c.day(); Quests.save(); }
+        return r;
+    }
+
+    /** The hunt is over: its store kept with the quest; dead or spent, the step is done that way. */
+    static String hunted(Quests.Kept k, Quests.Stage s, Quests.Way w) {
+        String how = Core.after();
+        if (how == null) return "";
+        k.core.putAll(Core.LEFT);
+        Quests.Way end = w.ends.get(how);
+        if (end == null) {
+            Arena.Foe f = Quests.foes.get(w.foe);
+            double x = f == null || f.core() == null ? 1 : Core.LEFT.getOrDefault(w.foe, f.core().rads()) / f.core().rads();
+            k.log.add(Quests.dayTag() + "It got away" + (x < 0.95 ? ", " + (x > 0.6 ? "a little dimmer than it came" : x > 0.3 ? "its light half gone" : "its light nearly out") : "") + ".");
+            Quests.save();
+            return how;
+        }
+        Quests.stageDone(k, Quests.def(k), s, end, how);
+        return how;
+    }
+
     /** One of theirs fond of him, or null. */
     static Dears.Dear dear(Character c, String f) { for (Dears.Dear d : Dears.of(c)) if (d.f.equals(f) && !d.held && !d.home && d.liking >= Dears.FOND) return d; return null; }
 
+    /** The same for a quest under way: what was done before may have to have left its mark. */
+    static String wants(Quests.Kept k, Character c, Quests.Way w) {
+        return !w.marked.isEmpty() && !passed(k, w.marked) ? "not as things stand (" + w.marked.substring(1) + ")" : wants(c, w);
+    }
+
     /** What this way still wants; "" when it can be taken now. */
     static String wants(Character c, Quests.Way w) {
+        if (!w.quest.isEmpty() && Quests.kept.stream().noneMatch(k -> k.quest.equals(w.quest) && Quests.over(k, Quests.def(k)))) return "not before \"" + (Quests.defs.containsKey(w.quest) ? Quests.defs.get(w.quest).name : w.quest) + "\" is done";
+        if (!w.at.isEmpty() && !at(w.at)) return "in " + w.at + ", in person";
+        if (w.glowing && !glowing(c)) return "only a glowing one can stay near it";
         if (!w.taken.isEmpty()) {
             int[] n = seats(w.taken);
             return n[1] == 0 ? "nobody knows where their seats are" : n[0] > 0 ? "their seats still stand (" + n[0] + " of " + n[1] + ")" : "";
@@ -111,7 +173,7 @@ final class Affairs {
     static String deal(Quests.Kept k, Quests.Stage s, Quests.Way w, Character c) {
         Quests.Def d = Quests.def(k);
         if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
-        String no = wants(c, w);
+        String no = wants(k, c, w);
         return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : "! " + no;
     }
 
@@ -126,6 +188,13 @@ final class Affairs {
         if (!w.says.isEmpty()) k.log.add(Quests.dayTag() + w.says);
         if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
         effects(d, w.rep, w.pairs, w.toll);
+        if (!w.union.isEmpty()) k.log.add(Quests.dayTag() + Union.found(w.union) + ".");
+        if (w.clean != null) {
+            Quests.Clean n = new Quests.Clean();
+            n.place = w.clean.place; n.km = w.clean.km; n.days = w.clean.days; n.from = Diplomacy.day();
+            Diplomacy.st.cleaned.add(n);
+            Diplomacy.save();
+        }
     }
 
     static void effects(Quests.Def d, Map<String, Integer> rep, List<Quests.Pair> pairs, Map<String, Double> toll) {
@@ -153,8 +222,14 @@ final class Affairs {
             for (Quests.Stage s : now) {
                 lines.add(line(" " + s.name + ": " + s.text + (s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
                 for (Quests.Way w : s.ways) {
+                    if (w.kind.equals("hunt")) {
+                        String no = huntWants(k, c, w);
+                        if (no.isEmpty()) b.add(btn(w.button, w.text, x -> { String r = hunt(pl, x, k, s, w); say(x, r); if (r.startsWith("!")) Quests.page(pl, x, k); }));
+                        else lines.add(line("  · " + w.button + ": " + no + ".", NamedTextColor.DARK_GRAY));
+                        continue;
+                    }
                     if (!w.kind.equals("deal")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
-                    String no = wants(c, w);
+                    String no = wants(k, c, w);
                     if (no.isEmpty()) b.add(btn(label(c, w), w.text + (w.skill.isEmpty() ? "" : " (a check, no roll)"), x -> { say(x, deal(k, s, w, pl.character(x))); Quests.page(pl, x, k); }));
                     else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
                 }
@@ -183,7 +258,8 @@ final class Affairs {
             List<String> named = new ArrayList<>(s.skip);
             for (String a : s.after) named.addAll(List.of(a.split("\\|")));
             if (!s.until.isEmpty()) named.add(s.until);
-            for (Quests.Way w : s.ways) named.addAll(w.passes);
+            for (Quests.Way w : s.ways) { named.addAll(w.passes); for (Quests.Way e : w.ends.values()) named.addAll(e.passes); }
+            named.removeIf(x -> x.startsWith("+"));   // a mark, no step
             for (String id : named) if (!ids.contains(id)) l.add(d.key + "/" + s.id + ": no step " + id);
         }
         Quests.Kept k = new Quests.Kept();

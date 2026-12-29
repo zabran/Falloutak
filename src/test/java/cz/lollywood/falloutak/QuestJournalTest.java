@@ -125,8 +125,7 @@ class QuestJournalTest extends MockGame {
         assertTrue(k.log.get(k.log.size() - 1).endsWith("A woman with a lamp showed you the way."), "his words in their journal");
         assertEquals("! an empty line", Quests.note(k, " "));
         assertTrue(Quests.label(d, d.stages.get(3).ways.get(1)).contains("a hunt for them"));
-        assertFalse(Quests.BUILT.contains("hunt"), "the GM's call");
-        assertFalse(Quests.resolves(d.stages.get(3).ways.get(1)));
+        assertFalse(Quests.resolves(d.stages.get(3).ways.get(1)), "a hunt with no creature named: the GM's call");
         assertTrue(Quests.resolves(d.stages.get(2).ways.get(0)), "a fight with its foe: the game");
         Quests.Way bare = new Quests.Way();
         bare.kind = "fight";

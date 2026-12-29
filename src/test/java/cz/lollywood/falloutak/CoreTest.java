@@ -1,0 +1,172 @@
+package cz.lollywood.falloutak;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** A creature that burns the radiation it has stored (the 242nd), a made-up one; and the hunt of it ({@link Affairs#hunt}). */
+class CoreTest extends MockGame {
+    static final String BEAST = "{\"key\":\"burner\",\"name\":\"The burner\",\"mob\":\"OCELOT\",\"mass_kg\":70,\"a\":[5,5,5,5,5,8,5],\"ac\":5,\"dt\":2,\"dr\":0.1,\"skill\":50,\"dmg\":[5,9],\"reach\":1,\"attack_ap\":4,\"attack\":\"claws\",\"run_away\":0,"
+            + "\"core\":{\"rads\":1000,\"mend\":0.5,\"cost\":10,\"reach\":10,\"glow\":100,\"speed\":4,\"day\":0.1}}";
+    static final String QUEST = "{\"foes\":[" + BEAST + "],\"quests\":[{\"key\":\"hunt\",\"name\":\"The hunt\",\"level\":2,\"starts\":\"It is there.\",\"stages\":["
+            + "{\"id\":\"beast\",\"side\":\"It\",\"name\":\"The beast\",\"text\":\"Find it.\",\"done\":\"Quiet.\",\"size\":1,\"ways\":["
+            + "{\"kind\":\"hunt\",\"foe\":\"burner\",\"at\":\"Roadside\",\"button\":\"Hunt it\",\"text\":\"down in one go\",\"ends\":{\"dead\":{\"kind\":\"deal\",\"says\":\"Dead.\",\"passes\":[\"home\"]},\"spent\":{\"kind\":\"deal\",\"says\":\"Tame.\",\"passes\":[\"+mild\"]}}},"
+            + "{\"kind\":\"deal\",\"glowing\":true,\"button\":\"Sit by it\",\"text\":\"a glowing one\"}]},"
+            + "{\"id\":\"home\",\"side\":\"It\",\"after\":[\"beast\"],\"name\":\"A home\",\"text\":\"Where?\",\"done\":\"There.\",\"size\":1,\"ways\":["
+            + "{\"kind\":\"deal\",\"marked\":\"+mild\",\"button\":\"Here\",\"text\":\"it is mild\",\"clean\":{\"place\":\"Roadside\",\"km\":2,\"days\":10}},{\"kind\":\"deal\",\"at\":\"Westtown\",\"button\":\"There\",\"text\":\"as it is\"}]}],"
+            + "\"end\":{\"text\":\"Over.\",\"size\":1}}]}";
+
+    @BeforeEach
+    void up2() throws Exception {
+        Diplomacy.st = new Diplomacy.State();
+        Diplomacy.clock = () -> 10;
+        Arena.use = world;
+        Travel.use(WorldMapTest.fixture());
+        Travel.here("Roadside");
+        Core.LEFT.clear();
+        Path dir = Files.createTempDirectory("hunt");
+        Files.writeString(dir.resolve("quests.json"), QUEST);
+        Quests.load(dir);
+    }
+
+    @AfterEach
+    void down2() {
+        Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null; Core.LEFT.clear(); Core.last = null;
+        Travel.map = null; Travel.scene.clear(); Arena.use = null; Arena.current = null; Diplomacy.st = new Diplomacy.State();
+    }
+
+    static Battle.Target beast() { return Arena.target(Arena.parseFoe(JsonParser.parseString(BEAST).getAsJsonObject()), "The burner", new Random(1)); }
+
+    @Test
+    void hurtItMendsOutOfItsStoreAndRuns() {
+        Battle.Target t = beast();
+        assertEquals(1000, t.left);
+        assertEquals(List.of(), Core.turn(t), "whole, it does nothing of the kind");
+        assertFalse(t.flees);
+        int full = t.hpMax;
+        t.hp = 1;
+        t.legCrippled = true;
+        t.sedatedAt = 3;
+        t.out = true;
+        assertTrue(Core.turn(t).get(0).contains("BURNS"));
+        assertEquals(1 + (int) Math.ceil(full / 2.0), t.hp, "half its body a turn");
+        assertEquals(1000 - 10 * Math.ceil(full / 2.0), t.left, 1e-9, "at ten rads a point");
+        assertTrue(t.flees && !t.legCrippled && !t.out && t.sedatedAt < 0, "and it runs, whatever held it");
+        assertEquals(t.left, Core.LEFT.get("burner"));
+        Battle.Target again = beast();
+        assertEquals(t.left, again.left, "remembered to the next fight");
+    }
+
+    @Test
+    void onlyDownedBetweenTwoTurnsItDies() {
+        Battle.Target t = beast();
+        t.hp = 0;
+        assertEquals(Core.DEAD, Core.after());
+        t = beast();
+        t.hp = 5;
+        assertEquals(Core.AWAY, Core.after());
+        assertEquals(t.hpMax, t.hp, "away, it mends the rest");
+        assertEquals(1000 - 10.0 * (t.hpMax - 5), Core.LEFT.get("burner"), 1e-9);
+        assertNull(Core.after(), "no such creature in this fight");
+    }
+
+    @Test
+    void drivenLongEnoughItsLightGoesOut() {
+        int hunts = 0;
+        String how = Core.AWAY;
+        while (how.equals(Core.AWAY) && hunts < 100) { Battle.Target t = beast(); t.hp = t.hpMax / 2; how = Core.after(); hunts++; }
+        assertEquals(Core.SPENT, how);
+        Battle.Target t = beast();
+        assertEquals((int) Math.ceil(1000.0 / (10 * (t.hpMax - t.hpMax / 2))), hunts, 1);
+        assertTrue(Core.turn(t).get(0).contains("GOES OUT"));
+        assertTrue(t.asleep && !t.inFight());
+        Core.LEFT.put("burner", 100.0);
+        Core.rest("burner", t.core, 3);
+        assertEquals(400, Core.LEFT.get("burner"), 1e-9, "left alone it eats: a tenth of a full store a day");
+        Core.rest("burner", t.core, 100);
+        assertEquals(1000, Core.LEFT.get("burner"), 1e-9);
+    }
+
+    @Test
+    void itsLightFallsOnWhoStandsNear() {
+        Battle.Target t = beast();
+        assertEquals(100, Core.glow(t, 0), 1e-9);
+        assertEquals(50, Core.glow(t, 5), 1e-9);
+        assertEquals(0, Core.glow(t, 10), 1e-9);
+        t.left = 500;
+        assertEquals(60, Core.glow(t, 0), 1e-9, "a dimmer one");
+        Character c = Character.sample("Near");
+        c.survival.put(Rules.Stat.RADS, 0.0);
+        double res = Math.max(0, c.resistances()[1]) / 100;
+        assertTrue(Core.shine(t, c, 0).contains("rads"));
+        assertEquals(60 * (1 - res), c.survival.get(Rules.Stat.RADS), 1e-9);
+        assertEquals("", Core.shine(t, c, 11));
+        t.left = 0;
+        assertEquals("", Core.shine(t, c, 0), "spent, it is dark");
+    }
+
+    @Test
+    void theHuntIsInPersonOnceADayAndEndsItsOwnWay() {
+        PlayerMock p = player();
+        Quests.Kept k = Quests.take(p, plugin.character(p), Quests.defs.get("hunt"));
+        Quests.Def d = Quests.def(k);
+        assertEquals(List.of(), Affairs.errors(d));
+        Quests.Stage s = d.stages.get(0);
+        Quests.Way w = s.ways.get(0);
+        Travel.here("Westtown");
+        assertTrue(Affairs.huntWants(k, plugin.character(p), w).contains("in Roadside"));
+        Travel.here("Roadside");
+        assertEquals("", Affairs.huntWants(k, plugin.character(p), w));
+        assertTrue(Affairs.wants(k, plugin.character(p), s.ways.get(1)).contains("glowing"));
+        String r = Affairs.hunt(plugin, p, k, s, w);
+        assertFalse(r.startsWith("!"), r);
+        assertNotNull(Core.last);
+        assertEquals("quest:burner", "quest:" + Core.last.foe);
+        assertTrue(Affairs.huntWants(k, plugin.character(p), w).contains("cold"));
+        plugin.battle.stop(p);
+        Core.last = beast();
+        Core.last.hp = 5;
+        assertEquals(Core.AWAY, Affairs.hunted(k, s, w));
+        assertTrue(k.log.get(k.log.size() - 1).contains("got away"));
+        assertTrue(k.core.get("burner") < 1000);
+        assertTrue(Affairs.open(k, d).contains(s), "the step stands open");
+        Core.LEFT.put("burner", 20.0);
+        Core.last = beast();
+        Core.last.hp = 5;
+        assertEquals(Core.SPENT, Affairs.hunted(k, s, w));
+        assertTrue(Affairs.passed(k, "beast") && Affairs.passed(k, "+mild"));
+        assertEquals("", Affairs.wants(k, plugin.character(p), d.stages.get(1).ways.get(0)), "what was done left its mark");
+        Affairs.deal(k, d.stages.get(1), d.stages.get(1).ways.get(0), plugin.character(p));
+        assertTrue(Affairs.over(k, d));
+        assertEquals(1, Diplomacy.st.cleaned.size());
+    }
+
+    @Test
+    void theGroundGetsAClassBetterEverySoManyDays() {
+        WorldMap m = Travel.map;
+        WorldMap.Place q = m.place("Roadside");
+        int hot = -1;
+        for (int i = 0; i < m.h && hot < 0; i++) for (int j = 0; j < m.w; j++) if (m.groundAt(i, j) >= 2) { hot = i * m.w + j; break; }
+        assertTrue(hot >= 0, "the test's map has hot ground");
+        int i = hot / m.w, j = hot % m.w, was = m.groundAt(i, j);
+        Quests.Clean c = new Quests.Clean();
+        c.place = "Roadside"; c.km = m.km(i + 0.5, j + 0.5, q.i() + 0.5, q.j() + 0.5) + 0.1; c.days = 10; c.from = 10;
+        Diplomacy.st.cleaned.add(c);
+        assertEquals(was, m.groundAt(i, j), "not at once");
+        Diplomacy.clock = () -> 20;
+        assertEquals(was - 1, m.groundAt(i, j));
+        Diplomacy.clock = () -> 200;
+        assertEquals(0, m.groundAt(i, j));
+        c.km = 0.01;
+        assertEquals(was, m.groundAt(i, j), "elsewhere as it was");
+    }
+}

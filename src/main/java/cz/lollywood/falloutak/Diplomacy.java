@@ -143,6 +143,11 @@ final class Diplomacy {
         Map<String, Peoples.Clock> clocks = new TreeMap<>();
         /** The road's toll as agreed with them, a share of the usual (0 none; an {@link Affairs}' deal). */
         Map<String, Double> tolls = new TreeMap<>();
+        /** Ground that gets better since something was done there (a hidden quest's way: {@link Quests.Clean}). */
+        List<Quests.Clean> cleaned = new ArrayList<>();
+        /** The Union with a government again ({@link Union}): central, federation, loose, "" none; since when. */
+        String union = "";
+        int unionDay;
         List<String> bold = new ArrayList<>();
         List<Treaty> treaties = new ArrayList<>();
         List<Subject> subjects = new ArrayList<>();
@@ -164,6 +169,16 @@ final class Diplomacy {
     static java.util.function.BiFunction<Integer, String, String> ourLoyalty = (d, why) -> "our groups " + sign(d) + " loyalty (" + why + ")";
 
     static int day() { return clock.getAsInt(); }
+
+    /** By how many classes the ground here has got better. */
+    static int eased(WorldMap m, int i, int j) {
+        int best = 0;
+        for (Quests.Clean c : st.cleaned) {
+            WorldMap.Place q = m.place(c.place);
+            if (q != null && c.days > 0 && m.km(i + 0.5, j + 0.5, q.i() + 0.5, q.j() + 0.5) <= c.km) best = Math.max(best, Math.max(0, day() - c.from) / c.days);
+        }
+        return best;
+    }
 
     static double tollShare(String f) { return st.tolls.getOrDefault(f, 1.0); }
 
@@ -800,6 +815,7 @@ final class Diplomacy {
         out.addAll(Joining.month(Joining.dice));   // the 232nd: who comes to our gate, who of ours goes
         out.addAll(subjects(rnd));
         out.addAll(Peoples.month(rnd));
+        out.addAll(Union.clear(Travel.map));
         out.addAll(proposals());
         save();
         return out;

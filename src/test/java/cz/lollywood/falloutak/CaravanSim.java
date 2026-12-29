@@ -160,7 +160,7 @@ class CaravanSim extends MockGame {
         o.days = hours / 24; o.dead = OWN - pop.people.size();
         o.sold = last.sold.values().stream().mapToInt(i -> i).sum(); o.bought = last.bought.values().stream().mapToInt(i -> i).sum();
         o.overrun = last.log.stream().anyMatch(x -> x.contains("overrun")) ? 1 : 0;
-        o.raided = last.log.stream().anyMatch(x -> x.contains("a quarter of the goods")) ? 1 : 0;
+        o.raided = last.log.stream().anyMatch(x -> x.contains("took what they liked")) ? 1 : 0;
         o.purse = r.purse - PURSE;
         return o;
     }
@@ -769,7 +769,7 @@ class CaravanSim extends MockGame {
                 + "| road | km | season | hostile meetings a leg | by whom (a leg) | patrol tolls a leg | customs posts a leg | crew | units lost of " + CARGO + " | overrun | dead a trip | days | keep | tolls | wages |\n"
                 + "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
         StringBuilder js = new StringBuilder("{\"round\": " + Barter.ROUND + ", \"keepDay\": " + Talks.keepDay() + ", \"foodIII\": " + Talks.value("Food", 3, 1)
-                + ", \"tollHead\": " + Talks.TOLL_A_HEAD + ", \"customs\": " + Caravans.CUSTOMS + ", \"outsiderTax\": " + Caravans.OUTSIDER_TAX
+                + ", \"tollHead\": " + Tolls.flat(1, 0) + ", \"customs\": " + Caravans.CUSTOMS + ", \"outsiderTax\": " + Caravans.OUTSIDER_TAX
                 + ", \"machIII\": " + mach.worth() + ", \"cargo\": " + CARGO + ", \"trips\": " + TRIPS + ", \"roads\": [");
         boolean firstRoad = true;
         for (String[] rd : roads) {

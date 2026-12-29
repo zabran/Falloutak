@@ -291,7 +291,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs, double slime, boolean gnaws) {}
+               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs, double slime, boolean gnaws, Core.Spec core) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -372,7 +372,8 @@ final class Arena {
                 o.has("night") && o.get("night").getAsBoolean(),   // TODO 175
                 o.has("digs") && o.get("digs").getAsBoolean(),   // TODO 77: the Krtek digs in a fight (Burrow)
                 o.has("slime") ? o.get("slime").getAsDouble() : 0,   // TODO 77: the acid slug, % of a leather or rubber piece's condition a touch (Slime)
-                o.has("gnaws") && o.get("gnaws").getAsBoolean());   // TODO 77: the dam beaver goes through wood (Lodge)
+                o.has("gnaws") && o.get("gnaws").getAsBoolean(),   // TODO 77: the dam beaver goes through wood (Lodge)
+                o.has("core") ? Core.Spec.of(o.getAsJsonObject("core")) : null);   // the 242nd
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -430,6 +431,7 @@ final class Arena {
     /** The statblock of a world map kind: raiders:* and bands = the raider, patrol:* the guard, traders the caravan's, creature:x its own,
      *  robot:x@place the robot x's (TODO 28: a robots' lair at a fixed place); a mixed one's first ({@link #mix}). */
     static Foe foe(String kindKey) {
+        if (kindKey.startsWith("quest:") && Quests.foes.containsKey(kindKey.substring(6))) return Quests.foes.get(kindKey.substring(6));   // a hidden quest's own
         if (WorldMap.KITS.containsKey(kindKey)) { List<Foe> m = mix(kindKey); if (!m.isEmpty()) return m.get(0); }   // `09j` I3: its kit's first
         if (kindKey.startsWith("creature:")) { Foe f = FOES.get(kindKey.substring(9)); if (f != null) return f; }
         if (kindKey.startsWith("robot:")) {
@@ -1128,6 +1130,7 @@ final class Arena {
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun() && foe.weapons().isEmpty()) t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
+        if (foe.core() != null) Core.meet(t, foe.core());   // the 242nd: a hidden quest's creature that burns its radiation
         Harvest.fit(t);   // the 214th: who has an implant in him
         t.xp = Battle.killXp(t);
         return t;

@@ -264,6 +264,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, Log::flush, 100L, 100L);
         getServer().getScheduler().runTaskTimer(this, () -> Capers.second(this), 40L, 20L);   // the 236th: the kayaks, the gun that goes off by itself
         Arena.warm(this);   // 0.342.0: the first fight waits for no ground; made before anybody can join (0.343.0: a world made later works through everybody's messages first)
+        Union.clear(Travel.map);   // the 242nd: the land its order has reached, as the map file knows nothing of it; last, for it asks what day it is
         getServer().getScheduler().runTaskTimer(this, this::saveAll, 1200L, 1200L);   // every minute
     }
 

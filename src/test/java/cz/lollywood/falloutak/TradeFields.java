@@ -18,8 +18,8 @@ import java.util.Random;
  * repository). For every block of {@value #BLOCK} sectors it draws four-hour windows as a caravan's danger does ({@link Caravans#danger}:
  * {@link Travel#meetings}, {@link Travel#drawAll}) and settles each meeting by the caravans' own rules (seen in time, weighed, a toll, a
  * quarter of the goods, overrun, the casualties), for each number of guards of {@link #GUARDS}. What a REGULAR merchant pays otherwise
- * than a stranger [mine]: he holds each power's pass (the 33rd's 3 %, counted on the map at the border, not here), and a town's patrol
- * takes its toll of him once a day, not at each meeting (he shows the seal). Twice: the main road shut, and open.
+ * than a stranger [mine]: he holds each power's pass (the 33rd's 3 %, counted on the map, not here), so in the Union's land nobody tolls him; out of
+ * it everybody does, as they like ({@link Tolls}, the 242nd). Twice: the main road shut, and open.
  */
 class TradeFields extends MockGame {
     static final int BLOCK = 4, DRAWS = 12, PEOPLE = 4, ANIMALS = 20;   // a lean crew (the 37th's best): the drivers, and as many guards as the road asks for
@@ -50,6 +50,7 @@ class TradeFields extends MockGame {
         Travel.weatherSet = true;
         int season = Integer.parseInt(System.getenv().getOrDefault("FALLOUTAK_SEASON", "3"));   // autumn: "most caravans and travel ... will clearly happen in autumn" (36th)
         int scout = Integer.parseInt(System.getenv().getOrDefault("FALLOUTAK_SCOUT", "40"));   // the merchant's own way-finder: an ordinary one, Survival 40 [mine]
+        Tolls.km(m, 1, 1);   // the Union's land worked out once, before the threads
         final double man = unit("traders"), guard = unit("patrol:towns");
         Map<String, Double> unit = new java.util.HashMap<>();
         for (WorldMap.Kind k : m.kinds.values()) unit.put(k.key(), unit(k.key()));
@@ -68,7 +69,7 @@ class TradeFields extends MockGame {
                 while (table == null) try { table = m.table(i, j, season, true); } catch (java.util.ConcurrentModificationException e) { Thread.onSpinWait(); }
                 double hz = WorldMap.total(table) * Travel.WINDOW_H;
                 if (hz <= 0) continue;
-                block(line, bj * 2 * COLS, table, hz, Travel.conditions(m.terrainAt(i, j), 12, "clear"), scout, man, guard, unit, rnd);
+                block(line, bj * 2 * COLS, table, hz, Travel.conditions(m.terrainAt(i, j), 12, "clear"), scout, man, guard, unit, Tolls.km(m, i, j), rnd);
             }
             rows[bi] = line;
         })).get();
@@ -105,7 +106,6 @@ class TradeFields extends MockGame {
         out.put("sources", Barter.SOURCES);
         out.put("salt", Barter.SALT_WORKS);
         out.put("keepDay", Talks.keepDay());
-        out.put("toll", Caravans.tollOf(PEOPLE, ANIMALS));
         Map<String, double[]> worth = new java.util.LinkedHashMap<>();
         for (String k : all()) for (int t = 1; t <= 4; t++) if (!k.equals(Barter.SALT)) worth.put(k + "|" + t, new double[]{Talks.valueD(k, t, 1), Items.unitKg(k, t, 1)});
         worth.put("Salt|1", new double[]{Talks.valueD("Chemicals", 1, 2), Items.unitKg("Chemicals", 1, 2)});
@@ -113,9 +113,12 @@ class TradeFields extends MockGame {
         Files.writeString(Path.of(System.getenv("FALLOUTAK_TOWNS")), new com.google.gson.Gson().toJson(out));
     }
 
-    /** A block's hour of walking: for the D1 shut and open, for each number of guards {the goods' share lost, the tolls' worth, the men lost}. */
-    static void block(float[] line, int at, List<WorldMap.Row> table, double hz, int cond, int scout, double man, double guard, Map<String, Double> unit, Random rnd) {
-        double p = (1 - Math.exp(-hz)) / DRAWS / Travel.WINDOW_H, toll = Caravans.tollOf(PEOPLE, ANIMALS);
+    /**
+     * A block's hour of walking: for the main road shut and open, for each number of guards {the goods' share lost, the tolls as a share of what he carries (summed as -ln(1 - share)), the men lost}. The tolls: {@link Tolls}: in the
+     * Union's land none (he holds its pass, counted on the map), outside every town's patrol by its whim, raiders the wild's.
+     */
+    static void block(float[] line, int at, List<WorldMap.Row> table, double hz, int cond, int scout, double man, double guard, Map<String, Double> unit, double km, Random rnd) {
+        double p = (1 - Math.exp(-hz)) / DRAWS / Travel.WINDOW_H, wild = WILD;
         for (int n = 0; n < DRAWS; n++)
             for (WorldMap.Encounter e : Travel.drawAll(table, Travel.meetings(hz, rnd), rnd)) {
                 WorldMap.Kind k = e.kind();
@@ -129,22 +132,25 @@ class TradeFields extends MockGame {
                     for (int g = 0; g < GUARDS.length; g++) {
                         int c = at + d1 * COLS + g * 3;
                         double mine = PEOPLE * man + GUARDS[g] * guard, r = theirs / mine;
-                        if (calmed) line[c + 1] += (float) (p * toll / 4);
+                        if (calmed) line[c + 1] += (float) (p * wild / 4);
                         else if (fight) {
                             if (seen || theirs <= 0 || raider && mine >= Caravans.STRONG * theirs) continue;
                             if (r >= 1) line[c] += (float) (p * Crews.LOST_FLEEING);
                             line[c + 2] += (float) (p * Crews.casualties(r) * (GUARDS[g] + PEOPLE));
                         } else if (mine < theirs) {
-                            if (theirs < Caravans.STRONG * mine) line[c + 1] += (float) (p * toll);
-                            else line[c] += (float) (p * Crews.TOLL);
+                            if (theirs < Caravans.STRONG * mine) line[c + 1] += (float) (p * wild);
+                            else line[c] += (float) (p * Tolls.WILD / 2);
                         }
                     }
                 }
             }
+        if (km <= 0) return;
+        double whim = Tolls.meanLog(Tolls.top(km));
         for (WorldMap.Row row : table) {
-            if (!Caravans.patrolKind(row.kind()) || Arena.faction(row.kind().key()) != null) continue;   // a power's: its pass, at the border
-            double once = (1 - Math.exp(-24 * row.peace())) / 24 * toll;
-            for (int c = 0; c < 2 * GUARDS.length; c++) line[at + c * 3 + 1] += (float) once;
+            if (!Caravans.patrolKind(row.kind()) || Arena.faction(row.kind().key()) != null) continue;   // a power's: its pass
+            for (int c = 0; c < 2 * GUARDS.length; c++) line[at + c * 3 + 1] += (float) ((1 - Math.exp(-24 * row.peace())) / 24 * whim);   // once a day
         }
     }
+
+    private static final double WILD = Tolls.meanLog(Tolls.WILD);
 }

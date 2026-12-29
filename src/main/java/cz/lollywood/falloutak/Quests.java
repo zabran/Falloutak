@@ -69,6 +69,17 @@ final class Quests {
         int count;
         /** A "fight" way: done when a fight against this world-map kind is won (its figures all down or gone); a "track" way: when its trail is followed to the end ({@link Tracks}). */
         String foe = "";
+        /** The 242nd: the town a way is taken in (the party there in person), "" anywhere; a glowing one of the party must do it; another quest that must be over. */
+        String at = "", quest = "";
+        boolean glowing;
+        /** What was done before must have left this mark (a "+name" among a way's {@code passes}). */
+        String marked = "";
+        /** A "hunt" way ({@link Core}): how it ends (dead, spent) -> what that way brings. */
+        Map<String, Way> ends = new LinkedHashMap<>();
+        /** The ground it makes better from now on. */
+        Clean clean;
+        /** What the Union becomes ({@link Union}). */
+        String union = "";
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
         String world = "";
         int x, y, z, r;
@@ -79,6 +90,9 @@ final class Quests {
         List<String> passes = new ArrayList<>();
         List<Pair> pairs = new ArrayList<>();
     }
+
+    /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done. */
+    static final class Clean { String place = ""; double km; int days, from; }
 
     /** What two peoples think of each other moves. */
     static final class Pair { String a = "", b = ""; int by; }
@@ -143,13 +157,13 @@ final class Quests {
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt");
 
     static boolean delivers(Way w) { return w.kind.equals("give") || w.kind.equals("deliver"); }
 
     /** Whether the game resolves this way itself (a fight needs its foe's kind, a visit its place); else the GM's call. */
     static boolean resolves(Way w) {
-        return BUILT.contains(w.kind) && !((w.kind.equals("fight") || w.kind.equals("track")) && w.foe.isEmpty()) && !(w.kind.equals("visit") && w.world.isEmpty());
+        return BUILT.contains(w.kind) && !((w.kind.equals("fight") || w.kind.equals("track") || w.kind.equals("hunt")) && w.foe.isEmpty()) && !(w.kind.equals("visit") && w.world.isEmpty());
     }
 
     /** An errand: a quest with no creature to keep (taken from its giver, no care). */
@@ -178,6 +192,9 @@ final class Quests {
         /** An affair's: the steps passed and how; what the party promised. */
         Map<String, String> passed = new LinkedHashMap<>();
         List<String> owed = new ArrayList<>();
+        /** A hunted creature that burns ({@link Core}): what it has left (its key -> rads), the day of the last hunt. */
+        Map<String, Double> core = new LinkedHashMap<>();
+        int hunted = Integer.MIN_VALUE;
     }
 
     /** The steps that stand open: a straight quest's one, an affair's several. */
@@ -205,6 +222,8 @@ final class Quests {
             if (t == null) return;
             Kept[] a = new Gson().fromJson(JsonParser.parseString(t).getAsJsonObject().get("kept"), Kept[].class);
             if (a != null) kept.addAll(List.of(a));
+            Core.LEFT.clear();
+            for (Kept k : kept) if (k.core != null) Core.LEFT.putAll(k.core);
         } catch (Exception e) { /* a broken file: nothing kept */ }
     }
 

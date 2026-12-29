@@ -97,7 +97,9 @@ class PeoplesTest extends MockGame {
         assertFalse(show.gun());
         Battle.Target t = Arena.target(show, "x", new Random(1));
         assertTrue(t.melee && t.attack.contains("empty gun"));
-        assertTrue(t.xp < Arena.target(real, "x", new Random(1)).xp, "less to fear, less to learn");
+        double shown = 0, meant = 0;
+        for (int i = 0; i < 200; i++) { shown += Arena.target(show, "x", new Random(i), new Random(i)).xp; meant += Arena.target(real, "x", new Random(i), new Random(i)).xp; }   // in the same clothes
+        assertTrue(shown < meant, "less to fear, less to learn: " + shown + " " + meant);
     }
 
     @Test

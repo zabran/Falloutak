@@ -22,6 +22,8 @@ class CaravansTest extends MockGame {
     void setUp() throws Exception {
         Arena.use = world;
         Travel.use(WorldMapTest.fixture());
+        Travel.map.coarse.keySet().removeIf(Tolls::union);   // nobody's law anywhere, and nobody knows it: the flat outsider's tax (its place: TollsTest)
+        Tolls.forget();
         Travel.weather = "clear";
         Travel.weatherSet = true;
         Caravans.routes.clear(); Caravans.trips.clear(); Caravans.deals.clear(); Caravans.file = null;
@@ -70,14 +72,14 @@ class CaravansTest extends MockGame {
         Caravans.Trip t = new Caravans.Trip();
         t.members.addAll(List.of("a", "b", "c"));
         t.animals = 2;
-        int toll = Caravans.tollOf(3, 2), food = Talks.value("Food", 1, 1);
-        assertEquals(9 * Talks.TOLL_A_HEAD, toll, "93: an hour's work a person, three an animal");
+        int toll = Tolls.flat(3, 2), food = Talks.value("Food", 1, 1);
+        assertEquals(Math.ceil(11 * Talks.keepDay() / 50.0), toll, "the book's: a fiftieth of a day's keep a person, an animal as four");
         t.purse = toll + 10;
-        assertTrue(Caravans.toll(t, "The Union's patrol").contains(String.valueOf(toll)));
+        assertTrue(Caravans.toll(t, "The Union's patrol", toll, "").contains(String.valueOf(toll)));
         assertEquals(10, t.purse);
         int taken = (int) Math.ceil((toll - 10) / (double) food);
         t.cargo.put("Food|1|1", taken + 20);   // enough goods for the rest, whatever a portion is worth
-        Caravans.toll(t, "The Union's patrol");
+        Caravans.toll(t, "The Union's patrol", toll, "");
         assertEquals(0, t.purse);
         assertEquals(20, t.cargo.get("Food|1|1"), "the rest in goods at their worth");
         assertEquals(toll + 10 + taken * food, t.tolls);
@@ -87,23 +89,30 @@ class CaravansTest extends MockGame {
 
     @Test
     void customsTakeAShareAndRaidersAFlatTollFromFriends() {
+        Travel.today = 3;
         Caravans.Trip t = new Caravans.Trip();
         t.members.addAll(List.of("a", "b"));
         t.cargo.put("Food|1|1", 100);
-        int flat = Caravans.tollOf(2, 0), customs = (int) Math.ceil(100 * Talks.value("Food", 1, 1) * 0.02 - 1e-9);
-        t.purse = 10 * flat;
+        int flat = Tolls.flat(2, 0), customs = (int) Math.ceil(100 * Talks.value("Food", 1, 1) * 0.02 - 1e-9);
+        t.purse = 100 * flat;
         assertEquals(customs, Caravans.customs(t.cargo), "2 % of the goods' worth");
         String s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5));
-        int purse = 10 * flat - customs;
+        int purse = 100 * flat - customs;
         assertTrue(s.contains("customs") && t.purse == purse, s);
         s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-front", "The Union's front"), "talk", 5));
-        assertEquals(purse -= flat, t.purse, "a front's army charges the carriers: " + s);
+        assertEquals(purse -= flat, t.purse, "a front's army charges the carriers by the book: " + s);
+        s = Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-front", "The Union's front"), "talk", 5));
+        assertTrue(s.contains("today's stamp") && t.purse == purse, s);
+        Travel.today = 4;
+        Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:union", "The Union's patrol"), "talk", 5));
+        assertEquals(purse -= flat, t.purse, "a new day, a new stamp");
         WorldMap.Kind pond = kind("raiders:pond", "Pond raiders");
         s = Caravans.raiders(t, pond, 9, 1);
-        assertEquals(75, t.cargo.get("Food|1|1"), "strangers more than twice as strong: a quarter of the goods: " + s);
+        assertEquals(75, t.cargo.get("Food|1|1"), "strangers more than twice as strong: anything up to half, here the middle: " + s);
         s = Caravans.raiders(t, pond, 1.5, 1);
-        purse -= flat;
-        assertTrue(s.contains("no fight worth it") && t.purse == purse && t.cargo.get("Food|1|1") == 75, "31st: up to twice as strong, a flat toll: " + s);
+        int whim = (int) Math.ceil(Tolls.whim(Tolls.WILD, WorldMapTest.fixed(0.5)) * (75 * Talks.value("Food", 1, 1) + purse) - 1e-9);
+        purse -= whim;
+        assertTrue(s.contains(Tolls.why(WorldMapTest.fixed(0.5))) && t.purse == purse && t.cargo.get("Food|1|1") == 75, "31st, 242nd: up to twice as strong, a toll by whim: " + s);
         s = Caravans.raiders(t, pond, 1, 2);
         assertTrue(s.contains("let it pass") && t.purse == purse, "31st: a caravan stronger than they are passes: " + s);
         Reputation.values.put("raiders:pond", Reputation.FRIENDLY);
@@ -136,7 +145,7 @@ class CaravansTest extends MockGame {
         assertTrue(Caravans.peaceful(t, new WorldMap.Encounter(kind("army:union-base", "The Union's army"), "talk", 5)).contains("own power's escort"));
         assertEquals(10_000, t.purse, "its own power's customs let it pass");
         Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:count", "The count's men"), "talk", 5));
-        assertEquals(10_000 - Caravans.tollOf(4, 0), t.purse, "another's patrol charges every carrier");
+        assertEquals(10_000 - Math.ceil(Tolls.whim(Tolls.WILD, WorldMapTest.fixed(0.5)) * (10_000 + Caravans.worth(t.cargo)) - 1e-9), t.purse, 1e-9, "another's patrol takes what it likes");
         Caravans.trips.clear();
         rt.purse = Caravans.wages(rt.from, 1, 0, days);
         assertTrue(Caravans.setOut(plugin, rt).contains("the purse paid no more"));
@@ -307,8 +316,8 @@ class CaravansTest extends MockGame {
         Caravans.create(plugin, "Scouted", "Traders", List.of("Roadside"), 3, 1, 1);
         Caravans.Route rt = Caravans.route("Scouted");
         List<String> l = Caravans.scout(plugin, rt);
-        assertTrue(l.stream().anyMatch(x -> x.startsWith("Westtown - Roadside (") && x.contains("patrol tolls of " + Caravans.tollOf(3, 1))), l.toString());
-        assertTrue(l.stream().anyMatch(x -> x.startsWith("at Roadside: an outsider's tax, 10 %")), l.toString());
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("Westtown - Roadside (") && x.contains("patrols who take a toll (up to 50 %")), l.toString());
+        assertTrue(l.stream().anyMatch(x -> x.startsWith("at Roadside: an outsider's tax, 10 % this week")), l.toString());
         assertEquals("quiet", Caravans.dangerWord(0.01));
         assertEquals("deadly", Caravans.dangerWord(1));
     }
