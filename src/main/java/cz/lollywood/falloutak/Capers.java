@@ -556,7 +556,7 @@ final class Capers {
         List<Ui.Btn> b = new ArrayList<>();
         for (Map.Entry<String, String> e : BIDDERS.entrySet()) b.add(Menus.btn(e.getKey(), e.getValue(), x -> { radio(e.getKey(), e.getValue()); bids(pl, x); }));
         b.add(Menus.form("Your own words", "over the radio, from whom you write", (v, x) -> { radio(v.getText("w"), v.getText("t")); bids(pl, x); }));
-        Menus.menu(g, "The casting call: who answers", List.of(Menus.line("Each answer goes out over the radio to every player. Who really comes for him, and when, is yours.", NamedTextColor.GOLD)),
+        Menus.menu(g, "The casting call: who answers", List.of(Menus.line("Each answer goes out over the radio to every player. Who comes in person is in his quest, where the server has one; else yours.", NamedTextColor.GOLD)),
                 List.of(Ui.In.text("w", Component.text("From")).maxLength(40).build(), Ui.In.text("t", Component.text("What it says")).maxLength(200).build()), b, Menus::gm, 2);
     }
 
@@ -582,6 +582,7 @@ final class Capers {
                     Menus.menu(x, "Kulička: which one?", List.of(Menus.line(m.isEmpty() ? "No animal here: an enemy's in a fight (" + (int) CALL + " blocks), one met on the road, one bound at the base." : f.text(), NamedTextColor.GOLD)), l, y -> reopen.run());
                 }));
             }
+            case "you-are-what-you-eat" -> { if (fresh) b.add(Menus.btn("You are what you eat", f.text(), x -> WildGenes.meal(x, c, f, reopen))); }   // TODO 116
             case "krump" -> b.add(Laurels.btn("Krump: through the wall you look at", f.text(), c, f, reopen, () -> krump(pl, viewer, c, pl.rnd)));
             case "jsem-nevinny" -> { if (s != null) b.add(Laurels.btn("“Jsem nevinný!”", f.text(), c, f, reopen, () -> taunt(pl, viewer, c))); }
             case "free-hand" -> { if (s != null && !s.frenzy) b.add(Laurels.btn("A free hand", f.text(), c, f, reopen, () -> frenzy(pl, viewer, c))); }
@@ -626,6 +627,7 @@ final class Capers {
                 if (fresh) b.add(Laurels.btn("Hold the casting call over the radio", f.text(), c, f, reopen, () -> {
                     Laurels.count(c, f);
                     radio(c.name, "“Attention, all powers! I am holding a selection procedure for my services. Applications by radio. Only serious bidders.”");
+                    Quests.called(viewer, c, f.id());   // 255: who comes in person
                     Asks.add(viewer, c, f.name(), "his casting call went out over the radio; the answers are ready in your menu (The casting call)");
                     return "the whole band has heard you. Now wait who answers";
                 }));

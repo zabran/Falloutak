@@ -282,7 +282,7 @@ final class Loot {
         if (!x.dead && !x.treated)
             b.add(btn("Finish " + (x.person ? "him" : "it") + " off", "dead", q -> { x.dead = true; say(q, x.name + " is dead."); body(pl, q, x); }));
         if (!x.sampled && !x.machine)
-            b.add(btn("Take a tissue sample (Medicine " + SAMPLE_NEED + ")", "15 minutes: its genes for the base's research", q -> { say(q, sample(pl, q, x)); body(pl, q, x); }));
+            b.add(btn("Take a tissue sample (Medicine " + SAMPLE_NEED + ")", "15 minutes: read at the base's gene bank", q -> { say(q, sample(pl, q, x)); body(pl, q, x); }));
         if (x.person && !x.treated) {
             List<String> beyond = new ArrayList<>();
             for (Organ o : ORGANS) {
@@ -466,8 +466,9 @@ final class Loot {
         Character c = pl.character(p);
         long med = Math.round(c.skill("Medicine"));
         if (med < SAMPLE_NEED) return "The sample from " + x.name + " is spoiled (Medicine " + med + " of " + SAMPLE_NEED + ")." + spend(c, 15);
-        give(p, List.of(Items.make(bodyId("Tissue sample", x), 1)));
-        return "A tissue sample from " + x.name + " (Medicine " + med + " of " + SAMPLE_NEED + "): its genes, for the base's research. "
+        int ground = Travel.map == null || Double.isNaN(Travel.pi) ? 0 : Travel.map.groundAt((int) Travel.pi, (int) Travel.pj);
+        give(p, List.of(Items.make(bodyId("Tissue sample", x) + WildGenes.mark(x.foe, x.person, ground, pl.rnd.nextInt(1_000_000)), 1)));
+        return "A tissue sample from " + x.name + " (Medicine " + med + " of " + SAMPLE_NEED + "): its genes, for the base's gene bank. "
                 + pl.roster.award(p, SAMPLE_NEED, "a tissue sample (the Medicine check)") + spend(c, 15);
     }
 

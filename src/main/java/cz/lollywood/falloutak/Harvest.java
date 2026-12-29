@@ -113,6 +113,7 @@ final class Harvest {
         Carcass k = Carcass.of(x);
         if (x.machine || x.butchered || !k.anything() || x.person && !x.dead) return x.person ? "! nobody to cut up" : "! nothing to butcher";
         x.butchered = x.dead = true;
+        if (!x.person) WildGenes.had(pl.base, x.foe);
         Character c = pl.character(p);
         boolean whole = c.hasPerk(PERK);
         int times = (c.hasPerk("Hunter") && !x.person ? 2 : 1) * (Feats.doubleLoot(c) ? 2 : 1);   // TODO 58: Double Loot

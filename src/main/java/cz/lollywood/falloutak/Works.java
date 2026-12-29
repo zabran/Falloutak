@@ -496,6 +496,7 @@ final class Works {
     static void jobForm(Player p, String buildingId, String siteKind, String recipeId) {
         Production.Recipe r = Production.RECIPES.get(recipeId);
         if (r != null && r.id.equals(Production.GRAFT) && buildingId != null) { graftForm(p, buildingId); return; }
+        if (r != null && r.id.equals(WildGenes.JOB) && buildingId != null) { WildGenes.form(p, buildingId); return; }
         // THE 188th (TODO 207): a build needs a space with the floor free, the digging a room to cut or drive on
         if (r != null && (r.builds != null || Production.DIG_ID.equals(r.id))) { spacePick(p, buildingId, siteKind, recipeId); return; }
         jobForm(p, buildingId, siteKind, recipeId, "", "");
@@ -750,6 +751,8 @@ final class Works {
                     tellGm(y.getName() + " banked the " + k.substring(8) + " set" + (n.isEmpty() ? "" : ": " + String.join(", ", n)));
                     bank(y);
                 }));
+        WildGenes.buttons(p, lines, b, Works::bank);
+        lines.addAll(WildGenes.lines(pl.production, pl.base));
         if (gm(p)) b.add(btn("GM: put a gene in the bank", "any gene of the data (a creature's, a find's)", Works::gmBank));
         menu(p, "The gene bank", lines, b, Works::main);
     }

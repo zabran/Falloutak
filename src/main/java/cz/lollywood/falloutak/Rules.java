@@ -102,6 +102,14 @@ public final class Rules {
     /** Tuning from the two skills' values. */
     public static double tuning(double engineering, double pilot) { return engineering / 2 + pilot / 2 + 15; }
 
+    /**
+     * ANIMAL GENETICS (Lore `03b` §3, TODO 116; the 23rd: *"separate researches that use both Medical and Biology"*): the same shape as Spycraft and Tuning, half of each. On people it is Medicine alone (RULED 11-29).
+     */
+    public static final Combo GENETICS = new Combo("Animal genetics", "½ Medicine + ½ Biology + 15", v -> sk(v, "Medicine") / 2 + sk(v, "Biology") / 2 + 15);
+
+    /** Is it one of the combinations that are no weapon skill: a job's or a card's skill all the same. */
+    public static boolean combined(String name) { return GENETICS.name().equals(name) || SPYCRAFT.name().equals(name) || TUNING.name().equals(name); }
+
     /** The highest a skill goes (Marek 12-13, the 19th: *"Max should be 300, as is max skill level."*); the weapon skills made of two follow their own. */
     public static final int SKILL_MAX = 300;
 
@@ -274,7 +282,7 @@ public final class Rules {
     public static double skillValue(double[] skills, String name) {
         for (int i = 0; i < SKILLS.size(); i++) if (SKILLS.get(i).name().equals(name)) return skills[i];
         for (Combo co : COMBOS) if (co.name().equals(name)) return co.value().applyAsDouble(skills);
-        if (SPYCRAFT.name().equals(name)) return SPYCRAFT.value().applyAsDouble(skills);
+        for (Combo co : List.of(SPYCRAFT, TUNING, GENETICS)) if (co.name().equals(name)) return co.value().applyAsDouble(skills);
         return 0;
     }
 

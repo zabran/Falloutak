@@ -293,8 +293,9 @@ public final class Battle implements Listener {
         /** The whole body's DT and DR: one value, or (TODO 34) the parts' mean by their areas from the front (a blast, a cone, the
          *  kill XP's yardstick and morale read it). */
         int hpMax;   // the 201st: a trained animal's by its level
-        final int ac, dt;
-        final double dr;
+        final int ac;
+        int dt;
+        double dr;
         /** TODO 34 (RULED 11-28 night: *"add different armor values"*): DT and DR by the part hit (in {@link Rules.Part}'s order; null
          *  = {@link #dt}, {@link #dr} everywhere): a person's own pieces ({@link #worn}), a creature's hide or scales by part. */
         int[] partDt;
@@ -326,6 +327,13 @@ public final class Battle implements Listener {
         boolean daemon, ordered, net;
         int key, netWas = Integer.MIN_VALUE;
         int dtAt(Rules.Part p) { return guard + (partDt == null || p == null ? dt : partDt[p.ordinal()]); }
+        /** TODO 116: the hide its herd was given, on every part. */
+        void harden(int moreDt, double moreDr) {
+            dt = Math.max(0, dt + moreDt);
+            dr = Math.max(0, Math.min(0.9, dr + moreDr));
+            if (partDt != null) { partDt = partDt.clone(); for (int i = 0; i < partDt.length; i++) partDt[i] = Math.max(0, partDt[i] + moreDt); }
+            if (partDr != null) { partDr = partDr.clone(); for (int i = 0; i < partDr.length; i++) partDr[i] = Math.max(0, Math.min(0.9, partDr[i] + moreDr)); }
+        }
         double drAt(Rules.Part p) { return partDr == null || p == null ? dr : partDr[p.ordinal()]; }
         /** TODO 77 (`05b` §1, RULED 11-18: Fire = being set aflame): its Fire DT and DR by part, null = its Normal ones: a person's
          *  pieces' own Fire (as on a player), a creature's statblock `fire`. */

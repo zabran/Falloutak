@@ -47,7 +47,7 @@ final class Peoples {
     }
 
     /** How far they are, and who brought it there. */
-    static final class Clock { int at, ours, week = Integer.MIN_VALUE; double given; boolean reached, lost; }
+    static final class Clock { int at, ours, week = Integer.MIN_VALUE; double given; boolean reached, lost, told; }
 
     static final Map<String, People> ALL = new LinkedHashMap<>();
 
@@ -132,7 +132,17 @@ final class Peoples {
     }
 
     /** Whether he knows what they want: a friend, somebody of theirs who is his, or the GM's word. */
-    static boolean known(Character c, String f) { return Reputation.of(f) >= KNOWN || c != null && !Dears.inside(c, f).isEmpty(); }
+    static boolean known(Character c, String f) { return Reputation.of(f) >= KNOWN || clock(f).told || c != null && !Dears.inside(c, f).isEmpty(); }
+
+    /** Somebody who hears everything tells what one more people wants that nobody of us knows yet (255); null: there is none. */
+    static String tell(Random rnd) {
+        List<String> l = ALL.keySet().stream().filter(f -> !of(f).want.isEmpty() && !known(null, f) && !clock(f).reached && !clock(f).lost).sorted().toList();
+        if (l.isEmpty()) return null;
+        String f = l.get(rnd.nextInt(l.size()));
+        clock(f).told = true;
+        Diplomacy.save();
+        return Diplomacy.name(f) + " want " + of(f).want;
+    }
 
     /** Their page's lines for the players. */
     static List<Component> lines(Character c, String f) {

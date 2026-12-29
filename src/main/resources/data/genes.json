@@ -1305,6 +1305,19 @@
    "adult": false
   },
   {
+   "name": "Booroola",
+   "slot": "Growth",
+   "tier": "T3",
+   "load": 5,
+   "text": "twins and triplets: a herd bears half as many young again; no use to a person",
+   "free": false,
+   "real": "BMPR1B, the Booroola merino of Australia",
+   "other": {
+    "young": 0.5
+   },
+   "adult": false
+  },
+  {
    "name": "Giant",
    "slot": "Growth",
    "tier": "T4",

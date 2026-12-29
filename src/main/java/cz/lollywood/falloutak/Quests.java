@@ -80,6 +80,15 @@ final class Quests {
         Map<String, Way> ends = new LinkedHashMap<>();
         /** The ground it makes better (or worse) from now on. */
         List<Clean> clean = new ArrayList<>();
+        /** 255, an envoy's way: what leaves the base's store for it ("Machinery|2" -> how many), a law of ours it asks for ("rights:a vote"), so many who are served already ("+serves:" + whom) at the least and at the most (-1 any). */
+        Map<String, Integer> pays = new LinkedHashMap<>();
+        String law = "";
+        int least, most = -1;
+        /** What it brings: a chest where they stand ({@link Chests#spec}), hands of a people that join us ({@link Joining#arrive}), steps toward what a people wants ({@link Peoples#move}), what each one served thinks of it. */
+        List<String> chest = new ArrayList<>();
+        Hands hands;
+        Map<String, Integer> steps = new LinkedHashMap<>();
+        int served;
         /** Who comes to live with the players by it ({@link Training#own}); null: nobody. */
         Beast beast;
         /** What the Union becomes ({@link Union}). */
@@ -110,6 +119,8 @@ final class Quests {
         /** The 231st: a world-map kind whose ways the party knows once this stage is passed (a keeper's diary read): {@link #knows}. */
         String knows = "";
         String name = "", text = "", done = "";
+        /** So many days after the quest began it opens: somebody is on his way (255). */
+        int wait;
         /** An affair's ({@link Affairs}): its own name, whose side it is, what it comes after, what makes it needless, after what it is too late. */
         String id = "", side = "", until = "";
         List<String> after = new ArrayList<>(), skip = new ArrayList<>();
@@ -124,6 +135,9 @@ final class Quests {
          *  things ({@link Chests#spec}: "Type|tier|count", "made:Design|count", "rounds:tier|count"), a cache's. */
         List<String> chest = new ArrayList<>();
     }
+
+    /** So many of a people's hands of one job. */
+    static final class Hands { String from = "", job = ""; int n; }
 
     /** A creature that comes to live with the players by this way: its statblock, the name it is kept by, what it can be taught ({@link Training.Task}), how much of it. */
     static final class Beast { String foe = "", name = ""; List<String> can = new ArrayList<>(); int most = 1; }
@@ -155,6 +169,8 @@ final class Quests {
         /** How hard the quest is: the level it is meant for (a stage may have its own). */
         int level;
         Map<String, Integer> reward = new LinkedHashMap<>();
+        /** The achievement whose use begins it (255: the casting call), "" none. */
+        String call = "";
         /** An event's first journal line instead of "the giver asked you" (a visit arrives: nobody asks). */
         String starts = "";
         Find find = new Find();
@@ -188,6 +204,8 @@ final class Quests {
         boolean kept;
         int stage;
         double health;
+        /** The day it began (an affair's steps that wait for somebody's way here). */
+        int since = Integer.MIN_VALUE;
         /** The last day judged; the last day it has food for; the last day its water is clean; the days of care in a care stage. */
         int day, fedUntil, cleanUntil, careDays;
         /** The session it began in (0: before 0.329.0). */
@@ -244,7 +262,7 @@ final class Quests {
             String t = defsFile == null ? null : Store.readText(defsFile);
             if (t == null) return "no quests.json in the plugin's folder: no hidden quests";
             JsonObject o = JsonParser.parseString(t).getAsJsonObject();
-            if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); if (e.getAsJsonObject().has("model")) Creatures.own(f.name(), e.getAsJsonObject().getAsJsonObject("model")); }
+            if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); WildGenes.own(f.key(), f.name(), e.getAsJsonObject()); if (e.getAsJsonObject().has("model")) Creatures.own(f.name(), e.getAsJsonObject().getAsJsonObject("model")); }
             if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) {
                 Def d = GSON.fromJson(e, Def.class);
                 defs.put(d.key, d);
@@ -447,7 +465,7 @@ final class Quests {
         k.ownerName = p.getName();
         k.kept = true;
         k.health = 100;
-        k.day = c.day();
+        k.day = k.since = c.day();
         k.log.add("day " + c.day() + ": " + (!d.starts.isEmpty() ? d.starts
                 : (d.giver.isEmpty() ? "" : cap(Reputation.name(d.giver)) + " asked you: ") + d.name + "."));
         if (d.giver.equals(Gang.KEY)) Gang.met(c.day());
@@ -626,6 +644,19 @@ final class Quests {
         return stageDone(k, d, "its care");
     }
 
+    /** A chest with these things beside the quest's owner. */
+    static void chest(Kept k, Def d, List<String> things) {
+        Player o = null;
+        try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException ignored) { }
+        if (o != null && Menus.pl != null && Menus.pl.chests != null) {
+            Location at = Menus.pl.chests.place(o.getLocation(), "cache", d.level > 0 ? Math.min(4, d.level) : 2, k.ownerName, things);
+            tellGm("the quest '" + d.name + "': its chest at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
+        } else tellGm("the quest '" + d.name + "': its chest waits for " + k.ownerName + " (offline): " + String.join(", ", things));
+    }
+
+    /** The quests an achievement's use begins (255). */
+    static void called(Player p, Character c, String achievement) { for (Def d : List.copyOf(defs.values())) if (d.call.equals(achievement) && !live(d.key)) take(p, c, d); }
+
     static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, d.stages.get(k.stage), null, how); }
 
     static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
@@ -637,14 +668,7 @@ final class Quests {
         String next = over(k, d) ? d.end.text : Affairs.is(d) ? "What now: " + String.join(", ", open(k, d).stream().map(x -> x.name).toList()) + "." : "Next: " + d.stages.get(k.stage).text;
         awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
         locks(d, s.locks, s.opens);                                        // 12-07 (3): what the stage locks or opens
-        if (s.chest != null && !s.chest.isEmpty()) {   // TODO 106/110: a cache's chest where he found it
-            Player o = null;
-            try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException ignored) { }
-            if (o != null && Menus.pl != null && Menus.pl.chests != null) {
-                Location at = Menus.pl.chests.place(o.getLocation(), "cache", d.level > 0 ? Math.min(4, d.level) : 2, k.ownerName, s.chest);
-                tellGm("the quest '" + d.name + "': its chest at " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
-            } else tellGm("the quest '" + d.name + "': its chest waits for " + k.ownerName + " (offline): " + String.join(", ", s.chest));
-        }
+        if (s.chest != null && !s.chest.isEmpty()) chest(k, d, s.chest);   // TODO 106/110: a cache's chest where he found it
         if (k.stage >= d.stages.size()) { locks(d, d.end.locks, d.end.opens); for (Pair q : d.end.pairs) Diplomacy.relate(q.a, q.b, q.by, "the quest '" + d.name + "' done", "the game"); }
         if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)

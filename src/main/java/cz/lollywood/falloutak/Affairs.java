@@ -54,9 +54,18 @@ final class Affairs {
         return true;
     }
 
+    /** The days till somebody's way here is over (255); 0: here, or nobody to wait for. */
+    static int wait(Quests.Kept k, Quests.Stage s) { return s.wait <= 0 || k.since == Integer.MIN_VALUE ? 0 : Math.max(0, k.since + s.wait - today(k.since)); }
+
+    /** The furthest day any of the living has come to. */
+    private static int today(int day) {
+        if (Menus.pl != null) for (Character c : Menus.pl.characters.values()) if (!c.dead) day = Math.max(day, c.day());
+        return day;
+    }
+
     static List<Quests.Stage> open(Quests.Kept k, Quests.Def d) {
         List<Quests.Stage> l = new ArrayList<>();
-        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && ready(k, d, s)) l.add(s);
+        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && ready(k, d, s) && wait(k, s) == 0) l.add(s);
         return l;
     }
 
@@ -168,9 +177,16 @@ final class Affairs {
     /** One of theirs fond of him, or null. */
     static Dears.Dear dear(Character c, String f) { for (Dears.Dear d : Dears.of(c)) if (d.f.equals(f) && !d.held && !d.home && d.liking >= Dears.FOND) return d; return null; }
 
+    /** Whom the party serves by its word given here (255): the marks "+serves:" + a people. */
+    static final String SERVES = "+serves:";
+    static List<String> served(Quests.Kept k) { return k.passed.keySet().stream().filter(x -> x.startsWith(SERVES)).map(x -> x.substring(SERVES.length())).toList(); }
+
     /** The same for a quest under way: what was done before may have to have left its mark. */
     static String wants(Quests.Kept k, Character c, Quests.Way w) {
         if (past(k, w)) return "not any more";
+        int n = served(k).size();
+        if (n < w.least) return "only who serves " + w.least + " at once (you " + n + ")";
+        if (w.most >= 0 && n > w.most) return w.most == 0 ? "only who serves nobody" : "you serve " + n;
         return w.marked.startsWith("+") && !passed(k, w.marked) ? "only once " + w.marked.substring(1) : wants(c, w);
     }
 
@@ -187,6 +203,16 @@ final class Affairs {
         if (!w.taken.isEmpty()) {
             int[] n = seats(w.taken);
             return n[1] == 0 ? "nobody knows where their seats are" : n[0] > 0 ? "their seats still stand (" + n[0] + " of " + n[1] + ")" : "";
+        }
+        if (!w.law.isEmpty()) {
+            String[] l = w.law.split(":", 2);
+            Population pop = Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.pop;
+            if (pop == null || !Society.law(pop, l[0]).equals(l[1])) return "our law first: " + l[0] + ", " + l[1];
+        }
+        for (var e : w.pays.entrySet()) {
+            String[] i = e.getKey().split("\\|");
+            int have = Menus.pl == null || Menus.pl.base == null ? 0 : Menus.pl.base.count(i[0], Integer.parseInt(i[1]), 0);
+            if (have < e.getValue()) return e.getValue() + " " + i[0] + " " + Rules.roman(Integer.parseInt(i[1])) + " from the store (we have " + have + ")";
         }
         for (var e : w.standing.entrySet()) if (Reputation.of(e.getKey()) < e.getValue())
             return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
@@ -215,6 +241,7 @@ final class Affairs {
             for (Quests.Way any : s.ways) for (var e : any.toll.entrySet()) if (e.getKey().startsWith(Roads.ROAD)) { Diplomacy.st.tolls.put(e.getKey(), e.getValue()); Diplomacy.save(); }
             return;
         }
+        for (String m : served(k)) if (w.served != 0 && m.contains(":")) Reputation.change(m, w.served, "the quest '" + d.name + "'", "the game");
         for (String id : w.passes) k.passed.putIfAbsent(id, how);
         if (!w.says.isEmpty()) k.log.add(Quests.dayTag() + w.says);
         if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
@@ -226,10 +253,23 @@ final class Affairs {
             Diplomacy.st.cleaned.add(n);
         }
         if (!w.clean.isEmpty()) Diplomacy.save();
+        for (var e : w.steps.entrySet()) { String m = Peoples.move(e.getKey(), e.getValue()); if (!m.isEmpty()) k.log.add(Quests.dayTag() + m.trim()); }
+        if (Menus.pl != null && Menus.pl.base != null) for (var e : w.pays.entrySet()) { String[] i = e.getKey().split("\\|"); Menus.pl.base.takeUnits(i[0], Integer.parseInt(i[1]), 0, e.getValue()); }
+        if (w.hands != null && Menus.pl != null && Menus.pl.roster != null) k.log.add(Quests.dayTag() + Joining.arrive(Menus.pl.roster.pop, w.hands.from, w.hands.job, w.hands.n) + ".");
+        if (!w.chest.isEmpty()) Quests.chest(k, d, w.chest);
         if (w.beast != null && Menus.pl != null && Menus.pl.production != null && Menus.pl.base != null) {
             Production.Beast b = Training.give(Menus.pl.production, Menus.pl.base, Training.own(w.beast), List.of());
             b.name = w.beast.name;
             Menus.pl.production.save();
+        }
+    }
+
+    /** The mark of a voice that hears everything and tells it once a month (255). */
+    static final String VOICE = "+voice";
+    static void month(java.util.Random rnd) {
+        for (Quests.Kept k : Quests.kept) if (k.passed.containsKey(VOICE)) {
+            String s = Peoples.tell(rnd);
+            if (s != null) { k.log.add(Quests.dayTag() + "The voice: “" + s + ". You did not hear it from me. You did not hear it at all.”"); Quests.save(); }
         }
     }
 
@@ -268,6 +308,7 @@ final class Affairs {
                     if (!w.kind.equals("deal") && !w.kind.equals("tame")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
                     String no = wants(k, c, w);
                     double left = hoursLeft(k, s, w);
+                    if (!w.pays.isEmpty() && no.isEmpty()) lines.add(line("  · " + label(c, w) + ": it takes " + pays(w) + " from the store.", NamedTextColor.WHITE));
                     if (no.isEmpty() && left > 0) {   // the 243rd: hours beside what shines, its price told first
                         if (!w.whole && left > 1) b.add(btn(label(c, w) + ": an hour", w.text + "; " + Txt.f(w.hours - left) + " of " + Txt.f(w.hours) + " h stayed; " + price(c, w, 1), x -> { say(x, stay(k, s, w, pl.character(x), 1)); Quests.page(pl, x, k); }));
                         if (w.whole || left <= 1 || c.glowing() || c.survival.getOrDefault(Rules.Stat.RADS, 0.0) + Core.dose(c, left, w.rads) < Rules.CRISIS_RADS)   // what would kill him is not offered at one press
@@ -279,6 +320,7 @@ final class Affairs {
                 }
             }
         }
+        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && wait(k, s) > 0) lines.add(line("On the way here: " + s.side + (wait(k, s) == 1 ? ", tomorrow." : ", in " + wait(k, s) + " days."), NamedTextColor.GRAY));
         if (over(k, d)) lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
         if (Works.gm(p)) {
             for (Quests.Stage s : open) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Quests.page(pl, x, k); }));
@@ -290,6 +332,8 @@ final class Affairs {
         Quests.common(pl, p, k, b);
         Menus.menu(p, d.name, lines, b, Menus::actions);
     }
+
+    static String pays(Quests.Way w) { return String.join(", ", w.pays.entrySet().stream().map(e -> e.getValue() + " " + e.getKey().replaceAll("\\|.*", "") + " " + Rules.roman(Integer.parseInt(e.getKey().replaceAll(".*\\|", "")))).toList()); }
 
     static String name(Quests.Def d, String id) { for (Quests.Stage s : d.stages) if (s.id.equals(id)) return s.name; return id; }
 
@@ -306,6 +350,10 @@ final class Affairs {
             for (String a : s.after) named.addAll(List.of(a.split("\\|")));
             if (!s.until.isEmpty()) named.add(s.until);
             for (Quests.Way w : s.ways) { named.addAll(w.passes); for (Quests.Way e : w.ends.values()) named.addAll(e.passes); }
+            for (Quests.Way w : s.ways) {
+                if (!w.law.isEmpty()) { String[] q = w.law.split(":", 2); if (q.length < 2 || !Society.LAWS.getOrDefault(q[0], List.of()).contains(q[1])) l.add(d.key + "/" + s.id + ": no such law: " + w.law); }
+                for (String x : w.pays.keySet()) if (!Production.TYPES.containsKey(x.replaceAll("\\|.*", ""))) l.add(d.key + "/" + s.id + ": nothing in the store is called " + x);
+            }
             named.removeIf(x -> x.startsWith("+"));   // a mark, no step
             for (String id : named) if (!ids.contains(id)) l.add(d.key + "/" + s.id + ": no step " + id);
             for (Quests.Way w : s.ways) {
@@ -317,6 +365,7 @@ final class Affairs {
         Quests.Kept k = new Quests.Kept();
         for (int i = 0; i <= d.stages.size() && !over(k, d); i++) {   // can it be played to its end, step after step
             List<Quests.Stage> o = open(k, d);
+            if (o.isEmpty()) { k.since = Integer.MIN_VALUE; o = open(k, d); }
             if (o.isEmpty()) { l.add(d.key + ": stuck after " + k.passed.keySet()); break; }
             k.passed.put(o.get(0).id, "x");
         }

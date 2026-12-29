@@ -314,6 +314,7 @@ public final class SheetView {
         }
         other(rt, Rules.SPYCRAFT, "ender_eye", "schemes and disguises (06b §8): not a weapon skill", v);   // the 171st
         other(rt, Rules.TUNING, "minecart", "a motor vehicle reworked in the garage (09f §1): not a weapon skill", v);   // the 223rd
+        other(rt, Rules.GENETICS, "egg", "the genes of animals and plants, researched and put into a herd (03b §3): not a weapon skill", v);   // TODO 116
         body.add(sideBySide(l, rt, G));
     }
 

@@ -225,6 +225,90 @@ class AffairsTest extends MockGame {
         assertTrue(Affairs.errors(d).toString().contains("stuck"));
     }
 
+    /** 255: envoys on their way, what they ask and bring; whom one serves is counted. */
+    static final String CALL = """
+            {"foes": [], "quests": [{"key": "call", "name": "The call", "level": 2, "call": "an-achievement", "starts": "You called.",
+             "stages": [
+              {"id": "one", "side": "The first", "wait": 1, "name": "One", "text": "He is here.", "done": "Gone.", "size": 1, "ways": [
+                {"kind": "deal", "pays": {"Machinery|2": 3}, "button": "Pay him", "text": "out of the store", "hands": {"from": "raiders:pond", "job": "fighters", "n": 5}, "passes": ["+serves:raiders:pond"]},
+                {"kind": "deal", "button": "No", "text": "he goes"}]},
+              {"id": "two", "side": "The second", "wait": 3, "name": "Two", "text": "He is here.", "done": "Gone.", "size": 1, "ways": [
+                {"kind": "deal", "law": "rights:a vote", "button": "Our law", "text": "read it", "chest": ["Food|1|3"], "steps": {"raiders:pond": 2}, "passes": ["+serves:community:villages", "+voice"]},
+                {"kind": "deal", "button": "No", "text": "he goes"}]},
+              {"id": "door", "side": "At the door", "after": ["one", "two"], "name": "Notes", "text": "They ask.", "done": "Settled.", "size": 1, "ways": [
+                {"kind": "deal", "most": 1, "button": "Nothing to compare", "text": "one or none"},
+                {"kind": "deal", "least": 2, "button": "Let them find out", "text": "both", "served": -20}]}],
+             "end": {"text": "Over.", "size": 1}}]}
+            """;
+
+    @Test
+    void envoysComeOnTheirDaysAskAndBring() throws Exception {
+        load(CALL);
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Quests.called(p, c, "something else");
+        assertTrue(Quests.kept.isEmpty());
+        Quests.called(p, c, "an-achievement");
+        Quests.called(p, c, "an-achievement");
+        assertEquals(1, Quests.kept.size(), "once");
+        Quests.Kept k = Quests.kept.get(0);
+        Quests.Def d = Quests.def(k);
+        assertEquals(List.of(), Affairs.errors(d));
+        assertTrue(Affairs.open(k, d).isEmpty(), "nobody is here yet");
+        Affairs.page(plugin, p, k);
+        c.clock += 24;
+        assertEquals(List.of("one"), Affairs.open(k, d).stream().map(s -> s.id).toList());
+        assertEquals(2, Affairs.wait(k, d.stages.get(1)));
+        Quests.Stage one = d.stages.get(0), two = d.stages.get(1), door = d.stages.get(2);
+        plugin.base.takeUnits("Machinery", 2, 0, plugin.base.count("Machinery", 2, 0));
+        assertTrue(Affairs.deal(k, one, one.ways.get(0), c).contains("we have 0"));
+        plugin.base.addUnits("Machinery", 2, 1, 4);
+        Affairs.page(plugin, p, k);
+        int heads = plugin.roster.pop.groups.stream().mapToInt(g -> g.heads).sum();
+        assertFalse(Affairs.deal(k, one, one.ways.get(0), c).startsWith("!"));
+        assertEquals(1, plugin.base.count("Machinery", 2, 0), "paid out of the store");
+        assertEquals(heads + 5, plugin.roster.pop.groups.stream().mapToInt(g -> g.heads).sum(), "his five stay with us");
+        assertTrue(Affairs.deal(k, two, two.ways.get(0), c).startsWith("!"), "he is still on his way");
+        c.clock += 48;
+        assertTrue(Affairs.deal(k, two, two.ways.get(0), c).contains("our law first"));
+        plugin.roster.pop.laws.put("rights", "a vote");
+        int at = Peoples.clock(R).at;
+        assertFalse(Affairs.deal(k, two, two.ways.get(0), c).startsWith("!"));
+        assertEquals(at + 2, Peoples.clock(R).at, "nearer to what they want");
+        plugin.roster.pop.laws.remove("rights");
+        assertEquals(List.of(R, V), Affairs.served(k));
+        assertTrue(Affairs.wants(k, c, door.ways.get(0)).contains("you serve 2"));
+        int was = Reputation.of(R), v = Reputation.of(V);
+        assertFalse(Affairs.deal(k, door, door.ways.get(1), c).startsWith("!"));
+        assertEquals(was - 20, Reputation.of(R));
+        assertEquals(v - 20, Reputation.of(V));
+        assertTrue(Affairs.over(k, d));
+        d.stages.get(1).ways.get(0).law = "rights:a parade";
+        assertTrue(Affairs.errors(d).toString().contains("no such law"));
+    }
+
+    @Test
+    void theVoiceTellsWhatOneMoreWantsOnceAMonth() throws Exception {
+        load(CALL);
+        PlayerMock p = player();
+        Quests.Kept k = Quests.take(p, plugin.character(p), Quests.defs.get("call"));
+        Peoples.People w = new Peoples.People();
+        w.name = "the Pond raiders"; w.want = "a bigger pond";
+        Peoples.ALL.put(R, w);
+        try {
+            int n = k.log.size();
+            Affairs.month(new Random(1));
+            assertEquals(n, k.log.size(), "nobody took the voice in");
+            k.passed.put(Affairs.VOICE, "x");
+            assertFalse(Peoples.known(null, R));
+            Affairs.month(new Random(1));
+            assertTrue(k.log.get(k.log.size() - 1).contains("a bigger pond"));
+            assertTrue(Peoples.known(null, R));
+            Affairs.month(new Random(1));
+            assertEquals(n + 1, k.log.size(), "it has nothing more to tell");
+        } finally { Peoples.ALL.remove(R); }
+    }
+
     /** The server's own file, where there is one (`FALLOUTAK_QUESTS`): every affair in it can be played to its end by each side's ways. */
     @Test
     void theServersOwnHoldTogether() throws Exception {

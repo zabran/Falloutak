@@ -9393,6 +9393,110 @@
    "note": "TODO 99: the card opens the whole sample: a body's every gene into the base's gene bank"
   },
   {
+   "id": "gene-therapy-from-an-animal",
+   "name": "Gene therapy from an animal",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Animal genetics",
+   "min": 70,
+   "hours": 36,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Gene therapy",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Gene therapy (a T2 gene)"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Livestock",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": true,
+     "extra": false,
+     "items": [
+      "Rabbits",
+      "Chickens",
+      "Runner ducks",
+      "Dogs",
+      "Wolves"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Spirit"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    }
+   ],
+   "research": "Genes of animals and plants",
+   "better": "the genes of what lives",
+   "note": "TODO 116: the card opens the samples of animals and plants for the gene bank"
+  },
+  {
+   "id": "change-a-herd-s-genes",
+   "name": "Change a herd's genes",
+   "building": "Gene pens",
+   "tier": 3,
+   "skill": "Animal genetics",
+   "min": 100,
+   "hours": 48,
+   "days": 90,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Gene therapy",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Gene therapy (a T3 gene)"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 2,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Genes for a whole herd",
+   "better": "a gene for a whole herd",
+   "note": "for one herd: a gene of the bank its young are born with"
+  },
+  {
    "id": "simple-body-mod",
    "name": "Simple body mod",
    "building": "Workshop",

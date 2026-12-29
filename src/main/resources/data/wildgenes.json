@@ -1,0 +1,1320 @@
+{
+ "source": "_tools/fallout_wildgenes.py (TODO 116)",
+ "rows": [
+  {
+   "key": "boar",
+   "name": "wild boar",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "boar"
+   ],
+   "had": [
+    "Wild boar"
+   ],
+   "genes": [
+    "Thick hide",
+    "Thick skin",
+    "Scent",
+    "Keen nose",
+    "Insulating fat",
+    "Fur",
+    "Venom-proof",
+    "Scavenger",
+    "Warrior",
+    "Reckless",
+    "Dense bones",
+    "Unbreakable",
+    "Heavy muscle",
+    "Power fibres",
+    "Big liver",
+    "Healthy liver",
+    "Fat storer",
+    "Myopic",
+    "Colour-blind",
+    "Sharp",
+    "Fair"
+   ]
+  },
+  {
+   "key": "pig",
+   "name": "pig",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "pigs"
+   ],
+   "had": [
+    "Pigs",
+    "Vepřo knedlo zelo"
+   ],
+   "genes": [
+    "Double muscle",
+    "Heavy muscle",
+    "Fat storer",
+    "Big boned",
+    "Venom-proof",
+    "Scavenger",
+    "Scent",
+    "Insulating fat",
+    "Sharp",
+    "Bright",
+    "Myopic",
+    "Healthy liver",
+    "Fair",
+    "Worrier",
+    "Calm",
+    "Sleepy",
+    "Compact",
+    "Bull heart"
+   ]
+  },
+  {
+   "key": "cattle",
+   "name": "cow",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "cattle"
+   ],
+   "had": [
+    "Cattle",
+    "Cow milk",
+    "Clean milk"
+   ],
+   "genes": [
+    "Double muscle",
+    "Lean muscle",
+    "Thrifty",
+    "Milk-intolerant",
+    "Calm",
+    "Steady",
+    "Dense bones",
+    "Tapetum",
+    "Colour-blind",
+    "Short sleep tuned",
+    "Bull heart",
+    "Thick hide",
+    "Red-haired",
+    "Mild FAAH",
+    "Heat tolerant",
+    "Sweaty",
+    "Tall",
+    "Booroola",
+    "Scavenger",
+    "Fur"
+   ]
+  },
+  {
+   "key": "horse",
+   "name": "horse",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "horses"
+   ],
+   "had": [
+    "Horses"
+   ],
+   "genes": [
+    "Endurance fibres",
+    "Unstoppable",
+    "Bull heart",
+    "Oxygen tuned",
+    "Short sleep tuned",
+    "Tapetum",
+    "Sharp sight",
+    "Worrier",
+    "Hair trigger",
+    "Sweaty",
+    "Brittle bones",
+    "Light frame",
+    "Big ears",
+    "Tall",
+    "Fur",
+    "Mild FAAH",
+    "Fast metabolism"
+   ]
+  },
+  {
+   "key": "goat",
+   "name": "goat",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Goats",
+    "Goat milk"
+   ],
+   "genes": [
+    "Scavenger",
+    "Thrifty",
+    "Light frame",
+    "Tapetum",
+    "Reckless",
+    "Warrior",
+    "Fur",
+    "Big liver",
+    "Endurance fibres",
+    "Booroola",
+    "Compact",
+    "Scent",
+    "Sharp",
+    "Healthy liver",
+    "Milk-intolerant"
+   ]
+  },
+  {
+   "key": "mouflon",
+   "name": "mouflon",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "mouflon"
+   ],
+   "had": [
+    "Mouflons"
+   ],
+   "genes": [
+    "Unbreakable",
+    "Fur",
+    "Tapetum",
+    "Sharp sight",
+    "Thrifty",
+    "Worrier",
+    "Booroola",
+    "Endurance fibres",
+    "Highlander",
+    "Oxygen tuned",
+    "Keen nose",
+    "Milk-intolerant"
+   ]
+  },
+  {
+   "key": "deer",
+   "name": "deer",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "roe",
+    "deer"
+   ],
+   "had": [
+    "Deer"
+   ],
+   "genes": [
+    "Light frame",
+    "Brittle bones",
+    "Tapetum",
+    "Sharp sight",
+    "Big ears",
+    "Scent",
+    "Worrier",
+    "Endurance fibres",
+    "Fast metabolism",
+    "Fur",
+    "Brown fat",
+    "Bull heart",
+    "Long-lived family",
+    "Short sleep tuned"
+   ]
+  },
+  {
+   "key": "dog",
+   "name": "dog",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "dogs"
+   ],
+   "had": [
+    "Dogs"
+   ],
+   "genes": [
+    "Scent",
+    "Keen senses",
+    "Tapetum",
+    "Colour-blind",
+    "Scavenger",
+    "Broad HLA",
+    "Steady",
+    "Warrior",
+    "Calm",
+    "Endurance fibres",
+    "Double muscle",
+    "Thrifty",
+    "Fur",
+    "Short fur",
+    "Compact",
+    "Laron",
+    "Tall",
+    "Sharp",
+    "Sleepy",
+    "Unbreakable",
+    "Mild FAAH"
+   ]
+  },
+  {
+   "key": "wolf",
+   "name": "wolf",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "wolves"
+   ],
+   "had": [
+    "Wolves"
+   ],
+   "genes": [
+    "Scent",
+    "Keen senses",
+    "Tapetum",
+    "Strong immunity",
+    "Scavenger",
+    "Warrior",
+    "Steady",
+    "Endurance fibres",
+    "Lean muscle",
+    "Fur",
+    "Cold-adapted",
+    "Unbreakable",
+    "Bull heart",
+    "Thrifty",
+    "DEC2",
+    "Tough skin",
+    "Milk-intolerant"
+   ]
+  },
+  {
+   "key": "tiger",
+   "name": "tiger",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "tigers"
+   ],
+   "had": [
+    "Tigers"
+   ],
+   "genes": [
+    "Predator frame",
+    "Cat frame",
+    "Claws",
+    "Tapetum",
+    "Heavy muscle",
+    "Unstoppable",
+    "Keen senses",
+    "Short fur",
+    "Sleepy",
+    "Dead calm",
+    "Thick skin",
+    "Scavenger",
+    "Milk-intolerant",
+    "Bull heart"
+   ]
+  },
+  {
+   "key": "leopard",
+   "name": "snow leopard",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "leopards"
+   ],
+   "had": [
+    "Snow leopards"
+   ],
+   "genes": [
+    "Cat frame",
+    "Claws",
+    "Tapetum",
+    "Highlander",
+    "Oxygen tuned",
+    "Fur",
+    "Keen senses",
+    "Calm",
+    "Sleepy",
+    "Lean muscle",
+    "Fast metabolism"
+   ]
+  },
+  {
+   "key": "marten",
+   "name": "marten",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "martens"
+   ],
+   "had": [],
+   "genes": [
+    "Cat frame",
+    "Claws",
+    "Scent",
+    "Hair trigger",
+    "Reckless",
+    "Fast metabolism",
+    "Racing metabolism",
+    "Fur",
+    "Compact",
+    "Tapetum",
+    "Scavenger",
+    "Milk-intolerant"
+   ]
+  },
+  {
+   "key": "badger",
+   "name": "badger",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "badgers"
+   ],
+   "had": [],
+   "genes": [
+    "Tough skin",
+    "Thick hide",
+    "Venom-proof",
+    "Strong immunity",
+    "Claws",
+    "Scent",
+    "Marsili",
+    "FAAH-OUT",
+    "Fat storer",
+    "Myopic",
+    "Warrior",
+    "Fur",
+    "Sleepy",
+    "Dense bones"
+   ]
+  },
+  {
+   "key": "bat",
+   "name": "bat",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "bats"
+   ],
+   "had": [],
+   "genes": [
+    "Strong immunity",
+    "Keen senses",
+    "Big ears",
+    "Light frame",
+    "Long life",
+    "Sleepy",
+    "Oxygen tuned",
+    "Racing metabolism",
+    "Myopic",
+    "Cold blood"
+   ]
+  },
+  {
+   "key": "rat",
+   "name": "rat",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Rats"
+   ],
+   "genes": [
+    "Scavenger",
+    "Prion-proof",
+    "Scent",
+    "Arsenic-proof",
+    "Big liver",
+    "Fast metabolism",
+    "Compact",
+    "Clever paws",
+    "Reckless",
+    "Myopic",
+    "Sharp",
+    "ADRB1",
+    "Quick study"
+   ]
+  },
+  {
+   "key": "pigeon",
+   "name": "pigeon",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Pigeons"
+   ],
+   "genes": [
+    "Light frame",
+    "Sharp sight",
+    "Tetrachromat",
+    "Oxygen tuned",
+    "Fast metabolism",
+    "Steady",
+    "Endurance fibres",
+    "Bright",
+    "Scavenger",
+    "Compact",
+    "Brittle bones"
+   ]
+  },
+  {
+   "key": "rabbit",
+   "name": "rabbit",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Rabbits"
+   ],
+   "genes": [
+    "Big ears",
+    "Worrier",
+    "Fast metabolism",
+    "Thrifty",
+    "Booroola",
+    "Compact",
+    "Power fibres",
+    "Short fur",
+    "Brittle bones",
+    "Tapetum",
+    "ADRB1",
+    "Scavenger",
+    "Fair",
+    "Milk-intolerant"
+   ]
+  },
+  {
+   "key": "hen",
+   "name": "hen",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Chickens",
+    "Eggs",
+    "Clean eggs"
+   ],
+   "genes": [
+    "Light frame",
+    "Brittle bones",
+    "Tetrachromat",
+    "Myopic",
+    "Reckless",
+    "Worrier",
+    "Fast metabolism",
+    "Compact",
+    "ADRB1",
+    "Scavenger",
+    "Double muscle",
+    "Red cheeks",
+    "Brown fat"
+   ]
+  },
+  {
+   "key": "duck",
+   "name": "duck",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Runner ducks"
+   ],
+   "genes": [
+    "Webbing",
+    "Insulating fat",
+    "Brown fat",
+    "Diver",
+    "Light frame",
+    "Brittle bones",
+    "Tetrachromat",
+    "Scavenger",
+    "DEC2",
+    "Calm"
+   ]
+  },
+  {
+   "key": "fish",
+   "name": "carp or pike",
+   "plant": false,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Raw fish"
+   ],
+   "genes": [
+    "Diving reflex",
+    "Cold blood",
+    "Aquatic skin",
+    "Calm",
+    "Scavenger",
+    "Fat storer",
+    "Keen nose",
+    "Cold-adapted",
+    "Colour-blind",
+    "Long life",
+    "Milk-intolerant",
+    "Dead calm"
+   ]
+  },
+  {
+   "key": "slug",
+   "name": "slug",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "acidslug"
+   ],
+   "had": [],
+   "genes": [
+    "Cold blood",
+    "Aquatic skin",
+    "Moss hair",
+    "Garbage gut",
+    "Keen nose",
+    "Light-sensitive",
+    "Marsili",
+    "Calm",
+    "Sleepy"
+   ]
+  },
+  {
+   "key": "beaver",
+   "name": "dam beaver",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "dambeaver"
+   ],
+   "had": [
+    "Dam beavers"
+   ],
+   "genes": [
+    "Webbing",
+    "Diving reflex",
+    "Insulating fat",
+    "Fur",
+    "Dense bones",
+    "Maker's hands",
+    "Keen nose",
+    "Myopic",
+    "Thick hide",
+    "Steady",
+    "Heavy muscle",
+    "Sharp",
+    "Big boned"
+   ]
+  },
+  {
+   "key": "adder",
+   "name": "Radmie",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "radmie"
+   ],
+   "had": [
+    "Radmie"
+   ],
+   "genes": [
+    "Venom-proof",
+    "Cold blood",
+    "Keen nose",
+    "Calm",
+    "Marsili",
+    "Thrifty",
+    "Tough skin",
+    "Unstoppable",
+    "Dsup",
+    "Night owl",
+    "Sleepy"
+   ]
+  },
+  {
+   "key": "trhac",
+   "name": "Trhač",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "trhac"
+   ],
+   "had": [
+    "Trhač"
+   ],
+   "genes": [
+    "Thick hide",
+    "Heavy muscle",
+    "Unstoppable",
+    "Unbreakable",
+    "Dense bones",
+    "Venom-proof",
+    "Warrior",
+    "Bull heart",
+    "Big boned",
+    "Dsup",
+    "Insulating fat",
+    "Myopic",
+    "Garbage gut"
+   ]
+  },
+  {
+   "key": "mole",
+   "name": "Krtek",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "krtek",
+    "krtek-old"
+   ],
+   "had": [
+    "Krtek"
+   ],
+   "genes": [
+    "Six fingers",
+    "Oxygen tuned",
+    "Scent",
+    "Myopic",
+    "Claws",
+    "Short fur",
+    "Fast metabolism",
+    "Dsup",
+    "ADRB1",
+    "Heavy muscle",
+    "Worrier",
+    "Elephant p53"
+   ]
+  },
+  {
+   "key": "ropak",
+   "name": "Ropák",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "ropak"
+   ],
+   "had": [
+    "Ropák"
+   ],
+   "genes": [
+    "Garbage gut",
+    "Scavenger",
+    "Big liver",
+    "Dsup",
+    "Insulating fat",
+    "Fat storer",
+    "Thick skin",
+    "Calm",
+    "Heat tolerant",
+    "Sleepy",
+    "Healthy liver"
+   ]
+  },
+  {
+   "key": "tick",
+   "name": "giant tick",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "ticks"
+   ],
+   "had": [],
+   "genes": [
+    "Superclotting",
+    "Half blood gut",
+    "Cold blood",
+    "Thrifty",
+    "Marsili",
+    "Keen nose",
+    "Scavenger",
+    "Tough skin",
+    "Calm",
+    "Myopic"
+   ]
+  },
+  {
+   "key": "hornet",
+   "name": "hornet",
+   "plant": false,
+   "designed": false,
+   "foes": [
+    "hornets",
+    "swarms"
+   ],
+   "had": [],
+   "genes": [
+    "Wrist sting I",
+    "Warrior",
+    "Reckless",
+    "Light frame",
+    "Tetrachromat",
+    "Fast metabolism",
+    "ADRB1",
+    "Venom-proof",
+    "Sharp sight",
+    "Brown fat",
+    "Brittle bones"
+   ]
+  },
+  {
+   "key": "deer2",
+   "name": "two-headed deer",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "deer2"
+   ],
+   "had": [
+    "Two-headed deer",
+    "Two-headed venison"
+   ],
+   "genes": [
+    "Quick study",
+    "Night eyes",
+    "Big ears",
+    "Light frame",
+    "Endurance fibres",
+    "Worrier",
+    "Fur",
+    "Fast metabolism",
+    "Made for change",
+    "ATM carrier",
+    "Bull heart",
+    "Short sleep tuned"
+   ]
+  },
+  {
+   "key": "copperfox",
+   "name": "copper fox",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "copperfox"
+   ],
+   "had": [
+    "Copper foxes"
+   ],
+   "genes": [
+    "Hunter's senses",
+    "Night eyes",
+    "Cat frame",
+    "Spark fingers",
+    "Garbage gut",
+    "Fur",
+    "Sharp-plus",
+    "Racing metabolism",
+    "Dead calm",
+    "Fragile DNA",
+    "Claws",
+    "Compact"
+   ]
+  },
+  {
+   "key": "raccoon",
+   "name": "lock raccoon",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "lockraccoon"
+   ],
+   "had": [
+    "Lock raccoons"
+   ],
+   "genes": [
+    "Clever paws",
+    "Raccoon frame",
+    "Garbage gut",
+    "Masked face",
+    "Night eyes",
+    "Designer mind",
+    "Fur",
+    "Reckless",
+    "Fragile DNA",
+    "Maker's hands",
+    "Impervious"
+   ]
+  },
+  {
+   "key": "owl",
+   "name": "eagle-owl",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "eagleowl"
+   ],
+   "had": [
+    "Eagle-owls"
+   ],
+   "genes": [
+    "Hollow bones",
+    "Night eyes",
+    "Hunter's senses",
+    "Claws",
+    "Dead calm",
+    "Racing metabolism",
+    "Oxygen reserve",
+    "Fragile DNA",
+    "Fur",
+    "Rarely tired"
+   ]
+  },
+  {
+   "key": "spider",
+   "name": "silk spider",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "spider"
+   ],
+   "had": [
+    "Silk spiders"
+   ],
+   "genes": [
+    "Bone lattice",
+    "Cold blood",
+    "Dead calm",
+    "Toxin immunity",
+    "Wrist sting II",
+    "Fragile DNA",
+    "Night eyes",
+    "Thrifty",
+    "Dense skin"
+   ]
+  },
+  {
+   "key": "hound",
+   "name": "templated dog",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "hounds",
+    "hound_taser",
+    "hound_hell",
+    "hound_ghost",
+    "hound_howler",
+    "hound_armoured"
+   ],
+   "had": [
+    "Templated dogs"
+   ],
+   "genes": [
+    "Hunter's senses",
+    "Night eyes",
+    "Designer muscle",
+    "Pain gate",
+    "Thick hide",
+    "Fireproof",
+    "Spark fingers",
+    "Dead calm",
+    "Apex frame",
+    "Perfect immunity",
+    "Rarely tired",
+    "Regeneration",
+    "Fragile DNA",
+    "Oxygen reserve"
+   ]
+  },
+  {
+   "key": "bee",
+   "name": "giant bee",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "bees",
+    "bee_queen",
+    "bee_drones"
+   ],
+   "had": [
+    "Giant bee colony",
+    "Honey"
+   ],
+   "genes": [
+    "Wrist sting II",
+    "Hollow bones",
+    "Tetrachromat",
+    "Rarely tired",
+    "Steady",
+    "Perfect immunity",
+    "Racing metabolism",
+    "Thermal fat",
+    "Fragile DNA",
+    "Green thumb"
+   ]
+  },
+  {
+   "key": "frog",
+   "name": "dream frog",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "dreamfrog"
+   ],
+   "had": [],
+   "genes": [
+    "Regeneration III",
+    "Aquatic skin",
+    "Diving reflex",
+    "Impervious",
+    "Cold blood",
+    "Toxin immunity",
+    "Fragile DNA",
+    "Dead calm",
+    "Webbing",
+    "Sleepy"
+   ]
+  },
+  {
+   "key": "goose",
+   "name": "guard goose",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "guardgeese"
+   ],
+   "had": [
+    "Guard geese"
+   ],
+   "genes": [
+    "Hollow bones",
+    "Oxygen reserve",
+    "Night eyes",
+    "Dead calm",
+    "Warrior",
+    "Thermal fat",
+    "Hunter's senses",
+    "Fragile DNA",
+    "Fat storer",
+    "Rarely tired",
+    "Webbing"
+   ]
+  },
+  {
+   "key": "myval",
+   "name": "Mýval",
+   "plant": false,
+   "designed": true,
+   "foes": [
+    "myvalove"
+   ],
+   "had": [],
+   "genes": [
+    "Raccoon frame",
+    "Clever paws",
+    "Garbage gut",
+    "Masked face",
+    "Sharp-plus",
+    "Fur",
+    "Tapetum",
+    "Haggler",
+    "Calm"
+   ]
+  },
+  {
+   "key": "potato",
+   "name": "potato",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Field potatoes",
+    "Potatoes",
+    "Seed potatoes",
+    "Bramboračka",
+    "Bramboráky"
+   ],
+   "genes": [
+    "Thrifty",
+    "Regeneration I",
+    "Big liver",
+    "Compact",
+    "Cold-adapted",
+    "Light-sensitive",
+    "Fat storer",
+    "Endurance fibres",
+    "Sleepy"
+   ]
+  },
+  {
+   "key": "grain",
+   "name": "grain",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Field grain",
+    "Grain",
+    "Flour",
+    "Field flour",
+    "Milled flour"
+   ],
+   "genes": [
+    "Tall",
+    "Compact",
+    "Thrifty",
+    "Fair",
+    "Endurance fibres",
+    "Steady",
+    "Heat tolerant",
+    "Brittle bones",
+    "Booroola"
+   ]
+  },
+  {
+   "key": "beans",
+   "name": "beans",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Field beans",
+    "Dried beans"
+   ],
+   "genes": [
+    "G6PD-deficient",
+    "Lean muscle",
+    "Thrifty",
+    "Healthy liver",
+    "PCSK9 off",
+    "Tall",
+    "Milk-intolerant",
+    "Strong immunity"
+   ]
+  },
+  {
+   "key": "rape",
+   "name": "rape",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Rapeseed oil",
+    "Oil cake"
+   ],
+   "genes": [
+    "PCSK9 off",
+    "Brown fat",
+    "Insulating fat",
+    "Tall",
+    "PON1 fast",
+    "Fashion: hair",
+    "Flusher"
+   ]
+  },
+  {
+   "key": "flax",
+   "name": "flax",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Flax fibre",
+    "Linseed oil"
+   ],
+   "genes": [
+    "Lean muscle",
+    "PCSK9 off",
+    "Light frame",
+    "Fashion: eyes",
+    "Tough skin",
+    "Calm",
+    "G6PD-deficient"
+   ]
+  },
+  {
+   "key": "clover",
+   "name": "clover",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Hay"
+   ],
+   "genes": [
+    "Green thumb",
+    "Moss hair",
+    "Thrifty",
+    "Steady",
+    "Rh-null",
+    "Light-sensitive"
+   ]
+  },
+  {
+   "key": "cabbage",
+   "name": "cabbage",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Sauerkraut"
+   ],
+   "genes": [
+    "Broad HLA",
+    "Big liver",
+    "Elephant p53",
+    "Arctic fat-burner",
+    "Moss hair",
+    "Compact",
+    "Flusher"
+   ]
+  },
+  {
+   "key": "mushroom",
+   "name": "mushrooms",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Field mushrooms",
+    "Mushrooms",
+    "Wild mushrooms"
+   ],
+   "genes": [
+    "Cold blood",
+    "Garbage gut",
+    "Dsup",
+    "Light-sensitive",
+    "Night owl",
+    "Grey pallor",
+    "Made for change",
+    "Big liver",
+    "Calm"
+   ]
+  },
+  {
+   "key": "greens",
+   "name": "wild greens",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Wild greens"
+   ],
+   "genes": [
+    "Moss hair",
+    "Marsili",
+    "Strong immunity",
+    "Oxygen tuned",
+    "Superclotting",
+    "Tough skin",
+    "Wild instinct",
+    "Green thumb",
+    "Light-sensitive",
+    "Fashion: hair"
+   ]
+  },
+  {
+   "key": "cannabis",
+   "name": "hemp",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Cannabis"
+   ],
+   "genes": [
+    "FAAH-OUT",
+    "Calm",
+    "Sleepy",
+    "Tall",
+    "Fat storer",
+    "Tough skin",
+    "Chem resistant"
+   ]
+  },
+  {
+   "key": "poppy",
+   "name": "poppy",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Opium"
+   ],
+   "genes": [
+    "Mild FAAH",
+    "CYP2D6 ultrarapid",
+    "Calm",
+    "Chem reliant",
+    "Fashion: hair",
+    "Sleepy",
+    "No pain",
+    "Light frame"
+   ]
+  },
+  {
+   "key": "tobacco",
+   "name": "tobacco",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Nicotine"
+   ],
+   "genes": [
+    "Slow caffeine",
+    "PON1 fast",
+    "Bright",
+    "Big liver",
+    "Chem reliant",
+    "Tall",
+    "ATM carrier"
+   ]
+  },
+  {
+   "key": "ephedra",
+   "name": "ephedra",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Ephedra"
+   ],
+   "genes": [
+    "Reckless",
+    "Fast metabolism",
+    "Endurance fibres",
+    "Short sleep tuned",
+    "Heat tolerant",
+    "Sleepy",
+    "Hair trigger"
+   ]
+  },
+  {
+   "key": "chicory",
+   "name": "chicory",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Ersatz coffee"
+   ],
+   "genes": [
+    "Healthy liver",
+    "Slow caffeine",
+    "Fashion: eyes",
+    "Thrifty",
+    "Supertaster",
+    "Cold-adapted",
+    "Flusher"
+   ]
+  },
+  {
+   "key": "moonseed",
+   "name": "moonseed or strychnos",
+   "plant": true,
+   "designed": false,
+   "foes": [],
+   "had": [
+    "Moonseed vine",
+    "Strychnos seedling"
+   ],
+   "genes": [
+    "Big liver",
+    "Hair trigger",
+    "Unstoppable",
+    "Tall",
+    "Supertaster",
+    "Brittle bones"
+   ]
+  }
+ ]
+}

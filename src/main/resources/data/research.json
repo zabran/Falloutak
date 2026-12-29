@@ -2089,6 +2089,90 @@
    "basic": false
   },
   {
+   "id": "genes-of-animals-and-plants",
+   "name": "Genes of animals and plants",
+   "recipes": [
+    "gene-therapy-from-an-animal"
+   ],
+   "science": "Animal genetics",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 70,
+   "lab": 2,
+   "lines": [
+    "genes"
+   ],
+   "needs": [
+    "gene-extraction"
+   ],
+   "eureka": {
+    "kind": "made",
+    "type": "Livestock",
+    "tier": 3,
+    "count": 5,
+    "text": "5 head of the big stock, goats or game born in the base",
+    "model": "Improve 3 pastures (the same kind: the herd) [mine, TODO 116]",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the genes of what lives",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "genes-for-a-whole-herd",
+   "name": "Genes for a whole herd",
+   "recipes": [
+    "change-a-herd-s-genes"
+   ],
+   "science": "Animal genetics",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "genes",
+    "animals"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "genes-of-animals-and-plants",
+    "tuned-gene-vectors"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Gene pens",
+    "tier": 3,
+    "count": 1,
+    "text": "Build gene pens",
+    "model": "Build a Pasture → Horseback Riding [mine, TODO 116]",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "a gene for a whole herd",
+   "parked": false,
+   "basic": false
+  },
+  {
    "id": "respirators",
    "name": "Respirators",
    "recipes": [

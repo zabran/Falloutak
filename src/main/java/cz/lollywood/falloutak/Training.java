@@ -251,6 +251,13 @@ final class Training {
     /** {@code k}: how many times over what its levels bring counts (*Animal Husbandry* twice, TODO 59). */
     static Battle.Target figure(Beast b, String name, java.util.Random r, int k) {
         Battle.Target t = Arena.target(Arena.statblock(kind(b).foe), name, r);
+        WildGenes.Line l = WildGenes.herd(WildGenes.ours(), kind(b).tier, kind(b).rarity);   // TODO 116: what its herd was given
+        if (!l.plain()) {
+            t.hpMax = t.hp = Math.max(1, t.hpMax + l.hp());
+            t.minDmg = Math.max(0, t.minDmg + l.damage());
+            t.maxDmg = Math.max(1, t.maxDmg + l.damage());
+            t.harden(l.dt(), l.dr());
+        }
         if (b.level <= 1) return t;
         t.hpMax = (int) Math.round(t.hpMax * by(b, k * L_HP));
         t.hp = t.hpMax;

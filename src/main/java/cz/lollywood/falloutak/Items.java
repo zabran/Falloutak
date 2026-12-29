@@ -165,7 +165,7 @@ final class Items {
             case "armour" -> k[1].replaceAll("\\|.*", "") + " (" + k[1].replaceAll(".*\\|", "").toLowerCase(Locale.ROOT) + ")";
             case "gear" -> k[1];
             case "artifact" -> "Artifact: " + k[1];
-            case "body" -> k[1].replace("|", " (") + ")";
+            case "body" -> { String[] w = k[1].split("\\|"); yield w[0] + (w.length > 1 ? " (" + w[1] + ")" : ""); }   // the marks behind a sample's name are not for people
             case "live" -> k[1] + " (alive)";
             case "supplies" -> "Surgical supplies (" + switch (k[1]) { case "tier3" -> "Tier III"; case "tier4" -> "Tier IV"; default -> "improvised"; } + ")";
             case "thing", "made" -> k[1].replaceAll(".*\\|", "");

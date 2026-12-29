@@ -78,7 +78,7 @@ final class Base {
         List<OldUnit> units;
         List<Data.Recipe> genePool;
         List<String> locked = new ArrayList<>();
-        List<String> bank;
+        List<String> bank, tasted;
         List<String> grafts;
     }
 
@@ -108,6 +108,8 @@ final class Base {
      * the start's ({@link #atStart}); the pool's made genes are in it too ({@link #banked}).
      */
     final Set<String> bank = new LinkedHashSet<>();
+    /** The animals and plants the base has had (butchered, sampled: {@link WildGenes#had}). */
+    final Set<String> tasted = new LinkedHashSet<>();
     /** 12-13, 23rd (*"Grown grafts - agreed."*): the grown grafts ready for their surgeon, "patient|organ gene" (never an item). */
     final List<String> grafts = new ArrayList<>();
     private final Path file;
@@ -698,6 +700,7 @@ final class Base {
             if (s.wornOut != null) wornOut.putAll(s.wornOut);
             if (s.extraCarry != null) extraCarry.putAll(s.extraCarry);
             if (s.bank != null) bank.addAll(s.bank);
+            if (s.tasted != null) tasted.addAll(s.tasted);
             if (s.grafts != null) grafts.addAll(s.grafts);
             if (s.genePool != null) for (Data.Recipe r : s.genePool) {
                 Data.Gene g = r == null ? null : r.build();
@@ -736,6 +739,7 @@ final class Base {
         s.extraCarry = extraCarry;
         s.genePool = new ArrayList<>(genePool.values());
         s.bank = new ArrayList<>(bank);
+        s.tasted = new ArrayList<>(tasted);
         s.grafts = new ArrayList<>(grafts);
         Store.save(file, s);
     }

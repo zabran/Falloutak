@@ -273,9 +273,10 @@
     "name": "You Are What You Eat",
     "from": "You Are What You Eat",
     "sign": "",
-    "use": "GM",
-    "text": "Once per game his character (or a unit of his) takes one innate trait of a creature it killed and ate; the GM says how it shows.",
-    "remind": []
+    "use": "P",
+    "text": "Once a game he takes a gene of an animal or a plant the base has eaten, his pick, for good; one of its drawbacks comes with it.",
+    "remind": [],
+    "limit": "game"
    },
    {
     "id": "a-dungeon-is-not-the-place-to-get-free-money",

@@ -817,6 +817,7 @@ final class Diplomacy {
         out.addAll(Joining.month(Joining.dice));   // the 232nd: who comes to our gate, who of ours goes
         out.addAll(subjects(rnd));
         out.addAll(Peoples.month(rnd));
+        Affairs.month(rnd);
         out.addAll(Union.clear(Travel.map));
         out.addAll(proposals());
         save();

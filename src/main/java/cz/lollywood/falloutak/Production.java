@@ -756,6 +756,8 @@ final class Production {
 
     /** The grown graft's way (23rd): one run for one patient, never a stored item ({@link #startGraft}). */
     static final String GRAFT = "grow-a-graft";
+    /** What was changed in the herds: a row ("3|2") -> its genes, one a slot ({@link WildGenes}). */
+    final Map<String, List<String>> herdGenes = new LinkedHashMap<>();
 
     static final class Building {
         String id = "", kind = "", name = "";
@@ -956,7 +958,7 @@ final class Production {
 
     /** Whether a run waits its days outside its room. */
     static boolean setsAside(Building b, Recipe r) {
-        return r.days > 0 && r.builds == null && r.repairs.isEmpty() && !Research.isJob(r) && !GRAFT.equals(r.id) && !HOLDS_DAYS.contains(b.kind)
+        return r.days > 0 && r.builds == null && r.repairs.isEmpty() && !Research.isJob(r) && !GRAFT.equals(r.id) && !WildGenes.JOB.equals(r.id) && !HOLDS_DAYS.contains(b.kind)
                 && r.power <= 0;   // the 145th: a run that draws power each day (e-fuel) keeps its unit busy
     }
 
@@ -1720,7 +1722,7 @@ final class Production {
         if (base == null) return 0;
         double l = 0;
         for (int t = 1; t <= 4; t++)
-            if (careKind(t).equals(kind)) for (int r = 1; r <= 4; r++) l += base.count("Livestock", t, r) * headWater(t, r);
+            if (careKind(t).equals(kind)) for (int r = 1; r <= 4; r++) l += base.count("Livestock", t, r) * headWater(t, r) * WildGenes.herd(WildGenes.ours(), t, r).water();
         return l;
     }
 
@@ -1766,7 +1768,7 @@ final class Production {
         for (int t = 1; t <= 4; t++)
             if (careKind(t).equals(kind))
                 for (int r = 1; r <= 4; r++)
-                    f += base.count("Livestock", t, r) * HEAD_FEED[t][r] * (GRAZES[t][r] ? FED_SHARE[Math.floorMod(season, 4)] : 1);
+                    f += base.count("Livestock", t, r) * HEAD_FEED[t][r] * (GRAZES[t][r] ? FED_SHARE[Math.floorMod(season, 4)] : 1) * WildGenes.herd(WildGenes.ours(), t, r).feed();
         return f;
     }
 
@@ -1853,7 +1855,7 @@ final class Production {
             for (int t = 1; t <= 4; t++)
                 if (careKind(t).equals(b.kind))
                     for (int r = 1; r <= 4; r++) {
-                        int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS + 1e-9);
+                        int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS * (1 - WildGenes.herd(this, t, r).proof()) + 1e-9);
                         if (k > 0 && careHours(t, r) > 0 && base.takeUnits("Livestock", t, r, k) > 0) lost += k;
                     }
             if (lost > 0) out.add(b.name + (gene ? ": the genetic checks undone a second week: " : ": the animals uncared for a second week: ") + lost + " died");
@@ -3504,6 +3506,13 @@ final class Production {
             end(b, wf);
             return;
         }
+        if (r.id.equals(WildGenes.JOB)) {   // TODO 116: a herd's genes, no item
+            Worker best = null;
+            for (Worker w : crew) if (best == null || w.skill(r.skill) > best.skill(r.skill)) best = w;
+            out.add(b.name + ": " + WildGenes.finish(this, base, j.patient, j.gene, best == null ? 0 : best.skill(r.skill), best == null ? null : best.sheet(), rng()));
+            end(b, wf);
+            return;
+        }
         int rarity = j.madeRarity;
         if (crew.stream().anyMatch(w -> w.perk("Master Craftsman"))) rarity++;
         if (crew.stream().anyMatch(w -> w.perk("Perfectionist"))) rarity++;
@@ -3542,6 +3551,11 @@ final class Production {
             if (j.eaten > 0 && !"Seeds".equals(m.type)) n0 *= 1 - j.eaten;   // TODO 77: the slugs' share
             if ("Livestock".equals(m.type) && "Pens".equals(b.kind)) n0 *= 1 - b.careShort;   // 12-08 (4): care missed, fewer young
             if ("Livestock".equals(m.type) && m.tier == 4) n0 *= 1 - geneShort();   // 12-08 (7): the genetic checks missed, fewer sound young
+            for (Ttr i : r.inputs) if ("Livestock".equals(i.type) && i.rarity > 0) {   // TODO 116: the herd's genes: more young, more meat of a head
+                WildGenes.Line l = WildGenes.herd(this, i.tier, i.rarity);
+                n0 *= "Livestock".equals(m.type) && m.tier == i.tier ? l.young() : "Food".equals(m.type) && !i.tool ? l.meat() : 1;
+                break;
+            }
             int tier0 = "Water".equals(m.type) ? m.tier : Math.min(m.tier, cap);   // water made is its own input's, not the room's [mine]
             // 09e round 4: a field on medium or heavy ground grows only Tier I food (no step, no named crop)
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;

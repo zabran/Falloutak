@@ -874,6 +874,13 @@ public final class Character {
         return head + (r >= 6 ? ": a BLEND, its upside without any drawback (\"better than they promised\")" : ": the new replaces the old") + when;
     }
 
+    /** A gene of his own from now on, for good, with no course and no roll (*You Are What You Eat*): in its slot over what was there. */
+    void born(Data.Gene g) {
+        therapies.removeIf(t -> t.g() != null && t.g().key().equals(g.key()));
+        therapies.add(new Therapy(g.name(), 0, 0, "on", ""));
+        bodyNow = null;
+    }
+
     /** How many therapies a fitted gene pump holds (03d §10: T III one, T IV two [the two mine]); 0 without one or broken. */
     public int pumpSlots() {
         for (Effect e : implants()) if (e.name().startsWith("Gene Pump")) return e.condition() <= 0 ? 0 : e.name().endsWith("Tier IV") ? 2 : 1;
@@ -1263,7 +1270,7 @@ public final class Character {
         return v;
     }
 
-    public double skill(String name) { return skills()[Rules.skillIndex(name)]; }
+    public double skill(String name) { return Rules.combined(name) ? Rules.skillValue(skills(), name) : skills()[Rules.skillIndex(name)]; }
 
     /** The hidden skill (03f §3): 2 I + 2 L, its points, the template's and the implants' (its number is the GM's). */
     public double occultism() { return skill("Occultism"); }
