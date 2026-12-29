@@ -130,8 +130,8 @@ class CaravansTest extends MockGame {
         Caravans.Route rt = Caravans.route("Guarded");
         rt.hands = 2;
         assertTrue(Caravans.escort(rt, Travel.map.kinds.get("patrol:union").name(), 3).startsWith("3 of "));
-        int days = Caravans.days(rt), due = Caravans.wages(rt.from, 2, 3, days);   // 50th: at the wage where it sets out
-        assertEquals(days * (2 * Caravans.handDay(rt.from) + 3 * Caravans.escortDay(rt.from)), due);
+        int days = Caravans.days(rt), due = Caravans.wages(rt, 2, 3, days);   // 50th: at the wage where it sets out; 121 (b): the escort's by the soldier, the season and the haggle
+        assertEquals(days * (2 * Caravans.handDay(rt.from) + 3 * Caravans.escortDay(rt)), due);
         rt.purse = due + 7;
         assertTrue(Caravans.who(rt).contains("2 hired hands") && Caravans.who(rt).contains("as escort"), Caravans.who(rt));
         Caravans.advance(plugin, 1, new Random(1));
@@ -147,12 +147,44 @@ class CaravansTest extends MockGame {
         Caravans.peaceful(t, new WorldMap.Encounter(kind("patrol:count", "The count's men"), "talk", 5));
         assertEquals(10_000 - Math.ceil(Tolls.whim(Tolls.WILD, WorldMapTest.fixed(0.5)) * (10_000 + Caravans.worth(t.cargo)) - 1e-9), t.purse, 1e-9, "another's patrol takes what it likes");
         Caravans.trips.clear();
-        rt.purse = Caravans.wages(rt.from, 1, 0, days);
+        rt.purse = Caravans.wages(rt, 1, 0, days);
         assertTrue(Caravans.setOut(plugin, rt).contains("the purse paid no more"));
         Caravans.Trip lean = Caravans.tripOf(rt);
         assertEquals(1, lean.hired);
         assertEquals(0, lean.soldiers, "a thin purse: one hand, no escort");
         assertTrue(Caravans.escort(rt, "none", 0).startsWith("No escort"));
+    }
+
+    /** 121 (b), the 32nd: *"every escort may ask different wage based on his skills, equipment, how the mercenery market is saturated, how well the trder negotiates"*. */
+    @Test
+    void anEscortAsksByItsSoldiersTheSeasonTheCrowdAndTheHaggle() {
+        Caravans.create(plugin, "Guarded", "Traders", List.of("Roadside"), 2, 0, 1);
+        Caravans.Route rt = Caravans.route("Guarded");
+        String power = Travel.map.kinds.get("patrol:union").name();
+        int season = Travel.season;
+        try {
+            Travel.season = 1;
+            Caravans.escort(rt, power, 3, Talks.TRADERS);
+            double keep = Caravans.escortDay(rt.from), s = Caravans.soldier(rt.escort);
+            assertEquals(1, Caravans.haggle(rt), 1e-9, "a trader's Economy: his price");
+            assertEquals(Math.round(keep * Caravans.kept(s) * Caravans.demand(rt)), Caravans.escortDay(rt));
+            assertEquals(1, Caravans.soldier("raider"), 0.3, "a common raider is the measure");
+            assertEquals(1, Caravans.kept(1), 1e-9);
+            assertTrue(Caravans.kept(12) > 3 && Caravans.kept(12) < 4, "a machine twelve times as strong: three or four keeps");
+            int spring = Caravans.escortDay(rt);
+            Travel.season = 3;
+            assertTrue(Caravans.escortDay(rt) > spring, "autumn: everybody wants guards");
+            Travel.season = 1;
+            Caravans.escort(rt, power, 20, Talks.TRADERS);
+            assertTrue(Caravans.escortDay(rt) > spring, "twenty of them: they run short");
+            Caravans.escort(rt, power, 3, 200);
+            assertEquals(0.5, Caravans.haggle(rt), 1e-9, "at most half off");
+            Caravans.escort(rt, power, 3, 10);
+            assertTrue(Caravans.haggle(rt) > 1 && Caravans.haggle(rt) <= 2);
+            Travel.season = 0;
+            Caravans.escort(rt, power, 1, 300);
+            assertTrue(Caravans.escortDay(rt) >= Math.round(Caravans.WEAR * keep), "never for less than what he uses up");
+        } finally { Travel.season = season; }
     }
 
     @Test
@@ -571,7 +603,7 @@ class CaravansTest extends MockGame {
             assertEquals(0.30, Talks.premium(town), 1e-9);                             // a point of plenty: 15 % more
             assertTrue(Talks.wageDay(town) > Talks.wageDay());
             assertTrue(Caravans.handDay(town) > Caravans.HAND_DAY);
-            assertEquals(Caravans.wages(null, 2, 1, 3), Caravans.wages(2, 1, 3));
+            assertEquals(3 * (2 * Caravans.handDay(null) + Caravans.escortDay((String) null)), Caravans.wages(2, 1, 3));
         } finally {
             plugin.barter.store.markets.clear();
             Travel.season = season;

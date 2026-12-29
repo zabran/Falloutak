@@ -2172,7 +2172,7 @@ final class Menus {
 
     static void xpMenu(Player g) {
         List<Ui.Btn> b = new ArrayList<>();
-        b.add(btn("Enemies beaten", "their kill XP, 3.1 × HP^1.09 each, to the whole team, shared by the team leader's Leadership "
+        b.add(btn("Enemies beaten", "their kill XP each, by the harm they can do before they die, to the whole team, shared by the team leader's Leadership "
                 + "(a peaceful end gives the same)", Menus::xpKill));
         b.add(btn("A passed check", "its difficulty in % (at least " + Rules.CHECK_XP_MIN + "), Doctor doubled, to the person", Menus::xpCheck));
         b.add(btn("An area found", "a non-generic area: 100 × the areas found before (" + pl.roster.pop.areasFound + " so far), to each", Menus::xpDiscover));

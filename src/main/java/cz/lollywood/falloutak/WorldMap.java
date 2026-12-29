@@ -598,7 +598,15 @@ final class WorldMap {
     }
 
     Place place(String name) {
-        for (Place p : places) if (p.name().equalsIgnoreCase(name.replace('_', ' '))) return p;
-        return null;
+        if (named == null || namedOf != places.size() || namedOf > 0 && namedLast != places.get(namedOf - 1)) {   // asked by the hundred thousand in the powers' month (12-29): by name, made anew when the list changed
+            named = new HashMap<>();
+            for (Place p : places) named.putIfAbsent(p.name().toLowerCase(java.util.Locale.ROOT), p);
+            namedOf = places.size();
+            namedLast = namedOf == 0 ? null : places.get(namedOf - 1);
+        }
+        return named.get(name.replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
     }
+    private Map<String, Place> named;
+    private int namedOf;
+    private Place namedLast;
 }

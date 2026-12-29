@@ -4943,7 +4943,7 @@ public final class Battle implements Listener {
     }
 
     /**
-     * The fight's XP, once (06b §3 and §5.4.1; 09d rounds 3-4): EVERY ENEMY BEATEN gives his kill XP, 3.1 x HP^1.09, to the team, whoever
+     * The fight's XP, once (06b §3 and §5.4.1; 09d rounds 3-4): EVERY ENEMY BEATEN gives his kill XP ({@link Rules#killXp}: by the harm he can do before he dies) to the team, whoever
      * beat him (Marek 11-24: *"kills made by other dangers pay you no XP" - I would count that, because you may have used them to kill
      * others and running away gives full XP already.*); one that got away pays nothing; when the whole party got away at the edge alive,
      * every group it never touched was SLIPPED PAST = resolved without killing on the battle map = its full kill XP (Marek 11-23: *"When

@@ -904,11 +904,13 @@ final class Diplomacy {
             if (afraid(f, US) && !enemyOf(f, US) && !has(f, US, "non-aggression") && !has(f, US, "alliance") && cannot(f, US, "non-aggression") == null) out.add(propose(f, US, "non-aggression", "", ""));
             else if (view(f, US) >= Reputation.FRIENDLY && cannot(f, US, "trade") == null) out.add(propose(f, US, "trade", "", ""));
         }
+        Map<String, TreeSet<String>> fears = new TreeMap<>();   // whom each fears, once (12-29: asked again for every pair, the month took over 5 s with eighty powers)
+        for (String o : fs) { TreeSet<String> l = new TreeSet<>(); for (String t : fs) if (!t.equals(o) && seen(t, o) >= FEAR) l.add(t); fears.put(o, l); }
         for (int i = 0; i < fs.size(); i++) for (int j = i + 1; j < fs.size(); j++) {
             String a = fs.get(i), b = fs.get(j);
             if (a.equals(US) || b.equals(US)) continue;
             String kind = null;
-            for (String t : fs) if (!t.equals(a) && !t.equals(b) && seen(t, a) >= FEAR && seen(t, b) >= FEAR) kind = "defensive";
+            for (String t : fears.get(a)) if (!t.equals(b) && fears.get(b).contains(t)) { kind = "defensive"; break; }
             if (kind == null && view(a, b) >= Reputation.FRIENDLY) kind = "trade";
             if (kind == null || cannot(a, b, kind) != null) continue;
             String r = propose(a, b, kind, "", "");

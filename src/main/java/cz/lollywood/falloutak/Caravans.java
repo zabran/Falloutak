@@ -367,6 +367,8 @@ final class Caravans {
         /** Hired hands a trip, an escort (a patrol kind of the map) and its soldiers, a town whose leader sends his people instead. */
         int hands, soldiers;
         String escort = "", leader = "";
+        /** The Economy of who agreed the escort's wage (121 (b)); below 0: the traders' own. */
+        double bargain = -1;
         /** A stall's days at a town (31st). */
         Map<String, Integer> stalls = new LinkedHashMap<>();
         /** The powers' passes for this route (33rd): the power -> its share of every sale. */
@@ -710,13 +712,12 @@ final class Caravans {
         t.purse = t.startPurse = r.purse;
         r.purse = 0;
         int days = days(r), hands = his ? 0 : r.hands, soldiers = r.escort.isEmpty() ? 0 : r.soldiers;
-        String hiredAt = r.from;   // 50th: hired where it sets out, at that town's wage
-        while (hands > 0 && t.purse < wages(hiredAt, hands, 0, days)) hands--;
-        while (soldiers > 0 && t.purse < wages(hiredAt, hands, soldiers, days)) soldiers--;
+        while (hands > 0 && t.purse < wages(r, hands, 0, days)) hands--;
+        while (soldiers > 0 && t.purse < wages(r, hands, soldiers, days)) soldiers--;
         t.hired += hands;
         t.soldiers = soldiers;
         t.escort = soldiers > 0 ? r.escort : "";
-        t.wages = wages(hiredAt, hands, soldiers, days);
+        t.wages = wages(r, hands, soldiers, days);
         t.purse -= t.wages;
         String crew = (hands > 0 ? ", " + hands + " hired hands" : "") + (soldiers > 0 ? ", " + soldiers + " of " + escortName(r.escort) : "")
                 + (his ? ", the leader of " + r.leader + "'s " + r.people + " people" : "") + (t.wages > 0 ? " (wages " + Barter.money(t.wages) + ")" : "")
@@ -787,12 +788,49 @@ final class Caravans {
 
     static int wages(int hands, int soldiers, int days) { return days * (HAND_DAY * hands + ESCORT_DAY * soldiers); }
 
-    /** 50th: the wages hired where the caravan sets out, by that town's food (famine, plenty: {@link Talks#wageDay(String)}). */
-    static int wages(String town, int hands, int soldiers, int days) { return days * (handDay(town) * hands + escortDay(town) * soldiers); }
-
     /** 50th: a hired hand's pay a day in this town (the caravan feeds him): its premium of its keep; an escort's soldier its whole keep. */
     static int handDay(String town) { return town == null ? HAND_DAY : (int) Math.round(Talks.premium(town) * Talks.keepDay(town)); }
     static int escortDay(String town) { return town == null ? ESCORT_DAY : Talks.keepDay(town); }
+
+    /**
+     * AN ESCORT'S WAGE (TODO 121 (b), the 32nd: *"This should be dynamic, every escort may ask different wage based on his skills, equipment, how the mercenery market is saturated, how well the trder negotiates (Economy) etc.
+     * Basically, they should never work for less than food, water and other resources they consume during the time"*) [the numbers mine, EXAMPLE], a soldier a day beside the food the caravan gives him: the town's keep × his worth in a
+     * fight ({@link #soldier}: skill and kit in one, a common raider's 1) × the market ({@link #demand}) × the haggle of who agreed it against a trader's Economy, half to double; never less than the rounds and the wear, a quarter of
+     * the keep.
+     */
+    static int escortDay(Route r) {
+        double keep = escortDay(r.from), least = WEAR * keep;
+        return (int) Math.round(Math.max(least, keep * kept(soldier(r.escort)) * demand(r) * haggle(r)));
+    }
+
+    /** A soldier's worth in keeps: a common raider's one, the better the dearer, though twice as good is not twice as dear. */
+    static double kept(double soldier) { return 0.5 + 0.5 * Math.pow(soldier, 0.7); }
+
+    /** What is left of a keep that nobody goes under; the seasons' call for guards (most caravans go in autumn: the 36th); the share of a power's fighters who hire out. */
+    static final double WEAR = 0.25, FOR_HIRE = 0.05;
+    static final double[] SEASON_CALL = {0.8, 1, 1, 1.25};
+
+    /** One soldier of that power against a common raider, by what he does in a fight (the kill XP's harm: his skill, his weapons and his armour). */
+    static double soldier(String power) {
+        Arena.Foe f = Arena.foe(power), raider = Arena.FOES.get("raider");
+        if (f == null || raider == null) return 1;
+        return SOLDIERS.computeIfAbsent(power, k -> { double a = 0, b = 0; for (int i = 0; i < 5; i++) { a += Arena.target(f, f.name(), new Random(i)).xp; b += Arena.target(raider, raider.name(), new Random(i)).xp; } return b <= 0 ? 1 : a / b; });
+    }
+    private static final Map<String, Double> SOLDIERS = new java.util.HashMap<>();
+
+    /** The market for guards: the season's call, and the dearer the more of that power's few for hire you have out already (up to double). */
+    static double demand(Route r) {
+        double fighters = 0;
+        if (Travel.map != null) for (WorldMap.Src s : Travel.map.bases) if (!s.lair && !s.cleared && samePower(s.type + ":" + s.group, r.escort)) fighters += s.fighters;
+        int out = 0;
+        for (Trip t : trips) if (!t.escort.isEmpty() && samePower(t.escort, r.escort) && !t.route.equals(r.id)) out += t.soldiers;
+        return SEASON_CALL[Math.floorMod(Travel.season, 4)] * (1 + Math.min(1, (out + r.soldiers) / Math.max(20, FOR_HIRE * fighters)));
+    }
+
+    static double haggle(Route r) { return r.bargain < 0 ? 1 : Math.max(0.5, Math.min(2, Talks.buyFactor(r.bargain - Talks.TRADERS))); }
+
+    /** 50th: the hired hands' and the escort's wages of a trip of this route, by the food of the town where it sets out (famine, plenty: {@link Talks#wageDay(String)}). */
+    static int wages(Route r, int hands, int soldiers, int days) { return days * (handDay(r.from) * hands + (soldiers > 0 ? escortDay(r) * soldiers : 0)); }
 
     /** The goods' worth (the store's rows). */
     static int worth(Map<String, Integer> cargo) {
@@ -1483,13 +1521,16 @@ final class Caravans {
         int hands = r.leader.isEmpty() ? r.hands : 0, soldiers = r.escort.isEmpty() ? 0 : r.soldiers;
         String s = r.leader.isEmpty() ? r.people + " of " + r.group + (hands > 0 ? " and " + hands + " hired hands" : "") : "the leader of " + r.leader + "'s " + r.people + " people (the gain is his)";
         if (soldiers > 0) s += ", " + soldiers + " of " + escortName(r.escort) + " as escort";
-        int w = wages(hands, soldiers, days(r)), k = keepOf(r.people + hands + soldiers, r.animals, days(r));
+        int w = wages(r, hands, soldiers, days(r)), k = keepOf(r.people + hands + soldiers, r.animals, days(r));
         return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "") + "; their keep ~" + Barter.money(k)
                 + " a trip (" + Math.round(KEEP_FOOD) + " portions of clean Food III a head a day, carried or bought on the way" + (Travel.season <= 1 && r.animals > 0 ? ", the animals' hay" : "") + ")";
     }
 
     /** An escort from a power (a patrol of the map, by its name or key): not one that will not deal with you. */
-    static String escort(Route r, String power, int soldiers) {
+    static String escort(Route r, String power, int soldiers) { return escort(r, power, soldiers, -1); }
+
+    /** ... agreed by somebody of this Economy. */
+    static String escort(Route r, String power, int soldiers, double economy) {
         if (power == null || power.equals("none") || soldiers <= 0) { r.escort = ""; r.soldiers = 0; save(); return "No escort on " + r.name + "."; }
         WorldMap.Kind k = null;
         for (WorldMap.Kind q : Travel.map.kinds.values()) if (q.key().startsWith("patrol:") && (q.name().equals(power) || q.key().equals(power))) k = q;
@@ -1497,8 +1538,9 @@ final class Caravans {
         if (!Reputation.trades(Reputation.bandOf(k.key()))) return "! " + k.name() + " will not escort you (your standing with them)";
         r.escort = k.key();
         r.soldiers = Math.min(MAX_HIRED, soldiers);
+        r.bargain = economy;
         save();
-        return r.soldiers + " of " + k.name() + " will escort " + r.name + ", " + Barter.money(escortDay(r.from)) + " a day each.";
+        return r.soldiers + " of " + k.name() + " will escort " + r.name + ", " + Barter.money(escortDay(r)) + " a day each beside their food (a soldier of theirs is worth " + Txt.f(Math.round(10 * soldier(r.escort)) / 10.0) + " raiders; the market x" + Txt.f(Math.round(100 * demand(r)) / 100.0) + ", your haggle x" + Txt.f(Math.round(100 * haggle(r)) / 100.0) + ").";
     }
 
     static String state(Trip t) {
@@ -1624,11 +1666,11 @@ final class Caravans {
         List<String> powers = new ArrayList<>(List.of("none"));
         for (WorldMap.Kind k : Travel.map.kinds.values()) if (k.key().startsWith("patrol:")) powers.add(k.name());
         b.add(btn("An escort" + (r.escort.isEmpty() ? "" : " (" + r.soldiers + " of " + escortName(r.escort) + ")"), "a power's soldiers, "
-                        + Barter.money(escortDay(r.from)) + " a day each; that power's patrols and customs let you pass",
-                x -> Menus.ask(x, "An escort for " + r.name, "Its soldiers fight as that power's do (a competent power's are worth more); paid from the purse "
+                        + (r.escort.isEmpty() ? "each at his own price" : Barter.money(escortDay(r)) + " a day each") + "; that power's patrols and customs let you pass",
+                x -> Menus.ask(x, "An escort for " + r.name, "Its soldiers fight as that power's do and ask by it: their skill and kit, the season, how many of theirs you have out already, and your Economy; paid from the purse "
                                 + "when it sets out (" + days(r) + " days), as many as it pays.",
                         List.of(Menus.choice("power", "Whose", powers), Ui.In.numberRange("n", Component.text("Soldiers"), 0, MAX_HIRED).step(1f).initial((float) r.soldiers).width(300).build()),
-                        Menus.form("Agree it", "each trip", (v, y) -> { say(y, escort(r, v.getText("power"), Math.round(v.getFloat("n")))); routePage(pl, y, r); }), y -> routePage(pl, y, r))));
+                        Menus.form("Agree it", "each trip", (v, y) -> { say(y, escort(r, v.getText("power"), Math.round(v.getFloat("n")), pl.character(y).skill("Economy"))); routePage(pl, y, r); }), y -> routePage(pl, y, r))));
         List<String> leaders = new ArrayList<>(List.of("our own people"));
         for (String s : r.stops) { Deal d = deals.get(s); if (d != null && d.kind.equals("leader")) leaders.add(s); }
         if (leaders.size() > 1 || !r.leader.isEmpty())

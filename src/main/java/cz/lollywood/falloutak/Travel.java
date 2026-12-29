@@ -1535,6 +1535,7 @@ final class Travel {
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
             if (tw != null && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name())) Joining.town(pl, p, tw.name(), b);   // the 232nd
             if (tw != null) {   // the 187th: a town's own house
+                Stall.button(pl, tw.name(), b);   // 121 (c)
                 b.add(btn("An evening at the brothel of " + tw.name(), "no questions asked there", x -> townHouse(pl, x, tw.name(), false)));
                 if (Meds.opened(p, "Condoms") > 0 || Meds.count(p, "Condoms") > 0)
                     b.add(btn("The same, with a condom of your own", "one of the box; the risk × 0.2", x -> townHouse(pl, x, tw.name(), true)));

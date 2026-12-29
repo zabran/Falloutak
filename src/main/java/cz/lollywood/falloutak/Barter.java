@@ -50,6 +50,10 @@ final class Barter implements Listener {
         long eventsWeek = -1;
         /** 0.259.0: what each player has won from the casinos (uuid -> {rounds net, the game week}). */
         Map<String, double[]> casinoWon = new LinkedHashMap<>();
+        /** 121 (c): a town -> the last day of the leader's leave for a stall of the players' own ({@link Stall}). */
+        Map<String, Integer> leave = new LinkedHashMap<>();
+        /** What a stall's takings left over that is less than a round (a player -> worth), paid with the next. */
+        Map<String, Double> change = new LinkedHashMap<>();
     }
 
     Store store = new Store();
@@ -62,6 +66,8 @@ final class Barter implements Listener {
         if (store.markets == null) store.markets = new LinkedHashMap<>();
         if (store.events == null) store.events = new LinkedHashMap<>();
         if (store.casinoWon == null) store.casinoWon = new LinkedHashMap<>();
+        if (store.leave == null) store.leave = new LinkedHashMap<>();
+        if (store.change == null) store.change = new LinkedHashMap<>();
         HUBS.clear();
         var hubs = pl.getConfig().getConfigurationSection("trade.hubs");
         if (hubs != null) for (String k : hubs.getKeys(false)) HUBS.put(k, hubs.getInt(k));
