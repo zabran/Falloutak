@@ -215,6 +215,7 @@ final class Abroad {
      */
     static String leaderGone(String f, Population pop, double now) {
         int n = 0;
+        if (f.equals(US) && pop != null && Society.personal(pop.government)) Realm.heirless((int) HEIRLESS);   // 06b §5: the state's members as his vassals
         if (f.equals(US)) { if (pop != null) for (Population.Group g : pop.groups) if (g.faction.isEmpty()) n += Society.soften(g.loyaltyLines, now, SOFTEN); }
         else for (var e : Diplomacy.st.wloyal.entrySet()) if (e.getKey().startsWith(f + "|")) n += Society.soften(e.getValue(), now, SOFTEN);
         for (Map<String, List<Society.Line>> m : Diplomacy.st.wtoward.values()) { List<Society.Line> l = m.get(f); if (l != null) n += Society.soften(l, now, SOFTEN); }

@@ -133,6 +133,8 @@ public final class Character {
     public int beeDrones = 0;
     /** RULED 12-04 (2): the Dream sweated on the frogs he carries ({@link Dream#sweat}), in doses, and the clock it was counted at. */
     public double frogSweat = 0, frogSweatAt = -1;
+    /** What his own body gives once a week, by the gene's key: when he last took it ({@link BeastGifts#wait}). */
+    public final Map<String, Double> weekly = new HashMap<>();
     public int restRun = 0;
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */
@@ -520,13 +522,15 @@ public final class Character {
     public Data.Template tpl() {
         Data.Template base = baseTpl();
         if (therapies.isEmpty()) return base;
-        StringBuilder k = new StringBuilder(base.name()).append('#').append(System.identityHashCode(base));
-        List<Data.Cover> cv = new ArrayList<>();
+        // asked by the hundred thousand while a month passes round by round (the bots, 12-29: 14 s, a text built at every call): a number for a key
+        long k = System.identityHashCode(base);
         for (Therapy t : therapies)
-            if (t.active()) { cv.add(new Data.Cover(t.g(), t.share(), t.state)); k.append('|').append(t.gene).append(t.share()).append(t.state); }
-        String key = k.toString();
-        if (!key.equals(therapyKey) || therapyTpl == null) { therapyKey = key; therapyTpl = Data.withTherapies(base, cv); }
-        return therapyTpl;
+            if (t.active()) k = ((k * 1_000_003L + t.gene.hashCode()) * 1_000_003L + Double.hashCode(t.share())) * 1_000_003L + t.state.hashCode();
+        if (k == therapyKey && therapyTpl != null) return therapyTpl;
+        List<Data.Cover> cv = new ArrayList<>();
+        for (Therapy t : therapies) if (t.active()) cv.add(new Data.Cover(t.g(), t.share(), t.state));
+        therapyKey = k;
+        return therapyTpl = Data.withTherapies(base, cv);
     }
 
     // ------------------------------------------------------------------ gene therapies (03d, RULED 11-17)
@@ -578,7 +582,7 @@ public final class Character {
     /** When the gene pump was last refilled, on the game clock (03d §10: a refill a year); -1 = never. */
     public double pumpRefilled = -1;
     private transient Data.Template therapyTpl;
-    private transient String therapyKey;
+    private transient long therapyKey;
     /** What happened in the passing hours for the GM to hear (a therapy took, faded, wore off, radiation switched it off). */
     public final transient List<String> news = new ArrayList<>();
     /** Sounds the body makes (a shock, the heart stopping): the model has no player, the HUD plays them ({@link Sfx}). */
@@ -1581,11 +1585,11 @@ public final class Character {
         String act = activity();
         return switch (st) {
             // 04 §3.1: the sweat costs as much water (the workbook's own 1:1)
-            case WATER -> power || baseWater || Bodies.rooted(this) ? 0 : (h - th[2]) * t.waterFactor() * (1 + other("water_need"));   // an artifact's price (the ember: x1.25)
+            case WATER -> power || baseWater || Bodies.rooted(this) ? 0 : (h - th[2]) * t.waterFactor() * (1 + other("water_need")) * BeastGifts.hibernates(this);   // an artifact's price (the ember: x1.25)
             // 04 §3.3 (RULED 11-15): food by the activity and the shivering, slowed by the Starvation stage
             case FOOD -> baseFood && !power ? 0 : -Rules.FOOD_ADAPT[Rules.fallingLevel(fraction(Rules.Stat.FOOD))]
                     * (activityFood(act) + th[3] / Rules.SHIVER_MAX) * t.foodFactor() * (1 + other("food_need")) * (Bodies.rooted(this) ? Bodies.rootFood(this) : 1)
-                    * (inSun ? Math.max(0.1, 1 - other("day_food")) : 1);   // a synthetic body: its power; the green heart x1.25; TODO 51: rooted; TODO 269: the moss hair by day
+                    * (inSun ? Math.max(0.1, 1 - other("day_food")) : 1) * BeastGifts.hibernates(this);   // a synthetic body: its power; the green heart x1.25; TODO 51: rooted; TODO 269: the moss hair by day
             case SLEEP -> h < 0 ? h * t.sleepFactor() * (1 + other("sleep_need"))   // the need (DEC2: x0.75; Mentats x1.5, 04i §6a); a synthetic body: its memory
                     : Math.min(h * (other("rest_double") > 0 ? 2 : 1),   // Nightcap (04j §7c): 4 hours of sleep count as 8
                                Math.max(0, max(Rules.Stat.SLEEP) - sleepDebt - survival.getOrDefault(Rules.Stat.SLEEP, 0.0)));   // 04 §3.4: only to the maximum minus the debt
@@ -2684,7 +2688,7 @@ public final class Character {
     public boolean inZone() { return zoneGas != null && !zoneGas.isEmpty(); }
 
     /** No air to breathe here: a sealed place, or the head under water. */
-    public boolean noAir() { return !air || submerged; }
+    public boolean noAir() { return !air || submerged && other("gills") <= 0; }
 
     /**
      * The genes' and implants' factor on a gas (03b §3c): the Blood genes (Highlander ×0.75, Oxygen tuned ×0.5) on CO and sewer gas
@@ -3176,7 +3180,8 @@ public final class Character {
             if (g.name().equals(TAIL_LOOK)) tail = true;
         }
         String f = TEMPLATE_FIT.getOrDefault(template, STANDARD);
-        return tail && f.equals(STANDARD) ? "tailed" : f;   // TODO 104: a fashion tail takes the tailed fit (12-12)
+        if (f.equals(STANDARD) && other("fit_wing") > 0) return "winged";
+        return (tail || other("fit_tail") > 0) && f.equals(STANDARD) ? "tailed" : f;   // TODO 104: a fashion tail takes the tailed fit (12-12)
     }
 
     /** Short sight (the Myopic gene; Bright's, *"myopic: long range -10 without glasses"*): −10 to hit beyond this many blocks without

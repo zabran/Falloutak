@@ -643,7 +643,10 @@ final class Travel {
         if (!scene.isEmpty()) return "! an encounter waits (" + sceneShort() + "): the menu (go round, ambush, hunt, or go on)";
         WorldMap.Place to = map.place(placeName);
         if (to == null) return "! no such place: " + placeName;
-        String r = goTo(pl, p, to.name(), to.i() + 0.5, to.j() + 0.5, 1, push, rnd);
+        List<Character> cs = new ArrayList<>();
+        for (Player q : party(p)) cs.add(pl.character(q));
+        boolean homeward = Crews.home() != null && to.name().equals(Crews.home().name());   // TODO 272
+        String r = goTo(pl, p, to.name(), to.i() + 0.5, to.j() + 0.5, homeward ? BeastGifts.homing(cs) : 1, push, rnd);
         if (!r.startsWith("!")) { dest = to.name(); save(); }
         return r;
     }
@@ -768,13 +771,14 @@ final class Travel {
             boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth() && motor.isEmpty();
             int bare = cond + targetTerm(e.kind(), e.count(), sneaking) - (motor.isEmpty() ? 0 : Motors.HEARD), diff = bare - cond + Training.hidden(cond, nose);
             warned |= fight && scout < bare && scout >= diff;
-            boolean seen = !fight || scout >= diff, glimpsed = !fight || avoid >= diff;   // Survival against the difficulty, no roll
+            double hark = sneaking ? BeastGifts.ambush(cs) : 0;   // TODO 272: ears that hear a heart, a hunch: whoever stalks them is heard
+            boolean seen = !fight || scout + hark >= diff, glimpsed = !fight || avoid + hark >= diff;   // Survival against the difficulty, no roll
             if (fight && !seen && Quests.knows(e.kind().key())) { seen = glimpsed = true; }   // the 231st: they know where it lies up
             if (fight && !seen && ham && Hack.onAir(e.kind().key())) { seen = glimpsed = true; heard = true; }   // the 214th, Radio Ham: they talk to each other
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
             // the conditions and the party's size and noise; nobody seeing anybody = they pass each other by
             // its senses against the same, no roll; TODO 269: nothing of them on the wind, so a beast notices them at half
-            double notices = e.kind().notice() * (cs.stream().allMatch(Genes::noScent) ? 0.5 : 1);
+            double notices = e.kind().notice() * BeastGifts.scent(cs);
             if (!glimpsed && !sneaking && notices < cond + partyTerm(cs.size(), ride == null ? PARTY_LOUD : ride.loud())) {
                 passed.add(e.text());
                 continue;

@@ -65,6 +65,9 @@ class DrawingsTest extends MockGame {
         for (String s : Items.DRAWN) slugs.add(Icons.slug(s));
         Set<String> files = new TreeSet<>();
         for (File f : Objects.requireNonNull(new File(EQ).listFiles())) files.add(f.getName().replace(".json", ""));
+        Set<String> genes = new TreeSet<>();   // TODO 273: the genes' layers are no armour: each a skin some gene shows
+        files.removeIf(f -> f.startsWith("gene_") && genes.add(f.substring(5)));
+        assertEquals(new TreeSet<>(GeneLooks.COVERS.keySet()), genes, "the pack's gene layers are the skins of genelooks.json");
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
         assertEquals(38, files.size(), "Jihlava's kinds' fifteen and every other set of Tier I-II (0.192.0: the silk vest, the down jacket)");
     }

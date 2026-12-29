@@ -536,6 +536,7 @@ final class Menus {
         b.addAll(Quests.buttons(pl, p));   // TODO 94: what he found and keeps
         b.addAll(Bees.actions(pl, p));   // RULED 12-03 (2): the bees he carries, a colony founded
         b.addAll(Dream.actions(pl, p));   // RULED 12-04 (2): the dream frogs he carries, their sweat
+        b.addAll(BeastGifts.actions(p, c));   // TODO 272: what his own body gives and drinks
         b.addAll(Geese.actions(pl, p));   // RULED 12-04 (2): the guard geese he carries, into the base's pens
         b.addAll(Taming.actions(pl, p));   // RULED 12-08 (7): the wild animals bound at the base, to tame
         Training.actions(pl, p, b);   // the 200th: the animals taught
@@ -1871,6 +1872,7 @@ final class Menus {
             }
         }
         if (ShelterPeople.open(pl, p, "outside") && !pop.gate.isEmpty()) b.add(btn("At the gate (" + pop.gate.stream().mapToInt(g -> g.n).sum() + ")", "who asks to be let in, and what taking them in costs with their people", x -> Joining.gate(pl, x)));
+        if (ShelterPeople.open(pl, p, "outside")) RealmMenus.button(p, b);   // TODO 267
         if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Diplomacy", "the other factions: their numbers for us, the danger they see in us, treaties, offers, coalitions (06c)", DiplomacyMenus::page));
         if (ShelterPeople.obeyed(pl, p)) schemes(p, b, Menus::faction);   // the 195th: in the shelter this page is only to read till a player leads
         else lines.add(line(ShelterPeople.NOT_YET, NamedTextColor.RED));

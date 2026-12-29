@@ -344,6 +344,7 @@ final class Bodies {
         Battle b = Menus.pl.battle;
         Character c = Menus.pl.character(p);
         if (rooted(c)) l.add(btn("Tear your roots loose", TEAR_AP + " AP, 1d10 HP: rooted you cannot take a step", x -> { say(x, tear(x, b)); Menus.fightActions(x); }));
+        BeastGifts.buttons(p, s, l);   // TODO 272
         if (c.other("fly") > 0) l.add(btn("Fly", FLY_AP + " AP: over everything to the ground you look at within " + Math.round(c.other("fly")) + " blocks; once a turn, " + FLY_TURNS + " turns, then one on the ground; "
                 + Txt.f(FLY_KG) + " kg in the pack, light armour", x -> { say(x, fly(x, b)); Menus.fightActions(x); }));
         if (c.other("smite") > 0 && !s.smitten) l.add(btn("The smite of light", SMITE_AP + " AP, once a fight: those before you within " + SMITE_REACH + " blocks who look your way endure it or are blinded for a turn (a machine 1d4)",

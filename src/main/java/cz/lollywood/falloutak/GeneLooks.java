@@ -1,0 +1,260 @@
+package cz.lollywood.falloutak;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.key.Key;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Light;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Pose;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * HOW A GENE LOOKS ON HIM (TODO 273; the 249th, Marek 12-29: *"at least the look/feshion genes + the parts should change how character looks in game. Is that possible?"*). What a gene shows stands in {@code data/genelooks.json} (the Lore's
+ * {@code fallout_animal_genes.LOOKS}), painted by {@code tools/paint_genes.py}; the looks mine, EXAMPLE.
+ * <ul>
+ * <li><b>a skin</b> (fur, chitin, bark, green): a worn layer of our pack sent to whoever sees him in the armour slots he has EMPTY ({@link Player#sendEquipmentChange}: nothing in his inventory changes, he himself is sent nothing);
+ *   what he wears covers it. It is painted only where a dressed man's body shows (the 251st: *"several of them could probably only affect part of the body"*), so each takes only the slots it {@link #COVERS}. One skin a body, the first of
+ *   {@link #ORDER}; on the head the Look slot's first.</li>
+ * <li><b>parts</b> (horns, ears, a tail, wings, a second head): small models on item displays that follow his head, his back or his hips every tick. They never ride him: a player with passengers cannot be teleported, and a fight teleports
+ *   him all the time. He does not see his own (they would hang before his eyes). Hair is a part: locks from under his hat.</li>
+ * <li><b>a glow</b> (the 251st: *"they would work best as a particle or light"*): a light in the air he stands in, sent to those who see him and to himself (the client's own light block, nothing in the world changes), and in the dark sparks off him.</li>
+ * </ul>
+ * Only while the pack is required ({@link Items#drawingsOn}), as every drawing of ours.
+ */
+final class GeneLooks {
+    private GeneLooks() {}
+
+    /** A gene's look: its skin ("" none), its parts, its glow ("" none). */
+    record Look(String skin, List<String> parts, String glow) {}
+
+    /** What each skin is painted on: h the head, c the trunk and the arms, l the trousers' layer, f the feet. */
+    static final Map<String, String> COVERS = new LinkedHashMap<>();
+    /** The light each glow gives, of Minecraft's 15. */
+    static final Map<String, Integer> GLOWS = new LinkedHashMap<>();
+
+    /** A part: where it hangs (head, back, tail). */
+    static final Map<String, String> WHERE = new LinkedHashMap<>();
+    static final Map<String, Look> OF = new LinkedHashMap<>();
+    /** Whose skin shows when several would: the slots, the outermost first. */
+    static final List<String> ORDER = List.of("Skin", "Cold", "Metabolism", "Frame", "Look", "Necrosis");
+    /** The player model is drawn at 15/16; the neck and the shoulders at 24 of its pixels, the hips at 12; crouching lowers them [the client's own model]. */
+    static final double SCALE = 0.9375, NECK = 24 / 16.0 * SCALE, HIPS = 12 / 16.0 * SCALE, CROUCH_NECK = 0.2, CROUCH_HIPS = 0.12;
+
+    static {
+        try (var in = new InputStreamReader(Objects.requireNonNull(GeneLooks.class.getResourceAsStream("/data/genelooks.json")), StandardCharsets.UTF_8)) {
+            JsonObject o = JsonParser.parseReader(in).getAsJsonObject();
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("parts").entrySet()) WHERE.put(e.getKey(), e.getValue().getAsString());
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("covers").entrySet()) COVERS.put(e.getKey(), e.getValue().getAsString());
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("glows").entrySet()) GLOWS.put(e.getKey(), e.getValue().getAsInt());
+            for (JsonElement e : o.getAsJsonArray("rows")) {
+                JsonObject r = e.getAsJsonObject();
+                List<String> parts = new ArrayList<>();
+                if (r.has("parts")) r.getAsJsonArray("parts").forEach(x -> parts.add(x.getAsString()));
+                String skin = r.has("skin") ? r.get("skin").getAsString() : "";
+                OF.put(r.get("gene").getAsString(), new Look(skin, List.copyOf(parts), r.has("glow") ? r.get("glow").getAsString() : ""));
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("data/genelooks.json: " + e.getMessage(), e);
+        }
+    }
+
+    /** What of him is seen: the head's skin, the body's, the parts, the glow. */
+    record Shown(String head, String body, Set<String> parts, String glow) {
+        static final Shown NONE = new Shown("", "", Set.of(), "");
+        boolean nothing() { return equals(NONE); }
+    }
+
+    static Shown of(Character c) {
+        if (c == null) return Shown.NONE;
+        String head = "", body = "", glow = "";
+        int headAt = 99, bodyAt = 99;
+        Set<String> parts = new LinkedHashSet<>();
+        for (Data.Gene g : c.tpl().genes()) {
+            Look l = OF.get(g.name());
+            if (l == null && !g.name().contains(" M")) continue;
+            if (l == null) l = OF.get(g.name().substring(0, g.name().indexOf(" M")));   // a changed gene looks as the one it came from
+            if (l == null) continue;
+            parts.addAll(l.parts());
+            if (GLOWS.getOrDefault(l.glow(), 0) > GLOWS.getOrDefault(glow, 0)) glow = l.glow();
+            if (l.skin().isEmpty()) continue;
+            int at = ORDER.indexOf(g.slot()) < 0 ? ORDER.size() : ORDER.indexOf(g.slot()), hat = g.slot().equals("Look") ? -1 : at;
+            String on = COVERS.getOrDefault(l.skin(), "");
+            if (on.contains("c") && at < bodyAt) { body = l.skin(); bodyAt = at; }
+            if (on.contains("h") && hat < headAt) { head = l.skin(); headAt = hat; }
+        }
+        return head.isEmpty() && body.isEmpty() && parts.isEmpty() && glow.isEmpty() ? Shown.NONE : new Shown(head, body, parts, glow);
+    }
+
+    // ------------------------------------------------------------------ on the player
+    private static final class Worn { Shown shown = Shown.NONE; final Map<String, ItemDisplay> parts = new HashMap<>(); boolean dressed; Location lit; }
+    private static final Map<UUID, Worn> WORN = new HashMap<>();
+    private static final Map<EquipmentSlot, Material> BASE = Map.of(EquipmentSlot.HEAD, Material.LEATHER_HELMET, EquipmentSlot.CHEST, Material.LEATHER_CHESTPLATE, EquipmentSlot.LEGS, Material.LEATHER_LEGGINGS, EquipmentSlot.FEET, Material.LEATHER_BOOTS);
+    private static int ticks;
+
+    static ItemStack layer(EquipmentSlot slot, String skin) {
+        ItemStack it = new ItemStack(BASE.get(slot));
+        Battle.cosmetic(() -> {
+            var eq = it.getData(DataComponentTypes.EQUIPPABLE);
+            if (eq != null) it.setData(DataComponentTypes.EQUIPPABLE, eq.toBuilder().assetId(Key.key("falloutak", "gene_" + skin)).build());
+        });
+        return it;
+    }
+
+    /** Which slots show a skin now: the empty ones of those it is painted on. */
+    static Map<EquipmentSlot, String> slots(Shown s, java.util.function.Predicate<EquipmentSlot> empty) {
+        Map<EquipmentSlot, String> m = new LinkedHashMap<>();
+        if (!s.head().isEmpty() && empty.test(EquipmentSlot.HEAD)) m.put(EquipmentSlot.HEAD, s.head());
+        String on = COVERS.getOrDefault(s.body(), "");
+        if (on.contains("c") && empty.test(EquipmentSlot.CHEST)) m.put(EquipmentSlot.CHEST, s.body());
+        if (on.contains("l") && empty.test(EquipmentSlot.LEGS)) m.put(EquipmentSlot.LEGS, s.body());
+        if (on.contains("f") && empty.test(EquipmentSlot.FEET)) m.put(EquipmentSlot.FEET, s.body());
+        return m;
+    }
+
+    /** Every tick from the plugin: the parts follow; once a second what he shows is looked at anew, his skins sent again (whoever came near has not had them). */
+    static void tick(FalloutakPlugin pl) {
+        if (!Items.drawingsOn) return;
+        boolean second = ++ticks % 20 == 0;
+        for (Player p : pl.getServer().getOnlinePlayers()) {
+            Worn w = WORN.computeIfAbsent(p.getUniqueId(), k -> new Worn());
+            if (second) {
+                Character c = pl.characters.get(p.getUniqueId());
+                w.shown = c == null || c.dead ? Shown.NONE : of(c);
+                dress(p, w);
+            }
+            follow(pl, p, w);
+            if (ticks % 2 == 0) shine(p, w, second);
+        }
+        if (second) WORN.entrySet().removeIf(e -> { if (pl.getServer().getPlayer(e.getKey()) != null) return false; drop(e.getValue()); return true; });
+    }
+
+    private static void dress(Player p, Worn w) {
+        if (w.shown.head().isEmpty() && w.shown.body().isEmpty() && !w.dressed) return;
+        Battle.cosmetic(() -> {
+            Map<EquipmentSlot, String> m = slots(w.shown, s -> p.getInventory().getItem(s).isEmpty());
+            Map<EquipmentSlot, ItemStack> all = new HashMap<>();
+            for (EquipmentSlot s : BASE.keySet()) all.put(s, m.containsKey(s) ? layer(s, m.get(s)) : p.getInventory().getItem(s));
+            for (Player v : p.getTrackedBy()) if (!v.equals(p)) v.sendEquipmentChange(p, all);
+            w.dressed = !m.isEmpty();
+        });
+    }
+
+    /** Where a part hangs now. */
+    static Location at(Player p, String where) {
+        Location l = p.getLocation();
+        boolean low = p.isSneaking();
+        boolean head = where.equals("head");
+        l.setYaw(head ? p.getEyeLocation().getYaw() : Battle.orElse(p::getBodyYaw, l::getYaw));
+        l.setPitch(head ? p.getEyeLocation().getPitch() : 0);
+        return l.add(0, where.equals("tail") ? HIPS - (low ? CROUCH_HIPS : 0) : NECK - (low ? CROUCH_NECK : 0), 0);
+    }
+
+    static boolean upright(Player p) {
+        Pose o = Battle.orElse(p::getPose, () -> Pose.STANDING);
+        return (o == Pose.STANDING || o == Pose.SNEAKING) && p.getGameMode() != GameMode.SPECTATOR && !p.isInvisible() && !p.isDead();
+    }
+
+    private static void follow(FalloutakPlugin pl, Player p, Worn w) {
+        Set<String> want = upright(p) ? w.shown.parts() : Set.of();
+        w.parts.entrySet().removeIf(e -> { if (want.contains(e.getKey()) && e.getValue().isValid() && e.getValue().getWorld().equals(p.getWorld())) return false; e.getValue().remove(); return true; });
+        for (String part : want) {
+            Location to = at(p, WHERE.getOrDefault(part, "head"));
+            ItemDisplay d = w.parts.get(part);
+            if (d != null) { d.teleport(to); continue; }
+            Battle.cosmetic(() -> w.parts.put(part, p.getWorld().spawn(to, ItemDisplay.class, x -> {
+                ItemStack it = new ItemStack(Material.PAPER);
+                it.setData(DataComponentTypes.ITEM_MODEL, Key.key("falloutak", "gene/" + part));
+                x.setItemStack(it);
+                x.setPersistent(false);
+                x.setTeleportDuration(1);
+                x.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f((float) SCALE), new AxisAngle4f()));
+                p.hideEntity(pl, x);
+            })));
+        }
+    }
+
+    // ------------------------------------------------------------------ the glow
+    /** Where the light of a glow stands now: the air at his chest, where it is darker than his own light; null = nowhere (daylight, a lamp, water, a wall). */
+    static Location light(Player p, String glow) {
+        int own = GLOWS.getOrDefault(glow, 0);
+        if (own == 0 || !upright(p)) return null;
+        Block b = p.getLocation().add(0, 1, 0).getBlock();
+        return b.getType().isAir() && Battle.orElse(b::getLightLevel, () -> (byte) 0) < own ? b.getLocation() : null;
+    }
+
+    private static List<Player> seeing(Player p) {
+        List<Player> l = new ArrayList<>(Battle.orElse(p::getTrackedBy, Set::<Player>of));
+        l.remove(p);
+        l.add(p);
+        return l;
+    }
+
+    /** The light goes with him: the new place lit before the old one is put back, so that nothing blinks; every second again, for whoever has come near. And a spark now and then for the others (before his own eyes they would only be in the way). */
+    private static void shine(Player p, Worn w, boolean again) {
+        Location to = light(p, w.shown.glow()), was = w.lit;
+        if (to == null && was == null) return;
+        boolean moved = !Objects.equals(to, was);
+        if (to != null && (moved || again)) Battle.cosmetic(() -> {
+            Light l = (Light) Material.LIGHT.createBlockData();
+            l.setLevel(GLOWS.get(w.shown.glow()));
+            for (Player v : seeing(p)) v.sendBlockChange(to, l);
+        });
+        if (was != null && moved) dim(seeing(p), was);
+        w.lit = to;
+        if (to != null && ticks % 8 == 0) Battle.cosmetic(() -> {
+            for (Player v : seeing(p)) if (!v.equals(p)) v.spawnParticle(w.shown.glow().equals("gold") ? Particle.END_ROD : Particle.GLOW, p.getLocation().add(0, 1, 0), 1, 0.35, 0.5, 0.35, 0);
+        });
+    }
+
+    /** What truly stands there, for those who were shown the light (only in that world: elsewhere the same place is another block). */
+    private static void dim(List<Player> seen, Location at) {
+        Battle.cosmetic(() -> { for (Player v : seen) if (v.getWorld().equals(at.getWorld())) v.sendBlockChange(at, at.getBlock().getBlockData()); });
+    }
+
+    private static void drop(Worn w) {
+        for (ItemDisplay d : w.parts.values()) d.remove();
+        w.parts.clear();
+        if (w.lit != null && w.lit.getWorld() != null) dim(List.copyOf(w.lit.getWorld().getPlayers()), w.lit);
+        w.lit = null;
+    }
+
+    /** The server stops, or he leaves. */
+    static void clear() { for (Worn w : WORN.values()) drop(w); WORN.clear(); }
+    static void left(UUID id) { Worn w = WORN.remove(id); if (w != null) drop(w); }
+
+    /** For the sheet: what of him anybody sees. */
+    static String text(Character c) {
+        Shown s = of(c);
+        List<String> l = new ArrayList<>();
+        String body = s.body().replace('_', ' ');
+        if (!body.isEmpty()) l.add(body + (COVERS.get(s.body()).contains("l") ? " all over" : " on the hands") + (s.head().equals(s.body()) ? COVERS.get(s.body()).contains("l") ? "" : " and the face" : ""));
+        if (!s.head().isEmpty() && !s.head().equals(s.body())) l.add(s.head().replace('_', ' ') + " on the face");
+        for (String p : s.parts()) l.add(p.startsWith("locks_") ? p.substring(6) + " hair" : p.replace('_', ' ').replace("head2", "a second head"));
+        if (!s.glow().isEmpty()) l.add("a glow in the dark");
+        return String.join(", ", l);
+    }
+}

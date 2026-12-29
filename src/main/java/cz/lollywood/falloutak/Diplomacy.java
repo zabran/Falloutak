@@ -148,6 +148,8 @@ final class Diplomacy {
         /** The Union with a government again ({@link Union}): central, federation, loose, "" none; since when. */
         String union = "";
         int unionDay;
+        /** The players' own state and its communities ({@link Realm}, TODO 267); null before there is one. */
+        Realm.St realm;
         List<String> bold = new ArrayList<>();
         List<Treaty> treaties = new ArrayList<>();
         List<Subject> subjects = new ArrayList<>();
@@ -162,6 +164,8 @@ final class Diplomacy {
     static Path file;
     /** The plugin's: our strength ({@link Society#power}), today (the world's days), our working radio, our population's schemes. */
     static DoubleSupplier us = () -> 0;
+    /** The Leadership of our Guard Captain, the state's marshal ({@link Realm#grows}). */
+    static DoubleSupplier marshal = () -> 0;
     static IntSupplier clock = () -> Reputation.clock.getAsInt();
     static BooleanSupplier ourRadio = () -> false;
     static Supplier<List<Society.Scheme>> schemes = List::of;
@@ -182,7 +186,7 @@ final class Diplomacy {
         return best - worst;
     }
 
-    static double tollShare(String f) { return st.tolls.getOrDefault(f, 1.0); }
+    static double tollShare(String f) { return Realm.free(f) ? 0 : st.tolls.getOrDefault(f, 1.0); }
 
     // ------------------------------------------------------------------ who, how strong, where
     /** The players' faction, then every world faction ({@link Reputation#factions}) not eliminated. */
@@ -268,7 +272,7 @@ final class Diplomacy {
     /** Its strength as the society's clout (`06b` §4: heads × √level, × 2 armed): the players' {@link #us}; a world faction the GM's
      *  number, else its groups' (stage 6), else its fighters × 2 × √level; NaN when unknown. */
     static double strength(String f) {
-        if (f.equals(US)) return us.getAsDouble();
+        if (f.equals(US)) return us.getAsDouble() + Realm.strength();   // TODO 267: the state's army beside ours
         Double set = st.strengths.get(f);
         if (set != null) return set;
         List<WorldGroup> gs = groups(f);
@@ -816,6 +820,7 @@ final class Diplomacy {
         out.addAll(Abroad.month(rnd));   // stage 6b: the world's groups' plots and coups, the groups leaning to us
         out.addAll(Joining.month(Joining.dice));   // the 232nd: who comes to our gate, who of ours goes
         out.addAll(subjects(rnd));
+        out.addAll(Realm.month(marshal.getAsDouble(), rnd));   // TODO 267: the state's communities
         out.addAll(Peoples.month(rnd));
         Affairs.month(rnd);
         out.addAll(Union.clear(Travel.map));

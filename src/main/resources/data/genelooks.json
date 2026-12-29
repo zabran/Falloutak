@@ -1,0 +1,417 @@
+{
+ "source": "_tools/fallout_genelooks.py (TODO 273)",
+ "parts": {
+  "antlers": "head",
+  "beak": "head",
+  "boughs": "back",
+  "buds": "head",
+  "carapace": "back",
+  "clover": "head",
+  "ears": "head",
+  "ears_big": "head",
+  "ears_elf": "head",
+  "eyes": "head",
+  "fangs": "head",
+  "flowers": "back",
+  "head2": "head",
+  "horns": "head",
+  "hump": "back",
+  "leaf_collar": "back",
+  "locks_blue": "head",
+  "locks_moss": "head",
+  "locks_teal": "head",
+  "locks_white": "head",
+  "mane": "head",
+  "ruff": "back",
+  "snout": "head",
+  "straw_collar": "back",
+  "tail_bushy": "tail",
+  "tail_flat": "tail",
+  "tail_lion": "tail",
+  "tail_slim": "tail",
+  "teeth": "head",
+  "tufts": "head",
+  "tusks": "head",
+  "wings_dark": "back",
+  "wings_skin": "back",
+  "wings_white": "back",
+  "wreath": "head"
+ },
+ "covers": {
+  "bark": "hclf",
+  "cheeks": "h",
+  "chitin": "hc",
+  "dappled": "hc",
+  "feathers": "hc",
+  "fur": "hc",
+  "greasy": "hc",
+  "green": "hc",
+  "hide": "hc",
+  "leaves": "hc",
+  "mask": "h",
+  "necrosis": "hc",
+  "nettle": "hc",
+  "pale": "hc",
+  "pattern": "hc",
+  "pink": "hc",
+  "red": "hc",
+  "short_fur": "hc",
+  "slime": "hc",
+  "slit": "h",
+  "straw": "c",
+  "white_hide": "hc"
+ },
+ "glows": {
+  "teal": 7,
+  "gold": 10
+ },
+ "rows": [
+  {
+   "gene": "Fur",
+   "skin": "fur",
+   "parts": [
+    "ruff"
+   ]
+  },
+  {
+   "gene": "Short fur",
+   "skin": "short_fur"
+  },
+  {
+   "gene": "Thick hide",
+   "skin": "hide"
+  },
+  {
+   "gene": "Shoulder shield",
+   "parts": [
+    "hump"
+   ]
+  },
+  {
+   "gene": "Loose hide",
+   "skin": "hide"
+  },
+  {
+   "gene": "Bark",
+   "skin": "bark",
+   "parts": [
+    "boughs"
+   ]
+  },
+  {
+   "gene": "Moss hair",
+   "parts": [
+    "locks_moss"
+   ]
+  },
+  {
+   "gene": "Aquatic skin",
+   "skin": "slime"
+  },
+  {
+   "gene": "Slime coat",
+   "skin": "slime"
+  },
+  {
+   "gene": "Pink skin",
+   "skin": "pink"
+  },
+  {
+   "gene": "Greasy hide",
+   "skin": "greasy"
+  },
+  {
+   "gene": "Chitin",
+   "skin": "chitin",
+   "parts": [
+    "carapace"
+   ]
+  },
+  {
+   "gene": "Silent feathers",
+   "skin": "feathers",
+   "parts": [
+    "tufts"
+   ]
+  },
+  {
+   "gene": "Oiled down",
+   "skin": "feathers"
+  },
+  {
+   "gene": "White hide",
+   "skin": "white_hide"
+  },
+  {
+   "gene": "Green skin",
+   "skin": "green"
+  },
+  {
+   "gene": "Sun-fed",
+   "skin": "green"
+  },
+  {
+   "gene": "Layered leaves",
+   "skin": "leaves",
+   "parts": [
+    "leaf_collar"
+   ]
+  },
+  {
+   "gene": "Nettle skin",
+   "skin": "nettle"
+  },
+  {
+   "gene": "Stiff straw",
+   "skin": "straw",
+   "parts": [
+    "straw_collar"
+   ]
+  },
+  {
+   "gene": "Ghoul",
+   "skin": "necrosis"
+  },
+  {
+   "gene": "Dappled coat",
+   "skin": "dappled"
+  },
+  {
+   "gene": "Grey pallor",
+   "skin": "pale"
+  },
+  {
+   "gene": "Dark allure",
+   "skin": "pale"
+  },
+  {
+   "gene": "Infernal look",
+   "skin": "red",
+   "parts": [
+    "buds"
+   ]
+  },
+  {
+   "gene": "Fashion: skin pattern",
+   "skin": "pattern"
+  },
+  {
+   "gene": "Masked face",
+   "skin": "mask"
+  },
+  {
+   "gene": "Red cheeks",
+   "skin": "cheeks"
+  },
+  {
+   "gene": "Fashion: eyes",
+   "skin": "slit"
+  },
+  {
+   "gene": "Fashion: slit pupils",
+   "skin": "slit"
+  },
+  {
+   "gene": "Cat's eyes and white hair",
+   "skin": "slit",
+   "parts": [
+    "locks_white"
+   ]
+  },
+  {
+   "gene": "Fashion: glow",
+   "glow": "teal"
+  },
+  {
+   "gene": "Shines",
+   "glow": "gold"
+  },
+  {
+   "gene": "Fashion: hair",
+   "parts": [
+    "locks_teal"
+   ]
+  },
+  {
+   "gene": "Morning blue",
+   "parts": [
+    "locks_blue"
+   ]
+  },
+  {
+   "gene": "Fashion: animal ears",
+   "parts": [
+    "ears"
+   ]
+  },
+  {
+   "gene": "Fashion: animal ears and a tail",
+   "parts": [
+    "ears",
+    "tail_slim"
+   ]
+  },
+  {
+   "gene": "Fashion: elf ears",
+   "parts": [
+    "ears_elf"
+   ]
+  },
+  {
+   "gene": "Big ears",
+   "parts": [
+    "ears_elf"
+   ]
+  },
+  {
+   "gene": "Fashion: horn buds",
+   "parts": [
+    "buds"
+   ]
+  },
+  {
+   "gene": "Fashion: fangs",
+   "parts": [
+    "fangs"
+   ]
+  },
+  {
+   "gene": "Echo-ear",
+   "parts": [
+    "ears_big"
+   ]
+  },
+  {
+   "gene": "Tusks",
+   "parts": [
+    "tusks"
+   ]
+  },
+  {
+   "gene": "Horns",
+   "parts": [
+    "horns"
+   ]
+  },
+  {
+   "gene": "Antlers",
+   "parts": [
+    "antlers"
+   ]
+  },
+  {
+   "gene": "Rooting snout",
+   "parts": [
+    "snout"
+   ]
+  },
+  {
+   "gene": "Steel beak",
+   "parts": [
+    "beak"
+   ]
+  },
+  {
+   "gene": "Venom fangs",
+   "parts": [
+    "fangs"
+   ]
+  },
+  {
+   "gene": "Bone-cracker jaws",
+   "parts": [
+    "fangs"
+   ]
+  },
+  {
+   "gene": "Chisel teeth",
+   "parts": [
+    "teeth"
+   ]
+  },
+  {
+   "gene": "Copper tooth",
+   "parts": [
+    "teeth"
+   ]
+  },
+  {
+   "gene": "Eight eyes",
+   "parts": [
+    "eyes"
+   ]
+  },
+  {
+   "gene": "Rapeseed mane",
+   "parts": [
+    "flowers"
+   ]
+  },
+  {
+   "gene": "Four leaves",
+   "parts": [
+    "clover"
+   ]
+  },
+  {
+   "gene": "Leaves",
+   "parts": [
+    "wreath"
+   ]
+  },
+  {
+   "gene": "Mane of light",
+   "parts": [
+    "mane"
+   ]
+  },
+  {
+   "gene": "Second head",
+   "parts": [
+    "head2"
+   ]
+  },
+  {
+   "gene": "Balancing tail",
+   "parts": [
+    "tail_slim"
+   ]
+  },
+  {
+   "gene": "Flat tail",
+   "parts": [
+    "tail_flat"
+   ]
+  },
+  {
+   "gene": "Second tail",
+   "parts": [
+    "tail_lion"
+   ]
+  },
+  {
+   "gene": "Raccoon frame",
+   "parts": [
+    "tail_bushy"
+   ]
+  },
+  {
+   "gene": "Skin wings",
+   "parts": [
+    "wings_skin"
+   ]
+  },
+  {
+   "gene": "Glide wings",
+   "parts": [
+    "wings_dark"
+   ]
+  },
+  {
+   "gene": "Seraph wings",
+   "parts": [
+    "wings_white"
+   ]
+  }
+ ]
+}

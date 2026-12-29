@@ -83,6 +83,7 @@ final class Dream implements Listener {
     /** A dose of Dream swallowed ({@link Character#dose}): the Dream, whatever he wears. */
     static String swallow(Character c) {
         if (c == null || c.dead) return "";
+        if (c.other("mind_free") > 0) return "it does nothing: nobody holds this mind.";   // the graced one's
         dream(c, "a dose of Dream");
         return "the Dream for " + (int) HOURS + " h: " + (int) FEAR + " to every check, confusion, left and right swapped.";
     }

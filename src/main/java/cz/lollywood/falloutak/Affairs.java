@@ -256,6 +256,7 @@ final class Affairs {
         if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
         effects(d, w.rep, w.pairs, w.toll);
         if (!w.union.isEmpty()) k.log.add(Quests.dayTag() + Union.found(w.union) + ".");
+        if (!w.realm.isEmpty() && !Realm.stands()) k.log.add(Quests.dayTag() + Realm.found(w.realm) + ".");   // TODO 267
         for (Quests.Clean one : w.clean) {
             Quests.Clean n = new Quests.Clean();
             n.place = one.place; n.km = one.km; n.days = one.days; n.worse = one.worse; n.from = Diplomacy.day();

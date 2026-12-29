@@ -78,12 +78,24 @@ final class WildGenes {
     static Pool ofFoe(String foe) { for (Pool p : POOLS.values()) if (p.foes().contains(foe)) return p; return null; }
 
     // ------------------------------------------------------------------ one body's genes
-    /** One animal's: a gene in each slot its kind has any in, drawn; an organ each its own. */
+    /** Java's Random starts neighbouring seeds almost alike, so the heads of a herd (one seed after another) were nearly one head: spread first. */
+    static Random born(long seed) { return new Random(seed * 0x9E3779B97F4A7C15L ^ (seed >>> 7)); }
+
+    /** Not every boar has the hog's snout: where its kind has one gene for a slot, three of four carry it; its parts (tusks, a tail) all of them; so many genes at the least [mine, EXAMPLE]. */
+    static final double COMMON = 0.75;
+    static final int FEWEST = 5;
+
+    /** One animal's: a gene in each slot its kind has several in, drawn; the single ones as {@link #COMMON} as they are; an organ each its own. */
     static List<String> draw(Pool p, Random r) {
         Map<String, List<String>> by = new LinkedHashMap<>();
         for (Data.Gene g : p.all()) by.computeIfAbsent(g.key(), k -> new ArrayList<>()).add(g.name());
-        List<String> l = new ArrayList<>();
-        for (List<String> v : by.values()) l.add(v.get(r.nextInt(v.size())));
+        List<String> l = new ArrayList<>(), missing = new ArrayList<>();
+        for (List<String> v : by.values()) {
+            String g = v.get(r.nextInt(v.size()));
+            boolean has = v.size() > 1 || Data.GENES.get(g).slot().equals("ORGAN") || r.nextDouble() < COMMON;
+            (has ? l : missing).add(g);
+        }
+        while (l.size() < FEWEST && !missing.isEmpty()) l.add(missing.remove(0));
         return l;
     }
 
@@ -115,6 +127,71 @@ final class WildGenes {
         return l;
     }
 
+    // ------------------------------------------------------------------ the living one
+    /** A man's HP, the yardstick of a gene's HP: on a boar three times as heavy a point is three. */
+    static final double MAN_HP = 30;
+    /** Whom the drawing asks which one of its kind stands there (not the fight's seeded stream, as the outfits). */
+    static Random BORN = new Random();
+    private static final Map<String, double[]> MEANS = new java.util.HashMap<>();
+
+    /** What a set of genes counts on a beast's figure: HP, Strength, Perception, Endurance, Agility, AC, DT, DR %, an unarmed blow's damage, to hit, a frame. */
+    private static double[] sum(java.util.Collection<Data.Gene> genes) {
+        double[] v = new double[11];
+        for (Data.Gene g : genes) {
+            v[0] += g.hp(); v[1] += g.mods()[Rules.S]; v[2] += g.mods()[Rules.P]; v[3] += g.mods()[Rules.E]; v[4] += g.mods()[Rules.A];
+            v[5] += g.other().getOrDefault("ac", 0.0); v[6] += g.dt(); v[7] += 100 * g.dr(); v[8] += g.other().getOrDefault("unarmed_dmg", 0.0);
+            v[9] += g.other().getOrDefault("to_hit", 0.0); v[10] += g.other().getOrDefault("cripple_e", 0.0);
+        }
+        return v;
+    }
+
+    /** The mean of its kind: each slot's genes are drawn alike. */
+    private static double[] mean(Pool p) {
+        return MEANS.computeIfAbsent(p.key(), k -> {
+            Map<String, List<Data.Gene>> by = new LinkedHashMap<>();
+            for (Data.Gene g : p.all()) by.computeIfAbsent(g.key(), x -> new ArrayList<>()).add(g);
+            double[] v = new double[11];
+            for (List<Data.Gene> l : by.values()) { double[] s = sum(l); double k1 = l.size() > 1 || l.get(0).slot().equals("ORGAN") ? 1.0 / l.size() : COMMON; for (int i = 0; i < v.length; i++) v[i] += s[i] * k1; }
+            return v;
+        });
+    }
+
+    /** Every one of a kind its mean, the statblock as it stands (the tests that pin a kind's numbers). */
+    static boolean alike = false;
+
+    static Battle.Target live(Battle.Target t) { return alike ? t : live(t, BORN.nextInt(1_000_000)); }
+
+    /** One of ours: by its name and its kind always the same one. */
+    static Battle.Target live(Battle.Target t, String who) { return alike ? t : live(t, who.hashCode() & 0xfffff); }
+
+    /**
+     * THE ANIMALS WORK WITH THEIR GENES (the 249th: *"please try how the animals work with their genes"*): one of a kind is born with a gene in each slot of its pool, drawn by {@code seed}, and its sample is read by the same seed. Its
+     * statblock is the MEAN of its kind, tusks, hide and all, so only what ITS genes are over or under that mean moves the figure [mine, EXAMPLE]: a fight against the kind stays as hard as it was, one boar is not another. What a statblock
+     * cannot hold it has whole: ears that hear a heart, a hunch ({@link BeastGifts#against}).
+     */
+    static Battle.Target live(Battle.Target t, int seed) {
+        Pool p = t.machine || t.foe == null ? null : ofFoe(t.foe);
+        if (p == null || p.plant()) return t;
+        List<Data.Gene> one = draw(p, born(seed)).stream().map(Data.GENES::get).toList();
+        double[] v = sum(one), m = mean(p);
+        for (int i = 0; i < v.length; i++) v[i] -= m[i];
+        t.geneSeed = seed;
+        t.born = one.stream().map(Data.Gene::name).toList();
+        int[][] at = {{Rules.S, 1}, {Rules.P, 2}, {Rules.E, 3}, {Rules.A, 4}};
+        for (int[] x : at) t.a[x[0]] = Math.max(1, t.a[x[0]] + (int) Math.round(v[x[1]]));
+        t.hpMax = Math.max(1, (int) Math.round(t.hpMax * Math.max(0.5, 1 + (v[0] + 2 * v[3]) / MAN_HP)));
+        t.hp = t.hpMax;
+        double hit = Math.max(0.5, 1 + 0.1 * v[1] + 0.05 * v[8]);
+        t.minDmg = (int) Math.round(t.minDmg * hit); t.maxDmg = Math.max(t.maxDmg > 0 ? 1 : 0, (int) Math.round(t.maxDmg * hit));
+        t.ac = Math.max(0, t.ac + (int) Math.round(v[5] + v[4]));
+        t.harden((int) Math.round(v[6]), v[7] / 100);
+        t.skill += (int) Math.round(v[9]);
+        t.frame = (int) Math.round(v[10]);
+        for (Data.Gene g : one) { t.heartbeat = Math.max(t.heartbeat, g.other().getOrDefault("heartbeat", 0.0)); t.hunch = Math.max(t.hunch, g.other().getOrDefault("danger_sense", 0.0)); }
+        t.xp = Battle.killXp(t);
+        return t;
+    }
+
     // ------------------------------------------------------------------ the samples
     /** The sample's own marks behind its name: whose kind, the class of the ground, the draw. */
     static String mark(String foe, boolean person, int ground, int seed) { return "|" + (person ? HUMAN : foe) + "|" + ground + "|" + seed; }
@@ -132,7 +209,7 @@ final class WildGenes {
     /** What is in it: the genes, and the changed ones. */
     static List<String> bankIt(Base base, String id) {
         String[] k = id.split("\\|");
-        Random r = new Random(Integer.parseInt(k[4]));
+        Random r = born(Integer.parseInt(k[4]));
         List<String> genes = k[2].equals(HUMAN) ? human(r) : draw(ofFoe(k[2]), r);
         List<String> l = new ArrayList<>(base.addToBank(genes));
         l.addAll(base.sample(changed(genes, k[2].equals(HUMAN) ? 0 : mutations(k[2], Integer.parseInt(k[3])), r)));
@@ -151,7 +228,7 @@ final class WildGenes {
     /** The heads of a herd are not alike: each its own draw, always the same one; the more heads, the more is found. */
     static List<String> herd(Base base, Pool p, int heads) {
         Set<String> l = new LinkedHashSet<>();
-        for (int i = 0; i < Math.min(HEADS, heads); i++) l.addAll(draw(p, new Random(p.key().hashCode() * 31L + i)));
+        for (int i = 0; i < Math.min(HEADS, heads); i++) l.addAll(draw(p, born(p.key().hashCode() * 31L + i)));
         return base.addToBank(l);
     }
 

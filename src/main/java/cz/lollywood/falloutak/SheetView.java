@@ -202,6 +202,8 @@ public final class SheetView {
             // TODO 269: the genes' switches (a word, not a number)
             "sinks", "swim", "stands", "clot", "heat_muscle", "unseen_bleeding", "nerves", "milk", "chem_now", "own_res_off", "venom_nerve",
             "no_scent", "sunburn", "sun_proof", "spark", "free_tag", "no_agility_ac", "flush", "gut_ill",
+            // TODO 272: the animals' gifts
+            "fuel_food", "gills", "silk", "pollen_cloud", "dream_sweat", "wall_climb", "strong_scent", "headless", "mind_free", "fit_tail", "fit_wing",
             "withdrawal_off", "mend_limb", "rest_double", "sleep_aid", "rebound", "now_naloxone", "light_sensitive", "cold_hands");
 
     /** An effect's numbers as they work now (an implant's scaled by its condition). */
@@ -267,6 +269,11 @@ public final class SheetView {
                 case "true_faces" -> "% a scheme against us is found"; case "threaten" -> "Economy more when he leans on somebody";
                 case "sunburn" -> "sunburn in bright sun"; case "sun_proof" -> "no sun harm"; case "bones_slow" -> "(share) slower a broken leg knits";
                 case "day_food" -> "(share) less food by day in the sun"; case "spark" -> "a spark in the forearm (a match in the wet)";
+                case "fuel_food" -> "a unit of oil, diesel or petrol is a meal"; case "glide" -> "blocks of a fall glided out"; case "gills" -> "breathes water"; case "silk" -> BeastGifts.THREADS + " silk a week";
+                case "tremor" -> "blocks within which he feels whoever moves"; case "echo" -> "blocks without the dark's and the smoke's to-hit"; case "heat_sight" -> "blocks within which he sees the warm";
+                case "pollen_cloud" -> "once a fight a cloud of pollen"; case "dream_sweat" -> "a dose of Dream a week"; case "homing" -> "(share) faster to his base"; case "wall_climb" -> "climbs any shaft";
+                case "meat_only" -> "(share) less out of what grew"; case "strong_scent" -> "beasts notice his group twice as well"; case "hibernate" -> "(share) less food and water asleep in the base";
+                case "headless" -> "down, he may still move"; case "mind_free" -> "nothing holds his mind"; case "fit_tail" -> "armour of the tailed fit"; case "fit_wing" -> "a chest piece of the winged fit";
                 case "free_tag" -> "a free tag of his own"; case "no_agility_ac" -> "no AC from Agility"; case "flush" -> "a drink turns the face red (C -1 an hour)";
                 default -> k.startsWith("skill:") ? k.substring(6) + " %" : k.startsWith("gear:") ? "a built-in " + k.substring(5) : k.replace('_', ' ');
             };
@@ -376,6 +383,8 @@ public final class SheetView {
         Table t = new Table(W).minWidths(LABEL + 60, 80).title("Template", "03b §2, for life")
                 .row(tip(how.toString(), null), c(c.template + " (" + tp.family() + ")", NamedTextColor.GOLD),
                         c(tp.premium() ? "premium, CoS " + tp.cosPoints() : tp.faction() ? "a people's, opened by joining them" : tp.who().equals("pc") ? "basic" : tp.who(), HOW), NONE);
+        String seen = GeneLooks.text(c);   // TODO 273
+        if (!seen.isEmpty()) t.row(tip("what the others see of his genes: a skin in the armour slots he leaves empty, the rest always", null), c("Seen on him: " + seen, WHITE), NONE, NONE);
         Data.Template born = c.baseTpl();
         if (!born.genes().isEmpty()) {
             t.title("Genes", "one a slot · yellow = changed by a mutation (03b §7a) · load " + (born.load() >= 0 ? "+" : "") + born.load() + " · food × " + f(tp.foodFactor()) + " (03c)");

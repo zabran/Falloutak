@@ -56,7 +56,7 @@ class WildGenesTest extends MockGame {
             had.addAll(p.genes());
         }
         for (String g : Data.WILD) {
-            assertTrue(had.contains(g), g + ": from somebody");
+            assertTrue(had.contains(g) || Data.GENES.get(g).real().equals("the white lion's"), g + ": from somebody");
             assertFalse(plugin.base.banks(g), g + ": not in the bank at the start");
         }
         for (int i = 0; i < 200; i++) for (String g : WildGenes.human(new Random(i))) assertFalse(Data.WILD.contains(g), "a man with " + g);

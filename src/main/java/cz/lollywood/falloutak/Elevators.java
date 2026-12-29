@@ -239,7 +239,7 @@ final class Elevators implements Listener {
         return "Hand over hand along the cable: floor " + l.no()[to] + ", " + CLIMB_MIN * n + " min." + (r == null ? "" : " " + r);
     }
 
-    static int reach(Character c) { return (int) Math.floor(c.skill("Athletics") / CLIMB); }
+    static int reach(Character c) { return c.other("wall_climb") > 0 ? 99 : (int) Math.floor(c.skill("Athletics") / CLIMB); }   // TODO 272: feet that cling
 
     private static void move(Lift l, int floor, List<Player> in) {
         for (Player q : in) {

@@ -143,6 +143,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Diplomacy.load(getDataFolder().toPath());    // the society's stage 5: between factions (`06c`)
         Diplomacy.clock = () -> (int) Math.floor(roster.pop.worldHours / 24);
         Diplomacy.us = () -> Society.power(roster.pop, this::armed);
+        Diplomacy.marshal = () -> skillOf(roster.pop.offices.get("Guard Captain"), "Leadership");
         Diplomacy.ourRadio = () -> production != null && production.radioKm() > 0;   // the 138th's station working: our radio hears and tells
         Diplomacy.schemes = () -> roster.pop.schemes;
         Abroad.population = () -> roster.pop;          // stage 6b: a world group won over, a deed to a class
@@ -271,6 +272,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(possess, this);
         getServer().getScheduler().runTaskTimer(this, possess::tick, 1L, 1L);   // the held figure goes where the GM goes
         getServer().getScheduler().runTaskTimer(this, hud::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, () -> GeneLooks.tick(this), 20L, 1L);   // TODO 273: what of a gene is seen
         getServer().getPluginManager().registerEvents(new Log(), this);
         getServer().getScheduler().runTaskTimer(this, Log::flush, 100L, 100L);
         getServer().getScheduler().runTaskTimer(this, () -> Capers.second(this), 40L, 20L);   // the 236th: the kayaks, the gun that goes off by itself
@@ -281,6 +283,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        GeneLooks.clear();
         if (possess != null) for (java.util.UUID g : new java.util.ArrayList<>(Possess.byGm.keySet())) { Player gm = getServer().getPlayer(g); if (gm != null) possess.leave(gm); }
         battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); Log.flush(); }
 
@@ -354,6 +357,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onQuitSounds(org.bukkit.event.player.PlayerQuitEvent e) {
+        GeneLooks.left(e.getPlayer().getUniqueId());
         Sfx.f2Loaded.remove(e.getPlayer().getUniqueId());
         Icons.packLoaded.remove(e.getPlayer().getUniqueId());
     }
@@ -777,6 +781,12 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             if (e.getValue() > 0 && base != null) base.addUnits("Food", 3, 1, e.getValue());
             out.add(Diplomacy.name(e.getKey()) + " paid " + e.getValue() + " Food III");
         }
+        for (Realm.Member m : Realm.st().members) {   // TODO 267: the state's tax
+            int t = Realm.tax(m);
+            if (t <= 0) continue;
+            if (base != null) base.addUnits("Food", 3, 1, t);
+            out.add(Diplomacy.name(m.f) + " paid its tax: " + t + " Food III");
+        }
         return out;
     }
 
@@ -790,7 +800,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         boolean short_ = production != null && production.dayFoodShort > 0.1;
         double most = ShelterPeople.calm(this) ? 0.19 : 1;   // the 194th: with five players each group would be a powerful one from day D
         for (Population.Group g : ours)
+        {
             Society.politics(pop, g, lead, Math.min(most, clout.getOrDefault(g.name, 0.0)), seats.containsKey(g.name), interests(g), short_);
+            Society.live(g.loyaltyLines, "state", "the state's laws", Realm.ours(interests(g)));   // TODO 267
+        }
     }
 
     /** Today's clout of the players' faction's groups (06b §4). */

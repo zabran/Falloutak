@@ -214,7 +214,7 @@ final class Meals {
         String no = cannotEat(c);
         if (no != null) return "! " + no;
         double surv = 1 + c.skill("Survival") / 100;
-        double got = PORTION * surv * (tier >= 4 ? RATION_FOOD : 1);
+        double got = PORTION * surv * (tier >= 4 ? RATION_FOOD : 1) * BeastGifts.fed(c, name);   // TODO 272: what grew feeds a meat eater by half
         bump(c, Rules.Stat.FOOD, got);
         c.bloodMeal = false;   // TODO 51: blood again after it
         StringJoiner j = new StringJoiner("; ");

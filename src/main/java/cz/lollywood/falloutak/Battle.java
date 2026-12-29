@@ -293,7 +293,11 @@ public final class Battle implements Listener {
         /** The whole body's DT and DR: one value, or (TODO 34) the parts' mean by their areas from the front (a blast, a cone, the
          *  kill XP's yardstick and morale read it). */
         int hpMax;   // the 201st: a trained animal's by its level
-        final int ac;
+        int ac;
+        /** The 249th: what it was born with ({@link WildGenes#live}: the seed its sample is read by), its frame against a crippled limb, its ears and its hunch against whoever sneaks. */
+        int geneSeed = -1, frame;
+        double heartbeat, hunch;
+        List<String> born = List.of();
         int dt;
         double dr;
         /** TODO 34 (RULED 11-28 night: *"add different armor values"*): DT and DR by the part hit (in {@link Rules.Part}'s order; null
@@ -663,6 +667,8 @@ public final class Battle implements Listener {
         /** {@link Bodies} (TODO 51): the discharges left today; the wings' turns in a row and the last; the light and the display spent, the display's round. */
         int zaps, flights, flewRound = -9, aweRound = -9;
         boolean smitten, awed, stared;
+        /** TODO 272: his cloud of pollen shaken out in this fight; this turn only his legs obey ({@link BeastGifts#runs}). */
+        boolean clouded, moveOnly;
         /** TODO 57 ({@link Lead}): he has rallied them; he was told who leads him; the AP a rally gives his next turn. */
         boolean rallied, ledTold, winded;   // winded: Second Wind spent (Feats)
         int rally;
@@ -2654,8 +2660,14 @@ public final class Battle implements Listener {
         }
         if (watcher instanceof Player wp) {   // TODO 269: senses that hear a heartbeat, a wall between them or not
             Target ot = figure(other);
-            double hb = Genes.heartbeat(pl.character(wp));
+            Character wc = pl.character(wp);
+            double hb = Genes.heartbeat(wc);
             if (hb > 0 && d <= hb + 1e-9 && (ot == null || !ot.machine)) return true;
+            if (BeastGifts.senses(wc, d, sound != Senses.SILENT, ot != null && ot.flying(), ot != null && ot.machine, clear)) return true;   // TODO 272
+            if (sneak != null) sneak = Math.max(0, sneak - BeastGifts.against(hb, wc.other("danger_sense"), d));
+        } else {   // ... and the beasts' own ears (the 249th: a hard counter to whoever sneaks)
+            if (t.heartbeat > 0 && d <= t.heartbeat + 1e-9) return true;
+            if (sneak != null) sneak = Math.max(0, sneak - BeastGifts.against(t.heartbeat, t.hunch, d));
         }
         Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, light, stance, phiH, sound, sneak, reach);
         if (sound != Senses.LOUD && Overgrowth.hides(o.getBlock())) seen = new Senses.Seen(seen.sight() * Overgrowth.HIDDEN, seen.hear(), seen.loud(), seen.sneak());   // TODO 77: in a bush
@@ -2902,6 +2914,7 @@ public final class Battle implements Listener {
     /** An action: pays its AP; the movement before it can no longer be refunded (Marek 11-13). */
     boolean pay(Player p, State s, Character c, int ap, String what) {
         if (s.film) { Capers.rolls(s); anchor(p, s); return true; }   // the 236th: Broken Cinematic
+        if (s.moveOnly && ap > 0) { show(p, s, c, "only your legs still obey"); return false; }   // TODO 272
         if (s.ap < ap) { Sfx.to(p, "ap.lacking"); show(p, s, c, "not enough AP for " + what + " (" + ap + ")"); return false; }
         walked(p, s);
         Log.write(Log.who(p), "→ " + what + ": " + ap + " AP (" + s.ap + " → " + (s.ap - ap) + "), " + Rules.STANCES[s.stance()] + " at " + Log.spot(p.getLocation()) + (s.fight == null ? "" : ", round " + s.fight.round));
@@ -3362,7 +3375,7 @@ public final class Battle implements Listener {
             } else {
                 Rules.Part part = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // the 247th: where it lands, its crit too (a burst's: its first round's)
                 int deg = r.crit() ? perkDegree(c, w, r.degree()) : 0;
-                Combat.CritEffects fx = Combat.critEffects(part, deg, tg != null ? tg.a : new int[]{5, 5, 5, 5, 5, 5, 5}, 0, blow(tg, w));
+                Combat.CritEffects fx = Combat.critEffects(part, deg, tg != null ? tg.a : new int[]{5, 5, 5, 5, 5, 5, 5}, tg != null ? tg.frame : 0, blow(tg, w));
                 boolean subdue = m.name().equals(Subdue.MODE) && Subdue.works(tg);   // TODO 124: a blow meant to take him alive
                 if (subdue) fx = Subdue.soft(fx);
                 double mult = Combat.critMultiplier(part, deg);
@@ -3609,6 +3622,7 @@ public final class Battle implements Listener {
         Feats.toHit(s, c, w, m.aimed(), a.part() != null && a.part() != Rules.Part.TORSO, tg, sh);   // TODO 59
         if (smart(s, w)) sh.extra.put("a smart weapon, by your Computer Science", Hack.tuned(c));   // the 214th
         veil(pl.zones, p.getEyeLocation(), a.target().getEyeLocation(), sh, w.melee());
+        BeastGifts.echo(c, a.dist(), sh);   // TODO 272
         sh.movePenalty = pen;
         sh.range = reach(s, c, w);
         Cos.CosWeapon cw = cosW(s, w);
@@ -4568,7 +4582,7 @@ public final class Battle implements Listener {
         if (fx.heartStops() && Genes.heartHolds(c, rnd)) log.append(" Your heart holds (it is a sound one).");
         else if (fx.heartStops()) log.append(" ").append(c.stopHeart(fx.heart(), true, rnd)).append(".");
         if (fx.dies()) { c.hp = Rules.deathFloor(c.attrs(false)) - 1; log.append(" Killed outright."); }
-        if (Capers.fightsOn(c) && !fx.dies() && (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false)))) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" CLINICAL DEATH: you lie there, and when your turn comes you roll whether you care."); return; }
+        if ((Capers.fightsOn(c) || BeastGifts.headless(c)) && !fx.dies() && (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false)))) { s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" CLINICAL DEATH: you lie there, and when your turn comes you roll whether you care."); return; }
         if (c.inArrest() || c.hp < Rules.deathFloor(c.attrs(false))) { Log.send(p, Component.text(log.toString(), NamedTextColor.RED)); log.setLength(0); died(p, s, c, fx.dies()); return; }
         int kb = Genes.stands(c) ? 0 : Combat.knockback(dmg);
         if (kb > 0) {
@@ -4960,7 +4974,7 @@ public final class Battle implements Listener {
         c.fighting = false;
         String body = c.takeNews();
         if (body != null) Log.send(p, Component.text(body + ".", NamedTextColor.GOLD));
-        if (c.dead || c.inArrest() && !Capers.fightsOn(c)) { died(p, s, c, false); return; }
+        if (c.dead || c.inArrest() && !Capers.fightsOn(c) && !BeastGifts.headless(c)) { died(p, s, c, false); return; }
         Fight f = s.fight;
         f.done.add(p.getUniqueId());
         s.enemyTurn = true;   // he waits: for the others, then for the enemies
@@ -5503,7 +5517,9 @@ public final class Battle implements Listener {
         StringBuilder up = new StringBuilder();   // the 236th: Unconscious fighter
         boolean wakes = s.fight != null && Capers.wakes(c, lost, () -> 1 + rnd.nextInt(10), up);
         if (up.length() > 0) tell(s.fight, c.name + ": " + up, wakes ? NamedTextColor.GOLD : NamedTextColor.GRAY);
+        s.moveOnly = false;
         if (wakes) { out = false; lost = false; }
+        else if (s.fight != null && BeastGifts.runs(c, lost)) { tell(s.fight, BeastGifts.told(c, lost), NamedTextColor.GOLD); s.moveOnly = true; out = false; lost = false; }   // TODO 272
         else if (up.length() > 0) lost = true;
         if (Capers.rule("dodge")) s.carry = 0;
         String over = rageOver(p, s, c);   // a rage ends before the AP are counted: the crash's AP come at once
@@ -5515,7 +5531,7 @@ public final class Battle implements Listener {
         if (s.fight != null) { if (s.fight.round <= 1) s.ownTurns = 0; Feats.turn(s, c, fallen(s.fight)); Feats.stranger(this, p, s, c); }
         if (lost) s.free = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max
-        s.ap = s.apAtAnchor = turnAp(wakes ? Capers.fullAp(c) : c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
+        s.ap = s.apAtAnchor = turnAp(wakes || s.moveOnly ? Capers.fullAp(c) : c.apMax(), s.carry, shockAp, lost) + (lost ? 0 : s.rally);   // TODO 57: a rally, even above the maximum
         s.rally = 0;
         s.carry = 0;
         Capers.rolls(s);

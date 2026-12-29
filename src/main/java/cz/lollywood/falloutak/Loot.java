@@ -109,6 +109,8 @@ final class Loot {
         final String blood;
         /** His attributes (a captive's own sheet, TODO 14). */
         final int[] a;
+        /** What it was born with ({@link WildGenes#live}); -1 = never looked at. */
+        final int seed;
 
         Body(Battle.Target t, Random rnd) {
             name = t.name; foe = t.foe; person = PEOPLE.contains(t.foe); dead = t.dead; meatKg = t.meatKg; hides = t.hides; hpMax = t.hpMax;
@@ -119,6 +121,7 @@ final class Loot {
             gunCond = !person && !(t.machine && ranged) || t.broken ? 0 : ranged ? Math.max(1, 100 * t.gunHealth / t.gun.maxHealth) : 30 + rnd.nextInt(41);
             rounds = (person || t.machine) && ranged ? Math.max(0, t.ammo) + Math.max(0, Math.min(99, t.reserve)) : 0;
             massKg = t.massKg;
+            seed = t.geneSeed;   // the 249th: the sample holds the genes it fought with
             salvageTier = t.machine ? Machines.tier(t.foe) : 0;
             blood = person ? bloodGroup(rnd) : "";
             asleep = !t.dead && t.asleep;
@@ -467,7 +470,7 @@ final class Loot {
         long med = Math.round(c.skill("Medicine"));
         if (med < SAMPLE_NEED) return "The sample from " + x.name + " is spoiled (Medicine " + med + " of " + SAMPLE_NEED + ")." + spend(c, 15);
         int ground = Travel.map == null || Double.isNaN(Travel.pi) ? 0 : Travel.map.groundAt((int) Travel.pi, (int) Travel.pj);
-        give(p, List.of(Items.make(bodyId("Tissue sample", x) + WildGenes.mark(x.foe, x.person, ground, pl.rnd.nextInt(1_000_000)), 1)));
+        give(p, List.of(Items.make(bodyId("Tissue sample", x) + WildGenes.mark(x.foe, x.person, ground, x.seed >= 0 ? x.seed : pl.rnd.nextInt(1_000_000)), 1)));
         return "A tissue sample from " + x.name + " (Medicine " + med + " of " + SAMPLE_NEED + "): its genes, for the base's gene bank. "
                 + pl.roster.award(p, SAMPLE_NEED, "a tissue sample (the Medicine check)") + spend(c, 15);
     }

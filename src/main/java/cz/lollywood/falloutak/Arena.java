@@ -919,6 +919,7 @@ final class Arena {
                 WorldMap.Look look = Travel.map == null ? null : Travel.map.looks.get(g.kind().key());   // TODO 93: the kind's look
                 LivingEntity e = spawn(w, foe, at, name);
                 Battle.Target t = target(foe, name, r, foe.skill(), look);
+                WildGenes.live(t);   // the 249th: this one of its kind
                 if (f.ambush) t.beam = 0;   // the 119th (Marek 12-19: *"they should not do so in ambush"*): caught unready, no lamp lit
                 dress(e, t, look, g.kind().name());
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)

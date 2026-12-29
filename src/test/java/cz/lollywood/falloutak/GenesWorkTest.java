@@ -42,7 +42,7 @@ class GenesWorkTest extends MockGame {
         List<String> idle = new ArrayList<>();
         for (Data.Gene g : Data.GENES.values()) if (!works(g)) idle.add(g.name() + " (" + g.slot() + " " + g.tier() + ")");
         assertEquals(List.of(), idle, "a gene that does nothing: give it a number or a key in the Lore's fallout_part3_json.py (TODO 269)");
-        assertEquals(382, Data.GENES.size(), "the gene count: raise it here when one is added");
+        assertEquals(398, Data.GENES.size(), "the gene count: raise it here when one is added");
     }
 
     /** A key is only a word too, if no rule asks for it (12-29: four keys stood on the sheet and in no law, *Unstoppable*'s among them): every one is read somewhere outside the sheet. */
@@ -55,6 +55,25 @@ class GenesWorkTest extends MockGame {
         java.util.Set<String> unread = new java.util.TreeSet<>();
         for (Data.Gene g : Data.GENES.values()) for (String k : g.other().keySet()) if (code.indexOf("\"" + (k.contains(":") ? k.substring(0, k.indexOf(':') + 1) : k + "\"")) < 0) unread.add(k);
         assertEquals(java.util.Set.of("climb"), unread, "only the GM's own check may be a word");
+    }
+
+    /** The bots, 12-29: a month passed round by round for one with seven therapies in bad air held the server 14 s. */
+    @Test
+    void aMonthInBadAirIsSoonOver() {
+        Character c = with("Fur", "Chitin", "Echo-ear", "Tusks", "Horns", "Winter sleeper", "Deep chest");
+        c.air = true;
+        c.baseBadAir = false;
+        c.holdingBreath = false;
+        long t0 = System.nanoTime();
+        double s = 0;
+        for (int i = 0; i < 400_000; i++) s += c.other("ap") + c.tpl().hp();
+        long ms = (System.nanoTime() - t0) / 1_000_000;
+        System.out.println("400 000 looks at a body with seven therapies: " + ms + " ms");
+        assertTrue(ms < 1500, ms + " ms");
+        assertNotEquals(0, s);
+        double hp = c.tpl().hp();
+        c.therapies.removeIf(x -> x.gene.equals("Deep chest"));
+        assertNotEquals(hp, c.tpl().hp(), "a therapy gone is seen at once");
     }
 
     @Test

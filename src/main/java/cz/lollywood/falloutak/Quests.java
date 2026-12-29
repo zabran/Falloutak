@@ -93,6 +93,8 @@ final class Quests {
         Beast beast;
         /** What the Union becomes ({@link Union}). */
         String union = "";
+        /** The players' own state is founded by this way, under this name ({@link Realm#found}). */
+        String realm = "";
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
         String world = "";
         int x, y, z, r;

@@ -48,7 +48,7 @@
    "slot": "Blood",
    "tier": "T1",
    "load": 6,
-   "text": "CO and sewer gas work x0.75 (03b §3c)",
+   "text": "CO and sewer gas work x0.75",
    "free": true,
    "real": "EPAS1/EGLN1, Tibetans, from the Denisovans",
    "other": {
@@ -662,7 +662,7 @@
    "slot": "Blood",
    "tier": "T3",
    "load": 10,
-   "text": "E +1, Blood +25 %, CO and sewer gas x0.5 (03b §3c)",
+   "text": "E +1, Blood +25 %, CO and sewer gas x0.5",
    "free": false,
    "mods": {
     "endurance": 1
@@ -725,7 +725,7 @@
    "slot": "Blood",
    "tier": "T1",
    "load": 0,
-   "text": "malaria caught x0.5, its severe stages x0.1 (none here); marching or fighting at Critical heat, an Endurance roll or HP -1d6 an hour (muscle breakdown)",
+   "text": "marching or fighting at Critical heat, an Endurance roll or HP -1d6 an hour (muscle breakdown)",
    "free": true,
    "real": "HBB E6V, one copy, West Africa: in a Kenyan cohort ~50 % less mild and ~90 % less severe malaria",
    "other": {
@@ -737,7 +737,7 @@
    "slot": "Blood",
    "tier": "T1",
    "load": -3,
-   "text": "malaria x0.75 (none here); sulfa drugs: Blood -25 %",
+   "text": "sulfa drugs: Blood -25 %",
    "free": true,
    "real": "G6PD A-, the Mediterranean and Africa",
    "other": {
@@ -951,7 +951,7 @@
    "slot": "Pain",
    "tier": "T3",
    "load": 10,
-   "text": "nerves grow into electrodes and around damage: the Neural Link, Cyber Eyes and the Audio Implant work a tier better, a Spinal Booster's legs +25 %; a powered or bionic limb +10 %, a poorer hand's to-hit loss halved; a grafted arm's nerves grow twice as fast (03d §10, ACCEPTED 11-17)",
+   "text": "nerves grow into electrodes and around damage: the Neural Link, Cyber Eyes and the Audio Implant work a tier better, a Spinal Booster's legs +25 %; a powered or bionic limb +10 %, a poorer hand's to-hit loss halved; a grafted arm's nerves grow twice as fast",
    "free": false,
    "real": "nerve growth factors",
    "other": {
@@ -1430,7 +1430,7 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 10,
-   "text": "P +1: hears a heartbeat within 2 blocks, smells blood: Survival +10 % on a trail (the dhampir's)",
+   "text": "P +1; hears a heartbeat within 2 blocks, and whoever sneaks within 10 has Sneak -100; smells blood: Survival +10 % on a trail (the dhampir's)",
    "free": false,
    "mods": {
     "perception": 1
@@ -1445,7 +1445,7 @@
    "slot": "Ears and nose",
    "tier": "T4",
    "load": 20,
-   "text": "P +3: hears a heartbeat within 8 blocks, through a wall too, smells blood a street away: Survival +30 % on a trail (the vampire's)",
+   "text": "P +3; hears a heartbeat within 8 blocks, through a wall too, and whoever sneaks within 40 has Sneak -100; smells blood a street away: Survival +30 % on a trail (the vampire's)",
    "free": false,
    "mods": {
     "perception": 3
@@ -1472,7 +1472,7 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 5,
-   "text": "the eardrum roll and the ringing halved (03b §3c)",
+   "text": "the eardrum roll and the ringing halved",
    "free": false,
    "real": "no real gene: the caricature",
    "other": {
@@ -1681,7 +1681,7 @@
    "slot": "Mind",
    "tier": "T2",
    "load": 0,
-   "text": "I +1; P -1 after 40 (the GM's: nobody's age is counted)",
+   "text": "I +1",
    "free": false,
    "real": "RIMS1 R844H",
    "mods": {
@@ -1803,12 +1803,13 @@
    "slot": "Temperament",
    "tier": "T4",
    "load": 20,
-   "text": "as Non serviam; no chem's or creature's hold on the mind (the GM's; the graced Fallen Angel's)",
+   "text": "as Non serviam; no chem and no creature holds his mind: the Dream does nothing to him (the graced Fallen Angel's)",
    "free": false,
    "skills": {
     "Leadership": 20
    },
    "other": {
+    "mind_free": 1,
     "own_master": 1
    }
   },
@@ -2368,7 +2369,7 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 0,
-   "text": "Crafting +10 %, gloves fit nobody (a look)",
+   "text": "Crafting +10 %",
    "free": false,
    "real": "HOXA11, Church's list",
    "skills": {
@@ -2480,12 +2481,16 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 10,
-   "text": "black feathered wings: glide, no fall damage from up to 20 m and half above, HP +5 of the wing muscle, Sneak -10 %, armour needs slits (the Fallen Angel's)",
+   "text": "black feathered wings: glides down (30 kg in the pack at most), a fall's first 20 blocks harm nothing and the rest half, HP +5 of the wing muscle, Sneak -10 %, the chest piece takes the winged fit (the Fallen Angel's)",
    "free": false,
    "hp": 5,
    "fall": 0.5,
    "skills": {
     "Sneak": -10
+   },
+   "other": {
+    "glide": 20,
+    "fit_wing": 1
    },
    "adult": false
   },
@@ -2829,7 +2834,7 @@
    "slot": "Frame",
    "tier": "T3",
    "load": 0,
-   "text": "S -3, E -1, A +3, HP -7: a child's size: carry x1/2, no two-handed heavy weapons, every armour refitted (the Mývaloid's)",
+   "text": "S -3, E -1, A +3, HP -7: a child's size: carry x1/2, armour of the small fit (the Mývaloid's)",
    "free": false,
    "mods": {
     "strength": -3,
@@ -3036,7 +3041,7 @@
    "slot": "Necrosis",
    "tier": "T3",
    "load": 0,
-   "text": "rad +40 %, L +3: the ghoul's necrotic, radiation-hardened cells (03b §7b; the stages' radiation are its variants)",
+   "text": "rad +40 %, L +3: the ghoul's necrotic, radiation-hardened cells",
    "free": false,
    "real": "the ghoul's necrotic, radiation-hardened cells (fiction)",
    "mods": {
@@ -3049,7 +3054,7 @@
    "slot": "Muscle",
    "tier": "T3",
    "load": 0,
-   "text": "S -2: the ghoul's wasted muscle (03b §7b)",
+   "text": "S -2: the ghoul's wasted muscle",
    "free": false,
    "real": "fiction",
    "mods": {
@@ -3061,7 +3066,7 @@
    "slot": "Eyes",
    "tier": "T3",
    "load": 0,
-   "text": "P +3: the ghoul's sharpened senses (03b §7b)",
+   "text": "P +3: the ghoul's sharpened senses",
    "free": false,
    "real": "fiction",
    "mods": {
@@ -3073,7 +3078,7 @@
    "slot": "Mind",
    "tier": "T3",
    "load": 0,
-   "text": "I +3: the ghoul's long-lived mind (03b §7b)",
+   "text": "I +3: the ghoul's long-lived mind",
    "free": false,
    "real": "fiction",
    "mods": {
@@ -3085,7 +3090,7 @@
    "slot": "Frame",
    "tier": "T3",
    "load": 0,
-   "text": "A -4, HP -5: the ghoul's stiff, fragile frame (03b §7b)",
+   "text": "A -4, HP -5: the ghoul's stiff, fragile frame",
    "free": false,
    "real": "fiction",
    "mods": {
@@ -3098,7 +3103,7 @@
    "slot": "Immunity",
    "tier": "T3",
    "load": 0,
-   "text": "poison and disease +10 %: the ghoul's hardened tissue (03b §7b)",
+   "text": "poison and disease +10 %: the ghoul's hardened tissue",
    "free": false,
    "real": "fiction",
    "poison": 0.1
@@ -3261,7 +3266,7 @@
    "slot": "Frame",
    "tier": "T3",
    "load": 5,
-   "text": "A +1, Sneak +15 %: through any gap the head fits; HP -4",
+   "text": "A +1, Sneak +15 %; HP -4",
    "free": false,
    "real": "the rat's and the marten's",
    "mods": {
@@ -3346,11 +3351,14 @@
    "slot": "Blood",
    "tier": "T3",
    "load": 5,
-   "text": "the clinical-death window x1.75: the body has not heard the news yet; bleeding x1.25",
+   "text": "dying, in clinical death or past bearing the Pain he may still MOVE on his turns, with all his AP; the clinical-death window x1.75; bleeding x1.25",
    "free": false,
    "real": "the hen's",
    "window": 1.75,
    "bleed": 1.25,
+   "other": {
+    "headless": 1
+   },
    "wild": true
   },
   {
@@ -3398,11 +3406,14 @@
    "slot": "Sleep",
    "tier": "T3",
    "load": 0,
-   "text": "food x0.8, sleep need x1.25",
+   "text": "food x0.8, sleep need x1.25; asleep in the base food and water x0.25, a week or longer",
    "free": false,
    "real": "the badger's and the bat's",
    "food": 0.8,
    "sleep": 1.25,
+   "other": {
+    "hibernate": 0.75
+   },
    "wild": true
   },
   {
@@ -3574,7 +3585,7 @@
    "slot": "Skin",
    "tier": "T2",
    "load": -8,
-   "text": "C -1, Sneak -5 %: everybody knows who was here (a drawback)",
+   "text": "C -1, Sneak -5 %; an animal that hunts by its nose notices his group twice as well (a drawback)",
    "free": false,
    "real": "the marten's and the badger's",
    "mods": {
@@ -3582,6 +3593,9 @@
    },
    "skills": {
     "Sneak": -5
+   },
+   "other": {
+    "strong_scent": 1
    },
    "wild": true
   },
@@ -3809,7 +3823,7 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 10,
-   "text": "the dark halved, hears a heartbeat within 3 blocks; it clicks: Sneak -5 %",
+   "text": "the dark halved; hears a heartbeat within 3 blocks, and whoever sneaks within 15 has Sneak -100; to 10 blocks darkness and smoke cost no to-hit; it clicks: Sneak -5 %",
    "free": false,
    "real": "the bat's",
    "senses": 1,
@@ -3817,7 +3831,8 @@
     "Sneak": -5
    },
    "other": {
-    "heartbeat": 3
+    "heartbeat": 3,
+    "echo": 10
    },
    "wild": true
   },
@@ -3826,10 +3841,11 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 8,
-   "text": "feels the water, or the air, move: Survival +20 % against an ambush, Initiative +5",
+   "text": "feels whoever moves within 8 blocks, through a wall too; Survival +20 % against an ambush, Initiative +5",
    "free": false,
    "real": "the carp's and the pike's",
    "other": {
+    "tremor": 8,
     "ambush_survival": 20,
     "sequence": 5
    },
@@ -3840,11 +3856,12 @@
    "slot": "Ears and nose",
    "tier": "T3",
    "load": 10,
-   "text": "feels a heartbeat within 5 blocks, Survival +10 % against an ambush",
+   "text": "feels a heartbeat within 5 blocks and whoever walks within 12, through a wall too; who sneaks within 25 has Sneak -100; Survival +10 % against an ambush",
    "free": false,
    "real": "the Krtek's",
    "other": {
     "heartbeat": 5,
+    "tremor": 12,
     "ambush_survival": 10
    },
    "wild": true
@@ -3939,7 +3956,7 @@
    "slot": "Breath",
    "tier": "T2",
    "load": -8,
-   "text": "the heat stage one step sooner, sleep need x1.1, and it snores (a drawback)",
+   "text": "the heat stage one step sooner, sleep need x1.1 (a drawback)",
    "free": false,
    "real": "the lapdog's",
    "sleep": 1.1,
@@ -3953,14 +3970,15 @@
    "slot": "Mind",
    "tier": "T3",
    "load": 10,
-   "text": "Survival +15 %, +10 % more on a trail",
+   "text": "Survival +15 %, +10 % more on a trail; his group marches to its base a quarter faster",
    "free": false,
    "real": "the pigeon's and the bee's",
    "skills": {
     "Survival": 15
    },
    "other": {
-    "track": 10
+    "track": 10,
+    "homing": 0.25
    },
    "wild": true
   },
@@ -3985,7 +4003,7 @@
    "slot": "Mind",
    "tier": "T3",
    "load": 10,
-   "text": "leaves the ship first: senses a hidden danger within 10 blocks; C -1",
+   "text": "senses a hidden danger within 10 blocks, where whoever sneaks has Sneak -50; C -1",
    "free": false,
    "real": "the rat's",
    "mods": {
@@ -4028,14 +4046,15 @@
    "slot": "Mind",
    "tier": "T4",
    "load": 15,
-   "text": "I +1, Crafting +10 %, the harvest of his group's fields +10 % while he works at the base",
+   "text": "I +1, Crafting +10 %, Leadership +15 %, the harvest of his group's fields +10 % while he works at the base",
    "free": false,
    "real": "the giant bee's",
    "mods": {
     "intelligence": 1
    },
    "skills": {
-    "Crafting": 10
+    "Crafting": 10,
+    "Leadership": 15
    },
    "other": {
     "harvest_lead": 0.1
@@ -4183,10 +4202,13 @@
    "slot": "Metabolism",
    "tier": "T2",
    "load": -10,
-   "text": "food x1.4 (a drawback)",
+   "text": "food x1.2, and what grew feeds him by half: he wants meat (a drawback)",
    "free": false,
    "real": "the hunters'",
-   "food": 1.4,
+   "food": 1.2,
+   "other": {
+    "meat_only": 0.5
+   },
    "wild": true
   },
   {
@@ -4209,7 +4231,7 @@
    "slot": "Metabolism",
    "tier": "T2",
    "load": 4,
-   "text": "food x0.9, Tier I-II food's rads x0.75; it wants a pebble now and then",
+   "text": "food x0.9, Tier I-II food's rads x0.75",
    "free": false,
    "real": "the birds'",
    "food": 0.9,
@@ -4223,7 +4245,7 @@
    "slot": "Metabolism",
    "tier": "T3",
    "load": 5,
-   "text": "food x0.75, Tier I-II food's rads x0.5; smells of petrol: C -1",
+   "text": "a unit of oil, diesel or petrol is a meal to him; food x0.75, Tier I-II food's rads x0.5; C -1",
    "free": false,
    "real": "the Ropák's",
    "mods": {
@@ -4231,7 +4253,8 @@
    },
    "food": 0.75,
    "other": {
-    "food_harm": 0.5
+    "food_harm": 0.5,
+    "fuel_food": 1
    },
    "wild": true
   },
@@ -4271,7 +4294,7 @@
    "slot": "Look",
    "tier": "T3",
    "load": 0,
-   "text": "yellow flowers down the back, and bees: food x0.85 by day in the sun, AC +3; allergies, C -2",
+   "text": "yellow flowers down the back: food x0.85 by day in the sun, AC +3; once a fight a cloud of pollen that hides as smoke does; allergies, C -2",
    "free": false,
    "real": "the Trhač's",
    "mods": {
@@ -4280,7 +4303,8 @@
    "other": {
     "day_food": 0.15,
     "ac": 3,
-    "allergy": 1
+    "allergy": 1,
+    "pollen_cloud": 1
    },
    "wild": true
   },
@@ -4289,13 +4313,13 @@
    "slot": "Aptitude",
    "tier": "T3",
    "load": 10,
-   "text": "Engineering +20 %",
+   "text": "Crafting +20 %",
    "free": false,
    "real": "the beaver's",
    "skills": {
-    "Engineering": 20
+    "Crafting": 20
    },
-   "aptitude": "Engineering",
+   "aptitude": "Crafting",
    "wild": true
   },
   {
@@ -4404,13 +4428,16 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 8,
-   "text": "A +1, falling damage x0.75 (armour takes the tailed fit)",
+   "text": "A +1, falling damage x0.75; armour takes the tailed fit",
    "free": false,
    "real": "the snow leopard's and the marten's",
    "mods": {
     "agility": 1
    },
    "fall": 0.75,
+   "other": {
+    "fit_tail": 1
+   },
    "adult": false,
    "wild": true
   },
@@ -4472,11 +4499,15 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 5,
-   "text": "a skin from wrist to hip: falling damage x0.4; HP -3",
+   "text": "a skin from wrist to hip: glides down from any height unhurt (30 kg in the pack at most), falling damage x0.4; the chest piece takes the winged fit; HP -3",
    "free": false,
    "real": "the bat's",
    "hp": -3,
    "fall": 0.4,
+   "other": {
+    "glide": 100,
+    "fit_wing": 1
+   },
    "adult": false,
    "wild": true
   },
@@ -4505,7 +4536,7 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 5,
-   "text": "swims as it walks; a slap warns the others: Survival +10 % against an ambush; Sneak -5 %",
+   "text": "swims as it walks; Survival +10 % against an ambush; Sneak -5 %; armour takes the tailed fit",
    "free": false,
    "real": "the beaver's",
    "skills": {
@@ -4513,7 +4544,8 @@
    },
    "other": {
     "swim": 1,
-    "ambush_survival": 10
+    "ambush_survival": 10,
+    "fit_tail": 1
    },
    "adult": false,
    "wild": true
@@ -4523,12 +4555,13 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "breath held 6 min (Oxygen 60); water x1.15",
+   "text": "breathes water as air; held in a gas, his breath lasts 6 min (Oxygen 60); water x1.15",
    "free": false,
    "real": "the carp's",
    "water": 1.15,
    "other": {
-    "breath": 60
+    "breath": 60,
+    "gills": 1
    },
    "adult": false,
    "wild": true
@@ -4555,12 +4588,13 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 10,
-   "text": "the dark halved, +10 % to spot a trap or an ambush",
+   "text": "the dark halved; sees whatever is warm within 20 blocks, lit or not, sneaking or not; +10 % to spot a trap or an ambush",
    "free": false,
    "real": "the Radmie's",
    "senses": 1,
    "other": {
-    "spot": 10
+    "spot": 10,
+    "heat_sight": 20
    },
    "adult": false,
    "wild": true
@@ -4620,7 +4654,7 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 10,
-   "text": "P +2, Survival +20 % against an ambush: one of them is always awake; C -3, food x1.2",
+   "text": "P +2, Survival +20 % against an ambush; the heads sleep in turns: sleep need x0.5; C -3, food x1.2",
    "free": false,
    "real": "the two-headed deer's",
    "mods": {
@@ -4628,6 +4662,7 @@
     "charisma": -3
    },
    "food": 1.2,
+   "sleep": 0.5,
    "other": {
     "ambush_survival": 20
    },
@@ -4675,14 +4710,15 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 10,
-   "text": "Crafting +15 %, +20 % with a trap that holds and to hit with a net, bolas or lasso",
+   "text": "Crafting +15 %, +20 % with a trap that holds and to hit with a net, bolas or lasso; spins 10 units of silk a week",
    "free": false,
    "real": "the silk spider's",
    "skills": {
     "Crafting": 15
    },
    "other": {
-    "restrain_bonus": 20
+    "restrain_bonus": 20,
+    "silk": 1
    },
    "adult": false,
    "wild": true
@@ -4692,12 +4728,15 @@
    "slot": "ORGAN",
    "tier": "T3",
    "load": 8,
-   "text": "Athletics +10 %, half falling damage",
+   "text": "Athletics +10 %, half falling damage; climbs any shaft without the check",
    "free": false,
    "real": "the spider's and the slug's",
    "fall": 0.5,
    "skills": {
     "Athletics": 10
+   },
+   "other": {
+    "wall_climb": 1
    },
    "adult": false,
    "wild": true
@@ -4724,7 +4763,7 @@
    "slot": "ORGAN",
    "tier": "T4",
    "load": 10,
-   "text": "Occultism +20 %, Pain x0.9; C -1: his handshake is remembered",
+   "text": "Occultism +20 %, Pain x0.9; sweats a dose of Dream a week; C -1",
    "free": false,
    "real": "the dream frog's",
    "mods": {
@@ -4733,6 +4772,9 @@
    "pain": 0.9,
    "skills": {
     "Occultism": 20
+   },
+   "other": {
+    "dream_sweat": 1
    },
    "adult": false,
    "wild": true
@@ -4784,6 +4826,259 @@
    },
    "skills": {
     "Athletics": 5
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Throne frame",
+   "slot": "Frame",
+   "tier": "T4",
+   "load": 25,
+   "text": "S +1, E +2, A +2, HP +15, Endurance +5 when a crit would cripple a limb",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "strength": 1,
+    "endurance": 2,
+    "agility": 2
+   },
+   "hp": 15,
+   "other": {
+    "cripple_e": 5
+   },
+   "wild": true
+  },
+  {
+   "name": "King's muscle",
+   "slot": "Muscle",
+   "tier": "T4",
+   "load": 25,
+   "text": "S +4, melee damage +5 %; food x1.3",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "strength": 4
+   },
+   "melee": 0.05,
+   "food": 1.3,
+   "wild": true
+  },
+  {
+   "name": "Lion's heart",
+   "slot": "Blood",
+   "tier": "T4",
+   "load": 25,
+   "text": "E +3, HP +12, Blood max +30 %, a blow or a shock stops the heart x0.1 as often",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "endurance": 3
+   },
+   "hp": 12,
+   "other": {
+    "blood_max": 0.3,
+    "heart": 0.1
+   },
+   "wild": true
+  },
+  {
+   "name": "White hide",
+   "slot": "Skin",
+   "tier": "T4",
+   "load": 25,
+   "text": "DT +4 against every damage type, DR +15 %, isolation +20 %",
+   "free": false,
+   "real": "the white lion's",
+   "dt": 4,
+   "dr": 0.15,
+   "iso": 0.2,
+   "wild": true
+  },
+  {
+   "name": "Sun eyes",
+   "slot": "Eyes",
+   "tier": "T4",
+   "load": 20,
+   "text": "P +3, night vision, a stare that unsettles a foe once a fight (-10 to all it rolls)",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "perception": 3
+   },
+   "senses": 2,
+   "other": {
+    "stare": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Hunter of hunters",
+   "slot": "Ears and nose",
+   "tier": "T4",
+   "load": 25,
+   "text": "P +2; hears a heartbeat within 12 blocks, and whoever sneaks within 60 has Sneak -100; Survival +40 % on a trail",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "perception": 2
+   },
+   "other": {
+    "heartbeat": 12,
+    "track": 40
+   },
+   "wild": true
+  },
+  {
+   "name": "Heart of light",
+   "slot": "Radiation",
+   "tier": "T4",
+   "load": 25,
+   "text": "no radiation harms it: rad +100 %; healing rate +2",
+   "free": false,
+   "real": "the white lion's",
+   "rad": 1.0,
+   "other": {
+    "healing_rate": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "Undying",
+   "slot": "Cancer",
+   "tier": "T4",
+   "load": 25,
+   "text": "no cancer ever; the clinical-death window x3",
+   "free": false,
+   "real": "the white lion's",
+   "window": 3,
+   "other": {
+    "cancer": 0.001
+   },
+   "wild": true
+  },
+  {
+   "name": "Mending light",
+   "slot": "Metabolism",
+   "tier": "T4",
+   "load": 25,
+   "text": "healing rate +5, a splinted leg knits three times as fast, a missing limb grows back in half a year; food x1.4",
+   "free": false,
+   "real": "the white lion's",
+   "food": 1.4,
+   "other": {
+    "healing_rate": 5,
+    "crippled_heal": 3,
+    "regrow": 2
+   },
+   "wild": true
+  },
+  {
+   "name": "King by birth",
+   "slot": "Temperament",
+   "tier": "T4",
+   "load": 20,
+   "text": "C +1, Leadership +20 %, ignores Pain 15 more; no leader's bonus works on him",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "charisma": 1
+   },
+   "skills": {
+    "Leadership": 20
+   },
+   "other": {
+    "pain_ignored": 15,
+    "own_master": 1
+   },
+   "wild": true
+  },
+  {
+   "name": "Mane of light",
+   "slot": "Look",
+   "tier": "T4",
+   "load": 20,
+   "text": "C +4; Sneak -10 %",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "charisma": 4
+   },
+   "skills": {
+    "Sneak": -10
+   },
+   "wild": true
+  },
+  {
+   "name": "King's roar",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 25,
+   "text": "a roar, once a fight: who hears it runs for 1d4 turns; a threat bites: Economy +25 more in the deal",
+   "free": false,
+   "real": "the white lion's",
+   "other": {
+    "awe": 1,
+    "threaten": 25
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Claws of light",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 20,
+   "text": "unarmed +8, crit chance +5 %",
+   "free": false,
+   "real": "the white lion's",
+   "other": {
+    "unarmed_dmg": 8,
+    "crit": 5
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Second tail",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": 15,
+   "text": "A +2, half falling damage; armour takes the tailed fit",
+   "free": false,
+   "real": "the white lion's",
+   "mods": {
+    "agility": 2
+   },
+   "fall": 0.5,
+   "other": {
+    "fit_tail": 1
+   },
+   "adult": false,
+   "wild": true
+  },
+  {
+   "name": "Twenty hours a day",
+   "slot": "Sleep",
+   "tier": "T4",
+   "load": -15,
+   "text": "sleep need x1.8 (a drawback); healing x1.25",
+   "free": false,
+   "real": "the white lion's",
+   "sleep": 1.8,
+   "heal": 1.25,
+   "wild": true
+  },
+  {
+   "name": "Shines",
+   "slot": "ORGAN",
+   "tier": "T4",
+   "load": -15,
+   "text": "gives off light: Sneak -40 % in the dark (a drawback)",
+   "free": false,
+   "real": "the white lion's",
+   "other": {
+    "sneak_dark": -40
    },
    "adult": false,
    "wild": true
@@ -5041,12 +5336,16 @@
    "slot": "Chem response",
    "tier": "T3",
    "load": 3,
-   "text": "nicotine lasts x2, its addiction x0.5",
+   "text": "P +1 for good, as if he had just smoked, and the cold hands of it; a cigarette gives him nothing more and never hooks him",
    "free": false,
    "real": "the tobacco's",
+   "mods": {
+    "perception": 1
+   },
    "other": {
-    "hours:Nicotine": 1,
-    "addiction:Nicotine": -0.5
+    "cold_hands": 1,
+    "power:Nicotine": -1,
+    "addiction:Nicotine": -1
    },
    "wild": true
   },

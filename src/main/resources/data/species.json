@@ -51,7 +51,7 @@
      "slot": "Necrosis",
      "tier": "T3",
      "load": 0,
-     "text": "rad +40 %, L +3: the ghoul's necrotic, radiation-hardened cells (03b §7b; the stages' radiation are its variants)",
+     "text": "rad +40 %, L +3: the ghoul's necrotic, radiation-hardened cells",
      "free": false,
      "real": "the ghoul's necrotic, radiation-hardened cells (fiction)",
      "mods": {
@@ -64,7 +64,7 @@
      "slot": "Muscle",
      "tier": "T3",
      "load": 0,
-     "text": "S -2: the ghoul's wasted muscle (03b §7b)",
+     "text": "S -2: the ghoul's wasted muscle",
      "free": false,
      "real": "fiction",
      "mods": {
@@ -76,7 +76,7 @@
      "slot": "Eyes",
      "tier": "T3",
      "load": 0,
-     "text": "P +3: the ghoul's sharpened senses (03b §7b)",
+     "text": "P +3: the ghoul's sharpened senses",
      "free": false,
      "real": "fiction",
      "mods": {
@@ -88,7 +88,7 @@
      "slot": "Mind",
      "tier": "T3",
      "load": 0,
-     "text": "I +3: the ghoul's long-lived mind (03b §7b)",
+     "text": "I +3: the ghoul's long-lived mind",
      "free": false,
      "real": "fiction",
      "mods": {
@@ -100,7 +100,7 @@
      "slot": "Frame",
      "tier": "T3",
      "load": 0,
-     "text": "A -4, HP -5: the ghoul's stiff, fragile frame (03b §7b)",
+     "text": "A -4, HP -5: the ghoul's stiff, fragile frame",
      "free": false,
      "real": "fiction",
      "mods": {
@@ -113,7 +113,7 @@
      "slot": "Immunity",
      "tier": "T3",
      "load": 0,
-     "text": "poison and disease +10 %: the ghoul's hardened tissue (03b §7b)",
+     "text": "poison and disease +10 %: the ghoul's hardened tissue",
      "free": false,
      "real": "fiction",
      "poison": 0.1
@@ -363,7 +363,7 @@
      "slot": "Blood",
      "tier": "T1",
      "load": 6,
-     "text": "CO and sewer gas work x0.75 (03b §3c)",
+     "text": "CO and sewer gas work x0.75",
      "free": true,
      "real": "EPAS1/EGLN1, Tibetans, from the Denisovans",
      "other": {
@@ -1603,7 +1603,7 @@
      "slot": "Ears and nose",
      "tier": "T3",
      "load": 10,
-     "text": "P +1: hears a heartbeat within 2 blocks, smells blood: Survival +10 % on a trail (the dhampir's)",
+     "text": "P +1; hears a heartbeat within 2 blocks, and whoever sneaks within 10 has Sneak -100; smells blood: Survival +10 % on a trail (the dhampir's)",
      "free": false,
      "mods": {
       "perception": 1
@@ -1742,7 +1742,7 @@
      "slot": "Ears and nose",
      "tier": "T4",
      "load": 20,
-     "text": "P +3: hears a heartbeat within 8 blocks, through a wall too, smells blood a street away: Survival +30 % on a trail (the vampire's)",
+     "text": "P +3; hears a heartbeat within 8 blocks, through a wall too, and whoever sneaks within 40 has Sneak -100; smells blood a street away: Survival +30 % on a trail (the vampire's)",
      "free": false,
      "mods": {
       "perception": 3
@@ -2137,7 +2137,7 @@
      "slot": "Frame",
      "tier": "T3",
      "load": 0,
-     "text": "S -3, E -1, A +3, HP -7: a child's size: carry x1/2, no two-handed heavy weapons, every armour refitted (the Mývaloid's)",
+     "text": "S -3, E -1, A +3, HP -7: a child's size: carry x1/2, armour of the small fit (the Mývaloid's)",
      "free": false,
      "mods": {
       "strength": -3,
@@ -2255,7 +2255,9 @@
    "other": {
     "cancer": 0.1,
     "cripple_e": -1,
+    "fit_wing": 1,
     "free_tag": 1,
+    "glide": 20,
     "heart": 0.5,
     "own_master": 1,
     "true_faces": 25
@@ -2282,12 +2284,16 @@
      "slot": "ORGAN",
      "tier": "T4",
      "load": 10,
-     "text": "black feathered wings: glide, no fall damage from up to 20 m and half above, HP +5 of the wing muscle, Sneak -10 %, armour needs slits (the Fallen Angel's)",
+     "text": "black feathered wings: glides down (30 kg in the pack at most), a fall's first 20 blocks harm nothing and the rest half, HP +5 of the wing muscle, Sneak -10 %, the chest piece takes the winged fit (the Fallen Angel's)",
      "free": false,
      "hp": 5,
      "fall": 0.5,
      "skills": {
       "Sneak": -10
+     },
+     "other": {
+      "glide": 20,
+      "fit_wing": 1
      },
      "adult": false
     },
@@ -2429,6 +2435,7 @@
     "free_tag": 1,
     "healing_touch": 1,
     "heart": 0.5,
+    "mind_free": 1,
     "own_master": 1,
     "smite": 1,
     "true_faces": 25
@@ -2558,12 +2565,13 @@
      "slot": "Temperament",
      "tier": "T4",
      "load": 20,
-     "text": "as Non serviam; no chem's or creature's hold on the mind (the GM's; the graced Fallen Angel's)",
+     "text": "as Non serviam; no chem and no creature holds his mind: the Dream does nothing to him (the graced Fallen Angel's)",
      "free": false,
      "skills": {
       "Leadership": 20
      },
      "other": {
+      "mind_free": 1,
       "own_master": 1
      }
     },
