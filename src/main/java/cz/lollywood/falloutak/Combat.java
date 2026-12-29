@@ -299,8 +299,13 @@ public final class Combat {
      * blow to the chest: an arrest with HP kept, instead of killed outright); an electric weapon's any crit to the torso does too.
      * {@code kind}: "blunt", "electric", anything else = the plain table.
      */
-    public static CritEffects critEffects(Rules.Part part, int d, int[] a, String kind) {
-        CritEffects fx = critEffects(part, d, a);
+    public static CritEffects critEffects(Rules.Part part, int d, int[] a, String kind) { return critEffects(part, d, a, 0, kind); }
+
+    /** Does a crit of this degree go through the armour of the part it struck. */
+    public static boolean through(Rules.Part part, int d) { return d > 0 && critEffects(part, d, new int[]{9, 9, 9, 9, 9, 9, 9}).bypass(); }
+
+    public static CritEffects critEffects(Rules.Part part, int d, int[] a, int frame, String kind) {
+        CritEffects fx = critEffects(part, d, a, frame);
         if (d <= 0 || zone(part) != Zone.BODY) return fx;
         boolean blunt = "blunt".equals(kind) && d >= 6;
         String heart = blunt ? "a blow to the chest" : "electric".equals(kind) && !fx.dies() ? "electricity" : "";

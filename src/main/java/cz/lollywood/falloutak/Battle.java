@@ -2962,10 +2962,11 @@ public final class Battle implements Listener {
     /**
      * TODO 34 (RULED 11-28 night): the part an UNAIMED hit lands on, for the figure's armour there: on a man's shape by the real
      * body's areas seen from the attacker's side (`04d` §1, {@link Rules#strikePart}, as on the players), on a creature by
-     * {@link #CREATURE_SHARES}. The figure of one value everywhere: the torso (its value is the same).
+     * {@link #CREATURE_SHARES}; and its crit is that part's (the 247th: *"the generic shot wthout aim should hit random body part"*;
+     * Fallout 2 put every uncalled crit on the torso's table).
      */
     static Rules.Part lands(Target t, Entity body, Location from, Random r) {
-        if (t == null || t.partDt == null) return Rules.Part.TORSO;
+        if (t == null) return Rules.Part.TORSO;
         if (!t.humanoid) {
             double u = r.nextDouble(), acc = 0;
             for (Map.Entry<Rules.Part, Double> e : CREATURE_SHARES.entrySet()) { acc += e.getValue(); if (u < acc) return e.getKey(); }
@@ -3357,9 +3358,9 @@ public final class Battle implements Listener {
                 Sfx.at(a.target().getLocation(), w.melee() ? "melee.miss" : "bullet.miss");
                 stray = !burst && !w.melee() && (!w.thrown || Laurels.has(c, "ez")) && w.maxDmg > 0;   // F2: a ranged shot, not a throw (the net does no harm)
             } else {
-                Rules.Part part = m.aimed() ? a.part() : Rules.Part.TORSO;   // F2: an unaimed shot uses the uncalled (torso) table
+                Rules.Part part = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // the 247th: where it lands, its crit too (a burst's: its first round's)
                 int deg = r.crit() ? perkDegree(c, w, r.degree()) : 0;
-                Combat.CritEffects fx = Combat.critEffects(part, deg, tg != null ? tg.a : new int[]{5, 5, 5, 5, 5, 5, 5});
+                Combat.CritEffects fx = Combat.critEffects(part, deg, tg != null ? tg.a : new int[]{5, 5, 5, 5, 5, 5, 5}, 0, blow(tg, w));
                 boolean subdue = m.name().equals(Subdue.MODE) && Subdue.works(tg);   // TODO 124: a blow meant to take him alive
                 if (subdue) fx = Subdue.soft(fx);
                 double mult = Combat.critMultiplier(part, deg);
@@ -3369,7 +3370,9 @@ public final class Battle implements Listener {
                 boolean dosed = false;   // TODO 38: a dart got its dose through his armour
                 Map<Rules.Part, Integer> landed = new EnumMap<>(Rules.Part.class);   // TODO 34: where each round struck his armour
                 for (int i = 0; i < hits; i++) {
-                    Rules.Part hitAt = m.aimed() ? a.part() : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
+                    Rules.Part hitAt = i == 0 || m.aimed() ? part : lands(tg, a.target(), p.getLocation(), rnd);   // TODO 34: the armour where it lands
+                    double mul = Combat.critMultiplier(hitAt, deg);   // each round by the part it struck
+                    boolean through = Combat.through(hitAt, deg);
                     landed.merge(hitAt, 1, Integer::sum);
                     double base = (Feats.harm(c, w.minDmg, w.maxDmg, rnd) + handBonus(c, me, w) + Feats.flat(c, w) + Laurels.thrown(c, w.thrown, rnd) + Cos.charge(c, w, s.turnFrom, p.getLocation(), a.target().getLocation())) * Combat.conditionDamage(cond(s, w))
                             * quality(s, w) * perkDamage(c, w, tg) * feats * (w.melee() ? Rules.meleeFactor(c.tpl().bonusDamage()) : 1)   // round 15: the body's melee damage
@@ -3384,8 +3387,8 @@ public final class Battle implements Listener {
                     boolean robot = tg != null && tg.machine;   // TODO 28: a robot's own Isolation (RULED 11-29), its DR may be negative
                     int dtv = tg != null && !arc ? tg.dtAt(hitAt, w.damageType) : 0;   // TODO 77: a fire weapon through his Fire armour
                     if (piercing(c, w)) dtv = (int) Math.round(dtv / 5.0);   // round 5: Unarmed 150 pierces (Fallout 2's Force Punch)
-                    int dmg = robot && arc ? Emp.passes((int) Math.round(Math.max(1, base) * Math.max(1, mult) * (1 + am[0])), tg.isoDt, tg.isoDr)
-                            : Combat.damage(Math.max(1, base), mult, am[0], am[1], dtv, tg != null && !arc ? tg.drAt(hitAt, w.damageType) : 0, fx.bypass() || w.pierce);
+                    int dmg = robot && arc ? Emp.passes((int) Math.round(Math.max(1, base) * Math.max(1, mul) * (1 + am[0])), tg.isoDt, tg.isoDr)
+                            : Combat.damage(Math.max(1, base), mul, am[0], am[1], dtv, tg != null && !arc ? tg.drAt(hitAt, w.damageType) : 0, through || w.pierce);
                     if (w.maxDmg <= 0) dmg = 0;   // 05d round 7: the net does no harm, it entangles
                     int elec = arc ? dmg : 0;
                     if (w.shockMax > 0) {   // round 3
@@ -3394,13 +3397,13 @@ public final class Battle implements Listener {
                         dmg += zap; elec += zap;
                     }
                     // TODO 28 (RULED 11-29): a robot's systems by the part hit, the HP once; a living target's shock
-                    if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, part, elec) : shock(tg, elec, false, wet(a.target()), d100));
+                    if (elec > 0 && tg != null && !tg.dead) shocks.append(robot ? Emp.robotHit(tg, hitAt, elec) : shock(tg, elec, false, wet(a.target()), d100));
                     if (w.ammoKind.equals("Darts") && tg != null && MedDarts.through((int) Math.round(base), w.dartPen, tg.dtAt(hitAt))) dosed = true;
                     each.add(dmg);
                     total += dmg;
                 }
                 if (w.maxDmg > 0) total += Feats.anatomy(c, tg, total);   // TODO 59: Living Anatomy
-                log.append(r.crit() ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(spray).append(" Damage ")
+                log.append(r.crit() ? "CRITICAL HIT, degree " + deg + ", the " + part.label + " (x" + Txt.f(mult) + ")" : "HIT").append(spray).append(" Damage ")
                         .append(total).append(hits > 1 ? " " + each : "").append(" (").append(w.minDmg).append("-").append(w.maxDmg)
                         .append(handBonus(c, me, w) != 0 ? (handBonus(c, me, w) > 0 ? " + " : " - ") + Math.abs(handBonus(c, me, w)) + " Strength and skill" : "")
                         .append(w.shockMax > 0 ? " + the shock " + w.shockMin + "-" + w.shockMax + " Electrical" : "")
@@ -3785,8 +3788,7 @@ public final class Battle implements Listener {
             State qs = states.get(q.getUniqueId());
             if (qs == null) return 0;
             StringBuilder ql = new StringBuilder(toThem);
-            Combat.CritEffects none = Combat.critEffects(Rules.Part.TORSO, 0, new int[]{5, 5, 5, 5, 5, 5, 5});
-            int d = roundsOnPlayer(q, qs, pl.character(q), from, w, rounds, cf, 1, none, false, 0, ql);
+            int d = roundsOnPlayer(q, qs, pl.character(q), from, w, rounds, cf, null, false, 0, ql);
             Log.send(q, Component.text(ql.toString(), NamedTextColor.RED));
             log.append(" It catches ").append(q.getName()).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
             return d;
@@ -3807,31 +3809,40 @@ public final class Battle implements Listener {
         return d;
     }
 
+    /** What a weapon's crit is to a heart (03b §3c): a blunt one's or a fist's highest to the chest, an electric one's any; a machine has none. */
+    static String blow(Target t, Weapon w) { return w == null || t != null && t.machine ? "" : w.damageType.equals("Electrical") ? "electric" : w.blunt ? "blunt" : ""; }
+
+    /** Where a round at a player lands when nobody aimed it: by his body's area seen from there (04d §1). */
+    Rules.Part landsOn(Player p, State s, Location from) {
+        return Rules.strikePart(Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), from.getX(), from.getZ()), false, false, 1, s.stance(), rnd.nextDouble());
+    }
+
     /**
      * Rounds of an enemy's gun on a player (TODO 42, and TODO 31's unaimed shots): each lands by the body's area seen from {@code from}, goes
      * through the pavise, the shield and the piece over its part and wears them; an arc and a stun gun's shock through the Isolation; then
      * the whole as one hit (HP, Pain, the crit's effects once, knockback by the whole: F2 sums a burst's). Appends what each round did,
      * from " on your ..." on, and returns the damage.
      */
-    int roundsOnPlayer(Player p, State s, Character c, Location from, Weapon w, int rounds, double cf, double mult, Combat.CritEffects fx,
-                       boolean crit, int deg, StringBuilder log) {
+    int roundsOnPlayer(Player p, State s, Character c, Location from, Weapon w, int rounds, double cf, Rules.Part struck, boolean crit, int deg, StringBuilder log) {
+        Combat.CritEffects fx = Combat.critEffects(struck == null ? Rules.Part.TORSO : struck, deg, c.attrs(false), Genes.frame(c), blow(null, w));   // once a burst: its first round's part
         double phi = Rules.bearing(s.faceYaw, p.getLocation().getX(), p.getLocation().getZ(), from.getX(), from.getZ());
         boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
         String kind = arc ? "Isolation" : "Normal";
         boolean bullet = w.skill.equals("Guns") || w.skill.equals("Energy Weapons");
         int total = 0, elec = 0;
-        Rules.Part first = null;
+        Rules.Part first = null;   // {@code struck}: the part he aimed at, or where the first round lands ({@link #landsOn}); null: drawn here
         List<String> each = new ArrayList<>();
         Set<String> notes = new LinkedHashSet<>();   // the shield, the wall, the wear: each said once
         for (int i = 0; i < rounds; i++) {
-            Rules.Part hitAt = Rules.strikePart(phi, false, false, 1, s.stance(), rnd.nextDouble());   // crouched: his legs hidden from the front
+            Rules.Part hitAt = i == 0 && struck != null ? struck : Rules.strikePart(phi, false, false, 1, s.stance(), rnd.nextDouble());   // crouched: his legs hidden from the front
+            double mult = Combat.critMultiplier(hitAt, deg);
             if (first == null) first = hitAt;
             double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
             StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = base * Math.max(1, mult) * (1 + w.ammoDamage);
             if (!arc) raw = wallTake(p, from, raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
             if (!arc) raw = shieldTake(p, s, c, from, raw, w.ammoPenetration, bullet, held);
-            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), fx.bypass());
+            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), Combat.through(hitAt, deg));
             if (arc) elec += dmg;
             if (w.shockMax > 0) {   // a stun weapon's shock (round 3), through the Isolation
                 int zap = Combat.damage(w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(hitAt, "Isolation"), c.drAt(hitAt, "Isolation"), false);
@@ -3857,7 +3868,7 @@ public final class Battle implements Listener {
         if (elec > 0) log.append(shockPlayer(p, s, c, elec, wet(p)));   // 05d round 5
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_HURT, 1f, 1f);
         hitPlayer(p, s, c, from, total, fx, crit, deg, log, "gunshot", rounds == 1 ? first : null);
-        if (crit) Narrator.crit(p.getLocation(), Rules.Part.TORSO, fx, c.female, p);   // he hears "you..."
+        if (crit) Narrator.crit(p.getLocation(), first, fx, c.female, p);   // he hears "you..."
         return total;
     }
 

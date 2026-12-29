@@ -387,9 +387,9 @@ final class Raiders {
         StringBuilder log = new StringBuilder(t.name).append(" attacks ").append(o.name).append(" (to hit ").append(th.chance()).append(" %, rolled ").append(r.d100()).append("): ");
         if (!r.hit()) { log.append("miss."); b.tell(f, log.toString(), NamedTextColor.GRAY); return; }
         int deg = r.crit() ? r.degree() : 0;
-        Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, o.a);
-        double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);
-        Rules.Part at = Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: his armour where it lands
+        Rules.Part at = Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: his armour where it lands; the 247th: its crit too
+        Combat.CritEffects fx = Combat.critEffects(at, deg, o.a, 0, blow(t, o.machine));
+        double mult = Combat.critMultiplier(at, deg);
         int dmg = Combat.damage((int) Math.round((t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1)) * (1 + pack * Training.ALPHA_HARM)), mult, 0, 0, o.dtAt(at), o.drAt(at), fx.bypass());
         log.append(r.crit() ? "CRIT, " : "hit, ").append(dmg).append(" HP.");
         boolean touched = o.touched;
@@ -635,12 +635,12 @@ final class Raiders {
                 }
             } else {
                 int deg = r.crit() ? r.degree() : 0;
-                Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, o.a);   // F2: the uncalled crit, once a burst
-                double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);              // F2: on every round of it
+                Rules.Part at0 = Battle.lands(o, ol, le.getLocation(), b.rnd);
+                Combat.CritEffects fx = Combat.critEffects(at0, deg, o.a, 0, Battle.blow(o, w));   // once a burst: where its first round lands
                 int dmg = 0;
                 for (int i = 0; i < hits; i++) {
-                    Rules.Part hitAt = Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: each round where it lands
-                    dmg += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, mult, w.ammoDamage, w.ammoPenetration, o.dtAt(hitAt), o.drAt(hitAt), fx.bypass());
+                    Rules.Part hitAt = i == 0 ? at0 : Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: each round where it lands
+                    dmg += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, Combat.critMultiplier(hitAt, deg), w.ammoDamage, w.ammoPenetration, o.dtAt(hitAt), o.drAt(hitAt), Combat.through(hitAt, deg));
                 }
                 log.append(r.crit() ? "CRIT, " : "hit, ").append(dmg).append(" HP").append(hits > 1 ? " (" + hits + " rounds)" : "").append(".").append(spray);
                 b.hurt(ol, o, dmg, fx, r.crit(), deg, log);
@@ -1771,10 +1771,11 @@ final class Raiders {
         }
         int shots = jamRound < 0 ? rounds : jamRound, spent = jamRound < 0 ? rounds : jamRound + 1;
         Combat.Shot sh = aim(p, s, c, le, t, m);
+        Rules.Part called = burst || w.blastMax > 0 ? null : called(t, sh);
         Combat.ToHit th = Combat.toHit(sh);
         again(s.fight, t, null, (x, y) -> { Player q = b.pl.getServer().getPlayer(p.getUniqueId()); if (q != null) shoot(q, s, c, x, t, m); });
         StringBuilder fate = new StringBuilder();
-        Combat.Roll theirs = Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), r = Feats.against(s, c, theirs, b.d100, fate);   // TODO 58, 59
+        Combat.Roll theirs = Combat.roll(th.chance(), Rules.critChance(t.a, 0), Combat.partTerm(sh.part, sh.aimed, sh.blocks), t.a[Rules.L], 0, b.jinxed(c), b.d100), r = Feats.against(s, c, theirs, b.d100, fate);   // TODO 58, 59
         boolean evaded = theirs.hit() && !r.hit();
         Tape.fell(r);
         t.ammo -= spent;
@@ -1788,7 +1789,7 @@ final class Raiders {
         dir.normalize();
         for (double k = 0.6; k < len; k += 0.5) le.getWorld().spawnParticle(Particle.CRIT, eye.clone().add(dir.clone().multiply(k)), 1, 0, 0, 0, 0);
         StringBuilder log = new StringBuilder(t.name).append(w.skill.equals("Bows") ? " looses an arrow at you, " : w.blastMax > 0 ? " fires a rocket at you, "
-                : burst ? " fires a burst of " + shots + " at you, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(m.ap()).append(" AP). To hit ").append(th.chance()).append(" % =");
+                : burst ? " fires a burst of " + shots + " at you, " : called != null ? " AIMS at your " + called.label + " and fires, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(m.ap() + (called != null ? 1 : 0)).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? w.skill + " " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
@@ -1848,11 +1849,11 @@ final class Raiders {
                 StringBuilder ach = new StringBuilder();   // TODO 114: Dragon-Blood Tattoo, Axe in the Back
                 int deg = Achievements.critOn(c, s, r.crit() ? Laurels.shielded(p, c, le.getEyeLocation(), r.degree(), ach) : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
                 boolean crit = deg > 0;
-                Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false), Genes.frame(c));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
-                double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);   // F2: every round of the burst at him
+                Rules.Part struck = called != null ? called : b.landsOn(p, s, at);   // the 247th: an unaimed one where it lands, its crit too
+                double mult = Combat.critMultiplier(struck, deg);
                 log.append(crit ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(ach).append(spray);
                 if (burst) log.append(" You:");
-                int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, mult, fx, crit, deg, log);
+                int total = b.roundsOnPlayer(p, s, c, at, w, hits, cf, struck, crit, deg, log);
                 result = (crit ? "CRIT on you, " : "hit, ") + total + " HP" + (hits > 1 ? " (" + hits + " rounds)" : "");
             }
             if (sprayHits != null)   // the others on the lines: the party's players and his own side (no crit on them, F2; not the party's doing)
@@ -1995,7 +1996,37 @@ final class Raiders {
         Sfx.at(l, "step");
     }
 
-    /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the torso). */
+    /**
+     * ENEMIES AIM, AS FALLOUT 2'S DO (270; Marek, the 247th: *"Yes."*; {@code combat_ai.cc}'s {@code _ai_called_shot}): with 1 AP to spare for it, one attack
+     * in so many ({@link #calledEvery}, its AI packets' {@code called_freq}) goes at a part drawn at random, if he is clever enough ({@value #CALLED_WIT} at the
+     * normal difficulty: no animal is) and would still hit it {@value #CALLED_LEAST} times in a hundred; else he fires as ever. Never a burst or a rocket.
+     * Sets the shot's part and pays the AP; null: not aimed.
+     */
+    Rules.Part called(Battle.Target t, Combat.Shot sh) {
+        if (t.ap < 1 || t.a[Rules.I] < CALLED_WIT || b.rnd.nextInt(calledEvery(t.foe)) != 0) return null;
+        Rules.Part x = CALLED[b.rnd.nextInt(CALLED.length)];
+        if (x == Rules.Part.TORSO) return null;   // Fallout 2 draws the torso too: that is the shot he had
+        sh.part = x;
+        sh.aimed = true;
+        if (Combat.toHit(sh).chance() < CALLED_LEAST) { sh.part = Rules.Part.TORSO; sh.aimed = false; return null; }
+        t.ap -= 1;
+        return x;
+    }
+
+    static final int CALLED_WIT = 5, CALLED_LEAST = 10;
+    static final Rules.Part[] CALLED = {Rules.Part.HEAD, Rules.Part.LEFT_ARM, Rules.Part.RIGHT_ARM, Rules.Part.TORSO, Rules.Part.RIGHT_LEG, Rules.Part.LEFT_LEG, Rules.Part.EYES, Rules.Part.GROIN};
+
+    /** One attack in so many is aimed: a raider 3 (its *Merc Raider*), a soldier or a guard 5 (*Generic Guards*), anybody else 10 (the median of its 187 packets). */
+    static int calledEvery(String foe) { return foe == null ? 10 : foe.startsWith("raider") ? 3 : foe.equals("patrol") || foe.equals("league") ? 5 : 10; }
+
+    /** What a figure's own blow is to a heart ({@link Battle#blow} for its limbs): a fist, a kick or a stamp blunt, the pacifier's arm electric. */
+    static String blow(Battle.Target t, boolean machine) {
+        return machine ? "" : t.attackType.equals("Electrical") ? "electric" : BLUNT.contains(t.attack) ? "blunt" : "";
+    }
+
+    static final Set<String> BLUNT = Set.of("punch", "kick", "stomp", "strike", "the butt of an empty gun");
+
+    /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the part it struck). */
     void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
         if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
@@ -2034,13 +2065,14 @@ final class Raiders {
         }
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82
         CosWear.near(sh, s, c, le.getLocation().distance(p.getLocation()));   // TODO 52
+        Rules.Part called = t.stoop || t.fromBelow ? null : called(t, sh);
         Combat.ToHit th = Combat.toHit(sh);
         StringBuilder fate = new StringBuilder();
         again(s.fight, t, null, (x, y) -> { Player q = b.pl.getServer().getPlayer(p.getUniqueId()); if (q != null) bite(q, s, c, x, t); });
-        Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), 0, t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
+        Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), Combat.partTerm(sh.part, sh.aimed, sh.blocks), t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
         Tape.fell(r);
         Creatures.play(le, Creatures.strike(t));
-        StringBuilder log = new StringBuilder(t.name).append(" attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
+        StringBuilder log = new StringBuilder(t.name).append(called != null ? " aims at your " + called.label + " (" : " attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
@@ -2056,9 +2088,6 @@ final class Raiders {
             StringBuilder ach = new StringBuilder();   // TODO 114: Dragon-Blood Tattoo, Axe in the Back
             int deg = Achievements.critOn(c, s, r.crit() ? r.degree() : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
             boolean crit = deg > 0;
-            Rules.Part table = t.stoop ? Rules.Part.HEAD : Rules.Part.TORSO;   // TODO 77: the eagle-owl's stoop, the head's table
-            Combat.CritEffects fx = Combat.critEffects(table, deg, c.attrs(false), Genes.frame(c));   // F2: an unaimed strike's crit, the uncalled table
-            double mult = Combat.critMultiplier(table, deg);
             double base = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
             // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest;
             // TODO 32 (RULED 11-28 evening): a creature smaller than him reaches only what is below its height
@@ -2067,6 +2096,9 @@ final class Raiders {
             double reach = t.fromBelow ? s.stance() == 2 ? 1 : Burrow.FROM_BELOW : Rules.reach(le.getHeight(), Battle.MAN_HEIGHT, s.stance(), t.fromAbove);
             Rules.Part at = Rules.strikePart(phi, free[0], free[1], reach, s.stance(), b.rnd.nextDouble());
             if (t.stoop) at = Rules.Part.HEAD;   // TODO 77: the eagle-owl stoops from above at the head (the draw kept: the stream stays)
+            if (called != null) at = called;
+            Combat.CritEffects fx = Combat.critEffects(at, deg, c.attrs(false), Genes.frame(c), blow(t, false));   // the 247th: the crit of the part it struck
+            double mult = Combat.critMultiplier(at, deg);
             StringBuilder onShield = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = t.fromBelow ? base * Math.max(1, mult) : b.shieldTake(p, s, c, le.getLocation(), base * Math.max(1, mult), 0, false, onShield);
             boolean arc = t.attackType.equals("Electrical");   // TODO 28: the pacifier's electric arm, through his Isolation

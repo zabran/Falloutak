@@ -310,6 +310,38 @@ class AffairsTest extends MockGame {
     }
 
     /** The server's own file, where there is one (`FALLOUTAK_QUESTS`): every affair in it can be played to its end by each side's ways. */
+    /** The 247th: a way may ask how another quest ended, by a mark it left or did not leave. */
+    @Test
+    void aWayAsksHowAnotherQuestEnded() throws Exception {
+        load("""
+            {"quests": [
+              {"key": "beast", "level": 1, "name": "The beast", "starts": "A roar.", "stages": [
+                {"id": "it", "side": "It", "name": "It", "size": 1, "text": "t", "done": "d", "ways": [
+                  {"kind": "deal", "button": "Heal it", "text": "x", "passes": ["+healed"]}, {"kind": "deal", "button": "Leave it", "text": "x", "passes": ["+left"]}]}], "end": {"size": 1, "text": "e"}},
+              {"key": "town", "level": 1, "name": "The town", "starts": "A town.", "stages": [
+                {"id": "gate", "side": "It", "name": "Gate", "size": 1, "text": "t", "done": "d", "ways": [
+                  {"kind": "deal", "quest": "beast:-left", "button": "Open", "text": "x"}, {"kind": "deal", "quest": "beast:+healed", "button": "Wide", "text": "x"}, {"kind": "deal", "quest": "beast", "button": "Any", "text": "x"}]}], "end": {"size": 1, "text": "e"}}]}""");
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Quests.Def town = Quests.defs.get("town");
+        assertEquals(List.of(), Affairs.errors(town));
+        List<Quests.Way> w = town.stages.get(0).ways;
+        Quests.Kept b = Quests.take(p, c, Quests.defs.get("beast"));
+        for (Quests.Way x : w) assertTrue(Affairs.wants(c, x).startsWith("not before \"The beast\" is done"), "not over yet");
+        Quests.Stage it = Quests.def(b).stages.get(0);
+        Affairs.deal(b, it, it.ways.get(1), c);
+        assertTrue(Quests.over(b, Quests.def(b)));
+        assertTrue(Affairs.wants(c, w.get(0)).endsWith("and ended another way"), "it was left where it is");
+        assertTrue(Affairs.wants(c, w.get(1)).endsWith("and ended another way"));
+        assertEquals("", Affairs.wants(c, w.get(2)));
+        Quests.kept.clear();
+        b = Quests.take(p, c, Quests.defs.get("beast"));
+        Affairs.deal(b, it, it.ways.get(0), c);
+        for (Quests.Way x : w) assertEquals("", Affairs.wants(c, x));
+        w.get(0).quest = "beast:-lost";
+        assertTrue(Affairs.errors(town).get(0).contains("leaves the mark -lost"), String.valueOf(Affairs.errors(town)));
+    }
+
     @Test
     void theServersOwnHoldTogether() throws Exception {
         String f = System.getenv("FALLOUTAK_QUESTS");

@@ -196,9 +196,18 @@ final class Affairs {
     /** The need of its check: its own number; a taming's by the beast's strength, as every wild animal's ({@link Taming#need}). */
     static int need(Quests.Way w) { return w.kind.equals("tame") ? Taming.need(w.foe) : w.need; }
 
+    /** Is another quest over ("prague"), and did it leave a mark ("prague:+healed") or not leave one ("prague:-left": the lion is not where he was)? */
+    static boolean ended(String quest) {
+        String[] q = quest.split(":", 2);
+        return Quests.kept.stream().anyMatch(k -> k.quest.equals(q[0]) && Quests.over(k, Quests.def(k)) && (q.length < 2 || k.passed.containsKey("+" + q[1].substring(1)) == (q[1].charAt(0) == '+')));
+    }
+
     /** What this way still wants; "" when it can be taken now. */
     static String wants(Character c, Quests.Way w) {
-        if (!w.quest.isEmpty() && Quests.kept.stream().noneMatch(k -> k.quest.equals(w.quest) && Quests.over(k, Quests.def(k)))) return "not before \"" + (Quests.defs.containsKey(w.quest) ? Quests.defs.get(w.quest).name : w.quest) + "\" is done";
+        if (!w.quest.isEmpty() && !ended(w.quest)) {
+            String[] q = w.quest.split(":", 2);
+            return "not before \"" + (Quests.defs.containsKey(q[0]) ? Quests.defs.get(q[0]).name : q[0]) + "\" is done" + (q.length > 1 ? ", and ended another way" : "");
+        }
         if (!w.at.isEmpty() && !at(w.at)) return "in " + w.at + ", in person";
         if (!w.taken.isEmpty()) {
             int[] n = seats(w.taken);
@@ -351,6 +360,13 @@ final class Affairs {
             if (!s.until.isEmpty()) named.add(s.until);
             for (Quests.Way w : s.ways) { named.addAll(w.passes); for (Quests.Way e : w.ends.values()) named.addAll(e.passes); }
             for (Quests.Way w : s.ways) {
+                if (!w.quest.isEmpty()) {
+                    String[] q = w.quest.split(":", 2);
+                    Quests.Def o = Quests.defs.get(q[0]);
+                    if (o == null) l.add(d.key + "/" + s.id + ": no such quest: " + q[0]);
+                    else if (q.length > 1 && (q[1].length() < 2 || "+-".indexOf(q[1].charAt(0)) < 0 || o.stages.stream().flatMap(x -> x.ways.stream()).noneMatch(x -> x.passes.contains("+" + q[1].substring(1)) || x.ends.values().stream().anyMatch(e -> e.passes.contains("+" + q[1].substring(1))))))
+                        l.add(d.key + "/" + s.id + ": nothing in " + q[0] + " leaves the mark " + q[1]);
+                }
                 if (!w.law.isEmpty()) { String[] q = w.law.split(":", 2); if (q.length < 2 || !Society.LAWS.getOrDefault(q[0], List.of()).contains(q[1])) l.add(d.key + "/" + s.id + ": no such law: " + w.law); }
                 for (String x : w.pays.keySet()) if (!Production.TYPES.containsKey(x.replaceAll("\\|.*", ""))) l.add(d.key + "/" + s.id + ": nothing in the store is called " + x);
             }

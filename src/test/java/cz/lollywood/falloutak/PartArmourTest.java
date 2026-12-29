@@ -100,10 +100,10 @@ class PartArmourTest extends MockGame {
         for (Rules.Part q : List.of(Rules.Part.TORSO, Rules.Part.LEFT_LEG, Rules.Part.HEAD))
             assertEquals(front.get(q), m.getOrDefault(q, 0) / (double) N, 0.01, q + ": a man's real front areas");
         Battle.Target wolf = Arena.target(Arena.FOES.get("wolves"), "wolf", new Random(1));
-        Random spy = new Random(4);
-        long before = new Random(4).nextLong();
-        for (int i = 0; i < 50; i++) assertEquals(Rules.Part.TORSO, Battle.lands(wolf, null, null, spy), "one value everywhere: no draw");
-        assertEquals(before, spy.nextLong(), "its stream untouched");
+        java.util.Set<Rules.Part> struck = new java.util.HashSet<>();
+        Random many = new Random(5);
+        for (int i = 0; i < 300; i++) struck.add(Battle.lands(wolf, null, null, many));
+        assertTrue(struck.size() > 3, "one value everywhere: the armour is the same, but a crit is its part's (the 247th)");
     }
 
     @Test
