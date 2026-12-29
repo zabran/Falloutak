@@ -16,14 +16,15 @@ import static org.junit.jupiter.api.Assertions.*;
 /** A creature that burns the radiation it has stored (the 242nd), a made-up one; and the hunt of it ({@link Affairs#hunt}). */
 class CoreTest extends MockGame {
     static final String BEAST = "{\"key\":\"burner\",\"name\":\"The burner\",\"mob\":\"OCELOT\",\"mass_kg\":70,\"a\":[5,5,5,5,5,8,5],\"ac\":5,\"dt\":2,\"dr\":0.1,\"skill\":50,\"dmg\":[5,9],\"reach\":1,\"attack_ap\":4,\"attack\":\"claws\",\"run_away\":0,"
-            + "\"core\":{\"rads\":1000,\"mend\":0.5,\"cost\":10,\"reach\":10,\"glow\":100,\"speed\":4,\"day\":0.1}}";
+            + "\"core\":{\"rads\":1000,\"mend\":0.5,\"cost\":10,\"reach\":10,\"glow\":100,\"speed\":4,\"day\":0.1,\"out\":\"+mild\"}}";
     static final String QUEST = "{\"foes\":[" + BEAST + "],\"quests\":[{\"key\":\"hunt\",\"name\":\"The hunt\",\"level\":2,\"starts\":\"It is there.\",\"stages\":["
             + "{\"id\":\"beast\",\"side\":\"It\",\"name\":\"The beast\",\"text\":\"Find it.\",\"done\":\"Quiet.\",\"size\":1,\"ways\":["
             + "{\"kind\":\"hunt\",\"foe\":\"burner\",\"at\":\"Roadside\",\"button\":\"Hunt it\",\"text\":\"down in one go\",\"ends\":{\"dead\":{\"kind\":\"deal\",\"says\":\"Dead.\",\"passes\":[\"home\"]},\"spent\":{\"kind\":\"deal\",\"says\":\"Tame.\",\"passes\":[\"+mild\"]}}},"
             + "{\"kind\":\"deal\",\"hours\":3,\"rads\":100,\"button\":\"Sit by it\",\"text\":\"till it sleeps\"},"
-            + "{\"kind\":\"deal\",\"hours\":2,\"rads\":100,\"whole\":true,\"button\":\"Cut it\",\"text\":\"one of you\"}]},"
+            + "{\"kind\":\"deal\",\"hours\":2,\"rads\":100,\"whole\":true,\"button\":\"Cut it\",\"text\":\"one of you\"},"
+            + "{\"kind\":\"tame\",\"foe\":\"burner\",\"at\":\"Roadside\",\"skill\":\"Biology\",\"button\":\"Tame it\",\"text\":\"as any wild animal\"}]},"
             + "{\"id\":\"home\",\"side\":\"It\",\"after\":[\"beast\"],\"name\":\"A home\",\"text\":\"Where?\",\"done\":\"There.\",\"size\":1,\"ways\":["
-            + "{\"kind\":\"deal\",\"marked\":\"+mild\",\"button\":\"Here\",\"text\":\"it is mild\",\"clean\":[{\"place\":\"Roadside\",\"km\":2,\"days\":10}]},{\"kind\":\"deal\",\"marked\":\"-mild\",\"at\":\"Westtown\",\"button\":\"There\",\"text\":\"as it is\",\"clean\":[{\"place\":\"Westtown\",\"km\":2,\"days\":10,\"worse\":true}]}]}],"
+            + "{\"kind\":\"deal\",\"marked\":\"+mild\",\"button\":\"Here\",\"text\":\"it is mild\",\"beast\":{\"foe\":\"burner\",\"name\":\"The burner\",\"can\":[\"GUARD\",\"FIGHT\"],\"most\":2},\"clean\":[{\"place\":\"Roadside\",\"km\":2,\"days\":10}]},{\"kind\":\"deal\",\"marked\":\"-mild\",\"at\":\"Westtown\",\"button\":\"There\",\"text\":\"as it is\",\"clean\":[{\"place\":\"Westtown\",\"km\":2,\"days\":10,\"worse\":true}]}]}],"
             + "\"end\":{\"text\":\"Over.\",\"size\":1}}]}";
 
     @BeforeEach
@@ -41,7 +42,7 @@ class CoreTest extends MockGame {
 
     @AfterEach
     void down2() {
-        Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null; Core.LEFT.clear(); Core.last = null;
+        Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null; Training.KINDS.remove("The burner"); Core.LEFT.clear(); Core.last = null;
         Travel.map = null; Travel.scene.clear(); Arena.use = null; Arena.current = null; Diplomacy.st = new Diplomacy.State();
     }
 
@@ -164,6 +165,70 @@ class CoreTest extends MockGame {
         Affairs.deal(k, d.stages.get(1), d.stages.get(1).ways.get(0), plugin.character(p));
         assertTrue(Affairs.over(k, d));
         assertEquals(1, Diplomacy.st.cleaned.size());
+    }
+
+    /** The 244th (*"we already have rules for taming ... just reuse it"*): the need is its strength's, calm and in a fight, and a number of the quest's own is an error. */
+    @Test
+    void itIsTamedByTheRulesOfEveryWildAnimal() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Quests.Kept k = Quests.take(p, c, Quests.defs.get("hunt"));
+        Quests.Def d = Quests.def(k);
+        Quests.Stage s = d.stages.get(0);
+        Quests.Way hunt = s.ways.get(0), tame = s.ways.get(3);
+        int need = Rules.tameNeed(beast().xp);
+        assertEquals(need, Taming.need("burner"));
+        assertEquals(need, Affairs.need(tame));
+        assertEquals(need, Quests.need(d, tame));
+        assertTrue(Taming.tamable("burner"), "in a fight too");
+        assertNull(Taming.into("burner"), "but no row of the store");
+        assertTrue(Taming.bind(plugin.production, "burner").startsWith("!"));
+        int bio = Rules.skillIndex("Biology");
+        c.points[bio] -= (int) Math.ceil(c.skill("Biology") - need) + 1;
+        assertTrue(Affairs.deal(k, s, tame, c).contains("Biology " + need + " needed"));
+        c.points[bio] += 60;
+        Affairs.page(plugin, p, k);
+        assertTrue(Affairs.label(c, tame).contains("by its strength"));
+        Battle.Target t = beast();
+        assertTrue(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN - 1).startsWith("!"), "wilder in a fight");
+        assertFalse(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN).startsWith("!"));
+        assertTrue(t.ally && t.tamed);
+        t.hp = 1;
+        Core.turn(t);
+        assertFalse(t.flees, "it burns beside you, it does not run from you");
+        assertEquals(List.of(), Taming.afterFight(plugin.base, null));
+        Core.last = t;
+        assertEquals(Core.TAMED, Affairs.hunted(k, s, hunt), "tamed in the fight: the quest's own way");
+        assertTrue(Affairs.passed(k, "beast"));
+        tame.need = 50;
+        assertTrue(Affairs.errors(d).stream().anyMatch(x -> x.contains("strength")), "a number of the quest's own is refused");
+    }
+
+    /** 265: healed, it lives with the players as one of the big beasts: its stall, its fodder, taught as any; its light is out. */
+    @Test
+    void healedItLivesWithThePlayers() {
+        PlayerMock p = player();
+        Quests.Kept k = Quests.take(p, plugin.character(p), Quests.defs.get("hunt"));
+        Quests.Def d = Quests.def(k);
+        assertNotNull(beast().core);
+        k.passed.put("beast", "x");
+        k.passed.put("+mild", "x");
+        assertNull(beast().core, "its light is out: an animal like others");
+        int was = plugin.base.count("Livestock", 3, 3), n = plugin.production.beasts.size();
+        assertFalse(Affairs.deal(k, d.stages.get(1), d.stages.get(1).ways.get(0), plugin.character(p)).startsWith("!"));
+        assertEquals(was + 1, plugin.base.count("Livestock", 3, 3));
+        assertEquals(n + 1, plugin.production.beasts.size());
+        Production.Beast b = plugin.production.beasts.get(n);
+        assertEquals("The burner", b.name);
+        Training.Kind kd = Training.kind(b);
+        assertEquals("The burner", kd.an());
+        assertEquals(Taming.need("burner") + Taming.TRAIN_MARGIN, Training.need(kd, Training.Task.FIGHT));
+        assertEquals(1, Diplomacy.st.cleaned.size(), "and the ground round them");
+        b.tasks.add(Training.Task.FIGHT.name());
+        assertTrue(Training.figure(b, "The burner", new Random(1)).hpMax > 0, "it comes into their fights");
+        Training.KINDS.remove("The burner");
+        Quests.loadDefs();
+        assertNotNull(Training.kind(b), "known again after a restart");
     }
 
     /** The 243rd: anybody may stay by it, and takes its light; a glowing one only fills up. */

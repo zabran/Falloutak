@@ -80,6 +80,8 @@ final class Quests {
         Map<String, Way> ends = new LinkedHashMap<>();
         /** The ground it makes better (or worse) from now on. */
         List<Clean> clean = new ArrayList<>();
+        /** Who comes to live with the players by it ({@link Training#own}); null: nobody. */
+        Beast beast;
         /** What the Union becomes ({@link Union}). */
         String union = "";
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
@@ -122,6 +124,9 @@ final class Quests {
          *  things ({@link Chests#spec}: "Type|tier|count", "made:Design|count", "rounds:tier|count"), a cache's. */
         List<String> chest = new ArrayList<>();
     }
+
+    /** A creature that comes to live with the players by this way: its statblock, the name it is kept by, what it can be taught ({@link Training.Task}), how much of it. */
+    static final class Beast { String foe = "", name = ""; List<String> can = new ArrayList<>(); int most = 1; }
 
     /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
     static final class End { String text = ""; List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
@@ -240,7 +245,11 @@ final class Quests {
             if (t == null) return "no quests.json in the plugin's folder: no hidden quests";
             JsonObject o = JsonParser.parseString(t).getAsJsonObject();
             if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); if (e.getAsJsonObject().has("model")) Creatures.own(f.name(), e.getAsJsonObject().getAsJsonObject("model")); }
-            if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) { Def d = GSON.fromJson(e, Def.class); defs.put(d.key, d); }
+            if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) {
+                Def d = GSON.fromJson(e, Def.class);
+                defs.put(d.key, d);
+                for (Stage s : d.stages) for (Way w : s.ways) if (w.beast != null) Training.own(w.beast);
+            }
             return defs.size() + " hidden quests, " + foes.size() + " of their creatures";
         } catch (Exception e) {
             defs.clear();
@@ -694,7 +703,14 @@ final class Quests {
 
     // ------------------------------------------------------------------ the ways
     /** A way's need: a check's own, taming's by the creature's strength. */
-    static int need(Def d, Way w) { return w.kind.equals("tame") ? Rules.tameNeed(xp(d)) : w.need; }
+    static int need(Def d, Way w) { return !w.kind.equals("tame") ? w.need : w.foe.isEmpty() ? Rules.tameNeed(xp(d)) : Taming.need(w.foe); }
+
+    /** A quest's own creature that a way of it tames: in a fight it can be tamed too ({@link Taming#tamable}). */
+    static boolean tames(String foe) {
+        if (!foes.containsKey(foe)) return false;
+        for (Def d : defs.values()) for (Stage s : d.stages) for (Way w : s.ways) if (w.kind.equals("tame") && w.foe.equals(foe)) return true;
+        return false;
+    }
 
     /** A check or taming tried by {@code c}: a comparison, no roll. Returns the stage's done text, or a refusal ("!"). */
     static String attempt(Kept k, Way w, Character c) {

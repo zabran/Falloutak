@@ -74,4 +74,4 @@ ANIM = {
 }
 
 if __name__ == "__main__":
-    write(Model("acidslug", TEX, model(), ANIM), view=dict(yaw=150, pitch=22, scale=5, center=(0, 8, 2), size=(480, 300)))
+    write(Model("acidslug", TEX, model(), ANIM), "none: no picture of ours (presentation, notes, wiki); after a real grey slug, a horse in size", view=dict(yaw=150, pitch=22, scale=5, center=(0, 8, 2), size=(480, 300)))

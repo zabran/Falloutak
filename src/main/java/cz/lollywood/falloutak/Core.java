@@ -23,14 +23,19 @@ final class Core {
     private Core() {}
 
     /** {@code rads} it holds when full; {@code mend} of its HP a turn; {@code cost} rads a point; its light's {@code reach} in blocks and {@code glow} rads a round beside it when full; {@code speed} times the steps when it runs;
-     *  {@code day} of its store back a day. */
-    record Spec(double rads, double mend, double cost, double reach, double glow, double speed, double day) {
+     *  {@code day} of its store back a day; {@code out} the mark a quest leaves when its light is out for good ("" none): then it is an animal like others ({@link #out}). */
+    record Spec(double rads, double mend, double cost, double reach, double glow, double speed, double day, String out) {
         static Spec of(JsonObject o) {
-            return new Spec(o.get("rads").getAsDouble(), o.get("mend").getAsDouble(), o.get("cost").getAsDouble(), o.get("reach").getAsDouble(), o.get("glow").getAsDouble(), o.get("speed").getAsDouble(), o.get("day").getAsDouble());
+            return new Spec(o.get("rads").getAsDouble(), o.get("mend").getAsDouble(), o.get("cost").getAsDouble(), o.get("reach").getAsDouble(), o.get("glow").getAsDouble(), o.get("speed").getAsDouble(), o.get("day").getAsDouble(), o.has("out") ? o.get("out").getAsString() : "");
         }
     }
 
-    static final String DEAD = "dead", SPENT = "spent", AWAY = "away";
+    static final String DEAD = "dead", SPENT = "spent", AWAY = "away", TAMED = "tamed";
+    /** Its model without the light, beside its own (its name + this). */
+    static final String DARK = "-dark";
+
+    /** Its light is out for good: a quest has left its mark. */
+    static boolean out(Spec s) { return !s.out().isEmpty() && Quests.kept.stream().anyMatch(k -> k.passed.containsKey(s.out())); }
 
     /** What each such creature has left (its statblock's key; none = full). */
     static final Map<String, Double> LEFT = new TreeMap<>();
@@ -71,7 +76,7 @@ final class Core {
         mend(t, (int) Math.ceil(t.core.mend() * t.hpMax));
         t.legCrippled = t.armCrippled = t.blind = t.dazzled = t.out = t.asleep = t.down = false;
         t.outRounds = 0; t.entangled = 0; t.hold = 0; t.sedatedAt = -1; t.bleeding = 0;
-        t.flees = true;
+        t.flees = !t.ally;
         l.add(t.name + " BURNS: the light runs under its skin and the wounds close (HP " + was + " → " + t.hp + " of " + t.hpMax + "). It is a little dimmer (" + dim(t) + ").");
         return l;
     }
@@ -116,12 +121,13 @@ final class Core {
         return l;
     }
 
-    /** The fight is over: {@link #DEAD}, {@link #SPENT} (nothing left to burn) or {@link #AWAY} (it mends in peace, at the same price); null no such creature was in it. */
+    /** The fight is over: {@link #DEAD}, {@link #TAMED} in the fight ({@link Taming#tameInFight}), {@link #SPENT} (nothing left to burn) or {@link #AWAY} (it mends in peace, at the same price); null no such creature was in it. */
     static String after() {
         Battle.Target t = last;
         last = null;
         if (t == null || t.core == null) return null;
         if (t.dead || t.dying()) return DEAD;
+        if (t.tamed) return TAMED;
         if (t.left > 0) mend(t, t.hpMax);
         return t.left <= 0 ? SPENT : AWAY;
     }

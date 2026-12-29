@@ -106,4 +106,31 @@ class ElevatorsTest extends MockGame {
         assertTrue(a.getLocation().getY() < 20);
         assertFalse(e.runs(l), "its cable is gone");
     }
+
+    /** The 244th: *"with some chance the original, i.e. crash or explode"*. */
+    @Test
+    void itCrashesDownTheWholeShaftOrExplodes() {
+        Elevators.Lift l = e.lifts.get(0);
+        PlayerMock a = at(0, 0), far = player();
+        Character c = plugin.character(a), f = plugin.character(far);
+        far.teleport(new Location(world, 150, 20, 50));
+        c.points[Rules.skillIndex("Athletics")] = -200;
+        c.hp = c.hpMax();
+        double was = c.hp, his = f.hp;
+        e.wrong(l, 0, 4, new ArrayList<>(List.of(a)), a, Elevators.Mishap.CRASH, new Random(1));
+        assertEquals(l.floors()[0], a.getLocation().getY(), 1e-9, "down on the ground floor");
+        assertTrue(c.hp < was, "a fall of the whole shaft");
+        assertTrue(e.why(l).contains("cable"));
+        c.hp = c.hpMax(); was = c.hp;
+        e.wrong(l, 0, 3, new ArrayList<>(List.of(a)), a, Elevators.Mishap.BURST, new Random(1));
+        assertEquals(l.floors()[3], a.getLocation().getY(), 1e-9);
+        assertTrue(c.hp < was, "he stood beside it");
+        assertEquals(his, f.hp, 1e-9, "far enough");
+        assertFalse(e.runs(l));
+        assertTrue(e.why(l).contains("hole"));
+        int bad = 0;
+        Random r = new Random(5);
+        for (int i = 0; i < 7000; i++) if (Elevators.Mishap.values()[r.nextInt(Elevators.Mishap.values().length)].ordinal() >= Elevators.Mishap.CRASH.ordinal()) bad++;
+        assertEquals(2000, bad, 200, "two times in seven");
+    }
 }

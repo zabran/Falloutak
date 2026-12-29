@@ -153,6 +153,7 @@ final class Affairs {
         if (how == null) return "";
         k.core.putAll(Core.LEFT);
         Quests.Way end = w.ends.get(how);
+        if (end == null && how.equals(Core.TAMED)) for (Quests.Way x : s.ways) if (x.kind.equals("tame") && x.foe.equals(w.foe)) end = x;   // tamed in the fight: as by the quest's own way
         if (end == null) {
             Arena.Foe f = Quests.foes.get(w.foe);
             double x = f == null || f.core() == null ? 1 : Core.LEFT.getOrDefault(w.foe, f.core().rads()) / f.core().rads();
@@ -176,6 +177,9 @@ final class Affairs {
     /** A way only while something had not been done ("-name"), and it has: it is not shown any more. */
     static boolean past(Quests.Kept k, Quests.Way w) { return w.marked.startsWith("-") && passed(k, "+" + w.marked.substring(1)); }
 
+    /** The need of its check: its own number; a taming's by the beast's strength, as every wild animal's ({@link Taming#need}). */
+    static int need(Quests.Way w) { return w.kind.equals("tame") ? Taming.need(w.foe) : w.need; }
+
     /** What this way still wants; "" when it can be taken now. */
     static String wants(Character c, Quests.Way w) {
         if (!w.quest.isEmpty() && Quests.kept.stream().noneMatch(k -> k.quest.equals(w.quest) && Quests.over(k, Quests.def(k)))) return "not before \"" + (Quests.defs.containsKey(w.quest) ? Quests.defs.get(w.quest).name : w.quest) + "\" is done";
@@ -188,12 +192,12 @@ final class Affairs {
             return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
         if (!w.dear.isEmpty() && dear(c, w.dear) == null) return "nobody among them is fond of you (+" + Dears.FOND + ")";
         if (!w.with.isEmpty() && w.dear.isEmpty() && !with(w.with)) return "with " + Dears.folk(w.with) + " in person, or by radio";
-        return w.skill.isEmpty() || Quests.skill(c, w) >= w.need ? "" : w.skill + " " + w.need + " needed (you " + Math.round(Quests.skill(c, w)) + ")";
+        return w.skill.isEmpty() || Quests.skill(c, w) >= need(w) ? "" : w.skill + " " + need(w) + " needed (you " + Math.round(Quests.skill(c, w)) + ")";
     }
 
     static String label(Character c, Quests.Way w) {
         Dears.Dear d = w.dear.isEmpty() ? null : dear(c, w.dear);
-        return (w.button.isEmpty() ? w.text : w.button).replace("{name}", d == null ? "somebody of theirs" : d.name) + (w.skill.isEmpty() ? "" : " (" + w.skill + " " + w.need + ")");
+        return (w.button.isEmpty() ? w.text : w.button).replace("{name}", d == null ? "somebody of theirs" : d.name) + (w.skill.isEmpty() ? "" : " (" + w.skill + " " + need(w) + (w.kind.equals("tame") ? ", by its strength" : "") + ")");
     }
 
     /** A deal struck: its step is passed, and what it brings with it. */
@@ -222,6 +226,11 @@ final class Affairs {
             Diplomacy.st.cleaned.add(n);
         }
         if (!w.clean.isEmpty()) Diplomacy.save();
+        if (w.beast != null && Menus.pl != null && Menus.pl.production != null && Menus.pl.base != null) {
+            Production.Beast b = Training.give(Menus.pl.production, Menus.pl.base, Training.own(w.beast), List.of());
+            b.name = w.beast.name;
+            Menus.pl.production.save();
+        }
     }
 
     static void effects(Quests.Def d, Map<String, Integer> rep, List<Quests.Pair> pairs, Map<String, Double> toll) {
@@ -256,7 +265,7 @@ final class Affairs {
                         else lines.add(line("  · " + w.button + ": " + no + ".", NamedTextColor.DARK_GRAY));
                         continue;
                     }
-                    if (!w.kind.equals("deal")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
+                    if (!w.kind.equals("deal") && !w.kind.equals("tame")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
                     String no = wants(k, c, w);
                     double left = hoursLeft(k, s, w);
                     if (no.isEmpty() && left > 0) {   // the 243rd: hours beside what shines, its price told first
@@ -299,6 +308,11 @@ final class Affairs {
             for (Quests.Way w : s.ways) { named.addAll(w.passes); for (Quests.Way e : w.ends.values()) named.addAll(e.passes); }
             named.removeIf(x -> x.startsWith("+"));   // a mark, no step
             for (String id : named) if (!ids.contains(id)) l.add(d.key + "/" + s.id + ": no step " + id);
+            for (Quests.Way w : s.ways) {
+                if (w.kind.equals("tame") && Arena.statblock(w.foe) == null) l.add(d.key + "/" + s.id + ": nobody knows what is tamed there (" + w.foe + ")");
+                if (w.kind.equals("tame") && w.need != 0) l.add(d.key + "/" + s.id + ": a taming's need comes from the beast's strength, not from the quest");   // the 244th
+                if (w.beast != null && Arena.statblock(w.beast.foe) == null) l.add(d.key + "/" + s.id + ": no such beast (" + w.beast.foe + ")");
+            }
         }
         Quests.Kept k = new Quests.Kept();
         for (int i = 0; i <= d.stages.size() && !over(k, d); i++) {   // can it be played to its end, step after step

@@ -61,7 +61,7 @@ final class Creatures {
             "dambeaver", new Kind("dambeaver", "Dam beaver", List.of("idle", "walk", "gnaw", "slap", "spawn", "death"),
                     org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap"))));
 
-    /** A creature of the server's own private files with a model of its own (the 243rd: a statblock's {@code model}: its name, its animations, the mob it stands on, the hitbox's scale and the stand-in's, its cries, {@code sound}: whose of ours). */
+    /** A creature of the server's own private files with a model of its own (the 243rd: a statblock's {@code model}: its name, its animations, the mob it stands on, the hitbox's scale and the stand-in's, its cries, {@code sound}: whose of ours, {@code dark}: a second model of it without its light). */
     static Kind own(String label, com.google.gson.JsonObject o) {
         Class<? extends Mob> base = org.bukkit.entity.Ocelot.class;
         try {
@@ -71,6 +71,11 @@ final class Creatures {
         Kind k = new Kind(o.get("name").getAsString(), label, words(o, "animations"), base, o.get("hitbox").getAsDouble(), o.get("stand_in").getAsDouble(), words(o, "cries"));
         KINDS.put(k.name(), k);
         VOICES.put(k.name(), o.get("sound").getAsString());
+        if (o.has("dark") && o.get("dark").getAsBoolean()) {   // the same without its light ({@link Core#out})
+            Kind d = new Kind(k.name() + Core.DARK, label, k.animations(), k.base(), k.hitbox(), k.standInScale(), k.cries());
+            KINDS.put(d.name(), d);
+            VOICES.put(d.name(), o.get("sound").getAsString());
+        }
         return k;
     }
 

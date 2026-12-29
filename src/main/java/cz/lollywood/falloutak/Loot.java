@@ -424,7 +424,7 @@ final class Loot {
         if (x.breathless) return "! " + x.name + " is not breathing: naloxone first";
         x.taken = true;
         String how = x.asleep ? "asleep from a dart" : "surrendered";
-        boolean tame = !x.person && Taming.tamable(x.foe);   // RULED 12-08 (7): an animal goes to the base bound, to be tamed
+        boolean tame = !x.person && Taming.into(x.foe) != null;   // RULED 12-08 (7): an animal goes to the base bound, to be tamed
         tellGm("the field: " + p.getName() + " took " + x.name + " (" + x.foe + ") alive, " + how + ": " + (x.person ? "a captive in the base"
                 : tame ? "bound at the base, to tame" : "for the lab"));
         if (x.person) captive(pl, x);   // TODO 14: one of the base's captives (Actions -> Captives)

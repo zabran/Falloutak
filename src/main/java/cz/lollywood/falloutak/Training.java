@@ -65,8 +65,10 @@ final class Training {
 
     /** A kind that can be taught: its name in Livestock, its row, its statblock, is it a wild one, how many tasks it can hold, which. */
     record Kind(String name, String foe, int tier, int rarity, boolean wild, int most, Set<Task> can) {
-        String an() { return ("aeio".indexOf(one().toLowerCase(Locale.ROOT).charAt(0)) >= 0 ? "an " : "a ") + one(); }
-        String one() { return switch (name) { case "Wolves" -> "wolf"; case "Copper foxes" -> "copper fox"; case "Trhač", "Radmie" -> name;
+        String an() { return own() ? name : ("aeio".indexOf(one().toLowerCase(Locale.ROOT).charAt(0)) >= 0 ? "an " : "a ") + one(); }
+        /** A hidden quest's, one of a kind: called by its name. */
+        boolean own() { return foe != null && Quests.foes.containsKey(foe); }
+        String one() { return own() ? name : switch (name) { case "Wolves" -> "wolf"; case "Copper foxes" -> "copper fox"; case "Trhač", "Radmie" -> name;
             case "Two-headed deer", "Cattle", "Wild boar", "Krtek" -> name.toLowerCase(Locale.ROOT).replace("cattle", "ox"); default -> name.toLowerCase(Locale.ROOT).replaceFirst("s$", ""); }; }
     }
 
@@ -89,6 +91,15 @@ final class Training {
         kind("Copper foxes", "copperfox", 4, 1, true, 1, Task.SEEK);
         kind("Lock raccoons", "lockraccoon", 4, 1, true, 1, Task.SEEK);
         kind("Eagle-owls", "eagleowl", 4, 1, true, 1, Task.HUNT);
+    }
+
+    /** A hidden quest's creature that comes to live with the players ({@link Quests.Beast}): a head of the big beasts' row (its stall, its fodder, its care) that can be taught as any of them; its kind is known again after a restart. */
+    static Kind own(Quests.Beast q) {
+        Set<Task> can = EnumSet.noneOf(Task.class);
+        for (String t : q.can) can.add(Task.valueOf(t));
+        Kind k = new Kind(q.name, q.foe, 3, 3, true, q.most, can);
+        KINDS.put(k.name(), k);
+        return k;
     }
 
     /** The trainer's hours a day with one animal (Pathfinder: 3 a day an animal), how many he teaches at once. */
@@ -239,7 +250,7 @@ final class Training {
 
     /** {@code k}: how many times over what its levels bring counts (*Animal Husbandry* twice, TODO 59). */
     static Battle.Target figure(Beast b, String name, java.util.Random r, int k) {
-        Battle.Target t = Arena.target(Arena.FOES.get(kind(b).foe), name, r);
+        Battle.Target t = Arena.target(Arena.statblock(kind(b).foe), name, r);
         if (b.level <= 1) return t;
         t.hpMax = (int) Math.round(t.hpMax * by(b, k * L_HP));
         t.hp = t.hpMax;

@@ -83,4 +83,4 @@ ANIM = {
 }
 
 if __name__ == "__main__":
-    write(Model("leopard", TEX, model(), ANIM), sides=("walk", "pounce"), view=dict(yaw=150, pitch=20, scale=7, center=(0, 9, 4), size=(480, 300)))
+    write(Model("leopard", TEX, model(), ANIM), "none: no picture of ours (presentation, notes, wiki); after the real snow leopard", sides=("walk", "pounce"), view=dict(yaw=150, pitch=20, scale=7, center=(0, 9, 4), size=(480, 300)))

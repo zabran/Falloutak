@@ -27,6 +27,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   Pirates' escapees Tier IV (their gene pens, {@link Production#geneWeek}).</li>
  *   <li><b>Never tamed</b>: people (captives), machines, the sapient (the Mývalové, a lucid Jóžin), a colony or a swarm (the bees' own
  *   way), a giant tick (a parasite: nothing to tame) and a lone hornet (its nest is a colony with no honey to take) [mine].</li>
+ *   <li><b>A hidden quest's creature</b> with a "tame" way (the 244th: *"we already have rules for taming ... just reuse it"*): the same need calm (the quest's way) and in a fight; what comes of it is the quest's, no row of the store.</li>
  * </ul>
  * [the rows and the numbers mine, EXAMPLE]
  */
@@ -73,7 +74,7 @@ final class Taming {
     /** What a tamed one becomes; null: not to be tamed (the sapient, a colony, the rabid: dead in days). */
     static Into into(String foeKey) { return foeKey == null ? null : INTO.get(foeKey); }
 
-    static boolean tamable(String foeKey) { return into(foeKey) != null; }
+    static boolean tamable(String foeKey) { return into(foeKey) != null || Quests.tames(foeKey); }
 
     /** Its need to be caught and tamed: by its strength (its kill XP), {@link Rules#tameNeed}. */
     static int need(String foeKey) {
@@ -82,7 +83,7 @@ final class Taming {
     }
 
     static String name(String foeKey) {
-        Arena.Foe f = Arena.FOES.get(foeKey);
+        Arena.Foe f = Arena.statblock(foeKey);
         return f == null ? foeKey : f.name();
     }
 
@@ -125,7 +126,7 @@ final class Taming {
     // ------------------------------------------------------------------ taken alive
     /** One taken alive goes to the base bound, waiting to be tamed. */
     static String bind(Production pr, String foeKey) {
-        if (!tamable(foeKey) || pr == null) return "! it cannot be tamed";
+        if (into(foeKey) == null || pr == null) return "! it cannot be tamed";
         Production.Bound b = new Production.Bound();
         b.key = foeKey;
         b.name = name(foeKey);
@@ -135,7 +136,7 @@ final class Taming {
     }
 
     /** A world-map kind's wild animal (its statblock key), or null: no person, robot or horror. */
-    static String animal(String kind) { String f = kind != null && kind.startsWith("creature:") ? kind.substring(9) : null; return f != null && tamable(f) ? f : null; }
+    static String animal(String kind) { String f = kind != null && kind.startsWith("creature:") ? kind.substring(9) : null; return into(f) != null ? f : null; }
 
     /** The world-map kind's statblock key, if a single tamable animal (not one with its own way: the geese, the frogs, the bees). */
     static String meetingKey(Travel.Met m) {
@@ -143,7 +144,7 @@ final class Taming {
         String k = m.e.kind().key();
         if (!k.startsWith("creature:")) return null;
         String f = k.substring(9);
-        return tamable(f) ? f : null;
+        return into(f) != null ? f : null;
     }
 
     static void buttons(FalloutakPlugin pl, Player p, Travel.Met m, List<Ui.Btn> b) {
@@ -196,8 +197,8 @@ final class Taming {
         t.talking = false;
         t.flees = false;
         t.group = Npcs.group(Npcs.Side.PARTY);
-        return "Biology " + bio + " ≥ " + need + ": in the middle of the fight " + t.name + " comes to your hand and turns on its own. Tamed: "
-                + "after the fight it goes to the base (" + into(t.foe).name() + ").";
+        return "Biology " + bio + " ≥ " + need + ": in the middle of the fight " + t.name + " comes to your hand and turns on its own. Tamed"
+                + (into(t.foe) == null ? "." : ": after the fight it goes to the base (" + into(t.foe).name() + ").");
     }
 
     /** After a fight: the tamed ones alive go to the base into their rows (a fallen trained one: `Battle.checkOver`). */

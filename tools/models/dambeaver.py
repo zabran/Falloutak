@@ -72,4 +72,4 @@ ANIM = {
 }
 
 if __name__ == "__main__":
-    write(Model("dambeaver", TEX, model(), ANIM), sides=("walk", "slap"), view=dict(yaw=150, pitch=20, scale=7, center=(0, 7, 2), size=(480, 300)))
+    write(Model("dambeaver", TEX, model(), ANIM), "none: no picture of ours (presentation, notes, wiki); after the real beaver, a big man in weight", sides=("walk", "slap"), view=dict(yaw=150, pitch=20, scale=7, center=(0, 7, 2), size=(480, 300)))

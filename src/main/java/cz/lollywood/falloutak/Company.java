@@ -68,7 +68,7 @@ final class Company {
     static One of(Production.Beast b) {
         Training.Kind k = Training.kind(b);
         if (k == null) return null;
-        Arena.Foe f = k.foe() == null ? null : Arena.FOES.get(k.foe());
+        Arena.Foe f = Arena.statblock(k.foe());
         return body("beast:" + b.id, b.name + " (" + k.one() + ")", Eats.FODDER, Production.HEAD_FEED[k.tier()][k.rarity()], grazed(k.tier(), k.rarity()), Production.headWater(k.tier(), k.rarity()),
                 f == null ? GOAT_KG : f.massKg(), false, f == null ? GOAT : f.a());
     }

@@ -81,7 +81,22 @@ def creep(m, anim="walk", steps=48, near=0.6):
     return push / n * steps if n else None
 
 
-def write(m, sides=("walk",), view=None, side=None):
+def looks(look, w, h):
+    """The sheet's first cell: what it was made after. A picture's path, or in words why there is none (`none: ...`): whoever looks at the sheet sees both side by side (the 244th: a creature
+    had been modelled from a line of a note while its picture lay in the presentation)."""
+    im = Image.new("RGB", (w, h), (12, 14, 18))
+    if look.startswith("none:"):
+        for i in range(0, len(look), 70):
+            ImageDraw.Draw(im).text((8, 8 + i // 70 * 14), look[i:i + 70], fill=(220, 220, 220))
+        return "made after no picture", im
+    a = Image.open(look).convert("RGB")
+    a.thumbnail((w, h), Image.LANCZOS)
+    im.paste(a, ((w - a.width) // 2, (h - a.height) // 2))
+    return "MADE AFTER: " + os.path.basename(look), im
+
+
+def write(m, look, sides=("walk",), view=None, side=None):
+    assert look.startswith("none: ") or os.path.exists(look), "what does it look like? a picture's path, or 'none: where it was looked for'"
     way = creep(m) if "walk" in m.animations else None
     assert way is None or way > 0.5, "%s walks backwards or slides on the spot: %.2f px a cycle" % (m.name, way)
     os.makedirs(os.path.join(ROOT, "models"), exist_ok=True)
@@ -102,6 +117,7 @@ def write(m, sides=("walk",), view=None, side=None):
             stills.append(("%s %.2f s" % (an, a["length"] * i / n), frames[i]))
     cols = 3
     w, h = stills[0][1].size
+    stills.insert(0, looks(look, w, h))
     sheet = Image.new("RGB", (cols * w, ((len(stills) + cols - 1) // cols) * (h + 18)), (20, 22, 28))
     d = ImageDraw.Draw(sheet)
     for i, (label, im) in enumerate(stills):

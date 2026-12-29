@@ -17,9 +17,9 @@ def uid():
 
 
 class Cube:
-    def __init__(self, name, frm, to, uv, inflate=0.0):
-        """uv: face -> [u1, v1, u2, v2] in texture pixels (a face left out is not drawn)."""
-        self.name, self.frm, self.to, self.uv, self.inflate, self.uuid = name, list(frm), list(to), uv, inflate, uid()
+    def __init__(self, name, frm, to, uv, inflate=0.0, light=0):
+        """uv: face -> [u1, v1, u2, v2] in texture pixels (a face left out is not drawn); light: 0-15, what it shines by itself in the dark."""
+        self.name, self.frm, self.to, self.uv, self.inflate, self.light, self.uuid = name, list(frm), list(to), uv, inflate, light, uid()
 
 
 class Bone:
@@ -35,7 +35,7 @@ class Bone:
 
 class Model:
     def __init__(self, name, texture, roots, animations):
-        """texture: a PIL RGBA image · animations: name -> {"length", "loop" (loop|once|hold), "bones": {bone: {"rotation"|"position": [(t, (x, y, z))]}}}
+        """texture: a PIL RGBA image · animations: name -> {"length", "loop" (loop|once|hold), "bones": {bone: {"rotation"|"position"|"scale": [(t, (x, y, z))]}}}
         with the values as Blockbench's keyframes hold them."""
         self.name, self.texture, self.roots, self.animations = name, texture, roots, animations
 
@@ -54,7 +54,7 @@ class Model:
             by_name[b.name] = b
             kids = []
             for c in b.cubes:
-                elements.append({"name": c.name, "box_uv": False, "rescale": False, "locked": False, "light_emission": 0,
+                elements.append({"name": c.name, "box_uv": False, "rescale": False, "locked": False, "light_emission": c.light,
                                  "render_order": "default", "allow_mirror_modeling": True, "from": c.frm, "to": c.to,
                                  "autouv": 0, "color": 0, "inflate": c.inflate, "origin": list(b.origin), "rotation": [0, 0, 0],
                                  "faces": {f: ({"uv": c.uv[f], "texture": 0} if f in c.uv else {"uv": [0, 0, 0, 0], "texture": None})
@@ -96,13 +96,14 @@ class Model:
 
     # ------------------------------------------------------------------ posing
     def sample(self, anim, t):
-        """bone -> (rotation (x, y, z), position (x, y, z)) of the keyframes at time t (linear between them)."""
+        """bone -> (rotation, position, scale), each (x, y, z), of the keyframes at time t (linear between them)."""
         out = {}
         if anim is None:
             return out
         a = self.animations[anim]
         for bn, chans in a["bones"].items():
             r = p = (0.0, 0.0, 0.0)
+            s = (1.0, 1.0, 1.0)
             for ch, keys in chans.items():
                 keys = sorted(keys)
                 if t <= keys[0][0]:
@@ -119,9 +120,11 @@ class Model:
                             break
                 if ch == "rotation":
                     r = v
+                elif ch == "scale":
+                    s = v
                 else:
                     p = v
-            out[bn] = (r, p)
+            out[bn] = (r, p, s)
         return out
 
 
@@ -148,17 +151,17 @@ def corners(c):
     }
 
 
-def posed_quads(model, anim=None, t=0.0):
-    """Every textured face in model space: (4 corners, uv)."""
+def posed_quads(model, anim=None, t=0.0, lights=False):
+    """Every textured face in model space: (4 corners, uv); {lights}: also what its cube shines by itself."""
     pose = model.sample(anim, t)
     quads = []
 
     def visit(b, parent_m, parent_origin):
-        r, p = pose.get(b.name, ((0, 0, 0), (0, 0, 0)))
+        r, p, s = pose.get(b.name, ((0, 0, 0), (0, 0, 0), (1, 1, 1)))
         R = rot((b.rotation[0] - r[0], b.rotation[1] - r[1], b.rotation[2] + r[2]))
         T = np.array(b.origin, float) - np.array(parent_origin, float) + np.array((-p[0], p[1], p[2]), float)
         M = np.eye(4)
-        M[:3, :3] = R
+        M[:3, :3] = R @ np.diag(s)
         M[:3, 3] = T
         M = parent_m @ M
         for c in b.cubes:
@@ -169,7 +172,7 @@ def posed_quads(model, anim=None, t=0.0):
                 for q in pts:
                     v = np.array(q, float) - np.array(b.origin, float)
                     w.append((M @ np.append(v, 1.0))[:3])
-                quads.append((w, c.uv[f]))
+                quads.append((w, c.uv[f], c.light) if lights else (w, c.uv[f]))
         for k in b.children:
             visit(k, M, b.origin)
 
@@ -206,14 +209,18 @@ def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.
                     x, y = int(p0[0] + (p1[0] - p0[0]) * s), int(p0[1] + (p1[1] - p0[1]) * s)
                     if 0 <= x < W and 0 <= y < H:
                         img[y, x] = (52, 58, 70)
-    for pts, uv in posed_quads(model, anim, t):
+    quads = posed_quads(model, anim, t, lights=True)
+    clear = {tuple(uv): bool(((a := tex[int(min(uv[1], uv[3])):int(max(uv[1], uv[3])), int(min(uv[0], uv[2])):int(max(uv[0], uv[2])), 3]) > 8).any() and (a[a > 8] < 250).any()) for _p, uv, _l in quads}
+    # what light passes through is drawn last, the farthest first, over what stands behind it
+    quads.sort(key=lambda q: (1, float(np.mean([proj(p)[2] for p in q[0]]))) if clear[tuple(q[1])] else (0, 0.0))
+    for pts, uv, lit in quads:
         P = [proj(p) for p in pts]
         n = np.cross(np.array(pts[1]) - np.array(pts[0]), np.array(pts[3]) - np.array(pts[0]))
         nl = np.linalg.norm(n)
         if nl < 1e-9:
             continue
         n /= nl
-        shade = 0.55 + 0.45 * max(0.0, float(n @ light))
+        shade = 1.0 if lit else 0.55 + 0.45 * max(0.0, float(n @ light))
         u1, v1, u2, v2 = uv
         UV = [(u1, v1), (u2, v1), (u2, v2), (u1, v2)]
         for tri in ((0, 1, 2), (0, 2, 3)):
@@ -245,7 +252,11 @@ def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.
             vi = np.clip(v.astype(int), 0, th - 1)
             col = tex[vi, ui]
             m &= col[..., 3] > 8
-            sub[m] = z[m]
             region = img[y0:y1 + 1, x0:x1 + 1]
+            if clear[tuple(uv)]:
+                al = col[..., 3:][m] / 255.0
+                region[m] = region[m] * (1 - al) + col[..., :3][m] * shade * al
+                continue
+            sub[m] = z[m]
             region[m] = col[..., :3][m] * shade
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))

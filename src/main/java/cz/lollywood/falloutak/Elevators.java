@@ -38,7 +38,8 @@ import static cz.lollywood.falloutak.Menus.say;
  * <ul>
  * <li>one that runs takes whoever stands at its door to any floor; a dead one (the EMP, no power) is a shaft to climb: Athletics {@link #CLIMB} a floor, {@link #CLIMB_MIN} minutes each: in a ruin often the only way up;</li>
  * <li>the GM gives it power, takes it, mends it;</li>
- * <li>near somebody's misfortune ({@link Capers#elevator}) it goes wrong every time, each time its own way ({@link Mishap}), and even a dead one comes when it is called.</li>
+ * <li>near somebody's misfortune ({@link Capers#elevator}) it goes wrong every time, each time its own way ({@link Mishap}), and even a dead one comes when it is called; two times in seven as the first one did (the
+ * 244th: *"with some chance the original, i.e. crash or explode"*): down the whole shaft, or into the air, by the game's own falls and blasts.</li>
  * </ul>
  */
 final class Elevators implements Listener {
@@ -58,7 +59,7 @@ final class Elevators implements Listener {
     record At(Lift lift, int floor) {}
 
     /** What goes wrong. */
-    enum Mishap { STUCK, WRONG, DROP, WITHOUT, MUSIC }
+    enum Mishap { STUCK, WRONG, DROP, WITHOUT, MUSIC, CRASH, BURST }
 
     final FalloutakPlugin pl;
     final List<Lift> lifts = new ArrayList<>();
@@ -107,6 +108,7 @@ final class Elevators implements Listener {
     String why(Lift l) {
         return switch (state.getOrDefault(l.key(), "")) {
             case "broken" -> "its cable hangs down the shaft";
+            case "burst" -> "where it was there is a hole, black all round";
             case "off" -> "there is no power";
             default -> "dead since the EMP, and there is no power";
         };
@@ -172,6 +174,21 @@ final class Elevators implements Listener {
                 for (Player q : in) { String r = Part3.fall(pl.character(q), blocks, rnd); if (r != null) Log.send(q, Component.text(r, NamedTextColor.RED)); }
                 return "Damn elevator.";
             }
+            case CRASH -> {   // nothing holds it: from the higher of the two floors down the whole shaft
+                double blocks = l.floors()[Math.max(from, to)] - l.floors()[0];
+                move(l, 0, in);
+                set(l, "broken");
+                tell(in, first + "Halfway up the cable goes, and then the brakes. It takes the whole shaft with it, down to the ground floor and a little further.");
+                for (Player q : in) { String r = Part3.fall(pl.character(q), blocks, rnd); if (r != null) Log.send(q, Component.text(r, NamedTextColor.RED)); }
+                return "Damn elevator.";
+            }
+            case BURST -> {
+                move(l, to, in);
+                set(l, "burst");
+                tell(in, first + "Floor " + l.no()[to] + ". The doors open, you are out, something in the motor clicks three times, and the elevator EXPLODES.");
+                burst(l.door(who.getWorld(), to), rnd);
+                return "Damn elevator.";
+            }
             case WITHOUT -> {
                 List<Player> gone = new ArrayList<>(in);
                 if (gone.size() > 1) gone.remove(who); else { return tell(in, first + "The doors open, wait till you are nearly in, close and go to floor " + l.no()[to] + " without you."); }
@@ -183,6 +200,28 @@ final class Elevators implements Listener {
                 move(l, to, in);
                 return tell(in, first + "Floor " + l.no()[to] + ". All the way it plays a song from 2038, so loud that the whole house has heard it.");
             }
+        }
+    }
+
+    /** The cabin's blast, a grenade's: every part of him by its share seen from it, through his armour; the ears further out. */
+    private void burst(Location at, Random rnd) {
+        World w = at.getWorld();
+        Location c = at.clone().add(0, 0.5, 0);
+        Battle.cosmetic(() -> w.spawnParticle(org.bukkit.Particle.EXPLOSION, c, 3, 0.6, 0.6, 0.6));
+        Sfx.at(c, "explosion");
+        for (Player q : w.getPlayers()) {
+            Character k = pl.characters.containsKey(q.getUniqueId()) ? pl.character(q) : null;
+            double d = q.getLocation().add(0, 1, 0).distance(c);
+            if (k == null || d > 3 * Combat.GRENADE_RADIUS + 0.5) continue;
+            StringBuilder s = new StringBuilder("The blast: ");
+            if (d <= Combat.GRENADE_RADIUS + 0.5) {
+                Character.BlastHit h = k.blastHit(Rules.bearing(q.getLocation().getYaw(), q.getLocation().getX(), q.getLocation().getZ(), c.getX(), c.getZ()),
+                        Combat.GRENADE_MIN + rnd.nextInt(Combat.GRENADE_MAX - Combat.GRENADE_MIN + 1), 0, "Normal");
+                if (!h.log().isEmpty()) Items.writeArmour(q, k);
+                s.append(Hud.hit(k, h.dmg(), "normal")).append(h.log()).append(". ");
+            }
+            String ears = k.blast(d, Combat.GRENADE_RADIUS, rnd);
+            Log.send(q, Component.text(s + (ears.isEmpty() ? "" : "Your ears: " + ears + "."), NamedTextColor.RED));
         }
     }
 

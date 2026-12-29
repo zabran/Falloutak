@@ -1130,7 +1130,7 @@ final class Arena {
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun() && foe.weapons().isEmpty()) t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
-        if (foe.core() != null) Core.meet(t, foe.core());   // the 242nd: a hidden quest's creature that burns its radiation
+        if (foe.core() != null && !Core.out(foe.core())) Core.meet(t, foe.core());   // the 242nd: a hidden quest's creature that burns its radiation
         Harvest.fit(t);   // the 214th: who has an implant in him
         t.xp = Battle.killXp(t);
         return t;
@@ -1210,10 +1210,13 @@ final class Arena {
         return new Armour((int) Math.round(mdt / sum), Math.round(mdr / sum * 1000) / 1000.0, dt, dr, List.copyOf(worn), fdt, fdr);
     }
 
+    /** The statblock of this key: the battle map's, else a hidden quest's own creature's; null: neither. */
+    static Foe statblock(String key) { return key == null ? null : FOES.containsKey(key) ? FOES.get(key) : Quests.foes.get(key); }
+
     /** A kill XP the GM names (06b; TODO 41): a statblock's key (its figure's kill XP) or the number itself; -1 = neither. */
     static long xpOfKey(String s) {
         String k = s.trim();
-        Foe f = FOES.get(k);
+        Foe f = statblock(k);
         if (f != null) {
             Battle.Target t = target(f, f.name(), new Random(0));
             // a person's statblock, named by the GM or in the tables: a man in its own whole-body armour (each man met pays by what he
@@ -1352,6 +1355,7 @@ final class Arena {
     static LivingEntity spawn(World w, Foe foe, Location at, String name) {
         LivingEntity e;
         Creatures.Kind ck = foe.creature().isEmpty() ? null : Creatures.KINDS.get(foe.creature());
+        if (ck != null && foe.core() != null && Core.out(foe.core())) ck = Creatures.KINDS.getOrDefault(foe.creature() + Core.DARK, ck);   // healed, it shines no more
         if (ck != null) e = Creatures.spawn(ck, at);
         else {
             EntityType type;

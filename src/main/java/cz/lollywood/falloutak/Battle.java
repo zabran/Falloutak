@@ -5233,7 +5233,7 @@ public final class Battle implements Listener {
         int k = 5;
         for (Production.Beast own : Training.with(pl.production, p.getUniqueId().toString())) {
             Training.Kind kd = Training.kind(own);
-            Arena.Foe foe = kd == null || kd.foe() == null || !Training.knows(own, Training.Task.FIGHT) ? null : Arena.FOES.get(kd.foe());
+            Arena.Foe foe = kd == null || kd.foe() == null || !Training.knows(own, Training.Task.FIGHT) ? null : Arena.statblock(kd.foe());
             if (foe == null) continue;
             Location at = PlayerDrones.beside(p, k++);
             String name = own.name + " (" + kd.one() + ")";
