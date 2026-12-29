@@ -546,10 +546,11 @@ final class Works {
         Production.Workforce wf = hands(p);
         List<Production.Worker> c = r != null ? pr.candidates(x, r, wf, List.of()) : pr.upkeepCandidates(x, wf);
         List<String> ids = new ArrayList<>();
-        for (Production.Worker w : c) ids.add(w.id());
+        Map<String, Production.Worker> by = new HashMap<>();   // each looked up once, not everybody again for every line (12-29)
+        for (Production.Worker w : c) { ids.add(w.id()); by.put(w.id(), w); }
         String sk = r != null ? r.skill : x.kind() == null ? "Crafting" : x.kind().upkeep_skill;
         pick(p, "Add a worker: " + x.name, ids.isEmpty() ? "Nobody free fits." : "The free workers, the best at " + sk + " first.", ids,
-                w -> { Production.Worker k = pr.worker(w, wf); return k == null ? w : k.label() + " · " + sk + " " + Math.round(k.skill(sk)); },
+                w -> by.get(w).label() + " · " + sk + " " + Math.round(by.get(w).skill(sk)),
                 w -> "into the crew of " + x.name, (y, w) -> {
                     Production.Worker k = pr.worker(w, hands(y));
                     String m = k == null ? "! gone" : pr.add(x, k, hands(y));

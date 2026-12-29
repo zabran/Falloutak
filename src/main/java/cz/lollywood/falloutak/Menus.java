@@ -57,6 +57,9 @@ final class Menus {
 
     /** Lists longer than this get a filter first (Marek 11-17: "You need to replace that with lists, best with filters."). */
     static final int FILTER_AT = 10;
+    /** At most so many of a list on one page (12-29: the bots' round opened the free workers of a group of thousands, and the server stood still making their buttons); every list of the game's own things (the names
+     *  of all items, some 700) still stands whole. */
+    static final int PICK_PAGE = 1000;
 
     /**
      * A list to pick from: one button a value, its details on hover (Marek 11-17: a cycling input is unusable over 3 values); a filter
@@ -68,7 +71,11 @@ final class Menus {
     }
 
     static void pick(Player p, String title, String text, List<String> values, Function<String, String> label, Function<String, String> tip,
-                     BiConsumer<Player, String> then, Consumer<Player> back, String filter) {
+                     BiConsumer<Player, String> then, Consumer<Player> back, String filter) { pick(p, title, text, values, label, tip, then, back, filter, 0); }
+
+    /** The list from its {@code from}th match on, {@link #PICK_PAGE} at a time; the filter looks through all of it. */
+    static void pick(Player p, String title, String text, List<String> values, Function<String, String> label, Function<String, String> tip,
+                     BiConsumer<Player, String> then, Consumer<Player> back, String filter, int from) {
         String f = filter == null ? "" : filter.trim().toLowerCase(Locale.ROOT);
         List<Ui.Btn> b = new ArrayList<>();
         List<Ui.In> in = new ArrayList<>();
@@ -78,12 +85,16 @@ final class Menus {
             b.add(form("Filter", "show only what contains the text", (v, x) -> pick(x, title, text, values, label, tip, then, back, v.getText("f"))));
         }
         int n = 0;
+        boolean more = false;
         for (String v : values) {
+            if (f.isEmpty() && n < from) { n++; continue; }
+            if (n >= from + PICK_PAGE) { more = true; break; }
             String l = label.apply(v);
             if (!f.isEmpty() && !l.toLowerCase(Locale.ROOT).contains(f) && !tip.apply(v).toLowerCase(Locale.ROOT).contains(f)) continue;
-            b.add(btn(l, tip.apply(v), x -> then.accept(x, v)));
-            n++;
+            if (n++ >= from) b.add(btn(l, tip.apply(v), x -> then.accept(x, v)));
         }
+        if (from > 0) b.add(btn("The " + PICK_PAGE + " before", "back in the list", x -> pick(x, title, text, values, label, tip, then, back, filter, Math.max(0, from - PICK_PAGE))));
+        if (more) b.add(btn("The next ones", (f.isEmpty() ? values.size() - from - PICK_PAGE + " more" : "more that match") + "; or write a filter", x -> pick(x, title, text, values, label, tip, then, back, filter, from + PICK_PAGE)));
         List<Component> lines = new ArrayList<>();
         if (!text.isEmpty()) lines.add(line(text, NamedTextColor.GRAY));
         if (n == 0) lines.add(line("Nothing matches: change the filter.", NamedTextColor.RED));
@@ -480,6 +491,7 @@ final class Menus {
             b.add(btn(c.working ? "Stop working" : "Work in the base", "downtime work: 1 XP an hour while the GM passes time (06b), "
                     + "into your group's pool too" + (c.workedHours > 0 ? "; " + c.workedHours + " h waiting" : ""),
                     x -> { c.working = !c.working; if (c.working) c.sleeping = false; actions(x); }));
+            if (pl.elevators != null) pl.elevators.button(p, b);   // TODO 256: at an elevator's door
             if (pl.bats != null && pl.bats.at(p) >= 0 && !pl.battle.inBattle(p)) {   // TODO 77 (12-04): in a bats' roost under Jihlava
                 b.add(btn("Collect guano", "an hour scraping the roost's floor: Bat guano, Chemicals I (the nitre of black powder)",
                         x -> { say(x, pl.bats.collectGuano(x, c)); actions(x); }));

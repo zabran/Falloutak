@@ -31,6 +31,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** TODO 77: the raven flocks, the dying's sign (RULED 12-02). */
     Ravens ravens;
     Bats bats;
+    Elevators elevators;
     Gang gang;
     /** 12-04 (11): the GM in an NPC's body. */
     Possess possess;
@@ -59,7 +60,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 for (Population.Person p : roster.pop.people) {
                     String a = p.activity == null ? "" : p.activity.trim().toLowerCase(java.util.Locale.ROOT);
                     if (!(a.isEmpty() || a.equals("idling") || a.equals("idle") || a.equals("production") || a.equals("gathering")) || p.group.isBlank()) continue;
-                    Character sb = sheets.computeIfAbsent(p.group.toLowerCase(java.util.Locale.ROOT), g -> roster.statblock(p.group));
+                    Character sb = sheet(sheets, p.group);
                     l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb, 1, p.group));
                 }
                 // TODO 14: a slave works as the base's people do, still guarded, at 25 % + the best guard's Leadership / 4 % of his skill
@@ -74,7 +75,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                 java.util.Set<String> taken = takenWorkers();
                 for (Population.Group g : roster.pop.groups) {
                     if (g.heads <= 0) continue;
-                    Character sb = sheets.computeIfAbsent(g.name.toLowerCase(java.util.Locale.ROOT), x -> roster.statblock(g.name));
+                    Character sb = sheet(sheets, g.name);
                     List<String> ids = new ArrayList<>();
                     for (Production.Building b : production.buildings) for (String id : b.crew) if (Population.isHead(id) && Population.headGroup(id).equalsIgnoreCase(g.name)) ids.add(id);
                     ids.addAll(roster.pop.idleHeads(g.name, taken));
@@ -85,6 +86,13 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     if (c.working && !c.dead) l.add(new Production.Worker("pc:" + pl.getUniqueId(), c.name.isBlank() ? pl.getName() : c.name, c, 1, c.group));
                 }
                 return l;
+            }
+
+            /** A group's statblock, looked for once a call: a group that has none is remembered too (12-29: its folder was read again for each of its people). */
+            private Character sheet(java.util.Map<String, Character> sheets, String group) {
+                String k = group.toLowerCase(java.util.Locale.ROOT);
+                if (!sheets.containsKey(k)) sheets.put(k, roster.statblock(group));
+                return sheets.get(k);
             }
 
             @Override public void award(String id, long xp, String why) {
@@ -188,6 +196,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getServer().getScheduler().runTaskTimer(this, ravens::draw, 20L, 2L);   // TODO 77: the flocks circling (the look: real time)
         bats = new Bats(this);
         getLogger().info(bats.load(getDataFolder().toPath()));   // TODO 77: the bats' roosts under Jihlava (underground.json)
+        elevators = new Elevators(this);
+        getLogger().info(elevators.load(getDataFolder().toPath()));   // TODO 256: the city houses' elevators (elevators.json)
+        getServer().getPluginManager().registerEvents(elevators, this);
         gang = new Gang(this);
         getLogger().info(gang.load(getDataFolder().toPath()));   // 12-04: the cellar gang's gates and people under Jihlava
         getLogger().info(anomalies.loadFields(getDataFolder().toPath()));   // 12-05 (2): the map's own anomaly fields

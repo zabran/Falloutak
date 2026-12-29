@@ -37,7 +37,7 @@ final class Creatures {
     record Kind(String name, String label, List<String> animations, Class<? extends Mob> base, double hitbox, double standInScale,
                 List<String> cries) {}
 
-    static final Map<String, Kind> KINDS = Map.of(
+    static final Map<String, Kind> KINDS = new java.util.LinkedHashMap<>(Map.of(
             "radmie", new Kind("radmie", "Radmie", List.of("idle", "walk", "rise", "lunge", "hide", "spawn", "death"),
                     Silverfish.class, 2.0, 4.0, List.of("lunge")),
             // Marek 11-13: "a gigantic boar ... can move fast in straight direction and even just the mass alone makes it deadly";
@@ -59,10 +59,36 @@ final class Creatures {
             "leopard", new Kind("leopard", "Snow leopard", List.of("idle", "walk", "pounce", "spawn", "death"),
                     org.bukkit.entity.Ocelot.class, 1.4, 1.9, List.of("pounce")),
             "dambeaver", new Kind("dambeaver", "Dam beaver", List.of("idle", "walk", "gnaw", "slap", "spawn", "death"),
-                    org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap")));
+                    org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap"))));
+
+    /** A creature of the server's own private files with a model of its own (the 243rd: a statblock's {@code model}: its name, its animations, the mob it stands on, the hitbox's scale and the stand-in's, its cries, {@code sound}: whose of ours). */
+    static Kind own(String label, com.google.gson.JsonObject o) {
+        Class<? extends Mob> base = org.bukkit.entity.Ocelot.class;
+        try {
+            Class<?> c = org.bukkit.entity.EntityType.valueOf(o.get("base").getAsString()).getEntityClass();
+            if (c != null && Mob.class.isAssignableFrom(c)) base = c.asSubclass(Mob.class);
+        } catch (IllegalArgumentException ignored) { }
+        Kind k = new Kind(o.get("name").getAsString(), label, words(o, "animations"), base, o.get("hitbox").getAsDouble(), o.get("stand_in").getAsDouble(), words(o, "cries"));
+        KINDS.put(k.name(), k);
+        VOICES.put(k.name(), o.get("sound").getAsString());
+        return k;
+    }
+
+    /** Whose cry an own creature has (its name → a key of the sounds). */
+    static final Map<String, String> VOICES = new java.util.HashMap<>();
+
+    static String voice(Kind k) { return VOICES.getOrDefault(k.name(), k.name()); }
+
+    private static List<String> words(com.google.gson.JsonObject o, String key) {
+        List<String> l = new java.util.ArrayList<>();
+        if (o.has(key)) o.getAsJsonArray(key).forEach(e -> l.add(e.getAsString()));
+        return List.copyOf(l);
+    }
 
     /** The movement of its attack in its model. */
     static String strike(Battle.Target t) { return t.attack.equals("gore") ? "gore" : t.stoop ? "stoop" : t.slime > 0 ? "rasp" : t.gnaws ? "gnaw" : t.name.startsWith("Snow leopard") ? "pounce" : "lunge"; }
+
+    static final java.util.Set<String> ATTACKS = java.util.Set.of("gore", "stoop", "rasp", "gnaw", "pounce", "lunge");
 
     static final String TAG = "falloutak_creature";
 
@@ -133,14 +159,15 @@ final class Creatures {
             if (scale != null) scale.setBaseValue(scale(k, modelsOn()));
         });
         if (modelsOn()) BmModels.attach(base, k.name());
-        Sfx.at(at, k.name());
+        Sfx.at(at, voice(k));
         return base;
     }
 
     /** Plays an animation: the model's (if BetterModel is on), the creature's cry, the Trhač's pollen. True if the model showed it. */
     static boolean play(LivingEntity e, String anim) {
         Kind k = kindOf(e);
-        if (k.cries().contains(anim)) Sfx.at(e.getLocation(), k.name());
+        if (e != null && e.getScoreboardTags().contains(TAG) && !k.animations().contains(anim) && !k.cries().isEmpty() && ATTACKS.contains(anim)) anim = k.cries().get(0);   // its own way to strike
+        if (k.cries().contains(anim)) Sfx.at(e.getLocation(), voice(k));
         if ("pollen".equals(anim)) pollen(e.getLocation());
         return modelsOn() && BmModels.animate(e, anim);
     }

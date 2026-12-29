@@ -108,4 +108,23 @@ class MenusTest extends MockGame {
         assertTrue(made.tags.contains("Medicine"));
         assertTrue(page().title().endsWith("Overview"));
     }
+
+    /** 12-29: the free workers of a group of thousands on one page stopped the server. */
+    @Test
+    void aLongListIsShownAPageAtATimeAndFilteredWhole() {
+        PlayerMock p = player();
+        java.util.List<String> all = java.util.stream.IntStream.range(0, 5000).mapToObj(i -> "man " + i).toList(), took = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        Menus.pick(p, "Who", "", all, v -> { asked.incrementAndGet(); return v; }, v -> "tip", (x, v) -> took.add(v), x -> { });
+        assertEquals(Menus.PICK_PAGE + 2, page().buttons().size(), "the filter, a page of them, the next ones");
+        assertTrue(asked.get() <= Menus.PICK_PAGE + 1, "the rest not even asked for their names");
+        click("The next ones");
+        click("The next ones");
+        assertTrue(page().buttons().stream().anyMatch(b -> b.label().equals("man " + 2 * Menus.PICK_PAGE)));
+        click("The " + Menus.PICK_PAGE + " before");
+        clickAndClose("man " + Menus.PICK_PAGE);
+        click("Filter", "f", "man 4999");
+        clickAndClose("man 4999");
+        assertEquals(java.util.List.of("man " + Menus.PICK_PAGE, "man 4999"), took);
+    }
 }

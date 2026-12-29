@@ -392,7 +392,7 @@ final class WorldMap {
     /** A coarse kind a power's own patrols leave be (TODO 140): its patrols and armies, the traders. */
     static boolean peaceful(String key) { return key.startsWith("patrol") || key.startsWith("army") || key.equals("traders"); }
     String terrainAt(int i, int j) { return TERRAIN[terrain[i * w + j]]; }
-    int groundAt(int i, int j) { int g = ground[i * w + j]; return g <= 0 || Diplomacy.st.cleaned.isEmpty() ? g : Math.max(0, g - Diplomacy.eased(this, i, j)); }
+    int groundAt(int i, int j) { int g = ground[i * w + j]; return g < 0 || Diplomacy.st.cleaned.isEmpty() ? g : Math.max(0, Math.min(3, g - Diplomacy.eased(this, i, j))); }
 
     /**
      * THE RADIATION PLACES (Marek 12-16, 77th: *"the radiation areas are "places", there should be areas where you can get irradiated, if

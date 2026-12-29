@@ -798,7 +798,7 @@ final class Raiders {
         t.held = false;
         t.frozen = false;
         if (t.core != null) {   // the 242nd: it burns, it shines, and hurt it runs
-            for (String l : Core.turn(t)) q.add(() -> { say(p, l); b.label(le, t); });
+            for (String l : Core.turn(t)) q.add(() -> { say(p, l); b.label(le, t); Creatures.play(le, t.asleep ? "lie" : "burn"); });
             if (t.asleep) return;
             if (s.fight != null) for (String l : Core.shine(b.pl, s.fight, t, le)) q.add(() -> say(p, l));
             if (t.flees) t.ap = (int) Math.round(t.ap * t.core.speed());

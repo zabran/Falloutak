@@ -92,11 +92,35 @@ final class Affairs {
         return q != null && Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5) <= AT_KM;
     }
 
-    /** Somebody glowing in his party (himself too). */
-    static boolean glowing(Character c) {
-        if (c.glowing()) return true;
-        if (Menus.pl != null) for (Player q : org.bukkit.Bukkit.getOnlinePlayers()) { Character x = Menus.pl.characters.get(q.getUniqueId()); if (x != null && !x.dead && x.glowing()) return true; }
-        return false;
+    // ------------------------------------------------------------------ hours beside something that shines (the 243rd)
+    /** "step:way": where the hours stayed for it are kept. */
+    static String stayKey(Quests.Stage s, Quests.Way w) { return s.id + ":" + s.ways.indexOf(w); }
+
+    /** The hours still to stay for this way; 0: none, or all stayed. */
+    static double hoursLeft(Quests.Kept k, Quests.Stage s, Quests.Way w) { return Math.max(0, w.hours - k.stayed.getOrDefault(stayKey(s, w), 0.0)); }
+
+    /** What so many hours of it do to him, said before he goes. */
+    static String price(Character c, Quests.Way w, double hours) {
+        double got = Core.dose(c, hours, w.rads), now = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
+        if (c.glowing()) return "the light only fills you up";
+        if (got < 0.5) return "nothing of it gets to you";
+        String st = Rules.stage(Rules.Stat.RADS, now + got, 1000);
+        return "+" + Txt.f(Math.round(got)) + " rads, your resistance " + Math.round(Math.max(0, Math.min(100, c.resistances()[1]))) + " % counted (" + Txt.f(Math.round(now + got)) + " then" + (st == null ? "" : ": " + st) + ")";
+    }
+
+    /** He stays so many hours of it (at most what is left; {@code whole}: all of it); the last hour does the deal. */
+    static String stay(Quests.Kept k, Quests.Stage s, Quests.Way w, Character c, double hours) {
+        Quests.Def d = Quests.def(k);
+        if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
+        String no = wants(k, c, w);
+        if (!no.isEmpty()) return "! " + no;
+        double left = hoursLeft(k, s, w), h = w.whole ? left : Math.min(left, hours);
+        String news = Core.beside(c, h, w.rads);
+        news = news == null ? "" : " " + news;
+        k.stayed.merge(stayKey(s, w), h, Double::sum);
+        if (c.dead) { k.log.add(Quests.dayTag() + c.name + " stayed too long."); Quests.save(); return "! too long." + news; }
+        if (hoursLeft(k, s, w) > 1e-9) { Quests.save(); return "Another " + Txt.f(h) + " h; " + Txt.f(hoursLeft(k, s, w)) + " h more." + news; }
+        return Quests.stageDone(k, d, s, w, label(c, w)) + news;
     }
 
     // ------------------------------------------------------------------ a creature hunted (the 242nd: {@link Core})
@@ -145,14 +169,17 @@ final class Affairs {
 
     /** The same for a quest under way: what was done before may have to have left its mark. */
     static String wants(Quests.Kept k, Character c, Quests.Way w) {
-        return !w.marked.isEmpty() && !passed(k, w.marked) ? "not as things stand (" + w.marked.substring(1) + ")" : wants(c, w);
+        if (past(k, w)) return "not any more";
+        return w.marked.startsWith("+") && !passed(k, w.marked) ? "only once " + w.marked.substring(1) : wants(c, w);
     }
+
+    /** A way only while something had not been done ("-name"), and it has: it is not shown any more. */
+    static boolean past(Quests.Kept k, Quests.Way w) { return w.marked.startsWith("-") && passed(k, "+" + w.marked.substring(1)); }
 
     /** What this way still wants; "" when it can be taken now. */
     static String wants(Character c, Quests.Way w) {
         if (!w.quest.isEmpty() && Quests.kept.stream().noneMatch(k -> k.quest.equals(w.quest) && Quests.over(k, Quests.def(k)))) return "not before \"" + (Quests.defs.containsKey(w.quest) ? Quests.defs.get(w.quest).name : w.quest) + "\" is done";
         if (!w.at.isEmpty() && !at(w.at)) return "in " + w.at + ", in person";
-        if (w.glowing && !glowing(c)) return "only a glowing one can stay near it";
         if (!w.taken.isEmpty()) {
             int[] n = seats(w.taken);
             return n[1] == 0 ? "nobody knows where their seats are" : n[0] > 0 ? "their seats still stand (" + n[0] + " of " + n[1] + ")" : "";
@@ -174,7 +201,7 @@ final class Affairs {
         Quests.Def d = Quests.def(k);
         if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
         String no = wants(k, c, w);
-        return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : "! " + no;
+        return !no.isEmpty() ? "! " + no : hoursLeft(k, s, w) > 0 ? stay(k, s, w, c, w.hours) : Quests.stageDone(k, d, s, w, label(c, w));
     }
 
     /** The step's marks and its way's consequences (from {@link Quests#stageDone}). */
@@ -189,12 +216,12 @@ final class Affairs {
         if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
         effects(d, w.rep, w.pairs, w.toll);
         if (!w.union.isEmpty()) k.log.add(Quests.dayTag() + Union.found(w.union) + ".");
-        if (w.clean != null) {
+        for (Quests.Clean one : w.clean) {
             Quests.Clean n = new Quests.Clean();
-            n.place = w.clean.place; n.km = w.clean.km; n.days = w.clean.days; n.from = Diplomacy.day();
+            n.place = one.place; n.km = one.km; n.days = one.days; n.worse = one.worse; n.from = Diplomacy.day();
             Diplomacy.st.cleaned.add(n);
-            Diplomacy.save();
         }
+        if (!w.clean.isEmpty()) Diplomacy.save();
     }
 
     static void effects(Quests.Def d, Map<String, Integer> rep, List<Quests.Pair> pairs, Map<String, Double> toll) {
@@ -222,6 +249,7 @@ final class Affairs {
             for (Quests.Stage s : now) {
                 lines.add(line(" " + s.name + ": " + s.text + (s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
                 for (Quests.Way w : s.ways) {
+                    if (past(k, w)) continue;
                     if (w.kind.equals("hunt")) {
                         String no = huntWants(k, c, w);
                         if (no.isEmpty()) b.add(btn(w.button, w.text, x -> { String r = hunt(pl, x, k, s, w); say(x, r); if (r.startsWith("!")) Quests.page(pl, x, k); }));
@@ -230,7 +258,14 @@ final class Affairs {
                     }
                     if (!w.kind.equals("deal")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
                     String no = wants(k, c, w);
-                    if (no.isEmpty()) b.add(btn(label(c, w), w.text + (w.skill.isEmpty() ? "" : " (a check, no roll)"), x -> { say(x, deal(k, s, w, pl.character(x))); Quests.page(pl, x, k); }));
+                    double left = hoursLeft(k, s, w);
+                    if (no.isEmpty() && left > 0) {   // the 243rd: hours beside what shines, its price told first
+                        if (!w.whole && left > 1) b.add(btn(label(c, w) + ": an hour", w.text + "; " + Txt.f(w.hours - left) + " of " + Txt.f(w.hours) + " h stayed; " + price(c, w, 1), x -> { say(x, stay(k, s, w, pl.character(x), 1)); Quests.page(pl, x, k); }));
+                        if (w.whole || left <= 1 || c.glowing() || c.survival.getOrDefault(Rules.Stat.RADS, 0.0) + Core.dose(c, left, w.rads) < Rules.CRISIS_RADS)   // what would kill him is not offered at one press
+                            b.add(btn(label(c, w) + ": " + Txt.f(left) + " h", w.text + "; in one go; " + price(c, w, left), x -> { say(x, stay(k, s, w, pl.character(x), left)); Quests.page(pl, x, k); }));
+                        lines.add(line("  · " + label(c, w) + ": " + Txt.f(left) + " h beside it, " + (w.whole ? "one of you, in one go" : "in turns, as you like") + ": " + price(c, w, left) + ".", NamedTextColor.WHITE));
+                    }
+                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + (w.skill.isEmpty() ? "" : " (a check, no roll)"), x -> { say(x, deal(k, s, w, pl.character(x))); Quests.page(pl, x, k); }));
                     else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
                 }
             }
@@ -254,6 +289,9 @@ final class Affairs {
         List<String> l = new ArrayList<>();
         Set<String> ids = new LinkedHashSet<>();
         for (Quests.Stage s : d.stages) if (s.id.isEmpty() || !ids.add(s.id)) l.add(d.key + ": a step with no id of its own: " + s.name);
+        Set<String> marks = new LinkedHashSet<>();
+        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) { marks.addAll(w.passes); for (Quests.Way e : w.ends.values()) marks.addAll(e.passes); }
+        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) if (!w.marked.isEmpty() && !marks.contains("+" + w.marked.substring(1))) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + w.marked);
         for (Quests.Stage s : d.stages) {
             List<String> named = new ArrayList<>(s.skip);
             for (String a : s.after) named.addAll(List.of(a.split("\\|")));

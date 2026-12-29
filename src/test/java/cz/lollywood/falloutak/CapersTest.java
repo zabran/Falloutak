@@ -24,7 +24,7 @@ class CapersTest extends MockGame {
     @AfterEach
     void noMap() { Arena.use = null; Arena.current = null; Travel.map = null; Travel.file = null; Travel.scene.clear(); Travel.season = 1; Achievements.sessions = new Achievements.Sessions(); Capers.KAYAKS.clear(); Settled.OWED.clear(); }
 
-    private static Character hold(Character c, String holder) { c.person = holder; c.effects.clear(); Achievements.sync(c); return c; }
+    static Character hold(Character c, String holder) { c.person = holder; c.effects.clear(); Achievements.sync(c); return c; }
 
     private static Achievements.Fx fx(Character c, String id) { Achievements.Fx f = Achievements.find(c, id); assertNotNull(f, id); return f; }
 

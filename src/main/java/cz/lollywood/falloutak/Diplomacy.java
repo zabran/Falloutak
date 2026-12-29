@@ -143,7 +143,7 @@ final class Diplomacy {
         Map<String, Peoples.Clock> clocks = new TreeMap<>();
         /** The road's toll as agreed with them, a share of the usual (0 none; an {@link Affairs}' deal). */
         Map<String, Double> tolls = new TreeMap<>();
-        /** Ground that gets better since something was done there (a hidden quest's way: {@link Quests.Clean}). */
+        /** Ground that gets better or worse since something was done there (a hidden quest's way: {@link Quests.Clean}). */
         List<Quests.Clean> cleaned = new ArrayList<>();
         /** The Union with a government again ({@link Union}): central, federation, loose, "" none; since when. */
         String union = "";
@@ -170,14 +170,16 @@ final class Diplomacy {
 
     static int day() { return clock.getAsInt(); }
 
-    /** By how many classes the ground here has got better. */
+    /** By how many classes the ground here has got better (below 0: worse). */
     static int eased(WorldMap m, int i, int j) {
-        int best = 0;
+        int best = 0, worst = 0;
         for (Quests.Clean c : st.cleaned) {
             WorldMap.Place q = m.place(c.place);
-            if (q != null && c.days > 0 && m.km(i + 0.5, j + 0.5, q.i() + 0.5, q.j() + 0.5) <= c.km) best = Math.max(best, Math.max(0, day() - c.from) / c.days);
+            if (q == null || c.days <= 0 || m.km(i + 0.5, j + 0.5, q.i() + 0.5, q.j() + 0.5) > c.km) continue;
+            int n = Math.max(0, day() - c.from) / c.days;
+            if (c.worse) worst = Math.max(worst, n); else best = Math.max(best, n);
         }
-        return best;
+        return best - worst;
     }
 
     static double tollShare(String f) { return st.tolls.getOrDefault(f, 1.0); }

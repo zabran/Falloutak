@@ -95,6 +95,16 @@ final class Core {
         return c.name + ": its light, +" + Txt.f(rads) + " rads";
     }
 
+    /** The 243rd: hours beside what shines so many {@code rads} an hour, his time passing with it: the body's own hours take the rads in (his resistance, the crisis, the genes' rolls); a glowing one only fills up. The news, or null. */
+    static String beside(Character c, double hours, double rads) {
+        double was = c.nearRads;
+        c.nearRads = was + rads;
+        try { return Hud.pass(c, hours * 60); } finally { c.nearRads = was; }
+    }
+
+    /** What that would leave him with: the rads it adds, for the button. */
+    static double dose(Character c, double hours, double rads) { return hours * rads * (1 - Math.max(0, Math.min(100, c.resistances()[1])) / 100); }
+
     /** The round's light, at its turn. */
     static List<String> shine(FalloutakPlugin pl, Battle.Fight f, Battle.Target t, LivingEntity le) {
         List<String> l = new ArrayList<>();

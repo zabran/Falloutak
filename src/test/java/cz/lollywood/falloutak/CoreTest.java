@@ -20,9 +20,10 @@ class CoreTest extends MockGame {
     static final String QUEST = "{\"foes\":[" + BEAST + "],\"quests\":[{\"key\":\"hunt\",\"name\":\"The hunt\",\"level\":2,\"starts\":\"It is there.\",\"stages\":["
             + "{\"id\":\"beast\",\"side\":\"It\",\"name\":\"The beast\",\"text\":\"Find it.\",\"done\":\"Quiet.\",\"size\":1,\"ways\":["
             + "{\"kind\":\"hunt\",\"foe\":\"burner\",\"at\":\"Roadside\",\"button\":\"Hunt it\",\"text\":\"down in one go\",\"ends\":{\"dead\":{\"kind\":\"deal\",\"says\":\"Dead.\",\"passes\":[\"home\"]},\"spent\":{\"kind\":\"deal\",\"says\":\"Tame.\",\"passes\":[\"+mild\"]}}},"
-            + "{\"kind\":\"deal\",\"glowing\":true,\"button\":\"Sit by it\",\"text\":\"a glowing one\"}]},"
+            + "{\"kind\":\"deal\",\"hours\":3,\"rads\":100,\"button\":\"Sit by it\",\"text\":\"till it sleeps\"},"
+            + "{\"kind\":\"deal\",\"hours\":2,\"rads\":100,\"whole\":true,\"button\":\"Cut it\",\"text\":\"one of you\"}]},"
             + "{\"id\":\"home\",\"side\":\"It\",\"after\":[\"beast\"],\"name\":\"A home\",\"text\":\"Where?\",\"done\":\"There.\",\"size\":1,\"ways\":["
-            + "{\"kind\":\"deal\",\"marked\":\"+mild\",\"button\":\"Here\",\"text\":\"it is mild\",\"clean\":{\"place\":\"Roadside\",\"km\":2,\"days\":10}},{\"kind\":\"deal\",\"at\":\"Westtown\",\"button\":\"There\",\"text\":\"as it is\"}]}],"
+            + "{\"kind\":\"deal\",\"marked\":\"+mild\",\"button\":\"Here\",\"text\":\"it is mild\",\"clean\":[{\"place\":\"Roadside\",\"km\":2,\"days\":10}]},{\"kind\":\"deal\",\"marked\":\"-mild\",\"at\":\"Westtown\",\"button\":\"There\",\"text\":\"as it is\",\"clean\":[{\"place\":\"Westtown\",\"km\":2,\"days\":10,\"worse\":true}]}]}],"
             + "\"end\":{\"text\":\"Over.\",\"size\":1}}]}";
 
     @BeforeEach
@@ -64,6 +65,20 @@ class CoreTest extends MockGame {
         assertEquals(t.left, Core.LEFT.get("burner"));
         Battle.Target again = beast();
         assertEquals(t.left, again.left, "remembered to the next fight");
+    }
+
+    /** The 243rd: a private creature may bring a model of its own. */
+    @Test
+    void itMayHaveAModelOfItsOwn() {
+        Creatures.Kind k = Creatures.own("The burner", JsonParser.parseString("{\"name\":\"burner\",\"animations\":[\"idle\",\"walk\",\"pounce\",\"burn\",\"lie\"],\"base\":\"HORSE\",\"hitbox\":1.2,\"stand_in\":1.5,\"sound\":\"leopard\",\"cries\":[\"pounce\"]}").getAsJsonObject());
+        try {
+            assertEquals(org.bukkit.entity.Horse.class, k.base());
+            Arena.Foe f = Arena.parseFoe(JsonParser.parseString(BEAST.replace("\"mob\":", "\"creature\":\"burner\",\"mob\":")).getAsJsonObject());
+            org.bukkit.entity.LivingEntity e = Arena.spawn(world, f, new org.bukkit.Location(world, 0.5, 4, 0.5), "The burner");
+            assertSame(k, Creatures.kindOf(e));
+            assertTrue(e instanceof org.bukkit.entity.Horse);
+            assertFalse(Creatures.play(e, "burn"), "no models on the mock server: only its sound");
+        } finally { Creatures.KINDS.remove("burner"); }
     }
 
     @Test
@@ -126,7 +141,6 @@ class CoreTest extends MockGame {
         assertTrue(Affairs.huntWants(k, plugin.character(p), w).contains("in Roadside"));
         Travel.here("Roadside");
         assertEquals("", Affairs.huntWants(k, plugin.character(p), w));
-        assertTrue(Affairs.wants(k, plugin.character(p), s.ways.get(1)).contains("glowing"));
         String r = Affairs.hunt(plugin, p, k, s, w);
         assertFalse(r.startsWith("!"), r);
         assertNotNull(Core.last);
@@ -145,9 +159,62 @@ class CoreTest extends MockGame {
         assertEquals(Core.SPENT, Affairs.hunted(k, s, w));
         assertTrue(Affairs.passed(k, "beast") && Affairs.passed(k, "+mild"));
         assertEquals("", Affairs.wants(k, plugin.character(p), d.stages.get(1).ways.get(0)), "what was done left its mark");
+        assertTrue(Affairs.past(k, d.stages.get(1).ways.get(1)), "and what was for the wild one only is gone");
+        assertTrue(Affairs.deal(k, d.stages.get(1), d.stages.get(1).ways.get(1), plugin.character(p)).startsWith("!"));
         Affairs.deal(k, d.stages.get(1), d.stages.get(1).ways.get(0), plugin.character(p));
         assertTrue(Affairs.over(k, d));
         assertEquals(1, Diplomacy.st.cleaned.size());
+    }
+
+    /** The 243rd: anybody may stay by it, and takes its light; a glowing one only fills up. */
+    @Test
+    void hoursBesideItAreTakenInTurnsAndCostTheirRads() {
+        PlayerMock p = player();
+        Quests.Kept k = Quests.take(p, plugin.character(p), Quests.defs.get("hunt"));
+        Quests.Def d = Quests.def(k);
+        Quests.Stage s = d.stages.get(0);
+        Quests.Way sit = s.ways.get(1), cut = s.ways.get(2);
+        Character a = Character.sample("First"), b = Character.sample("Second");
+        for (Character c : List.of(a, b)) c.survival.put(Rules.Stat.RADS, 0.0);
+        double dose = Core.dose(a, 1, 100), clock = a.clock;
+        assertTrue(dose > 0 && dose <= 100, "his resistance counted: " + dose);
+        assertTrue(Affairs.price(a, sit, 1).contains("+" + Math.round(dose) + " rads"), Affairs.price(a, sit, 1));
+        assertTrue(Affairs.stay(k, s, sit, a, 1).contains("2 h more"));
+        assertEquals(dose, a.survival.get(Rules.Stat.RADS), 5, "his own body took them in");
+        assertEquals(clock + 1, a.clock, 1e-9, "an hour of his went by");
+        assertEquals(0, a.nearRads, 1e-9, "and he is out of it again");
+        assertEquals(2, Affairs.hoursLeft(k, s, sit), 1e-9);
+        assertEquals(2, Affairs.hoursLeft(k, s, cut), 1e-9, "each way its own hours");
+        assertTrue(Affairs.open(k, d).contains(s));
+        assertFalse(Affairs.stay(k, s, sit, b, 5).startsWith("!"));
+        assertEquals(2 * Core.dose(b, 1, 100), b.survival.get(Rules.Stat.RADS), 10, "the second one stayed what was left, no more");
+        assertTrue(Affairs.passed(k, "beast"));
+
+        Quests.Kept n = Quests.take(p, plugin.character(p), Quests.defs.get("hunt"));
+        Character g = Character.sample("Hand");
+        g.survival.put(Rules.Stat.RADS, 0.0);
+        assertFalse(Affairs.stay(n, s, cut, g, 1).startsWith("!"));
+        assertEquals(2 * Core.dose(g, 1, 100), g.survival.get(Rules.Stat.RADS), 10, "in one go, whatever was asked");
+        assertTrue(Affairs.passed(n, "beast"));
+    }
+
+    @Test
+    void theGroundRoundItGetsWorseWhereItLivesAsItIs() {
+        WorldMap m = Travel.map;
+        WorldMap.Place q = m.place("Westtown");
+        int i = q.i(), j = q.j(), was = m.groundAt(i, j);
+        Quests.Clean c = new Quests.Clean();
+        c.place = "Westtown"; c.km = 2; c.days = 10; c.from = 10; c.worse = true;
+        Diplomacy.st.cleaned.add(c);
+        assertEquals(was, m.groundAt(i, j));
+        Diplomacy.clock = () -> 20;
+        assertEquals(Math.min(3, was + 1), m.groundAt(i, j));
+        Diplomacy.clock = () -> 400;
+        assertEquals(3, m.groundAt(i, j), "heavy ground at last");
+        Quests.Clean e = new Quests.Clean();
+        e.place = "Westtown"; e.km = 2; e.days = 10; e.from = 10;
+        Diplomacy.st.cleaned.add(e);
+        assertEquals(was, m.groundAt(i, j), "one eats what the other leaves");
     }
 
     @Test

@@ -69,15 +69,17 @@ final class Quests {
         int count;
         /** A "fight" way: done when a fight against this world-map kind is won (its figures all down or gone); a "track" way: when its trail is followed to the end ({@link Tracks}). */
         String foe = "";
-        /** The 242nd: the town a way is taken in (the party there in person), "" anywhere; a glowing one of the party must do it; another quest that must be over. */
+        /** The 242nd: the town a way is taken in (the party there in person), "" anywhere; another quest that must be over. */
         String at = "", quest = "";
-        boolean glowing;
-        /** What was done before must have left this mark (a "+name" among a way's {@code passes}). */
+        /** What was done before must have left this mark (a "+name" among a way's {@code passes}); "-name": only while it has not. */
         String marked = "";
+        /** The 243rd: a way that takes {@code hours} beside something that shines, {@code rads} an hour before the resistance of who stays ({@link Core#beside}); an hour at a time, whoever of the party stays, or {@code whole}: one of them, in one go. */
+        double hours, rads;
+        boolean whole;
         /** A "hunt" way ({@link Core}): how it ends (dead, spent) -> what that way brings. */
         Map<String, Way> ends = new LinkedHashMap<>();
-        /** The ground it makes better from now on. */
-        Clean clean;
+        /** The ground it makes better (or worse) from now on. */
+        List<Clean> clean = new ArrayList<>();
         /** What the Union becomes ({@link Union}). */
         String union = "";
         /** A "visit" way: done when the player stands within {@code r} blocks of x y z in the world. */
@@ -91,8 +93,8 @@ final class Quests {
         List<Pair> pairs = new ArrayList<>();
     }
 
-    /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done. */
-    static final class Clean { String place = ""; double km; int days, from; }
+    /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done; {@code worse}: a class worse, to heavy ground at last. */
+    static final class Clean { String place = ""; double km; int days, from; boolean worse; }
 
     /** What two peoples think of each other moves. */
     static final class Pair { String a = "", b = ""; int by; }
@@ -195,6 +197,8 @@ final class Quests {
         /** A hunted creature that burns ({@link Core}): what it has left (its key -> rads), the day of the last hunt. */
         Map<String, Double> core = new LinkedHashMap<>();
         int hunted = Integer.MIN_VALUE;
+        /** A way that takes hours beside something: "step:way" -> the hours the party has stayed. */
+        Map<String, Double> stayed = new LinkedHashMap<>();
     }
 
     /** The steps that stand open: a straight quest's one, an affair's several. */
@@ -235,7 +239,7 @@ final class Quests {
             String t = defsFile == null ? null : Store.readText(defsFile);
             if (t == null) return "no quests.json in the plugin's folder: no hidden quests";
             JsonObject o = JsonParser.parseString(t).getAsJsonObject();
-            if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); }
+            if (o.has("foes")) for (JsonElement e : o.getAsJsonArray("foes")) { Arena.Foe f = Arena.parseFoe(e.getAsJsonObject()); foes.put(f.key(), f); if (e.getAsJsonObject().has("model")) Creatures.own(f.name(), e.getAsJsonObject().getAsJsonObject("model")); }
             if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) { Def d = GSON.fromJson(e, Def.class); defs.put(d.key, d); }
             return defs.size() + " hidden quests, " + foes.size() + " of their creatures";
         } catch (Exception e) {
