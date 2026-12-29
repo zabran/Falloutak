@@ -34,12 +34,12 @@
    "slot": "Frame",
    "tier": "T1",
    "load": 0,
-   "text": "a crit cripples a limb a third less often; sinks: half as quick in the water",
+   "text": "Endurance +3 when a crit would cripple a limb; sinks: half as quick in the water",
    "free": true,
    "real": "LRP5, one copy",
    "family": "LRP5/SOST",
    "other": {
-    "limb_tough": 1.5,
+    "cripple_e": 3,
     "sinks": 1
    }
   },
@@ -762,13 +762,13 @@
    "slot": "Frame",
    "tier": "T2",
    "load": 0,
-   "text": "HP +2, a crit cripples a limb half as often; sinks: half as quick in the water",
+   "text": "HP +2, Endurance +5 when a crit would cripple a limb; sinks: half as quick in the water",
    "free": false,
    "real": "LRP5 G171V, the family whose bones held in a car crash",
    "hp": 2,
    "family": "LRP5/SOST",
    "other": {
-    "limb_tough": 2,
+    "cripple_e": 5,
     "sinks": 1
    }
   },
@@ -777,13 +777,13 @@
    "slot": "Frame",
    "tier": "T3",
    "load": 10,
-   "text": "HP +3, a crit cripples a limb half as often; sinks: half as quick in the water",
+   "text": "HP +3, Endurance +5 when a crit would cripple a limb; sinks: half as quick in the water",
    "free": false,
    "real": "SOST: mice keep their bone",
    "hp": 3,
    "family": "LRP5/SOST",
    "other": {
-    "limb_tough": 2,
+    "cripple_e": 5,
     "sinks": 1
    }
   },
@@ -792,12 +792,12 @@
    "slot": "Frame",
    "tier": "T4",
    "load": 10,
-   "text": "HP +5, a crit cripples a limb three times in five less",
+   "text": "HP +5, Endurance +8 when a crit would cripple a limb",
    "free": false,
    "hp": 5,
    "family": "LRP5/SOST",
    "other": {
-    "limb_tough": 2.5
+    "cripple_e": 8
    }
   },
   {
@@ -805,7 +805,7 @@
    "slot": "Frame",
    "tier": "T3",
    "load": 0,
-   "text": "A +2, HP -5, a third of the crits on a limb cripple it that would not (the elf's)",
+   "text": "A +2, HP -5, Endurance -1 when a crit would cripple a limb (the elf's)",
    "free": false,
    "mods": {
     "agility": 2
@@ -813,7 +813,7 @@
    "hp": -5,
    "adult": false,
    "other": {
-    "limb_weak": 0.33
+    "cripple_e": -1
    }
   },
   {
@@ -893,7 +893,7 @@
    "slot": "Frame",
    "tier": "T4",
    "load": 0,
-   "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
+   "text": "A +3, HP -5, Endurance -1 when a crit would cripple a limb (the Fallen Angel's)",
    "free": false,
    "mods": {
     "agility": 3
@@ -901,7 +901,7 @@
    "hp": -5,
    "adult": false,
    "other": {
-    "limb_weak": 0.33
+    "cripple_e": -1
    }
   },
   {

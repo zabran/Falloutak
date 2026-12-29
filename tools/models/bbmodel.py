@@ -251,7 +251,7 @@ def render(model, anim=None, t=0.0, size=(480, 360), yaw=-35, pitch=28, scale=2.
             ui = np.clip(u.astype(int), 0, tw - 1)
             vi = np.clip(v.astype(int), 0, th - 1)
             col = tex[vi, ui]
-            m &= col[..., 3] > 8
+            m &= col[..., 3] >= 26   # the game leaves out what is under a tenth of full: a fade ends there, and so does the preview's
             region = img[y0:y1 + 1, x0:x1 + 1]
             if clear[tuple(uv)]:
                 al = col[..., 3:][m] / 255.0

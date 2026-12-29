@@ -34,31 +34,11 @@ public final class Genes {
 
     // ------------------------------------------------------------------ the frame: who is crippled and who is not
     /**
-     * A crit cripples a limb unless the frame holds (03b §1: *"a limb crippled at x1.5 the damage"* as a share of the crits that do
-     * not cripple: {@code limb_tough} 1.5 → a third, 2 → half, 2.5 → three in five), and a light frame's {@code limb_weak} cripples
-     * where a normal body would not. {@code d100} a roll of the caller's. True = the limb is crippled.
+     * What a frame adds to Endurance when a crit asks whether a limb is crippled (`05` §3: the arm at E < 2d - 1, the leg at
+     * E < 3d - 4; a comparison, no roll): the genes and the laced skeleton together (*{@code cripple_e}*: dense bones +3, unbreakable
+     * +5, a bone lattice +8, a light frame -1). Fallout 2's own form: the crit names a stat and a modifier to it.
      */
-    static boolean cripples(Character c, boolean crit, int d100) {
-        if (c == null) return crit;
-        double tough = best(c, "limb_tough"), weak = best(c, "limb_weak");
-        if (crit && tough > 1) return d100 > Math.round(100 * (1 - 1 / tough));
-        if (!crit && weak > 0) return d100 <= Math.round(100 * weak);
-        return crit;
-    }
-
-    /** A light frame (*{@code limb_weak}*): a crit on an arm or a leg that did not cripple it does after all. */
-    static boolean weakFrame(Character c, boolean crit, Rules.Part part, int d100) {
-        if (c == null || !crit || part == null) return false;
-        boolean limb = part == Rules.Part.LEFT_ARM || part == Rules.Part.RIGHT_ARM || part == Rules.Part.LEFT_LEG || part == Rules.Part.RIGHT_LEG;
-        return limb && best(c, "limb_weak") > 0 && d100 <= Math.round(100 * best(c, "limb_weak"));
-    }
-
-    /** What the frame's genes say on the sheet's hit line, or "". */
-    static String crippleText(Character c) {
-        double tough = best(c, "limb_tough"), weak = best(c, "limb_weak");
-        if (tough > 1) return "a crit cripples a limb " + Math.round(100 * (1 - 1 / tough)) + " % less often";
-        return weak > 0 ? "a crit on a limb cripples it " + Math.round(100 * weak) + " % more often" : "";
-    }
+    static int frame(Character c) { return c == null ? 0 : (int) Math.round(c.other("cripple_e")); }
 
     // ------------------------------------------------------------------ the heart (the Cancer slot's genes)
     /** Cancer's yearly roll × this ({@code cancer}: *Elephant p53* 0.25, *Mole-rat* 0.1, *Rad shield* 0.5). */

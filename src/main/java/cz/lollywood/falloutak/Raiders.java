@@ -1848,7 +1848,7 @@ final class Raiders {
                 StringBuilder ach = new StringBuilder();   // TODO 114: Dragon-Blood Tattoo, Axe in the Back
                 int deg = Achievements.critOn(c, s, r.crit() ? Laurels.shielded(p, c, le.getEyeLocation(), r.degree(), ach) : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
                 boolean crit = deg > 0;
-                Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
+                Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, c.attrs(false), Genes.frame(c));   // F2: an unaimed shot's crit, the uncalled table (once a burst)
                 double mult = Combat.critMultiplier(Rules.Part.TORSO, deg);   // F2: every round of the burst at him
                 log.append(crit ? "CRITICAL HIT, degree " + deg + " (x" + Txt.f(mult) + ")" : "HIT").append(ach).append(spray);
                 if (burst) log.append(" You:");
@@ -2057,7 +2057,7 @@ final class Raiders {
             int deg = Achievements.critOn(c, s, r.crit() ? r.degree() : 0, Achievements.unperceived(p, s, le.getLocation()), ach);
             boolean crit = deg > 0;
             Rules.Part table = t.stoop ? Rules.Part.HEAD : Rules.Part.TORSO;   // TODO 77: the eagle-owl's stoop, the head's table
-            Combat.CritEffects fx = Combat.critEffects(table, deg, c.attrs(false));   // F2: an unaimed strike's crit, the uncalled table
+            Combat.CritEffects fx = Combat.critEffects(table, deg, c.attrs(false), Genes.frame(c));   // F2: an unaimed strike's crit, the uncalled table
             double mult = Combat.critMultiplier(table, deg);
             double base = t.minDmg + b.rnd.nextInt(t.maxDmg - t.minDmg + 1);
             // 04d §1 (TODO 29, RULED 11-28): where it lands, by the body's area seen from its side; a free hand shields the chest;

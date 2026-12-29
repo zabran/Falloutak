@@ -289,12 +289,12 @@
      "slot": "Frame",
      "tier": "T1",
      "load": 0,
-     "text": "a crit cripples a limb a third less often; sinks: half as quick in the water",
+     "text": "Endurance +3 when a crit would cripple a limb; sinks: half as quick in the water",
      "free": true,
      "real": "LRP5, one copy",
      "family": "LRP5/SOST",
      "other": {
-      "limb_tough": 1.5,
+      "cripple_e": 3,
       "sinks": 1
      }
     },
@@ -316,7 +316,7 @@
    "notes": "the playstyle: carrying, building, melee; genes Power fibres, Dense bones, Big boned (03c §6), load +0",
    "water_factor": 2.0,
    "other": {
-    "limb_tough": 1.5,
+    "cripple_e": 3,
     "sinks": 1
    }
   },
@@ -918,7 +918,7 @@
    "senses": "dark halved",
    "notes": "a tapetum and large ears (P +1); no glare",
    "other": {
-    "limb_weak": 0.33
+    "cripple_e": -1
    },
    "genes": [
     {
@@ -926,7 +926,7 @@
      "slot": "Frame",
      "tier": "T3",
      "load": 0,
-     "text": "A +2, HP -5, a third of the crits on a limb cripple it that would not (the elf's)",
+     "text": "A +2, HP -5, Endurance -1 when a crit would cripple a limb (the elf's)",
      "free": false,
      "mods": {
       "agility": 2
@@ -934,7 +934,7 @@
      "hp": -5,
      "adult": false,
      "other": {
-      "limb_weak": 0.33
+      "cripple_e": -1
      }
     },
     {
@@ -2254,9 +2254,9 @@
    "notes": "black feathered wings that glide (no fall damage from up to 20 m, half above); unaging; sleep x0.5; the tongues; true faces; the angel radio (a radio implant in the ears' slot); the Watchers' arts (a free tag); Non serviam; Hunted (03f §2b)",
    "other": {
     "cancer": 0.1,
+    "cripple_e": -1,
     "free_tag": 1,
     "heart": 0.5,
-    "limb_weak": 0.33,
     "own_master": 1,
     "true_faces": 25
    },
@@ -2266,7 +2266,7 @@
      "slot": "Frame",
      "tier": "T4",
      "load": 0,
-     "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
+     "text": "A +3, HP -5, Endurance -1 when a crit would cripple a limb (the Fallen Angel's)",
      "free": false,
      "mods": {
       "agility": 3
@@ -2274,7 +2274,7 @@
      "hp": -5,
      "adult": false,
      "other": {
-      "limb_weak": 0.33
+      "cripple_e": -1
      }
     },
     {
@@ -2424,11 +2424,11 @@
    "other": {
     "awe": 1,
     "cancer": 0.1,
+    "cripple_e": -1,
     "fly": 10,
     "free_tag": 1,
     "healing_touch": 1,
     "heart": 0.5,
-    "limb_weak": 0.33,
     "own_master": 1,
     "smite": 1,
     "true_faces": 25
@@ -2439,7 +2439,7 @@
      "slot": "Frame",
      "tier": "T4",
      "load": 0,
-     "text": "A +3, HP -5, a third of the crits on a limb cripple it that would not (the Fallen Angel's)",
+     "text": "A +3, HP -5, Endurance -1 when a crit would cripple a limb (the Fallen Angel's)",
      "free": false,
      "mods": {
       "agility": 3
@@ -2447,7 +2447,7 @@
      "hp": -5,
      "adult": false,
      "other": {
-      "limb_weak": 0.33
+      "cripple_e": -1
      }
     },
     {

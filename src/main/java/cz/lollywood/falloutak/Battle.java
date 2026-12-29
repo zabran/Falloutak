@@ -4544,12 +4544,8 @@ public final class Battle implements Listener {
         else if (fx.knockedOut()) { s.lostTurns = Math.max(s.lostTurns, 1); s.legs.clear(); s.legs.add(new Leg(2, here)); log.append(" You are knocked out: your next turn is lost."); }
         if (fx.losesTurn() && psycho) log.append(" Psycho: the stun does not take.");
         else if (fx.losesTurn()) { s.lostTurns = Math.max(s.lostTurns, 1); log.append(" You lose your next turn."); }
-        // TODO 269: the frame's genes (dense bones hold, a light frame gives way; a laced skeleton the same)
-        boolean armGone = Genes.cripples(c, fx.crippledArm(), d100.getAsInt()) || Genes.weakFrame(c, crit, part, d100.getAsInt()) && part.name().endsWith("ARM");
-        boolean legGone = Genes.cripples(c, fx.crippledLeg(), d100.getAsInt()) || Genes.weakFrame(c, crit, part, d100.getAsInt()) && part.name().endsWith("LEG");
-        if ((fx.crippledArm() && !armGone) || (fx.crippledLeg() && !legGone)) log.append(" Your frame holds: the limb is not crippled.");
-        if (armGone) { s.armCrippled = true; log.append(" Your arm is crippled."); }
-        if (legGone) { c.brokenLegs = Math.min(2, c.brokenLegs + 1); log.append(" A leg is crippled (").append(c.brokenLegs).append(" broken)."); }
+        if (fx.crippledArm()) { s.armCrippled = true; log.append(" Your arm is crippled."); }
+        if (fx.crippledLeg()) { c.brokenLegs = Math.min(2, c.brokenLegs + 1); log.append(" A leg is crippled (").append(c.brokenLegs).append(" broken)."); }
         if (fx.blinded()) { s.blind = true; log.append(" You are blinded."); }
         if (fx.dropsWeapon()) {
             Weapon held = heldWeapon(p);

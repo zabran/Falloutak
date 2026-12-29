@@ -298,17 +298,17 @@
      }
     },
     "3": {
-     "notes": "a crit cripples a limb a third less often",
+     "notes": "Endurance +3 when a crit would cripple a limb",
      "other": {
       "hp_max": 3,
-      "limb_tough": 1.5
+      "cripple_e": 3
      }
     },
     "4": {
-     "notes": "a crit cripples a limb half as often",
+     "notes": "Endurance +5 when a crit would cripple a limb",
      "other": {
       "hp_max": 5,
-      "limb_tough": 2
+      "cripple_e": 5
      }
     }
    }

@@ -50,18 +50,36 @@ class GenesWorkTest extends MockGame {
         return c.effects.stream().filter(e -> e.name().startsWith("Audio Implant")).mapToInt(e -> e.mod(Rules.P)).findFirst().orElse(-99);
     }
 
+    /** The lowest degree of a crit that cripples the part (7 = none does). */
+    static int first(Rules.Part part, int[] a, int frame) {
+        for (int d = 1; d <= 6; d++) {
+            Combat.CritEffects fx = Combat.critEffects(part, d, a, frame);
+            if (fx.crippledArm() || fx.crippledLeg()) return d;
+        }
+        return 7;
+    }
+
     @Test
     void theFrameHoldsOrGivesWay() {
         Character dense = with("Dense bones");
-        assertEquals(1.5, Genes.best(dense, "limb_tough"), 1e-9);
-        assertFalse(Genes.cripples(dense, true, 20), "a third of the crits do not cripple (d100 20)");
-        assertTrue(Genes.cripples(dense, true, 80), "the rest do");
-        assertTrue(Genes.cripples(with(), true, 20), "a plain frame: every crit cripples");
         Character light = with("Light frame");
-        assertTrue(Genes.weakFrame(light, true, Rules.Part.LEFT_ARM, 20), "a light frame gives way where another would not");
-        assertFalse(Genes.weakFrame(light, true, Rules.Part.TORSO, 20), "the torso is no limb");
-        assertFalse(Genes.weakFrame(light, false, Rules.Part.LEFT_ARM, 20), "no crit, no cripple");
-        assertEquals(2, Genes.best(with("Unbreakable"), "limb_tough"), 1e-9);
+        assertEquals(3, Genes.frame(dense) - Genes.frame(with()));
+        assertEquals(-1, Genes.frame(light) - Genes.frame(with()));
+        assertEquals(5, Genes.frame(with("Unbreakable")) - Genes.frame(with()));
+        assertEquals(8, Genes.frame(with("Bone lattice")) - Genes.frame(with()));
+        // the lowest degree that cripples an arm and a leg of an average man (Endurance 5), by his frame: a comparison, never a roll
+        int[][] want = {{0, 4, 4}, {3, 5, 5}, {5, 6, 5}, {8, 7, 6}, {-1, 3, 3}};
+        int[] five = {5, 5, 5, 5, 5, 5, 5};
+        for (int[] w : want) {
+            assertEquals(w[1], first(Rules.Part.LEFT_ARM, five, w[0]), "the arm, frame " + w[0]);
+            assertEquals(w[2], first(Rules.Part.RIGHT_LEG, five, w[0]), "the leg, frame " + w[0]);
+        }
+        for (int d = 1; d <= 6; d++) {   // the bones answer for the limb only: he is knocked down and out, and drops his gun, as anyone
+            Combat.CritEffects plain = Combat.critEffects(Rules.Part.LEFT_ARM, d, five), hard = Combat.critEffects(Rules.Part.LEFT_ARM, d, five, 8);
+            assertEquals(plain.knockedDown(), hard.knockedDown());
+            assertEquals(plain.knockedOut(), hard.knockedOut());
+            assertEquals(plain.dropsWeapon(), hard.dropsWeapon());
+        }
     }
 
     @Test

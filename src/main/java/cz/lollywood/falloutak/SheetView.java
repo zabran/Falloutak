@@ -248,7 +248,7 @@ public final class SheetView {
                 case "charge" -> "melee damage a block run at the foe that turn (at most +8)";
                 case "harvest_lead" -> "(share) the harvest of every field and grow room his group works while he works at the base";
                 // TODO 269: the genes that were only words
-                case "limb_tough" -> "x the damage a crit needs to cripple a limb"; case "limb_weak" -> "(share) the crits on a limb that cripple it anyway";
+                case "cripple_e" -> "Endurance when a crit would cripple a limb";
                 case "sinks" -> "sinks: slow in the water"; case "swim" -> "swims as it walks"; case "stands" -> "never knocked down or back";
                 case "clot" -> "thick blood: a clot after a week in bed"; case "heat_muscle" -> "the heat breaks the muscle down at work";
                 case "gut" -> "x a gut infection caught"; case "gut_ill" -> "a yearly roll for a gut that turns on itself";

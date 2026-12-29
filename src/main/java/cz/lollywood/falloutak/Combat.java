@@ -270,7 +270,11 @@ public final class Combat {
      * every check). The knockdown with its constant outside the 3 x degree product (05-BATTLE.md §4, question 2).
      * @param a the target's S, P, E, C, I, A, L
      */
-    public static CritEffects critEffects(Rules.Part part, int d, int[] a) {
+    public static CritEffects critEffects(Rules.Part part, int d, int[] a) { return critEffects(part, d, a, 0); }
+
+    /** The same for a body whose bones are not a man's: {@code frame} is Fallout 2's stat MODIFIER of a massive critical, Endurance
+     *  counted higher or lower where the crit asks whether a limb is crippled ({@link Genes#frame}), and nowhere else. */
+    public static CritEffects critEffects(Rules.Part part, int d, int[] a, int frame) {
         if (d <= 0) return new CritEffects(false, false, false, false, false, false, false, false, false);
         Zone z = zone(part);
         int st = a[Rules.S], pe = a[Rules.P], en = a[Rules.E], ag = a[Rules.A], lk = a[Rules.L];
@@ -282,8 +286,8 @@ public final class Combat {
         int koConst = switch (z) { case HEAD -> 3; case ARMS -> -2; case LEGS -> -5; case EYES -> 3; case BODY -> -3; default -> 0; };
         boolean out = en < -7 + 3 * d * (!eyes ? 1 : 0) + d * (eyes ? 1 : 0) + koConst;
         boolean blind = (z == Zone.HEAD && lk < 1 + d) || (eyes && lk < 3 + d);
-        boolean cripArm = arms && en < -1 + 2 * d;
-        boolean cripLeg = legs && en < -4 + 3 * d;
+        boolean cripArm = arms && en + frame < -1 + 2 * d;
+        boolean cripLeg = legs && en + frame < -4 + 3 * d;
         boolean turn = (z == Zone.HEAD || z == Zone.BODY) && pe < -4 + 3 * d;
         boolean drop = arms && ag < 1 + 2 * d;
         boolean dies = (z == Zone.HEAD || eyes || z == Zone.BODY) && d >= 6;
