@@ -31,7 +31,7 @@ final class Flesh {
     /** Somebody died for these. */
     static final Set<String> OF_MEN = Set.of(RAW, CLEAN, STEW, DISH);
     /** They eat Tier III food, so their flesh is clean: the raiders (`01b` §1: *the only way to stay human*). */
-    static final Set<String> CLEAN_FED = Set.of("raider", "raider-bow", "raider-melee");
+    static final Set<String> CLEAN_FED = Set.of("raider", Peoples.SHOW, "raider-bow", "raider-melee");
 
     static final double KG = 20, SICK = 1, RAW_H = 2, COOKED_H = 4;
     static final int SEEN_DAYS = 30, SEEN_C = -2, SIGHT = 10, LOYALTY = -15, FAITH = -30, WORD = -20;

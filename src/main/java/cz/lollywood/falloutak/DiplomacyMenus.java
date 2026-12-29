@@ -79,6 +79,7 @@ final class DiplomacyMenus {
                 + (Diplomacy.afraid(f, US) ? "; it is afraid of us (+25 to accept)" : "") + (Diplomacy.favours(f, US) > 0 ? "; it owes us " + Diplomacy.favours(f, US) + " favour(s)" : "")
                 + (Diplomacy.favours(US, f) > 0 ? "; we owe it " + Diplomacy.favours(US, f) : ""), NamedTextColor.GRAY));
         lines.add(line("Its laws: " + Joining.lawsText(f) + (Joining.opposed(US, f) != 0 ? "; one of you keeps slaves and the other frees them: " + Joining.OPPOSED + " on every treaty" : "") + ".", NamedTextColor.GRAY));
+        lines.addAll(Peoples.lines(Menus.pl.character(p), f));
         int envoy = envoy(p, f);
         String known = Standing.known(Menus.pl.character(p), f, true);
         if (!known.isEmpty()) lines.add(line(known, NamedTextColor.GREEN));
@@ -185,6 +186,7 @@ final class DiplomacyMenus {
         lines.add(line(name(f) + ": fighters " + num(Diplomacy.fighters(f)) + ", heads " + num(Diplomacy.heads(f)) + ", level " + Txt.f(Diplomacy.level(f)) + ", strength " + num(Diplomacy.strength(f))
                 + (Diplomacy.st.strengths.containsKey(f) ? " (set)" : "") + "; seat " + (seat == null ? "unknown" : Diplomacy.st.seats.getOrDefault(f, "its strongest base"))
                 + "; kin " + (Diplomacy.kinOf(f).isEmpty() ? "none" : Diplomacy.kinOf(f)) + "; radio " + (Diplomacy.radio(f) ? "yes" : "no"), NamedTextColor.WHITE));
+        Peoples.gm(p, f, lines, b, x -> gmFaction(x, f));
         Diplomacy.FactionSystem sy = Diplomacy.st.systems.get(f);
         if (sy != null) {
             lines.add(line("Its system (06d): " + sy.government + "; offices: " + (sy.offices.isEmpty() ? "none" : String.join(", ", sy.offices)) + "; laws: "
@@ -266,7 +268,7 @@ final class DiplomacyMenus {
                 y -> gmFaction(y, f))));
         b.add(btn("Its level, strength, heads, seat, kin, radio", "the level of its fighters; a strength of your own (empty = by its fighters); its heads; its seat's place; its kin (faith or class); a working radio",
                 x -> Menus.ask(x, "Settings: " + name(f), "", List.of(
-                        Ui.In.numberRange("l", Component.text("Its fighters' level"), 1, 30).step(1f).initial((float) Diplomacy.level(f)).width(300).build(),
+                        Ui.In.numberRange("l", Component.text("Its fighters' level"), 1, 30).step(1f).initial((float) Math.clamp(Diplomacy.level(f), 1, 30)).width(300).build(),
                         Ui.In.text("s", Component.text("Its strength (empty: by its fighters)")).initial(Diplomacy.st.strengths.containsKey(f) ? Txt.f(Diplomacy.st.strengths.get(f)) : "").maxLength(10).build(),
                         Ui.In.text("p", Component.text("Its seat (a place's name, empty: its strongest base)")).initial(Diplomacy.st.seats.getOrDefault(f, "")).maxLength(40).build(),
                         Ui.In.text("k", Component.text("Its kin (empty: by its kind; - for none)")).initial(Diplomacy.st.kin.getOrDefault(f, "")).maxLength(40).build(),

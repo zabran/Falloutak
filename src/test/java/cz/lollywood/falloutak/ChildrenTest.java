@@ -275,4 +275,14 @@ class ChildrenTest extends MockGame {
         Population q = Store.GSON.fromJson(Store.GSON.toJson(pop), Population.class);
         assertEquals(12, q.group("H").young.get(0).age(pop.worldHours), 1e-6, "saved");
     }
+
+    /** 12-29, a bots' round: the freed were 1 006, and the page of their count could not be shown. */
+    @Test
+    void aGroupOfMoreThanAThousandIsCountedToo() {
+        Population.Group g = group("H", 1006);
+        Menus.group(player(), "H");
+        click("GM: the count 1006");
+        click("Set", "n", 1500f);
+        assertEquals(1500, g.heads);
+    }
 }

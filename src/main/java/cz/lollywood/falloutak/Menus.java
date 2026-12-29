@@ -1505,6 +1505,8 @@ final class Menus {
         b.add(btn("Maps", "jump to another world (the 1:1 local maps, part 9) and back", Maps::page));
         b.add(btn("Hidden quests (" + Quests.kept.size() + " found)", "the GM's: the quests of the private quests.json, the creatures found, their stages (TODO 94)",
                 x -> Quests.gmPage(pl, x)));
+        if (Roads.loaded()) b.add(btn("The D1: " + (Roads.open() ? "open" : "shut"), Roads.open() ? "shut it again: the markets and the hubs go back to the old roads" : "open it by hand: the markets and the hubs take the new roads",
+                x -> { say(x, Roads.set(!Roads.open())); gm(x); }));
         b.add(btn("Reputation (all factions)", "one number a faction toward the players, its ledger of deeds with their reasons (06 §6, TODO 53)",
                 Reputation::gmPage));
         if (pl.possess != null) {
@@ -1745,7 +1747,7 @@ final class Menus {
             final int floor = inUse + g.busy();
             b.add(btn("GM: the count " + g.heads, "its unnamed members (at least " + floor + ": those at work, out or busy)",
                     x -> ask(x, "The count of " + g.name, "Its unnamed members, one statblock for all.",
-                            List.of(Ui.In.numberRange("n", Component.text("Heads"), 0, 1000).step(1f).initial(g.heads).width(300).build()),
+                            List.of(Ui.In.numberRange("n", Component.text("Heads"), 0, Math.max(1000, 2 * g.heads)).step(1f).initial(g.heads).width(300).build()),
                             form("Set", "set the count", (v, y) -> {
                                 int hn = Math.round(v.getFloat("n"));
                                 if (hn < floor) { say(y, "! " + floor + " of them are at work, out or busy: free them first"); }

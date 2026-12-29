@@ -105,6 +105,14 @@ final class Barter implements Listener {
     /** The hubs (a place's name -> its traders' Economy: 150 a hub, 200 a big hub; the GM's, config "trade.hubs"); within {@value #HUB_KM} km of one, its. */
     static final Map<String, Integer> HUBS = new LinkedHashMap<>();
     static final double HUB_KM = 2;
+
+    /** Every hub now: the roads' (by people and by the trade that passes, {@link Roads}), the GM's own over them. */
+    static Map<String, Integer> hubs() {
+        if (Roads.hubs().isEmpty()) return HUBS;
+        Map<String, Integer> l = new LinkedHashMap<>(Roads.hubs());
+        l.putAll(HUBS);
+        return l;
+    }
     /** The area's plenty of a thing in the difference: ± this (20th: *"big bonus/malus"*) [mine, EXAMPLE]. */
     static final double PLENTY = 50;
     /** Every this much he gives above their price, their faction +1 toward his (20th), at most {@value #OVERPAY_MAX} a deal [mine, EXAMPLE]. */
@@ -191,7 +199,7 @@ final class Barter implements Listener {
         List<String> l = new ArrayList<>();
         for (String k : PRODUCERS.keySet()) {
             Production.ItemType ty = Production.TYPES.get(k);
-            if (plenty(k, land) >= MADE && ty != null && !ty.items.isEmpty()) l.add(k);
+            if (local(k, land) >= MADE && ty != null && !ty.items.isEmpty()) l.add(k);   // what is made here, not what only comes here
         }
         if (land != null)
             for (Map.Entry<String, Double> e : new java.util.TreeMap<>(land).entrySet()) {
@@ -311,6 +319,7 @@ final class Barter implements Listener {
         for (int k = 0; k < CATCH.length; k++) l.put(CATCH[k], rankOf(m, k, c[k]));
         l.put("clean", clean(m, i, j));
         l.putAll(sources(m, i + 0.5, j + 0.5));
+        Roads.onto(l, m, i + 0.5, j + 0.5);
         return l;
     }
 
@@ -989,7 +998,7 @@ final class Barter implements Listener {
     static int theirEconomy() {
         if (Talks.producer != null) return PRODUCER_ECONOMY;   // a producer, not a trader (28th)
         if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return Talks.TRADERS;
-        for (Map.Entry<String, Integer> h : HUBS.entrySet()) {
+        for (Map.Entry<String, Integer> h : hubs().entrySet()) {
             WorldMap.Place q = Travel.map.place(h.getKey());
             if (q != null && Travel.map.km(Travel.pi, Travel.pj, q.i() + 0.5, q.j() + 0.5) <= HUB_KM) return h.getValue();
         }
@@ -1012,6 +1021,12 @@ final class Barter implements Listener {
      * and explosives scarce everywhere; the rest middling. Unknown land: middling.
      */
     static double plenty(String type, Map<String, Double> land) {
+        Double road = type == null || land == null ? null : land.get(Roads.ROAD + type);
+        return road != null ? road : local(type, land);
+    }
+
+    /** What the land and its makers alone give (who produces here; and every price where no {@link Roads} are known). */
+    static double local(String type, Map<String, Double> land) {
         if (type == null) return 0;
         Double src = land == null ? null : land.get(SRC + type);
         if (SALT.equals(type)) return src == null ? 0 : src;   // the land has none of its own: its works' term alone (unknown: middling)
@@ -1281,7 +1296,12 @@ final class Barter implements Listener {
             got.add(e.getValue() + " x " + Talks.name(e.getKey()));
         }
         List<String> gave = new ArrayList<>();
-        for (Map.Entry<String, Integer> e : s.mine.entrySet()) gave.add(e.getValue() + " x " + named(e.getKey()));
+        Map<String, Double> brought = new java.util.TreeMap<>();   // the 241st: what they lack moves them toward what they want
+        for (Map.Entry<String, Integer> e : s.mine.entrySet()) {
+            gave.add(e.getValue() + " x " + named(e.getKey()));
+            String[] t = Items.thing(idOf(e.getKey()));
+            if (t != null) brought.merge(kindOf(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2])), valueD(e.getKey()) * e.getValue(), Double::sum);
+        }
         s.mine.clear();
         s.theirs.clear();
         Talks.bartered = true;
@@ -1291,6 +1311,7 @@ final class Barter implements Listener {
         int rep = Math.min(OVERPAY_MAX, (mine - theirs) / OVERPAY);
         if (rep > 0) extra += " " + Reputation.change(faction, rep, s.p.getName() + " gave " + (mine - theirs) + " more than their price", "the game");
         extra += account(s, lost);
+        for (Map.Entry<String, Double> e : brought.entrySet()) extra += Peoples.brought(faction, e.getKey(), e.getValue());
         Menus.tellGm("travel: " + s.p.getName() + " bartered with " + s.m.e.kind().name() + ": " + String.join(", ", gave) + " for " + String.join(", ", got)
                 + " (their loss " + lost + ")");
         return "The deal: " + String.join(", ", gave) + " (" + money(mine) + ") for " + String.join(", ", got) + " (" + money(theirs) + ")" + (mine > theirs ? "; they give no change." : ".")

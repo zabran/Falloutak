@@ -139,6 +139,8 @@ final class Diplomacy {
         Map<String, Integer> favours = new TreeMap<>();
         Map<String, String> kin = new TreeMap<>(), seats = new TreeMap<>();
         TreeSet<String> radios = new TreeSet<>(), gone = new TreeSet<>();
+        /** How far each people is toward what it wants ({@link Peoples}). */
+        Map<String, Peoples.Clock> clocks = new TreeMap<>();
         /** The road's toll as agreed with them, a share of the usual (0 none; an {@link Affairs}' deal). */
         Map<String, Double> tolls = new TreeMap<>();
         List<String> bold = new ArrayList<>();
@@ -797,6 +799,7 @@ final class Diplomacy {
         out.addAll(Abroad.month(rnd));   // stage 6b: the world's groups' plots and coups, the groups leaning to us
         out.addAll(Joining.month(Joining.dice));   // the 232nd: who comes to our gate, who of ours goes
         out.addAll(subjects(rnd));
+        out.addAll(Peoples.month(rnd));
         out.addAll(proposals());
         save();
         return out;
@@ -922,6 +925,8 @@ final class Diplomacy {
             if (t != null) { State s = new Gson().fromJson(t, State.class); if (s != null) st = s; }
         } catch (Exception e) { st = new State(); }
         further(folder.resolve(START));
+        Roads.load(folder);
+        Peoples.load(folder);
         if (!st.seeded || st.systems.isEmpty()) seed(folder.resolve(START));
         else { newLaws(folder.resolve(START)); newcomers(folder.resolve(START)); }
     }

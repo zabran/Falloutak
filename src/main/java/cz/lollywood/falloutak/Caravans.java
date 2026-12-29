@@ -635,8 +635,8 @@ final class Caravans {
     }
 
     // ------------------------------------------------------------------ the prices at a town
-    /** A town's traders' Economy: a hub's, else a base's (the barter's {@link Barter#HUBS}). */
-    static int economyAt(String town) { return Barter.HUBS.getOrDefault(town, Talks.TRADERS); }
+    /** A town's traders' Economy: a hub's, else a base's (the barter's {@link Barter#hubs}). */
+    static int economyAt(String town) { return Barter.hubs().getOrDefault(town, Talks.TRADERS); }
 
     /** A unit's price at a town for the caravan: buying (they ask) or selling (they pay), with the deal's own move so far. */
     static int unit(Barter b, String town, String type, int tier, int rarity, boolean buying, double econ, double moved) {
@@ -1302,12 +1302,12 @@ final class Caravans {
             t.purse += got;
             taxed += (int) Math.round(taxX);
             t.tolls += (int) Math.round(shareX);   // the passes' share: in place of the tolls
-            if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); }
+            if (n > 0) { did.add("sold " + n + " x " + Base.genericName(o.type, o.tier, o.rarity) + " for " + Barter.money(got)); t.income += got; t.sold.merge(o.row(), n, Integer::sum); String whose = Diplomacy.seated(town); if (whose != null) { String b1 = Peoples.brought(whose, Barter.kindOf(o.type, o.tier, o.rarity), Talks.valueD(o.type, o.tier, o.rarity) * n); if (!b1.isEmpty()) did.add(b1.trim()); } }
         }
         double room = Math.max(capacity(t), Warehouses.room(t, town));   // 91: your craft carries more on the water
         for (Order o : r.orders) {
             if (o.sell || !o.act.isEmpty() || !o.stop.equals(town)) continue;
-            if (o.tier > 2 && !Barter.HUBS.containsKey(town) && !made.contains(o.kind()))   // 38th: *"farms should always be willing to sell"*
+            if (o.tier > 2 && !Barter.hubs().containsKey(town) && !made.contains(o.kind()))   // 38th: *"farms should always be willing to sell"*
                 { did.add("no " + Base.genericName(o.type, o.tier, o.rarity) + " here (tier III only in a hub or from its producer)"); continue; }
             boolean producer = (direct || agreed) && made.contains(o.kind());   // 36th's circle [mine], 37th: the deal reaches his producers at their price; direct goes past him, untaxed
             int n = 0, v = Talks.value(o.type, o.tier, o.rarity);

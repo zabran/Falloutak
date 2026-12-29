@@ -387,8 +387,6 @@ public final class Character {
      * Necrosis slot ({@link Data#NECROSIS}), the template and its genes kept. A ghoul born (the Ghoul template) has the gene already.
      */
     public boolean necrosis;
-    private transient Data.Template bodyTpl;
-    private transient String bodyKey;
 
     /**
      * Out of the game (round 11: *"for the purpose of playing, it should be possible to save your current inventory + character (esp. in
@@ -595,18 +593,30 @@ public final class Character {
     public Data.Template baseTpl() {
         Data.Template born = bornTpl();
         if (mutated.isEmpty() && !isGhoul()) return born;
+        long now = bodySign();
+        if (bodyNow != null && bodyBorn == born && bodySign == now) return bodyNow;   // unchanged: the genes are not made anew (12-29: a page of a mutated ghoul in pain stood the server still)
+        bodyBorn = born;
+        bodySign = now;
+        return bodyNow = bodyMade(born);
+    }
+
+    private transient Data.Template bodyNow, bodyBorn;
+    private transient long bodySign;
+
+    /** What the body's genes are made of (the necrosis, the ghoul's path, each mutation's slot and steps), as one number. */
+    private long bodySign() {
+        long h = necrosis ? 7 : 3;
+        if (ghoulPath != null) h = h * 1_000_003 + ghoulPath.hashCode();
+        for (Mutated m : mutated) h = (h * 1_000_003 + (m.slot == null ? 0 : m.slot.hashCode())) * 1_000_003 + (m.steps == null ? 0 : m.steps.hashCode());
+        return h;
+    }
+
+    private Data.Template bodyMade(Data.Template born) {
         List<Data.Gene> changed = bodyGenes(born);
         if (changed.isEmpty()) return born;
-        StringBuilder k = new StringBuilder(born.name()).append('#').append(System.identityHashCode(born));
-        for (Data.Gene g : changed) k.append('|').append(g.name());
-        String key = k.toString();
-        if (!key.equals(bodyKey) || bodyTpl == null) {
-            List<Data.Cover> cv = new ArrayList<>();
-            for (Data.Gene g : changed) cv.add(new Data.Cover(g, 1, "on"));
-            bodyTpl = Data.withTherapies(born, cv);
-            bodyKey = key;
-        }
-        return bodyTpl;
+        List<Data.Cover> cv = new ArrayList<>();
+        for (Data.Gene g : changed) cv.add(new Data.Cover(g, 1, "on"));
+        return Data.withTherapies(born, cv);   // never told by the genes' names: another mutation in the slot of a healed one has the same (Muscle M1)
     }
 
     /** Is the body a ghoul: turned (the Necrosis gene), born one (the Ghoul template's gene), or a save before 0.68.0's turned one. */
@@ -617,6 +627,9 @@ public final class Character {
         for (Data.Gene g : born.genes()) if (g.slot().equals(Data.NECROSIS)) return true;
         return false;
     }
+
+    /** The gene of how he looks (the Look slot, a therapy's too), "" nothing special. */
+    String lookGene() { Data.Gene g = geneIn(tpl(), "Look"); return g == null ? "" : g.name(); }
 
     /** The born template's gene in a plain slot, or null. */
     private static Data.Gene geneIn(Data.Template t, String slot) {
@@ -951,7 +964,7 @@ public final class Character {
         Data.Gene before = geneIn(baseTpl(), slot);
         Mutated m = new Mutated(slot, steps);
         mutated.add(m);
-        bodyTpl = null;
+        bodyNow = null;
         Data.Gene now = geneIn(baseTpl(), slot);
         return m.text() + " in the " + slot + " slot: " + (before == null ? "the plain " + slot : before.name()) + " → "
                 + (now == null ? "?" : now.name() + " (load " + (now.load() >= 0 ? "+" : "") + now.load() + ")");
@@ -961,7 +974,7 @@ public final class Character {
     public String undoMutation(int i) {
         if (i < 0 || i >= mutated.size()) return "no such mutation";
         Mutated m = mutated.remove(i);
-        bodyTpl = null;
+        bodyNow = null;
         return "the mutation (" + m.text() + ") undone in the " + m.slot + " slot";
     }
 
@@ -981,7 +994,10 @@ public final class Character {
         return permanentOnly ? attr(i, true, false) : attr(i, false, ignoresPain());
     }
 
-    private int attr(int i, boolean permanentOnly, boolean withoutPain) {
+    private int attr(int i, boolean permanentOnly, boolean withoutPain) { return attr(i, permanentOnly, withoutPain, permanentOnly ? List.of() : stages()); }
+
+    /** {@code sts}: his stages now, read once for all seven. */
+    private int attr(int i, boolean permanentOnly, boolean withoutPain, List<String> sts) {
         Data.Template t = tpl();
         int v = t.fixedAttr(i) ? t.fixed()[i] : base[i] + t.mods()[i];
         boolean fixer = fixerOn();
@@ -991,7 +1007,6 @@ public final class Character {
         if (!permanentOnly && (i == Rules.I || i == Rules.P) && has("Night Person")) v += night() ? 1 : -1;
         if (!permanentOnly && i == Rules.C && Evolution.bared(this)) v -= 1;   // keratin plates bared (GMd-BODIES §8)
         if (!permanentOnly) {
-            List<String> sts = stages();
             // the limit gates (part 4 §3.5, RULED 11-15): Minor and Advanced stages never take an attribute below 1; the worse ones can
             int gated = 0;
             for (String st : sts) {
@@ -1098,7 +1113,8 @@ public final class Character {
     /** The Survival the Pain check reads: as it is now, leaving out the Pain stage's own effects (else the pain would fail itself). */
     public double painCheckSurvival() {
         int[] a = new int[7];
-        for (int i = 0; i < 7; i++) a[i] = attr(i, false, true);
+        List<String> sts = stages();
+        for (int i = 0; i < 7; i++) a[i] = attr(i, false, true, sts);
         int s = Rules.skillIndex("Survival");
         return Rules.SKILLS.get(s).base().applyAsDouble(a) + points[s] + skillBonus("Survival", false);
     }
@@ -1209,7 +1225,9 @@ public final class Character {
 
     public int[] attrs(boolean permanentOnly) {
         int[] a = new int[7];
-        for (int i = 0; i < 7; i++) a[i] = attr(i, permanentOnly);
+        boolean painless = !permanentOnly && ignoresPain();
+        List<String> sts = permanentOnly ? List.of() : stages();
+        for (int i = 0; i < 7; i++) a[i] = attr(i, permanentOnly, painless, sts);
         return a;
     }
 
@@ -1394,10 +1412,16 @@ public final class Character {
 
     public int dt() { return tpl().damageThreshold() + (int) Math.round(other("dt")) + guard; }
 
+    /** Survival by the permanent values alone (as {@link #skills(boolean)} has it, without the other skills). */
+    private double ownSurvival() {
+        int i = Rules.skillIndex("Survival");
+        return Rules.DERIVED.containsKey("Survival") ? skills(true)[i] : Math.min(Rules.SKILL_MAX, Rules.SKILLS.get(i).base().applyAsDouble(attrs(true)) + points[i] + skillBonus("Survival", true));
+    }
+
     public double max(Rules.Stat st) {
         if (st == Rules.Stat.OXYGEN) return breathRounds();
         int[] a = lagAttrs != null ? lagAttrs : attrs(true);
-        double sv = lagAttrs != null && lagSurvival >= 0 ? lagSurvival : skills(true)[Rules.skillIndex("Survival")];
+        double sv = lagAttrs != null && lagSurvival >= 0 ? lagSurvival : ownSurvival();
         return Rules.max(st, a, sv, points[Rules.skillIndex("Survival")], hpMaxBase(), hpBonus());
     }
 
@@ -2214,7 +2238,7 @@ public final class Character {
         for (int i = 0; i < 7; i++)
             if (base[i] + body[i] + gm[i] < 1) { base[i] = 1 - body[i] - gm[i]; kept.add(Rules.SPECIAL[i] + " kept at 1"); }
         necrosis = true;
-        bodyTpl = null;
+        bodyNow = null;
         int rate0 = templatePerkRate;
         if (templatePerkRate > 0) templatePerkRate = Math.max(templatePerkRate, gt != null ? gt.perkRate() : Rules.GHOUL_PERK_RATE);   // round 13
         List<String> barred = new ArrayList<>();
@@ -2249,7 +2273,7 @@ public final class Character {
         int to = Math.min(3, at + steps);
         String from = at == 0 ? "ghoul" : ghoulStage();
         ghoulPath.add(Rules.GHOUL_STAGES[to - 1]);
-        bodyTpl = null;   // 09b round 12: the stage is the Necrosis gene's variant (Data.ghoulVariant), no effect
+        bodyNow = null;   // 09b round 12: the stage is the Necrosis gene's variant (Data.ghoulVariant), no effect
         int rate0 = templatePerkRate;   // round 13: the further from human, the slower the perks
         if (templatePerkRate > 0) templatePerkRate = Math.max(templatePerkRate, Rules.GHOUL_STAGE_PERK_RATE[to - 1]);
         if (glowing()) {   // round 9: it keeps its rads, up to the cap; no crisis any more

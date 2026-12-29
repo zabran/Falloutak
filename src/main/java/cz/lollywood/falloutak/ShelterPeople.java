@@ -809,7 +809,7 @@ final class ShelterPeople {
             if (!pcs.isEmpty()) b.add(btn("The players take power their own way", "whatever they thought of: who leads now", x -> Menus.pick(x, "Who leads now?", "", pcs, s -> s, s -> "", (y, s) -> { tell(pl, power(pl, s, "their own way")); keep(pl); back.accept(y); }, back)));
         }
         if (coach(pl)) b.add(btn("The coach: " + st.coach + ", Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics")), "his name and how well he talks, yours to change", x -> Menus.ask(x, "The coach", "", List.of(
-                Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 30, 200).step(5f).initial(Math.round(pl.skillOf(st.coach, "Rhetorics"))).width(300).build()),
+                Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 30, 200).step(5f).initial(Math.clamp(Math.round(pl.skillOf(st.coach, "Rhetorics")), 30, 200)).width(300).build()),
                 form("Set", "", (v, y) -> { pop(pl).person(st.coach).skills.put("Rhetorics", Math.round(v.getFloat("r"))); rename(pl, v.getText("n").trim()); keep(pl); back.accept(y); }), back)));
     }
 

@@ -113,11 +113,15 @@ final class Talks {
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line("Who speaks to " + m.e.kind().name() + "? The talk is on the battle map: " + Battle.TALK_ROUNDS + " rounds in which the rest of you get into "
                 + "position. An attack breaks it and catches them off guard; it can also go wrong, and then they shoot first.", NamedTextColor.GOLD));
+        String guns = Peoples.shows(m.e.kind().key(), m.e.count(), Travel.years(), Travel.party(p).stream().mapToDouble(q -> pl.character(q).skill("Guns")).max().orElse(0));
+        if (!guns.isEmpty()) lines.add(line(guns, NamedTextColor.WHITE));
         for (Player q : Travel.party(p)) {
             Character c = pl.character(q);
             int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Bribe.held(c, Bribe.talk(m)) + Achievements.talkBonus(c, m.e.kind().key()));
             b.add(btn(q.getName() + " speaks (" + ch + " %" + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics"))
-                    + " + 20 the first sight − 20 they came to fight" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : ""), x -> say(x, parley(pl, x, m, q))));
+                    + " + 20 the first sight − 20 they came to fight" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : "")
+                    + (Peoples.taste(c, m.e.kind().key()) == 0 ? "" : " " + Battle.sign(Peoples.taste(c, m.e.kind().key())) + (Peoples.taste(c, m.e.kind().key()) > 0 ? " they like how you look" : " they do not like how you look"))
+                    + (Peoples.bluff(c, m.e.kind().key()) > 0 ? " +" + Peoples.BLUFF + " you see their empty guns" : ""), x -> say(x, parley(pl, x, m, q))));
         }
         Bribe.button(pl, p, Bribe.talk(m), "them", !m.e.kind().people(), lines, b, x -> speakerMenu(pl, x, m));   // thrown over with the first word
         Menus.menu(p, "Talk to " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));

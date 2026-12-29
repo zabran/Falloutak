@@ -156,17 +156,22 @@ final class Arena {
         return m;
     }
 
+    /** The share of a raiders' kind with rounds for a gun, fewer each year (09d round 5: the primers run out). */
+    static double gunShare(String kindKey, double years) {
+        return kindKey.equals("bands") ? Math.max(0.05, 0.15 - 0.03 * Math.max(0, years - 2)) : Math.max(0.15, Math.min(0.55, 0.55 - 0.1 * Math.max(0, years - 2)));
+    }
+
     /** The {@code n}-th figure's statblock of a group (a mixed lair's by its order, {@link #mix}; a raider's drawn). */
     static Foe kitFor(String kindKey, double years, Random r, int n) {
         List<Foe> m = mix(kindKey);
         // `09j` I3: a faction's group draws each figure from its kit (the Alpine command's eight machines, four met at a time)
         if (m.size() > 1) return WorldMap.KITS.containsKey(kindKey) ? m.get(r.nextInt(m.size())) : m.get(Math.floorMod(n, m.size()));
         if (!raiderKind(kindKey)) return foe(kindKey);
-        double gun, bow;
-        if (kindKey.equals("bands")) { gun = Math.max(0.05, 0.15 - 0.03 * Math.max(0, years - 2)); bow = 0.45; }
-        else { gun = Math.max(0.15, Math.min(0.55, 0.55 - 0.1 * Math.max(0, years - 2))); bow = (1 - gun) * 0.55; }
+        double gun = gunShare(kindKey, years), show = 0, bow = kindKey.equals("bands") ? 0.45 : (1 - gun) * 0.55;
+        double[] own = Peoples.kit(kindKey, gun);   // the 241st: by their money, and the guns they only show
+        if (own != null) { gun = own[0]; show = own[1]; bow = own[2]; }
         double u = r.nextDouble();
-        Foe f = FOES.get(u < gun ? "raider" : u < gun + bow ? "raider-bow" : "raider-melee");
+        Foe f = FOES.get(u < gun ? "raider" : u < gun + show ? Peoples.SHOW : u < gun + show + bow ? "raider-bow" : "raider-melee");
         return f != null ? f : FOES.get("raider");
     }
 

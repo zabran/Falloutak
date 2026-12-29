@@ -43,7 +43,7 @@ final class Casino {
     /** The casino the party stands at, or null. */
     static String here() {
         if (Travel.map == null || Double.isNaN(Travel.pi) || Double.isNaN(Travel.pj)) return null;
-        Set<String> all = new LinkedHashSet<>(Barter.HUBS.keySet());
+        Set<String> all = new LinkedHashSet<>(Barter.hubs().keySet());
         all.addAll(PLACES);
         for (String n : all) {
             WorldMap.Place q = Travel.map.place(n);

@@ -248,4 +248,39 @@ class GhoulLineTest {
         assertEquals("a synthetic body cannot turn ghoul", r.turnGhoul());
         assertEquals("Android", r.template);
     }
+
+    /** 12-29, the bots' round of 0.350.0: a page of a mutated ghoul in pain made its genes anew for every number it read and stood the server still. */
+    @Test
+    void aMutatedGhoulInPainOpensHisSheetAtOnce() {
+        Character g = ghoul();
+        for (int k = 0; k < 3; k++) g.ghoulAdvance(1, Part3Test.fixed(0.5, 1));
+        for (String slot : List.of("Muscle", "Eyes", "Skin", "Blood", "Metabolism", "Immunity")) g.mutated.add(new Character.Mutated(slot, List.of(new Data.Step("Strength", 1, 1, ""))));
+        g.survival.put(Rules.Stat.PAIN, 40.0);
+        long t = System.nanoTime();
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(20), () -> { for (SheetView.Page p : SheetView.Page.values()) if (p != SheetView.Page.ACHIEVEMENTS) SheetView.page(g, p); });
+        System.out.println("GHOUL PAGES ms " + (System.nanoTime() - t) / 1_000_000);
+    }
+
+    @Test
+    void theBodyIsMadeAnewWhenItChangesAndOnlyThen() {
+        Character g = ghoul();
+        Data.Template a = g.baseTpl();
+        assertSame(a, g.baseTpl());
+        g.mutated.add(new Character.Mutated("Muscle", List.of(new Data.Step("Strength", 1, 2, ""))));
+        int s = g.attr(Rules.S, true);
+        assertNotSame(a, g.baseTpl());
+        g.mutated.get(0).steps.add(new Data.Step("Strength", -1, 1, ""));
+        assertEquals(s - 1, g.attr(Rules.S, true), "a step added to a mutation he has");
+        g.mutated.clear();
+        assertEquals(s - 2, g.attr(Rules.S, true), "and taken away");
+        double sneak = sneak(g);
+        g.ghoulPath.add("leathered");
+        assertEquals(sneak - 10, sneak(g), 1e-9, "a stage walked");
+        Character h = Part3Test.of("Human", 5, 5, 5, 5, 5, 6, 5);
+        int st = h.attr(Rules.S, true);
+        h.necrosis = true;
+        assertEquals(st - 2, h.attr(Rules.S, true), "turned");
+        h.necrosis = false;
+        assertEquals(st, h.attr(Rules.S, true), "and cured");
+    }
 }

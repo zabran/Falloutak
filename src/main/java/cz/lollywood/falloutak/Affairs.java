@@ -118,7 +118,10 @@ final class Affairs {
     /** The step's marks and its way's consequences (from {@link Quests#stageDone}). */
     static void pass(Quests.Kept k, Quests.Def d, Quests.Stage s, Quests.Way w, String how) {
         k.passed.put(s.id, how);
-        if (w == null) return;
+        if (w == null) {   // the GM's button chose no way: a road that opens whichever way was taken opens all the same (the 241st: {@link Roads})
+            for (Quests.Way any : s.ways) for (var e : any.toll.entrySet()) if (e.getKey().startsWith(Roads.ROAD)) { Diplomacy.st.tolls.put(e.getKey(), e.getValue()); Diplomacy.save(); }
+            return;
+        }
         for (String id : w.passes) k.passed.putIfAbsent(id, how);
         if (!w.says.isEmpty()) k.log.add(Quests.dayTag() + w.says);
         if (!w.owes.isEmpty()) { k.owed.add(w.owes); k.log.add(Quests.dayTag() + "You promised: " + w.owes); Menus.tellGm("the quest '" + d.name + "': they promised " + w.owes); }
