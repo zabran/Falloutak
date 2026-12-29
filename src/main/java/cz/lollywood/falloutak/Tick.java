@@ -87,10 +87,10 @@ final class Tick {
     }
 
     double raiders() { double s = 0; for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared) s += b.fighters; return s; }
-    /** The raiders of one economy: 0 the district's box, 1 the region round it (`09j` H). */
+    /** The raiders of one economy: 0 the district's box, 1 the region round it (`09j` H). A camp on its round is of none: the record never knew it, so it takes nobody's place (the 248th). */
     double raiders(int e) {
         double s = 0;
-        for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared && (inRegion(b) ? 1 : 0) == e) s += b.fighters;
+        for (WorldMap.Src b : m.bases) if (b.type.equals("raiders") && !b.cleared && b.round == null && (inRegion(b) ? 1 : 0) == e) s += b.fighters;
         return s;
     }
 
@@ -405,6 +405,7 @@ final class Tick {
     void save(Path file) {
         JsonObject o = new JsonObject();
         o.addProperty("week", week); o.addProperty("need", need); o.addProperty("raiders0", raiders0); o.addProperty("clearedShare", clearedShare);
+        o.addProperty("rounds", true);   // it knows the camps on a round: a cleared one never comes back from the map
         o.addProperty("needOf", "raiders");   // `09j` H: the need over the raiders (an older save's counted the patrols)
         if (!Double.isNaN(needRegion)) o.addProperty("needRegion", needRegion);
         o.addProperty("raiders0Region", raiders0Region); o.addProperty("clearedShareRegion", clearedShareRegion);
@@ -510,9 +511,11 @@ final class Tick {
                 if (!l.boss && !t.startAnimals.containsKey(l.kind)) { m.lairs.add(l); nc.merge(l.kind, 1, Integer::sum); na.merge(l.kind, l.animals, Double::sum); }
             t.startCount.putAll(nc);
             t.startAnimals.putAll(na);
+            if (!o.has("rounds"))   // a save older than the camps on a round takes the map's (the 248th)
+                for (WorldMap.Src b : mapBases) if (b.round != null && m.bases.stream().noneMatch(x -> x.key.equals(b.key) && x.round != null)) m.bases.add(b);
             if (other) {   // `09j` stage E: outside the save's old box, the map's own bases and lairs (of kinds the save knows; new kinds above)
                 for (WorldMap.Src b : mapBases)
-                    if (!inOld.test(b.i, b.j)) {
+                    if (b.round == null && !inOld.test(b.i, b.j)) {
                         m.bases.add(b);
                         if (b.type.equals("raiders")) { if (t.inRegion(b)) t.raiders0Region += b.fighters; else t.raiders0 += b.fighters; }
                     }

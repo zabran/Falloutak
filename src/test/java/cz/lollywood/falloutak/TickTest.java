@@ -484,6 +484,38 @@ class TickTest {
         assertTrue(m.bases.stream().noneMatch(b -> b.group.equals("riders")), "cleared, it is gone for good");
     }
 
+    /** The 248th (*"check if they do not change our simulations too much"*): nobody else's numbers change by them; a world saved before them takes them from its map, and one they were cleared from never gets them back. */
+    @Test
+    void theRidersTakeNobodysPlaceAndReachAnOlderSave() throws Exception {
+        java.util.function.Supplier<WorldMap> with = () -> {
+            WorldMap m = map();
+            WorldMap.Src r = new WorldMap.Src("raiders:riders", "camp", "riders", "raiders", 1, 1, 35, 0, 11, 15, true, false);
+            r.round = new int[]{1, 1, 3, 4, 6, 8, 9, 3, 1, 1};
+            m.bases.add(r);
+            return m;
+        };
+        Tick without = new Tick(map(), new Random(5)), t = new Tick(with.get(), new Random(5));
+        for (int e = 0; e < 2; e++) assertEquals(without.raiders(e), t.raiders(e), 1e-9, "economy " + e);
+        for (int w = 0; w < 3 * 52; w++) {
+            t.step(); without.step();
+            double ratio = t.record(t.years()) / t.record(t.d.startYear);
+            assertTrue(t.raiders(0) <= t.raiders0 * ratio * 1.0001, "week " + t.week + ": the record is the others' alone");
+        }
+        assertEquals(35, t.raiders() - t.raiders(0) - t.raiders(1), 1e-9, "they are on top");
+        Path file = Files.createTempFile("tick", ".json");
+        try {
+            without.save(file);
+            JsonObject o = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            o.remove("rounds");
+            Files.writeString(file, o.toString());
+            assertEquals(1, Tick.load(with.get(), file, new Random(1)).m.bases.stream().filter(b -> b.round != null).count(), "an older save takes the map's");
+            t.clear(b -> b.round != null);
+            assertEquals(1, t.clearedShare, 1e-12, "a cleared camp of theirs is off nobody's share");
+            t.step(); t.save(file);
+            assertEquals(0, Tick.load(with.get(), file, new Random(1)).m.bases.stream().filter(b -> b.round != null).count(), "cleared, they stay gone");
+        } finally { Files.deleteIfExists(file); }
+    }
+
     /** They neither back off nor give up, however few they are; anybody else in their place would. */
     @Test
     void theRelentlessAreNoGroupToWeigh() {
