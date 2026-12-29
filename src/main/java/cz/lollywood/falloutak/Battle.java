@@ -312,6 +312,8 @@ public final class Battle implements Listener {
         String skin;
         /** A man's shape (people, the humanoid robots, the Jóžins): an unaimed hit lands by the real body's areas ({@link Battle#lands}). */
         boolean humanoid;
+        /** TODO 268: never backs off, gives up or runs ({@link WorldMap#relentless}). */
+        boolean relentless;
         /** TODO 52: stared down ({@link CosWear#stare}): its rolls are worse already. */
         boolean stared;
         /** TODO 77: a blind digger (the Krtek): it feels the ground's trembling instead of seeing ({@link Senses#feels}). */

@@ -924,6 +924,7 @@ final class Arena {
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
                 t.group = gi;
+                if (Travel.map != null && Travel.map.relentless.contains(g.kind().key())) { t.relentless = true; t.runAway = 0; }   // TODO 268
                 t.peaceable = peaceable(g.kind(), foe.key());
                 t.net = t.machine && !mind && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak
                 t.radio = !t.fixed && (t.net || Hack.onAir(g.kind().key()));   // the 214th, Radio Ham

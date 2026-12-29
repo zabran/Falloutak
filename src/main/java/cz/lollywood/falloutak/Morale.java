@@ -111,7 +111,7 @@ final class Morale {
     static List<List<Battle.Target>> sapientGroups(Battle.Fight f) {
         java.util.Map<Integer, List<Battle.Target>> by = new java.util.TreeMap<>();
         for (Battle.Target t : f.targets.values())
-            if (Loot.PEOPLE.contains(t.foe) && !t.ally && !Battle.neutral(f, t) && !t.talking && !t.dead && !t.escaped)
+            if (Loot.PEOPLE.contains(t.foe) && !t.relentless && !t.ally && !Battle.neutral(f, t) && !t.talking && !t.dead && !t.escaped)
                 by.computeIfAbsent(t.group, k -> new ArrayList<>()).add(t);
         return new ArrayList<>(by.values());
     }

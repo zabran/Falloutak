@@ -155,7 +155,7 @@ final class Tick {
         Map<Integer, Double> sat = new LinkedHashMap<>();
         for (int k = 0; k < m.bases.size(); k++) {
             WorldMap.Src b = m.bases.get(k);
-            if (!b.type.equals("raiders") || d.ghouls.contains(b.group)) continue;
+            if (!b.type.equals("raiders") || d.ghouls.contains(b.group) || b.round != null) continue;   // 268: riders eat where they ride
             double s = got[k] / Math.max(1e-9, b.fighters * needOf(b));
             sat.put(k, s);
             if (s >= 1) b.fighters *= 1 + d.grow * Math.min(s - 1, 1);
@@ -167,7 +167,7 @@ final class Tick {
         double[] target = {raiders0 * record(d.startYear + (week + 1) / 52.0) / record(d.startYear) * clearedShare,
                 raiders0Region * record(d.startYear + (week + 1) / 52.0) / record(d.startYear) * clearedShareRegion};
         for (WorldMap.Src b : m.bases) {
-            if (!b.type.equals("raiders")) continue;
+            if (!b.type.equals("raiders") || b.round != null) continue;
             int e = inRegion(b) ? 1 : 0;
             if (cur[e] > 0) b.fighters *= target[e] / cur[e];
         }
@@ -268,6 +268,23 @@ final class Tick {
         m.bases.addAll(news);
     }
 
+    // ------------------------------------------------------------------ 3b. the riders (TODO 268)
+    /** The weeks a riders' camp is on its round (the tick's year begins in the middle of November): from the middle of March to the end of October. */
+    static final int RIDE_FROM = 18, RIDE_TO = 50;
+
+    /** The stop of a round of n it lies at in a week of the tick's year: the first in winter, then one after another, home at the end. */
+    static int stop(int wk, int n) { return wk < RIDE_FROM || wk >= RIDE_TO ? 0 : Math.min(n - 1, 1 + (wk - RIDE_FROM) * (n - 1) / (RIDE_TO - RIDE_FROM)); }
+
+    /** Each riders' camp to its stop of this week; whom it lost it finds again on the way, one a week, up to what it was [mine]. A camp cleared is gone for good. */
+    void ride() {
+        for (WorldMap.Src b : m.bases) {
+            if (b.round == null || b.gone || b.cleared) continue;
+            int k = stop(week % 52, b.round.length / 2), i = b.round[2 * k], j = b.round[2 * k + 1];
+            if ((b.i != i || b.j != j) && !held[i * m.w + j]) { b.i = i; b.j = j; b.moved = week; moves++; }   // ground held by a guard post they ride round
+            b.fighters = Math.min(b.start, b.fighters + 1);
+        }
+    }
+
     // ------------------------------------------------------------------ 4. the creatures
     /** The living within 3 km of a sector (the hunting pressure), refreshed each quarter. */
     double hunters(int i, int j) {
@@ -339,6 +356,7 @@ final class Tick {
         Supply sp = supply();
         Map<Integer, Double> sat = feed(sp.got());
         where(sp, sat);
+        ride();
         creatures();
         week++;
         scaleCoarse();
@@ -414,6 +432,7 @@ final class Tick {
             o.addProperty("boss", s.boss);
             if (s.eco >= 0) o.addProperty("eco", s.eco);
             if (!Double.isNaN(s.r15)) o.addProperty("r15", s.r15);
+            if (s.round != null) { JsonArray r = new JsonArray(); for (int x : s.round) r.add(x); o.add("round", r); }
             a.add(o);
         }
         return a;
@@ -430,6 +449,7 @@ final class Tick {
             s.moved = o.get("moved").getAsInt(); s.boss = o.get("boss").getAsBoolean();
             if (o.has("eco")) s.eco = o.get("eco").getAsInt();
             if (o.has("r15")) s.r15 = o.get("r15").getAsDouble();
+            if (o.has("round")) s.round = WorldMap.stops(o);
             l.add(s);
         }
         return l;

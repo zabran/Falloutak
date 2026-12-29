@@ -439,4 +439,61 @@ class TickTest {
         assertEquals(m2.lairs.size(), m3.lairs.size());
         Files.deleteIfExists(f);
     }
+
+    /** TODO 268: the riders' camp winters at its first stop, goes its round once a year, a stop after another, and is home by winter; it neither starves, splits nor joins; its round is saved with it. */
+    @Test
+    void aRidersCampGoesItsRoundOnceAYear() throws Exception {
+        assertEquals(0, Tick.stop(0, 21));
+        assertEquals(0, Tick.stop(17, 21));
+        assertEquals(1, Tick.stop(18, 21));
+        assertEquals(0, Tick.stop(50, 21));
+        int last = 0;
+        for (int wk = 18; wk < 50; wk++) { int k = Tick.stop(wk, 21); assertTrue(k == last || k == last + 1, "a stop at a time: " + wk); last = k; }
+        assertTrue(last >= 19, "round before the winter: " + last);
+        WorldMap m = map();
+        WorldMap.Src r = new WorldMap.Src("raiders:riders", "camp", "riders", "raiders", 1, 1, 35, 0, 11, 15, true, false);
+        r.round = new int[]{1, 1, 3, 4, 6, 8, 9, 3, 1, 1};
+        m.bases.add(r);
+        Tick t = new Tick(m, new Random(2));
+        java.util.Set<String> lay = new java.util.LinkedHashSet<>();
+        for (int w = 0; w < 104; w++) {
+            t.step();
+            WorldMap.Src now = m.bases.stream().filter(b -> b.group.equals("riders")).findFirst().orElseThrow();
+            assertSame(r, now);
+            assertEquals(1, m.bases.stream().filter(b -> b.group.equals("riders")).count(), "never two of it");
+            assertEquals(35, now.fighters, 1e-9);
+            lay.add(now.i + "," + now.j);
+            if (w % 52 < 18) assertEquals("1,1", now.i + "," + now.j, "the winter at home, week " + w);
+        }
+        assertEquals(java.util.List.of("1,1", "3,4", "6,8", "9,3"), java.util.List.copyOf(lay));
+        for (int x = 0; x < m.w * m.h; x++) t.held[x] = true;
+        for (int w = 0; w < 30; w++) t.step();
+        assertEquals("1,1", r.i + "," + r.j, "held ground they do not lie on");
+        for (int x = 0; x < m.w * m.h; x++) t.held[x] = false;
+        r.fighters = 20;
+        t.step();
+        assertEquals(21, r.fighters, 1e-9, "one a week it finds again");
+        assertArrayEquals(r.round, r.copy().round);
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+        for (int x : r.round) a.add(x);
+        o.add("round", a);
+        assertArrayEquals(r.round, WorldMap.stops(o));
+        r.cleared = true;
+        t.step();
+        assertTrue(m.bases.stream().noneMatch(b -> b.group.equals("riders")), "cleared, it is gone for good");
+    }
+
+    /** They neither back off nor give up, however few they are; anybody else in their place would. */
+    @Test
+    void theRelentlessAreNoGroupToWeigh() {
+        Battle.Fight f = new Battle.Fight();
+        Battle.Target a = Arena.target(Arena.FOES.get("raider"), "one", new Random(1)), b = Arena.target(Arena.FOES.get("raider"), "two", new Random(1));
+        a.group = 1; b.group = 2; b.relentless = true;
+        f.targets.put(java.util.UUID.randomUUID(), a);
+        f.targets.put(java.util.UUID.randomUUID(), b);
+        assertEquals(java.util.List.of(java.util.List.of(a)), Morale.sapientGroups(f));
+        b.runAway = 0; b.hp = 1;
+        assertNull(Raiders.morale(b), "nor does he run when hurt");
+    }
 }

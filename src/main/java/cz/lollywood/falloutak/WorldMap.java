@@ -109,6 +109,8 @@ final class WorldMap {
         int eco = -1;
         /** `09j` I1: a region community's patrol follows its community's course: its living at 15 years over at 2 (NaN: none). */
         double r15 = Double.NaN;
+        /** TODO 268: a camp that lies nowhere twice: the stops of its year's round (i, j, i, j, ...; the first where it winters), {@link Tick#ride}; null: a camp as any. */
+        int[] round;
         Src(String key, String kind, String group, String type, int i, int j, double fighters, double animals, double party, double reach,
             boolean hidden, boolean lair) {
             this.key = key; this.kind = kind; this.group = group; this.type = type; this.i = i; this.j = j; this.fighters = fighters;
@@ -116,7 +118,7 @@ final class WorldMap {
         }
         Src copy() {
             Src c = new Src(key, kind, group, type, i, j, fighters, animals, party, reach, hidden, lair);
-            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss; c.eco = eco; c.r15 = r15;
+            c.cleared = cleared; c.start = start; c.cap = cap; c.moved = moved; c.boss = boss; c.eco = eco; c.r15 = r15; c.round = round;
             return c;
         }
     }
@@ -210,6 +212,16 @@ final class WorldMap {
     final Map<String, Kind> kinds = new LinkedHashMap<>();
     /** TODO 93: the kinds' looks (only the kinds that have one). */
     final Map<String, Look> looks = new HashMap<>();
+    /** TODO 268: those who neither talk, nor back off, nor give up, nor run (a kind's {@code relentless}). */
+    final java.util.Set<String> relentless = new java.util.HashSet<>();
+
+    static int[] stops(JsonObject b) {
+        JsonArray a = b.getAsJsonArray("round");
+        int[] r = new int[a.size()];
+        for (int k = 0; k < r.length; k++) r[k] = a.get(k).getAsInt();
+        return r;
+    }
+
     /** TODO 77: a kind's hostile share by season where it differs (the guard geese fierce at their nests in spring); else its one share. */
     final Map<String, double[]> hostileBy = new HashMap<>();
     final List<Src> bases = new ArrayList<>(), lairs = new ArrayList<>();
@@ -258,6 +270,7 @@ final class WorldMap {
                     k.has("sneak") ? k.get("sneak").getAsInt() : 0, k.has("stealth") ? k.get("stealth").getAsDouble() : 0, k.has("loud") ? k.get("loud").getAsInt() : 0,
                     k.has("notice") ? k.get("notice").getAsInt() : 100));
             if (k.has("look")) looks.put(e.getKey(), Look.parse(k.getAsJsonObject("look")));
+            if (k.has("relentless") && k.get("relentless").getAsBoolean()) relentless.add(e.getKey());
             if (k.has("kit")) KITS.put(e.getKey(), k.get("kit").getAsString().split("\\+"));
             if (k.has("hostile_season")) {
                 JsonArray h = k.getAsJsonArray("hostile_season");
@@ -273,6 +286,7 @@ final class WorldMap {
             if (b.has("start")) sb.start = b.get("start").getAsDouble();
             if (b.has("moved")) sb.moved = b.get("moved").getAsInt();
             if (b.has("r15")) sb.r15 = b.get("r15").getAsDouble();
+            if (b.has("round")) sb.round = stops(b);
             bases.add(sb);
         }
         for (JsonElement e : o.getAsJsonArray("lairs")) {
