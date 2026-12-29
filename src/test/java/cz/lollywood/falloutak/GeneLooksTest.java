@@ -23,10 +23,12 @@ class GeneLooksTest extends MockGame {
             GeneLooks.Look l = e.getValue();
             assertFalse(l.skin().isEmpty() && l.parts().isEmpty() && l.glow().isEmpty(), e.getKey());
             assertTrue(l.glow().isEmpty() || GeneLooks.GLOWS.containsKey(l.glow()), e.getKey());
-            if (!l.skin().isEmpty()) {
+            assertTrue(l.skin().isEmpty() || GeneLooks.UNDER.contains(l.skin()) || GeneLooks.WORN_OVER.containsKey(l.skin()), e.getKey());
+            if (GeneLooks.UNDER.contains(l.skin())) assertNotNull(SkinDye.cover(l.skin()), l.skin());
+            if (GeneLooks.WORN_OVER.containsKey(l.skin())) {
                 assertTrue(Files.isRegularFile(PACK.resolve("equipment/gene_" + l.skin() + ".json")), l.skin());
                 assertTrue(Files.isRegularFile(PACK.resolve("textures/entity/equipment/humanoid/gene_" + l.skin() + ".png")), l.skin());
-                assertEquals(GeneLooks.COVERS.get(l.skin()).contains("l"), Files.isRegularFile(PACK.resolve("textures/entity/equipment/humanoid_leggings/gene_" + l.skin() + ".png")), l.skin());
+                assertEquals(GeneLooks.WORN_OVER.get(l.skin()).contains("l"), Files.isRegularFile(PACK.resolve("textures/entity/equipment/humanoid_leggings/gene_" + l.skin() + ".png")), l.skin());
             }
             for (String p : l.parts()) {
                 assertTrue(GeneLooks.WHERE.containsKey(p), p);
@@ -47,35 +49,33 @@ class GeneLooksTest extends MockGame {
     void whatOfHimIsSeen() {
         assertTrue(GeneLooks.of(GenesWorkTest.with()).nothing());
         GeneLooks.Shown s = GeneLooks.of(GenesWorkTest.with("Fur", "Antlers", "Balancing tail"));
-        assertEquals("fur", s.body());
-        assertEquals("fur", s.head());
+        assertEquals(List.of("fur"), s.under());
+        assertEquals("", s.over(), "fur is his own skin's, under the clothes");
         assertEquals(Set.of("ruff", "antlers", "tail_slim"), s.parts());
-        s = GeneLooks.of(GenesWorkTest.with("Fur", "Chitin", "Masked face"));
-        assertEquals("chitin", s.body(), "the skin over the coat");
-        assertEquals("mask", s.head(), "the face's own look first");
-        assertEquals(Map.of(EquipmentSlot.HEAD, "mask", EquipmentSlot.CHEST, "chitin"), GeneLooks.slots(s, x -> true), "never over his trousers and his boots");
-        assertEquals(Map.of(EquipmentSlot.HEAD, "mask"), GeneLooks.slots(s, x -> x != EquipmentSlot.CHEST), "what he wears covers it");
-        assertEquals(4, GeneLooks.slots(GeneLooks.of(GenesWorkTest.with("Bark")), x -> true).size(), "bark alone is a whole coat: with it he wears nothing");
+        s = GeneLooks.of(GenesWorkTest.with("Fashion: slit pupils", "Chitin", "Fur", "Masked face"));
+        assertEquals(List.of("fur", "chitin", "mask", "slit"), s.under(), "the skin over the coat, the face's looks over both, the eyes last");
+        assertEquals("chitin", s.over(), "a shell is thicker than cloth");
+        assertEquals(Map.of(EquipmentSlot.CHEST, "chitin"), GeneLooks.slots(s, x -> true), "never over his hat, his trousers and his boots");
+        assertEquals(Map.of(), GeneLooks.slots(s, x -> x != EquipmentSlot.CHEST), "what he wears covers it");
+        assertEquals(3, GeneLooks.slots(GeneLooks.of(GenesWorkTest.with("Bark")), x -> true).size(), "bark alone is a whole coat: with it he wears nothing");
         s = GeneLooks.of(GenesWorkTest.with("Fashion: hair"));
-        assertTrue(s.head().isEmpty() && s.body().isEmpty(), "hair is locks from under the hat, never a layer over it");
+        assertTrue(s.under().isEmpty() && s.over().isEmpty(), "hair is locks from under the hat, never a layer over it");
         assertEquals(Set.of("locks_teal"), s.parts());
         assertTrue(GeneLooks.text(GenesWorkTest.with("Fashion: hair")).contains("teal hair"));
-        assertEquals("fur on the hands and the face, ruff", GeneLooks.text(GenesWorkTest.with("Fur")));
+        assertEquals("fur, ruff", GeneLooks.text(GenesWorkTest.with("Fur")));
         assertTrue(GeneLooks.text(GenesWorkTest.with("Second head")).contains("a second head"));
     }
 
-    /** The 251st: a skin leaves his hat, his hair and his clothes alone. Rows 0 and 1 of the head and its top are the hat's, the upper arm and the trunk the clothes'. */
+    /** What is worn over the clothes leaves his head and his trunk alone (the 251st and the 252nd: *"looks like there is another head under the skin"*). */
     @Test
     void aSkinShowsOnlyWhereADressedMansBodyDoes() throws Exception {
-        for (String skin : GeneLooks.COVERS.keySet()) {
+        for (String skin : GeneLooks.WORN_OVER.keySet()) {
             if (skin.equals("bark")) continue;
             var im = javax.imageio.ImageIO.read(PACK.resolve("textures/entity/equipment/humanoid/gene_" + skin + ".png").toFile());
             for (int x = 0; x < 64; x++) for (int y = 0; y < 32; y++) {
                 if (im.getRGB(x, y) >>> 24 == 0) continue;
-                boolean head = x < 32 && y < 16, arm = x >= 40 && x < 56 && y >= 16;
-                assertTrue(head || arm, skin + " on the clothes at " + x + ", " + y);
-                assertTrue(head ? y >= 10 : y < 20 ? x >= 48 : y >= 25, skin + (head ? " over the hat at " : " on the sleeve at ") + x + ", " + y);
-                assertFalse(head && y == 11 && (x == 9 || x == 10 || x == 13 || x == 14) && !skin.equals("slit"), skin + " over the eyes");
+                assertTrue(x >= 40 && x < 56 && y >= 16, skin + " off the arms at " + x + ", " + y);
+                assertTrue(y < 20 ? x >= 48 : y >= 25, skin + " on the sleeve at " + x + ", " + y);
             }
         }
     }
@@ -85,7 +85,7 @@ class GeneLooksTest extends MockGame {
     void aGlowIsALightInTheDark() {
         assertEquals("teal", GeneLooks.of(GenesWorkTest.with("Fashion: glow")).glow());
         assertEquals("gold", GeneLooks.of(GenesWorkTest.with("Fashion: glow", "Shines")).glow(), "the stronger");
-        assertTrue(GeneLooks.of(GenesWorkTest.with("Shines")).body().isEmpty(), "no paint");
+        assertTrue(GeneLooks.of(GenesWorkTest.with("Shines")).under().isEmpty(), "no paint");
         var p = player(0.5, 0.5, false);
         assertNull(GeneLooks.light(p, ""));
         var at = p.getLocation().add(0, 1, 0).getBlock();

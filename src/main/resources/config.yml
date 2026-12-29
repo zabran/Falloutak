@@ -22,3 +22,9 @@ trade:
   # The share of trader meetings that pass a ware off as a better one (0.261.0, Marek 12-13: "some could present them as better than
   # they are"); reputation, business and how frequented the place is move it. 0: every trader honest.
   cheat: 0.15
+
+# A gene's skin under the clothes (0.364.0): a player's own skin picture dyed where it is bare. The client shows a changed skin only when Mojang has signed it: with sign: true the dyed PICTURE
+# (no name, no account, unlisted) goes to the public service api.mineskin.org, once for each skin and set of genes. key-file: a text file with the service's key, outside this folder ("" = without one, slower).
+gene-skins:
+  sign: false
+  key-file: ""

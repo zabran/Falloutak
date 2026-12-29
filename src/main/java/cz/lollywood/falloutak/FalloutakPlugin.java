@@ -254,6 +254,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         // TODO 93: the people's skins only while every player must have our pack (a url set and required)
         Arena.skinsOn = packRequired(getConfig());
+        GeneSkins.load(getDataFolder().toPath(), getConfig());   // TODO 273: a gene's skin under his clothes
         Items.drawingsOn = Arena.skinsOn;   // TODO 93: our drawings of the pieces, the same condition
         for (Player p : getServer().getOnlinePlayers()) Items.ensurePipBoy(p);
         getServer().getPluginManager().registerEvents(this, this);

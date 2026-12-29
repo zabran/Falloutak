@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from paint_armour import ASSETS, SIDES, Layer, faces, hexc as H, model_quads, render, shade  # noqa: E402
+import paint_skins as S  # noqa: E402
 
 ROUND = ("right", "front", "left", "back")
 EYES = {(1, 3), (2, 3), (5, 3), (6, 3)}
@@ -34,60 +35,6 @@ def forearm(L, c, y0=6, ragged=2, seed=1):
             if k: L.px("arm", "bottom", x, y, k, 0.05)
 
 
-def jaw(L, c, ragged=1, seed=2, chin=True):
-    """The cheeks under the ears, the chin and the nape: what grows out from under a hat's edge."""
-    r = random.Random(seed)
-    for side in ("right", "left", "back"):
-        for x in range(8):
-            for y in range((5 if side == "back" else 4) + (r.randrange(ragged + 1) if ragged else 0), 8):
-                k = c(side, x, y)
-                if k: L.px("head", side, x, y, k, 0.05)
-    for x in range(8):
-        for y in range(4, 8):
-            if x in (0, 7) or x in (1, 6) and y >= 5 or chin and y == 7:
-                k = c("front", x, y)
-                if k: L.px("head", "front", x, y, k, 0.05)
-
-
-def face(L, c, mouth=None):
-    """The whole face and the neck, under the hair and the hat; the eyes stay his own."""
-    for y in range(2, 8):
-        for x in range(8):
-            if (x, y) in EYES: continue
-            k = mouth if mouth and y == 6 and x in (3, 4) else c("front", x, y)
-            if k: L.px("head", "front", x, y, k, 0.03)
-    for side in ("right", "left"):
-        for x in range(8):
-            fore = x if side == "right" else 7 - x      # 7 = at the face
-            for y in range(3 if fore >= 5 else 5, 8):
-                k = c(side, x, y)
-                if k: L.px("head", side, x, y, k, 0.03)
-    for x in range(8):
-        for y in (6, 7):
-            k = c("back", x, y)
-            if k: L.px("head", "back", x, y, k, 0.03)
-
-
-def strands(c, seed=3, light=1.22, deep=0.6, spots=None, paw=None):
-    """Hair lying downward: every column its own shade, each lock light at its root and dark at its tip."""
-    r = random.Random(seed)
-    col = {(s, x): (r.uniform(0.88, 1.1), r.randrange(3)) for s in SIDES for x in range(8)}
-    def f(side, x, y):
-        k, off = col[(side, x)]
-        at = (y + off) % 3
-        base = H(paw) if paw and y >= 10 else H(c)
-        if spots and (x + 2 * (y // 2)) % 4 == 1 and y % 2 == 0: return H(spots)
-        return shade(base, k * (light if at == 0 else 1.0 if at == 1 else deep + 0.18))
-    return f
-
-
-def fur(c, spots=None, paw=None, seed=3):
-    def paint(top, legs):
-        f = strands(c, seed, spots=spots, paw=paw)
-        forearm(top, f, 6, 2, seed); jaw(top, f, 1, seed)
-    return paint
-
-
 def chitin(top, legs):
     """A beetle's leg on the arm: two long smooth shells, almost black, one narrow light along each, a dark joint and a hint of a paler edge; at the jaw one plate each side."""
     deep, mid, soft, light, edge = H("1C0C0A"), H("3A1A12"), H("5C2A1A"), H("8E5238"), H("6A3820")
@@ -97,61 +44,19 @@ def chitin(top, legs):
         if y == 8: return deep if x != lit else mid                         # the one joint
         return light if x == lit and y in (6, 9) else soft if x == lit or y == 5 else mid if abs(x - lit) == 1 else shade(mid, 0.72)
     forearm(top, arm, 5, 0)
-    def cheek(side, x, y):
-        if side == "back": return edge if y == 7 else mid
-        fore = x if side == "right" else 7 - x
-        if side == "front": return mid if y < 7 else deep
-        return deep if fore == 3 else light if (fore, y) == (5, 5) else soft if y == 5 else mid if y < 7 else edge if fore > 3 else deep
-    jaw(top, cheek, 0)
-
-
-def feathers(top, legs):
-    """Two tiers of long feathers down the arm, each two wide with a pale tip, the lower tier half a feather on and in the upper one's shadow."""
-    vane, edge, under = H("8C7252"), H("D6C096"), H("4A3826")
-    def f(side, x, y):
-        low = y > 8
-        m, last = (x + low) % 2, y in (8, 11)
-        return (edge if m == 0 else under) if last else shade(vane, (1.12 if m == 0 else 0.8) * (0.72 if y == 9 else 1.0))
-    forearm(top, f, 5, 1); jaw(top, f, 1)
-
-
-HANDS = 9      # a smooth skin colours the hand alone: the layer lies a pixel off the arm, so a whole forearm reads as a boxing glove (tried 6, 9 and none, 12-29)
-
-
-def tint(c, crease=None, mouth=None, share=0.0, sheen=None, seed=11):
-    """A skin of another colour: the face under the hair, the neck, the hands and the forearms; a few creases or sores."""
-    r = random.Random(seed)
-    def f(side, x, y):
-        k = shade(H(c), 1.06 if y < 4 else 1.0 if y < 6 else 0.92)
-        if sheen and r.random() < 0.07: return H(sheen)
-        return H(crease) if crease and r.random() < share else k
-    def paint(top, legs):
-        face(top, f, H(mouth) if mouth else shade(H(c), 0.68))
-        forearm(top, f, HANDS, 0)
-    return paint
-
-
-def necrosis(top, legs):
-    """The ghoul's: grey-green, the raw flesh in a few whole sores."""
-    skin, raw, bone = H("8A8C6C"), H("6A3230"), H("4A2224")
-    sore = {("front", 0, 5), ("front", 1, 5), ("front", 0, 6), ("front", 1, 6), ("front", 6, 2), ("front", 7, 2), ("right", 6, 5), ("right", 7, 5), ("right", 7, 6), ("left", 2, 6), ("left", 3, 6), ("left", 3, 7), ("back", 5, 7), ("back", 4, 7)}
-    face(top, lambda s, x, y: (bone if (s, x - 1, y) in sore and (s, x + 1, y) in sore else raw) if (s, x, y) in sore else shade(skin, 1.05 - 0.02 * y), H("3E2A24"))
-    hurt = {("right", 1, 9), ("right", 2, 9), ("right", 2, 10), ("front", 0, 10), ("front", 1, 10), ("back", 2, 11), ("back", 3, 11), ("back", 3, 10)}
-    forearm(top, lambda s, x, y: raw if (s, x, y) in hurt else shade(skin, 1.0 - 0.015 * y), HANDS, 0)
 
 
 def bark(top, legs):
     """The Ent's, over the whole body (the gene lets him wear nothing): long plates, the deep cracks between them, a little lichen."""
     ridge, plate, crack, lichen = H("8A6E4C"), H("6A5034"), H("2E2014"), H("93A86A")
     r = random.Random(5)
-    for L, part in ((top, "head"), (top, "body"), (top, "arm"), (legs, "leg"), (top, "leg")):
+    for L, part in ((top, "body"), (top, "arm"), (legs, "leg"), (top, "leg")):      # the head in his own picture (its cover)
         for side in SIDES:
             w, h = faces(part)[side][2:]
             shift = [r.randrange(6) for _ in range(w)]
             for y in range(h):
                 if part == "leg" and L is top and (side == "top" or side in ROUND and y < 9): continue
                 for x in range(w):
-                    if part == "head" and side == "front" and ((x, y) in EYES or (x, y) in ((3, 6), (4, 6))): continue
                     m = x % 3
                     k = crack if m == 2 and (y + shift[x]) % 6 else crack if (y + shift[x // 3]) % 6 == 5 else ridge if m == 0 else plate
                     if side not in ROUND: k = plate if (x + y) % 3 else ridge
@@ -163,23 +68,8 @@ def leafy(c, tip, vein, y0=6):
     def f(side, x, y):
         at, m = y % 3, (x + (y // 3) * 2) % 4
         return H(vein) if m == 1 and at < 2 else H(tip) if at == 2 or m == 3 else H(c)
-    def paint(top, legs): forearm(top, f, y0, 1); jaw(top, f, 1)
+    def paint(top, legs): forearm(top, f, y0, 1)
     return paint
-
-
-def nettle(top, legs):
-    """A green skin set with pale stinging hairs."""
-    f = lambda s, x, y: H("DCEBC4") if (x * 3 + y * 5) % 7 == 0 else shade(H("55803E"), 1.08 - 0.02 * y)
-    face(top, f, H("36562A")); forearm(top, f, HANDS, 0)
-
-
-def oil(top, legs):
-    """The Ropák's: oil that never dries, running down the forearms and off the chin, a rainbow on it here and there."""
-    r = random.Random(9)
-    f = lambda s, x, y: H(r.choice(("5A5478", "7A6A3E", "3E5A62"))) if r.random() < 0.1 else shade(H("2A2420"), 1.25 if (x + y) % 5 == 0 else 1.0)
-    forearm(top, f, 6, 3, 9)
-    for side, spots in (("front", ((0, 5), (0, 6), (0, 7), (1, 7), (2, 7), (5, 7), (6, 7), (7, 7), (7, 6))), ("right", ((7, 5), (7, 6), (7, 7), (6, 6), (6, 7), (4, 7))), ("left", ((0, 6), (0, 7), (1, 7), (3, 7)))):
-        for x, y in spots: top.px("head", side, x, y, f(side, x, y))
 
 
 def straw(top, legs):
@@ -190,47 +80,136 @@ def straw(top, legs):
             for y in range(7 + r.randrange(2), 10 + r.randrange(3)): top.px("arm", side, x, y, shade(H("D9BE6A"), (0.72, 1.12, 0.95)[(x + y // 4) % 3]), 0.06)
 
 
-def pattern(top, legs):
-    """The fashion: a tiger's stripes in blue, from the ears over the cheeks, and the hands striped on a paler ground."""
-    ink, ground = H("27407A"), H("7E9CC8")
-    for side in ("right", "left"):
-        for y, n in ((4, 5), (6, 4)):
-            for i in range(n):
-                x = 7 - i if side == "right" else i
-                top.px("head", side, x, y, ink, 0.05)
-    for x, y in ((0, 4), (0, 6), (1, 6), (7, 4), (7, 6), (6, 6)): top.px("head", "front", x, y, ink, 0.05)
-    forearm(top, lambda s, x, y: ink if (y + (x if s in ("front", "back") else 0) // 2) % 2 == 0 else ground, HANDS, 0)
+SKINS = {"chitin": chitin, "bark": bark, "leaves": leafy("5E8C3C", "A9CC78", "D3E4AE"), "straw": straw}      # the few that lie OVER his clothes: what is thicker than cloth
 
 
-def mask(top, legs):
-    """A raccoon's: the black mask round the eyes and back to the ears, white over and under it; the hair and the hat stay his."""
-    for x in range(8):
-        for y in (2, 3, 4, 5):
-            if (x, y) in EYES or y == 5 and x in (3, 4): continue
-            top.px("head", "front", x, y, H("E8E6DF") if y in (2, 5) and x not in (3, 4) else H("26241F") if y in (3, 4) and x not in (3, 4) else H("8C8A86"))
-    for side in ("right", "left"):
-        for i, y in ((0, 3), (1, 3), (0, 4), (1, 4), (2, 4)): top.px("head", side, 7 - i if side == "right" else i, y, H("26241F"))
-        for i in (0, 1): top.px("head", side, 7 - i if side == "right" else i, 5, H("E8E6DF"))
+# ------------------------------------------------------------------------------- under his clothes: the covers of his own skin (`SkinDye`)
+def cover(base, tuft=None, noise=0.04, seed=1):
+    """A whole body in the skin's own layout: `base(part, side, x, y)` its colour (None = his own skin stays), `tuft` what stands up from it on the second layer."""
+    im, r = Image.new("RGBA", (64, 64), (0, 0, 0, 0)), random.Random(seed)
+    for over, f in ((False, base), (True, tuft)):
+        if not f: continue
+        for part in S.PARTS:
+            for side, (x0, y0, w, h) in S.faces(part, over).items():
+                for y in range(h):
+                    for x in range(w):
+                        k = f(part, side, x, y)
+                        if k: im.putpixel((x0 + x, y0 + y), shade(k, 1 + r.uniform(-noise, noise)))
+    return im
 
 
-def cheeks(top, legs):
-    for x, y in ((0, 5), (1, 5), (6, 5), (7, 5), (0, 4), (7, 4)): top.px("head", "front", x, y, H("D8433A"), 0)
-    for side, x in (("right", 7), ("left", 0)):
-        for y in (4, 5): top.px("head", side, x, y, H("D8433A"), 0)
+def coat(c, spots=None, paw=None, seed=3, pale=1.3, tufts=0.4):
+    """A coat of hair over all of his skin: strand by strand, paler round the mouth; on the cheeks, the nape and the arms some of it stands up."""
+    r = random.Random(seed)
+    col = {(p, s, x): (r.uniform(0.86, 1.1), r.randrange(3)) for p in S.PARTS for s in SIDES for x in range(8)}
+    def f(part, side, x, y):
+        k, off = col[(part, side, x)]
+        b = H(paw) if paw and part[1:] in ("arm", "leg") and (y >= 9 or side == "bottom") else H(c)
+        if part == "head" and side == "front" and y >= 5 and 2 <= x <= 5: b = shade(b, pale)
+        if spots and (x + 2 * (y // 2)) % 4 == 1 and y % 2 == 0: return H(spots)
+        at = (y + off) % 3
+        return shade(b, k * (1.16 if at == 0 else 1.0 if at == 1 else 0.8))
+    q = random.Random(seed + 40)
+    stand = {(p, s, x, y) for p in S.PARTS for s in ROUND for x in range(8) for y in range(12) if q.random() < tufts and (p != "head" or s != "front" or x in (0, 7) and y > 3)}
+    return cover(f, lambda p, s, x, y: shade(f(p, s, x, y), 1.12) if (p, s, x, y) in stand else None)
 
 
-def slit(c):
-    def paint(top, legs):
-        for x in (1, 2, 5, 6): top.px("head", "front", x, 3, H(c) if x in (1, 6) else H("141008"), 0)
-    return paint
+def tint(c, crease=None, share=0.0, sheen=None, seed=11):
+    """A smooth skin of another colour; his own shades stay (`SkinDye` keeps them), so here only a crease or a gleam."""
+    r = random.Random(seed)
+    def f(part, side, x, y):
+        if sheen and r.random() < 0.06: return H(sheen)
+        return H(crease) if crease and r.random() < share else H(c)
+    return cover(f, noise=0.02)
 
 
-SKINS = {
-    "fur": fur("6E4A2C"), "short_fur": fur("B08A58", paw="6A4A2C", seed=5), "dappled": fur("A9713F", spots="F0E2C2", seed=6), "white_hide": fur("E4E2DA", seed=7), "feathers": feathers, "chitin": chitin,
-    "slime": tint("8FA86A", sheen="E2F2C4", mouth="5E7444"), "green": tint("7FA35A", "6C8E4A", share=0.06), "hide": tint("7C6C5C", "5A4C40", share=0.16), "greasy": oil,
-    "bark": bark, "leaves": leafy("5E8C3C", "A9CC78", "D3E4AE"), "nettle": nettle, "pale": tint("D6D2D8", mouth="9A7C86"), "red": tint("B0392E", "8E2A22", share=0.05, mouth="5E1814"), "pink": tint("F0A8A0", "E48E88", share=0.08),
-    "necrosis": necrosis, "straw": straw, "pattern": pattern, "mask": mask, "cheeks": cheeks, "slit": slit("E8B820"),
+def down(part, side, x, y):
+    """Feathers one over another, two wide and three long, each row half a feather on."""
+    row, at = y // 3, y % 3
+    m = (x + row) % 2
+    return (H("D6C096") if m == 0 else H("4A3826")) if at == 2 else shade(H("8C7252"), 1.12 if m == 0 else 0.8)
+
+
+def sores():
+    """The ghoul's: grey-green, the raw flesh in a few whole sores."""
+    r, raw = random.Random(21), set()
+    for part in S.PARTS:
+        for side in ROUND:
+            w, h = S.faces(part)[side][2:]
+            for _ in range(2 if part in ("head", "body") else 1):
+                x, y = r.randrange(w), r.randrange(4 if part == "head" else 2, h)
+                raw |= {(part, side, x + dx, y + dy) for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (-1, 0)) if r.random() < 0.85}
+    return cover(lambda p, s, x, y: (H("4A2224") if (p, s, x + 1, y) in raw and (p, s, x - 1, y) in raw else H("6A3230")) if (p, s, x, y) in raw else H("8A8C6C"))
+
+
+def runs():
+    """The Ropák's: oil that never dries, in runs downward, a rainbow on it here and there; his own skin between them."""
+    r = random.Random(9)
+    long = {(p, s, x): (r.randrange(0, 5), r.randrange(3, 13)) for p in S.PARTS for s in SIDES for x in range(8)}
+    def f(part, side, x, y):
+        a, n = long[(part, side, x)]
+        if part == "head" and side == "front" and 1 < x < 6 and y < 7: return None
+        if side in ROUND and not a <= y <= a + n and not (part.endswith("arm") and y > 8): return None
+        return H(r.choice(("5A5478", "7A6A3E", "3E5A62"))) if r.random() < 0.09 else shade(H("2A2420"), 1.3 if x % 3 == 0 else 1.0)
+    return cover(f)
+
+
+def plates():
+    """Chitin on the face: a plate on each cheek and along the jaw, the nape; the rest of his face stays, the arms and the back are the worn shell's."""
+    deep, mid, soft, light = H("1C0C0A"), H("3A1A12"), H("5C2A1A"), H("8E5238")
+    def f(part, side, x, y):
+        if part != "head": return soft if (x + y) % 5 == 0 else mid
+        if side == "front": return deep if y == 7 else mid if x in (0, 7) and y >= 4 or x in (1, 6) and y == 6 else None
+        if side in ("right", "left"):
+            fore = x if side == "right" else 7 - x
+            return None if y < 4 else deep if fore == 3 else light if (fore, y) in ((5, 5), (1, 5)) else soft if y == 4 else mid
+        return mid if side == "bottom" or y >= 5 else None
+    return cover(f)
+
+
+def woody():
+    ridge, plate, crack, r = H("8A6E4C"), H("6A5034"), H("2E2014"), random.Random(5)
+    off = {(p, s, x): r.randrange(6) for p in S.PARTS for s in SIDES for x in range(8)}
+    return cover(lambda p, s, x, y: crack if x % 3 == 2 and (y + off[(p, s, x)]) % 6 else crack if (y + off[(p, s, x // 3)]) % 6 == 5 else H("93A86A") if (x * 7 + y * 11) % 41 == 0 else ridge if x % 3 == 0 else plate, noise=0.07)
+
+
+def stripes():
+    """The fashion: a tiger's stripes in blue on his own skin, from the ears to the cheeks and round the arms and the legs."""
+    ink = H("27407A")
+    def f(part, side, x, y):
+        if part == "head":
+            if side == "front": return ink if y in (4, 6) and x in ((0, 1, 6, 7) if y == 6 else (0, 7)) else None
+            return ink if side in ("right", "left") and y in (4, 6) or side == "back" and y == 6 else None
+        return ink if side in ROUND and (y + (x // 2 if side in ("front", "back") else 0)) % 3 == 1 else None
+    return cover(f)
+
+
+def raccoon(part, side, x, y):
+    """The black mask round the eyes and back to the ears, white over and under it (painted for eyes in row 3: `SkinDye` moves it to his)."""
+    if part != "head" or side not in ("front", "right", "left"): return None
+    if side == "front": return None if not 2 <= y <= 5 else H("8C8A86") if x in (3, 4) else H("E8E6DF") if y in (2, 5) else H("26241F")
+    fore = 7 - x if side == "right" else x
+    return H("26241F") if y in (3, 4) and fore <= y - 2 else H("E8E6DF") if y == 5 and fore < 2 else None
+
+
+def blush(part, side, x, y):
+    if part != "head" or side not in ("front", "right", "left"): return None
+    return H("D8433A") if y in (5, 6) and (x in (0, 1, 6, 7) if side == "front" else x == (7 if side == "right" else 0)) and not (side == "front" and y == 6 and x in (1, 6)) else None
+
+
+def ball():
+    """An eye: its ball and its pupil."""
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0)); im.putpixel((0, 0), H("F0C020")); im.putpixel((1, 0), H("181206"))
+    return im
+
+
+COVERS = {
+    "fur": coat("6E4A2C"), "short_fur": coat("B08A58", paw="6A4A2C", seed=5, tufts=0.18), "dappled": coat("A9713F", spots="F0E2C2", seed=6, tufts=0.15), "white_hide": coat("E4E2DA", seed=7, pale=1.05), "feathers": cover(down, lambda p, s, x, y: down(p, s, x, y) if s in ROUND and p != "head" and y % 3 == 2 and (x + y // 3) % 2 == 0 else None),
+    "chitin": plates(), "slime": tint("8FA86A", sheen="E2F2C4"), "green": tint("7FA35A", "6C8E4A", share=0.06), "hide": tint("7C6C5C", "5A4C40", share=0.16), "greasy": runs(), "bark": woody(), "leaves": tint("6E9C46", "5E8C3C", share=0.2),
+    "nettle": cover(lambda p, s, x, y: H("DCEBC4") if (x * 3 + y * 5) % 7 == 0 else H("55803E")), "pale": tint("D6D2D8"), "red": tint("B0392E", "8E2A22", share=0.05), "pink": tint("F0A8A0", "E48E88", share=0.08), "necrosis": sores(), "pattern": stripes(), "mask": cover(raccoon),
+    "cheeks": cover(blush), "slit": ball(),
 }
+DYES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src", "main", "resources", "data", "skins")
 
 
 def layers(name):
@@ -403,12 +382,24 @@ def quads(name):
 
 
 SPARK = {"teal": "7FFFE0", "gold": "FFF2B0"}      # a glow is no paint: `GeneLooks` lights the place he stands on and lets sparks off him; here they are only drawn
-SHOW = [("cellar_1", "fur", ["ears", "ruff", "tail_slim"]), ("pond_1", "short_fur", ["ears", "tail_bushy", "fangs"]), ("traders_1", "dappled", ["antlers", "ears_big"]), ("d1_1", "chitin", ["carapace", "eyes"]), ("airmen_1", "feathers", ["tufts", "wings_dark"]),
-        ("traders_2", "white_hide", ["mane", "tail_lion"]), ("bands_1", "hide", ["hump", "tusks"]), ("pond_2", "bark", ["boughs"]), ("traders_3", "leaves", ["leaf_collar"]), ("cellar_2", "nettle", []),
-        ("airmen_2", "straw", ["straw_collar"]), ("bands_2", "necrosis", []), ("d1_2", "green", ["clover"]), ("pond_3", "slime", ["wings_skin"]), ("cellar_3", "greasy", []),
-        ("traders_1", "red", ["buds"]), ("d1_3", "pink", ["snout"]), ("bands_3", "pale", ["beak"]), ("airmen_3", "pattern", ["ears_elf"]), ("traders_2", "mask", ["tail_bushy"]),
-        ("pond_1", "", ["locks_teal"]), ("traders_3", "", ["locks_white"]), ("airmen_1", "", ["locks_blue", "teeth", "tail_flat"]), ("bands_1", "", ["locks_moss"]), ("bands_2", "cheeks", ["ears"]),
+SHOW = [("bands_3", "fur", ["ears", "ruff", "tail_slim"]), ("pond_1", "short_fur", ["ears", "tail_bushy", "fangs"]), ("traders_1", "dappled", ["antlers", "ears_big"]), ("d1_1", "chitin", ["carapace", "eyes"]), ("airmen_1", "feathers", ["tufts", "wings_dark"]),
+        ("traders_2", "white_hide", ["mane", "tail_lion"]), ("bands_1", "hide", ["hump", "tusks"]), ("pond_2", "bark", ["boughs"]), ("traders_3", "leaves", ["leaf_collar"]), ("airmen_2", "nettle", []),
+        ("bands_2", "straw", ["straw_collar"]), ("airmen_1", "necrosis", []), ("d1_2", "green", ["clover"]), ("pond_3", "slime", ["wings_skin"]), ("bands_1", "greasy", []),
+        ("traders_1", "red", ["buds"]), ("d1_3", "pink", ["snout"]), ("cellar_2", "pale", []), ("airmen_3", "pattern", ["ears_elf"]), ("bands_3", "mask", ["tail_bushy"]),
+        ("pond_1", "", ["locks_teal"]), ("traders_3", "", ["locks_white"]), ("airmen_1", "", ["locks_blue", "teeth", "tail_flat"]), ("bands_1", "", ["locks_moss"]), ("airmen_2", "cheeks", ["ears"]),
         ("traders_1", "", ["wreath"]), ("pond_2", "", ["flowers", "snout"]), ("d1_2", "slit", ["wings_white"]), ("cellar_1", "", ["glow teal"]), ("airmen_3", "", ["glow gold"])]
+
+
+def dyed(pairs):
+    """The men with their covers on, by the plugin's own `SkinDye` (one run of Java for all): [(man, cover or "")] -> pictures."""
+    import subprocess, tempfile
+    java = os.path.join(os.environ.get("JAVA_HOME", "C:/Users/Marek/.jdks/jdk-21.0.13+9"), "bin", "java")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = lambda man: os.path.join(ASSETS, "textures", "entity", "people", man + ".png")
+    with tempfile.TemporaryDirectory() as d:
+        args = [a for i, (man, c) in enumerate(pairs) if c for a in (src(man), os.path.join(d, "%d.png" % i), c)]
+        subprocess.run([java, "-cp", os.path.join(root, "src", "main", "resources"), os.path.join(root, "src", "main", "java", "cz", "lollywood", "falloutak", "SkinDye.java")] + args, check=True)
+        return [Image.open(os.path.join(d, "%d.png" % i) if c else src(man)).convert("RGBA").copy() for i, (man, c) in enumerate(pairs)]
 
 
 def main():
@@ -425,6 +416,10 @@ def main():
             os.makedirs(out("textures", "entity", "equipment", k), exist_ok=True)
             im.save(out("textures", "entity", "equipment", k, "gene_" + name + ".png"))
         io.open(out("equipment", "gene_" + name + ".json"), "w", encoding="utf-8", newline="\n").write(json.dumps({"layers": eq}, indent=2) + "\n")
+    os.makedirs(DYES, exist_ok=True)
+    for name, im in COVERS.items(): im.save(os.path.join(DYES, name + ".png"))
+    for f in os.listdir(DYES):
+        if os.path.splitext(f)[0] not in COVERS: os.remove(os.path.join(DYES, f))
     for d in (("textures", "item", "gene"), ("models", "item", "gene"), ("items", "gene")): os.makedirs(out(*d), exist_ok=True)
     for name in PARTS:
         m, im = model(name)
@@ -435,12 +430,12 @@ def main():
                     (("items", "gene"), set(PARTS)), (("models", "item", "gene"), set(PARTS)), (("textures", "item", "gene"), set(PARTS))):      # a look painted no more leaves the pack
         for f in os.listdir(out(*d)):
             if (d[-1] == "gene" or f.startswith("gene_")) and os.path.splitext(f)[0] not in keep: os.remove(out(*d, f))
-    print(len(SKINS), "skins,", len(PARTS), "parts")
+    print(len(COVERS), "covers under the clothes,", len(SKINS), "worn over them,", len(PARTS), "parts")
     if a.preview:
         cells = []
-        for man, skin, parts in [t for t in SHOW if not a.show or t[1] in a.show.split(",")]:
-            body = Image.open(out("textures", "entity", "people", man + ".png")).convert("RGBA")
-            on = covers(*done[skin]) if skin else ""
+        shown = [t for t in SHOW if not a.show or t[1] in a.show.split(",")]
+        for (man, skin, parts), body in zip(shown, dyed([(t[0], t[1] if t[1] in COVERS else "") for t in shown])):
+            on = covers(*done[skin]) if skin in SKINS else ""
             q = model_quads(body, None, None, {{"h": "Head", "c": "Chest", "l": "Legs", "f": "Feet"}[k]: done[skin] for k in on})
             for p in parts:
                 if p.startswith("glow"):

@@ -36,9 +36,10 @@ import java.util.UUID;
  * HOW A GENE LOOKS ON HIM (TODO 273; the 249th, Marek 12-29: *"at least the look/feshion genes + the parts should change how character looks in game. Is that possible?"*). What a gene shows stands in {@code data/genelooks.json} (the Lore's
  * {@code fallout_animal_genes.LOOKS}), painted by {@code tools/paint_genes.py}; the looks mine, EXAMPLE.
  * <ul>
- * <li><b>a skin</b> (fur, chitin, bark, green): a worn layer of our pack sent to whoever sees him in the armour slots he has EMPTY ({@link Player#sendEquipmentChange}: nothing in his inventory changes, he himself is sent nothing);
- *   what he wears covers it. It is painted only where a dressed man's body shows (the 251st: *"several of them could probably only affect part of the body"*), so each takes only the slots it {@link #COVERS}. One skin a body, the first of
- *   {@link #ORDER}; on the head the Look slot's first.</li>
+ * <li><b>a skin</b> (fur, green, stripes, a mask) lies UNDER his clothes (the 252nd: *"the lower layer should be skin and clothes should be above that (with a few exceptions)"*): his own skin's picture dyed where it is bare ({@link SkinDye}, {@link GeneSkins}); the
+ *   slots' order {@link #ORDER}, the outermost last on; the face's looks over them;</li>
+ * <li><b>the exceptions</b> ({@link #WORN_OVER}: a beetle's shell, leaves, straw, bark: thicker than cloth): a worn layer of our pack sent to whoever sees him in the armour slots he has EMPTY ({@link Player#sendEquipmentChange}: nothing in his inventory changes, he
+ *   himself is sent nothing); what he wears covers it. One a body.</li>
  * <li><b>parts</b> (horns, ears, a tail, wings, a second head): small models on item displays that follow his head, his back or his hips every tick. They never ride him: a player with passengers cannot be teleported, and a fight teleports
  *   him all the time. He does not see his own (they would hang before his eyes). Hair is a part: locks from under his hat.</li>
  * <li><b>a glow</b> (the 251st: *"they would work best as a particle or light"*): a light in the air he stands in, sent to those who see him and to himself (the client's own light block, nothing in the world changes), and in the dark sparks off him.</li>
@@ -51,8 +52,10 @@ final class GeneLooks {
     /** A gene's look: its skin ("" none), its parts, its glow ("" none). */
     record Look(String skin, List<String> parts, String glow) {}
 
-    /** What each skin is painted on: h the head, c the trunk and the arms, l the trousers' layer, f the feet. */
-    static final Map<String, String> COVERS = new LinkedHashMap<>();
+    /** What each skin worn over the clothes is painted on: h the head, c the trunk and the arms, l the trousers' layer, f the feet. */
+    static final Map<String, String> WORN_OVER = new LinkedHashMap<>();
+    /** The skins that are covers of his own ({@link SkinDye#cover}); some are both. */
+    static final Set<String> UNDER = new LinkedHashSet<>();
     /** The light each glow gives, of Minecraft's 15. */
     static final Map<String, Integer> GLOWS = new LinkedHashMap<>();
 
@@ -61,6 +64,8 @@ final class GeneLooks {
     static final Map<String, Look> OF = new LinkedHashMap<>();
     /** Whose skin shows when several would: the slots, the outermost first. */
     static final List<String> ORDER = List.of("Skin", "Cold", "Metabolism", "Frame", "Look", "Necrosis");
+    /** The face's own looks, over whatever skin he has: a mask, red cheeks, at last the eyes. */
+    static final List<String> FACE = List.of("mask", "cheeks", "slit");
     /** The player model is drawn at 15/16; the neck and the shoulders at 24 of its pixels, the hips at 12; crouching lowers them [the client's own model]. */
     static final double SCALE = 0.9375, NECK = 24 / 16.0 * SCALE, HIPS = 12 / 16.0 * SCALE, CROUCH_NECK = 0.2, CROUCH_HIPS = 0.12;
 
@@ -68,7 +73,8 @@ final class GeneLooks {
         try (var in = new InputStreamReader(Objects.requireNonNull(GeneLooks.class.getResourceAsStream("/data/genelooks.json")), StandardCharsets.UTF_8)) {
             JsonObject o = JsonParser.parseReader(in).getAsJsonObject();
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("parts").entrySet()) WHERE.put(e.getKey(), e.getValue().getAsString());
-            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("covers").entrySet()) COVERS.put(e.getKey(), e.getValue().getAsString());
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("worn").entrySet()) WORN_OVER.put(e.getKey(), e.getValue().getAsString());
+            o.getAsJsonArray("under").forEach(x -> UNDER.add(x.getAsString()));
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("glows").entrySet()) GLOWS.put(e.getKey(), e.getValue().getAsInt());
             for (JsonElement e : o.getAsJsonArray("rows")) {
                 JsonObject r = e.getAsJsonObject();
@@ -82,16 +88,18 @@ final class GeneLooks {
         }
     }
 
-    /** What of him is seen: the head's skin, the body's, the parts, the glow. */
-    record Shown(String head, String body, Set<String> parts, String glow) {
-        static final Shown NONE = new Shown("", "", Set.of(), "");
+    /** What of him is seen: the covers of his own skin, the lowest first; what is worn over his clothes; the parts; the glow. */
+    record Shown(List<String> under, String over, Set<String> parts, String glow) {
+        static final Shown NONE = new Shown(List.of(), "", Set.of(), "");
         boolean nothing() { return equals(NONE); }
     }
 
     static Shown of(Character c) {
         if (c == null) return Shown.NONE;
-        String head = "", body = "", glow = "";
-        int headAt = 99, bodyAt = 99;
+        String over = "", glow = "";
+        int overAt = 99;
+        java.util.TreeMap<Integer, String> under = new java.util.TreeMap<>(java.util.Comparator.reverseOrder());      // the outermost slot goes on last
+        List<String> face = new ArrayList<>();
         Set<String> parts = new LinkedHashSet<>();
         for (Data.Gene g : c.tpl().genes()) {
             Look l = OF.get(g.name());
@@ -101,12 +109,16 @@ final class GeneLooks {
             parts.addAll(l.parts());
             if (GLOWS.getOrDefault(l.glow(), 0) > GLOWS.getOrDefault(glow, 0)) glow = l.glow();
             if (l.skin().isEmpty()) continue;
-            int at = ORDER.indexOf(g.slot()) < 0 ? ORDER.size() : ORDER.indexOf(g.slot()), hat = g.slot().equals("Look") ? -1 : at;
-            String on = COVERS.getOrDefault(l.skin(), "");
-            if (on.contains("c") && at < bodyAt) { body = l.skin(); bodyAt = at; }
-            if (on.contains("h") && hat < headAt) { head = l.skin(); headAt = hat; }
+            int at = ORDER.indexOf(g.slot()) < 0 ? ORDER.size() : ORDER.indexOf(g.slot());
+            if (WORN_OVER.containsKey(l.skin()) && at < overAt) { over = l.skin(); overAt = at; }
+            if (!UNDER.contains(l.skin())) continue;
+            if (FACE.contains(l.skin())) { if (!face.contains(l.skin())) face.add(l.skin()); }
+            else under.putIfAbsent(at, l.skin());
         }
-        return head.isEmpty() && body.isEmpty() && parts.isEmpty() && glow.isEmpty() ? Shown.NONE : new Shown(head, body, parts, glow);
+        face.sort(java.util.Comparator.comparingInt(FACE::indexOf));
+        List<String> all = new ArrayList<>(new LinkedHashSet<>(under.values()));
+        all.addAll(face);
+        return all.isEmpty() && over.isEmpty() && parts.isEmpty() && glow.isEmpty() ? Shown.NONE : new Shown(List.copyOf(all), over, parts, glow);
     }
 
     // ------------------------------------------------------------------ on the player
@@ -127,11 +139,11 @@ final class GeneLooks {
     /** Which slots show a skin now: the empty ones of those it is painted on. */
     static Map<EquipmentSlot, String> slots(Shown s, java.util.function.Predicate<EquipmentSlot> empty) {
         Map<EquipmentSlot, String> m = new LinkedHashMap<>();
-        if (!s.head().isEmpty() && empty.test(EquipmentSlot.HEAD)) m.put(EquipmentSlot.HEAD, s.head());
-        String on = COVERS.getOrDefault(s.body(), "");
-        if (on.contains("c") && empty.test(EquipmentSlot.CHEST)) m.put(EquipmentSlot.CHEST, s.body());
-        if (on.contains("l") && empty.test(EquipmentSlot.LEGS)) m.put(EquipmentSlot.LEGS, s.body());
-        if (on.contains("f") && empty.test(EquipmentSlot.FEET)) m.put(EquipmentSlot.FEET, s.body());
+        String on = WORN_OVER.getOrDefault(s.over(), "");
+        if (on.contains("h") && empty.test(EquipmentSlot.HEAD)) m.put(EquipmentSlot.HEAD, s.over());
+        if (on.contains("c") && empty.test(EquipmentSlot.CHEST)) m.put(EquipmentSlot.CHEST, s.over());
+        if (on.contains("l") && empty.test(EquipmentSlot.LEGS)) m.put(EquipmentSlot.LEGS, s.over());
+        if (on.contains("f") && empty.test(EquipmentSlot.FEET)) m.put(EquipmentSlot.FEET, s.over());
         return m;
     }
 
@@ -145,6 +157,7 @@ final class GeneLooks {
                 Character c = pl.characters.get(p.getUniqueId());
                 w.shown = c == null || c.dead ? Shown.NONE : of(c);
                 dress(p, w);
+                GeneSkins.wear(pl, p, w.shown.under());
             }
             follow(pl, p, w);
             if (ticks % 2 == 0) shine(p, w, second);
@@ -153,7 +166,7 @@ final class GeneLooks {
     }
 
     private static void dress(Player p, Worn w) {
-        if (w.shown.head().isEmpty() && w.shown.body().isEmpty() && !w.dressed) return;
+        if (w.shown.over().isEmpty() && !w.dressed) return;
         Battle.cosmetic(() -> {
             Map<EquipmentSlot, String> m = slots(w.shown, s -> p.getInventory().getItem(s).isEmpty());
             Map<EquipmentSlot, ItemStack> all = new HashMap<>();
@@ -244,15 +257,18 @@ final class GeneLooks {
 
     /** The server stops, or he leaves. */
     static void clear() { for (Worn w : WORN.values()) drop(w); WORN.clear(); }
-    static void left(UUID id) { Worn w = WORN.remove(id); if (w != null) drop(w); }
+    static void left(UUID id) { GeneSkins.left(id); Worn w = WORN.remove(id); if (w != null) drop(w); }
+
+    private static final Map<String, String> NAMES = Map.ofEntries(Map.entry("green", "green skin"), Map.entry("red", "red skin"), Map.entry("pink", "pink skin"), Map.entry("pale", "a deadly pale skin"), Map.entry("slime", "slimy skin"), Map.entry("nettle", "nettle skin"),
+            Map.entry("hide", "thick grey hide"), Map.entry("greasy", "oil that never dries"), Map.entry("dappled", "a dappled coat"), Map.entry("necrosis", "a ghoul's sores"), Map.entry("pattern", "blue stripes"), Map.entry("mask", "a raccoon's mask"), Map.entry("cheeks", "red cheeks"),
+            Map.entry("slit", "yellow slit eyes"), Map.entry("white_hide", "white fur"));
 
     /** For the sheet: what of him anybody sees. */
     static String text(Character c) {
         Shown s = of(c);
         List<String> l = new ArrayList<>();
-        String body = s.body().replace('_', ' ');
-        if (!body.isEmpty()) l.add(body + (COVERS.get(s.body()).contains("l") ? " all over" : " on the hands") + (s.head().equals(s.body()) ? COVERS.get(s.body()).contains("l") ? "" : " and the face" : ""));
-        if (!s.head().isEmpty() && !s.head().equals(s.body())) l.add(s.head().replace('_', ' ') + " on the face");
+        if (!s.over().isEmpty()) l.add(s.over() + (WORN_OVER.get(s.over()).contains("l") ? " all over" : " on the arms"));
+        for (String u : s.under()) if (!u.equals(s.over())) l.add(NAMES.getOrDefault(u, u.replace('_', ' ')));
         for (String p : s.parts()) l.add(p.startsWith("locks_") ? p.substring(6) + " hair" : p.replace('_', ' ').replace("head2", "a second head"));
         if (!s.glow().isEmpty()) l.add("a glow in the dark");
         return String.join(", ", l);
