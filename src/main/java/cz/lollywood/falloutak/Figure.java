@@ -29,7 +29,7 @@ final class Figure {
     /** A part one chooses: its kinds, the plainest first; whether it has a colour of its own. */
     enum Part {
         HAIR("Hair", true, "short", "bald", "shaved", "bald on top", "receding", "shaved sides", "one side shaved", "mohawk", "side parting", "fringe", "curls", "afro", "wild", "wild mane", "dreadlocks", "mullet", "long", "long, parted", "waves", "bob", "pixie cut", "tied back",
-                "high ponytail", "bun", "two plaits", "plait over the shoulder"),
+                "high ponytail", "twintails", "bun", "two plaits", "plait over the shoulder"),
         BEARD("Beard", true, "none", "stubble", "patchy stubble", "stubble round the mouth", "stubble on the cheeks", "moustache", "handlebar moustache", "goatee", "goatee and moustache", "chin beard", "sideburns", "mutton chops", "along the jaw", "full beard",
                 "long beard", "plaited beard"),
         HEAD("On the head", true, "nothing", "knitted cap", "peaked cap", "wide hat", "fedora", "bowler hat", "beret", "cloche", "sun hat", "hair band with a bow", "headscarf", "hood", "bandana", "goggles"),

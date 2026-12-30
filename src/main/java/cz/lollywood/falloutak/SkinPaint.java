@@ -19,14 +19,14 @@ import java.util.TreeMap;
  * <li><b>the upper is what he wears</b>: the clothes, the hair, the hat; where nothing lies over his skin, a cover's own second layer (tufts, plates) stands up;</li>
  * <li><b>thick skin</b> ({@link #THICK}): its plates fill the whole upper layer of the trunk and the limbs, and his clothes go one layer further out, as armour of our pack in his colour ({@link #asset}, {@link GeneLooks});</li>
  * </ul>
- * The head is painted by {@link HeadPaint}, the clothes by {@link ClothPaint}; the shapes began as those of our own drawn people ({@code tools/paint_skins.py}, *"Rest seems good."*). Pure Java without the server; {@link #main} writes the pack's clothes and
- * the sheets of figures to look at.
+ * The head is painted by {@link HeadPaint}, the clothes by {@link ClothPaint}; the shapes began as those of our own drawn people ({@code tools/paint_skins.py}, *"Rest seems good."*). Pure Java without the server; {@link #main} writes the pack's clothes;
+ * {@link FigureView} draws him for the menus.
  */
 final class SkinPaint {
     private SkinPaint() {}
 
     /** Another picture for the same figure (the painter changed): it is signed anew. */
-    static final String VERSION = "2";
+    static final String VERSION = "3";
 
     /** A limb of the player's model in the picture: its faces' origin (base), the second layer's, its size. */
     enum Limb {
@@ -130,13 +130,15 @@ final class SkinPaint {
     // ------------------------------------------------------------------ the genes
     /** Skins as thick as plate, and whether clothes go over them (the bark's gene lets him wear none). */
     static final Map<String, Boolean> THICK = Map.of("chitin", true, "bark", false);
+    /** Covers of the whole head: no hair, no hat. */
+    static final java.util.Set<String> ALL = java.util.Set.of("bark");
 
     /** One gene's cover: the picture in the skin's own layout; {@code eyes}: it is an eye's colour (its pixel 0,0 the ball, 1,0 the pupil); {@code all}: over the hair too; {@code thick}: over the underwear. */
     record Cover(BufferedImage im, boolean eyes, boolean all, boolean thick) {}
 
     static Cover cover(String name) {
         try (InputStream in = SkinPaint.class.getResourceAsStream("/data/skins/" + name + ".png")) {
-            return in == null ? null : new Cover(ImageIO.read(in), name.equals("slit"), name.equals("bark"), THICK.containsKey(name));
+            return in == null ? null : new Cover(ImageIO.read(in), name.equals("slit"), ALL.contains(name), THICK.containsKey(name));
         } catch (Exception e) { return null; }
     }
 
@@ -229,35 +231,43 @@ final class SkinPaint {
     private static final Map<String, String> SKIRT_OF = Map.of("dress", "skirt", "long dress", "long skirt");
 
     /** Whose piece is worn there: the coat's instead of the top's, the dress's instead of the trousers'. */
-    private static Part worn(Figure f, Part p) { return p == Part.TOP && COATS.contains(f.kind(Part.OVER)) || p == Part.LEGS && SKIRT_OF.containsKey(f.kind(Part.OVER)) ? Part.OVER : p; }
+    private static Part over(Figure f, Part p) { return p == Part.TOP && COATS.contains(f.kind(Part.OVER)) || p == Part.LEGS && SKIRT_OF.containsKey(f.kind(Part.OVER)) ? Part.OVER : p; }
 
     /** Our pack's name of a piece of clothing worn as armour; "" = none is worn there. */
     static String asset(Figure f, Part p) {
-        Part w = worn(f, p);
+        Part w = over(f, p);
         String kind = p == Part.LEGS && w == Part.OVER ? SKIRT_OF.get(f.kind(w)) : f.kind(w);
         return w.none(kind) ? "" : assetName(p == Part.LEGS ? p : w, kind);
     }
 
     private static String assetName(Part p, String kind) { return "cloth_" + p.name().toLowerCase(java.util.Locale.ROOT) + "_" + kind.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_"); }
 
-    static int assetColour(Figure f, Part p) { return f.colour(worn(f, p)); }
+    static int assetColour(Figure f, Part p) { return f.colour(over(f, p)); }
 
     /** The clothes of the pack: {its name, "humanoid" or "humanoid_leggings", its picture}. White as chalk: the game tints them. */
     static List<Object[]> layers() {
         List<Object[]> l = new ArrayList<>();
-        int white = 0xFFDADADA;
         for (Part p : new Part[]{Part.TOP, Part.OVER, Part.LEGS, Part.FEET}) for (String kind : p.kinds) {
             if (p == Part.OVER ? !COATS.contains(kind) : p.none(kind)) continue;
-            Canvas k = new Canvas(false);
-            switch (p) { case TOP -> ClothPaint.top(k, kind, white, true); case OVER -> ClothPaint.over(k, kind, white, true); case LEGS -> ClothPaint.legs(k, kind, white, true); default -> ClothPaint.feet(k, kind, white); }
-            BufferedImage o = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);      // the armour's own layout: one arm, one leg, the other its mirror
-            for (Limb b : new Limb[]{Limb.BODY, Limb.RARM, Limb.RLEG}) for (int y = 0; y < 16; y++) for (int x = 0; x < 2 * (b.w + b.d); x++) o.setRGB(b.u + x, b.v + y, k.im.getRGB(b.ou + x, b.ov + y));
-            l.add(new Object[]{assetName(p, kind), p == Part.LEGS ? "humanoid_leggings" : "humanoid", o});
+            l.add(new Object[]{assetName(p, kind), p == Part.LEGS ? "humanoid_leggings" : "humanoid", layer(p, kind)});
         }
         return l;
     }
 
-    /** {@code pack <the pack's assets/falloutak>}: writes the clothes and takes away what is drawn no more; {@code kinds <out.png>}: a sheet of every kind of every part, from the front, a side and the back; {@code skins <folder>}: the same, a skin each; {@code one [<out.png> <seed> <cover[!]>]...}: a skin alone, and what is worn over it when it is thick; {@code show <out.png> <seed> <n> [cover[!]]...}: a sheet of figures from the front, the side and the back ({@code !}: thick). */
+    /** One of them. */
+    private static BufferedImage layer(Part p, String kind) {
+        Canvas k = new Canvas(false);
+        int white = 0xFFDADADA;
+        switch (p) { case TOP -> ClothPaint.top(k, kind, white, true); case OVER -> ClothPaint.over(k, kind, white, true); case LEGS -> ClothPaint.legs(k, kind, white, true); default -> ClothPaint.feet(k, kind, white); }
+        BufferedImage o = new BufferedImage(64, 32, BufferedImage.TYPE_INT_ARGB);      // the armour's own layout: one arm, one leg, the other its mirror
+        for (Limb b : new Limb[]{Limb.BODY, Limb.RARM, Limb.RLEG}) for (int y = 0; y < 16; y++) for (int x = 0; x < 2 * (b.w + b.d); x++) o.setRGB(b.u + x, b.v + y, k.im.getRGB(b.ou + x, b.ov + y));
+        return o;
+    }
+
+    /** What this figure wears there over thick skin ({@link #asset}), in white. */
+    static BufferedImage worn(Figure f, Part p) { Part w = over(f, p); return layer(p == Part.LEGS ? p : w, p == Part.LEGS && w == Part.OVER ? SKIRT_OF.get(f.kind(w)) : f.kind(w)); }
+
+    /** {@code pack <the pack's assets/falloutak>}: writes the clothes and takes away what is drawn no more; {@code one [<out.png> <seed> <cover[!]>]...}: a skin alone, and what is worn over it when it is thick ({@code !}: thick). The sheets to look at: {@link FigureView#main}. */
     public static void main(String[] a) throws Exception {
         if (a[0].equals("pack")) {
             java.nio.file.Path root = java.nio.file.Path.of(a[1]);
@@ -270,8 +280,6 @@ final class SkinPaint {
             System.out.println(layers().size() + " clothes");
             return;
         }
-        if (a[0].equals("kinds")) { ImageIO.write(kinds(), "png", new java.io.File(a[1])); return; }
-        if (a[0].equals("skins")) { for (Part p : Part.values()) for (String kind : p.kinds) ImageIO.write(paint(model(p, kind), List.of(), false), "png", new java.io.File(a[1], p.name() + "_" + kind.replace(' ', '_') + ".png")); return; }
         if (a[0].equals("one")) {
             for (int i = 1; i + 2 < a.length; i += 3) {
                 Figure f = Figure.random(new java.util.Random(Long.parseLong(a[i + 1])));
@@ -281,79 +289,5 @@ final class SkinPaint {
             }
             return;
         }
-        int n = Integer.parseInt(a[3]), rows = Math.max(1, a.length - 4), s = 6;
-        BufferedImage sheet = new BufferedImage(n * 56 * s, rows * 36 * s, BufferedImage.TYPE_INT_RGB);
-        java.awt.Graphics2D g = sheet.createGraphics();
-        g.setColor(new java.awt.Color(0x3C4046)); g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
-        for (int r = 0; r < rows; r++) for (int i = 0; i < n; i++) {
-            Figure f = Figure.random(new java.util.Random(Long.parseLong(a[2]) + i));
-            List<Cover> c = new ArrayList<>();
-            String on = a.length > 4 ? a[4 + r] : "-";
-            if (!on.equals("-")) for (String x : on.replace("!", "").split(",")) c.add(cover(x));
-            g.drawImage(view(paint(f, c, on.endsWith("!")), f.narrow), i * 56 * s + s, r * 36 * s + 2 * s, 54 * s, 32 * s, null);
-        }
-        ImageIO.write(sheet, "png", new java.io.File(a[1]));
-    }
-
-    /** One plain man in this kind of this part, for the sheets. */
-    private static Figure model(Part p, String kind) {
-        Figure f = Figure.plain("x").set(Part.HAIR, "short", "5A3A1E").set(Part.TOP, "shirt", "3A5A8A").set(Part.LEGS, "trousers", "56683E").set(Part.FEET, "boots", "3A2818").set(Part.HEAD, null, "8E1C1C").set(Part.MASK, null, "B4B4B4").set(Part.OVER, null, "7A5230").set(Part.HANDS, null, "1E1E22");
-        f.tone = "D9A982"; f.eyes = "3A5A8A"; f.narrow = false;
-        if (p == Part.OVER) f.set(Part.TOP, null, "B4B4B4");
-        return f.set(p, kind, null);
-    }
-
-    /** Every kind of every part on him: the front, a side, the back. */
-    private static BufferedImage kinds() {
-        int s = 4, w = 48 * s, h = 44 * s, cols = 9, left = 88, rows = 0;
-        for (Part p : Part.values()) rows += (p.kinds.size() + cols - 1) / cols;
-        BufferedImage sheet = new BufferedImage(left + cols * w, rows * h, BufferedImage.TYPE_INT_RGB);
-        java.awt.Graphics2D g = sheet.createGraphics();
-        g.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        g.setColor(new java.awt.Color(0x3C4046)); g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
-        g.setColor(java.awt.Color.WHITE);
-        int row = 0;
-        for (Part p : Part.values()) {
-            g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12)); g.drawString(p.title, 6, row * h + 60);
-            g.setFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
-            for (int i = 0; i < p.kinds.size(); i++) {
-                int x = left + i % cols * w, y = (row + i / cols) * h, at = x;
-                BufferedImage v = view(paint(model(p, p.kinds.get(i)), List.of(), false), false);
-                for (int[] part : new int[][]{{0, 16}, {18, 8}, {28, 16}}) { g.drawImage(v.getSubimage(part[0], 0, part[1], VIEW_H), at, y + 6, part[1] * s, VIEW_H * s, null); at += (part[1] + 2) * s; }
-                g.drawString(p.kinds.get(i), x, y + 6 + VIEW_H * s + 15);
-            }
-            row += (p.kinds.size() + cols - 1) / cols;
-        }
-        return sheet;
-    }
-
-    // ------------------------------------------------------------------ seen from four sides
-    static final int VIEW_W = 54, VIEW_H = 32;
-
-    /** Him from the front, his right, the back and his left, side by side, the upper layer over the lower; empty = clear. */
-    static BufferedImage view(BufferedImage skin, boolean slim) {
-        BufferedImage v = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);
-        int aw = slim ? 3 : 4;
-        for (boolean over : new boolean[]{false, true}) {
-            for (int back = 0; back < 2; back++) {
-                int at = back * 28, side = back == 0 ? FRONT : BACK;
-                Limb first = back == 0 ? Limb.RARM : Limb.LARM, second = back == 0 ? Limb.LARM : Limb.RARM, l1 = back == 0 ? Limb.RLEG : Limb.LLEG, l2 = back == 0 ? Limb.LLEG : Limb.RLEG;
-                put(v, skin, Limb.HEAD, side, over, slim, at + 4, 0); put(v, skin, Limb.BODY, side, over, slim, at + 4, 8);
-                put(v, skin, first, side, over, slim, at + 4 - aw, 8); put(v, skin, second, side, over, slim, at + 12, 8);
-                put(v, skin, l1, side, over, slim, at + 4, 20); put(v, skin, l2, side, over, slim, at + 8, 20);
-            }
-            for (int left = 0; left < 2; left++) {
-                int at = left == 0 ? 18 : 46, side = left == 0 ? RIGHT : LEFT;
-                put(v, skin, Limb.HEAD, side, over, slim, at, 0);
-                put(v, skin, left == 0 ? Limb.RLEG : Limb.LLEG, side, over, slim, at + 2, 20);
-                put(v, skin, left == 0 ? Limb.RARM : Limb.LARM, side, over, slim, at + 2, 8);
-            }
-        }
-        return v;
-    }
-
-    private static void put(BufferedImage v, BufferedImage s, Limb p, int side, boolean over, boolean slim, int x0, int y0) {
-        int[] f = face(p, side, over, slim);
-        for (int y = 0; y < f[3]; y++) for (int x = 0; x < f[2]; x++) { int c = s.getRGB(f[0] + x, f[1] + y); if (seen(c)) v.setRGB(x0 + x, y0 + y, c); }
     }
 }

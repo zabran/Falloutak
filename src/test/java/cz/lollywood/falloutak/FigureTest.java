@@ -86,7 +86,7 @@ class FigureTest extends MockGame {
                 Figure f = Figure.plain("x").set(p, k, null);
                 assertTrue(codes.add(f.code()), p + " " + k);
                 BufferedImage s = SkinPaint.paint(f, List.of(), false);
-                assertTrue(pictures.add(java.util.Arrays.toString(s.getRGB(0, 0, 64, 64, null, 0, 64))), p + " " + k + " is painted as another");
+                assertTrue(pictures.add(java.util.Arrays.toString(s.getRGB(0, 0, 64, 64, null, 0, 64)) + LookParts.of(f, GeneLooks.Shown.NONE, false)), p + " " + k + " is painted as another");
                 assertEquals(f.code(), f.copy().code());
             }
         }
@@ -112,18 +112,94 @@ class FigureTest extends MockGame {
     @Test
     void theFigureIsDrawnInTheText() throws Exception {
         Figure f = Figure.plain("x");
-        String t = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(FigureMenus.picture(SkinPaint.view(SkinPaint.paint(f, List.of(), false), f.narrow)));
+        BufferedImage v = FigureView.view(f, GeneLooks.Shown.NONE, true);
+        var whole = FigureMenus.picture(v);
+        String t = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(whole);
         var font = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("pack/assets/falloutak/font/pixels.json"))).getAsJsonObject().getAsJsonArray("providers");
-        assertEquals(String.join("", FigureMenus.PIXEL), font.get(0).getAsJsonObject().getAsJsonArray("chars").get(0).getAsString());
+        var chars = font.get(0).getAsJsonObject().getAsJsonArray("chars");
+        BufferedImage letters = javax.imageio.ImageIO.read(new File("pack/assets/falloutak/textures/font/pixel.png"));
+        java.util.Map<java.lang.Character, int[]> strokes = new java.util.HashMap<>();      // which row, how long: as the client reads the font's picture
+        for (int r = 0; r < 9; r++) for (int i = 0; i < 4; i++) {
+            assertEquals((char) (FigureMenus.PIXEL + 4 * r + i), chars.get(r).getAsString().charAt(i));
+            int n = 0;
+            for (int y = 0; y < 9; y++) for (int x = 0; x < 8; x++) if (SkinPaint.seen(letters.getRGB(8 * i + x, 9 * r + y))) { assertEquals(r, y); n++; }
+            strokes.put((char) (FigureMenus.PIXEL + 4 * r + i), new int[]{r, n});
+        }
         assertTrue(font.get(0).getAsJsonObject().get("ascent").getAsInt() <= font.get(0).getAsJsonObject().get("height").getAsInt(), "the client refuses a letter that stands higher than it is");
         var adv = font.get(1).getAsJsonObject().getAsJsonObject("advances");
         String[] lines = t.split("\n");
-        assertEquals((SkinPaint.VIEW_H + 2) / 3, lines.length);
-        for (String l : lines) {
-            int x = 0, rows = 1;
-            for (char ch : l.toCharArray()) { String s = String.valueOf(ch); if (s.equals(FigureMenus.LINE)) { assertEquals(3 * SkinPaint.VIEW_W, x, "a whole row before the next"); rows++; } x += adv.has(s) ? adv.get(s).getAsInt() : 4; }
-            assertEquals(3, rows);
-            assertEquals(3 * SkinPaint.VIEW_W, x);
+        assertEquals((FigureView.H + 8) / 9, lines.length);
+        boolean[][] drawn = new boolean[FigureView.W][FigureView.H];
+        for (int n = 0; n < lines.length; n++) {
+            int x = 0;
+            for (char ch : lines[n].toCharArray()) {
+                int[] s = strokes.get(ch);
+                if (s != null) for (int i = 0; i < s[1]; i++) { assertFalse(drawn[x + i][9 * n + s[0]], "twice"); drawn[x + i][9 * n + s[0]] = true; }
+                x += s == null ? adv.get(String.valueOf(ch)).getAsInt() : s[1] + 1;      // the client leaves a pixel after each letter
+            }
+            assertEquals(FigureView.W, x, "every line as wide, or they are centred apart");
+        }
+        for (int y = 0; y < FigureView.H; y++) for (int x = 0; x < FigureView.W; x++) assertEquals(SkinPaint.seen(v.getRGB(x, y)), drawn[x][y], x + ", " + y);
+        assertTrue(whole.children().size() < 7000, "not too long a text: " + whole.children().size());
+    }
+
+    // ------------------------------------------------------------------ what stands out of him (277)
+    /** *"3D models - yes, make it 3D"*: every hat with a brim, the bun, the ponytails and the twintails have their model in the pack and in the jar; a hat that is one is not painted on his skin. */
+    @Test
+    void theBrimsAndThePonytailsAreModels() {
+        java.util.Set<String> kinds = new java.util.HashSet<>();
+        for (LookParts.Row r : LookParts.ROWS) {
+            assertTrue(r.part().kinds.contains(r.kind()), r.kind());
+            assertTrue(kinds.add(r.kind()));
+            for (String f : List.of("items/look/%s.json", "models/item/look/%s.json", "textures/item/look/%s.png")) assertTrue(java.nio.file.Files.isRegularFile(java.nio.file.Path.of("pack/assets/falloutak/" + f.formatted(r.model()))), r.model());
+            assertNotNull(LookParts.class.getResourceAsStream("/pack/models/item/look/" + r.model() + ".json"), "the menus draw the same: " + r.model());
+            Figure f = Figure.plain("x").set(r.part(), r.kind(), "3A5A8A");
+            List<LookParts.Hung> l = LookParts.of(f, GeneLooks.Shown.NONE, false);
+            assertEquals(1, l.size());
+            assertEquals("look/" + r.model(), l.getFirst().model());
+        }
+        assertEquals(java.util.Set.of("fedora", "bowler hat", "wide hat", "sun hat", "cloche", "peaked cap", "bun", "high ponytail", "tied back", "twintails"), kinds);
+        Figure bare = Figure.plain("x"), hat = Figure.plain("x").set(Part.HEAD, "fedora", "3A5A8A");
+        assertEquals(0, differ(SkinPaint.paint(bare, List.of(), false), SkinPaint.paint(hat, List.of(), false), Limb.HEAD, true, bare.narrow)[0], "no stripes of a cap under the model");
+    }
+
+    /** Under a hat the hair is tied lower, in a hood none is seen, under bark there is neither, a real helmet takes the hat's place. */
+    @Test
+    void hairAndHatsMakeRoom() {
+        java.util.function.BiFunction<Figure, Boolean, java.util.Map<String, Double>> on = (f, helmet) -> { java.util.Map<String, Double> m = new java.util.TreeMap<>(); for (LookParts.Hung h : LookParts.of(f, GeneLooks.Shown.NONE, helmet)) m.put(h.model(), h.low()); return m; };
+        Figure f = Figure.plain("x").set(Part.HAIR, "twintails", "C8A868");
+        assertEquals(Map.of("look/twintails", 0.0), on.apply(f, false));
+        f.set(Part.HEAD, "goggles", null);
+        assertEquals(Map.of("look/twintails", 0.0), on.apply(f, false));
+        f.set(Part.HEAD, "sun hat", null);
+        assertEquals(Map.of("look/twintails", -4.0, "look/sun_hat", 0.0), on.apply(f, false));
+        assertEquals(Map.of("look/twintails", -4.0), on.apply(f, true), "a helmet over it: no straw hat sticks out");
+        assertEquals(Map.of(), on.apply(f.copy().set(Part.HAIR, "bun", null).set(Part.HEAD, "nothing", null), true), "no bun through a helmet");
+        for (String h : LookParts.SWALLOWS) assertEquals(Map.of(), on.apply(f.copy().set(Part.HEAD, h, null), false), h);
+        assertEquals(List.of(), LookParts.of(f, new GeneLooks.Shown(List.of("bark"), "", java.util.Set.of(), ""), false));
+        assertEquals(List.of(), LookParts.of(null, GeneLooks.Shown.NONE, false));
+        assertEquals(List.of("gene/horns", "look/twintails", "look/sun_hat"), LookParts.all(f, new GeneLooks.Shown(List.of(), "", java.util.Set.of("horns"), ""), false).stream().map(LookParts.Hung::model).sorted(java.util.Comparator.comparing((String m) -> m.startsWith("look") ? m.contains("tails") ? 1 : 2 : 0)).toList());
+    }
+
+    /** *"they only need to see it right in the character creation menu"*: the brim, the tails, a gene's horns and the clothes over a beetle's plates stand in the menus' picture. */
+    @Test
+    void theMenusShowThem() {
+        Figure f = Figure.plain("x").set(Part.HAIR, "bald", "C8A868");
+        java.util.function.Function<BufferedImage, int[]> sides = v -> { int[] n = new int[2]; for (int y = 0; y < FigureView.H; y++) for (int x = 0; x < FigureView.W; x++) if (SkinPaint.seen(v.getRGB(x, y))) n[x * 2 / FigureView.W]++; return n; };
+        int[] bald = sides.apply(FigureView.view(f, GeneLooks.Shown.NONE, true)), hat = sides.apply(FigureView.view(f.copy().set(Part.HEAD, "sun hat", null), GeneLooks.Shown.NONE, true)), tail = sides.apply(FigureView.view(f.copy().set(Part.HAIR, "twintails", null), GeneLooks.Shown.NONE, true));
+        for (int i = 0; i < 2; i++) assertTrue(hat[i] > bald[i] + 400 && tail[i] > bald[i] + 100, bald[i] + ", " + hat[i] + ", " + tail[i]);
+        BufferedImage deer = FigureView.view(f, new GeneLooks.Shown(List.of(), "", java.util.Set.of("antlers"), ""), false);
+        int high = 0;
+        for (int y = 0; y < 15; y++) for (int x = 0; x < FigureView.W / 2; x++) if (SkinPaint.seen(deer.getRGB(x, y)) && (deer.getRGB(x, y) >> 16 & 255) > 150) high++;
+        assertTrue(high > 20, "his antlers, bone white over his head, the whole of them: " + high);
+        f.set(Part.TOP, "shirt", "2A4AFF");
+        BufferedImage shell = FigureView.view(f, new GeneLooks.Shown(List.of("chitin"), "", java.util.Set.of(), ""), false);
+        int blue = 0;
+        for (int y = 0; y < FigureView.H; y++) for (int x = 0; x < FigureView.W; x++) { int c = shell.getRGB(x, y); if (SkinPaint.seen(c) && (c & 255) > 100 && (c >> 16 & 255) < 70) blue++; }
+        assertTrue(blue > 400, "his shirt over the plates: " + blue);
+        for (String g : GeneLooks.WHERE.keySet()) {
+            BufferedImage v = FigureView.view(f, new GeneLooks.Shown(List.of(), "leaves", java.util.Set.of(g), ""), true);
+            for (int x = 0; x < FigureView.W; x++) assertFalse(SkinPaint.seen(v.getRGB(x, 0)), g + " cut off at the top");
         }
     }
 
@@ -134,7 +210,7 @@ class FigureTest extends MockGame {
             Figure f = Figure.plain("x").set(Part.HAIR, hair, "C8A868").set(Part.BEARD, beard, null), bald = Figure.plain("x").set(Part.HAIR, "bald", "C8A868");
             assertEquals(0, differ(SkinPaint.paint(f, with("bark"), true), SkinPaint.paint(bald, with("bark"), true), Limb.BODY, true, f.narrow)[0], hair + ", " + beard);
         }
-        Figure f = Figure.plain("x").set(Part.HAIR, "tied back", "C8A868"), bald = f.copy().set(Part.HAIR, "bald", null);
+        Figure f = Figure.plain("x").set(Part.HAIR, "waves", "C8A868"), bald = f.copy().set(Part.HAIR, "bald", null);
         assertTrue(differ(SkinPaint.paint(f, with("chitin"), true), SkinPaint.paint(bald, with("chitin"), true), Limb.BODY, true, f.narrow)[0] > 0, "over the beetle's plates it still falls");
     }
 

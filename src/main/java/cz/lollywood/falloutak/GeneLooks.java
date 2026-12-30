@@ -46,6 +46,7 @@ import java.util.UUID;
  *   himself is sent nothing); what he wears covers it. One a body.</li>
  * <li><b>parts</b> (horns, ears, a tail, wings, a second head): small models on item displays that follow his head, his back or his hips every tick. They never ride him: a player with passengers cannot be teleported, and a fight teleports
  *   him all the time. He does not see his own (they would hang before his eyes). Hair is a part: locks from under his hat.</li>
+ * <li><b>his own figure's parts</b> (277: a hat's brim, a ponytail) hang on him the same way ({@link LookParts}).</li>
  * <li><b>a glow</b> (the 251st: *"they would work best as a particle or light"*): a light in the air he stands in, sent to those who see him and to himself (the client's own light block, nothing in the world changes), and in the dark sparks off him.</li>
  * </ul>
  * Only while the pack is required ({@link Items#drawingsOn}), as every drawing of ours.
@@ -126,7 +127,7 @@ final class GeneLooks {
     }
 
     // ------------------------------------------------------------------ on the player
-    private static final class Worn { Shown shown = Shown.NONE; Figure figure; final Map<String, ItemDisplay> parts = new HashMap<>(); boolean dressed; Location lit; }
+    private static final class Worn { Shown shown = Shown.NONE; Figure figure; final Map<LookParts.Hung, ItemDisplay> parts = new HashMap<>(); boolean dressed; Location lit; }
     private static final Map<UUID, Worn> WORN = new HashMap<>();
     private static final Map<EquipmentSlot, Material> BASE = Map.of(EquipmentSlot.HEAD, Material.LEATHER_HELMET, EquipmentSlot.CHEST, Material.LEATHER_CHESTPLATE, EquipmentSlot.LEGS, Material.LEATHER_LEGGINGS, EquipmentSlot.FEET, Material.LEATHER_BOOTS);
     private static int ticks;
@@ -198,14 +199,20 @@ final class GeneLooks {
         });
     }
 
-    /** Where a part hangs now. */
-    static Location at(Player p, String where) {
+    /** Where a part hangs now: its own pivot, turned with his head round the neck, or on his back or his hips; what hangs from a knot (a ponytail) hangs down and never into his back when he looks up. */
+    static Location at(Player p, LookParts.Hung h) {
         Location l = p.getLocation();
-        boolean low = p.isSneaking();
-        boolean head = where.equals("head");
-        l.setYaw(head ? p.getEyeLocation().getYaw() : Battle.orElse(p::getBodyYaw, l::getYaw));
-        l.setPitch(head ? p.getEyeLocation().getPitch() : 0);
-        return l.add(0, where.equals("tail") ? HIPS - (low ? CROUCH_HIPS : 0) : NECK - (low ? CROUCH_NECK : 0), 0);
+        boolean low = p.isSneaking(), back = h.where().equals("back") || h.where().equals("tail");
+        if (back) {
+            l.setYaw(Battle.orElse(p::getBodyYaw, l::getYaw));
+            l.setPitch(0);
+            return l.add(0, h.where().equals("tail") ? HIPS - (low ? CROUCH_HIPS : 0) : NECK - (low ? CROUCH_NECK : 0), 0);
+        }
+        float yaw = p.getEyeLocation().getYaw(), pitch = p.getEyeLocation().getPitch();
+        double up = (h.y() + h.low() - 24) / 16 * SCALE, on = h.z() / 16 * SCALE, a = Math.toRadians(pitch), b = Math.toRadians(yaw), flat = up * Math.sin(a) + on * Math.cos(a);
+        l.setYaw(yaw);
+        l.setPitch(h.where().equals("hang") ? Math.max(0, pitch) : pitch);
+        return l.add(-Math.sin(b) * flat, NECK - (low ? CROUCH_NECK : 0) + up * Math.cos(a) - on * Math.sin(a), Math.cos(b) * flat);
     }
 
     static boolean upright(Player p) {
@@ -214,15 +221,16 @@ final class GeneLooks {
     }
 
     private static void follow(FalloutakPlugin pl, Player p, Worn w) {
-        Set<String> want = upright(p) ? w.shown.parts() : Set.of();
+        List<LookParts.Hung> want = upright(p) ? LookParts.all(w.figure, w.shown, !Battle.orElse(() -> p.getInventory().getItem(EquipmentSlot.HEAD).isEmpty(), () -> true)) : List.of();
         w.parts.entrySet().removeIf(e -> { if (want.contains(e.getKey()) && e.getValue().isValid() && e.getValue().getWorld().equals(p.getWorld())) return false; e.getValue().remove(); return true; });
-        for (String part : want) {
-            Location to = at(p, WHERE.getOrDefault(part, "head"));
+        for (LookParts.Hung part : want) {
+            Location to = at(p, part);
             ItemDisplay d = w.parts.get(part);
             if (d != null) { d.teleport(to); continue; }
             Battle.cosmetic(() -> w.parts.put(part, p.getWorld().spawn(to, ItemDisplay.class, x -> {
                 ItemStack it = new ItemStack(Material.PAPER);
-                it.setData(DataComponentTypes.ITEM_MODEL, Key.key("falloutak", "gene/" + part));
+                it.setData(DataComponentTypes.ITEM_MODEL, Key.key("falloutak", part.model()));
+                if (part.colour() != null) it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(part.colour())));
                 x.setItemStack(it);
                 x.setPersistent(false);
                 x.setTeleportDuration(1);

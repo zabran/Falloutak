@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "cz.lollywood"
-version = "0.369.0"
+version = "0.370.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -45,6 +45,11 @@ tasks.processResources {
     inputs.property("version", project.version)
     filesMatching("plugin.yml") {
         expand("version" to project.version)
+    }
+    // the pack's small models, for the menus' own picture of a figure (FigureView): the same files, never a second copy in the repo
+    from("pack/assets/falloutak") {
+        include("models/item/gene/**", "models/item/look/**", "textures/item/gene/**", "textures/item/look/**", "textures/entity/equipment/humanoid/gene_*")
+        into("pack")
     }
 }
 

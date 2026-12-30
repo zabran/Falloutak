@@ -56,8 +56,9 @@ final class HeadPaint {
             case "afro" -> top || (back ? y < 7 : front ? y < 2 || edge && y < 5 : y < 3 || fore < 7 && y < 6);
             case "fringe" -> top || (back ? y < 5 : front ? y <= 1 || y == 2 && x % 2 == 0 : y < 2 || fore < 4 && y < 4);
             case "side parting" -> top || (back ? y < 5 : front ? y == 0 || y == 1 && (x < 4 || x == 7) || y == 2 && x == 0 : y < 2 || fore < 4 && y < 3);
-            case "tied back" -> top || (back ? y < 4 || x > 2 && x < 5 : front ? y == 0 : y < 2 || fore < 4 && y < 3);
-            case "high ponytail" -> top || (back ? y < 5 || x > 1 && x < 6 : front ? y == 0 || edge && y < 2 : y < 2 || fore < 5 && y < 4);
+            case "tied back" -> top || (back ? y < 6 || y < 7 && x > 1 && x < 6 : front ? y == 0 : y < 2 || fore < 4 && y < 4);      // drawn together to the knot: what hangs from it is a model (LookParts)
+            case "high ponytail" -> top || (back ? y < 5 : front ? y == 0 || edge && y < 2 : y < 2 || fore < 5 && y < 4);
+            case "twintails" -> top || (back ? y < 5 : front ? y == 0 || y == 1 && x != 3 && x != 4 || edge && y < 4 : y < 3 || fore < 6 && y < 5);
             case "bun" -> top || (back ? y < 5 : front ? y == 0 || edge && y < 3 : y < 2 || fore < 5 && y < 4);
             case "two plaits" -> top || (back ? y < 6 && (y < 5 || x != 3 && x != 4) : front ? y == 0 || y == 1 && x != 3 && x != 4 || edge && y < 4 : y < 3 || fore < 6 && y < 5 || fore > 3 && fore < 7);
             case "plait over the shoulder" -> top || (back ? y < 5 || x < 4 : front ? y == 0 || y == 1 && x > 2 || x == 7 : side == LEFT ? y < 2 || fore < 7 : y < 2 || fore < 5 && y < 4);
@@ -76,16 +77,15 @@ final class HeadPaint {
             case "afro" -> 1 + 0.26 * Canvas.grain(x + 8 * side, y, 6);
             case "wild", "wild mane" -> Canvas.grain(x + 8 * side, y / 2, 5) < -0.72 ? 0 : 1 + 0.24 * Canvas.grain(x + 8 * side, y / 3, 6);
             case "side parting" -> side == TOP && x == 4 ? 0.7 : 1;
-            case "long, parted", "two plaits" -> side == TOP && x == 4 || style.equals("two plaits") && side == BACK && y < 5 && x == 4 ? 0.62 : 1;
+            case "long, parted", "two plaits", "twintails" -> side == TOP && x == 4 || !style.equals("long, parted") && side == BACK && y < 5 && x == 4 ? 0.62 : 1;
             case "waves" -> (y + (x % 4 < 2 ? 0 : 1)) % 3 == 0 && side != TOP ? 0.8 : 1.06;
             case "dreadlocks" -> side == TOP ? (x + y / 2) % 2 == 0 ? 0.72 : 1.1 : (x + (side == BACK ? 0 : 1)) % 2 == 0 ? 0.62 : 1.15;
             case "shaved sides" -> side == TOP ? 1 + 0.16 * Canvas.grain(x / 2, 1, 6) : 1.05;
-            case "high ponytail" -> side == BACK && x > 2 && x < 5 ? y == 1 ? 0.45 : 1.15 : side == BACK && (x == 2 || x == 5) && y > 1 ? 1.02 : 0.88;
-            case "bun" -> bun(side, x, y) ? (side == BACK ? y == 0 && (x == 3 || x == 4) || (x == 2 || x == 5) && y == 1 : y == 1) ? 1.3 : 1.08 : side == BACK && y < 4 && x > 0 && x < 7 ? 0.6 : 0.92;
+            case "high ponytail", "bun" -> side == BACK && y > 0 && y < 3 && x > 1 && x < 6 ? 0.7 : 0.94;      // the shadow round the knot
+            case "tied back" -> side == BACK && y > 4 && x > 1 && x < 6 ? 0.72 : 0.96;
             default -> 1;
         };
     }
-    private static boolean bun(int side, int x, int y) { return x > 1 && x < 6 && (side == BACK && y < 3 || side == TOP && y < 2); }
 
     static void hair(Canvas k, Figure f) {
         String style = f.kind(Part.HAIR);
@@ -112,8 +112,6 @@ final class HeadPaint {
             case "dreadlocks" -> back ? (int) Math.round(7 + 1.7 * g) : x == 0 || x == 7 ? 6 : x == 1 || x == 6 ? 4 : 0;
             case "mullet" -> back && x > 0 && x < 7 ? x == 1 || x == 6 ? 1 : 2 : 0;
             case "one side shaved" -> back ? x == 0 ? 2 : x < 4 ? 3 : 0 : x > 5 ? 3 : 0;
-            case "tied back" -> back && x > 2 && x < 5 ? 4 : 0;
-            case "high ponytail" -> back ? x > 2 && x < 5 ? 6 : x == 2 || x == 5 ? 4 : 0 : 0;
             case "two plaits" -> !back && (x == 1 || x == 6) ? 7 : !back && (x == 0 || x == 7) ? 6 : 0;
             case "plait over the shoulder" -> !back && (x == 5 || x == 6) ? 8 : 0;
             default -> 0;
@@ -127,7 +125,6 @@ final class HeadPaint {
             int n = falls(style, side, x);
             for (int y = 0; y < n; y++) {
                 double s = switch (style) {
-                    case "tied back" -> y == 0 ? 0.6 : 1;
                     case "waves" -> (y + 8 + (x % 4 < 2 ? 0 : 1)) % 3 == 0 ? 0.8 : 1.06;
                     case "wild mane" -> 1 + 0.24 * Canvas.grain(x + 8 * side, y / 3, 6);
                     case "dreadlocks" -> y == n - 2 ? 1.5 : (x + (side == BACK ? 0 : 1)) % 2 == 0 ? 0.62 : 1.15;
@@ -228,9 +225,10 @@ final class HeadPaint {
     }
 
     // ------------------------------------------------------------------ on the head
+    /** A brim cannot be painted here: the hats that have one are models ({@link LookParts}), the peak of a cap and the edge of a cloche too. */
     static void hat(Canvas k, Figure f) {
         String h = f.kind(Part.HEAD);
-        int c = f.colour(Part.HEAD), ribbon = lab(c)[0] < 24 ? mix(c, 0xFFB8B4A8, 0.35) : times(c, 0.38);
+        int c = f.colour(Part.HEAD);
         Limb p = Limb.HEAD;
         switch (h) {
             case "knitted cap" -> {
@@ -244,31 +242,6 @@ final class HeadPaint {
                 k.side(p, FRONT, true, times(c, 0.5), 2, 3, 0.03);
                 for (int x = 1; x < 7; x++) k.px(p, FRONT, true, x, 1, times(c, 0.85));
             }
-            case "wide hat" -> {
-                k.end(p, TOP, true, c, 0.07);
-                k.round(p, true, times(c, 0.88), 0, 1, 0.07);
-                k.round(p, true, times(c, 0.45), 1, 2, 0.05);
-                k.round(p, true, times(c, 1.12), 2, 3, 0.05);
-            }
-            case "fedora" -> {      // the crown pinched, a ribbon with its bow on the left, the brim down in front and up behind
-                k.end(p, TOP, true, c, 0.03);
-                for (int y = 1; y < 8; y++) for (int x = 3; x < 5; x++) k.px(p, TOP, true, x, y, times(c, y > 5 ? 0.58 : 0.72), 0.03);
-                for (int x : new int[]{2, 5}) for (int y = 5; y < 8; y++) k.px(p, TOP, true, x, y, times(c, 1.16), 0.03);
-                k.round(p, true, c, 0, 1, 0.03);
-                for (int x = 3; x < 5; x++) k.px(p, FRONT, true, x, 0, times(c, 0.62), 0.03);
-                k.round(p, true, ribbon, 1, 2, 0.02);
-                k.round(p, true, times(c, 0.86), 2, 3, 0.03);
-                k.side(p, BACK, true, times(c, 1.15), 2, 3, 0.03);
-                for (int x = 3; x < 5; x++) { k.px(p, LEFT, true, x, 0, ribbon, 0.02); k.px(p, LEFT, true, x, 1, times(ribbon, 1.35), 0.02); }
-            }
-            case "bowler hat" -> {      // round and hard: a light on the crown, the brim rolled up at the sides
-                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { double d = Math.hypot(x - 3.5, y - 3.5); k.px(p, TOP, true, x, y, times(c, d > 4.4 ? 0.66 : d > 3.2 ? 0.88 : x < 4 && y > 3 && d < 2.4 ? 1.4 : 1.08), 0.02); }
-                k.round(p, true, c, 0, 1, 0.02);
-                k.round(p, true, ribbon, 1, 2, 0.02);
-                k.round(p, true, times(c, 1.3), 2, 3, 0.02);
-                for (int side : new int[]{RIGHT, LEFT}) for (int x = 2; x < 6; x++) { k.px(p, side, true, x, 1, times(c, 1.3), 0.02); k.px(p, side, true, x, 2, times(c, 0.6), 0.02); }
-                for (int side = RIGHT; side <= BACK; side++) for (int x : new int[]{0, 7}) k.px(p, side, true, x, 0, times(c, 0.7), 0.02);
-            }
             case "beret" -> {      // soft, pulled over to his right
                 k.end(p, TOP, true, c, 0.05);
                 k.px(p, TOP, true, 3, 3, times(c, 0.5)); k.px(p, TOP, true, 4, 4, times(c, 1.2));
@@ -278,19 +251,13 @@ final class HeadPaint {
             }
             case "cloche" -> {      // a bell down to the ears, a light ribbon and a flower on it
                 k.end(p, TOP, true, c, 0.04);
-                k.side(p, FRONT, true, c, 0, 2, 0.04); k.side(p, RIGHT, true, c, 0, 5, 0.04); k.side(p, LEFT, true, c, 0, 5, 0.04); k.side(p, BACK, true, c, 0, 5, 0.04);
+                k.side(p, FRONT, true, c, 0, 3, 0.04); k.side(p, RIGHT, true, c, 0, 5, 0.04); k.side(p, LEFT, true, c, 0, 5, 0.04); k.side(p, BACK, true, c, 0, 5, 0.04);
                 int light = mix(c, 0xFFF0E8D8, 0.4);
                 k.side(p, FRONT, true, light, 1, 2, 0.02);
                 for (int side : new int[]{RIGHT, LEFT, BACK}) { k.side(p, side, true, light, 2, 3, 0.02); k.side(p, side, true, times(c, 0.75), 4, 5, 0.04); }
                 for (int side : new int[]{RIGHT, LEFT}) for (int x = 0; x < 8; x++) if (fore(side, x) > 5) k.clear(p, side, x, 4);
                 int petal = 0xFFE8D8C8;
                 k.px(p, LEFT, true, 3, 1, petal); k.px(p, LEFT, true, 2, 2, petal); k.px(p, LEFT, true, 4, 2, petal); k.px(p, LEFT, true, 3, 3, petal); k.px(p, LEFT, true, 3, 2, 0xFFC8A030);
-            }
-            case "sun hat" -> {      // woven, wide, a light ribbon tied behind
-                for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) k.px(p, TOP, true, x, y, times(c, (x + y) % 2 == 0 ? 1.1 : 0.9), 0.02);
-                for (int side = RIGHT; side <= BACK; side++) for (int x = 0; x < 8; x++) { k.px(p, side, true, x, 0, times(c, x % 2 == 0 ? 1.1 : 0.9), 0.02); k.px(p, side, true, x, 1, 0xFFE6E0D0, 0.03); k.px(p, side, true, x, 2, times(c, x % 2 == 0 ? 0.86 : 1.06), 0.02); if (side != FRONT) k.px(p, side, true, x, 3, times(c, x % 2 == 0 ? 0.7 : 0.6), 0.02); }
-                for (int x : new int[]{0, 7}) k.px(p, FRONT, true, x, 3, times(c, 0.65), 0.02);
-                for (int y = 2; y < 6; y++) { k.px(p, BACK, true, 3, y, 0xFFE6E0D0, 0.03); if (y < 5) k.px(p, BACK, true, 4, y, 0xFFD2CAB6, 0.03); }
             }
             case "hair band with a bow" -> {
                 for (int x = 0; x < 8; x++) k.px(p, TOP, true, x, 5, c, 0.04);

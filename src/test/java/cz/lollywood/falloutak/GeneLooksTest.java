@@ -110,8 +110,31 @@ class GeneLooksTest extends MockGame {
             for (int i = 0; i < 45; i++) GeneLooks.tick(plugin);
             assertTrue(p.getPassengers().isEmpty(), "a player with passengers cannot be teleported");
             assertTrue(p.getInventory().getChestplate() == null || p.getInventory().getChestplate().isEmpty(), "nothing in his inventory");
-            assertEquals(GeneLooks.NECK, GeneLooks.at(p, "head").getY() - p.getLocation().getY(), 1e-9);
-            assertEquals(GeneLooks.HIPS, GeneLooks.at(p, "tail").getY() - p.getLocation().getY(), 1e-9);
+            assertEquals(GeneLooks.NECK, at(p, "head", 24, 0, 0).getY() - p.getLocation().getY(), 1e-9);
+            assertEquals(GeneLooks.HIPS, at(p, "tail", 12, 0, 0).getY() - p.getLocation().getY(), 1e-9);
         } finally { GeneLooks.clear(plugin); Items.drawingsOn = false; }
+    }
+    private static org.bukkit.Location at(org.bukkit.entity.Player p, String where, double y, double z, double low) { return GeneLooks.at(p, new LookParts.Hung("", null, where, y, z, low)); }
+
+    /** 277: a knot goes round with the head; what hangs from it hangs down when he looks up and lies on his head when he looks down. */
+    @Test
+    void aPonytailHangsFromItsKnot() {
+        var p = player(0.5, 0.5, false);
+        var l = p.getLocation();
+        double px = GeneLooks.SCALE / 16;
+        for (float yaw : new float[]{0, 90, 200}) for (float pitch : new float[]{0, -50, 40}) {
+            l.setYaw(yaw); l.setPitch(pitch);
+            p.setLocation(l);
+            var k = at(p, "hang", 31.6, -5, 0);
+            var ahead = p.getEyeLocation().getDirection();      // the knot lies behind the head and above the neck, as far as it was
+            var from = k.toVector().subtract(l.toVector()).subtract(new org.bukkit.util.Vector(0, GeneLooks.NECK, 0));
+            assertEquals(-5 * px, from.dot(ahead), 1e-6, yaw + ", " + pitch);
+            assertEquals(Math.hypot(7.6, 5) * px, from.length(), 1e-6);
+            assertEquals(Math.max(0, pitch), k.getPitch(), 1e-6);
+            assertEquals(pitch, at(p, "head", 24, 0, 0).getPitch(), 1e-6);
+        }
+        l.setYaw(0); l.setPitch(0);
+        p.setLocation(l);
+        assertEquals(-4 * px, at(p, "hang", 31.6, -5, -4).getY() - at(p, "hang", 31.6, -5, 0).getY(), 1e-9, "lower under a hat");
     }
 }

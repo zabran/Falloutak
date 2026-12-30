@@ -303,10 +303,10 @@ PARTS = {   # name: (where: head, back, tail; its boxes x0 y0 z0 x1 y1 z1 colour
 PIVOT = {"head": 24, "back": 24, "tail": 12}
 
 
-def painted(name):
+def painted(name, boxes=None):
     """Every face of every box at its own size, a texel a pixel of the man: [(box, face, picture)]. A thin leaf or curtain shows its two broad faces alone."""
     out, r = [], random.Random(name)
-    for b in PARTS[name][1]:
+    for b in boxes or PARTS[name][1]:
         x0, y0, z0, x1, y1, z1, c = b[:7]
         how = b[7] if len(b) > 7 else plain
         nx, ny, nz = (max(1, round(v)) for v in (x1 - x0, y1 - y0, z1 - z0))
@@ -322,9 +322,9 @@ def painted(name):
     return out
 
 
-def model(name):
-    """The item model and its texture: the faces packed on shelves in one square picture."""
-    where, faces_ = PARTS[name][0], painted(name)
+def model(name, boxes=None, pivot=None, folder="gene", tinted=None):
+    """The item model and its texture: the faces packed on shelves in one square picture. `tinted(box)`: does the item's own colour lie on it (`paint_looks.py`: his hats, his hair)."""
+    faces_, (py, pz) = painted(name, boxes), pivot or (PIVOT[PARTS[name][0]], 0)
     for side in (16, 32, 64, 128):
         at, x, y, shelf = {}, 0, 0, 0
         for i in sorted(range(len(faces_)), key=lambda i: -faces_[i][2].height):
@@ -338,12 +338,14 @@ def model(name):
     for i, (b, f, im) in enumerate(faces_):
         tex.paste(im, at[i])
         x0, y0, z0, x1, y1, z1 = b
-        fr, to = [8 - x1, 8 + y0 - PIVOT[where], 8 - z1], [8 - x0, 8 + y1 - PIVOT[where], 8 - z0]
+        fr, to = [8 - x1, 8 + y0 - py, 8 - z1 + pz], [8 - x0, 8 + y1 - py, 8 - z0 + pz]
         assert all(-16 <= v <= 32 for v in fr + to), (name, fr, to)
         e = els.setdefault(b, {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to], "faces": {}})
         u, v = at[i]
-        e["faces"][turned[f]] = {"uv": [round(k * 16 / side, 4) for k in (u, v, u + im.width, v + im.height)], "texture": "#0"}
-    return {"textures": {"0": "falloutak:item/gene/" + name, "particle": "falloutak:item/gene/" + name}, "elements": list(els.values())}, tex
+        uv = (u + im.width, v + im.height, u, v) if f in ("up", "down") else (u, v, u + im.width, v + im.height)      # the model stands turned half round, so its top and its bottom do too
+        e["faces"][turned[f]] = {"uv": [round(k * 16 / side, 4) for k in uv], "texture": "#0", **({"tintindex": 0} if tinted and tinted(b) else {})}
+    at = "falloutak:item/%s/%s" % (folder, name)
+    return {"textures": {"0": at, "particle": at}, "elements": list(els.values())}, tex
 
 
 def quads(name):

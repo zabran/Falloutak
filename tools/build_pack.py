@@ -62,8 +62,8 @@ def main():
             indent=1).encode()
     # the Pip-Boy pictures (tools/cards.py), the free sounds (tools/free_sounds.py), the people's skins (tools/paint_skins.py, TODO 93),
     # our drawings of the armour pieces (tools/paint_armour.py: equipment/*.json and textures/entity/equipment/, TODO 93)
-    # and what of a gene is seen (tools/paint_genes.py, TODO 273: equipment/gene_*, items/gene, models/item/gene, textures/item/gene)
-    for sub in ("font", os.path.join("textures", "font"), "sounds", os.path.join("textures", "entity"), "equipment", "items", "models", os.path.join("textures", "item", "gene")):
+    # and what of a gene is seen (tools/paint_genes.py, TODO 273: equipment/gene_*, items/gene, models/item/gene, textures/item/gene); the hats' brims and the ponytails (tools/paint_looks.py: .../look)
+    for sub in ("font", os.path.join("textures", "font"), "sounds", os.path.join("textures", "entity"), "equipment", "items", "models", os.path.join("textures", "item", "gene"), os.path.join("textures", "item", "look")):
         base = os.path.join(ROOT, "pack", "assets", "falloutak", sub)
         for dp, _, fs in os.walk(base):
             for fn in fs:

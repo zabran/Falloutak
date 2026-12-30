@@ -1,0 +1,12 @@
+[
+ {"model": "fedora", "part": "HEAD", "kind": "fedora", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "bowler_hat", "part": "HEAD", "kind": "bowler hat", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "wide_hat", "part": "HEAD", "kind": "wide hat", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "sun_hat", "part": "HEAD", "kind": "sun hat", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "cloche", "part": "HEAD", "kind": "cloche", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "peaked_cap", "part": "HEAD", "kind": "peaked cap", "where": "head", "y": 24, "z": 0, "low": 0},
+ {"model": "bun", "part": "HAIR", "kind": "bun", "where": "head", "y": 24, "z": 0, "low": -5},
+ {"model": "high_ponytail", "part": "HAIR", "kind": "high ponytail", "where": "hang", "y": 31.6, "z": -5, "low": -5},
+ {"model": "tied_back", "part": "HAIR", "kind": "tied back", "where": "hang", "y": 26.6, "z": -4.8, "low": 0},
+ {"model": "twintails", "part": "HAIR", "kind": "twintails", "where": "hang", "y": 30.8, "z": -2.6, "low": -4}
+]
