@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:cloth_feet_wrapped_rags",
+        "dyeable": {
+          "color_when_undyed": 9139029
+        }
+      }
+    ]
+  }
+}

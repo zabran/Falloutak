@@ -551,6 +551,7 @@ final class Menus {
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
                 CaptiveMenus::captives));
         b.add(btn("Production", "the base's buildings, their jobs and crews (part 7): any player runs them", Works::main));
+        if (!pl.battle.inBattle(p)) b.add(btn((c.figure == null || c.figure.made ? "" : "! ") + "Your look", "hair, clothes, colours: made here, for a skin of your own is not worn in the game", x -> FigureMenus.mine(x, c)));   // 276
         b.add(btn("My sheet", "your character sheet", x -> SheetView.open(x, c, SheetView.Page.OVERVIEW)));
         boolean all = pl.hud.showAll.contains(p.getUniqueId());
         b.add(btn(all ? "Sidebar: all stats" : "Sidebar: only the stats past stage 0", "click to switch what the sidebar shows",
@@ -609,6 +610,9 @@ final class Menus {
                 say(x, pl.anomalies.throwNut(x));
                 actions(x);
             }));
+        for (Player q : pl.anomalies.held(p))   // the 256th: the rope; 09c §1
+            b.add(btn("Pull " + pl.character(q).name + " out by the rope", Anomalies.HAUL_AP + " AP in rounds; Strength × 10: " + Math.round(Anomalies.arm(c)) + " of " + pl.anomalies.haulNeed(q) + ", " + Try.odds(Anomalies.arm(c), pl.anomalies.haulNeed(q)),
+                    x -> { say(x, pl.anomalies.haul(x, q)); actions(x); }));
         if (c.wearing.contains("Hazard suit")) b.add(btn("Take off the hazard suit", "", x -> { c.wearing.remove("Hazard suit"); actions(x); }));
         else if (carry.containsKey("gear:Hazard suit") && !pl.battle.inBattle(p))   // minutes to put on: not in rounds [mine]
             b.add(btn("Put on the hazard suit", Items.describe("gear:Hazard suit"), x -> { c.wearing.add("Hazard suit"); actions(x); }));

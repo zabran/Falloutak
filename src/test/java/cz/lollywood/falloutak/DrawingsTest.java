@@ -68,6 +68,14 @@ class DrawingsTest extends MockGame {
         Set<String> genes = new TreeSet<>();   // TODO 273: the genes' layers are no armour: each a skin some gene shows
         files.removeIf(f -> f.startsWith("gene_") && genes.add(f.substring(5)));
         assertEquals(new TreeSet<>(GeneLooks.WORN_OVER.keySet()), genes, "the pack's gene layers are what a gene wears over the clothes");
+        Set<String> cloth = new TreeSet<>(), made = new TreeSet<>();   // 276: a figure's clothes over thick skin
+        files.removeIf(f -> f.startsWith("cloth_") && cloth.add(f));
+        for (Object[] l : SkinPaint.layers()) {
+            made.add((String) l[0]);
+            var a = (java.awt.image.BufferedImage) l[2]; var b = javax.imageio.ImageIO.read(new File("pack/assets/falloutak/textures/entity/equipment/" + l[1] + "/" + l[0] + ".png"));
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) assertEquals(a.getRGB(x, y), b.getRGB(x, y), l[0] + " in the pack is as SkinPaint paints it (SkinPaint pack <the pack>)");
+        }
+        assertEquals(made, cloth);
         assertEquals(slugs, files, "the pack's drawings are the plugin's DRAWN sets");
         assertEquals(38, files.size(), "Jihlava's kinds' fifteen and every other set of Tier I-II (0.192.0: the silk vest, the down jacket)");
     }

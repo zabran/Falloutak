@@ -23,9 +23,9 @@ trade:
   # they are"); reputation, business and how frequented the place is move it. 0: every trader honest.
   cheat: 0.15
 
-# A gene's skin under the clothes (Marek 12-30: "yes, but it must only happen in fallouťák mode and on leaving it, the old skin must be returned"): a player's own skin picture dyed where it is
-# bare, only while he is in the game (/game off gives his own back). The client shows a changed skin only when Mojang has signed it: with sign: true the dyed PICTURE (no name, no account, unlisted)
-# goes to the public service api.mineskin.org, once for each skin and set of genes. key-file: a text file with the service's key, outside this folder ("" = without one: 60 an hour).
+# The look a player makes for his character in the game (Marek 12-30; a skin of his own is not worn there), and his genes on it: only while he is in the game (/game off gives his own skin back:
+# "it must only happen in fallouťák mode and on leaving it, the old skin must be returned"). The client shows another skin only when Mojang has signed it: with sign: true the PICTURE (no name, no
+# account, unlisted) goes to the public service api.mineskin.org, once for each look and set of genes. key-file: a text file with the service's key, outside this folder ("" = without one: 60 an hour).
 gene-skins:
   sign: true
   key-file: ""

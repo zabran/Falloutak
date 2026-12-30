@@ -13,7 +13,6 @@ import org.bukkit.entity.Player;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -35,9 +34,10 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * HIS OWN SKIN CHANGED BY A GENE (TODO 273; the 252nd, Marek 12-29: *"the lower layer should be skin and clothes should be above that"*). The client draws another player's skin only when Mojang's servers have signed it, so {@link SkinDye}'s picture goes to a signing service
- * (MineSkin's queue: {@code POST /v2/queue}, then its job asked until it is done), once for each skin and set of genes; the answer stays in {@value #FILE} for good. Only the picture is sent: no name of his, no account, unlisted.
- * <b>Only in the game</b> (the 253rd, Marek 12-30: *"yes, but it must only happen in fallouťák mode and on leaving it, the old skin must be returned"*): {@link #back} at {@code /game off}, when the gene is gone, when the server stops; the skin he came with is remembered from the
+ * THE LOOK HE MADE, WORN (276, TODO 273; the 256th, Marek 12-30: *"force them to create extra character in Fallout editor"*). The client draws another player's skin only when Mojang's servers have signed it, so the picture of his figure with his
+ * genes on it ({@link SkinPaint}) goes to a public service
+ * (MineSkin's queue: {@code POST /v2/queue}, then its job asked until it is done), once for each figure and set of genes; the answer stays in {@value #FILE} for good. Only the picture is sent: no name of his, no account, unlisted.
+ * <b>Only in the game</b> (the 253rd, Marek 12-30: *"yes, but it must only happen in fallouťák mode and on leaving it, the old skin must be returned"*): {@link #back} at {@code /game off} and when the server stops; the skin he came with is remembered from the
  * moment ours goes on, and whoever joins again comes with his own from Mojang. The settings ({@code gene-skins.sign}, {@code gene-skins.key-file}: a key in a file outside the plugin, read and never shown) can switch the signing off; what is signed already is worn either way.
  * Never put on in a fight: the change makes the clients load him anew.
  */
@@ -90,55 +90,64 @@ final class GeneSkins {
         } catch (Exception e) { return null; }
     }
 
-    /** One skin with one set of genes: the picture's own name (a hash) and the covers with what they look like today, so that a cover painted anew is made anew. */
-    static String key(Where w, List<String> under) {
+    /** One figure with one set of genes: its own code and the covers with what they look like today, so that a cover painted anew is made anew. */
+    static String key(Figure f, List<String> under) {
         try {
             MessageDigest d = MessageDigest.getInstance("SHA-1");
             for (String u : under) { try (var in = GeneSkins.class.getResourceAsStream("/data/skins/" + u + ".png")) { if (in != null) d.update(in.readAllBytes()); } }
-            return w.url().substring(w.url().lastIndexOf('/') + 1) + "|" + String.join(",", under) + "|" + HexFormat.of().formatHex(d.digest()).substring(0, 8);
+            return f.code() + "|" + String.join(",", under) + "|" + HexFormat.of().formatHex(d.digest()).substring(0, 8);
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
 
     // ------------------------------------------------------------------ on him
-    /** Once a second for every player: {@code under} the covers his genes ask for, the lowest first. */
-    static void wear(FalloutakPlugin pl, Player p, List<String> under) {
+    /** Who has no figure yet (a character older than 276, or one just begun): his last one, else one of his own skin's colours, until he makes his own. */
+    static void begin(FalloutakPlugin pl, Player p, Character c) {
+        Figure was = Figure.last(p.getUniqueId());
+        if (was != null) { c.figure = was; return; }
+        Signed own = OWN.getOrDefault(p.getUniqueId(), reads.apply(p));
+        Where w = own == null || !on || made.containsValue(own) ? null : where(own.value());
+        if (w == null) { c.figure = Figure.plain(c.name + p.getName()); return; }
+        if (!AWAY.add(w.url())) return;
+        pl.getServer().getScheduler().runTaskAsynchronously(pl, () -> {
+            Figure f = null;
+            try { f = Figure.from(fetch(w.url()), w.slim()); } catch (Exception ignored) { }      // his picture cannot be had now: plain clothes
+            Figure is = f == null ? Figure.plain(c.name + p.getName()) : f;
+            pl.getServer().getScheduler().runTask(pl, () -> { if (c.figure == null) c.figure = is; AWAY.remove(w.url()); });
+        });
+    }
+
+    /** Once a second for every player: his figure ({@code null}: he is not in the game) with what his genes show. */
+    static void wear(FalloutakPlugin pl, Player p, Figure f, GeneLooks.Shown shown) {
         UUID id = p.getUniqueId();
         String now = WEARS.getOrDefault(id, "");
-        if (under.isEmpty() && now.isEmpty()) return;
-        if (pl.battle.inBattle(p)) return;      // (nobody leaves the game in rounds: Saves)
-        if (under.isEmpty()) { back(p); return; }
-        if (now.isEmpty()) { Signed s = reads.apply(p); if (s == null || made.containsValue(s)) return; OWN.put(id, s); }      // never one of ours for his own
-        Signed own = OWN.get(id);
-        Where w = own == null ? null : where(own.value());
-        if (w == null) return;
-        String key = key(w, under);
+        if (f == null && now.isEmpty() || pl.battle.inBattle(p)) return;      // (nobody leaves the game in rounds: Saves)
+        if (f == null) { back(p); return; }
+        if (now.isEmpty() && !OWN.containsKey(id)) { Signed s = reads.apply(p); if (s == null || made.containsValue(s)) return; OWN.put(id, s); }      // never one of ours for his own
+        String key = key(f, shown.under());
         if (key.equals(now)) return;
         Signed is = made.get(key);
-        if (is != null) { puts.accept(p, is); WEARS.put(id, key); return; }
-        if (!now.isEmpty()) { puts.accept(p, own); WEARS.remove(id); }      // another gene now: his own skin until the new picture is there
+        if (is != null) { puts.accept(p, is); WEARS.put(id, key); return; }      // until it is signed he keeps what he wears
         if (!on || LATER.getOrDefault(key, 0L) > System.currentTimeMillis() || !AWAY.add(key)) return;
-        List<String> covers = List.copyOf(under);
+        Figure one = f.copy();
         pl.getServer().getScheduler().runTaskAsynchronously(pl, () -> {
             try {
-                Signed s = make(fetch(w.url()), w.slim(), covers);
+                Signed s = make(one, shown);
                 pl.getServer().getScheduler().runTask(pl, () -> { made.put(key, s); save(); });
             } catch (Exception e) {
                 LATER.put(key, System.currentTimeMillis() + 10 * 60_000L);
                 String why = e.getMessage();
-                pl.getServer().getScheduler().runTask(pl, () -> Menus.tellGm("a gene's skin was not signed (again in ten minutes): " + why));
+                pl.getServer().getScheduler().runTask(pl, () -> Menus.tellGm("a character's look was not signed (again in ten minutes): " + why));
             } finally { AWAY.remove(key); }
         });
     }
 
-    static Signed make(BufferedImage own, boolean slim, List<String> under) throws Exception {
-        List<SkinDye.Cover> c = new ArrayList<>();
-        for (String u : under) { SkinDye.Cover k = SkinDye.cover(u); if (k != null) c.add(k); }
-        BufferedImage o = SkinDye.dye(own, slim, c);
-        if (o == null) throw new IllegalStateException("no skin picture");
-        ByteArrayOutputStream b = new ByteArrayOutputStream();
-        ImageIO.write(o, "png", b);
-        return signer.sign(b.toByteArray(), slim);
+    static BufferedImage picture(Figure f, GeneLooks.Shown shown) {
+        List<SkinPaint.Cover> c = new ArrayList<>();
+        for (String u : shown.under()) { SkinPaint.Cover k = SkinPaint.cover(u); if (k != null) c.add(k); }
+        return SkinPaint.paint(f, c, GeneLooks.thick(shown));
     }
+
+    static Signed make(Figure f, GeneLooks.Shown shown) throws Exception { return signer.sign(SkinPaint.png(picture(f, shown)), f.narrow); }
 
     /** His own skin again, if he wears one of ours. */
     static void back(Player p) {

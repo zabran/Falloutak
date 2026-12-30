@@ -1,6 +1,6 @@
 """Paint how a GENE looks on a body (TODO 273; the 249th and the 251st, Marek 12-29: *"at least the look/feshion genes + the parts should change how character looks in game"*; of the first sheet: *"several of them could probably only affect part of the body"*, *"the \"hair\" has hair over the hat"*, glows *"as a particle or light"*). Our own work, painted by script; every look mine, EXAMPLE.
 
-THE RULE (the 251st): a gene shows where a DRESSED man's body shows: the forearms and the hands, the jaw and the neck, never over his clothes or his hat (`forearm`, `jaw`, `face`). What has a thickness (a shell, a ruff, leaves, locks) is a PART. Only bark is a whole coat: its gene lets him wear nothing. A glow is light and sparks (`GeneLooks`), no paint.
+THE RULE (the 251st, 276): a gene paints the BODY of the figure made in our own system (`SkinPaint`), a cover (`COVERS`), under his clothes, his hair and his hat; thick skin (chitin, bark) stands up on the second layer and his clothes go over it. What has a thickness (a ruff, leaves, locks) is a PART. A glow is light and sparks (`GeneLooks`), no paint.
 SKINS: worn layers (Minecraft's equipment asset, as `paint_armour.py`'s) the plugin shows the others in his EMPTY armour slots: pack/assets/falloutak/equipment/gene_<skin>.json + its textures.
 PARTS: small item models of boxes (horns, ears, a tail, wings) the plugin hangs on his head or his back with item displays: pack/assets/falloutak/{items,models}/gene/<part>.json + textures/item/gene/<part>.png.
     python tools/paint_genes.py [--preview <path prefix>]
@@ -35,34 +35,6 @@ def forearm(L, c, y0=6, ragged=2, seed=1):
             if k: L.px("arm", "bottom", x, y, k, 0.05)
 
 
-def chitin(top, legs):
-    """A beetle's leg on the arm: two long smooth shells, almost black, one narrow light along each, a dark joint and a hint of a paler edge; at the jaw one plate each side."""
-    deep, mid, soft, light, edge = H("1C0C0A"), H("3A1A12"), H("5C2A1A"), H("8E5238"), H("6A3820")
-    def arm(side, x, y):
-        if side == "bottom" or y == 11: return deep
-        lit = {"right": 1, "front": 2, "left": 2, "back": 1}[side]
-        if y == 8: return deep if x != lit else mid                         # the one joint
-        return light if x == lit and y in (6, 9) else soft if x == lit or y == 5 else mid if abs(x - lit) == 1 else shade(mid, 0.72)
-    forearm(top, arm, 5, 0)
-
-
-def bark(top, legs):
-    """The Ent's, over the whole body (the gene lets him wear nothing): long plates, the deep cracks between them, a little lichen."""
-    ridge, plate, crack, lichen = H("8A6E4C"), H("6A5034"), H("2E2014"), H("93A86A")
-    r = random.Random(5)
-    for L, part in ((top, "body"), (top, "arm"), (legs, "leg"), (top, "leg")):      # the head in his own picture (its cover)
-        for side in SIDES:
-            w, h = faces(part)[side][2:]
-            shift = [r.randrange(6) for _ in range(w)]
-            for y in range(h):
-                if part == "leg" and L is top and (side == "top" or side in ROUND and y < 9): continue
-                for x in range(w):
-                    m = x % 3
-                    k = crack if m == 2 and (y + shift[x]) % 6 else crack if (y + shift[x // 3]) % 6 == 5 else ridge if m == 0 else plate
-                    if side not in ROUND: k = plate if (x + y) % 3 else ridge
-                    L.px(part, side, x, y, lichen if k == plate and r.random() < 0.05 else k, 0.07)
-
-
 def leafy(c, tip, vein, y0=6):
     """Leaves lying one over another down the forearm, each its own light edge and vein."""
     def f(side, x, y):
@@ -80,10 +52,10 @@ def straw(top, legs):
             for y in range(7 + r.randrange(2), 10 + r.randrange(3)): top.px("arm", side, x, y, shade(H("D9BE6A"), (0.72, 1.12, 0.95)[(x + y // 4) % 3]), 0.06)
 
 
-SKINS = {"chitin": chitin, "bark": bark, "leaves": leafy("5E8C3C", "A9CC78", "D3E4AE"), "straw": straw}      # the few that lie OVER his clothes: what is thicker than cloth
+SKINS = {"leaves": leafy("5E8C3C", "A9CC78", "D3E4AE"), "straw": straw}      # the few that lie OVER his clothes: what is thicker than cloth
 
 
-# ------------------------------------------------------------------------------- under his clothes: the covers of his own skin (`SkinDye`)
+# ------------------------------------------------------------------------------- on his body: the covers of his skin (`SkinPaint`)
 def cover(base, tuft=None, noise=0.04, seed=1):
     """A whole body in the skin's own layout: `base(part, side, x, y)` its colour (None = his own skin stays), `tuft` what stands up from it on the second layer."""
     im, r = Image.new("RGBA", (64, 64), (0, 0, 0, 0)), random.Random(seed)
@@ -115,7 +87,7 @@ def coat(c, spots=None, paw=None, seed=3, pale=1.3, tufts=0.4):
 
 
 def tint(c, crease=None, share=0.0, sheen=None, seed=11):
-    """A smooth skin of another colour; his own shades stay (`SkinDye` keeps them), so here only a crease or a gleam."""
+    """A smooth skin of another colour; the figure's shades stay (`SkinPaint` keeps them), so here only a crease or a gleam."""
     r = random.Random(seed)
     def f(part, side, x, y):
         if sheen and r.random() < 0.06: return H(sheen)
@@ -155,22 +127,30 @@ def runs():
 
 
 def plates():
-    """Chitin on the face: a plate on each cheek and along the jaw, the nape; the rest of his face stays, the arms and the back are the worn shell's."""
+    """Chitin: on the face a plate on each cheek and along the jaw, the nape, the rest of it stays; over the trunk and the limbs whole plates, one light along each, the joints between them deep. The plates stand up on the second layer, the joints
+    do not (276; the 255th, Marek: *"for the clothing on skin layer in case of thick skin of chitin, it would be made to armor layer"*: his clothes go over it, `SkinPaint`)."""
     deep, mid, soft, light = H("1C0C0A"), H("3A1A12"), H("5C2A1A"), H("8E5238")
+    joint = lambda part, side, x, y: side in ROUND and (y in (3, 6, 9) or side in ("front", "back") and y < 6 and x in (3, 4) if part == "body" else y in (4, 5, 9)) if part != "head" else True
     def f(part, side, x, y):
-        if part != "head": return soft if (x + y) % 5 == 0 else mid
+        if part != "head":
+            if side not in ROUND: return mid
+            if joint(part, side, x, y): return deep
+            w = S.faces(part)[side][2]
+            lit = {"front": 1 if part != "larm" else 2, "right": 1, "left": 2, "back": 2}[side] if part != "body" else (1 if x < w / 2 else w - 2)
+            first = y == 0 or joint(part, side, x, y - 1)
+            return light if x == lit and not first else soft if first or abs(x - lit) == 1 and x < w - 1 else mid if 0 < x < w - 1 else shade(mid, 0.75)
         if side == "front": return deep if y == 7 else mid if x in (0, 7) and y >= 4 or x in (1, 6) and y == 6 else None
         if side in ("right", "left"):
             fore = x if side == "right" else 7 - x
             return None if y < 4 else deep if fore == 3 else light if (fore, y) in ((5, 5), (1, 5)) else soft if y == 4 else mid
         return mid if side == "bottom" or y >= 5 else None
-    return cover(f)
+    return cover(f, lambda p, s, x, y: None if joint(p, s, x, y) else f(p, s, x, y))
 
 
 def woody():
     ridge, plate, crack, r = H("8A6E4C"), H("6A5034"), H("2E2014"), random.Random(5)
     off = {(p, s, x): r.randrange(6) for p in S.PARTS for s in SIDES for x in range(8)}
-    return cover(lambda p, s, x, y: crack if x % 3 == 2 and (y + off[(p, s, x)]) % 6 else crack if (y + off[(p, s, x // 3)]) % 6 == 5 else H("93A86A") if (x * 7 + y * 11) % 41 == 0 else ridge if x % 3 == 0 else plate, noise=0.07)
+    return cover(lambda p, s, x, y: crack if x % 3 == 2 and (y + off[(p, s, x)]) % 6 else crack if (y + off[(p, s, x // 3)]) % 6 == 5 else H("93A86A") if (x * 7 + y * 11) % 41 == 0 else ridge if x % 3 == 0 else plate, lambda p, s, x, y: shade(ridge, 1.08) if x % 3 == 0 and (y + off[(p, s, 0)]) % 6 != 5 and (p != "head" or s != "front") else None, noise=0.07)
 
 
 def stripes():
@@ -185,7 +165,7 @@ def stripes():
 
 
 def raccoon(part, side, x, y):
-    """The black mask round the eyes and back to the ears, white over and under it (painted for eyes in row 3: `SkinDye` moves it to his)."""
+    """The black mask round the eyes and back to the ears, white over and under it (the eyes stand in row 3)."""
     if part != "head" or side not in ("front", "right", "left"): return None
     if side == "front": return None if not 2 <= y <= 5 else H("8C8A86") if x in (3, 4) else H("E8E6DF") if y in (2, 5) else H("26241F")
     fore = 7 - x if side == "right" else x
@@ -390,16 +370,31 @@ SHOW = [("bands_3", "fur", ["ears", "ruff", "tail_slim"]), ("pond_1", "short_fur
         ("traders_1", "", ["wreath"]), ("pond_2", "", ["flowers", "snout"]), ("d1_2", "slit", ["wings_white"]), ("cellar_1", "", ["glow teal"]), ("airmen_3", "", ["glow gold"])]
 
 
-def dyed(pairs):
-    """The men with their covers on, by the plugin's own `SkinDye` (one run of Java for all): [(man, cover or "")] -> pictures."""
+THICK = {"chitin": "cloth", "bark": "none"}      # the plugin's `GeneLooks.THICK`: his clothes go over the plates; the bark's gene lets him wear none
+
+
+def man_seed(name): return sum(ord(c) for c in name) % 1000
+
+
+def painted_men(rows):
+    """Figures of the plugin's own painter (`SkinPaint`, compiled) with the covers on: [(seed, cover or "")] -> [(picture, what is worn over it)]."""
     import subprocess, tempfile
-    java = os.path.join(os.environ.get("JAVA_HOME", "C:/Users/Marek/.jdks/jdk-21.0.13+9"), "bin", "java")
+    java = os.path.join("C:/Users/Marek/.jdks/jdk-21.0.13+9", "bin", "java")      # the plugin's own Java, whatever JAVA_HOME says
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    src = lambda man: os.path.join(ASSETS, "textures", "entity", "people", man + ".png")
+    cloth = {}
     with tempfile.TemporaryDirectory() as d:
-        args = [a for i, (man, c) in enumerate(pairs) if c for a in (src(man), os.path.join(d, "%d.png" % i), c)]
-        subprocess.run([java, "-cp", os.path.join(root, "src", "main", "resources"), os.path.join(root, "src", "main", "java", "cz", "lollywood", "falloutak", "SkinDye.java")] + args, check=True)
-        return [Image.open(os.path.join(d, "%d.png" % i) if c else src(man)).convert("RGBA").copy() for i, (man, c) in enumerate(pairs)]
+        args = [a for i, (seed, c) in enumerate(rows) for a in (os.path.join(d, "%d.png" % i), str(seed), (c or "-") + ("!" if c in THICK else ""))]
+        out = subprocess.run([java, "-cp", os.pathsep.join(os.path.join(root, *p) for p in (("build", "classes", "java", "main"), ("src", "main", "resources"))), "cz.lollywood.falloutak.SkinPaint", "one"] + args, check=True, capture_output=True, text=True).stdout
+        for l in out.split("\n"):
+            w = l.split()
+            if w: cloth[int(w[0])] = {w[k]: (w[k + 1], w[k + 2]) for k in (1, 4, 7)}
+        men = [Image.open(os.path.join(d, "%d.png" % i)).convert("RGBA").copy() for i in range(len(rows))]
+    def layer(slot, name, colour):
+        im = Image.open(os.path.join(ASSETS, "textures", "entity", "equipment", "humanoid_leggings" if slot == "Legs" else "humanoid", name + ".png")).convert("RGBA")
+        k = H(colour)
+        im = Image.merge("RGBA", [c.point(lambda v, m=m: v * m // 255) for c, m in zip(im.split()[:3], k[:3])] + [im.split()[3]])
+        return (None, im) if slot == "Legs" else (im, None)
+    return [(im, {s: layer(s, *v) for s, v in cloth.get(seed, {}).items()} if THICK.get(c) == "cloth" else {}) for im, (seed, c) in zip(men, rows)]
 
 
 def main():
@@ -434,9 +429,9 @@ def main():
     if a.preview:
         cells = []
         shown = [t for t in SHOW if not a.show or t[1] in a.show.split(",")]
-        for (man, skin, parts), body in zip(shown, dyed([(t[0], t[1] if t[1] in COVERS else "") for t in shown])):
+        for (man, skin, parts), (body, cloth) in zip(shown, painted_men([(man_seed(t[0]), t[1] if t[1] in COVERS else "") for t in shown])):
             on = covers(*done[skin]) if skin in SKINS else ""
-            q = model_quads(body, None, None, {{"h": "Head", "c": "Chest", "l": "Legs", "f": "Feet"}[k]: done[skin] for k in on})
+            q = model_quads(body, None, None, {**cloth, **{{"h": "Head", "c": "Chest", "l": "Legs", "f": "Feet"}[k]: done[skin] for k in on}})
             for p in parts:
                 if p.startswith("glow"):
                     r, c = random.Random(p), H(SPARK[p.split()[1]])

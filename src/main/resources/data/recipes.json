@@ -9858,6 +9858,55 @@
    "note": "Marek 12-13, 22nd: lenses ground by hand from rough glass, a wire frame [the numbers mine]"
   },
   {
+   "id": "twist-a-climbing-rope",
+   "name": "Twist a climbing rope",
+   "building": "Workshop",
+   "tier": 2,
+   "skill": "Crafting",
+   "min": 30,
+   "hours": 3,
+   "days": 0,
+   "known": "start",
+   "makes": [
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 1,
+     "items": [
+      "Climbing rope"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Textile",
+     "tier": 1,
+     "count": 300,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Nettle fibre",
+      "Flax fibre"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 1,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": true,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Scrap metal"
+     ]
+    }
+   ],
+   "note": "ten metres of three strands and a hook [the numbers mine]"
+  },
+  {
    "id": "armour-repair-kit",
    "name": "Armour repair kit",
    "building": "Workshop",

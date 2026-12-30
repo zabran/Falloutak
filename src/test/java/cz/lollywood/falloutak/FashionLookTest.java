@@ -105,13 +105,13 @@ class FashionLookTest extends MockGame {
         PlayerMock p = player(0.5, 0.5, false);
         p.performCommand("sheet create");
         click("Human");
-        Ui.Page pick = click("Your look: none", "name", "Tester");
+        Ui.Page pick = click("A look gene: none", "name", "Tester");
         assertTrue(pick.title().contains("your look"), pick.title());
         assertTrue(pick.text().contains("One look gene a body"), pick.text());
         Ui.Page form = click("animal ears and a tail (T2)");
         assertTrue(form.text().contains("Born with it"), form.text());
         Ui.Page back = click("Born with it (for good)", "what", "fox, red");
         assertTrue(back.title().startsWith("New character · 2"), back.title());
-        assertTrue(back.buttons().stream().anyMatch(b -> b.label().equals("Your look: animal ears and a tail, born with it")), back.text());
+        assertTrue(back.buttons().stream().anyMatch(b -> b.label().equals("A look gene: animal ears and a tail, born with it")), back.text());
     }
 }

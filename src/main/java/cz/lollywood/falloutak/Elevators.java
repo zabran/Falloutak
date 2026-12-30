@@ -235,7 +235,7 @@ final class Elevators implements Listener {
         if (n == 0 || to < 0 || to >= l.floors().length) return "! you are there";
         String no = Climbing.cannot(c);
         if (!no.isEmpty()) return "! " + no;
-        Try.Roll roll = Climbing.clings(c) ? Try.at(c, 1, 0) : Try.at(c, Climbing.hand(c), CLIMB * n);   // 117: below the need a roll
+        Try.Roll roll = Climbing.clings(c) ? Try.at(c, 1, 0) : Try.at(c, Climbing.hand(c), need(p, n));   // 117: below the need a roll
         if (!roll.ok()) {
             String t = Hud.pass(c, CLIMB_MIN * n), fell = null;
             if (roll.fumble()) fell = Part3.fall(c, Math.abs(l.floors()[to] - l.floors()[at.floor()]), Try.dice);
@@ -243,8 +243,11 @@ final class Elevators implements Listener {
         }
         move(l, to, List.of(p));
         String r = Hud.pass(c, CLIMB_MIN * n);
-        return "Hand over hand along the cable" + (Climbing.clings(c) ? "" : roll.text("Athletics")) + ": floor " + l.no()[to] + ", " + CLIMB_MIN * n + " min." + (r == null ? "" : " " + r);
+        return (Items.has(p, Climbing.ROPE) ? "On your rope along the cable" : "Hand over hand along the cable") + (Climbing.clings(c) ? "" : roll.text("Athletics")) + ": floor " + l.no()[to] + ", " + CLIMB_MIN * n + " min." + (r == null ? "" : " " + r);
     }
+
+    /** So many floors of a shaft: along the cable alone, or on a rope hooked to it. */
+    static int need(Player p, int floors) { return Climbing.need(floors, Items.has(p, Climbing.ROPE)); }
 
     static int reach(Character c) { return c.other("wall_climb") > 0 ? 99 : (int) Math.floor(c.skill("Athletics") / CLIMB); }   // TODO 272: feet that cling
 
@@ -280,7 +283,7 @@ final class Elevators implements Listener {
             if (i == at.floor()) continue;
             int f = i, n = Math.abs(i - at.floor());
             if (runs) b.add(btn("Floor " + l.no()[i], "everybody at the door goes with you", x -> say(x, ride(x, f))));
-            else b.add(btn("Climb the shaft to floor " + l.no()[i], CLIMB_MIN * n + " min; " + Climbing.odds(c, CLIMB * n) + (Rules.sure(Rules.criticalChance(Climbing.hand(c), CLIMB * n)) ? "" : "; failed, you climb back or fall"), x -> say(x, climb(x, f))));
+            else b.add(btn("Climb the shaft to floor " + l.no()[i], CLIMB_MIN * n + " min; " + Climbing.odds(c, need(p, n)) + (Rules.sure(Rules.criticalChance(Climbing.hand(c), need(p, n))) ? "" : "; failed, you climb back or fall"), x -> say(x, climb(x, f))));
         }
         if (!runs && l.floors().length > 1) b.add(btn("Press the button", "one never knows", x -> { int f = at.floor() == l.floors().length - 1 ? 0 : l.floors().length - 1; String r = ride(x, f); say(x, r.startsWith("!") ? "Nothing happens." : r); }));
         if (Works.gm(p)) {

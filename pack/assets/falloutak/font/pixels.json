@@ -1,0 +1,21 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "falloutak:font/pixel.png",
+   "ascent": 7,
+   "height": 9,
+   "chars": [
+    "\ue001\ue002\ue003"
+   ]
+  },
+  {
+   "type": "space",
+   "advances": {
+    "\ue004": 3,
+    "\ue005": -1,
+    "\ue006": -162
+   }
+  }
+ ]
+}

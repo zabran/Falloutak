@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid_leggings": [
+      {
+        "texture": "falloutak:cloth_legs_shorts",
+        "dyeable": {
+          "color_when_undyed": 9139029
+        }
+      }
+    ]
+  }
+}

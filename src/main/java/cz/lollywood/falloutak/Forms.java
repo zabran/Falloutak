@@ -150,7 +150,7 @@ public final class Forms {
         b.add(Menus.form("What does each attribute do?", "every level from 1 to 10 and what it is good for", (v, x) -> { keepName(v, draft); Guide.menu(x, draft, "attribute", y -> attributes(y, pl, draft, "")); }));
         b.add(Menus.form("What does each skill do?", "every level and what it is good for", (v, x) -> { keepName(v, draft); Guide.menu(x, draft, "skill", y -> attributes(y, pl, draft, "")); }));
         boolean fromGroup = draft.fromGroup != null;
-        b.add(Menus.form("Your look: " + (draft.look == null ? "none" : draft.look.replace("Fashion: ", "") + (draft.lookBorn ? ", born with it" : ", a 15-year set")),
+        b.add(Menus.form("A look gene: " + (draft.look == null ? "none" : draft.look.replace("Fashion: ", "") + (draft.lookBorn ? ", born with it" : ", a 15-year set")),
                 "a fashion look in the Look slot (TODO 104): a colour or a shape that only looks", (v, x) -> { keepName(v, draft); lookMenu(x, pl, draft); }));
         b.add(Menus.form(fromGroup ? "Next: the traits" : "Next: the tags", "share every point first", (v, x) -> {
             keepName(v, draft);
@@ -396,8 +396,8 @@ public final class Forms {
         String f = filter == null ? "" : filter.trim().toLowerCase(java.util.Locale.ROOT);
         List<Ui.Btn> b = new ArrayList<>();
         b.add(Menus.form("Filter", "show only the traits whose name, group, bonus or drawback holds the text", (v, x) -> traits(x, pl, draft, v.getText("f"))));
-        b.add(Menus.btn("Create the character", "save the character with " + (draft.traits.isEmpty() ? "no trait" : String.join(" and ",
-                draft.traits.stream().map(Character.Feat::name).toList())) + " and open the sheet", x -> finish(x, pl, draft)));
+        b.add(Menus.btn("Next: your look", "with " + (draft.traits.isEmpty() ? "no trait" : String.join(" and ",
+                draft.traits.stream().map(Character.Feat::name).toList())) + ": the hair, the clothes, the colours", x -> figure(x, pl, draft)));
         List<Data.Trait> list = new ArrayList<>(offeredTraits(pl, draft));
         list.sort(java.util.Comparator.comparing(t -> taken(draft, t.name()) ? 0 : 1));   // the taken ones first
         int shown = 0;
@@ -422,6 +422,13 @@ public final class Forms {
         List<Ui.In> in = List.of(Ui.In.text("f", Component.text("Filter")).initial(filter == null ? "" : filter).maxLength(32).build());
         Menus.menu(p, draft.fromGroup != null ? "New character from " + draft.fromGroup + " · traits" : "New character · 4 · traits", lines, in, b,
                 x -> { if (draft.fromGroup != null) attributes(x, pl, draft, ""); else tags(x, pl, draft); }, 2);
+    }
+
+    /** The last step (276; the 255th): what he looks like, begun from his player's last one. */
+    static void figure(Player p, FalloutakPlugin pl, Character draft) {
+        FigureMenus.begin(p, draft);
+        FigureMenus.page(p, new FigureMenus.Desk(draft.fromGroup != null ? "New character from " + draft.fromGroup + " · your look" : "New character · 5 · your look", draft.figure, draft, "Create the character",
+                x -> { FigureMenus.done(x, draft); finish(x, pl, draft); }, x -> traits(x, pl, draft)));
     }
 
     private static void toggle(Player p, FalloutakPlugin pl, Character draft, Data.Trait t, String filter) {

@@ -224,6 +224,7 @@ class ExperienceTest extends MockGame {
         click("Next: the traits");
         String trait = Forms.offeredTraits(Character.sample("x")).get(0).name();
         click(trait);
+        click("Next: your look");
         click("Create the character");
         Character c = plugin.character(p);
         assertNotSame(dead, c);

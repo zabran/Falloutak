@@ -41,7 +41,8 @@ class ClimbingTest extends MockGame {
         assertNull(Climbing.wall(p), "a ceiling over his head");
         assertNull(Climbing.wall(at(1, Material.STONE)), "a step is jumped");
         assertNull(Climbing.wall(at(0, Material.STONE)));
-        assertNull(Climbing.wall(at(9, Material.STONE)), "too high for anybody");
+        assertEquals("not without a climbing rope", Climbing.cannot(athlete(player(), 100), Climbing.wall(at(9, Material.STONE))), "too high for bare hands");
+        assertNull(Climbing.wall(at(11, Material.STONE)), "too high for anybody");
         w = Climbing.wall(at(2, Material.OAK_FENCE));
         assertTrue(w.over());
         assertEquals(new Location(world, 8, 4, 10), w.to().toBlockLocation().setRotation(0, 0), "over it and down again");
@@ -66,6 +67,60 @@ class ClimbingTest extends MockGame {
         assertTrue(r.contains("6 blocks"), "three blocks, headlong: " + r);
         c.brokenLegs = 1;
         assertEquals("not on that leg", Climbing.cannot(c));
+    }
+
+    /** The 256th (*"please, add it as a tool for climbing"*): a rope of his own, or let down by one of the party. */
+    @Test
+    void aRopeIsAQuarterOfTheWorkAndTheOnlyWayDown() {
+        PlayerMock p = at(8, Material.STONE);
+        Character c = athlete(p, 40);
+        assertEquals(160, Climbing.wall(p).need());
+        p.getInventory().addItem(Items.make(Climbing.ROPE, 1));
+        Climbing.Wall w = Climbing.wall(p);
+        assertEquals(Climbing.Rope.OWN, w.rope());
+        assertEquals(40, w.need());
+        assertEquals(Climbing.HOOK_AP + 16, w.ap(), "thrown, then as fast as a ladder");
+        assertTrue(Climbing.up(p, c, w, PoisonTest.fail()).startsWith("Up by the rope"));
+        assertEquals(12, p.getLocation().getBlockY());
+        assertTrue(Items.has(p, Climbing.ROPE), "it comes along");
+        for (int y = 4; y < 14; y++) world.getBlockAt(8, y, 10).setType(Material.AIR);   // on the top of it, a drop to the south
+        p.teleport(new Location(world, 8.5, 12, 9.5, 0, 0));
+        w = Climbing.wall(p);
+        assertTrue(w.down());
+        assertEquals(8, w.height());
+        assertEquals("", Climbing.cannot(c, w));
+        PlayerMock q = at(9, Material.STONE);   // at the foot of a higher one, without a rope of his own; the first stands on top of it
+        p.teleport(new Location(world, 8.5, 13, 9.5));
+        w = Climbing.wall(q);
+        assertEquals(Climbing.Rope.LET_DOWN, w.rope());
+        assertEquals(18, w.ap(), "nothing to throw");
+        plugin.character(p).dead = true;
+        assertEquals(Climbing.Rope.NONE, Climbing.wall(q).rope());
+        plugin.character(p).dead = false;
+        p.getInventory().clear();
+        assertEquals("not without a climbing rope", Climbing.cannot(plugin.character(q), Climbing.wall(q)));
+        assertEquals(1.1, Items.kg(Climbing.ROPE), 1e-9);
+    }
+
+    @Test
+    void downADropAndTheFallOfWhoCannot() {
+        PlayerMock p = at(0, Material.STONE);
+        for (int y = 4; y < 10; y++) world.getBlockAt(8, y, 8).setType(y < 9 ? Material.STONE : Material.AIR);
+        p.teleport(new Location(world, 8.5, 9, 8.5, 0, 0));
+        Character c = athlete(p, 10);
+        Climbing.Wall w = Climbing.wall(p);
+        assertTrue(w.down());
+        assertEquals("not without a climbing rope", Climbing.cannot(c, w));
+        p.getInventory().addItem(Items.make(Climbing.ROPE, 1));
+        w = Climbing.wall(p);
+        assertEquals(25, w.need(), "5 blocks");
+        assertTrue(Climbing.up(p, c, w, TryTest.at(41, 64)).startsWith("! you hang over the edge"));
+        assertEquals(9, p.getLocation().getBlockY());
+        assertTrue(Climbing.up(p, c, w, TryTest.at(41, 65)).contains("on your back"));
+        assertEquals(4, p.getLocation().getBlockY());
+        world.getBlockAt(8, 4, 9).setType(Material.LAVA);
+        p.teleport(new Location(world, 8.5, 9, 8.5, 0, 0));
+        assertNull(Climbing.wall(p), "not into that");
     }
 
     @Test

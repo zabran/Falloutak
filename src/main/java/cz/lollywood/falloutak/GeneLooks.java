@@ -4,7 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.DyedItemColor;
 import net.kyori.adventure.key.Key;
+import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -36,9 +38,11 @@ import java.util.UUID;
  * HOW A GENE LOOKS ON HIM (TODO 273; the 249th, Marek 12-29: *"at least the look/feshion genes + the parts should change how character looks in game. Is that possible?"*). What a gene shows stands in {@code data/genelooks.json} (the Lore's
  * {@code fallout_animal_genes.LOOKS}), painted by {@code tools/paint_genes.py}; the looks mine, EXAMPLE.
  * <ul>
- * <li><b>a skin</b> (fur, green, stripes, a mask) lies UNDER his clothes (the 252nd: *"the lower layer should be skin and clothes should be above that (with a few exceptions)"*): his own skin's picture dyed where it is bare ({@link SkinDye}, {@link GeneSkins}); the
- *   slots' order {@link #ORDER}, the outermost last on; the face's looks over them;</li>
- * <li><b>the exceptions</b> ({@link #WORN_OVER}: a beetle's shell, leaves, straw, bark: thicker than cloth): a worn layer of our pack sent to whoever sees him in the armour slots he has EMPTY ({@link Player#sendEquipmentChange}: nothing in his inventory changes, he
+ * <li><b>a skin</b> (fur, green, stripes, a mask) lies on the BODY of the figure he made in the game ({@link Figure}, painted by {@link SkinPaint}, signed by {@link GeneSkins}), under his clothes and his hat (the 252nd: *"the lower layer should be
+ *   skin and clothes should be above that (with a few exceptions)"*; the 255th); the slots' order {@link #ORDER}, the outermost last on; the face's looks over them;</li>
+ * <li><b>thick skin</b> ({@link SkinPaint#THICK}: a beetle's plates, bark) fills his second layer, and his clothes go over it as armour of our pack in his colours, in the slots he has empty (the 255th: *"it would be made to armor layer"*); the bark's gene lets him wear
+ *   none;</li>
+ * <li><b>the exceptions</b> ({@link #WORN_OVER}: leaves, straw: what grows out through the clothes): a worn layer of our pack sent to whoever sees him in the armour slots he has EMPTY ({@link Player#sendEquipmentChange}: nothing in his inventory changes, he
  *   himself is sent nothing); what he wears covers it. One a body.</li>
  * <li><b>parts</b> (horns, ears, a tail, wings, a second head): small models on item displays that follow his head, his back or his hips every tick. They never ride him: a player with passengers cannot be teleported, and a fight teleports
  *   him all the time. He does not see his own (they would hang before his eyes). Hair is a part: locks from under his hat.</li>
@@ -54,7 +58,7 @@ final class GeneLooks {
 
     /** What each skin worn over the clothes is painted on: h the head, c the trunk and the arms, l the trousers' layer, f the feet. */
     static final Map<String, String> WORN_OVER = new LinkedHashMap<>();
-    /** The skins that are covers of his own ({@link SkinDye#cover}); some are both. */
+    /** The skins that are covers of his own ({@link SkinPaint#cover}); some are both. */
     static final Set<String> UNDER = new LinkedHashSet<>();
     /** The light each glow gives, of Minecraft's 15. */
     static final Map<String, Integer> GLOWS = new LinkedHashMap<>();
@@ -122,16 +126,19 @@ final class GeneLooks {
     }
 
     // ------------------------------------------------------------------ on the player
-    private static final class Worn { Shown shown = Shown.NONE; final Map<String, ItemDisplay> parts = new HashMap<>(); boolean dressed; Location lit; }
+    private static final class Worn { Shown shown = Shown.NONE; Figure figure; final Map<String, ItemDisplay> parts = new HashMap<>(); boolean dressed; Location lit; }
     private static final Map<UUID, Worn> WORN = new HashMap<>();
     private static final Map<EquipmentSlot, Material> BASE = Map.of(EquipmentSlot.HEAD, Material.LEATHER_HELMET, EquipmentSlot.CHEST, Material.LEATHER_CHESTPLATE, EquipmentSlot.LEGS, Material.LEATHER_LEGGINGS, EquipmentSlot.FEET, Material.LEATHER_BOOTS);
     private static int ticks;
 
-    static ItemStack layer(EquipmentSlot slot, String skin) {
+    static boolean thick(Shown s) { return s.under().stream().anyMatch(SkinPaint.THICK::containsKey); }
+
+    static ItemStack layer(EquipmentSlot slot, String asset, Integer colour) {
         ItemStack it = new ItemStack(BASE.get(slot));
         Battle.cosmetic(() -> {
+            if (colour != null) it.setData(DataComponentTypes.DYED_COLOR, DyedItemColor.dyedItemColor(Color.fromRGB(colour & 0xFFFFFF)));
             var eq = it.getData(DataComponentTypes.EQUIPPABLE);
-            if (eq != null) it.setData(DataComponentTypes.EQUIPPABLE, eq.toBuilder().assetId(Key.key("falloutak", "gene_" + skin)).build());
+            if (eq != null) it.setData(DataComponentTypes.EQUIPPABLE, eq.toBuilder().assetId(Key.key("falloutak", asset)).build());
         });
         return it;
     }
@@ -147,6 +154,16 @@ final class GeneLooks {
         return m;
     }
 
+    /** His clothes over thick skin: which of them in which slot. */
+    static Map<EquipmentSlot, Figure.Part> clothes(Shown s, Figure f, java.util.function.Predicate<EquipmentSlot> empty) {
+        Map<EquipmentSlot, Figure.Part> m = new LinkedHashMap<>();
+        if (f == null || s.under().stream().noneMatch(u -> SkinPaint.THICK.getOrDefault(u, false)) || s.under().stream().anyMatch(u -> !SkinPaint.THICK.getOrDefault(u, true))) return m;
+        if (empty.test(EquipmentSlot.CHEST)) m.put(EquipmentSlot.CHEST, Figure.Part.TOP);
+        if (empty.test(EquipmentSlot.LEGS)) m.put(EquipmentSlot.LEGS, Figure.Part.LEGS);
+        if (empty.test(EquipmentSlot.FEET)) m.put(EquipmentSlot.FEET, Figure.Part.FEET);
+        return m;
+    }
+
     /** Every tick from the plugin: the parts follow; once a second what he shows is looked at anew, his skins sent again (whoever came near has not had them). */
     static void tick(FalloutakPlugin pl) {
         if (!Items.drawingsOn) return;
@@ -155,9 +172,12 @@ final class GeneLooks {
             Worn w = WORN.computeIfAbsent(p.getUniqueId(), k -> new Worn());
             if (second) {
                 Character c = pl.characters.get(p.getUniqueId());
-                w.shown = c == null || c.dead || c.away ? Shown.NONE : of(c);      // away = /game off: the other Minecraft knows no gene (the 253rd)
+                boolean in = c != null && !c.away;      // away = /game off: the other Minecraft knows no gene and no figure of ours (the 253rd)
+                w.shown = !in || c.dead ? Shown.NONE : of(c);
+                if (in && c.figure == null) GeneSkins.begin(pl, p, c);
+                w.figure = in ? c.figure : null;
                 dress(p, w);
-                GeneSkins.wear(pl, p, w.shown.under());
+                GeneSkins.wear(pl, p, w.figure, w.shown);
             }
             follow(pl, p, w);
             if (ticks % 2 == 0) shine(p, w, second);
@@ -166,13 +186,15 @@ final class GeneLooks {
     }
 
     private static void dress(Player p, Worn w) {
-        if (w.shown.over().isEmpty() && !w.dressed) return;
+        java.util.function.Predicate<EquipmentSlot> empty = s -> p.getInventory().getItem(s).isEmpty();
+        if (w.shown.over().isEmpty() && !thick(w.shown) && !w.dressed) return;
         Battle.cosmetic(() -> {
-            Map<EquipmentSlot, String> m = slots(w.shown, s -> p.getInventory().getItem(s).isEmpty());
+            Map<EquipmentSlot, String> m = slots(w.shown, empty);
+            Map<EquipmentSlot, Figure.Part> cloth = clothes(w.shown, w.figure, empty);
             Map<EquipmentSlot, ItemStack> all = new HashMap<>();
-            for (EquipmentSlot s : BASE.keySet()) all.put(s, m.containsKey(s) ? layer(s, m.get(s)) : p.getInventory().getItem(s));
+            for (EquipmentSlot s : BASE.keySet()) all.put(s, m.containsKey(s) ? layer(s, "gene_" + m.get(s), null) : cloth.containsKey(s) ? layer(s, SkinPaint.asset(w.figure, cloth.get(s)), SkinPaint.assetColour(w.figure, cloth.get(s))) : p.getInventory().getItem(s));
             for (Player v : p.getTrackedBy()) if (!v.equals(p)) v.sendEquipmentChange(p, all);
-            w.dressed = !m.isEmpty();
+            w.dressed = !m.isEmpty() || !cloth.isEmpty();
         });
     }
 
@@ -265,7 +287,7 @@ final class GeneLooks {
     /** He leaves the game ({@code /game off}): nothing of a gene stays on him, his own skin comes back at once. */
     static void off(Player p) {
         Worn w = WORN.get(p.getUniqueId());
-        if (w != null) { w.shown = Shown.NONE; dress(p, w); drop(w); }
+        if (w != null) { w.shown = Shown.NONE; w.figure = null; dress(p, w); drop(w); }
         GeneSkins.back(p);
     }
     static void left(UUID id) { GeneSkins.left(id); Worn w = WORN.remove(id); if (w != null) drop(w); }

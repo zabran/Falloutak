@@ -24,7 +24,7 @@ class GeneLooksTest extends MockGame {
             assertFalse(l.skin().isEmpty() && l.parts().isEmpty() && l.glow().isEmpty(), e.getKey());
             assertTrue(l.glow().isEmpty() || GeneLooks.GLOWS.containsKey(l.glow()), e.getKey());
             assertTrue(l.skin().isEmpty() || GeneLooks.UNDER.contains(l.skin()) || GeneLooks.WORN_OVER.containsKey(l.skin()), e.getKey());
-            if (GeneLooks.UNDER.contains(l.skin())) assertNotNull(SkinDye.cover(l.skin()), l.skin());
+            if (GeneLooks.UNDER.contains(l.skin())) assertNotNull(SkinPaint.cover(l.skin()), l.skin());
             if (GeneLooks.WORN_OVER.containsKey(l.skin())) {
                 assertTrue(Files.isRegularFile(PACK.resolve("equipment/gene_" + l.skin() + ".json")), l.skin());
                 assertTrue(Files.isRegularFile(PACK.resolve("textures/entity/equipment/humanoid/gene_" + l.skin() + ".png")), l.skin());
@@ -54,10 +54,14 @@ class GeneLooksTest extends MockGame {
         assertEquals(Set.of("ruff", "antlers", "tail_slim"), s.parts());
         s = GeneLooks.of(GenesWorkTest.with("Fashion: slit pupils", "Chitin", "Fur", "Masked face"));
         assertEquals(List.of("fur", "chitin", "mask", "slit"), s.under(), "the skin over the coat, the face's looks over both, the eyes last");
-        assertEquals("chitin", s.over(), "a shell is thicker than cloth");
-        assertEquals(Map.of(EquipmentSlot.CHEST, "chitin"), GeneLooks.slots(s, x -> true), "never over his hat, his trousers and his boots");
-        assertEquals(Map.of(), GeneLooks.slots(s, x -> x != EquipmentSlot.CHEST), "what he wears covers it");
-        assertEquals(3, GeneLooks.slots(GeneLooks.of(GenesWorkTest.with("Bark")), x -> true).size(), "bark alone is a whole coat: with it he wears nothing");
+        Figure f = Figure.plain("x");
+        assertEquals("", s.over(), "plates are his own skin");
+        assertTrue(GeneLooks.thick(s));
+        assertEquals(Map.of(EquipmentSlot.CHEST, Figure.Part.TOP, EquipmentSlot.LEGS, Figure.Part.LEGS, EquipmentSlot.FEET, Figure.Part.FEET), GeneLooks.clothes(s, f, x -> true), "his clothes go over them (the 255th: \"it would be made to armor layer\")");
+        assertEquals(Set.of(EquipmentSlot.LEGS, EquipmentSlot.FEET), GeneLooks.clothes(s, f, x -> x != EquipmentSlot.CHEST).keySet(), "armour he wears covers them");
+        assertEquals(Map.of(), GeneLooks.clothes(GeneLooks.of(GenesWorkTest.with("Bark")), f, x -> true), "with bark he wears nothing");
+        assertEquals(Map.of(), GeneLooks.clothes(GeneLooks.of(GenesWorkTest.with("Fur")), f, x -> true), "over fur they are in his picture");
+        assertEquals(Map.of(EquipmentSlot.CHEST, "leaves"), GeneLooks.slots(GeneLooks.of(GenesWorkTest.with("Layered leaves")), x -> true), "never over his hat, his trousers and his boots");
         s = GeneLooks.of(GenesWorkTest.with("Fashion: hair"));
         assertTrue(s.under().isEmpty() && s.over().isEmpty(), "hair is locks from under the hat, never a layer over it");
         assertEquals(Set.of("locks_teal"), s.parts());
@@ -70,7 +74,6 @@ class GeneLooksTest extends MockGame {
     @Test
     void aSkinShowsOnlyWhereADressedMansBodyDoes() throws Exception {
         for (String skin : GeneLooks.WORN_OVER.keySet()) {
-            if (skin.equals("bark")) continue;
             var im = javax.imageio.ImageIO.read(PACK.resolve("textures/entity/equipment/humanoid/gene_" + skin + ".png").toFile());
             for (int x = 0; x < 64; x++) for (int y = 0; y < 32; y++) {
                 if (im.getRGB(x, y) >>> 24 == 0) continue;

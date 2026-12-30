@@ -101,8 +101,16 @@ class MenusTest extends MockGame {
         click("Back");
         Ui.Page traits = click("Next", tags("guns", "medicine", "sneak"));
         assertTrue(traits.title().startsWith("New character · 4"), traits.title());
+        Ui.Page look = click("Next: your look");
+        assertTrue(look.title().startsWith("New character · 5"), look.title());
+        click("Hair: ");
+        click("long");
+        click("Back");
         click("Create the character");
         Character made = plugin.character(p);
+        assertEquals("long", made.figure.kind(Figure.Part.HAIR));
+        assertTrue(made.figure.made);
+        assertEquals("long", Figure.last(p.getUniqueId()).kind(Figure.Part.HAIR), "the next character begins with it");
         assertEquals("Tester", made.name);
         assertEquals(3, made.tags.size());
         assertTrue(made.tags.contains("Medicine"));

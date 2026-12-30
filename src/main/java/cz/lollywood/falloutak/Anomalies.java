@@ -169,6 +169,47 @@ final class Anomalies {
         pl.zones.save();
     }
 
+    /** The kinds that hold whoever is in them (09c §1: *a rope tied to someone outside pulls you out*). */
+    static final java.util.Set<String> HOLD = java.util.Set.of("pull", "lift", "echo", "blind", "growth");
+    static final int HAUL_AP = 2, HAUL = 50, HAUL_BLOCK = 10;
+
+    /** Whom of the party he could pull out by his rope: in one that holds, within its length, he himself outside. */
+    List<Player> held(Player p) {
+        List<Player> l = new ArrayList<>();
+        if (!Items.has(p, Climbing.ROPE) || at(p.getLocation().add(0, 0.5, 0)) != null) return l;
+        for (Player q : Travel.party(p)) {
+            Zones.Zone z = q == p || !pl.characters.containsKey(q.getUniqueId()) || q.getLocation().distance(p.getLocation()) > Climbing.ROPE_HIGH ? null : at(q.getLocation().add(0, 0.5, 0));
+            if (z != null && HOLD.contains(z.anomaly)) l.add(q);
+        }
+        return l;
+    }
+
+    /** What it asks: Strength × 10 against {@value #HAUL}, and {@value #HAUL_BLOCK} more a block he is deep in the pull [the 50 mine; the 10 a block `09c` §2's]. */
+    int haulNeed(Player q) {
+        Zones.Zone z = at(q.getLocation().add(0, 0.5, 0));
+        if (z == null || !z.anomaly.equals("pull")) return HAUL;
+        double deep = z.r - z.centre(q.getWorld()).distance(q.getLocation().add(0, 0.5, 0));
+        return HAUL + HAUL_BLOCK * (int) Math.max(0, Math.round(deep));
+    }
+
+    static double arm(Character c) { return 10 * c.attrs(false)[Rules.S]; }
+
+    /** One of the party out of an anomaly by the rope: {@value #HAUL_AP} AP, a check by the puller's Strength. */
+    String haul(Player p, Player q) {
+        if (!held(p).contains(q)) return "! nobody to pull out there";
+        Character c = pl.character(p), k = pl.character(q);
+        String what = KINDS.get(at(q.getLocation().add(0, 0.5, 0)).anomaly).name();
+        if (!pl.battle.spend(p, HAUL_AP, "the rope")) return "! not now";
+        Try.Roll r = Try.at(c, arm(c), haulNeed(q));
+        if (!r.ok()) return "! the rope runs through your hands" + r.text("Strength") + ".";
+        q.setVelocity(new Vector());
+        q.teleport(p.getLocation());
+        Battle.State s = pl.battle.state(q);
+        if (s != null) pl.battle.anchor(q, s);
+        Log.send(q, Component.text(c.name + " pulls you out of " + what + " by the rope.", NamedTextColor.GREEN));
+        return "You pull " + k.name + " out of " + what + r.text("Strength") + ".";
+    }
+
     /** What a kind does to the sheet while one is inside (one effect in the slot "anomaly"), or null. */
     static Character.Effect insideEffect(Character c, String kind) {
         Map<String, Double> o = new LinkedHashMap<>();

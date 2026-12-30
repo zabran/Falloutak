@@ -8,6 +8,7 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -169,6 +170,35 @@ class AnomaliesTest extends MockGame {
         plugin.hud.tick();
         assertEquals("", c.anomaly);
         assertTrue(c.effects.stream().noneMatch(e -> e.slot().equals("anomaly")));
+    }
+
+    /** The 256th's rope, 09c §1's *"a rope tied to someone outside pulls you out (his Strength check)"*: of one that holds, by who stands outside with a rope. */
+    @Test
+    void aRopePullsOneOfThePartyOut() {
+        PlayerMock p = player(0.5, 0.5, false), q = player(6.5, 0.5, false);
+        p.teleport(new Location(world, 0.5, 4, 0.5));
+        q.teleport(new Location(world, 6.5, 4, 0.5));
+        Zones.Zone z = plugin.zones.anomaly(new Location(world, 6.5, 4.5, 0.5), 3, "pull");
+        plugin.character(q);
+        assertEquals(java.util.List.of(), plugin.anomalies.held(p), "no rope");
+        p.getInventory().addItem(Items.make(Climbing.ROPE, 1));
+        assertEquals(java.util.List.of(q), plugin.anomalies.held(p));
+        assertEquals(80, plugin.anomalies.haulNeed(q), "three blocks deep in the pull");
+        assertEquals(10.0 * plugin.character(p).attrs(false)[Rules.S], Anomalies.arm(plugin.character(p)));
+        Random was = Try.dice;
+        try {
+            Try.dice = TryTest.at(100, 1);
+            assertTrue(plugin.anomalies.haul(p, q).startsWith("! the rope runs"));
+            assertEquals(6, q.getLocation().getBlockX());
+            Try.dice = TryTest.at(1, 1);
+            assertTrue(plugin.anomalies.haul(p, q).startsWith("You pull"));
+            assertEquals(0, q.getLocation().getBlockX());
+        } finally { Try.dice = was; }
+        assertTrue(plugin.anomalies.haul(p, q).startsWith("! nobody"), "he is out");
+        plugin.zones.remove(z);
+        plugin.zones.anomaly(new Location(world, 6.5, 4.5, 0.5), 3, "heat");
+        q.teleport(new Location(world, 6.5, 4, 0.5));
+        assertEquals(java.util.List.of(), plugin.anomalies.held(p), "the heat holds nobody");
     }
 
     @Test

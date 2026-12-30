@@ -139,6 +139,8 @@ public final class Character {
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */
     public transient String fromGroup, fromMember;
+    /** What he looks like, as his player made it (276); null: not yet looked at ({@link GeneSkins#begin}). */
+    public Figure figure;
     /** TODO 104 (Marek 12-12): the creation's fashion look (a T1-T2 Look gene, null none), what it looks like, and whether he was born with
      *  it (for good) or got it as an adult's one-gene set (15 years); laid on at the end of the creation, never saved as such. */
     public transient String look, lookNote = "";
