@@ -388,6 +388,13 @@ class ResearchTest {
                     .findFirst().orElseThrow();
             assertEquals(List.of(c[1]), m.items, c[0]);
         }
+        // the ammunition of the lower tiers loads FOUND primers, as the start's own loads do: no card waits for the Workshop IV that makes new ones
+        for (String c : List.of("bullet-moulds", "reloading-press", "cartridge-works")) {
+            assertFalse(card(c).needs.contains("factory-primers"), c);
+        }
+        // and a card waits for one of a higher tier only where its own building or bench is of that tier
+        List<String> up = Research.CARDS.values().stream().flatMap(r -> r.needs.stream().filter(n -> card(n).tier > r.tier).map(n -> r.id + " < " + n)).sorted().toList();
+        assertEquals(List.of("chloroform-anaesthesia < workshop-iii", "cultured-meat < automated-barns", "factory-primers < workshop-iv", "sulfa-drugs < workshop-iii"), up);
     }
 
     @Test

@@ -3587,7 +3587,6 @@
    ],
    "needs": [
     "iron-from-ore",
-    "factory-primers",
     "workshop-iii"
    ],
    "eureka": {
@@ -3600,6 +3599,7 @@
     "auto": true
    },
    "notes": [
+    "30 Machinery III: found (the primers, as the start's own loads take them; the Factory primers card makes new ones)",
     "the experiments' Electronics III: from Circuit boards (or found)",
     "the experiments' Machinery III: from Precision parts (or found)"
    ],
@@ -3976,9 +3976,7 @@
     "ammunition",
     "firearms"
    ],
-   "needs": [
-    "factory-primers"
-   ],
+   "needs": [],
    "eureka": {
     "kind": "made",
     "type": "Ammo",
@@ -3988,7 +3986,9 @@
     "model": "— (a way used N times: the rare kind)",
     "auto": true
    },
-   "notes": [],
+   "notes": [
+    "30 Machinery III: found (the primers, as the start's own loads take them; the Factory primers card makes new ones)"
+   ],
    "experiment": {
     "electronics": 5,
     "machinery": 3,
@@ -4015,9 +4015,7 @@
    "lines": [
     "ammunition"
    ],
-   "needs": [
-    "factory-primers"
-   ],
+   "needs": [],
    "eureka": {
     "kind": "deed",
     "count": 1,
@@ -4025,7 +4023,9 @@
     "model": "Kill a unit with a Slinger → Archery",
     "auto": true
    },
-   "notes": [],
+   "notes": [
+    "12 Machinery III: found (the primers, as the start's own loads take them; the Factory primers card makes new ones)"
+   ],
    "experiment": {
     "electronics": 1,
     "machinery": 2,
