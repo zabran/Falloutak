@@ -36,7 +36,7 @@ import static cz.lollywood.falloutak.Menus.say;
  * THE ELEVATORS (TODO 256, the 236th: *"we need to check for any elevator in everylocation when we make it"*): every city house that has one (the server's own {@value #FILE}, written by the Lore tool
  * `mc_elevators.py`: a shaft through the floors, an iron door and a landing on each). [mine: how they work]
  * <ul>
- * <li>one that runs takes whoever stands at its door to any floor; a dead one (the EMP, no power) is a shaft to climb: Athletics {@link #CLIMB} a floor, {@link #CLIMB_MIN} minutes each: in a ruin often the only way up;</li>
+ * <li>one that runs takes whoever stands at its door to any floor; a dead one (the EMP, no power) is a shaft to climb: Athletics {@link #CLIMB} a floor (below it a roll, {@link Climbing}), {@link #CLIMB_MIN} minutes each: in a ruin often the only way up;</li>
  * <li>the GM gives it power, takes it, mends it;</li>
  * <li>near somebody's misfortune ({@link Capers#elevator}) it goes wrong every time, each time its own way ({@link Mishap}), and even a dead one comes when it is called; two times in seven as the first one did (the
  * 244th: *"with some chance the original, i.e. crash or explode"*): down the whole shaft, or into the air, by the game's own falls and blasts.</li>
@@ -233,10 +233,17 @@ final class Elevators implements Listener {
         Character c = pl.character(p);
         int n = Math.abs(to - at.floor());
         if (n == 0 || to < 0 || to >= l.floors().length) return "! you are there";
-        if (reach(c) < n) return "! Athletics " + CLIMB * n + " for " + n + " floors (you " + Math.round(c.skill("Athletics")) + ")";
+        String no = Climbing.cannot(c);
+        if (!no.isEmpty()) return "! " + no;
+        Try.Roll roll = Climbing.clings(c) ? Try.at(c, 1, 0) : Try.at(c, Climbing.hand(c), CLIMB * n);   // 117: below the need a roll
+        if (!roll.ok()) {
+            String t = Hud.pass(c, CLIMB_MIN * n), fell = null;
+            if (roll.fumble()) fell = Part3.fall(c, Math.abs(l.floors()[to] - l.floors()[at.floor()]), Try.dice);
+            return "! " + (roll.fumble() ? "the cable slips out of your hands" : "your strength leaves you half way, and you climb back") + roll.text("Athletics") + "." + (fell == null ? "" : " " + fell) + (t == null ? "" : " " + t);
+        }
         move(l, to, List.of(p));
         String r = Hud.pass(c, CLIMB_MIN * n);
-        return "Hand over hand along the cable: floor " + l.no()[to] + ", " + CLIMB_MIN * n + " min." + (r == null ? "" : " " + r);
+        return "Hand over hand along the cable" + (Climbing.clings(c) ? "" : roll.text("Athletics")) + ": floor " + l.no()[to] + ", " + CLIMB_MIN * n + " min." + (r == null ? "" : " " + r);
     }
 
     static int reach(Character c) { return c.other("wall_climb") > 0 ? 99 : (int) Math.floor(c.skill("Athletics") / CLIMB); }   // TODO 272: feet that cling
@@ -269,13 +276,11 @@ final class Elevators implements Listener {
         List<Component> lines = new ArrayList<>(List.of(line("You stand on floor " + l.no()[at.floor()] + (l.floors().length < 2 ? "; there is no other floor left to stop at." : "."), NamedTextColor.WHITE)));
         if (!runs) lines.add(line("It does not run: " + why(l) + ".", NamedTextColor.RED));
         List<Ui.Btn> b = new ArrayList<>();
-        int most = reach(c);
         for (int i = 0; i < l.floors().length; i++) {
             if (i == at.floor()) continue;
             int f = i, n = Math.abs(i - at.floor());
             if (runs) b.add(btn("Floor " + l.no()[i], "everybody at the door goes with you", x -> say(x, ride(x, f))));
-            else if (most >= n) b.add(btn("Climb the shaft to floor " + l.no()[i], CLIMB_MIN * n + " min; Athletics " + CLIMB * n + " (you " + Math.round(c.skill("Athletics")) + ")", x -> say(x, climb(x, f))));
-            else lines.add(line("Climb the shaft to floor " + l.no()[i] + ": Athletics " + CLIMB * n + " needed (you " + Math.round(c.skill("Athletics")) + ").", NamedTextColor.DARK_GRAY));
+            else b.add(btn("Climb the shaft to floor " + l.no()[i], CLIMB_MIN * n + " min; " + Climbing.odds(c, CLIMB * n) + (Rules.sure(Rules.criticalChance(Climbing.hand(c), CLIMB * n)) ? "" : "; failed, you climb back or fall"), x -> say(x, climb(x, f))));
         }
         if (!runs && l.floors().length > 1) b.add(btn("Press the button", "one never knows", x -> { int f = at.floor() == l.floors().length - 1 ? 0 : l.floors().length - 1; String r = ride(x, f); say(x, r.startsWith("!") ? "Nothing happens." : r); }));
         if (Works.gm(p)) {

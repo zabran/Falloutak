@@ -131,7 +131,7 @@ final class Wounds {
                 Try.Roll roll = Try.at(null, med, SEW_NEED, rnd);
                 if (!roll.ok()) {
                     Try.wait(c, "sew", SEW_AGAIN);
-                    if (roll.fumble()) w.shift += 1;
+                    if (roll.fumble()) w.shift += roll.steps(1);
                     return "! the stitches do not hold" + roll.text("Medicine") + (roll.fumble() ? " and tear: its infection roll " + Txt.f(before) + " → " + Txt.f(pct(c, w)) + " %" : "") + "; again in 15 minutes";
                 }
                 w.sewn = true;

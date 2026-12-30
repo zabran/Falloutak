@@ -4,8 +4,8 @@ import java.util.Random;
 
 /**
  * AN ACTION TRIED WITH LESS THAN IT NEEDS (TODO 61, `02-CHARACTER` §3, RULED 11-29: *"for most player actions, players should have chance to try if they need to"*; *"make them into roll below the check"*): at the need it
- * is sure and nothing is rolled ({@link Rules#criticalChance}); below it a d100 at score ÷ need, with the hand's luck in it ({@link Feats#passes}: *Lucky Break*). A failure costs what the action uses or the time it takes; three
- * failures in ten are a FUMBLE, by the revival's own table ({@link Rules#revivalFailure}), whose harm the action names [mine, EXAMPLE]. Never for a recipe's or a project's need, nor for a passive comparison (an ear, an eye, a
+ * is sure and nothing is rolled ({@link Rules#criticalChance}); below it a d100 at score ÷ need, with the hand's luck in it ({@link Feats#passes}: *Lucky Break*). A failure costs what the action uses or the time it takes; the
+ * further under the need, the more of the failures are a FUMBLE and the worse it is (12-30: *"The less competent, the worse consequences"*; {@link Rules#fumbled}, {@link Roll#harm}), its harm named by the action [mine, EXAMPLE]. Never for a recipe's or a project's need, nor for a passive comparison (an ear, an eye, a
  * fall): those stay as they are.
  */
 final class Try {
@@ -16,11 +16,15 @@ final class Try {
 
     /** A failed talk, leave, quest's check: the same one may try again after so many days (as a long talk with a group, {@link ShelterPeople#WEEK}). */
     static final int WEEK = 7;
-    /** A fumble's harm where it hurts him: the revival's Pain, a vein's blood in % of the whole. */
+    /** A fumble's harm at half the need: the revival's Pain, a vein's blood in % of the whole. */
     static final double PAIN = 30, VEIN = 5;
 
     record Roll(double score, double need, double chance, int d100, boolean ok, boolean fumble) {
         boolean sure() { return d100 == 0; }
+        /** A fumble's harm, {@code half} at half the need: next to nothing just under it, twice as much from who knows nothing. */
+        double harm(double half) { return 2 * half * Rules.depth(chance); }
+        /** The same in whole steps, at least one. */
+        int steps(int half) { return Math.max(1, (int) Math.round(harm(half))); }
         /** " (Medicine 15 of 20: a roll at 75 %, rolled 82)" */
         String text(String skill) { return " (" + skill + " " + Math.round(score) + " of " + Txt.f(need) + (sure() ? "" : ": a roll at " + Math.round(chance) + " %, rolled " + d100 + (ok && d100 > chance ? ", and luck" : "")) + ")"; }
     }
@@ -30,7 +34,7 @@ final class Try {
         if (Rules.sure(ch)) return new Roll(score, need, 100, 0, true, false);
         int d = 1 + rnd.nextInt(100);
         boolean ok = Feats.passes(by == null ? Feats.hand : by, d, ch);
-        return new Roll(score, need, ch, d, ok, !ok && !Rules.revivalFailure(1 + rnd.nextInt(100), score).equals("minor"));
+        return new Roll(score, need, ch, d, ok, !ok && Rules.fumbled(1 + rnd.nextInt(100), ch));
     }
 
     static Roll at(Character by, double score, double need) { return at(by, score, need, dice); }
@@ -51,15 +55,16 @@ final class Try {
     static void wait(Character on, String what, double hours) { on.tries.values().removeIf(t -> t <= on.now()); on.tries.put(what, on.now() + hours); }
 
     // ------------------------------------------------------------------ the harms
-    static String pain(Character t) {
-        t.survival.put(Rules.Stat.PAIN, Math.min(100, t.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + PAIN));
-        return "Pain +" + Txt.f(PAIN);
+    static String pain(Character t, Roll r) {
+        double p = Math.round(r.harm(PAIN));
+        t.survival.put(Rules.Stat.PAIN, Math.min(100, t.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + p));
+        return "Pain +" + Txt.f(p);
     }
 
-    static String vein(Character t) {
-        double max = t.max(Rules.Stat.BLOOD);
-        t.survival.put(Rules.Stat.BLOOD, Math.max(0, t.survival.getOrDefault(Rules.Stat.BLOOD, max) - VEIN / 100 * max));
-        return "the vein torn, Blood −" + Txt.f(VEIN) + " %";
+    static String vein(Character t, Roll r) {
+        double max = t.max(Rules.Stat.BLOOD), v = Math.round(10 * r.harm(VEIN)) / 10.0;
+        t.survival.put(Rules.Stat.BLOOD, Math.max(0, t.survival.getOrDefault(Rules.Stat.BLOOD, max) - v / 100 * max));
+        return "the vein torn, Blood −" + Txt.f(v) + " %";
     }
 
     /** A carer's day beside a sick man, tried under its need: "" when it is done well, else why it is not. */

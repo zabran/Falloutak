@@ -64,10 +64,15 @@ class CriticalChecksTest {
         assertTrue(f.contains("a roll at 50"), f);
         assertTrue(f.contains("FUMBLED"), f);
         assertEquals(Math.min(100, pain + 30), d.survival.get(Rules.Stat.PAIN), 1e-9);
-        assertEquals("minor", Rules.revivalFailure(70, 50));
-        assertEquals("fumble", Rules.revivalFailure(71, 50));
-        assertEquals("ridiculous", Rules.revivalFailure(96, 50));
-        assertEquals("fumble", Rules.revivalFailure(96, 100), "a trained hand's absurd one is only a fumble");
+        assertEquals("minor", Rules.revivalFailure(70, 50, 50));
+        assertEquals("fumble", Rules.revivalFailure(71, 50, 50));
+        assertEquals("ridiculous", Rules.revivalFailure(96, 50, 50));
+        assertEquals("fumble", Rules.revivalFailure(96, 100, 50), "a trained hand's absurd one is only a fumble");
+        // the 255th: *"The less competent, the worse consequences"*
+        assertEquals("minor", Rules.revivalFailure(94, 50, 90), "just under the need hardly ever: 6 in a hundred");
+        assertEquals("fumble", Rules.revivalFailure(95, 50, 90));
+        assertEquals("fumble", Rules.revivalFailure(41, 0, 0), "knowing nothing, six in ten");
+        assertEquals("ridiculous", Rules.revivalFailure(91, 0, 0));
         assertTrue(d.reviveFailed("minor").contains("the minute lost"));
     }
 

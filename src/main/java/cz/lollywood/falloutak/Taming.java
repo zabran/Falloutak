@@ -97,6 +97,8 @@ final class Taming {
     /** RULED 12-08 (8) (*"one more riddiculous option for people with very high biology - taming animals during fight"*): its need in a
      *  fight, far over the calm one, and the AP it takes, within this reach [EXAMPLE]. */
     static final int FIGHT_MARGIN = 50, FIGHT_AP = 6;
+    /** A fumble in the fight, at half its need: its to-hit from then on, the AP of its next turn [mine, EXAMPLE]. */
+    static final int FURY = 20, FURY_AP = 4;
     static final double FIGHT_REACH = 3;
 
     /** RULED 12-08 (8) (*"others are a real beasts when trained to fight"*): what a wild one's training to fight takes over its taming ({@link Training}). */
@@ -182,23 +184,32 @@ final class Taming {
 
     // ------------------------------------------------------------------ tamed in a fight (12-08 (8))
     /**
-     * Tames an enemy animal in the fight by Biology against {@link #fightNeed} (no try below it: *"one more riddiculous option for people with very high biology"*): it turns, fights for the party against its own
+     * Tames an enemy animal in the fight by Biology against {@link #fightNeed} (below it a roll, the 255th: *"I would allow the taming for the players. Failing it always wastes at least the AP, and should have some critical failure penalities"*): it turns, fights for the party against its own
      * (an ally its group's AI drives), pays its kill XP, and after the fight goes to the base tamed into its row. Returns its text, or a
      * refusal ("!").
      */
-    static String tameInFight(Battle.Target t, double biology) {
+    static String tameInFight(Battle.Target t, double biology, Character by, java.util.Random rnd) {
         if (t == null || t.dead || t.escaped || t.ally) return "! nothing to tame there";
         if (!tamable(t.foe)) return "! it cannot be tamed";
         int need = fightNeed(t.foe);
         long bio = Math.round(biology);
-        if (bio < need) return "! Biology " + bio + " < " + need + ": too wild in a fight (" + need(t.foe) + " when calm, taken alive)";
+        if (t.maddened) return "! " + t.name + " sees nothing but red: not in this fight any more";
+        Try.Roll roll = Try.at(by, bio, need, rnd);
+        if (roll.fumble()) {   // it turns on him: the further beyond him, the worse
+            t.maddened = true;
+            int fury = (int) Math.round(roll.harm(FURY));
+            t.skill += fury;
+            t.rally += roll.steps(FURY_AP);
+            return "! " + t.name + " goes mad at you" + roll.text("Biology") + ": +" + fury + " to hit for the rest of the fight, +" + roll.steps(FURY_AP) + " AP on its next turn, and nobody tames it here any more";
+        }
+        if (!roll.ok()) return "! " + t.name + " is too wild" + roll.text("Biology") + "; when calm, taken alive, it needs " + need(t.foe);
         t.ally = true;
         t.paid = true;
         t.tamed = true;
         t.talking = false;
         t.flees = false;
         t.group = Npcs.group(Npcs.Side.PARTY);
-        return "Biology " + bio + " ≥ " + need + ": in the middle of the fight " + t.name + " comes to your hand and turns on its own. Tamed"
+        return "In the middle of the fight" + roll.text("Biology") + " " + t.name + " comes to your hand and turns on its own. Tamed"
                 + (into(t.foe) == null ? "." : ": after the fight it goes to the base (" + into(t.foe).name() + ").");
     }
 

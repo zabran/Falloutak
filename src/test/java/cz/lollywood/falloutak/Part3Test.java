@@ -199,7 +199,7 @@ class Part3Test {
         assertTrue(Rules.sure(Rules.surgeryChance(100, 1.0, 1.0, 1.0)), "Medicine 100 in a clinic with factory supplies: a limb is sure");
         assertFalse(Rules.sure(Rules.surgeryChance(99, 1.0, 1.0, 1.0)));
         assertEquals(500.0 / 3, Rules.surgeryMedicine(1.0, 1.0, Rules.operationFactor("brain")), 1e-9, "the brain needs Medicine 167");
-        assertEquals("minor", Rules.surgeryFailure(96, 100));
+        assertEquals("minor", Rules.surgeryFailure(96, 100, 50));
         // revival (03b §5's examples, the need rising 7 % a minute since TODO 36): 4 % and 54 %
         assertEquals(100.0 * 5 / 114, Rules.revivalChance(50, 0.2, 2, 0, 1), 1e-9, "5 against 114");
         assertEquals(100.0 * 60 / 112, Rules.revivalChance(120, 1.0, 0, 4, 1), 1e-9, "60 against 112 (CPR 3 % a minute)");

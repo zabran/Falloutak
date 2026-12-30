@@ -134,7 +134,7 @@ final class Part3 {
             String why = c.fit(im, t, skillName(a.length > 6 ? a[6] : null));
             return head + (why == null ? "SUCCESS, fitted." : "success, but: " + why) + always;
         }
-        String kind = Rules.surgeryFailure(1 + rnd.nextInt(100), med);
+        String kind = Rules.surgeryFailure(1 + rnd.nextInt(100), med, chance);
         boolean vital = List.of("heart", "spine", "brain").contains(im.slot());
         return switch (kind) {
             case "minor" -> {
@@ -185,7 +185,7 @@ final class Part3 {
             String why = c.graft(g.organ(), donor, limb, rnd);
             return head + (why == null ? "SUCCESS, the " + g.organ() + " is in." : "success, but: " + why) + always;
         }
-        String kind = Rules.surgeryFailure(1 + rnd.nextInt(100), med);
+        String kind = Rules.surgeryFailure(1 + rnd.nextInt(100), med, chance);
         boolean vital = List.of("heart", "lungs", "liver").contains(g.organ());
         return switch (kind) {
             case "minor" -> {
@@ -225,7 +225,7 @@ final class Part3 {
             String why = c.graftGene(gene);
             return head + (why == null ? "SUCCESS, the " + gene + " is in for good." : "success, but: " + why) + always;
         }
-        return switch (Rules.surgeryFailure(1 + rnd.nextInt(100), med)) {
+        return switch (Rules.surgeryFailure(1 + rnd.nextInt(100), med, chance)) {
             case "minor" -> {
                 int hp = 1 + rnd.nextInt(6);
                 c.hp -= hp;
@@ -275,7 +275,7 @@ final class Part3 {
                 + Txt.f(Math.round(med / 2 * eq * 10) / 10.0) + " against the need " + Math.round(need)
                 + (sure ? ", sure (no roll): " : ": a roll at " + Txt.f(Math.round(chance * 10) / 10.0) + " %, rolled " + d + ": ");
         if (c.has("Medical Marvel")) return "! " + head + "Medical Marvel: nobody can revive you (02c).";
-        if (!sure && !Feats.passes(c, d, chance)) return "! " + head + c.reviveFailed(Rules.revivalFailure(1 + rnd.nextInt(100), med)) + ".";
+        if (!sure && !Feats.passes(c, d, chance)) return "! " + head + c.reviveFailed(Rules.revivalFailure(1 + rnd.nextInt(100), med, chance)) + ".";
         int price = torpor ? 0 : Rules.brainPrice(min - cpr + cpr / 2, w);
         int floor = Rules.deathFloor(c.attrs(false));
         if (c.hp < floor) c.hp = floor;

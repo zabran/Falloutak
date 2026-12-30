@@ -361,7 +361,7 @@ final class Meds {
         if (t.dead) return "! dead";
         if (t.inArrest()) return "! clinical death: revive first";
         Try.Roll roll = Try.at(null, medicine, TRAUMA_NEED, rnd);
-        if (!roll.ok()) return "the Trauma pack is spent for nothing" + roll.text("Medicine") + (roll.fumble() ? "; a seal torn off, " + Try.pain(t) : "");
+        if (!roll.ok()) return "the Trauma pack is spent for nothing" + roll.text("Medicine") + (roll.fumble() ? "; a seal torn off, " + Try.pain(t, roll) : "");
         int before = t.hp;
         t.healReal(Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing(TRAUMA_HP, Hud.rnd())) - t.hp));   // 04d §4
         t.bleeding = 0;
@@ -380,16 +380,17 @@ final class Meds {
     static String splint(double medicine, Character t, Random rnd) {
         if (t.brokenLegs <= t.splints.size()) return t.splint();   // nothing to splint
         Try.Roll roll = Try.at(null, medicine, SPLINT_NEED, rnd);
-        return roll.ok() ? t.splint() : "the splint does not hold and is spoiled" + roll.text("Medicine") + (roll.fumble() ? "; the bone moved, " + Try.pain(t) : "");
+        return roll.ok() ? t.splint() : "the splint does not hold and is spoiled" + roll.text("Medicine") + (roll.fumble() ? "; the bone moved, " + Try.pain(t, roll) : "");
     }
 
     /** Atropine (`04i` §6c: the antidote for the farms' pesticide poisoning): Poison −30; its overdose kills, so the medic needs Medicine 50 to dose it for sure; under it a roll,
-     *  a fumble is the overdose (Poison +30) [mine]. */
+     *  a fumble is the overdose (Poison +30 at half the need) [mine]. */
     static String atropine(double medicine, Character t, Random rnd) {
         Try.Roll roll = Try.at(null, medicine, ATROPINE_NEED, rnd);
         if (!roll.ok()) {
-            if (roll.fumble()) t.survival.merge(Rules.Stat.POISON, (double) ATROPINE, Double::sum);
-            return "atropine" + roll.text("Medicine") + (roll.fumble() ? ": AN OVERDOSE, Poison +" + Txt.f(ATROPINE) : ": too little, it does nothing");
+            double over = Math.round(roll.harm(ATROPINE));
+            if (roll.fumble()) t.survival.merge(Rules.Stat.POISON, over, Double::sum);
+            return "atropine" + roll.text("Medicine") + (roll.fumble() ? ": AN OVERDOSE, Poison +" + Txt.f(over) : ": too little, it does nothing");
         }
         double b = t.survival.getOrDefault(Rules.Stat.POISON, 0.0);
         t.survival.put(Rules.Stat.POISON, Math.max(0, b - ATROPINE));

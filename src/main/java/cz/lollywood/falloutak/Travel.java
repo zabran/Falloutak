@@ -1520,8 +1520,8 @@ final class Travel {
             else if (anyHostile()) {
                 b.add(btn("Go round them", "unseen: only the Survival check's XP, to your scout (06b §3)", x -> { say(x, goRound(pl, x)); menu(pl, x); }));
                 for (Met m : scene) if (m.hostile() && Talks.talks(m))
-                    b.add(btn("Talk to " + m.e.kind().name(), "on the battle map: one of you speaks, Rhetorics against " + Talks.need(Talks.SEEN_FIRST + Talks.HOSTILE)
-                            + " (100, less 20 for the first sight, 20 more: they came to fight; under it a roll); the rest get into position; talked down = their full kill XP",
+                    b.add(btn("Talk to " + m.e.kind().name(), "on the battle map: one of you speaks, Rhetorics against " + Talks.COSTLY
+                            + " (they came to fight; a bribe, a name eases it; under it a roll); the rest get into position; talked down = their full kill XP",
                             x -> Talks.speakerMenu(pl, x, m)));
                 digButtons(pl, p, lines, b);
                 b.add(btn("Ambush them", "the battle map (" + sceneTerrain + "): you in cover, YOU act first" + (anyHunted() ? "; the hunted animals too" : ""),

@@ -237,7 +237,7 @@ public final class SheetView {
                 case "discharge" -> "an electric discharge, 3 a day (an unarmed mode)"; case "blood_food" -> v >= 2 ? "lives on blood alone" : "blood up to half his food";
                 case "rooting" -> "takes root (his Actions)"; case "bare" -> "no clothes or armour fit"; case "fly" -> "blocks a turn on his wings (Q)"; case "awe" -> "be not afraid (Q)";
                 case "smite" -> "the smite of light (Q)"; case "healing_touch" -> "the healing touch"; case "fire_res" -> "% Fire resistance";
-                case "unarmed_dmg" -> "unarmed damage"; case "climb" -> "% Athletics to climb (the GM's check)";
+                case "unarmed_dmg" -> "unarmed damage"; case "climb" -> "% Athletics to climb";
                 case "sense" -> "readings of a foe a fight (his Actions)";
                 case "no_knockout" -> "never knocked out"; case "danger_sense" -> "senses a hidden danger within " + Math.round(v) + " blocks";
                 case "ambush_survival" -> "Survival against an ambush"; case "dig_speed" -> "digging speed (share)";

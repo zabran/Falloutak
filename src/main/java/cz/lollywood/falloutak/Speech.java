@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  * <ul>
  * <li>the whole party hears them in the chat, one line after another at a reader's pace ({@link #pause}); whoever pressed the button reads them on a page;</li>
  * <li>they are kept with the quest as they were said ({@link Quests.Kept#heard}): the journal's "What was said" reads any of them again, the GM's too, who may rather speak them himself;</li>
- * <li>a line may hang on what has been done before ({@code when}: "+mark" or "-mark", as a way's); one with nobody's name is what happens meanwhile.</li>
+ * <li>a line may hang on what has been done before ({@code when}: "+mark" or "-mark", as a way's; "quest:+mark": how another one ended); one with nobody's name is what happens meanwhile.</li>
  * </ul>
  * Only for a voice the game itself plays (a machine, a radio); people are the GM's to play (12-04: *"Dialogs should not be scripted (except the generic ones)"*).
  */
@@ -37,7 +37,7 @@ final class Speech {
     /** The lines that hold now. */
     static List<Line> now(Quests.Kept k, List<Line> all) {
         List<Line> l = new ArrayList<>();
-        for (Line x : all) if (x.when.isEmpty() || Affairs.passed(k, "+" + x.when.substring(1)) == x.when.startsWith("+")) l.add(x);
+        for (Line x : all) if (x.when.isEmpty() || (x.when.contains(":") ? Affairs.ended(x.when) : Affairs.passed(k, "+" + x.when.substring(1)) == x.when.startsWith("+"))) l.add(x);
         return l;
     }
 
@@ -111,7 +111,7 @@ final class Speech {
     static void errors(String where, List<Line> lines, Set<String> marks, List<String> out) {
         for (Line l : lines) {
             if (l.says.isBlank()) out.add(where + ": a line with no words");
-            if (!l.when.isEmpty() && !marks.contains("+" + l.when.substring(1))) out.add(where + ": nothing leaves the mark " + l.when);
+            if (!l.when.isEmpty() && !l.when.contains(":") && !marks.contains("+" + l.when.substring(1))) out.add(where + ": nothing leaves the mark " + l.when);
         }
     }
 }

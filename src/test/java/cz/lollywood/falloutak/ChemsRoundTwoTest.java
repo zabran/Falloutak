@@ -343,7 +343,7 @@ class ChemsRoundTwoTest extends MockGame {
         double had = t.survival.getOrDefault(Rules.Stat.POISON, 0.0);
         assertTrue(Meds.atropine(49, t, TryTest.at(100, 1)).contains("does nothing"), "under Medicine 50 a roll");
         assertEquals(had, t.survival.getOrDefault(Rules.Stat.POISON, 0.0));
-        assertTrue(Meds.atropine(49, t, TryTest.at(100, 71)).contains("OVERDOSE"), "a fumble");
+        assertTrue(Meds.atropine(25, t, TryTest.at(100, 71)).contains("OVERDOSE"), "a fumble at half the need");
         assertEquals(had + 30, t.survival.get(Rules.Stat.POISON));
         t.survival.put(Rules.Stat.POISON, had);
         Meds.atropine(50, t, PoisonTest.fail());

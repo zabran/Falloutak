@@ -375,7 +375,7 @@ final class Poison {
                 String no = Try.again(c, "breathing");
                 if (!no.isEmpty()) return no;
                 Try.Roll roll = Try.at(null, med, BREATH_NEED, rnd);
-                if (!roll.ok()) { Try.wait(c, "breathing", 1.0 / 60); return "! the air does not go in" + roll.text("Medicine") + (roll.fumble() ? ": a rib cracks, " + Try.pain(c) : "") + "; one try a game minute"; }
+                if (!roll.ok()) { Try.wait(c, "breathing", 1.0 / 60); return "! the air does not go in" + roll.text("Medicine") + (roll.fumble() ? ": a rib cracks, " + Try.pain(c, roll) : "") + "; one try a game minute"; }
                 c.poisonBreathing = true;
                 return "breathing kept up (someone at the bag all the time; on until stopped): at Deadly and Fatal Poisoning each hour's drain halved";
             }
@@ -383,7 +383,7 @@ final class Poison {
                 String no = Try.again(c, "fluids");
                 if (!no.isEmpty()) return no;
                 Try.Roll roll = Try.at(null, med, IV_NEED, rnd);
-                if (!roll.ok()) { Try.wait(c, "fluids", 1.0 / 12); return "! the needle misses" + roll.text("Medicine") + (roll.fumble() ? ": " + Try.vein(c) : "") + "; again in 5 minutes"; }
+                if (!roll.ok()) { Try.wait(c, "fluids", 1.0 / 12); return "! the needle misses" + roll.text("Medicine") + (roll.fumble() ? ": " + Try.vein(c, roll) : "") + "; again in 5 minutes"; }
                 c.ivFluids = true;
                 return "IV fluids running: the next tourniquet off has its reperfusion halved";
             }
@@ -398,7 +398,7 @@ final class Poison {
                 if (!roll.ok()) {   // beside the vein it works as in a muscle
                     c.antivenomHours = AV_IM_HOURS;
                     c.antivenomGuardUntil = now + AV_GUARD_DAYS * 24;
-                    return "antivenom beside the vein" + roll.text("Medicine") + ": it works as in a muscle, the venom out over 12 hours" + (roll.fumble() ? "; " + Try.vein(c) : "");
+                    return "antivenom beside the vein" + roll.text("Medicine") + ": it works as in a muscle, the venom out over 12 hours" + (roll.fumble() ? "; " + Try.vein(c, roll) : "");
                 }
                 double v = c.venom, dp = depot(c);
                 takeVenom(c, v);

@@ -76,7 +76,7 @@ final class Music {
         c.musicWith = faction;
         int money = money(c, where);
         String hat = "You play the evening in " + where + ": " + Barter.money(money) + " in your hat, and people know your face here today (+" + BONUS + " to your word and your spycraft). ";
-        Talks.Check k = Talks.check(c, 0, rnd);
+        Talks.Check k = Talks.check(c, Talks.ASK, 0, rnd);
         if (!k.ok()) return new Evening(hat + "The inn wants its beds paid (" + k.text() + ").", money);
         for (Character x : party) inn(x);
         String out = hat + "The inn feeds " + (party.size() == 1 ? "you" : "the " + party.size() + " of you") + " and gives you its beds (" + k.text() + ").";
@@ -96,7 +96,7 @@ final class Music {
         Character c = pl.character(p);
         String where = settlement();
         if (plays(c) && where != null && c.musicTown != Diplomacy.day())
-            b.add(Menus.btn("Play an evening in " + where, "about " + Barter.money(money(c, where)) + "; " + Talks.odds(c, 0) + ": the inn's food and beds for the party, maybe +1 with them; +"
+            b.add(Menus.btn("Play an evening in " + where, "about " + Barter.money(money(c, where)) + "; " + Talks.odds(c, Talks.ASK, 0) + ": the inn's food and beds for the party, maybe +1 with them; +"
                     + BONUS + " to your word and your spycraft here today", x -> {
                 Evening e = town(c, Travel.party(x).stream().map(pl::character).toList(), faction(where), where, Diplomacy.day(), pl.rnd);
                 if (e.money() > 0) Casino.giveRounds(x, e.money());

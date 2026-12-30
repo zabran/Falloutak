@@ -374,6 +374,8 @@ public final class Battle implements Listener {
         /** An ALLY OF CONVENIENCE (09d round 5, Marek 11-24: *"if some other enemy attacks on the same map, it may make the group that does
          *  not fight already allies of convinience instead"*): he fights the others, never the party; his kill XP is paid (once). */
         boolean ally, paid;
+        /** A try to tame it went wrong: it is past taming in this fight ({@link Taming#tameInFight}). */
+        boolean maddened;
         /** RULED 12-08 (8): tamed in this fight (it goes to the base after it); a war beast's tamer (it comes along with him). */
         boolean tamed;
         /** The 236th: whose Kulička it is; who told it he is innocent, and when. */
@@ -656,6 +658,8 @@ public final class Battle implements Listener {
         final Set<String> jammed = new HashSet<>();
         /** Of them those a fumble has jammed fast ({@link Try}): cleared only after the fight. */
         final Set<String> stuck = new HashSet<>();
+        /** A wall he has begun to climb ({@link Climbing}). */
+        Climbing.Begun climb;
         /** TODO 81: his fusion guns' heat (by tag) and his fusion shots, this fight only. */
         final Map<String, Combat.Heat> heat = new HashMap<>();
         /** TODO 108: the guns that fired half a shot at low power (the next low shot takes the whole one). */
@@ -5397,10 +5401,11 @@ public final class Battle implements Listener {
         if (t == null || !tamableNear(p, s).contains(id)) return "! nothing to tame within " + Txt.f(Taming.FIGHT_REACH) + " blocks";
         Character c = pl.character(p);
         int need = Taming.fightNeed(t.foe);
-        if (Math.round(c.skill("Biology")) < need) return Taming.tameInFight(t, c.skill("Biology"));
+        if (t.maddened) return Taming.tameInFight(t, c.skill("Biology"), c, Try.dice);
         if (!pay(p, s, c, Taming.FIGHT_AP, "taming " + t.name)) return "! not enough AP (" + Taming.FIGHT_AP + ")";
         long xp = xpOf(t);
-        String r = Taming.tameInFight(t, c.skill("Biology"));
+        String r = Taming.tameInFight(t, c.skill("Biology"), c, Try.dice);
+        if (!t.tamed) { tell(s.fight, p.getName() + " tries to tame " + t.name + ": " + r.substring(2) + ".", NamedTextColor.RED); show(p, s, c, "not tamed (" + Taming.FIGHT_AP + " AP)"); return r; }
         Entity e = pl.getServer().getEntity(id);
         if (e instanceof LivingEntity le) label(le, t);
         String award = pl.roster != null ? pl.roster.killAward(List.of(p), List.of(xp), t.name + " tamed in the fight") : "";
@@ -5754,10 +5759,11 @@ public final class Battle implements Listener {
             String no = Snares.stops(s, e.getFrom(), to);
             if (no != null) { e.setCancelled(true); show(p, s, c, no); return; }
         }
-        int snag = s.flight == null && s.seat == null ? Overgrowth.snag(to.getBlock()) : 0;   // TODO 77: a thorn bush, the knotweed's canes
+        int rung = s.flight == null && s.seat == null ? Climbing.rungs(e.getFrom(), to) : 0;   // TODO 117: a ladder's own AP
+        int snag = rung + (s.flight == null && s.seat == null ? Overgrowth.snag(to.getBlock()) : 0);   // TODO 77: a thorn bush, the knotweed's canes
         if (spent(s, c, to) + snag > s.apAtAnchor + free(s) + 1e-9) {
             e.setCancelled(true);
-            show(p, s, c, snag > 0 ? "no AP left to push through that" : "no AP left to go further");
+            show(p, s, c, rung > 0 ? "no AP left to climb on (" + Climbing.LADDER_AP + " a block)" : snag > 0 ? "no AP left to push through that" : "no AP left to go further");
             return;
         }
         s.apAtAnchor -= snag;

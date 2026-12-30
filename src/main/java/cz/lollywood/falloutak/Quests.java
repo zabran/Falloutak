@@ -106,6 +106,11 @@ final class Quests {
         List<Pair> pairs = new ArrayList<>();
         /** What is answered to it, word for word ({@link Speech}). */
         List<Speech.Line> speech = new ArrayList<>();
+        /** What comes of it when its check fails (the 255th: a shaft that falls in stops the air): brought as a way's own; {@code closes}: the step is passed by it all the same. */
+        Way fail;
+        boolean closes;
+        /** The people choose ({@link Election}): who votes, who stands beside the player who asks. */
+        Election.Ballot vote;
     }
 
     /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done; {@code worse}: a class worse, to heavy ground at last. */
@@ -140,6 +145,10 @@ final class Quests {
         List<String> chest = new ArrayList<>();
         /** What is said when it opens, and when it is done, whichever way ({@link Speech}). */
         List<Speech.Line> speech = new ArrayList<>(), answer = new ArrayList<>();
+        /** An affair's: it is there only once this mark has been left ("+name"), else not needed; so many days after it opened it is too late, and that is what comes of it. */
+        String only = "";
+        int within;
+        Way late;
     }
 
     /** So many of a people's hands of one job. */
@@ -230,6 +239,8 @@ final class Quests {
         Map<String, Double> stayed = new LinkedHashMap<>();
         /** Who failed at which way's check, and the day he may try again ({@link #tried}). */
         Map<String, Integer> tried = new LinkedHashMap<>();
+        /** The day a step with a term opened ({@link Stage#within}). */
+        Map<String, Integer> opened = new LinkedHashMap<>();
         /** What was said to them, word for word ({@link Speech}); the last of it till whoever pressed the button has read it. */
         List<Speech.Said> heard = new ArrayList<>();
         transient Speech.Said fresh;
@@ -675,7 +686,9 @@ final class Quests {
 
     static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
         List<Stage> before = open(k, d);
-        k.log.add(dayTag() + s.done);
+        boolean ill = w != null && (w.closes || w == s.late);   // over, but not as they wished: what came of it is told instead
+        String done = ill ? w.says : s.done;
+        if (!ill) k.log.add(dayTag() + done);
         if (Affairs.is(d)) { Affairs.pass(k, d, s, w, how); k.stage = Affairs.count(k, d); }
         else k.stage++;
         k.careDays = 0;
@@ -692,14 +705,15 @@ final class Quests {
                 k.log.add(dayTag() + cap(Reputation.name(r.getKey())) + (r.getValue() >= 0 ? " think better of you." : " think worse of you."));
             }
         List<Speech.Line> words = new ArrayList<>(w == null ? List.of() : w.speech);
-        words.addAll(s.answer);
+        if (!ill) words.addAll(s.answer);
         if (over(k, d)) words.addAll(d.end.speech);
         words = Speech.keep(k, s.name + ": the answer", words);
         k.fresh = words.isEmpty() ? null : k.heard.get(k.heard.size() - 1);
         for (Stage n : open(k, d)) if (!before.contains(n)) Speech.keep(k, n.name, n.speech);   // what opens now waits in the journal
-        Speech.aloud(k, words, () -> tellParty(k, "Quest '" + d.name + "': " + s.done + " " + next));
+        Speech.aloud(k, words, () -> tellParty(k, "Quest '" + d.name + "': " + done + " " + next));
+        Affairs.terms(k);
         save();
-        return s.done;
+        return done;
     }
 
     /** Feeds it one of {@code food}: its days ahead, at most {@code fedAhead} days from today (more would foul its water). */
@@ -773,8 +787,20 @@ final class Quests {
         if (r.ok()) return "";
         k.tried.put(triedKey(k, w, c), c.day() + Try.WEEK);
         k.log.add(dayTag() + c.name + " tried and failed: " + (w.button.isEmpty() ? w.text : w.button) + ".");
+        String more = "";
+        if (w.fail != null) {
+            Def d = def(k);
+            Stage s = of(k, w);
+            if (w.fail.closes) return "! it did not work" + r.text(w.skill) + ". " + stageDone(k, d, s, w.fail, "it went wrong: " + w.button);
+            Affairs.bring(k, d, w.fail, "it went wrong: " + w.button);
+            List<Speech.Line> words = Speech.keep(k, s.name + ": it went wrong", w.fail.speech);
+            if (!words.isEmpty()) k.fresh = k.heard.get(k.heard.size() - 1);
+            Speech.aloud(k, words, () -> { if (!w.fail.says.isEmpty()) tellParty(k, "Quest '" + d.name + "': " + w.fail.says); });
+            more = w.fail.says.isEmpty() ? "" : " " + w.fail.says;
+        }
+        Affairs.terms(k);
         save();
-        return "! it did not work" + r.text(w.skill) + ": you may try again in a week, another of you at once";
+        return "! it did not work" + r.text(w.skill) + "." + more + " You may try again in a week, another of you at once";
     }
 
     /** What the button says of its check. */

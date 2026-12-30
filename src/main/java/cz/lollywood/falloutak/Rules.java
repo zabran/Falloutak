@@ -721,10 +721,21 @@ public final class Rules {
         return f <= 0 ? Double.POSITIVE_INFINITY : SURGERY_NEED / f;
     }
 
-    /** A failed operation's d100: 1-70 minor, 71-95 catastrophic, 96-100 ridiculous (at Medicine 100+ a ridiculous one counts as minor). */
-    public static String surgeryFailure(int d100, double medicine) {
-        if (d100 <= 70) return "minor";
-        if (d100 <= 95) return "catastrophic";
+    /**
+     * How far under its need a try was made, 0 (at it) to 1 (knowing nothing), from its chance in % (Marek 12-30: *"this should be affected by how big the difference to the required level is. The less competent, the worse
+     * consequences"*): of the failures a {@value #WORSE} x depth % go wrong, a {@value #ABSURD} x depth % absurdly: the workbook's 70 / 25 / 5 hold at half the need [the straight line mine].
+     */
+    public static double depth(double chance) { return Math.max(0, Math.min(1, 1 - chance / 100)); }
+
+    static final double WORSE = 60, ABSURD = 10;
+
+    /** A failed try's own d100: did it go wrong as well. */
+    public static boolean fumbled(int d100, double chance) { return d100 > 100 - WORSE * depth(chance) + 1e-9; }
+
+    /** A failed operation's d100 at its {@code chance}: minor, catastrophic or ridiculous (at Medicine 100+ a ridiculous one counts as minor). */
+    public static String surgeryFailure(int d100, double medicine, double chance) {
+        if (!fumbled(d100, chance)) return "minor";
+        if (d100 <= 100 - ABSURD * depth(chance) + 1e-9) return "catastrophic";
         return medicine >= 100 ? "minor" : "ridiculous";
     }
 
@@ -751,13 +762,12 @@ public final class Rules {
 
     /**
      * A failed revival below the need (TODO 36: *"a roll, which you may fail and fumble"*), its d100 [surgery's table, the harms mine]:
-     * 1-70 the minute lost; 71-95 a fumble (ribs broken by the compressions, a paddle's burn); 96-100 ridiculous (the GM's absurd
+     * the minute lost; or a fumble (ribs broken by the compressions, a paddle's burn); or ridiculous (the GM's absurd
      * mistake), at Medicine 100+ a fumble.
      */
-    public static String revivalFailure(int d100, double medicine) {
-        if (d100 <= 70) return "minor";
-        if (d100 <= 95) return "fumble";
-        return medicine >= 100 ? "fumble" : "ridiculous";
+    public static String revivalFailure(int d100, double medicine, double chance) {
+        String k = surgeryFailure(d100, 0, chance);
+        return k.equals("minor") ? k : k.equals("catastrophic") || medicine >= 100 ? "fumble" : "ridiculous";
     }
 
     /** The brain's price: Intelligence −1 for every 3 minutes beyond the first 5 (× the window) [mine]. */

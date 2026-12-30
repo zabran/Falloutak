@@ -191,8 +191,8 @@ class CoreTest extends MockGame {
         Affairs.page(plugin, p, k);
         assertTrue(Affairs.label(c, tame).contains("by its strength"));
         Battle.Target t = beast();
-        assertTrue(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN - 1).startsWith("!"), "wilder in a fight");
-        assertFalse(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN).startsWith("!"));
+        assertTrue(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN - 1, null, TryTest.at(100, 1)).startsWith("!"), "wilder in a fight");
+        assertFalse(Taming.tameInFight(t, need + Taming.FIGHT_MARGIN, null, PoisonTest.fail()).startsWith("!"));
         assertTrue(t.ally && t.tamed);
         t.hp = 1;
         Core.turn(t);

@@ -39,6 +39,7 @@ final class Affairs {
 
     /** Why this step is never done any more: skipped, or too late; "" while it may be. */
     static String gone(Quests.Kept k, Quests.Stage s) {
+        if (!s.only.isEmpty() && !passed(k, s.only)) return SKIPPED;
         for (String id : s.skip) if (passed(k, id)) return SKIPPED;
         return !s.until.isEmpty() && passed(k, s.until) ? LAPSED : "";
     }
@@ -244,6 +245,7 @@ final class Affairs {
         String no = wants(k, c, w);
         if (!no.isEmpty()) return "! " + no;
         if (hoursLeft(k, s, w) > 0) return stay(k, s, w, c, w.hours);
+        if (w.vote != null) return Election.asked(k, d, s, w, c);
         no = Quests.tried(k, w, c, need(w));
         return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : no;
     }
@@ -255,6 +257,26 @@ final class Affairs {
             for (Quests.Way any : s.ways) for (var e : any.toll.entrySet()) if (e.getKey().startsWith(Roads.ROAD)) { Diplomacy.st.tolls.put(e.getKey(), e.getValue()); Diplomacy.save(); }
             return;
         }
+        bring(k, d, w, how);
+    }
+
+    /** A step with a term: the day it opened is written down; past it, what was put off comes of itself (daily, and after every step). */
+    static void terms(Quests.Kept k) {
+        Quests.Def d = Quests.def(k);
+        if (!is(d)) return;
+        int day = today(k.since == Integer.MIN_VALUE ? 0 : k.since);
+        for (Quests.Stage s : open(k, d)) if (s.within > 0 && s.late != null) {
+            int from = k.opened.computeIfAbsent(s.id, x -> day);
+            if (day - from >= s.within) { Quests.stageDone(k, d, s, s.late, "too late"); return; }   // what opens by it has its own turn
+        }
+    }
+
+    static int daysLeft(Quests.Kept k, Quests.Stage s) { return s.within <= 0 ? 0 : Math.max(0, k.opened.getOrDefault(s.id, today(k.since == Integer.MIN_VALUE ? 0 : k.since)) + s.within - today(k.since == Integer.MIN_VALUE ? 0 : k.since)); }
+
+    static void day() { for (Quests.Kept k : List.copyOf(Quests.kept)) terms(k); }
+
+    /** What a way brings with it. */
+    static void bring(Quests.Kept k, Quests.Def d, Quests.Way w, String how) {
         for (String m : served(k)) if (w.served != 0 && m.contains(":")) Reputation.change(m, w.served, "the quest '" + d.name + "'", "the game");
         for (String id : w.passes) k.passed.putIfAbsent(id, how);
         if (!w.says.isEmpty()) k.log.add(Quests.dayTag() + w.says);
@@ -311,7 +333,7 @@ final class Affairs {
             if (over && mine.stream().noneMatch(s -> passed(k, s.id))) continue;
             lines.add(line((side.isEmpty() ? "The rest" : side) + (over ? ": settled." : now.isEmpty() ? ": later." : ":"), over ? NamedTextColor.DARK_GREEN : now.isEmpty() ? NamedTextColor.DARK_GRAY : NamedTextColor.GOLD));
             for (Quests.Stage s : now) {
-                lines.add(line(" " + s.name + ": " + s.text + (s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
+                lines.add(line(" " + s.name + ": " + s.text + (s.within > 0 ? " (" + daysLeft(k, s) + " days left)" : s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
                 Speech.listen(pl, k, s.name, b);
                 for (Quests.Way w : s.ways) {
                     if (past(k, w)) continue;
@@ -331,7 +353,7 @@ final class Affairs {
                             b.add(btn(label(c, w) + ": " + Txt.f(left) + " h", w.text + "; in one go; " + price(c, w, left) + Quests.odds(c, w, need(w)), x -> { say(x, stay(k, s, w, pl.character(x), left)); Speech.after(pl, x, k); }));
                         lines.add(line("  · " + label(c, w) + ": " + Txt.f(left) + " h beside it, " + (w.whole ? "one of you, in one go" : "in turns, as you like") + ": " + price(c, w, left) + ".", NamedTextColor.WHITE));
                     }
-                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + Quests.odds(c, w, need(w)), x -> { say(x, deal(k, s, w, pl.character(x))); Speech.after(pl, x, k); }));
+                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + Quests.odds(c, w, need(w)) + (w.vote == null ? "" : "; as they stand today: " + Election.poll(w.vote, c)), x -> { say(x, deal(k, s, w, pl.character(x))); Speech.after(pl, x, k); }));
                     else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
                 }
             }
@@ -353,19 +375,38 @@ final class Affairs {
 
     static String name(Quests.Def d, String id) { for (Quests.Stage s : d.stages) if (s.id.equals(id)) return s.name; return id; }
 
+    /** Every mark a quest can leave, by a way, its failure, a hunt's end, a term gone by. */
+    static Set<String> marks(Quests.Def d) {
+        Set<String> m = new LinkedHashSet<>();
+        for (Quests.Stage s : d.stages) {
+            if (s.late != null) m.addAll(s.late.passes);
+            for (Quests.Way w : s.ways) {
+                m.addAll(w.passes);
+                if (w.fail != null) m.addAll(w.fail.passes);
+                for (Quests.Way e : w.ends.values()) m.addAll(e.passes);
+            }
+        }
+        return m;
+    }
+
     /** What does not hold together in an affair's definition (the tests, and the GM's page on loading). */
     static List<String> errors(Quests.Def d) {
         List<String> l = new ArrayList<>();
         Set<String> ids = new LinkedHashSet<>();
         for (Quests.Stage s : d.stages) if (s.id.isEmpty() || !ids.add(s.id)) l.add(d.key + ": a step with no id of its own: " + s.name);
-        Set<String> marks = new LinkedHashSet<>();
-        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) { marks.addAll(w.passes); for (Quests.Way e : w.ends.values()) marks.addAll(e.passes); }
+        Set<String> marks = marks(d);
+        for (Quests.Stage s : d.stages) {
+            if (!s.only.isEmpty() && !marks.contains(s.only)) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + s.only);
+            if (s.within > 0 != (s.late != null)) l.add(d.key + "/" + s.id + ": a term and what comes after it belong together");
+            for (Quests.Way w : s.ways) if (w.vote != null) { for (var e : w.vote.voters.entrySet()) if (e.getValue() <= 0) l.add(d.key + "/" + s.id + ": nobody knows how many " + e.getKey() + " are"); if (w.vote.rivals.isEmpty() || w.fail == null || !w.fail.closes) l.add(d.key + "/" + s.id + ": a vote wants somebody else who stands, and what comes when he wins"); }
+        }
         for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) if (!w.marked.isEmpty() && !marks.contains("+" + w.marked.substring(1))) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + w.marked);
         Speech.errors(d.key + "/the end", d.end.speech, marks, l);
         for (Quests.Stage s : d.stages) {
             Speech.errors(d.key + "/" + s.id, s.speech, marks, l);
             Speech.errors(d.key + "/" + s.id, s.answer, marks, l);
-            for (Quests.Way w : s.ways) Speech.errors(d.key + "/" + s.id, w.speech, marks, l);
+            for (Quests.Way w : s.ways) { Speech.errors(d.key + "/" + s.id, w.speech, marks, l); if (w.fail != null) Speech.errors(d.key + "/" + s.id, w.fail.speech, marks, l); }
+            if (s.late != null) Speech.errors(d.key + "/" + s.id, s.late.speech, marks, l);
             List<String> named = new ArrayList<>(s.skip);
             for (String a : s.after) named.addAll(List.of(a.split("\\|")));
             if (!s.until.isEmpty()) named.add(s.until);
@@ -375,7 +416,7 @@ final class Affairs {
                     String[] q = w.quest.split(":", 2);
                     Quests.Def o = Quests.defs.get(q[0]);
                     if (o == null) l.add(d.key + "/" + s.id + ": no such quest: " + q[0]);
-                    else if (q.length > 1 && (q[1].length() < 2 || "+-".indexOf(q[1].charAt(0)) < 0 || o.stages.stream().flatMap(x -> x.ways.stream()).noneMatch(x -> x.passes.contains("+" + q[1].substring(1)) || x.ends.values().stream().anyMatch(e -> e.passes.contains("+" + q[1].substring(1))))))
+                    else if (q.length > 1 && (q[1].length() < 2 || "+-".indexOf(q[1].charAt(0)) < 0 || !marks(o).contains("+" + q[1].substring(1))))
                         l.add(d.key + "/" + s.id + ": nothing in " + q[0] + " leaves the mark " + q[1]);
                 }
                 if (!w.law.isEmpty()) { String[] q = w.law.split(":", 2); if (q.length < 2 || !Society.LAWS.getOrDefault(q[0], List.of()).contains(q[1])) l.add(d.key + "/" + s.id + ": no such law: " + w.law); }

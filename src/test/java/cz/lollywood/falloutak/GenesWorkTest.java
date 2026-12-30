@@ -54,7 +54,7 @@ class GenesWorkTest extends MockGame {
         }
         java.util.Set<String> unread = new java.util.TreeSet<>();
         for (Data.Gene g : Data.GENES.values()) for (String k : g.other().keySet()) if (code.indexOf("\"" + (k.contains(":") ? k.substring(0, k.indexOf(':') + 1) : k + "\"")) < 0) unread.add(k);
-        assertEquals(java.util.Set.of("climb"), unread, "only the GM's own check may be a word");
+        assertEquals(java.util.Set.of(), unread, "no gene is only a word: climbing was the last (TODO 117)");
     }
 
     /** The bots, 12-29: a month passed round by round for one with seven therapies in bad air held the server 14 s. */

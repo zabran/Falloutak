@@ -267,6 +267,7 @@ final class Menus {
         b.add(btn(s.sneaking ? "Sneak: ON" : "Sneak: OFF", (s.sneaking ? "you sneak: " : "free: ") + "each enemy sees or hears you only when your Sneak "
                 + Math.round(c.skill("Sneak")) + " falls short of how deep inside his range you are and how visible (no roll; the dark and a low stance help; "
                 + "standing still and not attacking you make no sound)", x -> { say(x, pl.battle.sneak(x, s, c)); fightActions(x); }));   // TODO 26
+        Climbing.button(pl, p, c, b, lines, Menus::fightActions);   // TODO 117
         Capers.inFight(p, c, b);   // the 236th: his achievements' own
         Cos.Option rage = Cos.rager(c);   // TODO 52: a rage of his (Berserk, RULED 12-12)
         if (rage != null) {
@@ -314,7 +315,7 @@ final class Menus {
         for (java.util.UUID id : pl.battle.tamableNear(p, s)) {
             Battle.Target t = s.fight.targets.get(id);
             int need = Taming.fightNeed(t.foe);
-            b.add(btn(t.name + " (Biology " + need + ")", bio >= need ? "you can: " + Taming.FIGHT_AP + " AP" : "beyond you (your Biology " + bio + ")",
+            b.add(btn(t.name + " (Biology " + need + ")", Taming.FIGHT_AP + " AP whatever comes of it, your Biology " + bio + ": " + Try.odds(bio, need) + (bio >= need ? "" : "; it may turn on you"),
                     x -> { say(x, pl.battle.tameInFight(x, id)); fightActions(x); }));
         }
         menu(p, "Tame which?", List.of(line("Your Biology " + bio + "; in a fight an animal needs its calm need + " + Taming.FIGHT_MARGIN + ".",
@@ -409,6 +410,7 @@ final class Menus {
         if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)
             b.add(btn("Sensing sense (" + Math.max(0, Math.round(c.other("sense")) - pl.battle.state(p).sensed) + " left)", "a foe's HP, Pain and Blood, 0 AP", Evolution::senseMenu));
         Bodies.actions(p, c, able, b, cannot);   // TODO 51: blood, roots, the healing touch
+        if (able && (!pl.battle.inBattle(p) || pl.battle.state(p) != null && pl.battle.state(p).fight == null)) Climbing.button(pl, p, c, b, lines, Menus::actions);   // TODO 117
         if (able && !pl.battle.inBattle(p)) Feats.buttons(p, c, b);   // TODO 59: Fixer, Mutate!
         if (able && !pl.battle.inBattle(p)) Gifts.button(pl, p, c, b);   // TODO 52: what he bought and has not taken
         if (able && !pl.battle.inBattle(p)) Music.homeButton(pl, c, b);
@@ -976,7 +978,7 @@ final class Menus {
         if (!sure && d > ch && Feats.breaks(t)) { d = (int) Math.floor(ch); how += ", LUCKY BREAK"; }
         if (t.has("Medical Marvel") || (!sure && d > ch)) {
             String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (t.has("Medical Marvel") ? "failed (Medical Marvel: nobody can)"
-                    : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine")))) + ".";
+                    : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine"), ch))) + ".";
             say(p, "! " + r);
             o.tell(r, NamedTextColor.RED);
             tellGm(p.getName() + ": " + r);
@@ -1023,7 +1025,7 @@ final class Menus {
         if (used == null) return "! a dressing needs hemostatic gauze, a bandage, wound powder or a rag dressing";
         Try.Roll roll = Try.at(me, me.skill("Medicine"), 20);
         if (!roll.ok()) {
-            if (roll.fumble()) t.bleeding = 1;
+            if (roll.fumble()) t.bleeding = roll.harm(1);
             return "! " + whose + " dressing (" + used.toLowerCase(java.util.Locale.ROOT) + ") does not hold and is spoiled" + roll.text("Medicine") + (roll.fumble() ? ": the wound bleeds again" : "");
         }
         t.add(new Character.Effect("Wounds dressed", "treatment", "treatment:dressing", false, new int[7],

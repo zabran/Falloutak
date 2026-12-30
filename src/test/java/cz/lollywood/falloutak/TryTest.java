@@ -29,7 +29,7 @@ class TryTest extends MockGame {
     }
 
     @Test
-    void sureAtTheNeedARollBelowItAndThreeFailuresInTenFumble() {
+    void sureAtTheNeedARollBelowItAndTheFurtherUnderItTheWorse() {
         Random never = new Random() { @Override public int nextInt(int b) { throw new AssertionError("a roll at the need"); } };
         assertTrue(Try.at(null, 40, 40, never).ok());
         assertEquals("sure, no roll", Try.odds(40, 40));
@@ -46,7 +46,11 @@ class TryTest extends MockGame {
         Random real = new Random(7);
         for (int i = 0; i < n; i++) { Try.Roll x = Try.at(null, 30, 100, real); if (x.ok()) ok++; else if (x.fumble()) fumbles++; }
         assertEquals(0.30, ok / (double) n, 0.02);
-        assertEquals(0.30, fumbles / (double) (n - ok), 0.02);
+        assertEquals(0.60 * 0.70, fumbles / (double) (n - ok), 0.02, "70 % under the need: 42 of a hundred failures go wrong");
+        assertEquals(30, Try.at(null, 20, 40, at(100)).harm(30), 1e-9, "at half the need");
+        assertEquals(6, Try.at(null, 36, 40, at(100)).harm(30), 1e-9, "just under it");
+        assertEquals(60, Try.at(null, 0, 40, at(100)).harm(30), 1e-9, "knowing nothing");
+        assertEquals(1, Try.at(null, 39, 40, at(100)).steps(1), "never nothing at all");
         Feats.dice = () -> 1;   // Lucky Break
         try { assertTrue(Try.at(Character.sample("Lucky"), 20, 40, at(99)).ok(), "his luck saves a failed roll"); } finally { Feats.dice = Feats.SILENT; }
     }
@@ -127,23 +131,23 @@ class TryTest extends MockGame {
         assertTrue(lost.size() >= 3 && lost.get(0).contains("rolled 100"), String.valueOf(lost));
     }
 
-    /** 62: 100 less what the moment brings; at it sure, below it a roll; the odds are the button's too. */
+    /** 62 on the 255th's scale: *"25 is trivial check, 50 in normal, 75 is expert, 100 is human maximum"*. */
     @Test
     void aTalkHasItsDifficulty() {
         PlayerMock p = player();
-        Character c = pc(p, "Rhetorics", 55);
-        assertEquals(100, Talks.need(Talks.SEEN_FIRST + Talks.HOSTILE));
-        assertEquals(110, Talks.need(Talks.TOLL_TALK), "a toll talked away is harder");
-        assertEquals("Rhetorics 55 against 110: a roll at 50 %", Talks.odds(c, Talks.TOLL_TALK));
-        assertTrue(Talks.check(c, -10, at(50)).ok());
-        Talks.Check k = Talks.check(c, -10, at(51));
+        Character c = pc(p, "Rhetorics", 40);
+        assertEquals("Rhetorics 40 against 50: a roll at 80 %", Talks.odds(c, Talks.ASK, 0), "a word for word's sake");
+        assertEquals("Rhetorics 40 against 75: a roll at 53 %", Talks.odds(c, Talks.COSTLY, 0), "a toll let go, a fight called off");
+        assertEquals("Rhetorics 40 against 65: a roll at 62 %", Talks.odds(c, Talks.COSTLY, 10), "a bribe eases it");
+        assertTrue(Talks.check(c, Talks.ASK, 0, at(80)).ok());
+        Talks.Check k = Talks.check(c, Talks.ASK, 0, at(81));
         assertFalse(k.ok());
-        assertEquals("Rhetorics 55 against 110: a roll at 50 %, rolled 51: failure", k.text());
-        assertEquals(110, k.xp(), "a passed check pays its difficulty");
-        c = pc(p, "Rhetorics", 100);
-        k = Talks.check(c, 0, new Random() { @Override public int nextInt(int b) { throw new AssertionError("no roll at the need"); } });
+        assertEquals("Rhetorics 40 against 50: a roll at 80 %, rolled 81: failure", k.text());
+        assertEquals(75, Talks.check(c, Talks.COSTLY, 0, at(1)).xp(), "a passed check pays its difficulty");
+        c = pc(p, "Rhetorics", 75);
+        k = Talks.check(c, Talks.COSTLY, 0, new Random() { @Override public int nextInt(int b) { throw new AssertionError("no roll at the need"); } });
         assertTrue(k.ok() && k.text().endsWith("sure: success"), k.text());
-        assertEquals(5, Talks.need(300), "never for nothing");
+        assertEquals(5, Talks.need(Talks.ASK, 300), "never for nothing");
     }
 
     @Test

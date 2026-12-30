@@ -169,8 +169,23 @@ class TamingTest extends MockGame {
         while (Math.round(c.skill("Biology")) >= need) c.points[k]--;
         int ap = s.ap;
         r = plugin.battle.tameInFight(a, u);
-        assertTrue(r.startsWith("!") && r.contains("too wild in a fight"), r);
-        assertEquals(ap, s.ap, "no AP for a try beyond him: in a fight only a very high Biology");
+        assertTrue(r.startsWith("!") && r.contains("too wild"), r);
+        assertEquals(ap - Taming.FIGHT_AP, s.ap, "the 255th: failing always wastes at least the AP");
+        // a fumble: it goes mad at him
+        while (Math.round(c.skill("Biology")) > need / 2) c.points[k]--;
+        s.ap = s.apAtAnchor = ap;
+        int hit = t.skill;
+        Try.dice = TryTest.at(100, 100);
+        r = plugin.battle.tameInFight(a, u);
+        assertTrue(r.contains("goes mad at you"), r);
+        assertEquals(2 * Taming.FURY * (1 - Math.round(c.skill("Biology")) / (double) need), t.skill - hit, 1, "the further beyond him, the worse");
+        assertTrue(t.rally >= Taming.FURY_AP - 1);
+        s.ap = s.apAtAnchor = ap;
+        assertTrue(plugin.battle.tameInFight(a, u).contains("nothing but red"));
+        assertEquals(ap, s.ap);
+        t.maddened = false;
+        t.skill = hit;
+        t.rally = 0;
         assertFalse(t.ally);
         while (Math.round(c.skill("Biology")) < need) c.points[k]++;
         int before = plugin.base.count("Livestock", 2, 2);

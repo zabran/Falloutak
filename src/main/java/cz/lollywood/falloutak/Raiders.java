@@ -789,7 +789,8 @@ final class Raiders {
             q.add(() -> { say(p, t.name + " stops breathing for good: the double dose, and no naloxone. Dead."); b.label(le, t); });
             return;
         }
-        t.ap = Rules.ap(t.a) + gasOn(le, t)[2];   // riot gas AP −2 (03b §3c; a raider has no mask), inside and after (172)
+        t.ap = Rules.ap(t.a) + gasOn(le, t)[2] + t.rally;   // a tamer it went mad at ({@link Taming}); riot gas AP −2 (03b §3c; a raider has no mask), inside and after (172)
+        t.rally = 0;
         t.ap -= t.apLoss;   // the lightning's or the cold's AP lost last round (09c §2)
         if (t.drowsy) t.ap -= 1;   // `04j` §7h: a dart's dose too small for him
         t.apLoss = 0;

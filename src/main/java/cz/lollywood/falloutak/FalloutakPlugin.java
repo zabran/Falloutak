@@ -708,6 +708,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         List<String> out = new ArrayList<>();
         double now = roster.pop.worldHours;
         long days = (long) Math.floor(now / 24) - (long) Math.floor(before / 24);
+        if (days > 0) Affairs.day();   // the 255th: a quest's step with a term
         if (days <= 0 || production == null || production.buildings.isEmpty()) return out;
         Society.State s = societyState();
         List<Population.Group> ours = new ArrayList<>();
