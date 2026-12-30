@@ -170,7 +170,7 @@ final class Raiders {
                         b.tell(f, tu.name + ": somebody is shooting at " + (tu.melee ? "it" : "him") + " that " + (tu.melee ? "it" : "he")
                                 + " cannot see or hear: " + (tu.melee ? "it runs" : "he runs") + ".", NamedTextColor.YELLOW);
                         prey = pick(f, u, ps, false);
-                    } else b.tell(f, tu.name + (tu.machine ? " senses" : " sees and hears") + " none of you: " + (tu.melee || tu.machine ? "it holds" : "he holds") + ".", NamedTextColor.GRAY);
+                    } else if (!onto(f, u, ps.get(0))) b.tell(f, tu.name + (tu.machine ? " senses" : " sees and hears") + " none of you: " + (tu.melee || tu.machine ? "it holds" : "he holds") + ".", NamedTextColor.GRAY);
                 }
                 if (tu != null) tu.hurtSinceTurn = false;
                 if (prey != null && f.talk != null && tu != null && !tu.flees && !tu.ally && tu.inFight()) b.allies(f, tu.group);   // 09d round 5
@@ -358,6 +358,57 @@ final class Raiders {
         int n = Math.max(0, t.ap / cost);
         for (int k = 0; k < n; k++) q.add(() -> strike(f, le, t, ol, o));
         t.ap -= n * cost;
+    }
+
+    /**
+     * TODO 280: who came for something ({@link Battle.Fight#aim}, the base's yard) and sees nobody goes on toward it: as many blocks as his AP walk him, round what is in the
+     * way, by the walk of anyone of them (the party's traps on his way too). False: he is there, cannot walk, or there is no way: he holds.
+     */
+    private boolean onto(Battle.Fight f, UUID u, Player any) {
+        Battle.Target t = f.targets.get(u);
+        Battle.State s = b.state(any);
+        if (f.aim == null || t == null || s == null || t.flying() || t.fixed || t.out || t.lostTurn || !(b.pl.getServer().getEntity(u) instanceof LivingEntity le)) return false;
+        t.ap = Rules.ap(t.a) - t.apLoss - (t.drowsy ? 1 : 0) + t.rally;   // his turn's AP, as in {@link #cross}
+        t.rally = t.apLoss = 0;
+        t.moved = t.steadied = false;
+        if (t.down) { t.ap -= 3; t.down = false; }
+        Location at = le.getLocation();
+        World w = at.getWorld();
+        Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
+        double now = Math.hypot(at.getX() - f.aim[0], at.getZ() - f.aim[1]), per = Rules.stepAp(t.stance, t.legCrippled ? 1 : 0, false);
+        int can = (int) Math.floor(t.ap / per + 1e-9);
+        if (now <= 3 || can < 1) return false;
+        Set<Path.P> taken = taken(s, u, any);
+        Path.World world = new Path.World() {
+            public boolean canStand(int x, int y, int z) {
+                Block fb = w.getBlockAt(x, y, z);
+                return fb.isPassable() && fb.getRelative(0, 1, 0).isPassable() && fb.getRelative(0, -1, 0).getType().isSolid() && !taken.contains(new Path.P(x, y, z));
+            }
+            public boolean free(int x, int y, int z) { return w.getBlockAt(x, y, z).isPassable(); }
+        };
+        List<Path.P> path = null;
+        for (double gain = Math.min(can, now - 2); path == null && gain >= 1; gain /= 2) {   // straight on if he can; else whatever brings him nearer
+            double to = now - gain * 0.75;
+            path = Path.find(world, start, (x, y, z) -> Math.hypot(x + 0.5 - f.aim[0], z + 0.5 - f.aim[1]) <= to, SEARCH);
+        }
+        if (path == null || path.isEmpty()) return false;
+        int[] cut = trapCut(any, s, t, path, Math.min(can, path.size()));
+        int steps = cut[0];
+        for (int i = 0; i < steps; i++) {
+            Path.P to = path.get(i);
+            f.pending.add(() -> {
+                Location l = new Location(w, to.x() + 0.5, to.y(), to.z() + 0.5);
+                l.setDirection(new Vector(f.aim[0] - l.getX(), 0, f.aim[1] - l.getZ()));
+                le.teleport(l);
+                Sfx.at(l, "step");
+            });
+        }
+        if (cut[1] >= 0) { Battle.Trap tr = f.traps.get(cut[1]); f.pending.add(() -> b.spring(any, s, tr, le, t)); }
+        t.ap -= (int) Math.ceil(steps * per - 1e-9);
+        if (steps > 0) t.moved = true;
+        final int n = steps;
+        f.pending.add(() -> b.tell(f, t.name + " comes on, " + n + " block(s) toward the base.", NamedTextColor.GRAY));
+        return true;
     }
 
     /** One attack of a creature (or a gunner gone to his knife) on another danger. */
@@ -640,7 +691,9 @@ final class Raiders {
                 int dmg = 0;
                 for (int i = 0; i < hits; i++) {
                     Rules.Part hitAt = i == 0 ? at0 : Battle.lands(o, ol, le.getLocation(), b.rnd);   // TODO 34: each round where it lands
-                    dmg += Combat.damage((w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf, Combat.critMultiplier(hitAt, deg), w.ammoDamage, w.ammoPenetration, o.dtAt(hitAt), o.drAt(hitAt), Combat.through(hitAt, deg));
+                    double raw = (w.minDmg + b.rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
+                    if (o.ally) { raw = Ground.take(f, ol.getLocation(), at, hitAt, o.stance, raw, w.ammoPenetration, o.name, log); if (raw < 0.5) continue; }   // TODO 280: the base's wall he stands behind
+                    dmg += Combat.damage(raw, Combat.critMultiplier(hitAt, deg), w.ammoDamage, w.ammoPenetration, o.dtAt(hitAt), o.drAt(hitAt), Combat.through(hitAt, deg));
                 }
                 log.append(r.crit() ? "CRIT, " : "hit, ").append(dmg).append(" HP").append(hits > 1 ? " (" + hits + " rounds)" : "").append(".").append(spray);
                 b.hurt(ol, o, dmg, fx, r.crit(), deg, log);

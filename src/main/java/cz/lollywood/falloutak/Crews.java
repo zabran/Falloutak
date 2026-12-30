@@ -121,6 +121,8 @@ final class Crews {
     static WorldMap.Place home() {
         WorldMap m = Travel.map;
         if (m == null || m.places.isEmpty()) return null;
+        WorldMap.Place at = Raids.home();   // TODO 283: the base lost, another found
+        if (at != null) return at;
         WorldMap.Place p = m.place("Jihlava");
         return p != null ? p : m.places.get(0);
     }

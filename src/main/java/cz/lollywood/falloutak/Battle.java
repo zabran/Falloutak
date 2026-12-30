@@ -809,6 +809,10 @@ public final class Battle implements Listener {
         final Set<UUID> turn = new HashSet<>();
         /** TODO 28: the enemies the party's spotters see now (they glow; {@link PlayerDrones#spot}). */
         final Set<UUID> spotted = new HashSet<>();
+        /** TODO 280: the base's works this fight is fought behind ({@link Ground}); empty anywhere else. */
+        final List<Ground.Work> works = new ArrayList<>();
+        /** TODO 280: what the enemies came for (x, z): whoever sees nobody goes on toward it instead of holding ({@link Raiders#onto}); null: nothing. */
+        double[] aim;
         boolean settled;
         /** What each player still on the field when it ended takes home (meat, hides), given when his inventory is back. */
         final Map<UUID, List<ItemStack>> spoils = new HashMap<>();
@@ -3826,7 +3830,9 @@ public final class Battle implements Listener {
         int d = 0;
         for (int k = 0; k < rounds; k++) {
             Rules.Part at = lands(o, x, from, rnd);   // TODO 34: an unaimed round, where it lands
-            d += Combat.damage(Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf), 1, dmgMod, pen, o.dtAt(at), o.drAt(at), false);
+            double raw = Math.max(1, (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf);
+            if (o.ally) { raw = Ground.take(s.fight, x.getLocation(), from, at, o.stance, raw, pen, o.name, log); if (raw < 0.5) continue; }   // TODO 280
+            d += Combat.damage(raw, 1, dmgMod, pen, o.dtAt(at), o.drAt(at), false);
         }
         boolean touched = o.touched, byParty = o.byParty;
         log.append(" It catches ").append(o.name).append(": ").append(rounds).append(" round(s), ").append(d).append(" HP.");
@@ -3866,6 +3872,7 @@ public final class Battle implements Listener {
             double base = (w.minDmg + rnd.nextInt(w.maxDmg - w.minDmg + 1)) * cf;
             StringBuilder held = new StringBuilder();   // 05c §11: his shield, if it covers this side
             double raw = base * Math.max(1, mult) * (1 + w.ammoDamage);
+            if (!arc) raw = Ground.take(s.fight, p.getLocation(), from, hitAt, s.stance(), raw, w.ammoPenetration, "", held);   // TODO 280: the base's wall he stands behind
             if (!arc) raw = wallTake(p, from, raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
             if (!arc) raw = shieldTake(p, s, c, from, raw, w.ammoPenetration, bullet, held);
             int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), Combat.through(hitAt, deg));

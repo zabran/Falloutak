@@ -294,8 +294,7 @@ final class Travel {
     /** The party starts at Jihlava (the shelter's town), else the map's first place. */
     static void start() {
         if (map == null || !Double.isNaN(pi)) return;
-        WorldMap.Place p = map.place("Jihlava");
-        if (p == null && !map.places.isEmpty()) p = map.places.get(0);
+        WorldMap.Place p = Crews.home();
         if (p != null) { pi = p.i() + 0.5; pj = p.j() + 0.5; }
     }
 

@@ -6013,10 +6013,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "Raiders reach the base unseen",
     "model": "Build an Encampment → Bronze Working",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {

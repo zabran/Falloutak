@@ -169,6 +169,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Crews.load(getDataFolder().toPath());    // TODO 95: the crews sent out from the base
         Caravans.load(getDataFolder().toPath()); // TODO 113: the trade routes
         Tribute.load(getDataFolder().toPath()); // 34th: tribute, threats, protection
+        Raids.load(getDataFolder().toPath());   // TODO 280: who comes at the base, and where it is
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
         getLogger().info(Cos.load(getDataFolder().toPath()));   // TODO 97: the CoS shop's options (the private cos.json)
         production = Production.load(getDataFolder().toPath());
@@ -398,6 +399,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (c == null) return;
         String npc = roster != null ? roster.editing.get(u) : null;
         try {
+            if (Locals.is(u)) { store.save(u, Locals.own(u)); return; }   // TODO 282: he plays one of the base's people: only his own character is his file
             if (npc != null) {   // a GM editing an NPC: the NPC to its file, his own character to his
                 store.saveNpc(npc, c);
                 Character mine = roster.own.get(u);
@@ -451,6 +453,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (battle.inBattle(e.getPlayer())) battle.stop(e.getPlayer());   // a battle map sends him back first
         if (Places.road.contains(e.getPlayer().getUniqueId())) MapView.land(e.getPlayer());   // TODO 74: back over the banner as he joins again
         else if (MapView.viewing(e.getPlayer())) MapView.back(e.getPlayer());
+        Locals.back(this, e.getPlayer(), false);   // TODO 282: his own pack and character before they are saved
         roster.done(e.getPlayer().getUniqueId());
         save(e.getPlayer().getUniqueId());
         characters.remove(e.getPlayer().getUniqueId());
@@ -566,7 +569,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     // ------------------------------------------------------------------ the menus' ways in (Marek 11-16: no commands to remember)
     @EventHandler
-    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); unitsOf(e.getPlayer()); Asks.deliver(e.getPlayer()); }
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) { Locals.recover(e.getPlayer()); Items.ensurePipBoy(e.getPlayer()); Items.redraw(e.getPlayer()); sendPacks(e.getPlayer()); unitsOf(e.getPlayer()); Asks.deliver(e.getPlayer()); }
 
     /** A9 (the 115th): a player's things made before a split into today's units (the pack and the ender chest; what overflows at his feet). */
     void unitsOf(org.bukkit.entity.Player p) {
@@ -701,7 +704,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     void removeHeads(java.util.Collection<String> ids) {
         List<String> l = new ArrayList<>(ids);
         l.sort(java.util.Comparator.comparing(Population::headGroup).thenComparing(Population::headIndex, java.util.Comparator.reverseOrder()));
-        for (String id : l) removeHead(id);
+        boolean any = false;
+        for (String id : l) any |= roster.pop.removeHead(id, this::renameWorker);   // saved once for all: a lost base loses hundreds (0.374.0)
+        if (any) { roster.save(); production.save(); Crews.save(); Caravans.save(); }
     }
 
     /**

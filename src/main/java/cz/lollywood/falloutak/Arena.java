@@ -71,8 +71,9 @@ final class Arena {
     static int size = SIZE, coverZ = ESCAPE, dist = 20;
     static final String[] TERRAINS = {"field", "road", "forest", "town"};
     /** AMBUSH and HUNT: the party first, in cover; AMBUSHED: they first, round the party; TALK: placed as an ambush, the talk first;
-     *  PARLEY: a peaceful meeting gone hostile, placed as an ambush but they attack first. */
-    enum Mode { AMBUSH, HUNT, AMBUSHED, TALK, PARLEY }
+     *  PARLEY: a peaceful meeting gone hostile, placed as an ambush but they attack first; DEFEND (TODO 280): the base's
+     *  people behind their works, who saw them come: the party first. */
+    enum Mode { AMBUSH, HUNT, AMBUSHED, TALK, PARLEY, DEFEND }
 
     /** The enemies' start distance from the party's line: 0.8 x the longest reach in the fight, 12 to 40 blocks [mine, EXAMPLE]. */
     static int startDistance(int reach) { return Math.max(12, Math.min(40, (int) Math.round(reach * 0.8))); }
@@ -961,6 +962,7 @@ final class Arena {
         String intro = switch (mode) {
             case AMBUSH -> "AMBUSH on " + where + ": you lie in cover, they have not seen you (" + who + "). Round 1: YOUR TURN, all of you at once.";
             case HUNT -> "THE HUNT on " + where + " (" + who + "): you are downwind. Round 1: YOUR TURN; what is not hostile will run.";
+            case DEFEND -> "THEY COME, and you saw them coming: " + where + " (" + who + "). You stand behind what you built. Round 1: YOUR TURN.";   // TODO 280
             case AMBUSHED -> "AMBUSHED on " + where + " (" + who + "): they are all round you and act first.";
             case TALK -> "THE TALK on " + where + " (" + who + "): " + (talk == null ? "you" : talk.speakerName) + " steps out and talks; it lasts "
                     + Battle.TALK_ROUNDS + " rounds. Move into position meanwhile. An attack breaks the talk and catches them off guard; it can also go wrong; "

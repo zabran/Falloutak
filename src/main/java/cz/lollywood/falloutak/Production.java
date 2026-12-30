@@ -2343,7 +2343,7 @@ final class Production {
         if (set.condition <= 0) return List.of("! " + set.name + " is dead: mend it first (its crew with Tier " + Rules.roman(set.tier) + " tools)");
         Kind k = set.kind();
         if (k.power(set.tier) > 0 && set.chargedDay < day - 1) return List.of("! " + set.name + " has had no power since yesterday");
-        WorldMap.Place home = Travel.map == null ? null : Travel.map.place("Jihlava");
+        WorldMap.Place home = Travel.map == null ? null : Crews.home();
         if (home == null) return List.of("Static: no world map to hear from.");
         double pi = home.i() + 0.5, pj = home.j() + 0.5, km = k.radioKm(set.tier) * efficiency(set);
         List<String> l = new ArrayList<>();

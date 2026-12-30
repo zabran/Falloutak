@@ -197,6 +197,7 @@ class SnaresTest extends MockGame {
         mine.owner = "the Pond raiders";
         s.fight.traps.add(mine);
         p.teleport(at(p, mine));
+        plugin.battle.rnd.setSeed(7);   // a strong blast: one time in forty its weakest rolls all stopped in his armour
         Snares.stepped(plugin.battle, p, s, c, at(p, mine));
         assertTrue(mine.sprung && c.hp < hp, "the mine");
         if (plugin.battle.inBattle(p)) plugin.battle.stop(p);

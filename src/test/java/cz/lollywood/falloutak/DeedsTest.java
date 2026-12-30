@@ -29,10 +29,10 @@ class DeedsTest extends MockGame {
     private double eureka(String card) { Research.Project p = plugin.production.research.get(card); return p == null ? 0 : p.eureka; }
 
     @Test
-    void theTwelveDeedsArePreparedInTheData() {
+    void theThirteenDeedsArePreparedInTheData() {
         Set<String> deeds = Research.CARDS.values().stream().filter(c -> c.eureka != null && c.eureka.kind.equals("deed")).map(c -> c.id).collect(Collectors.toSet());
         assertEquals(Set.of("plate-press", "stock-removal", "bullet-moulds", "implant-salvage", "immunosuppressants", "electric-fences", "floodlights-and-sensors", "hedgerows",
-                "filter-ventilation", "lockups", "libraries", "radio"), deeds);
+                "filter-ventilation", "lockups", "libraries", "radio", "timber-towers"), deeds);   // the last: a raid nobody saw (TODO 280)
         Production pr = new Production();
         List<String> out = new ArrayList<>();
         Research.deed(pr, "stock-removal", 2, out);

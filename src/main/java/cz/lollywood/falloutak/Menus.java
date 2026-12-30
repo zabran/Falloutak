@@ -550,6 +550,7 @@ final class Menus {
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
                 CaptiveMenus::captives));
+        if (Raids.open()) b.add(btn(Raids.onTheRun() ? "! The survivors" : "! Raid", Raids.onTheRun() ? "the base is lost: who takes you in, or a new one" : "who stands at the gate: pay, refuse, or to the walls", x -> Raids.menu(pl, x)));   // TODO 280
         b.add(btn("Production", "the base's buildings, their jobs and crews (part 7): any player runs them", Works::main));
         if (!pl.battle.inBattle(p)) b.add(btn((c.figure == null || c.figure.made ? "" : "! ") + "Your look", "hair, clothes, colours: made here, for a skin of your own is not worn in the game", x -> FigureMenus.mine(x, c)));   // 276
         b.add(btn("My sheet", "your character sheet", x -> SheetView.open(x, c, SheetView.Page.OVERVIEW)));
@@ -1534,6 +1535,7 @@ final class Menus {
         b.add(btn("Award XP", "kills, checks, a found area, research, a quest (part 6): into the PCs and their groups' pools", Menus::xpMenu));
         b.add(btn("The prologue" + (pl.production.prologue ? " (day " + Prologue.day(pl) + ")" : ""), "TODO 105, the shelter year: start it (day D), end it", x -> Prologue.gmMenu(pl, x)));
         b.add(btn("The last-minute hauls (" + pl.production.hauls.size() + ")", "the prologue: who grabbed what; a pick taken back while all of it is still there", Hauls::gmPage));
+        b.add(btn("Raids on the base" + (Raids.st.event == null ? "" : " (!)"), "who comes, when, how many; put them off, call them off, send somebody", x -> Raids.gmPage(pl, x)));
         b.add(btn("What waits for you" + (Asks.open().isEmpty() ? "" : " (" + Asks.open().size() + ")"), "the wishes, the questions and the debts of the achievements: answer them, or strike them off", Asks::page));
         Battle.Fight settle = Settled.waiting(pl);
         if (settle != null) b.add(btn("! The fight to settle", "they all want it settled without playing it: what it cost them", x -> Settled.page(pl, x, settle)));
@@ -2351,6 +2353,11 @@ final class Menus {
                     double min = Math.round(v.getFloat("h")) * 60.0 + Math.round(v.getFloat("m"));
                     if (min <= 0) { say(x, "! no time to pass"); return; }
                     boolean all = only == null || Boolean.TRUE.equals(v.getBoolean("all"));
+                    if (all) {   // TODO 280: the time stops where a raid is seen, and at the gate
+                        double most = Raids.until(pl, min / 60) * 60;
+                        if (most <= 0) { say(x, "! a raid stands at the gate: the fight first (Actions, Raid), or call it off (GM, Raids)"); return; }
+                        if (most < min - 1e-6) { min = Math.max(1, Math.round(most)); say(x, "The time stops earlier: a raid on the base."); }
+                    }
                     String s = (min >= 60 ? (int) (min / 60) + " h " : "") + (min % 60 > 0 ? (int) (min % 60) + " min" : "");
                     for (Who o : all ? everyone() : List.of(only)) {
                         if (o.entity() != null) pl.zones.apply(o.c(), o.entity());   // the gas zone he stands in
@@ -2376,6 +2383,7 @@ final class Menus {
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
                     if (all) for (String w : Vehicles.advance(pl.production, min / 60)) say(x, w);   // the 222nd: what drives itself
                     if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
+                    if (all) for (String w : Raids.advance(pl, before)) { say(x, w); tellGm("raids: " + w); }   // TODO 280
                     if (all) for (String w : pl.societyDays(before)) { say(x, w); tellGm("society: " + w); }   // the society's stage 2: the groups' mood
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes

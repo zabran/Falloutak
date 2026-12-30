@@ -66,9 +66,10 @@ final class Works {
         for (Production.Building x : pr.buildings) if (!Fields.is(x) && !Vehicles.is(x))   // the 198th: the fields have one page, TODO 82 the vehicles
             b.add(btn(x.name + (x.job == null ? "" : " · " + Production.recipe(x.job.recipe).name) + (x.job != null && !x.job.waiting.isEmpty() ? " · waits" : ""),
                     x.label() + ": " + pr.status(x), y -> building(y, x.id)));
-        if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
+        if (pr.buildings.isEmpty()) lines.add(line("No buildings yet" + (Raids.st.home != null ? ": the first go up by hand (Work anywhere in the base)." : gm(p) ? ": add the shelter's twelve rooms below." : ": the GM adds the shelter's rooms."), NamedTextColor.RED));
         b.add(btn("Assemble items to take out", "weapons, armour, rounds, grenades and traps out of the store's parts: instant (round 4)", Works::assemble));
         b.add(btn("The base's space (" + Txt.f(pr.freeFloor()) + " m2 of rooms free)", "the rooms and the ground a building can go into; the digging cuts new rooms", Works::spaces));
+        if (!pr.prologue) b.add(btn("Defence", "the walls, the towers, the guards, the traps; who would come and why", x -> Raids.menu(pl, x)));   // TODO 280
         b.add(btn("Work anywhere in the base", "building projects and hand work that need no room", x -> site(x, "Base")));
         if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
         b.add(btn("All known recipes", pr.known.size() + " known beyond the start", Works::recipes));

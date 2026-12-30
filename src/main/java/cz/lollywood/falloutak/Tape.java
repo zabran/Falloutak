@@ -54,7 +54,7 @@ final class Tape {
     private static final Set<String> PAID = Set.of("State.ap", "State.apAtAnchor", "State.legs", "State.ammo", "State.reserve", "State.used", "State.heat", "State.health", "State.fired", "State.mode", "State.free",
             "State.fusionShots", "State.landed", "State.quick", "State.held", "State.steadied", "State.smokeRound", "Target.ap", "Target.ammo", "Target.reserve", "Target.gunHealth", "Target.heat", "Target.stance");
     /** The changing things inside the lists: the same object stays, its fields go back. */
-    private static final Set<Class<?>> PARTS = Set.of(Combat.Heat.class, Zones.Zone.class, Battle.Trap.class, Battle.Wall.class, Battle.Talk.class, Production.Building.class, Production.Drone.class, Chase.Land.class);
+    private static final Set<Class<?>> PARTS = Set.of(Combat.Heat.class, Zones.Zone.class, Battle.Trap.class, Battle.Wall.class, Battle.Talk.class, Production.Building.class, Production.Drone.class, Chase.Land.class, Ground.Work.class);
     /** The same for everybody, or never changed inside a fight: the reference is enough ({@code TapeTest} names whatever is in neither list). */
     static final Set<Class<?>> SHARED = Set.of(Battle.Weapon.class, Data.TrapDef.class, Battle.Target.class);
 
