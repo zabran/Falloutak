@@ -284,7 +284,7 @@ class ResearchTest {
             if (!c.eureka.counted()) gm++;
             if (c.eureka.model.contains("a way used N times")) sameWay++;
         }
-        assertEquals(30, gm);   // the 138th: + 5 (bad air, a captive away, lice found, a book read, a voice on the radio); A1b defences: + 6 (a fox, the lines chewed, fired on, a shell, raiders unseen, a night intruder); A1b: + Pit latrines (a gut disease breaks out)                                                                  // 0.250.0: + Pre-war vectors (a find); 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
+        assertEquals(18, gm);   // 30 until TODO 21: twelve of them seen by the plugin (DeedsTest);   // the 138th: + 5 (bad air, a captive away, lice found, a book read, a voice on the radio); A1b defences: + 6 (a fox, the lines chewed, fired on, a shell, raiders unseen, a night intruder); A1b: + Pit latrines (a gut disease breaks out)                                                                  // 0.250.0: + Pre-war vectors (a find); 0.127.0: + the poison plants, the Pirates' poison lab; 0.112.0: - Tranquilliser (the TTR); 0.107.0: + Pervitin kitchen, Ephedra; 0.106.0: + mould broth, phages (04i); 0.84.0: + Immunosuppressants (a graft kept a month)
         assertEquals(4, sameWay);                                                           // the rare kind (0.81.0: Prussian blue by boiling potash)
         Production pr = new Production();
         pr.shelter();

@@ -1351,13 +1351,21 @@ final class Menus {
                                 tier == 4 ? "IV" : tier == 3 ? "III" : "II", skill == null ? "" : skill};
                         String r = Part3.surgery(o.c(), skill == null ? Arrays.copyOf(args, 6) : args, pl.rnd);
                         if (r.contains("SUCCESS") || r.contains("CATASTROPHIC")) Items.take(x, "implant:" + implant);
-                        if (r.contains("SUCCESS, fitted")) Harvest.worn(o.c(), im.name(), Harvest.conditionOf(implant));   // the 214th: as worn as it came
+                        if (r.contains("SUCCESS, fitted")) {
+                            Harvest.worn(o.c(), im.name(), Harvest.conditionOf(implant));   // the 214th: as worn as it came
+                            salvageSeen(o.c());
+                        }
                         say(x, o.name() + ": " + r);
                         o.tell(r, NamedTextColor.YELLOW);
                         tellGm(x.getName() + " operated on " + o.name() + ": " + r.split("\n")[0]);
                     });
                     if (!o.npc()) say(x, "Asked " + o.name() + ".");
                 }), x -> on(x, whoOf(o.entity())));
+    }
+
+    /** TODO 21: an implant went into or came out of somebody in the base that has an infirmary. */
+    private static void salvageSeen(Character c) {
+        if (!c.outside && pl.production.buildings.stream().anyMatch(b -> "Infirmary".equals(b.kind) && b.condition > 0)) Research.deed("implant-salvage", 1);
     }
 
     static void removeAsk(Player p, Who o, Character.Effect e) {
@@ -1367,6 +1375,7 @@ final class Menus {
             double med = pl.character(p).skill("Medicine");
             Character.Effect gone = t.removeImplant(e.slot().substring("implant:".length()));
             if (gone == null) return;
+            salvageSeen(t);
             String base = gone.name().replaceAll(" \\(.*", "").replaceAll(" · Tier.*", "");
             int tier = Rules.tierOf(gone.name());
             int left = (int) Math.round(Math.max(0, gone.condition() - Rules.salvageLoss(med)));
@@ -2372,6 +2381,7 @@ final class Menus {
                     if (all) for (int k = Captives.weeksCrossed(before, pl.roster.pop.worldHours); k > 0; k--) {   // TODO 14: a week's escapes
                         Captives.Watch cw = Captives.watch(pl.roster.pop, pl.roster::statblock).harder(Laurels.guard(pl));   // Dead Evidence
                         for (Population.Person e : Captives.week(pl.roster.pop, cw, pl.rnd, pl.production::cellEscape)) {
+                            Research.deed("lockups", 1);   // TODO 21
                             say(x, "! The captive " + e.name + " (" + e.from + ") escaped: unguarded (" + cw.guards() + " guards hold " + cw.holds() + ").");
                             for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(x)) Log.send(o, Component.text("The captive " + e.name + " has escaped.", NamedTextColor.RED));
                         }

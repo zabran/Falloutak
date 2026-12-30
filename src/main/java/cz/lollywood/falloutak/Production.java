@@ -920,8 +920,22 @@ final class Production {
     final List<Building> buildings = new ArrayList<>();
     /** Recipes known beyond the start: research (part 8), a found schematic, the GM. */
     final Set<String> known = new TreeSet<>();
-    /** The fields' yield in % (the nuclear autumn's failed harvests, part 1; the GM sets it). */
-    double harvest = 100;
+    /** The GM's word over the fields' yield, % of a normal harvest; null: the year's own ({@link #harvest}). */
+    Double harvestSet;
+    /** An older save's, the GM's own then (100: never set). */
+    private Double harvest;
+
+    /** The fields' yield in % (the nuclear autumn's failed harvests, part 1): this year's, or that of the next crop that can still be sown. */
+    double harvest(boolean next) { return harvestSet != null ? harvestSet : Weather.harvest(harvestYear(next)); }
+
+    /** The year of this harvest; the next one's from the autumn on. */
+    int harvestYear(boolean next) { return Slugs.year(this) + (next && Calendar.on() && Calendar.date(day < 0 ? Diplomacy.day() : day).getMonthValue() >= 9 ? 1 : 0); }
+
+    /** "the harvest of 2048 at 25 %", "" at a whole one. */
+    String harvestText() {
+        double h = harvest(true);
+        return Math.round(h) == 100 ? "" : (Calendar.on() ? "the harvest of " + harvestYear(true) : "harvests") + " at " + Math.round(h) + " %";
+    }
 
     /** The 198th, the fields as one land ({@link Fields}): the year's plan (a crop's recipe to its plots), clover after the harvest, how
      *  many free people are called to the fields while there is work (0 = every part keeps its own crew); what of the plan this year has
@@ -2102,6 +2116,7 @@ final class Production {
         co2 = flow <= 1e-9 ? 99 : CO2_OUTSIDE + 100 * CO2_PER_PERSON * people / flow;
         if (badAir()) out.add("Bad air below ground: " + people + " people, the air units serve " + Math.round(airCap())
                 + (co2 >= 99 ? " (no air moved)" : " (CO2 ~" + Txt.f(co2) + " %)") + ": P −1, I −1 for everyone in the base");
+        if (badAir()) Research.deed(this, "filter-ventilation", 1, out);   // TODO 21
     }
 
     // ------------------------------------------------------------------ A1b: latrines and beds (`07d` §5b-5c)
@@ -2395,6 +2410,11 @@ final class Production {
     double coldShare;
     double bedAir = Double.NaN;
     double heatCarry;
+    /** The firewood the hearths burnt whose ash is not a whole unit yet. */
+    double ashCarry;
+
+    /** THE HEARTHS' ASH (TODO 23; the 43rd: *"Hearth ash - since we will have to do heating in winter, this will make sense."*): as many Fuel I burnt give a Chemicals I (ash, lye) as leaching lye takes. */
+    static double ashOf() { Recipe r = recipe("leach-lye"); return r == null ? 100 : r.inputs.get(0).count; }
 
     /**
      * The 138th (*"Weather protection for beds - tent can be heated as well, but yes it works"*; the design of the 137th: a tent a few
@@ -2452,9 +2472,11 @@ final class Production {
             int n = (int) whole, took = 0;
             for (int tr = 1; tr <= 4 && took < n; tr++) {
                 int take = Math.min(n - took, base.count("Fuel", tr, 0));
-                if (take > 0) { base.takeUnits("Fuel", tr, 0, take); took += take; }
+                if (take > 0) { base.takeUnits("Fuel", tr, 0, take); took += take; if (tr == 1) ashCarry += take; }
             }
-            if (took > 0) out.add("Heating: " + took + " Fuel burnt to keep the beds at 18 °C (" + Txt.f(kwh) + " kWh, outside " + Txt.f(t) + " °C)");
+            int ash = (int) Math.floor(ashCarry / ashOf() + 1e-9);
+            if (ash > 0) { ashCarry -= ash * ashOf(); base.addUnits("Chemicals", 1, 1, ash); }
+            if (took > 0) out.add("Heating: " + took + " Fuel burnt to keep the beds at 18 °C (" + Txt.f(kwh) + " kWh, outside " + Txt.f(t) + " °C)" + (ash > 0 ? "; the hearths' ash: +" + ash + " Chemicals I" : ""));
         }
         if (coldShare > 1e-9) out.add("Cold beds: " + Math.round(100 * coldShare) + " % of the people slept below 18 °C (outside " + Txt.f(t)
                 + " °C): their colds and flu x" + Txt.f(COLD));
@@ -2887,12 +2909,14 @@ final class Production {
                     + (walls > 0 ? " (the walls keep " + Math.round(walls * 100) + " % of the perimeter)" : "")
                     + "; clearing the area round the base drives them off, a flock of " + Geese.FLOCK + " guard geese or " + Taming.DOG_PAIR
                     + " dogs keep them off");
+        if (chewed > 0 && produced("power") > 0) Research.deed(this, "electric-fences", 1, out);   // TODO 21
         if (aboveGround && base != null) {   // TODO 77 (12-04 (1)): the lock raccoons open the store, above ground
             PowerLines.Chew th = PowerLines.food();
             double share = th.share() * (1 - geese) * (1 - walls);
             int took = share > 0 ? steal(base, share) : 0;
             if (took > 0) out.add("The store opened in the night (" + th.who() + " round the base): " + took + " portion" + (took == 1 ? "" : "s")
                     + " of food gone, the cheapest first; clearing the area round the base drives them off");
+            if (took > 0) Research.deed(this, "floodlights-and-sensors", 1, out);   // TODO 21
         }
         // RULED 12-08 (6): the free-ranging small stock above ground with nothing to shut it in for the night (a coop or pens) loses a
         // share to the foxes, the martens, the eagle-owl and the lock raccoons (`09d`); the geese keep some off [EXAMPLE]
@@ -2901,8 +2925,10 @@ final class Production {
             double n = base.count("Livestock", 2, 1) * PREY_NIGHT * (1 - geese) + preyCarry;
             int k = (int) Math.floor(n + 1e-9);
             preyCarry = Math.max(0, n - k);
-            if (k > 0 && base.takeUnits("Livestock", 2, 1, k) > 0)
+            if (k > 0 && base.takeUnits("Livestock", 2, 1, k) > 0) {
                 out.add("Foxes and martens took " + k + " of the free-ranging small stock in the night; a coop (Build a coop) or pens shut them in");
+                Research.deed(this, "hedgerows", 1, out);   // TODO 21
+            }
         }
         // round 8: the scrubbers give the people's breath and sweat back as Tier II water (no rads, the roll stays) [EXAMPLE]
         // round 9 (Marek 11-21: *"Washing takes the scrubbers' condensed water of the day first" - seems usable.*): the day's
@@ -3399,9 +3425,11 @@ final class Production {
 
     /**
      * The 199th (*"show in that page expected results based on soil+bee use"*): what one plot of this crop gives on this part of the land as {@link #finish}
-     * counts it: the soil's memory, the seed line, the ground, the harvest factor, with bees or without; by "Type|tier|name" (the crew's gifts apart).
+     * counts it: the soil's memory, the seed line, the ground, the year's harvest (what grows there now this year's, else the next one's), with bees or
+     * without; by "Type|tier|name" (the crew's gifts apart).
      */
     Map<String, Double> expect(Building b, Recipe r, boolean hive) {
+        double harvest = harvest(b.job == null || !b.job.inputsTaken || !r.id.equals(b.job.recipe));
         Map<String, Double> out = new LinkedHashMap<>();
         for (Ttr m : r.makes) {
             double n = m.count * grown(b, r, m.type, hive);
@@ -3563,6 +3591,7 @@ final class Production {
             // 09e round 4: a field on medium or heavy ground grows only Tier I food (no step, no named crop)
             boolean hot = "Food".equals(m.type) && "Field".equals(b.kind) && hotGround() && tier0 > 1;
             if (hot) tier0 = 1;
+            double harvest = harvest(false);   // 279: by the calendar
             // indoors under lamps (a grow room, round 7) out of the nuclear autumn's harvest factor; Good Harvest still the gardener's [mine]
             // the seed is set aside first, however poor the year [mine: with one harvest a year half a crop would halve the next one's fields]
             double year = "Grow room".equals(b.kind) || "Seeds".equals(m.type) && harvest > 0 ? 1 : harvest / 100 * (r.eats > 0 ? Fields.nectar(this) : 1);
@@ -3756,6 +3785,8 @@ final class Production {
         if (f != null) p = Store.read(f, Production.class);
         if (p == null) p = new Production();
         p.file = f;
+        if (p.harvest != null && p.harvest != 100) p.harvestSet = p.harvest;   // 279: a save from before the years', the GM's word kept
+        p.harvest = null;
         p.upgradeShelter();
         Fields.upgrade(p);       // the 198th: an older save's fields get all their plots
         p.upgradeSpaces();   // THE 188th: an older save's buildings get their spaces

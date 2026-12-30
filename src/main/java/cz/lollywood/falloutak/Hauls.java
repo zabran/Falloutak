@@ -175,11 +175,13 @@ final class Hauls {
             if (got.startsWith("!")) return got;
             b.readBy.add(key);
             pr.save();
+            Research.deed("libraries", 1);   // TODO 21
             return c.name + " reads " + title + " (" + h + "): " + got;
         }
         b.readBy.add(key);
         pr.save();
         String got = pl.roster.award(p, xp(b), title);
+        Research.deed("libraries", 1);
         return c.name + " reads " + title + " (" + h + "): " + got;
     }
 

@@ -975,6 +975,7 @@ final class Arena {
             at.setDirection(lay.centre(w).toVector().subtract(at.toVector()).setY(0));
             if (mode == Mode.AMBUSHED) at.setDirection(theirs.isEmpty() ? at.getDirection() : theirs.get(0).at(w).toVector().subtract(at.toVector()).setY(0));
             px += at.getX(); pz += at.getZ(); py += at.getY(); pn++;
+            if (MapView.viewing(q)) MapView.wings(q, false, false);   // TODO 74: down from over the world map
             q.teleport(at);
             border(q, lay);
             Character c = pl.character(q);
@@ -995,7 +996,7 @@ final class Arena {
             f.traps.addAll(Snares.lay(w, lay, px / pn, pz / pn, py / pn, ex / en, ez / en, Snares.next, whose, stand, new Random(seed ^ 0x7A4B5L)));
         }
         Snares.next = null;
-        f.onLeave = q -> { unborder(q); Location l = back.remove(q.getUniqueId()); if (l != null) q.teleport(l); };
+        f.onLeave = q -> { unborder(q); Location l = back.remove(q.getUniqueId()); if (l != null) q.teleport(l); if (MapView.viewing(q)) MapView.wings(q, true, true); };
         List<String> kinds = groups.stream().map(g -> g.kind().key()).distinct().toList();
         f.onEnd = () -> {
             Quests.onFight(party, kinds, Travel.beaten(f));   // 12-04 (11): a quest's fight step done by the fight won

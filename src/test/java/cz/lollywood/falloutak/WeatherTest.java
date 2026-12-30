@@ -193,6 +193,110 @@ class WeatherTest extends MockGame {
         assertEquals(h[1], h[2], 0.06);
     }
 
+    /** TODO 75 (RULED: the slowest member sets the pace): a bad leg, one who cannot walk, a beast or a cart that takes him. */
+    @Test
+    void theSlowestSetsThePace() {
+        Character a = Character.sample("Tom"), b = Character.sample("Eva"), c = Character.sample("Jan");
+        a.name = "Tom"; b.name = "Eva"; c.name = "Jan";
+        for (Character x : List.of(a, b, c)) x.carriedKg = 0;
+        List<Character> cs = List.of(a, b, c);
+        double whole = Travel.speedFactor(cs);
+        assertEquals("", Travel.slowest(cs, 0).why());
+        a.brokenLegs = 1;
+        assertEquals(0.5, Travel.slowest(cs, 0).f(), 1e-9);
+        assertEquals("Tom walks on a bad leg: the party goes at half its pace.", Travel.slowText(Travel.slowest(cs, 0)));
+        assertEquals(whole / 2, Travel.speedFactor(cs), 1e-9);
+        a.brokenLegs = 2;
+        assertEquals("Tom is carried: the party goes at half its pace.", Travel.slowText(Travel.slowest(cs, 0)), "both: a sound one bears him");
+        b.brokenLegs = 2;
+        assertEquals(0.25, Travel.slowest(List.of(a, b), 0).f(), 1e-9, "nobody sound to bear them: they crawl");
+        assertEquals(0.25, Travel.slowest(cs, 0).f(), 1e-9, "one bearer bears one");
+        assertEquals(0.5, Travel.slowest(cs, Rules.BODY_KG + 1).f(), 1e-9, "a beast takes the other");
+        assertEquals(1, Travel.slowest(cs, 2 * Rules.BODY_KG + 1).f(), 1e-9, "a cart both");
+        c.carriedKg = c.capacityKg() + 50;
+        assertEquals(0.5, Travel.slowest(cs, 2 * Rules.BODY_KG + 1).f(), 1e-9, "their load comes first");
+        b.brokenLegs = 0;
+        c.carriedKg = 0;
+        a.brokenLegs = 0;
+        a.hp = -1;
+        assertEquals(0, Travel.feet(a), "dying");
+        assertEquals(0.5, Travel.slowest(cs, 0).f(), 1e-9);
+        assertEquals("Tom cannot walk, and nobody can carry " + (a.female ? "her" : "him") + ".", Travel.slowText(Travel.slowest(List.of(a), 0)));
+    }
+
+    @Test
+    void aBadLegOnTheMarchAndOnThePage() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        Travel.map.lairs.clear(); Travel.map.bases.clear();
+        Travel.weatherSet = true;
+        double[] h = new double[2];
+        for (int k = 0; k < 2; k++) {
+            c.brokenLegs = k;
+            Travel.here("Roadside"); Travel.marched = 0; Travel.scene.clear();
+            String r = Travel.go(plugin, p, "Westtown", true, new Random(3));
+            h[k] = Travel.marched;
+            assertEquals(k > 0, r.contains(c.name + " walks on a bad leg: the party goes at half its pace."), r);
+        }
+        assertEquals(2 * h[0], h[1], 0.2);
+        Travel.menu(plugin, p);
+        assertTrue(page().text().contains("walks on a bad leg"), page().text());
+    }
+
+    /** TODO 75: the caravans in the rain, and under cover from the black rain unless they are ghouls. */
+    @Test
+    void theCaravansGoThroughTheRain() {
+        Population pop = plugin.roster.pop;
+        Population.Person one = new Population.Person();
+        one.name = "Trader"; one.group = "Traders";
+        pop.people.add(one);
+        Caravans.Trip t = new Caravans.Trip();
+        t.members.add("Trader");
+        t.legHours = 100; t.ti = 3; t.tj = 3; t.kmDay = Caravans.DAY_KM;
+        assertEquals(1, Caravans.pace(plugin, t), "no calendar, no weather");
+        today(2047, 10, 1);
+        LocalDate d = LocalDate.of(2047, 9, 1);
+        for (String w : List.of("clear", "rain", "snow", "black rain")) {
+            LocalDate x = first(w.equals("rain") ? LocalDate.of(2048, 5, 1) : d, w);
+            t.epoch = x.toEpochDay();
+            double here = Weather.offset(Travel.map, 0.5, 0.5);
+            if (Weather.kind(t.epoch, here).equals(w)) assertEquals(w.equals("clear") ? 1 : w.equals("black rain") ? 0 : Travel.WET_MARCH, Caravans.pace(plugin, t), 1e-9, w);
+        }
+        Travel.weatherSet = true; Travel.weather = "black rain";
+        assertEquals(0, Caravans.pace(plugin, t));
+        one.species = "Ghoul";
+        assertEquals(Travel.WET_MARCH, Caravans.pace(plugin, t), 1e-9, "ghouls walk in it");
+        t.hired = 1;
+        assertEquals(0, Caravans.pace(plugin, t), "their hired hand does not");
+        t.boat = true;
+        assertEquals(1, Caravans.pace(plugin, t));
+        t.boat = false; t.kmDay = 60;
+        assertEquals(1, Caravans.pace(plugin, t), "in cars");
+        double wet = Weather.roadLonger(e(2048, 5, 10)), soot = Weather.roadLonger(e(2046, 10, 10));
+        assertTrue(wet > 1.03 && wet < 1.15, "" + wet);
+        assertTrue(soot > 1.12 && soot < 1.3, "" + soot);
+    }
+
+    /** TODO 23, the 43rd: the hearths' ash. */
+    @Test
+    void theHearthsLeaveTheirAsh() {
+        Production pr = new Production();
+        pr.build("Cabin", 2, "Cabin");
+        assertEquals(100, Production.ashOf());
+        String kind = Production.KINDS.values().stream().filter(k -> k.stove(2) > 0 && k.area(2) > 0).map(k -> k.kind).findFirst().orElseThrow();
+        pr.buildings.clear();
+        pr.build(kind, 2, "House");
+        Base base = new Base(null);
+        base.addUnits("Fuel", 1, 1, 100_000);
+        Travel.air = -10;
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int k = 0; k < 30; k++) pr.heatDay(6, base, out);
+        int burnt = 100_000 - base.count("Fuel", 1, 0);
+        assertTrue(burnt > 200, "" + burnt);
+        assertEquals(burnt / 100, base.count("Chemicals", 1, 1));
+        assertTrue(out.stream().anyMatch(x -> x.contains("the hearths' ash: +")), out.toString());
+    }
+
     @Test
     void theFireWarmsThoseWhoRestAndDriesTheirFeet() {
         PlayerMock p = player();

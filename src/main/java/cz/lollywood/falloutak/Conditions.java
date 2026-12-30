@@ -86,7 +86,7 @@ final class Conditions {
      */
     static String trenchHour(Character c, double air, String weather, Random rnd) {
         if (c.dead) return null;
-        double w = wetness(c.outside && !(Travel.fire && !c.walking), weather) * (1 - c.bootsWater());
+        double w = wetness(c.outside && (c.place == Places.OPEN || c.walking) && !(Travel.fire && !c.walking), weather) * (1 - c.bootsWater());
         int before = stage(c.trench, TRENCH_AT);
         c.trench = Math.max(0, c.trench + (trenchBand(air) && c.outside ? 2 * w - 1 : -1));
         int now = stage(c.trench, TRENCH_AT);

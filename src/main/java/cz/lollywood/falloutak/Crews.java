@@ -279,7 +279,7 @@ final class Crews {
         save();
         pl.roster.save();
         return String.format(Locale.ROOT, "%d of %s set out for %s (%.1f km, %s there%s) to %s%s.%s", n, c.group, c.place, km(q),
-                Hud.clock(c.out * 60), c.vehicles.isEmpty() ? "" : (rides(c) ? ", riding: " : ", with ") + names(c), task(activity), (fetch ? "" : " for " + days + " day" + (days == 1 ? "" : "s")) + (dogs.isEmpty() ? "" : ", with " + String.join(", ", dogs)),
+                Hud.hours(c.out), c.vehicles.isEmpty() ? "" : (rides(c) ? ", riding: " : ", with ") + names(c), task(activity), (fetch ? "" : " for " + days + " day" + (days == 1 ? "" : "s")) + (dogs.isEmpty() ? "" : ", with " + String.join(", ", dogs)),
                 stay.isEmpty() ? "" : " " + String.join("; ", stay) + ".");
     }
 
@@ -293,7 +293,7 @@ final class Crews {
         if (c.out > 0) { c.back = c.walked; c.out = 0; }
         c.work = 0;
         save();
-        return c.group + "'s crew at " + c.place + " is called back: home in " + Hud.clock(c.back * 60) + ".";
+        return c.group + "'s crew at " + c.place + " is called back: home in " + Hud.hours(c.back) + ".";
     }
 
     // ------------------------------------------------------------------ the time
@@ -600,10 +600,10 @@ final class Crews {
 
     // ------------------------------------------------------------------ the page
     static String state(Crew c) {
-        if (c.out > 1e-9) return "walking to " + c.place + " (" + Hud.clock(c.out * 60) + " left)";
+        if (c.out > 1e-9) return "walking to " + c.place + " (" + Hud.hours(c.out) + " left)";
         if (c.work > 1e-9) return task(c.activity) + " at " + c.place + " (" + Txt.f(Math.ceil(c.work / 24 * 10) / 10)
                 + " days left)";
-        return "coming back from " + c.place + " (" + Hud.clock(c.back * 60) + ")";
+        return "coming back from " + c.place + " (" + Hud.hours(c.back) + ")";
     }
 
     static String carriedText(Crew c) {

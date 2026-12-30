@@ -55,8 +55,9 @@ final class Research {
      * {@code made} (units of the type and tier made in the base), {@code recipe} (runs of any of the ways), {@code assembled} (items
      * assembled for going out from parts of the type), {@code building} (that many of the kind at the tier or better; "*" any built
      * beyond the shelter's rooms), {@code stored} (that many in the store at once), {@code condition} (a building of the kind at or
-     * below the %), {@code worn} (items of the type worn out in the base's work), {@code cards} (research cards done), {@code gm}
-     * (a deed in the world: the GM credits it).
+     * below the %), {@code worn} (items of the type worn out in the base's work), {@code cards} (research cards done), {@code deed}
+     * (something done or suffered that the plugin sees itself: {@link #deed}, TODO 21), {@code gm} (a deed in the world: the GM
+     * credits it).
      */
     static final class Eureka {
         String kind = "made", type = "", building = "", part = "", text = "", model = "";
@@ -439,6 +440,33 @@ final class Research {
                 if (eurekaNow(pr, c, base) >= need) met(pr, c, out);
             }
     }
+
+    /**
+     * TODO 21 (RULED 11-28; round 5, Marek: *"I hope these will be later automated as well."*): a deed the plugin sees where it happens: a plate that
+     * saved a life, a beast beaten by hand, the first shots, an implant fitted, a graft's first month, the lines chewed, a captive gone ...
+     */
+    static void deed(Production pr, String card, int n, List<String> out) {
+        for (Card c : waiting(pr, "deed")) if (c.id.equals(card)) count(pr, c, n, out);
+    }
+
+    /** The same away from the base's own clock (a fight, an operation, a book): told to everybody. */
+    static void deed(String card, int n) {
+        Production pr = Menus.pl == null ? null : Menus.pl.production;
+        if (pr == null || n <= 0) return;
+        List<String> out = new ArrayList<>();
+        deed(pr, card, n, out);
+        if (waiting(pr, "deed").stream().anyMatch(c -> c.id.equals(card)) || !out.isEmpty()) pr.save();
+        for (String s : out) for (org.bukkit.entity.Player p : org.bukkit.Bukkit.getOnlinePlayers()) Log.send(p, net.kyori.adventure.text.Component.text(s, net.kyori.adventure.text.format.NamedTextColor.GREEN));
+    }
+
+    /** Has he a piece built of hard plates over this part. */
+    static boolean plated(Character c, cz.lollywood.falloutak.Rules.Part at) {
+        Character.Worn w = c.armourAt(at);
+        return w != null && Production.DESIGNS.values().stream().anyMatch(d -> d.armour() && d.set.equals(w.set()) && d.slot.equals(w.slot()) && d.parts.stream().anyMatch(p -> p.type.equals("Hard armour parts")));
+    }
+
+    /** What a hit would have done to him with nothing on that part, against what it did: the plate saved him ({@code plate-press}). */
+    static void plate(Character c, double bare, int got) { if (c.hp > 0 && bare >= c.hp && got < c.hp) deed("plate-press", 1); }
 
     /** A run of a way is done (the recipe kind: a way used N times, round 4's rare kind). */
     static void ran(Production pr, String recipeId, List<String> out) {

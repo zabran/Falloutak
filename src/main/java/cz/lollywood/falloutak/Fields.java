@@ -269,7 +269,11 @@ final class Fields {
                 if (!b.turn.isEmpty()) b.turnAt--;
             }
         }
-        if (s != 0 && p.fieldWinter) p.bloom.clear();   // the bees' honey counts the flowers of its own year
+        if (s != 0 && p.fieldWinter) {
+            p.bloom.clear();   // the bees' honey counts the flowers of its own year
+            String sky = skyText(p);
+            if (!sky.isEmpty()) out.add(sky);
+        }
         p.fieldWinter = s == 0;
         merge(p);
         if (s == 0) return;
@@ -278,6 +282,16 @@ final class Fields {
         plan.sort(Comparator.comparing(e -> { Recipe r = Production.recipe(e.getKey()); return r != null && Production.LEGUMES.contains(r.crop); }));
         for (Map.Entry<String, Integer> e : plan) planned(p, e.getKey(), e.getValue(), base, out);
         if (p.fieldClover) clover(p, base, out);
+    }
+
+    /** The spring's word on the year (279; `01` §3: *the first good harvest is a story beat*): what the sky lets the fields give, "" by the GM's own number or in a usual year. */
+    static String skyText(Production p) {
+        if (p.harvestSet != null || !Calendar.on()) return "";
+        int y = p.harvestYear(false);
+        double h = Weather.harvest(y), last = Weather.harvest(y - 1);
+        if (h >= 100) return last >= 100 ? "" : "The spring of " + y + ": the sky is as it was before the war. A whole harvest at last.";
+        return "The spring of " + y + ": " + (h >= 1.5 * last ? "the haze is thinning, the sun has its warmth again. The first good harvest since the war: about "
+                : h < 50 ? "a grey sky, a weak sun. The fields will give about " : "the sky is a little clearer than last year. The fields will give about ") + Math.round(h) + " % of a normal harvest.";
     }
 
     /** A part's own rotation: its next crop once a year. */

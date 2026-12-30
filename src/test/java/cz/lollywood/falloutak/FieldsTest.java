@@ -28,6 +28,7 @@ class FieldsTest extends MockGame {
     private static Production farm(int... parts) {
         Production pr = new Production();
         pr.ground = "light";
+        pr.harvestSet = 100.0;   // a whole harvest whatever the year (279)
         pr.build("Granary", 2, "Granary");
         for (int n : parts) { Production.Building b = pr.build("Field", 2, Fields.freeName(pr)); b.units = n; }
         return pr;
@@ -315,13 +316,14 @@ class FieldsTest extends MockGame {
             assertTrue(t.contains("12 April 2048, spring, 233 days to the winter. The land: 15 plots of 100 m2 (1500 m2) in 2 parts."), t);
             assertTrue(t.contains("Field, 10 plots. Last crop: potatoes (2 years running). Now: free."), t);
             assertTrue(t.contains("Field 2, 5 plots. Last crop: none yet."), t);
-            assertTrue(t.contains("Sown now it would give: potatoes 2700 portions (soil 90 %); grain 2600 portions"), t);   // the 199th
+            assertTrue(t.contains("the harvest of 2048 at 25 % of a normal one"), t);   // 279
+            assertTrue(t.contains("Sown now it would give: potatoes 675 portions (soil 90 %); grain 650 portions"), t);   // the 199th
             click("The year's plan");
             click("potatoes");
             page().click("Plan it", "n", 12f);
             assertEquals(12, pr.fieldPlan.get("field-potatoes"));
             t = page().text();
-            assertTrue(t.contains("Planned: 12 of 15 plots.") && t.contains("3390 portions: food for 3.1 people") && t.contains("the soil −210 against fresh ground"), t);   // seven of them a third year on the same ground
+            assertTrue(t.contains("Planned: 12 of 15 plots.") && t.contains("848 portions: food for 0.8 people") && t.contains("the soil −52 against fresh ground"), t);   // seven of them a third year on the same ground
             click("Clover after the harvest: no");
             assertTrue(pr.fieldClover);
             Works.fields(gm);
@@ -354,6 +356,77 @@ class FieldsTest extends MockGame {
         }
     }
 
+    /** The Food II a harvest's own line says it brought. */
+    private static int brought(List<String> out) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Field potatoes done → (\\d+) Food II").matcher(String.join("\n", out));
+        assertTrue(m.find(), out.toString());
+        return Integer.parseInt(m.group(1));
+    }
+
+    /** 279 (12-30: *"base it on the clendar"*): the harvests of record by the year, the GM's word over them. */
+    @Test
+    void theHarvestFollowsTheYears() {
+        Production pr = farm(10);
+        pr.harvestSet = null;
+        assertEquals(100, pr.harvest(false), "no calendar, no nuclear autumn");
+        assertEquals("", pr.harvestText());
+        int[][] is = {{2046, 35}, {2047, 35}, {2048, 25}, {2049, 30}, {2050, 35}, {2051, 70}, {2055, 83}, {2060, 98}, {2061, 100}, {2080, 100}, {2045, 100}};
+        for (int[] y : is) {
+            Calendar.set(Diplomacy.day(), LocalDate.of(y[0], 6, 1));
+            assertEquals(y[1], pr.harvest(false), 1e-9, y[0] + "");
+            assertEquals(y[1], pr.harvest(true), 1e-9, "in summer the next harvest is this year's");
+        }
+        Calendar.set(Diplomacy.day(), LocalDate.of(2047, 11, 1));
+        assertEquals(35, pr.harvest(false), 1e-9);
+        assertEquals(25, pr.harvest(true), 1e-9, "in autumn the next one is the coming year's");
+        assertEquals("the harvest of 2048 at 25 %", pr.harvestText());
+        Calendar.set(Diplomacy.day(), LocalDate.of(2048, 1, 10));
+        assertEquals("the harvest of 2048 at 25 %", pr.harvestText());
+        pr.harvestSet = 60.0;
+        assertEquals(60, pr.harvest(false), 1e-9);
+        assertEquals("the harvest of 2048 at 60 %", pr.harvestText());
+    }
+
+    /** What the land gives in a hard year and in the first good one; the spring says which it will be. */
+    @Test
+    void aHardYearAndTheFirstGoodHarvest() {
+        int[] food = new int[2];
+        int k = 0;
+        for (int year : new int[]{2048, 2051}) {
+            Calendar.set(0, LocalDate.of(year, 2, 28));
+            Production pr = farm(10);
+            pr.harvestSet = null;
+            pr.fieldPlan.put("field-potatoes", 10);
+            pr.fieldHands = 8;
+            Base base = store(10);
+            java.util.Map<String, Double> want = Fields.plan(pr, base).made();
+            List<String> out = run(pr, base, new Village(8, 60), 0, 270);
+            assertTrue(said(out, year == 2048 ? "a grey sky, a weak sun. The fields will give about 25 %" : "The first good harvest since the war: about 70 %"), out.stream().filter(x -> x.contains("spring")).toList().toString());
+            food[k] = brought(out);
+            assertEquals(want.entrySet().stream().filter(x -> x.getKey().startsWith("Food|")).mapToDouble(java.util.Map.Entry::getValue).sum(), food[k++], 1, "the plan's page promised it");
+            assertEquals(10, base.count("Seeds", 2, 0), "the seed first, however poor the year");
+        }
+        assertEquals(3000 * 0.25, food[0], 1);
+        assertEquals(3000 * 0.70, food[1], 1);
+        Production pr = farm(10);
+        pr.harvestSet = null;
+        Calendar.set(0, LocalDate.of(2061, 3, 1));
+        assertTrue(Fields.skyText(pr).contains("A whole harvest at last"));
+        Calendar.set(0, LocalDate.of(2062, 3, 1));
+        assertEquals("", Fields.skyText(pr));
+    }
+
+    @Test
+    void anOlderSaveKeepsTheGmsNumberAndAnUntouchedOneGetsTheYears(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.writeString(dir.resolve("production.json"), "{\"harvest\": 80.0}");
+        Production pr = Production.load(dir);
+        assertEquals(80, pr.harvestSet);
+        pr.save();
+        assertEquals(80, Production.load(dir).harvestSet, "and it stays");
+        java.nio.file.Files.writeString(dir.resolve("production.json"), "{\"harvest\": 100.0}");
+        assertNull(Production.load(dir).harvestSet, "100 was nobody's word");
+    }
+
     /** The 199th: *"please also show in that page expected results based on soil+bee use."*: what the page promises is what the harvest brings. */
     @Test
     void thePageExpectsWhatTheHarvestBrings() {
@@ -363,7 +436,7 @@ class FieldsTest extends MockGame {
             boolean bees = !land[1].isEmpty();
             Production pr = farm(10, 10, 10, 10);
             pr.ground = ground;
-            pr.harvest = 80;
+            pr.harvestSet = bees ? 80.0 : null;   // or the year's own, 25 % in 2048 (279)
             if (bees) pr.build("Apiary", 3, "Apiary");
             List<Production.Building> f = Fields.parts(pr);
             f.get(0).grew.addAll(List.of("potatoes", "potatoes", "potatoes"));

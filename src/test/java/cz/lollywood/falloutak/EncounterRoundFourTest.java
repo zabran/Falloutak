@@ -180,8 +180,11 @@ class EncounterRoundFourTest extends MockGame {
         // setting out leaves the field
         Loot.collect(f, new Random(1));
         assertFalse(Loot.bodies.isEmpty());
-        Travel.go(plugin, a, "Westtown", false, new Random(3));
-        assertTrue(Loot.bodies.isEmpty());
+        c.points[Rules.skillIndex("Survival")] += 400;   // the clumsiest butcher starved meanwhile (his food by his Survival): alive again, he can walk
+        c.survival.put(Rules.Stat.FOOD, c.max(Rules.Stat.FOOD)); c.survival.put(Rules.Stat.WATER, c.max(Rules.Stat.WATER));
+        c.arrestAt = -1; c.arrestCause = "";
+        String on = Travel.go(plugin, a, "Westtown", false, new Random(3));
+        assertTrue(Loot.bodies.isEmpty(), on);
     }
 
     private static Battle.Target raiderTarget() {

@@ -46,7 +46,7 @@ final class Weather {
     record Day(double lo, double mean, double hi, double mm, boolean wet, boolean fog, boolean black) {}
 
     private static final Month[] M = new Month[12];
-    private static final double[] BASE, KNOTS, COOLING, LIGHT, RAIN, CX, CY;
+    private static final double[] BASE, KNOTS, COOLING, LIGHT, RAIN, HARVEST, CX, CY;
     private static final double SLOW, SLOW_KEEPS, NORTH, EAST, HEIGHT, LAT, LON, HOME_M, MELT, WET_YEAR;
     private static final int FROM, X0, Y0, W, H, CELL, STEP;
     private static final byte[] LAND;
@@ -56,7 +56,7 @@ final class Weather {
     static {
         try (InputStream in = Weather.class.getResourceAsStream("/data/weather.json"); InputStream hs = Weather.class.getResourceAsStream("/data/heights.bin")) {
             JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
-            BASE = list(o, "base"); KNOTS = list(o, "knots");
+            BASE = list(o, "base"); KNOTS = list(o, "knots"); HARVEST = list(o, "harvest");
             double[] warming = list(o, "warming"), swing = list(o, "swing_warming");
             for (int m = 0; m < 12; m++) {
                 JsonObject x = o.getAsJsonArray("months").get(m).getAsJsonObject();
@@ -153,6 +153,13 @@ final class Weather {
         return v[k - 1] + (v[k] - v[k - 1]) * (y - KNOTS[k - 1]) / (KNOTS[k] - KNOTS[k - 1]);
     }
 
+    /**
+     * What the fields give in a year, % of a normal harvest (question 279, Marek 12-30: *"On the harvest, yes, base it on the clendar"*): the nuclear
+     * autumn's of record (hard for four harvests, then mild, RULED 11-22: {@code fallout_community_sim}); whole before the war, from 2061 on and
+     * without a calendar.
+     */
+    static double harvest(int year) { return !on() || year < FROM ? 100 : 100 * HARVEST[Math.min(HARVEST.length - 1, year - FROM)]; }
+
     // ------------------------------------------------------------------ the seasonal black rain (`04b` §5, RULED: each autumn, weeks of it, weaker every year; out in it +2 rads an hour in the first autumns)
     /** The share of the wet autumn days (September to November) the soot and the fallout come down with, by the years after the war [mine, EXAMPLE]. */
     private static final double[] SOOT_SHARE = {1, 0.5, 0.25};
@@ -240,15 +247,25 @@ final class Weather {
     /** Snow lies from here on (about a centimetre). */
     static final double LIES = 2;
 
+    /** The share of a month's days that are wet, by its own two chances. */
+    private static double wetShare(Month m, double rain) { double p0 = m.wetAfterDry * rain, p1 = m.wetAfterWet * rain; return p0 / (1 - p1 + p0); }
+
+    /** How much longer a road on foot takes at this time of the year, as whoever plans it reckons: its wet days a quarter slower, those of the black rain in cover. */
+    static double roadLonger(long epoch) {
+        LocalDate d = LocalDate.ofEpochDay(epoch);
+        int k = autumn(d);
+        double wet = wetShare(M[d.getMonthValue() - 1], k < 0 ? 1 : RAIN[k]), black = wet * sootShare(d);
+        return 1 / (1 - black - (wet - black) * (1 - Travel.WET_MARCH));
+    }
+
     /** A year whose March to August bring the slugs out: more rain than its months give at the mean, one year of three. */
     static boolean wetYear(int year) {
         double fell = 0, usual = 0;
         for (LocalDate d = LocalDate.of(year, 3, 1); d.getMonthValue() < 9; d = d.plusDays(1)) {
             Month m = M[d.getMonthValue() - 1];
             int k = autumn(d);
-            double r = k < 0 ? 1 : RAIN[k], p0 = m.wetAfterDry * r, p1 = m.wetAfterWet * r;
             fell += day(d.toEpochDay()).mm;
-            usual += p0 / (1 - p1 + p0) * m.mm;
+            usual += wetShare(m, k < 0 ? 1 : RAIN[k]) * m.mm;
         }
         return fell > WET_YEAR * usual;
     }
@@ -259,7 +276,30 @@ final class Weather {
     /** The air a character outside is in: the GM's when he set it, else the weather's of his hour where the party stands; NaN = none known. By the party's fire up to {@link #FIRE_C} warmer, never more than he likes. */
     static double air(Character c) {
         double t = !Double.isNaN(Travel.air) ? Travel.air : on() ? at(c.dated.epoch(c.day()), c.hourOfDay(), here()) : Double.NaN;
+        if (c.place != Places.OPEN && !c.walking && on() && Double.isNaN(Travel.air)) t = inside(c.place, c.dated.epoch(c.day()), t);
         return Travel.fire && !c.walking && !c.fighting && !Double.isNaN(t) ? Math.max(t, Math.min(t + FIRE_C, c.comfort()[0])) : t;
+    }
+
+    /**
+     * The air inside (TODO 23; Marek 11-28: *"any inside should be more iolated"*) [mine, EXAMPLE]: under an unheated roof a third of the day's swing round its mean;
+     * below the ground the mean of the year gone by, as deep earth keeps it.
+     */
+    static double inside(int place, long epoch, double open) {
+        double mean = day(epoch).mean + here();
+        return place == Places.CELLAR ? earth(epoch) + here() : mean + (open - mean) / 3;
+    }
+
+    private static long earthOf = Long.MIN_VALUE, earthSeed;
+    private static double earth;
+
+    /** The mean of the last 365 days, at the station. */
+    static double earth(long epoch) {
+        if (epoch == earthOf && earthSeed == seed) return earth;
+        long from = Math.max(Math.min(epoch, LocalDate.of(FROM, 1, 1).toEpochDay()), epoch - 364);
+        double s = 0;
+        for (long k = from; k <= epoch; k++) s += day(k).mean;
+        earthOf = epoch; earthSeed = seed;
+        return earth = s / (epoch - from + 1);
     }
 
     /** "rain, 4 °C now (1 to 7 today), snow lies": for the party where it stands. */

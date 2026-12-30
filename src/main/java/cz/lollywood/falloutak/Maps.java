@@ -67,6 +67,12 @@ final class Maps {
         };
     }
 
+    /** Is this world here: loaded, or a folder of the server's. */
+    static boolean there(String name) {
+        File c = container();
+        return Bukkit.getWorld(name) != null || c != null && new File(new File(c, name), "level.dat").isFile();
+    }
+
     /** The world by name, loaded from the server folder when it is not loaded yet; null if there is none. */
     static World world(String name) {
         World w = Bukkit.getWorld(name);

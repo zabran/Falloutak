@@ -221,7 +221,7 @@ final class Overgrowth {
         dams.remove(c[0] * m.w + c[1]);
         for (Player q : all) Hud.pass(pl.character(q), 60 * BREAK_H / all.size());
         Travel.save();
-        return "You pull the dam apart (" + Hud.clock(60 * BREAK_H / all.size()) + "): the pond runs off and the road comes out of the mud.";
+        return "You pull the dam apart (" + Hud.hours(BREAK_H / all.size()) + "): the pond runs off and the road comes out of the mud.";
     }
 
     /** What the party reads and can do of it where it stands. */

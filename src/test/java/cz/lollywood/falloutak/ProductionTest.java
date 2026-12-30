@@ -919,7 +919,7 @@ class ProductionTest {
         assertEquals(t2, base.count("Textile", 2, 1));
         // a field at half a harvest (the nuclear autumn): 10 potatoes → 5
         Production.Building field = pr.build("Field", 2, "Field");
-        pr.harvest = 50;
+        pr.harvestSet = 50.0;
         base.addUnits("Seeds", 2, 1, 1);
         base.addUnits("Gear and tools", 2, 1, 1);                                      // 17 weeks of upkeep: without a tool the field breaks (round 5)
         Crew farmer = new Crew(worker("F", "Biology", 15));
@@ -955,7 +955,7 @@ class ProductionTest {
         assertEquals(3, room.tier);
         assertEquals(0, base.count("Stone and glass", 1, 1));
         // round 7 ("Should it grow the field's Tier II ways indoors" - yes.): the whole harvest under lamps
-        pr.harvest = 50;
+        pr.harvestSet = 50.0;
         base.addUnits("Water", 3, 1, 3000);                                             // the room draws its water every day
         base.addUnits("Seeds", 2, 1, 1);
         base.addUnits("Gear and tools", 3, 1, 1);

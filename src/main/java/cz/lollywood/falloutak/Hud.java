@@ -46,6 +46,7 @@ public final class Hud {
             boolean gmSpeed = p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
             float speed = gmSpeed ? Math.max(0.2f, p.getWalkSpeed()) : switch (c.loadTier()) { case 0 -> Bodies.rooted(c) ? 0f : 0.2f; case 1, 2 -> Bodies.rooted(c) ? 0f : 0.1f; default -> 0f; };
             if (Math.abs(p.getWalkSpeed() - speed) > 1e-4) Battle.cosmetic(() -> p.setWalkSpeed(speed));
+            c.place = Places.shelter(p);   // TODO 23: a roof, a cellar on a local map
             c.submerged = headInWater(p);   // the air is read from the world; Oxygen moves only with game time (03b §3c)
             // the sun (round 15): the day by the game clock, nothing over the head, no storm in the world
             c.inSun = !c.night() && !p.getWorld().hasStorm() && p.getGameMode() != org.bukkit.GameMode.CREATIVE
@@ -285,6 +286,7 @@ public final class Hud {
         if (!c.evoGrown.isEmpty() && Menus.pl != null && Menus.pl.base != null) { Menus.pl.base.addToBank(c.evoGrown); c.evoGrown.clear(); }
         String graft = c.graftHour(java.util.concurrent.ThreadLocalRandom.current());   // 03e §4, 09e §6: the grafts' drugs and rejection
         if (graft != null) c.news.add(graft);
+        if (c.graftMonth()) Research.deed("immunosuppressants", 1);   // TODO 21
         double radsNow = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);              // 04b §3b: the lifetime's rads
         if (radsNow > c.radsSeen) c.lifetimeRads += radsNow - c.radsSeen;
         c.radsSeen = radsNow;
@@ -514,6 +516,15 @@ public final class Hud {
         if (b != null) c.news.add(b);
     }
 
+    /** Hours as a man says them: "36 min", "1 h 56 min", "3 days 4 h". */
+    static String hours(double h) {
+        long min = Math.round(Math.max(0, h) * 60);
+        if (min < 60) return min + " min";
+        if (min < 48 * 60) return min / 60 + " h" + (min % 60 == 0 ? "" : " " + min % 60 + " min");
+        return min / 1440 + " days" + (min % 1440 < 60 ? "" : " " + min % 1440 / 60 + " h");
+    }
+
+    /** Minutes and seconds, "4:30": what is counted in rounds. */
     static String clock(double minutes) { int s = (int) Math.round(minutes * 60); return s / 60 + ":" + String.format("%02d", s % 60); }
 
     /** The head under water: water, a bubble column, kelp or seagrass, or a waterlogged block at the eyes. */

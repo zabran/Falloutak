@@ -212,7 +212,7 @@ final class Tracks {
             Try.Roll roll = Try.at(Travel.scout(cs), s, need, rnd);
             if (!roll.ok()) {
                 for (Character x : cs) Try.wait(x, "trail", LOST_H);
-                return "! you lose it in this (" + Travel.weather + ", " + Hud.clock(lead.hourOfDay() * 60) + ")" + roll.text("Survival") + ": again in " + LOST_H + " h; it keeps till tomorrow night at most";
+                return "! you lose it in this (" + Travel.weather + ", " + String.format(Locale.ROOT, "%02d:%02d", (int) lead.hourOfDay(), (int) (lead.hourOfDay() * 60) % 60) + ")" + roll.text("Survival") + ": again in " + LOST_H + " h; it keeps till tomorrow night at most";
             }
         }
         trail.held = false;

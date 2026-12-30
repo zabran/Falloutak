@@ -162,17 +162,29 @@ final class MapView {
         if (Travel.map == null || Double.isNaN(Travel.pi)) return "! no world map is loaded";
         if (pl.battle.inBattle(p)) return "! not in a fight";
         place();
-        if (!viewers.containsKey(p.getUniqueId())) { viewers.put(p.getUniqueId(), p.getLocation().clone()); flew.put(p.getUniqueId(), p.getAllowFlight()); }
+        viewers.putIfAbsent(p.getUniqueId(), p.getLocation().clone());
+        flew.putIfAbsent(p.getUniqueId(), p.getAllowFlight());
         Location at = new Location(w, tokenX, ground(w, (int) Math.floor(tokenX), (int) Math.floor(tokenZ)) + HIGH, tokenZ - 30, 0f, 55f);
         p.teleport(at);
         Battle.cosmetic(() -> { p.setAllowFlight(true); p.setFlying(true); });
-        return "The world map: the red banner is your party (" + Travel.where() + "); a block here is ~28 m. Fly round freely; Back from the world map in the Travel menu.";
+        return "The world map: the red banner is your party (" + Travel.where() + "); a block here is ~28 m. Fly round freely; click a place to go there" + (Places.road.contains(p.getUniqueId()) ? "." : "; Back from the world map in the Travel menu.");
     }
+
+    /** No longer over the map: his feet on the ground again, wherever he is put. */
+    static void land(Player p) {
+        viewers.remove(p.getUniqueId());
+        Boolean f = flew.remove(p.getUniqueId());
+        if (f != null) wings(p, f, false);
+    }
+
+    /** A fight takes him down from over the map (no wings in it) and gives them back after. */
+    static void wings(Player p, boolean may, boolean up) { Battle.cosmetic(() -> { if (!up) p.setFlying(false); p.setAllowFlight(may); if (up) p.setFlying(true); }); }
 
     static boolean viewing(Player p) { return viewers.containsKey(p.getUniqueId()); }
 
     /** Back to where he was before he looked. */
     static String back(Player p) {
+        if (Places.road.contains(p.getUniqueId())) return "! you are on the road: a place's own streets are the way down (click it when your banner stands there)";
         Location l = viewers.remove(p.getUniqueId());
         Boolean f = flew.remove(p.getUniqueId());
         if (l == null) return "! you are not over the world map";

@@ -51,7 +51,7 @@ final class Works {
     static void main(Player p) {
         Production pr = pr();
         List<Component> lines = new ArrayList<>();
-        lines.add(line(pr.supply() + (pr.harvest != 100 ? " · harvests at " + Math.round(pr.harvest) + " %" : "")
+        lines.add(line(pr.supply() + (pr.harvestText().isEmpty() ? "" : " · " + pr.harvestText())
                 + (!"clean".equals(pr.ground) ? " · the fields on " + pr.ground + " ground" : ""), NamedTextColor.WHITE));
         lines.add(line("A job runs when the GM passes time for everyone: its crew works, the store gives the inputs and takes what is made.", NamedTextColor.GRAY));
         boolean obeyed = ShelterPeople.obeyed(pl, p);
@@ -288,7 +288,7 @@ final class Works {
                 + Production.floorText(plots * Fields.PLOT) + ") in " + parts.size() + (parts.size() == 1 ? " part." : " parts."), NamedTextColor.WHITE));
         List<String> now = new ArrayList<>();
         Fields.growing(pr).forEach((k, n) -> now.add(k + " " + n));
-        lines.add(line("On it: " + String.join(", ", now) + ". The ground is " + pr.ground + (pr.harvest != 100 ? ", harvests at " + Math.round(pr.harvest) + " %" : "") + "; "
+        lines.add(line("On it: " + String.join(", ", now) + ". The ground is " + pr.ground + (pr.harvestText().isEmpty() ? "" : ", " + pr.harvestText() + " of a normal one") + "; "
                 + (pr.bees(pl.base) ? "your bees pollinate it." : "no bees."), NamedTextColor.GRAY));
         String slugs = Slugs.text(pr, pl.base);   // TODO 77
         if (!slugs.isEmpty()) lines.add(line("A wet year: the Spanish slugs are out. " + slugs, NamedTextColor.RED));
@@ -813,6 +813,15 @@ final class Works {
         }, Works::bank);
     }
 
+    /** The years to come, for the GM. */
+    private static String harvestTip() {
+        if (!Calendar.on()) return "the fields' yield, % of a normal harvest";
+        StringBuilder s = new StringBuilder("what the fields give under the nuclear autumn, % of a normal harvest: ");
+        int y0 = pr().harvestYear(true);
+        for (int y = y0; y < y0 + 6; y++) s.append(y > y0 ? ", " : "").append(y).append(" ").append(Math.round(Weather.harvest(y))).append(" %");
+        return s.append(" ...; or your own word").toString();
+    }
+
     static void gmPage(Player g) {
         if (!gm(g)) return;
         Production pr = pr();
@@ -825,9 +834,10 @@ final class Works {
         b.add(btn("Give a program", "for a model of theirs (found, bought, won): every one of theirs runs it", x -> Programs.gm(Menus.pl, x)));
         b.add(btn("Build a building", "a kind and its tier (by hand: a recipe of the Base makes one too)", Works::gmBuild));
         b.add(btn("Unlock a recipe", "research (part 8), a found schematic: the researched ways", Works::gmUnlock));
-        b.add(btn("Harvest factor: " + Math.round(pr.harvest) + " %", "the fields' yield (the nuclear autumn's failed harvests, part 1)", x -> ask(x, "Harvest factor", "",
-                List.of(Ui.In.numberRange("h", Component.text("% of a normal harvest"), 0, 150).step(5f).initial((float) pr.harvest).width(300).build()),
-                form("Set", "set it", (v, y) -> { pr.harvest = Math.round(v.getFloat("h")); pr.save(); gmPage(y); }), Works::gmPage)));
+        b.add(btn("The harvest: " + Math.round(pr.harvest(true)) + " %" + (pr.harvestSet != null ? " (your word)" : Calendar.on() ? " (" + pr.harvestYear(true) + "'s own)" : ""), harvestTip(), x -> ask(x, "The harvest", harvestTip(),
+                List.of(Ui.In.bool("y", Component.text("By the years, as the sky clears")).initial(pr.harvestSet == null).build(),
+                        Ui.In.numberRange("h", Component.text("Else % of a normal harvest, every year"), 0, 150).step(5f).initial((float) (Math.round(pr.harvest(true) / 5) * 5)).width(300).build()),
+                form("Set", "set it", (v, y) -> { pr.harvestSet = Boolean.TRUE.equals(v.getBoolean("y")) ? null : (double) Math.round(v.getFloat("h")); pr.save(); gmPage(y); }), Works::gmPage)));
         b.add(btn("Fields' ground: " + pr.ground, "the strikes map's class where the fields lie (09e round 4): on medium and heavy ground the fields grow only Tier I food, "
                 + "and the skim and potash are refused; click for the next class", x -> {
             pr.ground = Production.GROUNDS.get((Production.groundIndex(pr.ground) + 1) % Production.GROUNDS.size());

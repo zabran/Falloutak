@@ -1909,10 +1909,11 @@
     "workshop-iii"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "Keep a graft alive through its first month on the pre-war tablets",
     "model": "— (the GM's: a deed the plugin does not see yet)",
-    "auto": false
+    "auto": true
    },
    "notes": [
     "the experiments' Electronics III: from Circuit boards (or found)",
@@ -2614,10 +2615,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "An armour plate stops a hit in a fight that would have put its wearer down",
     "model": "Kill a unit with a Spearman → Military Tactics",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -2649,10 +2651,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 3,
     "text": "Three raiders or beasts beaten hand to hand",
     "model": "Kill 3 Barbarians → Bronze Working",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -4016,10 +4019,11 @@
     "factory-primers"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "The base's first gunfight (its people shoot in a fight)",
     "model": "Kill a unit with a Slinger → Archery",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -5621,10 +5625,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "Livestock strays or a fox gets in among it",
     "model": "Build a Pasture → Animal Husbandry",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -5775,10 +5780,11 @@
     "iron-from-ore"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "The copper foxes chew the base's lines",
     "model": "Build 3 Workshops → Industrialization",
-    "auto": false
+    "auto": true
    },
    "notes": [
     "the experiments' Electronics III: from Circuit boards (or found)",
@@ -6125,10 +6131,11 @@
     "circuit-boards"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "Something gets into the base by night",
     "model": "Build 3 Workshops → Industrialization",
-    "auto": false
+    "auto": true
    },
    "notes": [
     "the experiments' Electronics III: from Circuit boards (or found)",
@@ -6168,10 +6175,11 @@
     "circuit-boards"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "The base's air goes bad below ground",
     "model": "Build 3 Workshops → Industrialization",
-    "auto": false
+    "auto": true
    },
    "notes": [
     "the experiments' Electronics III: from Circuit boards (or found)",
@@ -6250,10 +6258,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "A captive gets away",
     "model": "Build an Encampment → Bronze Working",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -6479,10 +6488,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "Someone in the base reads a whole book",
     "model": "Build a Library → Education",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {
@@ -6519,10 +6529,11 @@
     "edison-cell"
    ],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "A voice is heard on the radio (the prologue's event 39)",
     "model": "Build 3 Workshops → Industrialization",
-    "auto": false
+    "auto": true
    },
    "notes": [
     "Power III: from Edison cell (or Pasted plates)",
@@ -7008,10 +7019,11 @@
    ],
    "needs": [],
    "eureka": {
-    "kind": "gm",
+    "kind": "deed",
+    "count": 1,
     "text": "An implant fitted into or taken out of someone in the base's infirmary",
     "model": "—",
-    "auto": false
+    "auto": true
    },
    "notes": [],
    "experiment": {

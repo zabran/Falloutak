@@ -2108,6 +2108,7 @@ final class Raiders {
             int dtv = beakDt(t, c, c.dtAt(at, kind), kind);   // TODO 77: the guard goose's steel beak
             int dmg = Combat.damage(raw, 1, 0, 0, dtv, c.drAt(at, kind), fx.bypass());
             if (fire) dmg = Achievements.burning(c, dmg);   // TODO 114: Burning Trousers
+            if (!arc && !fire && s.fight != null && s.fight.field != null && Research.plated(c, at)) Research.plate(c, raw, dmg);   // TODO 21
             String wear = c.wearArmour(at, (int) Math.round(raw));
             String slime = t.slime > 0 ? Slime.touch(c, at, t.slime) : "";   // TODO 77: the acid slug
             if (!wear.isEmpty() || !slime.isEmpty()) Items.writeArmour(p, c);

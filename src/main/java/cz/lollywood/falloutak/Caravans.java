@@ -391,6 +391,8 @@ final class Caravans {
         double pilot;
         /** The leg's ends (sector centres) and its hours, the hours walked on it. */
         double fi, fj, ti, tj, legHours, walked, hazard, window, clock;
+        /** TODO 75: the date its clock stands at (an epoch day), and the last one it spent under cover from the black rain. */
+        long epoch, covered = Long.MIN_VALUE;
         Map<String, Integer> cargo = new LinkedHashMap<>();
         Map<String, Integer> sold = new LinkedHashMap<>(), bought = new LinkedHashMap<>(), paid = new LinkedHashMap<>();
         int income, spent, taxes, tolls;
@@ -683,6 +685,7 @@ final class Caravans {
         for (Trip t : new ArrayList<>(trips)) {
             double h = 0;
             while (h < hours - 1e-9 && trips.contains(t)) {
+                t.epoch = Weather.on() ? Calendar.date((long) Math.floor((pl.roster.pop.worldHours - hours + h) / 24)).toEpochDay() : 0;   // TODO 75: its hour's own day
                 double used = step(pl, t, Math.min(1, hours - h), rnd, out);
                 h += used;
                 if (used <= 1e-12) break;
@@ -758,13 +761,14 @@ final class Caravans {
         ps.add(base(r));
         double d = 0, v = kmDay(vehicles(r), r.people + r.hands + (r.escort.isEmpty() ? 0 : r.soldiers), r.animals, driver(r));   // TODO 82
         boolean rides = v > DAY_KM;
+        double wet = rides || !Weather.on() ? 1 : Weather.roadLonger(Weather.today());   // TODO 75
         for (int k = 1; k < ps.size(); k++) {
             double fi = ps.get(k - 1).i() + 0.5, fj = ps.get(k - 1).j() + 0.5, ti = ps.get(k).i() + 0.5, tj = ps.get(k).j() + 0.5;
             boolean water = river(ps.get(k - 1).name(), ps.get(k).name()) != null;
             if (rides) water = false;
             double railKm = rails(vehicles(r)) ? Rails.km(Rails.way(ps.get(k - 1).name(), ps.get(k).name())) : 0;   // TODO 82
             if (railKm > 0) { d += railKm / v; continue; }
-            d += Travel.map.km(fi, fj, ti, tj) / (water ? legKmDay(ps.get(k - 1).name(), ps.get(k).name()) : v) + (water ? 0 : hot(fi, fj, ti, tj)[1] / 24 * DAY_KM / v);
+            d += (Travel.map.km(fi, fj, ti, tj) / (water ? legKmDay(ps.get(k - 1).name(), ps.get(k).name()) : v) + (water ? 0 : hot(fi, fj, ti, tj)[1] / 24 * DAY_KM / v)) * (water ? 1 : wet);
         }
         return Math.max(1, (int) Math.ceil(d - 1e-9)) + stallDays(r);
     }
@@ -936,8 +940,9 @@ final class Caravans {
             if (t.stay <= 1e-9) { t.stay = 0; t.leg++; startLeg(t, t.ti, t.tj, t.path.get(t.leg - 1)); }
             return Math.max(d, 1e-6);
         }
-        double d = Math.min(dt, Math.max(0, t.legHours - t.walked));
-        t.walked += d;
+        double pace = pace(pl, t), d = Math.min(dt, pace <= 0 ? dt : Math.max(0, t.legHours - t.walked) / pace);
+        if (pace <= 0 && t.covered != t.epoch) { t.covered = t.epoch; t.log.add("under cover from the black rain"); }
+        t.walked += d * pace;
         t.clock += d;
         keep(pl, t);
         if (!trips.contains(t)) return Math.max(d, 1e-6);
@@ -960,6 +965,19 @@ final class Caravans {
             startLeg(t, t.ti, t.tj, at);
         }
         return Math.max(d, 1e-6);
+    }
+
+    /**
+     * TODO 75, the weather on its road as on the party's ({@link Travel#WET_MARCH}): rain and snow take a quarter of its way, while the black rain falls the living
+     * wait in cover; not on the water, by rail or in cars.
+     */
+    static double pace(FalloutakPlugin pl, Trip t) {
+        if (t.boat || t.kmDay > DAY_KM || !Weather.on() && !Travel.weatherSet) return 1;
+        int[] c = at(t);
+        String sky = Travel.weatherSet ? Travel.weather : Weather.kind(t.epoch, Weather.offset(Travel.map, c[0] + 0.5, c[1] + 0.5));
+        if (sky.equals("clear") || sky.equals("fog")) return 1;
+        if (sky.equals("black rain") && (t.hired > 0 || t.soldiers > 0 || t.members.stream().anyMatch(n -> !ghoul(pl.roster.pop.person(n))))) return 0;
+        return Travel.WET_MARCH;
     }
 
     /** The days' keep due by the trip's clock, each bought where the caravan is (35th). */
@@ -1495,7 +1513,7 @@ final class Caravans {
             double[] h = legHazards(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);
             String danger = surv >= 100 ? Math.round(100 * (1 - Math.exp(-h[0]))) + " % a hostile meeting" : surv >= 50 ? dangerWord(h[0]) : "";
             double[] hk = hot(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5);   // 77th: the hot patches, gone round
-            if (surv >= 50 && hk[0] >= 0.05) danger += String.format(Locale.ROOT, "%shot ground %.1f km, gone round (+%s)", danger.isEmpty() ? "" : ", ", hk[0], Hud.clock(hk[1] * 60));
+            if (surv >= 50 && hk[0] >= 0.05) danger += String.format(Locale.ROOT, "%shot ground %.1f km, gone round (+%s)", danger.isEmpty() ? "" : ", ", hk[0], Hud.hours(hk[1]));
             String toll = eco < 50 ? "" : String.format(Locale.ROOT, "about %.1f patrols who take a toll (%s)", h[1], h[3] <= 0 ? Tolls.law(h[3]) : "up to " + Tolls.pct(Tolls.top(h[3])) + " of all you carry, each as he likes")
                     + (h[2] >= 0.05 ? String.format(Locale.ROOT, ", about %.1f customs posts taking %d %% of the goods' worth", h[2], Math.round(100 * CUSTOMS)) : "");
             l.add(a.name() + " - " + z.name() + " (" + Math.round(Travel.map.km(a.i() + 0.5, a.j() + 0.5, z.i() + 0.5, z.j() + 0.5)) + " km): "
@@ -1545,7 +1563,7 @@ final class Caravans {
 
     static String state(Trip t) {
         String to = t.path.get(t.leg);
-        return (t.leg == t.path.size() - 1 ? "coming home" : "on the way to " + to) + " (" + Hud.clock(Math.max(0, t.legHours - t.walked) * 60) + " left on the leg), "
+        return (t.leg == t.path.size() - 1 ? "coming home" : "on the way to " + to) + " (" + Hud.hours(Math.max(0, t.legHours - t.walked)) + " left on the leg" + (Weather.on() && t.covered == Weather.today() ? ", under cover from the black rain" : "") + "), "
                 + Math.round(kg(t.cargo)) + " kg, " + Barter.money(t.purse);
     }
 

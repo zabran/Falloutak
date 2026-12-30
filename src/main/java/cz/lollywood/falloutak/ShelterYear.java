@@ -72,7 +72,7 @@ final class ShelterYear {
     static final int CONTACT = 45;
     /** The shelter's feast days: 5 July, 28 October, Christmas Eve, New Year, Easter 2047, from a day D in May 2046 (RULED; its 15th mine). */
     static final Set<Integer> HOLIDAYS = Set.of(52, 167, 224, 232, 335);
-    static final int HOLIDAY = 38;
+    static final int HOLIDAY = 38, VOICE = 39;
     static final List<Event> DECK = load();
     static State st = new State();
     static Path file;
@@ -208,6 +208,7 @@ final class ShelterYear {
             if (!l.isEmpty()) room = l.get(rnd.nextInt(l.size())).id;
         } else if (!e.room.isEmpty() && room(w, e.room) != null) room = room(w, e.room).id;
         Production.Building b = w.production().building(room);
+        if (e.n == VOICE) Research.deed(w.production(), "radio", 1, out);   // TODO 21
         String done = apply(w, e.hit, room, rnd);
         out.add("* " + e.name + (b == null || !e.room.equals("random") ? "" : " (" + b.name + ")") + ". " + e.says + (done.isEmpty() ? "" : " [" + done + "]"));
         if (e.check()) {

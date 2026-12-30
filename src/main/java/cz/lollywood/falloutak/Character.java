@@ -168,6 +168,8 @@ public final class Character {
     /** 186: the base's air is bad today (below ground, more people than its air units serve): P −1, I −1 while in the base. */
     public boolean baseBadAir;
     public boolean outside = false;
+    /** What stands over him on a local map now ({@link Places#shelter}: the sky, a roof, the ground), read from the world every second. */
+    transient int place;
     public int brokenLegs = 0;
     /**
      * `04i` §6a (RULED round 2, Marek 11-27: *"Stimpak, Hypo, Trauma pack - thank you, this works a lot better."*): HELD HP, the Super
@@ -1886,6 +1888,11 @@ public final class Character {
         List<Effect> l = new ArrayList<>();
         for (Effect e : effects) if (e.source().equals("graft")) l.add(e);
         return l;
+    }
+
+    /** A graft that needs the drugs came through its first month on the pre-war tablets this hour (TODO 21). */
+    public boolean graftMonth() {
+        return immuno() >= 2 && grafts().stream().anyMatch(e -> e.other().getOrDefault("graft_drugs", 0.0) > 0 && Math.abs(e.other().getOrDefault("graft_hours", 0.0) - MONTH) < 1e-9);
     }
 
     /** One game hour of the grafts: the arm's nerves regrow, two weeks without the drugs reject, the month's roll. Null when nothing happened. */

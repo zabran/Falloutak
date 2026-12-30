@@ -214,7 +214,7 @@ final class Travel {
         Tracks.clear();
         Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
-        Weather.seed = 0; weather = "clear"; weatherSet = fire = false;
+        Weather.seed = 0; weather = "clear"; weatherSet = fire = false; Places.road.clear();
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
         searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
@@ -271,6 +271,7 @@ final class Travel {
                     Safe s = new Safe(a.get(0).getAsInt() + di, a.get(1).getAsInt() + dj, a.get(2).getAsInt());
                     if (!moved || map.inside(s.i(), s.j())) safe.add(s);
                 });
+                if (o.has("road")) o.getAsJsonArray("road").forEach(e -> Places.road.add(java.util.UUID.fromString(e.getAsString())));
                 if (o.has("nests")) o.getAsJsonArray("nests").forEach(e -> {
                     var a = e.getAsJsonArray();
                     NestsGone n = new NestsGone(a.get(0).getAsInt() + di, a.get(1).getAsInt() + dj, a.get(2).getAsInt());
@@ -321,6 +322,9 @@ final class Travel {
         if (!Double.isNaN(air)) o.addProperty("air", air);
         if (Weather.seed != 0) o.addProperty("weatherSeed", Weather.seed);
         if (weatherSet) o.addProperty("weather", weather);   // the GM's word holds over a restart too
+        com.google.gson.JsonArray ro = new com.google.gson.JsonArray();   // TODO 74: who is on the road, over the map
+        for (java.util.UUID u : Places.road) ro.add(u.toString());
+        o.add("road", ro);
         if (fire) o.addProperty("fire", true);
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
@@ -361,6 +365,8 @@ final class Travel {
         List<Player> l = new ArrayList<>();
         l.add(p);
         for (Entity e : p.getNearbyEntities(PARTY_BLOCKS, PARTY_BLOCKS, PARTY_BLOCKS)) if (e instanceof Player q) l.add(q);
+        if (Places.road.contains(p.getUniqueId()))   // TODO 74: on the road one party, however far they fly apart over the map
+            for (java.util.UUID u : Places.road) { Player q = org.bukkit.Bukkit.getPlayer(u); if (q != null && !l.contains(q)) l.add(q); }
         return l;
     }
 
@@ -375,9 +381,43 @@ final class Travel {
 
     /** The same with a vehicle that takes {@code loadKg} of what they carry over their limits (TODO 82). */
     static double speedFactor(List<Character> cs, double loadKg) {
-        double f = 1 + Math.min(100, Math.max(0, best(cs, "Survival"))) / 100;
-        if (loadKg <= 0 || Vehicles.over(cs) > loadKg) for (Character c : cs) if (c.loadTier() >= 1) { f *= 0.5; break; }
-        return f * Feats.pace(cs);   // TODO 59: Pathfinder
+        double f = 1 + Math.min(100, Math.max(0, best(cs, "Survival"))) / 100, slow = slowest(cs, loadKg).f();
+        if (loadKg <= 0 || Vehicles.over(cs) > loadKg) for (Character c : cs) if (c.loadTier() >= 1) { slow = Math.min(slow, 0.5); break; }
+        return f * slow * Feats.pace(cs);   // TODO 59: Pathfinder
+    }
+
+    /** TODO 75: a man on another's back, or on a litter: whoever bears him is over his own limit, so half the pace, as with any such load. */
+    static final double CARRIED = 0.5;
+
+    /** The slowest member's share of a whole man's pace, and who he is ("" nobody). */
+    record Pace(double f, String why) {}
+
+    /** What he makes on his own feet: a broken or missing leg half, both a quarter (as his steps in a fight, {@link Rules#LEGS_AP}); dying or senseless, none. */
+    static double feet(Character c) {
+        if (c.dead) return 1;
+        if (c.hp <= 0 || c.unconscious() || c.inArrest()) return 0;
+        int n = Math.min(2, Math.max(c.brokenLegs, c.missingLegs()));
+        return n <= 0 ? 1 : 1 / Rules.LEGS_AP[n];
+    }
+
+    /**
+     * THE SLOWEST SETS THE PACE (TODO 75, RULED 11-21 and 11-30): a lame one hobbles, one who cannot walk (or only crawls) is carried by a sound one,
+     * a bearer each; what the beasts, the robots or the vehicle can still take ({@code loadKg} less the party's own overload) carries him for nothing.
+     */
+    static Pace slowest(List<Character> cs, double loadKg) {
+        List<Character> lame = new ArrayList<>(cs.stream().filter(c -> feet(c) < 1).toList());
+        lame.sort(java.util.Comparator.comparingDouble(Travel::feet));
+        long sound = cs.stream().filter(c -> !c.dead && feet(c) >= 1).count();
+        double spare = loadKg - Vehicles.over(cs), f = 1;
+        String why = "";
+        for (Character c : lame) {
+            double kg = Rules.BODY_KG + c.carriedKg, own = feet(c);
+            if (spare >= kg) { spare -= kg; continue; }
+            boolean borne = own < CARRIED && sound > 0;
+            if (borne) { sound--; own = CARRIED; }
+            if (own < f) { f = own; why = c.name + (borne ? " is carried" : own <= 0 ? " cannot walk, and nobody can carry " + (c.female ? "her" : "him") : " walks on a bad leg"); }
+        }
+        return new Pace(f, why);
     }
 
     /**
@@ -697,6 +737,7 @@ final class Travel {
 
     /** The march to a point of the map ({@code pace}: 1, a trail's {@link Tracks#PACE}). */
     static String goTo(FalloutakPlugin pl, Player p, String toName, double ti, double tj, double pace, boolean push, Random rnd) {
+        Places.follow(p);   // TODO 74
         List<Player> ps = party(p);
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
@@ -713,6 +754,8 @@ final class Travel {
         if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
         boolean rides = ride != null && ride.rides();
         double packs = Training.packs(pl.production, null) + Programs.packs(pl.roster.pop);   // the 200th: their dogs and goats with packs; TODO 230: their robots
+        Pace slow = slowest(cs, (ride == null ? 0 : ride.load()) + packs);   // TODO 75
+        if (slow.f() <= 0) return "! " + slow.why();
         Walk wk = ride == null ? walk(pi, pj, ti, tj, speedFactor(cs, packs) * pace * (wet ? WET_MARCH : 1), lead.hourOfDay(), marched, push, counter, rnd)
                 : drive(ride, cs.size(), pi, pj, ti, tj, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
         if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
@@ -737,16 +780,21 @@ final class Travel {
         if (!weeks.isEmpty()) tellGm("travel: " + weeks);
         marched += wk.hours();
         double fi = pi, fj = pj;
+        Places.lift(pl, ps);   // TODO 74: out of a local map, over their banner
         pi = wk.i(); pj = wk.j();
         double stand = hereRads(counter);
         for (Character c : cs) c.locationRads = stand;   // where they now stand (77th)
         if (wk.rads() > 0) tellGm(String.format(Locale.ROOT, "travel: the party walked through hot ground, %.0f rads each before resistance%s", wk.rads(),
                 counter ? " (heavy ground: no way round)" : " (no Geiger counter)"));
-        MapView.walk(pl, fi, fj, pi, pj, (int) Math.min(80, Math.max(10, wk.km() * 4)));   // on Arag's world: 4 ticks a km, 0.5 to 4 s
+        int steps = (int) Math.min(80, Math.max(10, wk.km() * 4));
+        MapView.walk(pl, fi, fj, pi, pj, steps);   // on Arag's world: 4 ticks a km, 0.5 to 4 s
+        if (wk.encs().isEmpty() && "arrived".equals(wk.why()) && Places.under() != null)   // TODO 74: into the place, once the banner stands there
+            org.bukkit.Bukkit.getScheduler().runTaskLater(pl, () -> { if (p.isOnline() && scene.isEmpty() && Places.under() != null) { String in = Places.enter(pl, p); if (!in.isEmpty()) say(p, in); } }, steps + 10L);
         dest = "";
-        StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
+        StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.hours(wk.hours()),
                 toName, where(), lead.timeText()));
         if (wet && ride == null) out.append(" The ").append(weather).append(" made it a quarter slower.");
+        if (!rides && !slow.why().isEmpty()) out.append(" ").append(slowText(slow));
         if (ride == null) { String laid = Snares.march(map, cs, Snares.sectors(fi, fj, pi, pj), rnd); if (!laid.isEmpty()) { out.append(laid).append("\n"); tellGm("travel: traps on the way:" + laid); } }   // the 212th
         if (!wk.encs().isEmpty()) meet(wk.encs(), cs, lead, rnd, out);
         else out.append(" ").append(switch (wk.why()) {
@@ -761,7 +809,7 @@ final class Travel {
         if (Vehicles.lastCleared > 0) out.append("\nYou cleared ").append(Vehicles.lastCleared).append(Vehicles.lastCleared == 1 ? " blocked stretch" : " blocked stretches").append(" of the road: it stays open.");
         if (Vehicles.lastFilled > 0) out.append("\nYou filled ").append(Vehicles.lastFilled == 1 ? "a hole" : Vehicles.lastFilled + " holes").append(" where a Krtek's tunnels had let the road fall in.");
         if (Vehicles.lastDams > 0) out.append("\nYou broke ").append(Vehicles.lastDams == 1 ? "a beavers' dam" : Vehicles.lastDams + " beavers' dams").append(": the pond ran off the road.");
-        if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.clock(lastDetourH * 60)));
+        if (lastDetourH > 0) out.append(String.format(Locale.ROOT, "\nThe Geiger counter clicked on the way: you went round hot ground (%s more).", Hud.hours(lastDetourH)));
         String bird = wk.encs().isEmpty() ? Roost.pass(map, lead.hourOfDay(), DIG) : "";   // TODO 77: the Pirates' messenger
         if (!bird.isEmpty()) out.append("\n").append(bird);
         if (stand > 0 && counter) out.append(String.format(Locale.ROOT, "\nThe Geiger counter: %.0f rads an hour here.", stand));
@@ -1344,7 +1392,7 @@ final class Travel {
         boolean gm = p.hasPermission("falloutak.gm");
         switch (arg) {
             case "" -> { menu(pl, p); return null; }
-            case "where" -> { return "The party is " + where() + "; " + WorldMap.SEASONS[season] + "; marched today " + Hud.clock(marched * 60) + "."; }
+            case "where" -> { return "The party is " + where() + "; " + WorldMap.SEASONS[season] + "; marched today " + Hud.hours(marched) + "."; }
             case "to", "push" -> {
                 if (a.length < 2) return "/travel to <place>";
                 return go(pl, p, String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)), arg.equals("push"), pl.rnd);
@@ -1526,11 +1574,14 @@ final class Travel {
         menu(pl, p);
     }
 
+    /** "Tom walks on a bad leg: the party goes at half its pace." */
+    static String slowText(Pace s) { return s.why() + (s.f() <= 0 ? "." : ": the party goes at " + (s.f() >= 0.5 ? "half" : "a quarter of") + " its pace."); }
+
     /** The weather and what his clothes make of it: walking and lying still. */
     static void airLines(Character c, List<Component> lines) {
         double t = c.outside ? c.airTemp() : !Double.isNaN(air) ? air : Weather.on() ? Weather.at(epoch(c), c.hourOfDay(), Weather.here()) : Double.NaN;
         if (Double.isNaN(t)) { lines.add(line("The weather: " + weather + ".", NamedTextColor.GRAY)); return; }
-        lines.add(line("The weather: " + (Double.isNaN(air) ? Weather.text(epoch(c), c.hourOfDay(), Weather.here()) : weather + ", " + Weather.deg(air)) + (fire ? "; your fire burns" : "") + ".", NamedTextColor.GRAY));
+        lines.add(line("The weather: " + (Double.isNaN(air) ? Weather.text(epoch(c), c.hourOfDay(), Weather.here()) : weather + ", " + Weather.deg(air)) + (fire ? "; your fire burns" : "") + (c.place == Places.OPEN || Double.isNaN(t) || !c.outside ? "" : "; here " + Places.shelterText(c.place) + " " + Weather.deg(t)) + ".", NamedTextColor.GRAY));
         int[] cf = c.comfort();
         int walk = Rules.ACT_SHIFT.get("walk");
         double low = Double.isNaN(air) ? Weather.day(epoch(c)).lo() + Weather.here() + (fire ? Weather.FIRE_C : 0) : air;
@@ -1541,6 +1592,7 @@ final class Travel {
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
+        Places.follow(p);   // TODO 74: the banner where he walked to on a local map
         if (map != null) Tribute.tick(pl);   // 34th: the protected towns' weeks, a raid answered by coming
         if (map == null) {
             lines.add(line("No world map is loaded: worldmap.json (fallout_danger_sim.py --export) belongs in the plugin's folder.", NamedTextColor.RED));
@@ -1556,8 +1608,12 @@ final class Travel {
         String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") ? Hack.heard(map, pi, pj) : "";   // the 214th
         if (!air.isEmpty()) lines.add(line(air, NamedTextColor.GREEN));
         dayWeather(c);
-        lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
+        lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + " · marched today " + Hud.hours(marched) + " of 8 h", NamedTextColor.GRAY));
         airLines(c, lines);
+        List<Character> party = party(p).stream().map(pl::character).toList();
+        Vehicles.Ride with = Vehicles.ride(pl.production, party);
+        Pace slow = with != null && with.rides() ? new Pace(1, "") : slowest(party, (with == null ? 0 : with.load()) + Training.packs(pl.production, null) + Programs.packs(pl.roster.pop));   // TODO 75
+        if (!slow.why().isEmpty()) lines.add(line(slowText(slow), NamedTextColor.RED));
         if (Arena.current != null && !Arena.current.over && Arena.current.talk != null && p.hasPermission("falloutak.gm"))
             b.add(btn("GM: they attack now", "the talk on the battle map goes wrong at once: they act first (09d round 5)", x -> { say(x, gmAttack(pl)); }));
         if (!Loot.bodies.isEmpty())
@@ -1690,7 +1746,13 @@ final class Travel {
             if (marched >= MARCH_H - 1e-9 && !dest.isEmpty())
                 b.add(btn("Push on to " + dest, "past the day's 8 hours (sleep debt, part 4)", x -> { say(x, go(pl, x, dest, true, pl.rnd)); menu(pl, x); }));
         }
-        if (MapView.viewing(p)) b.add(btn("Back from the world map", "to where you were", x -> { say(x, MapView.back(x)); menu(pl, x); }));
+        WorldMap.Unique in = Places.under();   // TODO 74: the local map under the banner
+        boolean road = Places.road.contains(p.getUniqueId());
+        if (road) lines.add(line("You are on the road, over the world map: click a place to go there" + (in == null ? "." : ", or " + in.name() + " to go in."), NamedTextColor.AQUA));
+        if (in != null && scene.isEmpty() && !in.world().equals(p.getWorld().getName()) && Maps.there(in.world()))
+            b.add(btn("Go into " + in.name(), "the place itself, on foot, a block a metre: the whole party", x -> { String r = Places.enter(pl, x); say(x, r.isEmpty() ? "! nobody to go in" : r); }));
+        if (road) { }
+        else if (MapView.viewing(p)) b.add(btn("Back from the world map", "to where you were", x -> { say(x, MapView.back(x)); menu(pl, x); }));
         else b.add(btn("Look at the world map", "Arag's Czechia, ~28 m a block: up over your party's banner, flying", x -> { say(x, MapView.look(pl, x)); }));
         if (p.hasPermission("falloutak.gm")) {
             b.add(btn("GM: the area's table", "who is here, by share and type (the hidden camps' too)", x -> { say(x, String.join("\n", table())); menu(pl, x); }));

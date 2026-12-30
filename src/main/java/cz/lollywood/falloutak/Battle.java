@@ -3553,6 +3553,7 @@ public final class Battle implements Listener {
                         : " Empty: click it to reload (" + rap + " AP" + (rap > c.apMax() ? ", over several turns" : "") + ").");
             }
             if (!Accessories.quiet(s.acc.get(w.tag))) s.gunfire = true;   // 05d §5: a suppressor
+            if (w.skill.equals("Guns") && s.fight != null && s.fight.field != null) Research.deed("bullet-moulds", 1);   // TODO 21
             if (cw != null && cw.clearsSmoke() && !w.melee()) {   // TODO 98: a CoS rifle's muzzle blast
                 int gone = clearSmoke(pl.zones, p.getEyeLocation(), a.target().getEyeLocation());
                 if (gone > 0) log.append(" The muzzle blast blows ").append(gone == 1 ? "the cloud" : gone + " clouds").append(" in front of it away.");
@@ -3570,6 +3571,7 @@ public final class Battle implements Listener {
             if (s.own) s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), drawOf(w), Integer::sum);
             if (ammoOf(s, w) <= 0) log.append(" The cell is spent: the next click swaps it (").append(reloadAp(c, w, false)).append(" AP).");
         }
+        if (w.melee() && s.fight != null && s.fight.field != null) Research.deed("stock-removal", Feats.down(s) - downBefore);   // TODO 21
         if (inBattle(p)) log.append(Feats.after(s, c, downBefore, r.hit()));   // TODO 59: a kill's AP, the streak
         if ((w.blastMax > 0 || Combat.fireWeapon(w.damageType)) && inBattle(p)) scorch(p, s, c, w.maxDmg > 0 ? w.maxDmg : w.blastMax, log);
         Log.send(p, Component.text(log.toString(), NamedTextColor.GRAY));
@@ -3853,7 +3855,7 @@ public final class Battle implements Listener {
         boolean arc = w.damageType.equals("Electrical");   // 05d round 5: his armour's Isolation stops it, not its plates
         String kind = arc ? "Isolation" : "Normal";
         boolean bullet = w.skill.equals("Guns") || w.skill.equals("Energy Weapons");
-        int total = 0, elec = 0;
+        int total = 0, elec = 0, bare = 0;
         Rules.Part first = null;   // {@code struck}: the part he aimed at, or where the first round lands ({@link #landsOn}); null: drawn here
         List<String> each = new ArrayList<>();
         Set<String> notes = new LinkedHashSet<>();   // the shield, the wall, the wear: each said once
@@ -3873,6 +3875,8 @@ public final class Battle implements Listener {
                 dmg += zap;
                 elec += zap;
             }
+            if (s.fight != null && s.fight.field != null && Research.plated(c, hitAt)) bare += arc ? dmg : Combat.damage(raw, 1, 0, w.ammoPenetration, 0, 0, true);   // TODO 21
+            else bare += dmg;
             String wear = c.wearArmour(hitAt, (int) Math.round(raw));
             if (!wear.isEmpty()) Items.writeArmour(p, c);
             if (rounds > 1) wear += c.wearOnHit(hitAt, dmg, crit && i == 0);   // the clothes of each part struck (one round: hitPlayer's own)
@@ -3882,6 +3886,7 @@ public final class Battle implements Listener {
             total += dmg;
         }
         if (first == null) return 0;
+        Research.plate(c, bare, total);
         if (rounds == 1) log.append(" on your ").append(first.label).append(", ").append(total).append(" HP (");
         else log.append(" ").append(rounds).append(" rounds, ").append(total).append(" HP: ").append(String.join(", ", each)).append(" (");
         log.append(w.minDmg).append("-").append(w.maxDmg).append(rounds > 1 ? " a round, " : ", ").append(w.ammo).append("; your DT ").append(c.dtAt(first, "Normal"))
