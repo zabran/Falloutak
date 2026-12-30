@@ -147,10 +147,13 @@ final class Tracks {
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
         Character lead = pl.character(p);
+        Travel.dayWeather(lead);
+        String stop = Travel.cover(cs);   // TODO 75
+        if (!stop.isEmpty()) return stop;
         Travel.Walk wk = Travel.stay(LOOK_H, lead.hourOfDay(), Travel.geiger(pl, ps), rnd);
         for (Character c : cs) { c.outside = true; Hud.pass(c, wk.hours() * 60); }
         Travel.today = lead.day();
-        Travel.dayWeather(lead.day(), rnd);
+        Travel.dayWeather(lead);
         StringBuilder out = new StringBuilder();
         if (!wk.encs().isEmpty()) {
             found = List.of(); foundAt = -1;
@@ -199,7 +202,7 @@ final class Tracks {
         WorldMap.Kind k = m.kinds.get(trail.key);
         WorldMap.Src l = k == null ? null : lairOf(m, trail);
         if (l == null || lead.day() > trail.until) { trail = null; Travel.save(); return "! the trail has gone cold"; }
-        Travel.dayWeather(lead.day(), rnd);
+        Travel.dayWeather(lead);
         int[] c = Travel.cell(Travel.pi, Travel.pj);
         int need = need(k, size(k, l), trail.one && !Quests.knows(k.key()), m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
         double s = Travel.scouting(cs);

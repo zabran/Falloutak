@@ -151,18 +151,19 @@ final class Travel {
     static Path tickFile;
     static int tickDay = Integer.MIN_VALUE;
     static final double STEP_KM = 0.2, WINDOW_H = 4, MARCH_H = 8, PARTY_BLOCKS = 50;
-    /** The day's weather on the world map (09d round 5): drawn each day by the season, unless the GM set it. */
+    /** The day's weather on the world map (09d round 5): the simulated weather's ({@link Weather}, TODO 23), unless the GM set it. */
     static final String[] WEATHER = {"clear", "rain", "fog", "snow", "black rain"};
-    /** The day's weather's shares by season (winter .. autumn) over {@link #WEATHER} [mine, EXAMPLE: Central Europe's in the nuclear autumn]. */
-    static final double[][] WEATHER_SHARE = {{0.45, 0.10, 0.20, 0.25, 0}, {0.55, 0.30, 0.10, 0.05, 0}, {0.65, 0.30, 0.05, 0, 0}, {0.45, 0.30, 0.25, 0, 0}};
     static String weather = "clear";
-    /** The air of the party's place in °C, set by the GM ({@code /travel air}); NaN = none set: the body counts it comfortable (04 §3.1). */
+    /** The air in °C set by the GM ({@code /travel air}), over the weather's; NaN = the weather's own ({@link Weather#air}). */
     static double air = Double.NaN;
+    /** The party's fire burns where it stands, until it goes on (04 §2: +10 °C for who rests by it). */
+    static boolean fire;
+    /** On foot in the rain or the snow (TODO 75, RULED 11-30: *"normal rain just slows it by some coeficient and may cause wet feet"*) [the quarter EXAMPLE]. */
+    static final double WET_MARCH = 0.75;
     /** The team's Wild Wasteland setting (02e, Marek: *"this is settings more for whole team."*): the GM's absurd options on (04d round
      *  8: a man's bitten groin can be cut away like a finger). */
     static boolean wildWasteland = false;
     static boolean weatherSet;
-    static int weatherDay = Integer.MIN_VALUE;
     /** The conditions' difficulty at most (Marek: *"the difficulty should should go up +50"*). */
     static final int CONDITIONS_MAX = 50;
     /**
@@ -213,6 +214,7 @@ final class Travel {
         Tracks.clear();
         Rails.mended.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
+        Weather.seed = 0; weather = "clear"; weatherSet = fire = false;
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
         pi = pj = Double.NaN; season = 3; marched = 0; marchDay = Integer.MIN_VALUE; scene.clear(); dug.clear(); dest = ""; cleared.clear(); feuds.clear();
         searched.clear(); foraged.clear(); safe.clear(); nestsGone.clear(); renewDay = today = Integer.MIN_VALUE; clearing = null; clearFight = null;
@@ -240,6 +242,9 @@ final class Travel {
                 if (o.has("feuds")) o.getAsJsonArray("feuds").forEach(e -> feuds.add(e.getAsString()));
                 if (o.has("tickDay")) tickDay = o.get("tickDay").getAsInt();
                 air = o.has("air") ? o.get("air").getAsDouble() : Double.NaN;
+                Weather.seed = o.has("weatherSeed") ? o.get("weatherSeed").getAsLong() : 0;
+                if (o.has("weather")) { weather = o.get("weather").getAsString(); weatherSet = true; }
+                fire = o.has("fire") && o.get("fire").getAsBoolean();
                 if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
                 if (o.has("sunk")) o.getAsJsonArray("sunk").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.sunk.add(k); });   // TODO 77
                 if (o.has("dams")) { Overgrowth.dams = new java.util.TreeSet<>(); o.getAsJsonArray("dams").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Overgrowth.dams.add(k); }); }   // TODO 77
@@ -297,7 +302,7 @@ final class Travel {
     static boolean here(String name) {
         WorldMap.Place q = map == null ? null : map.place(name);
         if (q == null) return false;
-        pi = q.i() + 0.5; pj = q.j() + 0.5; scene.clear(); dug.clear(); save();
+        pi = q.i() + 0.5; pj = q.j() + 0.5; scene.clear(); dug.clear(); fire = false; save();
         MapView.moved();
         return true;
     }
@@ -314,6 +319,9 @@ final class Travel {
         o.addProperty("i", pi); o.addProperty("j", pj); o.addProperty("season", season); o.addProperty("marched", marched);
         o.addProperty("marchDay", marchDay);
         if (!Double.isNaN(air)) o.addProperty("air", air);
+        if (Weather.seed != 0) o.addProperty("weatherSeed", Weather.seed);
+        if (weatherSet) o.addProperty("weather", weather);   // the GM's word holds over a restart too
+        if (fire) o.addProperty("fire", true);
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
         if (!Vehicles.sunk.isEmpty()) o.add("sunk", new Gson().toJsonTree(Vehicles.sunk));   // TODO 77: the Krtek's holes
@@ -429,15 +437,51 @@ final class Travel {
     /** The clumsiest of a group: the kind's Sneak less 3 a head beyond the first, at most 15 less [mine, EXAMPLE]. */
     static int worstSneak(int sneak, int count) { return Math.max(0, sneak - Math.min(15, 3 * Math.max(0, count - 1))); }
 
-    /** The day's weather: drawn by the season once a day, unless the GM set it. */
-    static void dayWeather(int day, Random rnd) {
-        if (day == weatherDay) return;
-        weatherDay = day;
-        if (weatherSet) return;
-        double u = rnd.nextDouble(), acc = 0;
-        double[] w = WEATHER_SHARE[Math.max(0, Math.min(3, season))];
-        weather = WEATHER[0];
-        for (int k = 0; k < WEATHER.length; k++) { acc += w[k]; if (u < acc) { weather = WEATHER[k]; break; } }
+    /** The day's weather where the party stands, by its own day, unless the GM set it (without a calendar it stays as it is). */
+    static void dayWeather(Character lead) {
+        if (!weatherSet && Weather.on()) weather = Weather.kind(epoch(lead), Weather.here());
+    }
+
+    /** The day of the world's weather his own clock stands in. */
+    static long epoch(Character c) { return c.dated.epoch(c.day()); }
+
+    /** The day's weather at a sector, for the crews and the caravans (the GM's word over it). */
+    static String sky(int i, int j) { return weatherSet || !Weather.on() ? weather : Weather.kind(Weather.today(), Weather.offset(map, i + 0.5, j + 0.5)); }
+
+    /** TODO 75 (RULED 11-30: *"travel during black rain is not possible at all, unless you are a ghoul, the travelers get into cover and wait till it stops."*): why this party stays under cover today; "" = it may go. */
+    static String cover(List<Character> cs) {
+        if (!weather.equals("black rain")) return "";
+        for (Character c : cs) if (!c.dead && !c.isGhoul())
+            return "! the black rain is falling: only a ghoul goes out in it. You take cover until it stops" + (weatherSet ? "." : " (not before midnight).");
+        return "";
+    }
+
+    /** The rads an hour of those out in the black rain ({@link Weather#sootRads}). */
+    static double soot(Character c) { return !weather.equals("black rain") ? 0 : Weather.on() ? Weather.sootRads(epoch(c)) : 0; }
+
+    /** The party lights its fire: an hour for the wood, for all of it; it burns until they go on. */
+    static String light(FalloutakPlugin pl, Player p, Random rnd) {
+        if (map == null || Double.isNaN(pi)) return "! no world map is loaded";
+        if (fire) return "! your fire is burning";
+        if (!scene.isEmpty()) return "! an encounter waits (" + sceneShort() + ")";
+        List<Player> ps = party(p);
+        List<Character> cs = new ArrayList<>();
+        for (Player q : ps) cs.add(pl.character(q));
+        Character lead = pl.character(p);
+        Walk wk = stay(1, lead.hourOfDay(), geiger(pl, ps), rnd);
+        List<String> news = new ArrayList<>();
+        for (Character c : cs) { c.outside = true; String r = Hud.pass(c, wk.hours() * 60); if (r != null) news.add(c.name + ": " + r); }
+        dayWeather(lead);
+        StringBuilder out = new StringBuilder();
+        if (!wk.encs().isEmpty()) { out.append("You gather wood, and something comes: "); meet(wk.encs(), cs, lead, rnd, out); }
+        else {
+            fire = true;
+            out.append("An hour for the wood, and the fire burns: up to ").append(Math.round(Weather.FIRE_C)).append(" °C warmer for all who rest by it, and dry feet, until you go on.");
+        }
+        if (!news.isEmpty()) out.append("\n").append(String.join("\n", news));
+        save();
+        for (Player q : ps) if (q != p) say(q, out.toString());
+        return out.toString();
     }
 
     static int[] cell(double i, double j) { return new int[]{(int) Math.floor(i), (int) Math.floor(j)}; }
@@ -659,15 +703,21 @@ final class Travel {
         Character lead = pl.character(p);
         if (lead.day() != marchDay) { marchDay = lead.day(); marched = 0; }
         if (!push && marched >= MARCH_H - 1e-9) return "! 8 hours marched today: rest, or push on (sleep debt, part 4)";
+        dayWeather(lead);
+        String stop = cover(cs);   // TODO 75
+        if (!stop.isEmpty()) return stop;
+        boolean wet = !weather.equals("clear") && !weather.equals("fog");
+        double soot = soot(lead);
         boolean counter = geiger(pl, ps);
         ride = Vehicles.ride(pl.production, cs);   // TODO 82
         if (ride != null && ride.range() < 0.5) return "! the tank is empty: leave the vehicle here, or bring it fuel";
         boolean rides = ride != null && ride.rides();
         double packs = Training.packs(pl.production, null) + Programs.packs(pl.roster.pop);   // the 200th: their dogs and goats with packs; TODO 230: their robots
-        Walk wk = ride == null ? walk(pi, pj, ti, tj, speedFactor(cs, packs) * pace, lead.hourOfDay(), marched, push, counter, rnd)
+        Walk wk = ride == null ? walk(pi, pj, ti, tj, speedFactor(cs, packs) * pace * (wet ? WET_MARCH : 1), lead.hourOfDay(), marched, push, counter, rnd)
                 : drive(ride, cs.size(), pi, pj, ti, tj, speedFactor(cs, ride.load() + packs), lead.hourOfDay(), marched, push, counter, rnd);
         if (ride != null) { Vehicles.drove(ride, wk.km(), wk.hours()); pl.production.save(); }
         Loot.clear();   // the party sets out: the last field's bodies stay behind
+        fire = false;
         // time passes for the whole party, outside the base
         List<String> news = new ArrayList<>();
         for (Character c : cs) {
@@ -675,7 +725,7 @@ final class Travel {
             Laurels.marches(c, cs.size() == 1, wk.i() - pi, wk.j() - pj, wk.km());   // Trip to the West
             c.walking = !rides;   // 04 §3.1, §3.3: a march's hours are walking; who rides sits
             c.walkKmh = !rides && wk.hours() > 0 ? wk.km() / wk.hours() : 0;   // its food by Pandolf (0.116.0)
-            c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot places walked through, over the march
+            c.locationRads = (wk.hours() > 0 ? wk.rads() / wk.hours() : 0) + soot;   // 77th: the hot places walked through, over the march; the black rain's
             String r = Hud.pass(c, wk.hours() * 60);
             c.walking = false;
             c.walkKmh = 0;
@@ -696,6 +746,7 @@ final class Travel {
         dest = "";
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%.1f km in %s toward %s: now %s, %s.", wk.km(), Hud.clock(wk.hours() * 60),
                 toName, where(), lead.timeText()));
+        if (wet && ride == null) out.append(" The ").append(weather).append(" made it a quarter slower.");
         if (ride == null) { String laid = Snares.march(map, cs, Snares.sectors(fi, fj, pi, pj), rnd); if (!laid.isEmpty()) { out.append(laid).append("\n"); tellGm("travel: traps on the way:" + laid); } }   // the 212th
         if (!wk.encs().isEmpty()) meet(wk.encs(), cs, lead, rnd, out);
         else out.append(" ").append(switch (wk.why()) {
@@ -753,7 +804,7 @@ final class Travel {
     static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) {
         int[] c0 = cell(pi, pj);
         sceneTerrain = map.terrainAt(c0[0], c0[1]);
-        dayWeather(lead.day(), rnd);
+        dayWeather(lead);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
         double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
         int nose = Menus.pl == null ? 0 : Math.max(Training.nose(Menus.pl.production, null), Programs.eyes(Menus.pl.roster == null ? null : Menus.pl.roster.pop, new ArrayList<>(Menus.pl.getServer().getOnlinePlayers())));   // TODO 230: a robot's eyes too
@@ -1333,16 +1384,16 @@ final class Travel {
                 return "Feuds (they shoot on sight): " + (feuds.isEmpty() ? "none" : String.join(", ", feuds)) + " · /travel feud <kind> | clear [kind]";
             }
             case "weather" -> {
-                if (a.length < 2) return "The weather: " + weather + (weatherSet ? " (set by the GM)" : " (drawn each day)");
+                if (a.length < 2) return "The weather: " + weather + (weatherSet ? " (set by the GM)" : " (its own)");
                 String w = String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)).toLowerCase(Locale.ROOT);
-                if (w.equals("auto")) { weatherSet = false; weatherDay = Integer.MIN_VALUE; return "The weather is drawn each day again."; }
-                for (String x : WEATHER) if (x.startsWith(w)) { weather = x; weatherSet = true; return "The weather: " + x + " (until /travel weather auto)."; }
+                if (w.equals("auto")) { weatherSet = false; dayWeather(p == null ? new Character() : pl.character(p)); save(); return "The weather goes its own way again: " + weather + "."; }
+                for (String x : WEATHER) if (x.startsWith(w)) { weather = x; weatherSet = true; save(); return "The weather: " + x + " (until /travel weather auto)."; }
                 return "! /travel weather clear|rain|fog|snow|black rain|auto";
             }
-            case "air" -> {   // 04 §3.1: the place's air for the body's heat (no thermometer of its own yet: OPEN 1 of the new notes)
+            case "air" -> {   // 04 §3.1: the GM's air over the weather's
                 if (a.length > 1) air = a[1].equalsIgnoreCase("off") ? Double.NaN : Double.parseDouble(a[1].replace(",", "."));
                 save();
-                return Double.isNaN(air) ? "The air: none set (the body counts it comfortable)." : String.format(Locale.ROOT, "The air: %.0f °C.", air);
+                return Double.isNaN(air) ? Weather.on() ? "The air goes with the weather: " + Weather.deg(Weather.at(Weather.today(), 12, Weather.here())) + " at noon today." : "The air: none set (the body counts it comfortable)." : String.format(Locale.ROOT, "The air: %.0f °C.", air);
             }
             case "wild" -> {   // 02e: the team's Wild Wasteland setting
                 if (a.length > 1) wildWasteland = a[1].equalsIgnoreCase("on");
@@ -1475,6 +1526,18 @@ final class Travel {
         menu(pl, p);
     }
 
+    /** The weather and what his clothes make of it: walking and lying still. */
+    static void airLines(Character c, List<Component> lines) {
+        double t = c.outside ? c.airTemp() : !Double.isNaN(air) ? air : Weather.on() ? Weather.at(epoch(c), c.hourOfDay(), Weather.here()) : Double.NaN;
+        if (Double.isNaN(t)) { lines.add(line("The weather: " + weather + ".", NamedTextColor.GRAY)); return; }
+        lines.add(line("The weather: " + (Double.isNaN(air) ? Weather.text(epoch(c), c.hourOfDay(), Weather.here()) : weather + ", " + Weather.deg(air)) + (fire ? "; your fire burns" : "") + ".", NamedTextColor.GRAY));
+        int[] cf = c.comfort();
+        int walk = Rules.ACT_SHIFT.get("walk");
+        double low = Double.isNaN(air) ? Weather.day(epoch(c)).lo() + Weather.here() + (fire ? Weather.FIRE_C : 0) : air;
+        lines.add(line("Dressed as you are, you are warm enough walking down to " + Weather.deg(cf[0] - walk) + ", resting down to " + Weather.deg(cf[0]) + (t > cf[1] - walk ? "; too warm to march over " + Weather.deg(cf[1] - walk) : "") + ".",
+                t < cf[0] - walk || t > cf[1] ? NamedTextColor.RED : low < cf[0] || t > cf[1] - walk ? NamedTextColor.YELLOW : NamedTextColor.GRAY));
+    }
+
     static void menu(FalloutakPlugin pl, Player p) {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
@@ -1492,8 +1555,9 @@ final class Travel {
         Company.lines(pl, p, lines);   // the 216th: who is with him and what they need
         String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") ? Hack.heard(map, pi, pj) : "";   // the 214th
         if (!air.isEmpty()) lines.add(line(air, NamedTextColor.GREEN));
-        dayWeather(c.day(), pl.rnd);
-        lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + ", " + weather + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
+        dayWeather(c);
+        lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + " · marched today " + Hud.clock(marched * 60) + " of 8 h", NamedTextColor.GRAY));
+        airLines(c, lines);
         if (Arena.current != null && !Arena.current.over && Arena.current.talk != null && p.hasPermission("falloutak.gm"))
             b.add(btn("GM: they attack now", "the talk on the battle map goes wrong at once: they act first (09d round 5)", x -> { say(x, gmAttack(pl)); }));
         if (!Loot.bodies.isEmpty())
@@ -1553,6 +1617,8 @@ final class Travel {
             if (!dest.isEmpty() && !anyHostile()) b.add(btn("Then on to " + dest, "after the encounter", x -> { say(x, resolved()); say(x, go(pl, x, dest, false, pl.rnd)); menu(pl, x); }));
         } else {
             Tracks.buttons(pl, p, lines, b);   // the 231st: the animals' trails
+            if (!fire) b.add(btn("Make a fire", "an hour to gather wood; then all who rest here are up to " + Math.round(Weather.FIRE_C) + " °C warmer and their feet dry, until you go on",
+                    x -> { say(x, light(pl, x, pl.rnd)); menu(pl, x); }));   // 04 §2
             b.add(btn("Forage here", "hours where you stand: hunt and fish, gather plants and herbs, or scavenge (Survival); "
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "
@@ -1629,6 +1695,7 @@ final class Travel {
         if (p.hasPermission("falloutak.gm")) {
             b.add(btn("GM: the area's table", "who is here, by share and type (the hidden camps' too)", x -> { say(x, String.join("\n", table())); menu(pl, x); }));
             b.add(btn("GM: season " + WorldMap.SEASONS[season], "the seasons turn with the days; this jumps the calendar to the next one's first day", x -> { Calendar.to(season + 1, Diplomacy.day()); save(); menu(pl, x); }));
+            b.add(btn("GM: the weather", "the days to come; the weather and the temperature by your word, or its own way again", x -> weatherMenu(pl, x)));   // TODO 23
             b.add(btn("GM: clear 3 km", "every raider base within 3 km of the party is gone (a fight won there)", x -> { say(x, clear(3)); menu(pl, x); }));
             if (tick != null) {
                 b.add(btn("GM: hold 3 km", "a guard post: no camp moves or splits into the ground within 3 km", x -> { say(x, hold(3)); menu(pl, x); }));
@@ -1637,5 +1704,34 @@ final class Travel {
             }
         }
         Menus.menu(p, "Travel: the world map", lines, b, Menus::actions);
+    }
+
+    // ------------------------------------------------------------------ the GM's weather (TODO 23)
+    static void weatherMenu(FalloutakPlugin pl, Player g) {
+        if (!g.hasPermission("falloutak.gm")) return;
+        Character c = pl.character(g);
+        dayWeather(c);
+        List<Component> lines = new ArrayList<>();
+        lines.add(line("The weather: " + weather + (weatherSet ? " (your word)" : " (its own)") + "; the air: " + (Double.isNaN(air) ? "the weather's" : Weather.deg(air) + " (your word)") + ".", NamedTextColor.WHITE));
+        if (Weather.on()) {
+            double o = Weather.here();
+            for (long k = 0, e = epoch(c); k < 10; k++) {
+                Weather.Day d = Weather.day(e + k);
+                lines.add(line(java.time.LocalDate.ofEpochDay(e + k).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", Locale.ENGLISH)) + ": " + Weather.kind(e + k, o) + ", " + Math.round(d.lo() + o) + " to " + Weather.deg(d.hi() + o), NamedTextColor.GRAY));
+            }
+        }
+        List<Ui.Btn> b = new ArrayList<>();
+        b.add(btn("Set it", "until you let it go its own way", x -> Menus.ask(x, "The weather", "What you set holds everywhere until you let it go.",
+                List.of(Menus.choice("w", "The weather", List.of(WEATHER)), Ui.In.bool("t", Component.text("The temperature too")).initial(!Double.isNaN(air)).build(),
+                        Ui.In.numberRange("c", Component.text("°C, day and night"), -40, 45).step(1f).initial((float) Math.max(-40, Math.min(45, Math.round(Double.isNaN(air) ? 5 : air)))).width(300).build()),
+                Menus.form("Set", "for everyone", (v, y) -> {
+                    weather = v.getText("w");
+                    weatherSet = true;
+                    air = Boolean.TRUE.equals(v.getBoolean("t")) ? Math.round(v.getFloat("c")) : Double.NaN;
+                    save();
+                    weatherMenu(pl, y);
+                }), y -> weatherMenu(pl, y))));
+        if (weatherSet || !Double.isNaN(air)) b.add(btn("Let it go its own way", "the simulated weather again", x -> { weatherSet = false; air = Double.NaN; dayWeather(pl.character(x)); save(); weatherMenu(pl, x); }));
+        Menus.menu(g, "The weather", lines, b, x -> menu(pl, x));
     }
 }

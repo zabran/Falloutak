@@ -355,7 +355,10 @@ final class Forage {
         List<Character> cs = new ArrayList<>();
         for (Player q : ps) cs.add(pl.character(q));
         Character lead = pl.character(p);
-        Travel.dayWeather(lead.day(), rnd);
+        Travel.dayWeather(lead);
+        String stop = Travel.cover(cs);   // TODO 75
+        if (!stop.isEmpty()) return stop;
+        double soot = Travel.soot(lead);
         double hour0 = lead.hourOfDay();
         Travel.Walk wk = Travel.stay(hours, hour0, Travel.geiger(pl, ps), rnd);   // the world goes on: something may come; 77th: the hot patch
         int spent = (int) Math.max(1, Math.round(wk.hours()));
@@ -406,7 +409,7 @@ final class Forage {
             c.outside = true;
             c.walking = true;
             c.walkKmh = KMH;
-            c.locationRads = wk.hours() > 0 ? wk.rads() / wk.hours() : 0;   // 77th: the hot patch where they forage
+            c.locationRads = (wk.hours() > 0 ? wk.rads() / wk.hours() : 0) + soot;   // 77th: the hot patch where they forage; the black rain's
             String r = Hud.pass(c, spent * 60);
             c.walking = false;
             c.walkKmh = 0;
@@ -438,7 +441,7 @@ final class Forage {
             return;
         }
         Character c = pl.character(p);
-        Travel.dayWeather(c.day(), pl.rnd);
+        Travel.dayWeather(c);
         int[] c0 = Travel.cell(Travel.pi, Travel.pj);
         double[] ground = ground(m, c0[0], c0[1]);
         int cond = conditions(c.hourOfDay(), Travel.weather);

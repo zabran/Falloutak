@@ -213,6 +213,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             Calendar.begin((long) Math.floor(roster.pop.worldHours / 24), java.nio.file.Files.isRegularFile(getDataFolder().toPath().resolve("travel.json")));
             Travel.save();
         }
+        Weather.begin();   // TODO 23
         Calendar.tick((long) Math.floor(roster.pop.worldHours / 24));
         foldHeads();   // TODO 65: the groups as one row each, once
         for (String n : List.of("npc", "pop", "group", "xp")) { var cmd = getCommand(n); if (cmd != null) cmd.setExecutor(roster); }

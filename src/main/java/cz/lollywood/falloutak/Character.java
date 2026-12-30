@@ -119,6 +119,8 @@ public final class Character {
     public transient boolean walking = false, fighting = false;
     /** The march's speed in km/h while {@link #walking} (Travel sets it): its food by Pandolf (04 §3.3, 0.116.0). */
     public transient double walkKmh = 0;
+    /** Which day of the world's weather his own clock stands in (TODO 23). */
+    transient Weather.Since dated = new Weather.Since();
     /** 04 §3.10 (RULED 11-14: the maxima from the CURRENT attributes): the attributes and Survival read at this hour's start (so a
      *  stage cannot chase its own maximum within the hour); null before the first hour (the permanent ones then). */
     public int[] lagAttrs;
@@ -1631,9 +1633,9 @@ public final class Character {
         return Rules.SLEEP_NEED * Math.max(0, tpl().sleepFactor() * (1 + other("sleep_need")));
     }
 
-    /** The air this body is in, °C: outside, the GM's air of the party's place ({@code /travel air}); in the base the warmest bed's
+    /** The air this body is in, °C: outside, the weather's where the party stands, or the GM's word ({@link Weather#air}); in the base the warmest bed's
      *  (the 138th, `07d` §5e: the shelter's below ground none, comfortable; a heated room 18 °C; a tent a few degrees over the outside). */
-    public double airTemp() { return outside ? Travel.air : Diseases.home == null ? Double.NaN : Diseases.home.bedAir; }
+    public double airTemp() { return outside ? Weather.air(this) : Diseases.home == null ? Double.NaN : Diseases.home.bedAir; }
 
     /** The hour's body heat (04 §3.1): the air against the outfit's comfort interval moved down by the activity. */
     public double[] thermo() {

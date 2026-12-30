@@ -52,23 +52,23 @@ class ConditionsTest {
     static double scurvyAfter(Character c, boolean vitaminC) { Conditions.scurvyDay(c, vitaminC, always(0.5)); return c.scurvy; }
 
     @Test
-    void trenchFootByTheWetTheBootsAndTheSeason() {
+    void trenchFootByTheWetTheBootsAndTheAir() {
         Character c = DiseasesTest.human();
         c.outside = true;
         double w = 1 - c.bootsWater();
-        for (int h = 0; h < 30; h++) Conditions.trenchHour(c, 1, "rain", always(0.5));
+        for (int h = 0; h < 30; h++) Conditions.trenchHour(c, 8, "rain", always(0.5));
         assertEquals(30 * (2 * w - 1), c.trench, 1e-9, "spring rain in shoes: + w − (1 − w) an hour");
         assertTrue(Conditions.show(c).contains("Immersion foot") || Conditions.show(c).contains("Severe"), Conditions.show(c));
         double t = c.trench;
-        Conditions.trenchHour(c, 2, "rain", always(0.5));
+        Conditions.trenchHour(c, 17, "rain", always(0.5));
         assertEquals(t - 1, c.trench, 1e-9, "summer: out of the 0-15 °C band");
-        Conditions.trenchHour(c, 0, "clear", always(0.5));
+        Conditions.trenchHour(c, -2, "snow", always(0.5));
         assertEquals(t - 2, c.trench, 1e-9, "a frozen winter day");
         c.outside = false;
-        Conditions.trenchHour(c, 1, "rain", always(0.5));
+        Conditions.trenchHour(c, 8, "rain", always(0.5));
         assertEquals(t - 3, c.trench, 1e-9, "under the base's roof");
         assertEquals(0.5, Conditions.wetness(true, "snow"), 1e-9);
-        assertTrue(Conditions.trenchBand(0, "fog") && !Conditions.trenchBand(0, "snow"));
+        assertTrue(Conditions.trenchBand(0) && Conditions.trenchBand(15) && !Conditions.trenchBand(-0.1) && !Conditions.trenchBand(15.1));
     }
 
     @Test

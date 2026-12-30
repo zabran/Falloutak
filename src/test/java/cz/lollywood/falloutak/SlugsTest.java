@@ -54,11 +54,7 @@ class SlugsTest extends MockGame {
     }
 
     @Test
-    void oneYearInThreeIsWetAndAlwaysTheSameOne() {
-        int n = 0;
-        for (int y = 0; y < 3000; y++) if (Slugs.drawn(2046, y)) n++;
-        assertEquals(1000, n, 80);
-        assertEquals(Slugs.drawn(7, 2049), Slugs.drawn(7, 2049));
+    void theGmsWordOnTheYear() {   // the weather's own: WeatherTest
         Production pr = farm(10);
         assertFalse(Slugs.wet(pr), "no calendar, no weather");
         Slugs.set(pr, true);

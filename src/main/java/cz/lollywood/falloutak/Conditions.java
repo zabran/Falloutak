@@ -70,21 +70,12 @@ final class Conditions {
     static final double[] TRENCH_AT = {12, 24, 72};
     static final String[] TRENCH = {"Immersion foot", "Severe trench foot", "Trench foot, gangrene"};
 
-    /**
-     * The hour's air in the 0-15 °C band where wet feet rot [mine, EXAMPLE: the plugin has no thermometer]: spring and autumn; winter
-     * only on a day of rain or fog (a thaw; clear or snowy winter days are frozen); summer never.
-     */
-    static boolean trenchBand(int season, String weather) {
-        return switch (season) {
-            case 1, 3 -> true;
-            case 0 -> weather.equals("rain") || weather.equals("fog") || weather.equals("black rain");
-            default -> false;
-        };
-    }
+    /** The air where wet feet rot (RULED round 9): 0 to 15 °C, colder it is frozen, warmer it heals. */
+    static boolean trenchBand(double air) { return air >= 0 && air <= 15; }
 
-    /** The place's wetness (RULED round 9): rain 1, slush 0.5 (a snowy day), else 0; under a roof (the base) 0. */
-    static double wetness(boolean outside, String weather) {
-        if (!outside) return 0;
+    /** The place's wetness (RULED round 9): rain 1, slush 0.5 (a snowy day), else 0; under a roof (the base) or by a fire 0. */
+    static double wetness(boolean out, String weather) {
+        if (!out) return 0;
         return switch (weather) { case "rain", "black rain" -> 1; case "snow" -> 0.5; default -> 0; };
     }
 
@@ -93,11 +84,11 @@ final class Conditions {
      * (1 − w); out of it −1; never under 0. 12 immersion foot (Agility −1, Pain 10), 24 severe (Agility −2, Pain 30), 72 and over a
      * gangrene roll each day (a dirty wound's infection, 40 %).
      */
-    static String trenchHour(Character c, int season, String weather, Random rnd) {
+    static String trenchHour(Character c, double air, String weather, Random rnd) {
         if (c.dead) return null;
-        double w = wetness(c.outside, weather) * (1 - c.bootsWater());
+        double w = wetness(c.outside && !(Travel.fire && !c.walking), weather) * (1 - c.bootsWater());
         int before = stage(c.trench, TRENCH_AT);
-        c.trench = Math.max(0, c.trench + (trenchBand(season, weather) && c.outside ? 2 * w - 1 : -1));
+        c.trench = Math.max(0, c.trench + (trenchBand(air) && c.outside ? 2 * w - 1 : -1));
         int now = stage(c.trench, TRENCH_AT);
         StringJoiner j = new StringJoiner("; ");
         if (now != before) {
@@ -187,10 +178,10 @@ final class Conditions {
     }
 
     // ------------------------------------------------------------------ the hour, the GM, the sheet
-    /** The hourly part (trench foot, scabies, tuberculosis's latency); the world map's weather and season decide the feet. */
+    /** The hourly part (trench foot, scabies, tuberculosis's latency); the day's weather and its air decide the feet. */
     static String hour(Character c, Random rnd) {
         StringJoiner j = new StringJoiner("; ");
-        for (String s : new String[]{trenchHour(c, Travel.season, Travel.weather, rnd), scabiesHour(c, rnd), tbHour(c, rnd)})
+        for (String s : new String[]{trenchHour(c, Double.isNaN(c.airTemp()) ? Production.outsideC() : c.airTemp(), Travel.weather, rnd), scabiesHour(c, rnd), tbHour(c, rnd)})
             if (s != null) j.add(s);
         int sc = stage(c.scurvy, SCURVY_AT);
         if (sc >= 0 && SCURVY_HP[sc] < 0 && !c.dead) {

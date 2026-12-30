@@ -1150,7 +1150,7 @@ final class Caravans {
         if (hz <= 0 || rnd.nextDouble() >= 1 - Math.exp(-hz)) return;
         Character sb = pl.roster.statblock(t.group);
         double scout = sb == null ? 0 : sb.skill("Survival");
-        int cond = Travel.conditions(m.terrainAt(c[0], c[1]), 12, Travel.weather);
+        int cond = Travel.conditions(m.terrainAt(c[0], c[1]), 12, Travel.sky(c[0], c[1]));
         for (WorldMap.Encounter e : Travel.drawAll(m.table(c[0], c[1], Travel.season, true), Travel.meetings(hz, rnd), rnd)) {
             if (!trips.contains(t)) return;
             if ((e.type().equals("fight") || e.type().equals("talk") && Talks.raiderKind(e.kind())) && outruns(t, e, rnd)) { t.log.add("drove on past " + e.text()); continue; }   // TODO 82

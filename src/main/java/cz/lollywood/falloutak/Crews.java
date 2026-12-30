@@ -387,7 +387,7 @@ final class Crews {
         double[] ground = Forage.ground(Travel.map, c.i, c.j);
         int hands = c.members.size() + Vehicles.hands(vehicles(c));   // the 199th: a cart bears what three people cannot
         for (String name : new ArrayList<>(c.members)) {
-            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.weather, Forage.stockFor(c.activity, sector), rnd, false,
+            Forage.Haul h = Forage.haul(sb, ground, c.activity, Travel.season, hourOfDay, 1, Travel.sky(c.i, c.j), Forage.stockFor(c.activity, sector), rnd, false,
                     hands, Training.boost(pl.production, CREW + c.id, c.members.size()));   // 72nd: the crew carries and pushes its finds home together
             for (var e : Forage.units(h.n(), sb.skill("Survival"), sb.hasPerk("Hunter")).entrySet()) c.carried.merge(e.getKey(), e.getValue(), Double::sum);
             c.dayHardest = Math.max(c.dayHardest, h.hardest());
@@ -427,7 +427,7 @@ final class Crews {
         if (hz <= 0 || rnd.nextDouble() >= 1 - Math.exp(-hz)) return;
         Character sb = pl.roster.statblock(c.group);
         double scout = sb == null ? 0 : sb.skill("Survival");
-        int cond = Travel.conditions(m.terrainAt(c.i, c.j), hourOfDay, Travel.weather);
+        int cond = Travel.conditions(m.terrainAt(c.i, c.j), hourOfDay, Travel.sky(c.i, c.j));
         for (WorldMap.Encounter e : Travel.drawAll(m.table(c.i, c.j, Travel.season, day), Travel.meetings(hz, rnd), rnd)) {
             if (!crews.contains(c)) return;
             met(pl, c, e, scout, cond, rnd);

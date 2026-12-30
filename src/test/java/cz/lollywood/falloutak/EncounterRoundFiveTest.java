@@ -75,18 +75,12 @@ class EncounterRoundFiveTest extends MockGame {
     }
 
     @Test
-    void theWeatherIsDrawnByTheSeasonOrSetByTheGm() {
-        Travel.season = 2;
-        Random rnd = new Random(4);
-        Map<String, Integer> seen = new HashMap<>();
-        for (int d = 0; d < 400; d++) { Travel.dayWeather(d, rnd); seen.merge(Travel.weather, 1, Integer::sum); }
-        assertFalse(seen.containsKey("snow"), "no snow in summer: " + seen);
-        assertTrue(seen.getOrDefault("clear", 0) > 200, seen.toString());
+    void withoutACalendarTheWeatherIsTheGms() {   // with one: WeatherTest
         PlayerMock g = player();
         g.setOp(true);
         String r = Travel.command(plugin, g, new String[]{"weather", "fog"});
         assertTrue(r.contains("fog"), r);
-        Travel.dayWeather(999, rnd);
+        Travel.dayWeather(plugin.character(g));
         assertEquals("fog", Travel.weather, "the GM's weather stays");
         Travel.command(plugin, g, new String[]{"weather", "auto"});
         assertFalse(Travel.weatherSet);

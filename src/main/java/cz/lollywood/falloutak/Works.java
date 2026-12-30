@@ -312,7 +312,7 @@ final class Works {
             b.add(btn("Make the fields bigger", "ten plots more a run: 40 hours by hand", x -> jobForm(x, null, "Outside", Fields.PREPARE)));
         }
         for (Production.Building x : parts) b.add(btn(x.name + " (" + Fields.plotsText(Fields.plots(x)) + ")", Fields.line(pr, x), y -> building(y, x.id)));
-        if (gm(p)) b.add(btn("GM: " + (Slugs.wet(pr) ? "a dry year, no slugs" : "a wet year: the slugs"), "this year's weather for the fields, until the weather is simulated", x -> { Slugs.set(pr, !Slugs.wet(pr)); pr.save(); fields(x); }));
+        if (gm(p)) b.add(btn("GM: " + (Slugs.wet(pr) ? "a dry year, no slugs" : "a wet year: the slugs"), "your word on this year's rain, for the fields alone", x -> { Slugs.set(pr, !Slugs.wet(pr)); pr.save(); fields(x); }));
         menu(p, "The fields", lines, b, Works::main);
     }
 

@@ -177,12 +177,12 @@ final class Spoil {
     }
 
     /**
-     * A day of the food a player carries: the same rule, the season's air (winter cold, else warm); a stale portion keeps its name,
+     * A day of the food a player carries: the same rule, the day's air (under zero frozen, else warm); a stale portion keeps its name,
      * a Tier I one rots away. The parts carried on the character. What spoiled, or null.
      */
     static String carried(Player p, Character c) {
         if (p == null) return null;
-        String place = Travel.season == 0 ? "frozen" : "warm";   // 11-24: none in winter (its "cold" is the 143rd's frozen)
+        String place = Production.outsideC() < 0 ? "frozen" : "warm";   // 11-24: none in winter (its "cold" is the 143rd's frozen); TODO 23: by the day's own air
         StringJoiner out = new StringJoiner(", ");
         for (Map.Entry<String, Integer> e : new ArrayList<>(Items.carried(p).entrySet())) {
             String[] th = Items.thing(e.getKey());

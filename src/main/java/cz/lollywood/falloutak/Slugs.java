@@ -5,7 +5,7 @@ import java.util.Map;
 
 /**
  * TODO 77, THE SPANISH SLUG (round 7, Marek 11-22: *"accepted"*; its form the 231st, question 244): a farming plague, not a fight. One year in
- * {@value #WET_OF} is wet, drawn until the weather is simulated (TODO 23; the GM may set it): from the spring to the end of summer the
+ * {@value #WET_OF} is wet, by the weather's own rain ({@link Weather#wetYear}, TODO 23; the GM may set it): from the spring to the end of summer the
  * slugs eat what grows under the open sky, the tender crops most ({@link #SHARE}: the whole season's, week by week). Guarded, none:
  * <ul>
  *   <li><b>the small stock let onto the fields</b> (runner ducks eat slugs [real]): a head of Livestock II R1 guards {@value #PLOTS_A_HEAD} plots, for nothing;</li>
@@ -27,13 +27,10 @@ final class Slugs {
     /** The year's number: the calendar's, or the fields' own count where there is none. */
     static int year(Production p) { return Calendar.on() ? Calendar.date(p.day < 0 ? Diplomacy.day() : p.day).getYear() : p.fieldYear; }
 
-    /** Drawn for the year, always the same on the same map. */
-    static boolean drawn(long seed, int year) { return WorldMap.unit(WorldMap.mix(seed, year, 0x51065L)) < 1.0 / WET_OF; }
-
     static boolean wet(Production p) {
         int y = year(p);
         if (Math.abs(p.slugYear) == y && y != 0) return p.slugYear > 0;
-        return Calendar.on() && Travel.map != null && drawn(Travel.map.seed, y);
+        return Weather.on() && Travel.map != null && Weather.wetYear(y);
     }
 
     /** They are out now: a wet year's spring and summer. */

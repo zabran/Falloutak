@@ -2378,15 +2378,17 @@ final class Production {
     static final double WARM_C = 18;
     /** The heating starts when the day's mean outside falls below 13 °C (the Czech heating season, vyhl. 194/2007 [R]). */
     static final double HEAT_BELOW_C = 13;
-    /** The outside's mean by season at Jihlava (winter, spring, summer, autumn; ČHMÚ's 1991-2020 normal [R]) when the GM set none. */
+    /** The outside's mean by season at Jihlava (winter, spring, summer, autumn; ČHMÚ's 1991-2020 normal [R]) where there is no calendar, so no weather. */
     static double[] SEASON_C = {-1.6, 7.6, 16.5, 7.9};
     /** Firewood's heat, kWh a kg (Fuel I, 20 % moist [R]); a better fuel serves kilo for kilo, as the generators' (184). */
     static double FUEL_KWH = 4.0;
     /** Colds and flu in the household of those who sleep cold (below {@link #WARM_C}) [researched]. */
     static double COLD = 1.0;
 
-    /** Today's outside air at the base, °C: the GM's ({@code /travel air}) when set, else the season's mean. */
-    static double outsideC() { return Double.isNaN(Travel.air) ? SEASON_C[Math.floorMod(Travel.season, 4)] : Travel.air; }
+    /** Today's mean air at the base, °C: the GM's ({@code /travel air}) when set, else the weather's (TODO 23). */
+    static double outsideC() {
+        return !Double.isNaN(Travel.air) ? Travel.air : Weather.on() ? Weather.day(Weather.today()).mean() + Weather.home() : SEASON_C[Math.floorMod(Travel.season, 4)];
+    }
 
     /** The 138th: the share of the base's people who slept cold today, the warmest bed's air for the characters (NaN = the shelter's,
      *  comfortable), the fuel the beds burnt. */
