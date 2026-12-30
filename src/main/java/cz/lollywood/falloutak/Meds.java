@@ -354,13 +354,14 @@ final class Meds {
 
     /**
      * The Trauma pack (`04i` §6a: a 2040s medic's kit, not a drug: chest seals, tourniquets, sealant, a blood substitute, splints,
-     * ketamine): 10 minutes and the medic's Medicine 40 (a check, no roll; under it the kit stays unused). Every bleeding stopped, Blood
+     * ketamine): 10 minutes and the medic's Medicine 40 (under it a roll, {@link Try}: failed, the kit is spent for nothing). Every bleeding stopped, Blood
      * +50 %, a broken limb splinted (it still has to knit), Pain −40 for 4 h, +15 HP, the healing rate +2 for 3 days.
      */
-    static String traumaPack(double medicine, Character t) {
+    static String traumaPack(double medicine, Character t, Random rnd) {
         if (t.dead) return "! dead";
         if (t.inArrest()) return "! clinical death: revive first";
-        if (!Rules.check(medicine, TRAUMA_NEED)) return "! the Trauma pack needs Medicine " + TRAUMA_NEED + " (a check, no roll): " + Math.round(medicine);
+        Try.Roll roll = Try.at(null, medicine, TRAUMA_NEED, rnd);
+        if (!roll.ok()) return "the Trauma pack is spent for nothing" + roll.text("Medicine") + (roll.fumble() ? "; a seal torn off, " + Try.pain(t) : "");
         int before = t.hp;
         t.healReal(Math.max(0, Math.min(t.hpMax(), t.hp + t.doubleHealing(TRAUMA_HP, Hud.rnd())) - t.hp));   // 04d §4
         t.bleeding = 0;
@@ -376,14 +377,20 @@ final class Meds {
     /** First aid's splint (0.108.0): a broken leg splinted with a Splint item, at the medic's Medicine 20 (as a dressing) [the 20 mine]. */
     static final int SPLINT_NEED = 20;
 
-    static String splint(double medicine, Character t) {
-        if (!Rules.check(medicine, SPLINT_NEED)) return "! splinting a leg needs Medicine " + SPLINT_NEED + " (a check, no roll): " + Math.round(medicine);
-        return t.splint();
+    static String splint(double medicine, Character t, Random rnd) {
+        if (t.brokenLegs <= t.splints.size()) return t.splint();   // nothing to splint
+        Try.Roll roll = Try.at(null, medicine, SPLINT_NEED, rnd);
+        return roll.ok() ? t.splint() : "the splint does not hold and is spoiled" + roll.text("Medicine") + (roll.fumble() ? "; the bone moved, " + Try.pain(t) : "");
     }
 
-    /** Atropine (`04i` §6c: the antidote for the farms' pesticide poisoning): Poison −30; its overdose kills, so the medic needs Medicine 50. */
-    static String atropine(double medicine, Character t) {
-        if (!Rules.check(medicine, ATROPINE_NEED)) return "! atropine needs Medicine " + ATROPINE_NEED + " to dose (an overdose kills): " + Math.round(medicine);
+    /** Atropine (`04i` §6c: the antidote for the farms' pesticide poisoning): Poison −30; its overdose kills, so the medic needs Medicine 50 to dose it for sure; under it a roll,
+     *  a fumble is the overdose (Poison +30) [mine]. */
+    static String atropine(double medicine, Character t, Random rnd) {
+        Try.Roll roll = Try.at(null, medicine, ATROPINE_NEED, rnd);
+        if (!roll.ok()) {
+            if (roll.fumble()) t.survival.merge(Rules.Stat.POISON, (double) ATROPINE, Double::sum);
+            return "atropine" + roll.text("Medicine") + (roll.fumble() ? ": AN OVERDOSE, Poison +" + Txt.f(ATROPINE) : ": too little, it does nothing");
+        }
         double b = t.survival.getOrDefault(Rules.Stat.POISON, 0.0);
         t.survival.put(Rules.Stat.POISON, Math.max(0, b - ATROPINE));
         return "atropine: Poison " + Math.round(b) + " → " + Math.round(t.survival.get(Rules.Stat.POISON));

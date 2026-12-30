@@ -73,7 +73,9 @@ class WoundsTest {
     void theStitches() {
         Character c = body();
         Wounds.open(c, "dirty", false);
-        assertTrue(Wounds.treat(c, 0, "sew", 0, 19, PoisonTest.fail()).startsWith("!"), "Medicine 20 needed");
+        assertTrue(Wounds.treat(c, 0, "sew", 0, 19, TryTest.at(100, 1)).startsWith("! the stitches do not hold"), "under Medicine 20 a roll");
+        assertTrue(Wounds.treat(c, 0, "sew", 0, 20, PoisonTest.fail()).startsWith("! it was just tried: again in 15 minutes"));
+        c.tries.clear();
         Wounds.treat(c, 0, "sew", 0, 20, PoisonTest.fail());
         assertEquals(60, Wounds.pct(c, last(c)), 1e-9, "a dirty wound sewn shut at once: one worse");
         Character d = body();

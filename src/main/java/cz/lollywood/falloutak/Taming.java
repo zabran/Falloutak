@@ -169,19 +169,20 @@ final class Taming {
         int need = catchNeed(k, g != null);
         Travel.scene.remove(m);   // one try a meeting: the rest run
         String with = g == null ? " bare-handed" : " with your " + g.toLowerCase(Locale.ROOT);
-        if (sk < need) {
+        Try.Roll roll = Try.at(c, sk, need);
+        if (!roll.ok()) {
             pl.save(p.getUniqueId());
-            return skill + " " + sk + " < " + need + with + ": the " + name(k).toLowerCase(Locale.ROOT) + " breaks away, the rest run.";
+            return "The " + name(k).toLowerCase(Locale.ROOT) + " breaks away" + with + roll.text(skill) + ", the rest run.";
         }
         tellGm("taming: " + p.getName() + " caught a " + name(k) + " alive at a meeting" + with);
         Tracks.caught(1);   // the 231st: at a trail's end, one the fewer in that lair
         pl.save(p.getUniqueId());
-        return skill + " " + sk + " ≥ " + need + with + ": you have a " + name(k).toLowerCase(Locale.ROOT) + " held, alive. " + bind(pl.production, k);
+        return "You have a " + name(k).toLowerCase(Locale.ROOT) + " held" + with + ", alive" + roll.text(skill) + ". " + bind(pl.production, k);
     }
 
     // ------------------------------------------------------------------ tamed in a fight (12-08 (8))
     /**
-     * Tames an enemy animal in the fight by Biology against {@link #fightNeed} (a check): it turns, fights for the party against its own
+     * Tames an enemy animal in the fight by Biology against {@link #fightNeed} (no try below it: *"one more riddiculous option for people with very high biology"*): it turns, fights for the party against its own
      * (an ally its group's AI drives), pays its kill XP, and after the fight goes to the base tamed into its row. Returns its text, or a
      * refusal ("!").
      */
@@ -221,8 +222,8 @@ final class Taming {
     }
 
     // ------------------------------------------------------------------ tamed at the base
-    /** Taming one bound animal by Biology {@code biology}: a check against its need. */
-    static String tame(Production pr, Base base, int i, double biology) {
+    /** Taming one bound animal by Biology {@code biology}: sure at its need, below it a roll ({@link Try}): failed, it wants a day's peace from him; a fumble, and it breaks loose and is gone. */
+    static String tame(Production pr, Base base, int i, double biology, Character by) {
         if (pr == null || i < 0 || i >= pr.bound.size()) return "! no such animal";
         if (base == null) return "! no base";
         Production.Bound b = pr.bound.get(i);
@@ -230,11 +231,18 @@ final class Taming {
         if (in == null) return "! it cannot be tamed";
         int need = need(b.key);
         long bio = Math.round(biology);
-        if (bio < need) return "Biology " + bio + " < " + need + ": the " + b.name.toLowerCase(Locale.ROOT) + " will not take to you (a better tamer may).";
+        String no = by == null ? "" : Try.again(by, "tame:" + b.key);
+        if (!no.isEmpty()) return no;
+        Try.Roll roll = Try.at(by, bio, need);
+        if (!roll.ok()) {
+            if (roll.fumble()) { pr.bound.remove(i); pr.save(); return "! the " + b.name.toLowerCase(Locale.ROOT) + " breaks loose and is gone" + roll.text("Biology") + "."; }
+            if (by != null) Try.wait(by, "tame:" + b.key, 24);
+            return "! the " + b.name.toLowerCase(Locale.ROOT) + " will not take to you" + roll.text("Biology") + ": again tomorrow, or a better tamer.";
+        }
         pr.bound.remove(i);
         base.addUnits("Livestock", in.tier(), in.rarity(), 1, List.of(in.name()));
         pr.save();
-        return "Biology " + bio + " ≥ " + need + ": the " + b.name.toLowerCase(Locale.ROOT) + " is tamed: " + in.name() + " (Livestock "
+        return "The " + b.name.toLowerCase(Locale.ROOT) + " is tamed" + roll.text("Biology") + ": " + in.name() + " (Livestock "
                 + Rules.roman(in.tier()) + (in.rarity() > 1 ? " R" + in.rarity() : "") + ") in the base" + use(in) + ".";
     }
 
@@ -276,14 +284,14 @@ final class Taming {
         long bio = Math.round(c.skill("Biology"));
         List<Component> lines = new ArrayList<>();
         lines.add(line("Wild animals bound at the base, waiting to be tamed; your Biology " + bio + ".", NamedTextColor.WHITE));
-        lines.add(line("Tamed, each goes into its row (the stronger, the harder to tame: a check, no roll).", NamedTextColor.GRAY));
+        lines.add(line("Tamed, each goes into its row (the stronger, the harder to tame: sure at its need, below it a roll; a fumble, and it is gone).", NamedTextColor.GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         for (int i = 0; i < pr.bound.size() && i < 12; i++) {
             Production.Bound a = pr.bound.get(i);
             Into in = into(a.key);
             int idx = i, need = need(a.key);
-            b.add(btn("Tame the " + a.name.toLowerCase(Locale.ROOT) + " (Biology " + need + ")", (bio >= need ? "you can" : "beyond you")
-                    + (in == null ? "" : ": into " + in.name() + use(in)), x -> { say(x, tame(pl.production, pl.base, idx, pl.character(x).skill("Biology"))); actionsBack(pl, x); }));
+            b.add(btn("Tame the " + a.name.toLowerCase(Locale.ROOT) + " (Biology " + need + ")", Try.odds(bio, need)
+                    + (in == null ? "" : ": into " + in.name() + use(in)), x -> { say(x, tame(pl.production, pl.base, idx, pl.character(x).skill("Biology"), pl.character(x))); actionsBack(pl, x); }));
             b.add(btn("Let the " + a.name.toLowerCase(Locale.ROOT) + " go", "it runs off", x -> { say(x, letGo(pl.production, idx)); actionsBack(pl, x); }));
         }
         Menus.menu(p, "Wild animals, bound", lines, b, Menus::actions);

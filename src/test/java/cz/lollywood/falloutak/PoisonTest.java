@@ -121,7 +121,9 @@ class PoisonTest {
         b = Poison.bar(c);
         Poison.hour(c, new Dice(need, 99));
         assertEquals(b, Poison.bar(c), 1e-9, "d100 one over the resistance: no cure");
-        assertTrue(Poison.treat(c, "tend", null, 10, 15, false, fail()).startsWith("!"), "Survival 10, Medicine 15: under 20");
+        assertTrue(Poison.treat(c, "tend", null, 10, 15, false, TryTest.at(100, 1)).startsWith("!"), "Survival 10, Medicine 15: under 20");
+        assertTrue(Poison.treat(c, "tend", null, 25, 0, false, fail()).startsWith("! it was just tried"), "an hour lost");
+        c.tries.clear();
         assertTrue(Poison.treat(c, "tend", null, 25, 0, false, fail()).startsWith("tended"), "Survival 25 does it");
         Poison.hour(c, new Dice(need, 99));
         assertTrue(Poison.bar(c) < b, "tended: the same d100 now cures");
@@ -145,7 +147,8 @@ class PoisonTest {
         Poison.addBar(c, 0.7 * c.max(Rules.Stat.POISON), true);   // Deadly Poisoning
         Poison.hour(c, fail());
         assertFalse(c.poisonHalved);
-        assertTrue(Poison.treat(c, "breathing", null, 99, 20, false, fail()).startsWith("!"), "breathing kept up needs Medicine 30");
+        assertTrue(Poison.treat(c, "breathing", null, 99, 20, false, TryTest.at(100, 1)).startsWith("!"), "breathing kept up needs Medicine 30");
+        c.tries.clear();
         Poison.treat(c, "breathing", null, 0, 30, false, fail());
         Poison.hour(c, fail());
         assertTrue(c.poisonHalved, "at Deadly the breathing makes the halving certain (round 5)");
@@ -201,7 +204,8 @@ class PoisonTest {
         // 4 hours: crippled for 3 weeks; IV fluids first halve the reperfusion
         c.holds.put("right_leg", "tq");
         c.ischemia.put("right_leg", 5.0);
-        assertTrue(Poison.treat(c, "fluids", null, 0, 39, false, fail()).startsWith("!"), "an IV needs Medicine 40");
+        assertTrue(Poison.treat(c, "fluids", null, 0, 39, false, TryTest.at(100, 1)).startsWith("!"), "an IV needs Medicine 40");
+        c.tries.clear();
         Poison.treat(c, "fluids", null, 0, 40, false, fail());
         hp = c.hp;
         int legs = c.brokenLegs;
@@ -244,9 +248,9 @@ class PoisonTest {
         c.depots.put("left_leg", 30.0);
         assertTrue(Poison.treat(c, "bandage", "left_leg", 20, 0, false, fail()).contains("right"), "Survival 20 does it");
         assertEquals("bandage", c.holds.get("left_leg"));
-        Poison.treat(c, "bandage", "left_leg", 5, 19, false, new Dice(1));
+        Poison.treat(c, "bandage", "left_leg", 5, 19, false, new Dice(99, 0, 1));
         assertEquals("tq", c.holds.get("left_leg"), "failed, too tight: a tourniquet");
-        Poison.treat(c, "band", "left_leg", 5, 19, false, new Dice(0));
+        Poison.treat(c, "band", "left_leg", 5, 19, false, new Dice(99, 0, 0));
         assertEquals("loose", c.holds.get("left_leg"), "failed, too loose: 1/4");
         assertTrue(Poison.treat(c, "band", "right_leg", 50, 50, false, fail()).startsWith("!"), "no venom there");
         assertTrue(Poison.treat(c, "bandage", null, 50, 50, false, fail()).startsWith("!"), "a limb is needed");
@@ -259,7 +263,7 @@ class PoisonTest {
         Poison.addBar(c, 30, true);
         c.depots.put("left_arm", 24.0);
         // by IV: a Medicine 40 check; all the venom at once, the gas's poison stays
-        assertTrue(Poison.treat(c, "antivenom-iv", null, 0, 39, false, fail()).startsWith("!"));
+        assertTrue(Poison.treat(c, "antivenom-iv", null, 0, 39, false, TryTest.at(100, 1)).startsWith("antivenom beside the vein"));
         Poison.treat(c, "antivenom-iv", null, 0, 40, false, fail());
         assertEquals(20, Poison.bar(c), 1e-9, "the wrong poison for antivenom: it stays");
         assertEquals(0, c.venom, 1e-9);

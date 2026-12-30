@@ -110,8 +110,9 @@ class RoundElevenTest extends MockGame {
         plugin.battle.d100 = () -> 100;         // the dice no longer matter
         use(p, 0, Action.LEFT_CLICK_AIR);
         String beyond = said(p);
-        assertTrue(s.jammed.contains(Battle.SMG.name), "Crafting 100 cannot clear a wreck's jam in a fight: " + beyond);
-        assertEquals(ap, s.ap, "nothing spent on a check he cannot pass");
+        assertTrue(s.jammed.contains(Battle.SMG.name), "80 of 87: a roll, and it failed (TryTest's dice): " + beyond);
+        assertTrue(s.ap < ap, "the attack's AP spent on the try");
+        assertTrue(s.stuck.isEmpty(), "no fumble: again");
         c.points[Rules.skillIndex("Crafting")] = 0;
         c.points[Rules.skillIndex("Crafting")] = 120 - c.skill("Crafting");
         use(p, 0, Action.LEFT_CLICK_AIR);       // firing again is the clearing check: 30 + 120 / 2 = 90 ≥ 87, no roll

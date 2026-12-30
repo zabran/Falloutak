@@ -201,8 +201,9 @@ final class ShelterPeople {
         Trouble t = trouble(pl, g);
         if (t == null) return "! nothing troubles them now";
         if (day <= st.helped.getOrDefault(id, -1000L)) return "! enough for today: one group's trouble a day";
-        if (!Rules.check(skill, NEED)) return "! your " + t.skill() + " " + Math.round(skill) + " is under the " + Txt.f(NEED) + " it needs: one of you may know more";
+        Try.Roll roll = Try.at(null, skill, NEED, pl.rnd);
         st.helped.put(id, day);
+        if (!roll.ok()) return "! a day's work, and it is no better" + roll.text(t.skill()) + ": one of you may know more";
         solved(pl, g, who);
         return "";
     }

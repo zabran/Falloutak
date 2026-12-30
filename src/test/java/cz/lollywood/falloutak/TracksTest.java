@@ -122,7 +122,7 @@ class TracksTest extends MockGame {
         assertTrue(Tracks.skill(plugin, p) < s.need());
         assertTrue(page().labels().stream().noneMatch(x -> x.contains(s.kind().name())), "not what it is");
         assertTrue(page().text().contains(String.valueOf(s.need())), "what would read it: " + page().text());
-        assertTrue(Tracks.take(plugin, p, s).startsWith("! Survival " + s.need()));
+        assertTrue(Tracks.take(plugin, p, s).startsWith("! none of you could read this trail (Survival " + s.need()));
     }
 
     @Test

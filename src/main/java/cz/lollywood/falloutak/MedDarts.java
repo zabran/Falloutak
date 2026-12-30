@@ -42,12 +42,10 @@ final class MedDarts {
         };
     }
 
-    /** Why this dose cannot go into him now, or null: dead, the heart stopped (a revival by hand first), the medic's skill for atropine. */
+    /** Why this dose cannot go into him now, or null: dead, the heart stopped (a revival by hand first). */
     static String refuse(Character t, String drug, double medicine) {
         if (t.dead) return "dead";
         if (t.inArrest()) return "clinical death: the heart must be started first (a revival, by hand)";
-        if (drug.equals("Atropine") && !Rules.check(medicine, Meds.ATROPINE_NEED))
-            return "atropine needs Medicine " + Meds.ATROPINE_NEED + " to dose (an overdose kills): yours " + Math.round(medicine);
         if (drug.equals("Adrenaline") && t.hp > 0) return "he is not dying: adrenaline holds a man under 0 HP";
         if (drug.equals("Adrenaline") && t.holding) return "his HP are held already";
         if (drug.equals("Adrenaline") && t.has("Medical Marvel")) return "Medical Marvel: nobody can stabilise him while he is dying";
@@ -66,7 +64,7 @@ final class MedDarts {
                 yield ch == null ? "! no " + drug + " in the data" : drug + ": " + t.dose(ch, rnd);
             }
             case "Antivenom" -> Meds.useSelf(t, "Antivenom", rnd);
-            case "Atropine" -> Meds.atropine(medicine, t);
+            case "Atropine" -> Feats.by(by, () -> Meds.atropine(medicine, t, rnd));
             case "Adrenaline" -> adrenaline(t);
             default -> "! " + drug + " is no medic's dose";
         };

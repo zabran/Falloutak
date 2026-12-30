@@ -250,7 +250,7 @@ class EncounterRoundFiveTest extends MockGame {
         pt.foe = "raider"; pt.hp = -1;
         Loot.Body donor = new Loot.Body(pt, new Random(5));
         assertTrue(Loot.organ(plugin, a, donor, "kidney").contains("2 × kidney"));
-        assertTrue(Loot.organ(plugin, a, donor, "liver").startsWith("! the liver is beyond you"));
+        assertTrue(Loot.organ(plugin, a, donor, "liver").startsWith("The liver of " + donor.name + " is spoiled under your knife"), "beyond him a roll");
         c.points[Rules.skillIndex("Medicine")] += 30;
         assertFalse(donor.dead);
         assertTrue(Loot.organ(plugin, a, donor, "heart").contains("heart"));

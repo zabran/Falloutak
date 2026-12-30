@@ -85,6 +85,8 @@ class StallTest extends MockGame {
         assertFalse(Stall.leave(plugin.barter, TOWN));
         assertTrue(Stall.day(plugin, p, TOWN, always()).contains("a fine"));
         c.points[Rules.skillIndex("Rhetorics")] = 200;
+        assertTrue(Stall.ask(plugin.barter, c, TOWN).startsWith("! it was just tried: again in 7 days"));
+        c.tries.clear();
         assertTrue(Stall.ask(plugin.barter, c, TOWN).contains("7 days"));
         assertTrue(Stall.leave(plugin.barter, TOWN));
         Diplomacy.clock = () -> 18;

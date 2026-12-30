@@ -47,6 +47,8 @@ final class Tracks {
     static final class Trail {
         String key;
         int i, j, until, need;
+        /** Its first stretch is known: the look itself was the roll. */
+        transient boolean held;
         boolean one;
     }
 
@@ -67,6 +69,10 @@ final class Tracks {
         int g = terrain.equals("road") || terrain.equals("town") ? HARD_GROUND : 0;
         return g + switch (weather) { case "snow" -> SNOW; case "rain" -> RAIN; case "black rain" -> BLACK_RAIN; default -> 0; };
     }
+
+    /** The fainter trails of the last look that a roll made out ({@link Try}); the hours till a lost one is sought again [mine]. */
+    static final java.util.Set<Sign> guessed = new java.util.HashSet<>();
+    static final int LOST_H = 3;
 
     /** The Survival a trail takes: at least 5. */
     static int need(WorldMap.Kind k, int count, boolean one, String terrain, String weather, double hour, int nose) {
@@ -157,16 +163,19 @@ final class Tracks {
         found = signs(Travel.map, Travel.pi, Travel.pj, Travel.weather, lead.hourOfDay(), nose(pl), Quests.tracked(p));
         foundAt = c[0] * Travel.map.w + c[1]; foundDay = Travel.today;
         double s = Travel.scouting(cs);
-        long read = found.stream().filter(x -> s >= x.need()).count();
+        guessed.clear();
+        for (Sign x : found) if (s < x.need() && Try.at(Travel.scout(cs), s, x.need(), rnd).ok()) guessed.add(x);   // 61: a fainter one is a roll
+        long read = found.stream().filter(x -> s >= x.need() || guessed.contains(x)).count();
         Travel.save();
         return "An hour round here (" + Travel.map.terrainAt(c[0], c[1]) + ", " + Travel.weather + "): " + (found.isEmpty() ? "no animal's trail." : read + " of " + found.size() + " trails read (your best Survival " + Math.round(s) + ").");
     }
 
     /** Takes up a trail of the last look. */
     static String take(FalloutakPlugin pl, Player p, Sign s) {
-        if (skill(pl, p) < s.need()) return "! Survival " + s.need() + " reads this trail";
+        boolean guess = guessed.contains(s);
+        if (skill(pl, p) < s.need() && !guess) return "! none of you could read this trail (Survival " + s.need() + ")";
         trail = new Trail();
-        trail.key = s.lair().key; trail.i = s.lair().i; trail.j = s.lair().j; trail.until = Travel.today + KEEP_DAYS; trail.need = s.need(); trail.one = s.one();
+        trail.key = s.lair().key; trail.i = s.lair().i; trail.j = s.lair().j; trail.until = Travel.today + KEEP_DAYS; trail.need = s.need(); trail.one = s.one(); trail.held = guess;
         return follow(pl, p, false, pl.rnd);
     }
 
@@ -194,7 +203,16 @@ final class Tracks {
         int[] c = Travel.cell(Travel.pi, Travel.pj);
         int need = need(k, size(k, l), trail.one && !Quests.knows(k.key()), m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
         double s = Travel.scouting(cs);
-        if (s < need) return "! you lose it in this (" + Travel.weather + ", " + Hud.clock(lead.hourOfDay() * 60) + "): Survival " + need + " would hold it, yours is " + Math.round(s) + "; it keeps till tomorrow night at most";
+        if (s < need && !trail.held) {
+            String no = Try.again(lead, "trail");
+            if (!no.isEmpty()) return no;
+            Try.Roll roll = Try.at(Travel.scout(cs), s, need, rnd);
+            if (!roll.ok()) {
+                for (Character x : cs) Try.wait(x, "trail", LOST_H);
+                return "! you lose it in this (" + Travel.weather + ", " + Hud.clock(lead.hourOfDay() * 60) + ")" + roll.text("Survival") + ": again in " + LOST_H + " h; it keeps till tomorrow night at most";
+            }
+        }
+        trail.held = false;
         String out = "";
         if (km(m, Travel.pi, Travel.pj, l) > THERE_KM) {
             out = Travel.goTo(pl, p, "the trail of " + k.name(), l.i + 0.5, l.j + 0.5, PACE, push, rnd);
@@ -261,9 +279,9 @@ final class Tracks {
         List<Integer> hard = new ArrayList<>();
         for (Sign x : found) {
             if (x.lair().animals < 0.5) continue;
-            if (s < x.need()) { hard.add(x.need()); continue; }
+            if (s < x.need() && !guessed.contains(x)) { hard.add(x.need()); continue; }
             String t = text(x, s, way(Travel.map, Travel.pi, Travel.pj, x.lair()));
-            b.add(Menus.btn((x.asked() ? "★ " : "") + "Follow: " + t, (x.asked() ? "what your quest looks for; " : x.one() ? "one particular animal; " : "") + "Survival " + x.need() + " holds this trail here and now",
+            b.add(Menus.btn((x.asked() ? "★ " : "") + "Follow: " + t, (x.asked() ? "what your quest looks for; " : x.one() ? "one particular animal; " : "") + "Survival " + x.need() + " holds this trail here and now" + (s < x.need() ? " (you guessed right)" : ""),
                     y -> { Menus.say(y, take(pl, y, x)); Travel.menu(pl, y); }));
         }
         lines.add(Menus.line(b.isEmpty() ? "No trail you can read." : "The ground tells your best tracker (Survival " + Math.round(s) + "):", NamedTextColor.WHITE));

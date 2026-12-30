@@ -139,7 +139,8 @@ class FleshTest extends MockGame {
         assertEquals(Flesh.BAGS, Flesh.bags(x));
         Character c = plugin.character(p);
         c.points[Rules.skillIndex("Medicine")] = 0;
-        assertTrue(c.skill("Medicine") < Flesh.BLOOD_NEED && Flesh.bleed(plugin, p, x).startsWith("!"));
+        assertTrue(c.skill("Medicine") < Flesh.BLOOD_NEED && Flesh.bleed(plugin, p, x).startsWith("His blood is spilled"));
+        x.bled = false;
         c.points[Rules.skillIndex("Medicine")] = 200;
         int left = Bodies.left(x);
         assertTrue(Flesh.bleed(plugin, p, x).contains("2 blood bags"));

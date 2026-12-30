@@ -48,7 +48,7 @@ final class RealmMenus {
         if (rules) {
             b.add(btn("Take a community in", "by its liking, by talk, by a threat; one beaten is the GM's", RealmMenus::outside));
             for (var law : Realm.LAWS.entrySet()) if (Realm.lawWait(law.getKey()) > 0) lines.add(line("· the law on " + law.getKey() + " may change again in " + Realm.lawWait(law.getKey()) + " days", NamedTextColor.DARK_GRAY));
-                else b.add(btn("Law of the state: " + law.getKey() + " · " + Realm.law(law.getKey()), "for or against each group of every member", x -> pick(x, "The state's law: " + law.getKey(), "Every group of every member judges it by what it is.", law.getValue(), s -> s, RealmMenus::hint,
+                else b.add(btn((Realm.ORDERS.contains(law.getKey()) ? "Order of the state: " : "Law of the state: ") + law.getKey() + " · " + Realm.law(law.getKey()), "for or against each group of every member" + (Realm.ORDERS.contains(law.getKey()) ? "; at any time" : "; once in " + Realm.LAW_DAYS + " days"), x -> pick(x, "The state's law: " + law.getKey(), "Every group of every member judges it by what it is.", law.getValue(), s -> s, RealmMenus::hint,
                         (y, s) -> { tell(y, List.of(Realm.enact(law.getKey(), s))); page(y); }, RealmMenus::page)));
             List<String> at = new ArrayList<>();
             for (Realm.Member m : st.members) at.add(m.f);

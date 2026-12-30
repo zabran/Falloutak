@@ -33,10 +33,11 @@ class BeltSplintTest extends MockGame {
     void aSplintedLegKnitsInSixWeeksTheTraumaPackSplintsHydraTrims() {
         Character c = AirTest.human();
         c.brokenLegs = 1;
-        assertTrue(Meds.splint(19, c).startsWith("!"), "Medicine 20");
-        String r = Meds.splint(20, c);
+        assertTrue(Meds.splint(19, c, TryTest.at(100, 1)).startsWith("the splint does not hold"), "under Medicine 20 a roll");
+        assertEquals(0, c.splints.size());
+        String r = Meds.splint(20, c, PoisonTest.fail());
         assertEquals(1, c.splints.size(), r);
-        assertTrue(Meds.splint(50, c).startsWith("!"), "already splinted");
+        assertTrue(Meds.splint(50, c, PoisonTest.fail()).startsWith("!"), "already splinted");
         c.clock += Character.SPLINT_HOURS - 1;
         assertNull(c.splintHour(), "not yet");
         c.clock += 1;
@@ -50,7 +51,7 @@ class BeltSplintTest extends MockGame {
         assertEquals(1, u.brokenLegs);
         Character t = AirTest.human();
         t.brokenLegs = 2;
-        String k = Meds.traumaPack(40, t);
+        String k = Meds.traumaPack(40, t, PoisonTest.fail());
         assertTrue(k.contains("splinted"), k);
         assertEquals(1, t.splints.size(), "the kit splints one leg");
         t.dose(chem("Hydra"), calm());

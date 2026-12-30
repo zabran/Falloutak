@@ -175,20 +175,22 @@ final class Emp {
     /** The Engineering mending this needs. */
     static int need(int tier) { return MEND_PER_TIER * Math.max(1, tier); }
 
-    /** Mends what the EMP switched off that his Engineering reaches (a check, no roll): the news, "! …" if nothing. */
-    static String mend(Character c, double engineering) {
+    /** Mends what the EMP switched off, an hour: what his Engineering reaches for sure, the rest each a roll ({@link Try}); the news, "! …" if nothing. */
+    static String mend(Character c, double engineering, Random rnd) {
         List<String> done = new ArrayList<>(), not = new ArrayList<>();
         for (String set : new ArrayList<>(c.armourOff)) {
             Data.Armour a = Data.ARMOUR.get(set);
             int n = need(a == null ? 4 : a.tier());
-            if (engineering >= n) { c.armourOff.remove(set); done.add("the " + set); } else not.add("the " + set + " (Engineering " + n + ")");
+            Try.Roll r = Try.at(c, engineering, n, rnd);
+            if (r.ok()) { c.armourOff.remove(set); done.add("the " + set); } else not.add("the " + set + r.text("Engineering"));
         }
         for (Character.Effect e : new ArrayList<>(c.implantsOff)) {
             if (c.implantsStarved.contains(e.name())) { not.add(base(e.name()) + " (no power: feed it)"); continue; }   // TODO 52: {@link Flaws}
             int n = need(tier(e.name()));
-            if (engineering >= n) { c.implantsOff.remove(e); c.effects.add(e); done.add(base(e.name())); } else not.add(base(e.name()) + " (Engineering " + n + ")");
+            Try.Roll r = Try.at(c, engineering, n, rnd);
+            if (r.ok()) { c.implantsOff.remove(e); c.effects.add(e); done.add(base(e.name())); } else not.add(base(e.name()) + r.text("Engineering"));
         }
-        if (done.isEmpty()) return "! your Engineering " + Math.round(engineering) + " mends none of it: " + String.join(", ", not);
+        if (done.isEmpty()) return "! an hour, and none of it works: " + String.join(", ", not);
         return "Mended (an hour, Engineering " + Math.round(engineering) + "): " + String.join(", ", done) + (not.isEmpty() ? "" : "; still off: " + String.join(", ", not));
     }
 

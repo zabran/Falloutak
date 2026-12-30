@@ -75,6 +75,7 @@ class RealmTest extends MockGame {
         assertFalse(Realm.enact("tax", "a tenth").startsWith("!"));
         assertTrue(Realm.enact("tax", "a third").startsWith("!"), "not twice in a month");
         assertFalse(Realm.enact("courts", "one law").startsWith("!"), "another law may");
+        for (int i = 0; i < 2; i++) for (String s : Realm.LAWS.get("granary")) assertFalse(Realm.enact("granary", s).startsWith("!"), "the granary is an order of the day");
         day[0] += 30;
         assertFalse(Realm.enact("tax", "none").startsWith("!"));
         Population pop = new Population();

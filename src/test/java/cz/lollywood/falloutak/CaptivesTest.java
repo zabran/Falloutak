@@ -72,9 +72,9 @@ class CaptivesTest extends MockGame {
         assertNull(Captives.notYet(p, 1000 + Captives.WEEK, -1_000_000));
         assertNotNull(Captives.notYet(p, 1000 + Captives.WEEK, (long) (1050 / 24)), "the base's people went short during his week");
         assertNull(Captives.notYet(p, 1000 + Captives.WEEK, (long) (1000 / 24) - 1), "a short day before he came does not count");
-        assertFalse(Captives.talk(p, 59, 1000 + Captives.WEEK), "Rhetorics 59 against 60");
+        assertFalse(Captives.talk(p, 59, 1000 + Captives.WEEK).ok(), "Rhetorics 59 against 60: a roll, and it fails");
         assertNotNull(Captives.notYet(p, 1000 + Captives.WEEK + 10, -1_000_000), "a failed try waits a week");
-        assertTrue(Captives.talk(p, 60, 1000 + 2 * Captives.WEEK));
+        assertTrue(Captives.talk(p, 60, 1000 + 2 * Captives.WEEK).sure());
         Captives.join(p, "Scavengers");
         assertFalse(p.captive);
         assertEquals("Scavengers", p.group);

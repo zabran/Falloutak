@@ -76,7 +76,7 @@ class TamingTest extends MockGame {
         assertEquals(1, b.size(), "its button at the meeting");
         Travel.scene.add(m);
         String r = Taming.katch(plugin, p, m);
-        assertTrue(r.contains("< " + need), r);
+        assertTrue(r.contains("breaks away") && r.contains("of " + need + ": a roll at"), r);
         assertTrue(plugin.production.bound.isEmpty());
         assertFalse(Travel.scene.contains(m), "one try: the rest run");
         while (Math.round(c.skill("Survival")) < need) c.points[k]++;
@@ -87,10 +87,10 @@ class TamingTest extends MockGame {
         assertEquals(1, Taming.actions(plugin, p).size(), "its button in the Actions menu");
         // tamed: Biology against the same need, a check
         int before = plugin.base.count("Livestock", 3, 2);
-        r = Taming.tame(plugin.production, plugin.base, 0, need - 1);
+        r = Taming.tame(plugin.production, plugin.base, 0, need - 1, null);
         assertTrue(r.contains("will not take to you"), r);
         assertEquals(1, plugin.production.bound.size(), "still bound");
-        r = Taming.tame(plugin.production, plugin.base, 0, need);
+        r = Taming.tame(plugin.production, plugin.base, 0, need, null);
         assertTrue(r.contains("Horses"), r);
         assertEquals(before + 1, plugin.base.count("Livestock", 3, 2));
         assertTrue(plugin.base.unlockedName("Horses"), "the horse's name opened by the taming");
@@ -144,7 +144,7 @@ class TamingTest extends MockGame {
         assertEquals("Lasso", Taming.gear(p));
         Travel.scene.add(m);
         r = Taming.katch(plugin, p, m);
-        assertTrue(r.startsWith("Throwing") && r.contains("with your lasso"), r);
+        assertTrue(r.contains("(Throwing") && r.contains("with your lasso"), r);
         assertEquals(1, plugin.production.bound.size(), r);
     }
 
@@ -170,7 +170,7 @@ class TamingTest extends MockGame {
         int ap = s.ap;
         r = plugin.battle.tameInFight(a, u);
         assertTrue(r.startsWith("!") && r.contains("too wild in a fight"), r);
-        assertEquals(ap, s.ap, "no AP for a try beyond him");
+        assertEquals(ap, s.ap, "no AP for a try beyond him: in a fight only a very high Biology");
         assertFalse(t.ally);
         while (Math.round(c.skill("Biology")) < need) c.points[k]++;
         int before = plugin.base.count("Livestock", 2, 2);

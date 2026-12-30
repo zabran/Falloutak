@@ -80,9 +80,10 @@ class EncounterRoundThreeTest extends MockGame {
         assertFalse(plugin.battle.inBattle(a), "talked down: the fight is over");
         assertTrue(c.xp - xp0 >= Math.round(want * 0.99), "their full kill XP: " + (c.xp - xp0) + " of " + want);
         assertTrue(Travel.scene.isEmpty());
-        // the chance: Rhetorics + 20 (seen first) − 20 (they came to fight)
+        // the difficulty: 100 less 20 (seen first), 20 more (they came to fight)
         Talks.Check k = Talks.check(c, Talks.SEEN_FIRST + Talks.HOSTILE, d100(1));
-        assertEquals(Talks.clamp((int) Math.round(c.skill("Rhetorics"))), k.chance());
+        assertEquals(100, k.need());
+        assertEquals(Math.min(100, Math.round(c.skill("Rhetorics"))), k.chance());
     }
 
     @Test

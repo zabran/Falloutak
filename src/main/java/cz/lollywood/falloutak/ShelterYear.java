@@ -262,8 +262,11 @@ final class ShelterYear {
     static List<String> meet(World w, Open o, Character c, String id, Random rnd) {
         Event e = event(o.n);
         double s = c.skill(e.skill);
-        if (!Rules.check(s, need(e))) return List.of("! Your " + e.skill + " " + Math.round(s) + " is under the " + Txt.f(need(e)) + " it needs.");
+        String again = Try.again(c, "event" + e.n);
+        if (!again.isEmpty()) return List.of(again);
         if (!pay(w, e)) return List.of("! The store lacks " + costText(e) + ".");
+        Try.Roll roll = Feats.by(c, () -> Try.at(c, s, need(e), rnd));
+        if (!roll.ok()) { Try.wait(c, "event" + e.n, 24); return List.of("! It did not work" + roll.text(e.skill) + "; you may try again tomorrow, another of you at once."); }
         List<String> out = new ArrayList<>();
         met(w, o, e, rnd, out);
         out.add(0, e.name + ": met.");

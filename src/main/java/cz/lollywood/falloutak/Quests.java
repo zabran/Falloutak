@@ -35,7 +35,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   <li><b>the care, a tamagotchi</b>: kept, it lives on its keeper's clock day by day ({@link #catchUp}): a day fed and in clean water
  *   it gains health, a day hungry or in foul water it loses it, at 0 it dies; food for a few days ahead at most, its water clean for a
  *   few days after a change (free where the party stands by water, else the keeper's own water);</li>
- *   <li><b>the stages</b>, one after another, each done by any one of its ways: a CHECK of a skill (a comparison, no roll), TAMING
+ *   <li><b>the stages</b>, one after another, each done by any one of its ways: a CHECK of a skill (sure at its need, below it a roll: {@link #tried}), TAMING
  *   (Biology against the creature's strength, {@link Rules#tameNeed}), CARE (days fed and clean, then well), GIVE (items handed over);
  *   any other way is the GM's call until built (his button on the keeper's page and on his own);</li>
  *   <li><b>errands</b> (12-04, no creature): given by the GM, in the party's journal, stage by stage; done, the giver's reputation;</li>
@@ -104,6 +104,8 @@ final class Quests {
         Map<String, Double> toll = new LinkedHashMap<>();
         List<String> passes = new ArrayList<>();
         List<Pair> pairs = new ArrayList<>();
+        /** What is answered to it, word for word ({@link Speech}). */
+        List<Speech.Line> speech = new ArrayList<>();
     }
 
     /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done; {@code worse}: a class worse, to heavy ground at last. */
@@ -136,6 +138,8 @@ final class Quests {
         /** TODO 106/110 (Marek 12-12, 17th: *"put it directly into lootable chest"*): done, a chest by the quest's owner with these
          *  things ({@link Chests#spec}: "Type|tier|count", "made:Design|count", "rounds:tier|count"), a cache's. */
         List<String> chest = new ArrayList<>();
+        /** What is said when it opens, and when it is done, whichever way ({@link Speech}). */
+        List<Speech.Line> speech = new ArrayList<>(), answer = new ArrayList<>();
     }
 
     /** So many of a people's hands of one job. */
@@ -145,7 +149,7 @@ final class Quests {
     static final class Beast { String foe = "", name = ""; List<String> can = new ArrayList<>(); int most = 1; }
 
     /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
-    static final class End { String text = ""; List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
+    static final class End { String text = ""; List<Speech.Line> speech = new ArrayList<>(); List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
 
     /** The base whose items a quest locks or opens (the plugin's; a test's own). */
     static Base base;
@@ -224,6 +228,11 @@ final class Quests {
         int hunted = Integer.MIN_VALUE;
         /** A way that takes hours beside something: "step:way" -> the hours the party has stayed. */
         Map<String, Double> stayed = new LinkedHashMap<>();
+        /** Who failed at which way's check, and the day he may try again ({@link #tried}). */
+        Map<String, Integer> tried = new LinkedHashMap<>();
+        /** What was said to them, word for word ({@link Speech}); the last of it till whoever pressed the button has read it. */
+        List<Speech.Said> heard = new ArrayList<>();
+        transient Speech.Said fresh;
     }
 
     /** The steps that stand open: a straight quest's one, an affair's several. */
@@ -472,7 +481,10 @@ final class Quests {
                 : (d.giver.isEmpty() ? "" : cap(Reputation.name(d.giver)) + " asked you: ") + d.name + "."));
         if (d.giver.equals(Gang.KEY)) Gang.met(c.day());
         kept.add(k);
+        List<Speech.Line> words = new ArrayList<>();
+        for (Stage s : open(k, d)) words.addAll(Speech.keep(k, s.name, s.speech));
         save();
+        Speech.aloud(k, words, () -> { });
         tellGm("hidden quest '" + d.name + "': " + c.name + " has it");
         return k;
     }
@@ -662,6 +674,7 @@ final class Quests {
     static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, d.stages.get(k.stage), null, how); }
 
     static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
+        List<Stage> before = open(k, d);
         k.log.add(dayTag() + s.done);
         if (Affairs.is(d)) { Affairs.pass(k, d, s, w, how); k.stage = Affairs.count(k, d); }
         else k.stage++;
@@ -678,7 +691,13 @@ final class Quests {
                 Reputation.change(r.getKey(), r.getValue(), "the quest '" + d.name + "' done", "the game");
                 k.log.add(dayTag() + cap(Reputation.name(r.getKey())) + (r.getValue() >= 0 ? " think better of you." : " think worse of you."));
             }
-        tellParty(k, "Quest '" + d.name + "': " + s.done + " " + next);
+        List<Speech.Line> words = new ArrayList<>(w == null ? List.of() : w.speech);
+        words.addAll(s.answer);
+        if (over(k, d)) words.addAll(d.end.speech);
+        words = Speech.keep(k, s.name + ": the answer", words);
+        k.fresh = words.isEmpty() ? null : k.heard.get(k.heard.size() - 1);
+        for (Stage n : open(k, d)) if (!before.contains(n)) Speech.keep(k, n.name, n.speech);   // what opens now waits in the journal
+        Speech.aloud(k, words, () -> tellParty(k, "Quest '" + d.name + "': " + s.done + " " + next));
         save();
         return s.done;
     }
@@ -738,7 +757,30 @@ final class Quests {
         return false;
     }
 
-    /** A check or taming tried by {@code c}: a comparison, no roll. Returns the stage's done text, or a refusal ("!"). */
+    // ------------------------------------------------------------------ a way's check (02 §3: sure at its need, below it a roll)
+    private static String triedKey(Kept k, Way w, Character c) { Stage s = of(k, w); return (s == null ? "" : s.id + s.name + ":" + s.ways.indexOf(w)) + ":" + c.name; }
+
+    /** Why this one does not try it again yet: he failed at it less than a week ago; "" when he may. */
+    static String tired(Kept k, Way w, Character c) {
+        int left = k.tried.getOrDefault(triedKey(k, w, c), Integer.MIN_VALUE / 2) - c.day();
+        return w.skill.isEmpty() || left <= 0 ? "" : "you tried: again in " + left + (left == 1 ? " day" : " days") + ", or another of you";
+    }
+
+    /** He tries: "" when it is done, else "! ...": the same one may try it again in a week. */
+    static String tried(Kept k, Way w, Character c, double need) {
+        if (w.skill.isEmpty()) return "";
+        Try.Roll r = Try.at(c, skill(c, w), need);
+        if (r.ok()) return "";
+        k.tried.put(triedKey(k, w, c), c.day() + Try.WEEK);
+        k.log.add(dayTag() + c.name + " tried and failed: " + (w.button.isEmpty() ? w.text : w.button) + ".");
+        save();
+        return "! it did not work" + r.text(w.skill) + ": you may try again in a week, another of you at once";
+    }
+
+    /** What the button says of its check. */
+    static String odds(Character c, Way w, double need) { return w.skill.isEmpty() ? "" : " (your " + w.skill + " " + Math.round(skill(c, w)) + ": " + Try.odds(skill(c, w), need) + (Rules.sure(Rules.criticalChance(skill(c, w), need)) ? "" : "; failed, you wait a week") + ")"; }
+
+    /** A check or taming tried by {@code c}. Returns the stage's done text, or a refusal ("!"). */
     static String attempt(Kept k, Way w, Character c) {
         Def d = def(k);
         if (!w.kind.equals("check") && !w.kind.equals("tame")) return "! not a check";
@@ -746,8 +788,10 @@ final class Quests {
         if (s == null) return "! not this stage's";
         int need = need(d, w);
         double sk = c.skill(w.skill);
-        if (sk < need) return "! " + w.skill + " " + need + " needed (you " + Math.round(sk) + ")"
-                + (w.kind.equals("tame") ? ": it shies away from you" : "");
+        String no = tired(k, w, c);
+        if (!no.isEmpty()) return "! " + no;
+        no = tried(k, w, c, need);
+        if (!no.isEmpty()) return no + (w.kind.equals("tame") ? "; it shies away from you" : "");
         return stageDone(k, d, s, w, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")");
     }
 
@@ -816,7 +860,7 @@ final class Quests {
                 lines.add(line(" · " + label(d, w) + (w.kind.equals("care") ? " (so far " + k.careDays + ")" : resolves(w) ? "" : " (the GM's call)"),
                         NamedTextColor.YELLOW));
                 if (w.kind.equals("check") || w.kind.equals("tame"))
-                    b.add(btn(label(d, w), "a check, no roll", x -> {
+                    b.add(btn(label(d, w), w.text + odds(c, w, need(d, w)), x -> {
                         String r = attempt(k, w, pl.character(x));
                         say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(need(d, w), false), d.called + " (a check, " + need(d, w) + ")"));
                         page(pl, x, k);
@@ -860,7 +904,7 @@ final class Quests {
         } else lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
         if (Works.gm(p)) {
             if (k.stage < d.stages.size())
-                b.add(btn("GM: this stage done", "the GM's call: what the game does not resolve, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
+                b.add(btn("GM: this stage done", "the GM's call: what the game does not resolve, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); Speech.after(pl, x, k); }));
             if (k.stage > 0) b.add(btn("GM: a stage back", "undo the last stage done", x -> { say(x, stageBack(k)); page(pl, x, k); }));
         }
         common(pl, p, k, b);
@@ -873,14 +917,14 @@ final class Quests {
     static void wayButton(FalloutakPlugin pl, Player p, Kept k, Way w, List<Ui.Btn> b) {
         Def d = def(k);
         if (w.kind.equals("check"))
-            b.add(btn(label(d, w), "a check, no roll", x -> {
+            b.add(btn(label(d, w), w.text + odds(pl.character(p), w, need(d, w)), x -> {
                 String r = attempt(k, w, pl.character(x));
                 say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
-                page(pl, x, k);
+                Speech.after(pl, x, k);
             }));
         if (delivers(w))
             b.add(btn(label(d, w) + progress(k, w), "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are; you carry " + countGiven(p, w),
-                    x -> { say(x, give(x, k, w)); page(pl, x, k); }));
+                    x -> { say(x, give(x, k, w)); Speech.after(pl, x, k); }));
     }
 
     /** Every journal's last buttons. */
@@ -889,6 +933,7 @@ final class Quests {
             b.add(btn("GM: a line in their journal", "what has happened, in your words", x -> noteForm(pl, x, k)));
             b.add(btn("GM: a skill check", "anything they try: who, the skill, how hard (a comparison)", x -> checkForm(pl, x, k)));
         }
+        Speech.button(pl, k, b);
         b.add(btn("Try something else (a skill check)", "what you try and with which skill: the GM decides how hard", x -> tryForm(pl, x, k)));
         if (!over(k, def(k))) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
     }

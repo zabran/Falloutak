@@ -104,6 +104,7 @@ abstract class MockGame {
         Travel.season = 3;
         Tolls.dice = WorldMapTest.fixed(0.5);   // the 242nd: a toll of the middle whim, an hour a head
         Tolls.forget();
+        Try.dice = TryTest.at(100, 1);  // 61: a try below its need fails, unless a test asks (TryTest)
         Appraisal.base = 0;             // 0.261.0: honest traders, unless a test sets it (AppraisalTest)
         WildGenes.alike = true;         // the 249th: every animal its kind's mean, unless a test asks (BeastGiftsTest)
         plugin.base.pools.clear();      // the data folder may outlive a test

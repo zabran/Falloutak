@@ -418,7 +418,7 @@ final class Menus {
         if (able && Emp.anyOff(c)) {   // TODO 27: what an EMP switched off, mended by Engineering (a check, no roll)
             if (pl.battle.inBattle(p)) cannot.add("Mend what the EMP switched off: not in rounds");
             else b.add(btn("Mend what the EMP switched off", Emp.line(c) + "; your Engineering " + Math.round(c.skill("Engineering")) + " against "
-                    + Emp.MEND_PER_TIER + " a tier (an hour, no roll)", x -> { say(x, Emp.mend(c, c.skill("Engineering"))); actions(x); }));
+                    + Emp.MEND_PER_TIER + " a tier (an hour; below it a roll)", x -> { say(x, Emp.mend(c, c.skill("Engineering"), pl.rnd)); String t = pl.battle.inBattle(x) ? null : Hud.pass(c, 60); if (t != null) say(x, t); actions(x); }));
         }
         // TODO 33 (RULED 11-28 evening: every player action without a typed command)
         if (able && (Accessories.held(p) != null || Items.worn(p.getInventory().getItemInMainHand()) != null))
@@ -427,7 +427,7 @@ final class Menus {
         if (able) {
             if (c.bleeding > 0 || (c.hp < c.hpMax() && c.inSlot("treatment:dressing") == null))
                 b.add(btn(c.bleeding > 0 ? "First aid (stop your bleeding)" : "Dress your wounds", c.bleeding > 0 ? "the bleeding stops"
-                        : "Medicine 20 (a check) and a dressing: the healing rate +1 for the next 24 hours", x -> { say(x, firstAid(x, c, c, "your")); actions(x); }));
+                        : "Medicine 20 (" + Try.odds(c.skill("Medicine"), 20) + ") and a dressing: the healing rate +1 for the next 24 hours", x -> { say(x, firstAid(x, c, c, "your")); actions(x); }));
             // round 9: outside the base a character's own days since a wash count; a wash ends them
             b.add(btn(c.outside ? "Back in the base" : "Leave the base", c.outside ? "the base's daily washing covers you again"
                     : "outside, your own days since a wash count (Dirty from 3, Filthy from 7)", x -> { c.outside = !c.outside; actions(x); }));
@@ -803,9 +803,9 @@ final class Menus {
                     on(x, whoOf(o.entity()));
                 }));
                 else cannot.add("Antiseptic on the wound: none (povidone-iodine, antiseptic, spirit)");
-                b.add(btn("Sew the wound" + wn, "your Medicine " + Math.round(me.skill("Medicine")) + " (" + Wounds.SEW_NEED + " needed): a clean wound heals"
+                b.add(btn("Sew the wound" + wn, "your Medicine " + Math.round(me.skill("Medicine")) + " of " + Wounds.SEW_NEED + " (" + Try.odds(me.skill("Medicine"), Wounds.SEW_NEED) + "): a clean wound heals"
                         + " faster; a dirty one sewn shut at once gets worse", x -> {
-                    String r = Wounds.treat(t, wi, "sew", 0, me.skill("Medicine"), pl.rnd);
+                    String r = Feats.by(me, () -> Wounds.treat(t, wi, "sew", 0, me.skill("Medicine"), pl.rnd));
                     say(x, o.name() + ": " + r);
                     if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
                     on(x, whoOf(o.entity()));
@@ -826,7 +826,7 @@ final class Menus {
             b.add(btn("GM: a disease", "infect " + o.name() + " with one (the incubation runs, the GM sees it), or vaccinate", x -> gmDisease(x, whoOf(o.entity()))));
         if (!t.dead && (t.bleeding > 0 || (t.hp < t.hpMax() && t.inSlot("treatment:dressing") == null)))
             b.add(btn(t.bleeding > 0 ? "First aid (stop the bleeding)" : "Dress the wounds", t.bleeding > 0 ? "the bleeding stops (Medicine)"
-                    : "your Medicine 20 (a check): his healing rate +1 for the next 24 hours", x -> {
+                    : "your Medicine of 20 (" + Try.odds(me.skill("Medicine"), 20) + "): his healing rate +1 for the next 24 hours", x -> {
                 String r = firstAid(x, me, t, o.name() + "'s");
                 say(x, r);
                 o.tell(p.getName() + ": " + r, NamedTextColor.GREEN);
@@ -844,22 +844,22 @@ final class Menus {
                 }));
             }
         if (!t.dead && !t.inArrest() && Meds.count(p, "Trauma pack") > 0)
-            b.add(btn("Trauma pack", "10 minutes, your Medicine " + Math.round(med) + " (40 needed, a check): every bleeding stopped, Blood +50 %, Pain −40", x -> {
+            b.add(btn("Trauma pack", "10 minutes, your Medicine " + Math.round(med) + " of 40 (" + Try.odds(med, 40) + (med < 40 ? "; failed, it is spent" : "") + "): every bleeding stopped, Blood +50 %, Pain −40", x -> {
                 String r = trauma(x, me, t);
                 say(x, r);
                 o.tell(p.getName() + ": " + r, NamedTextColor.GREEN);
                 on(x, whoOf(o.entity()));
             }));
         if (!t.dead && t.brokenLegs > t.splints.size() && Meds.count(p, "Splint") > 0)   // 0.108.0
-            b.add(btn("Splint the broken leg", "your Medicine " + Math.round(med) + " (20 needed, a check): it knits in 6 weeks", x -> {
+            b.add(btn("Splint the broken leg", "your Medicine " + Math.round(med) + " of 20 (" + Try.odds(med, 20) + "): it knits in 6 weeks", x -> {
                 String r = splintWith(x, me, t);
                 say(x, r);
                 o.tell(p.getName() + ": " + r, NamedTextColor.GREEN);
                 on(x, whoOf(o.entity()));
             }));
         if (!t.dead && !t.inArrest() && Meds.count(p, "Atropine") > 0)
-            b.add(btn("Atropine", "the pesticide antidote: Poison −30; your Medicine " + Math.round(med) + " (50 needed: an overdose kills)", x -> {
-                String r = Meds.atropine(me.skill("Medicine"), t);
+            b.add(btn("Atropine", "the pesticide antidote: Poison −30; your Medicine " + Math.round(med) + " of 50 (" + Try.odds(med, 50) + (med < 50 ? "; a fumble is an overdose" : "") + ")", x -> {
+                String r = Feats.by(me, () -> Meds.atropine(me.skill("Medicine"), t, pl.rnd));
                 if (!r.startsWith("!")) Meds.take(x, "Atropine", 1);
                 say(x, r);
                 o.tell(p.getName() + ": " + r, NamedTextColor.GREEN);
@@ -1012,16 +1012,20 @@ final class Menus {
 
     /**
      * First aid (no roll): it stops the bleeding; on a wound that no longer bleeds, a dressing (04c §4b, sutures: the healing rate +1)
-     * when the medic has Medicine 20 or more [the 20 mine].
+     * at the medic's Medicine 20 [the 20 mine], below it a roll ({@link Try}): failed, the dressing is spoiled; a fumble, and it bleeds again.
      */
     static String firstAid(Character me, Character t, String whose) { return firstAid(null, me, t, whose); }
 
     /** The same by a player medic: the dressing takes one of his dressings (04i: the medicines used up); stopping the bleeding is free. */
     static String firstAid(Player medic, Character me, Character t, String whose) {
         if (t.bleeding > 0) { t.bleeding = 0; return "first aid: " + whose + " bleeding stops"; }
-        if (me.skill("Medicine") < 20) return "! dressing a wound needs Medicine 20 (a check, no roll): " + Math.round(me.skill("Medicine"));
         String used = medic == null ? "a dressing" : Meds.dressing(medic);
         if (used == null) return "! a dressing needs hemostatic gauze, a bandage, wound powder or a rag dressing";
+        Try.Roll roll = Try.at(me, me.skill("Medicine"), 20);
+        if (!roll.ok()) {
+            if (roll.fumble()) t.bleeding = 1;
+            return "! " + whose + " dressing (" + used.toLowerCase(java.util.Locale.ROOT) + ") does not hold and is spoiled" + roll.text("Medicine") + (roll.fumble() ? ": the wound bleeds again" : "");
+        }
         t.add(new Character.Effect("Wounds dressed", "treatment", "treatment:dressing", false, new int[7],
                 new LinkedHashMap<>(Map.of("healing_rate", Laurels.helped(t, me))), 24, null, 100));
         return whose + " wounds dressed (" + used.toLowerCase(java.util.Locale.ROOT) + "): the healing rate +" + Math.round(Laurels.helped(t, me)) + " for the next 24 hours (healing comes with 8 hours of rest)";
@@ -1044,15 +1048,15 @@ final class Menus {
     /** A Splint from the user's pack on {@code t}'s broken leg, by the medic {@code me}'s Medicine; kept if it cannot. */
     static String splintWith(Player user, Character me, Character t) {
         if (Meds.count(user, "Splint") < 1) return "! no Splint";
-        String r = Meds.splint(me.skill("Medicine"), t);
+        String r = Feats.by(me, () -> Meds.splint(me.skill("Medicine"), t, pl.rnd));
         if (!r.startsWith("!")) Meds.take(user, "Splint", 1);
         return r;
     }
 
-    /** The Trauma pack from the user's pack, by the medic {@code me}'s Medicine; kept if his check fails. */
+    /** The Trauma pack from the user's pack, by the medic {@code me}'s Medicine; spent if his try fails. */
     static String trauma(Player user, Character me, Character t) {
         if (Meds.count(user, "Trauma pack") < 1) return "! no Trauma pack";
-        String r = Meds.traumaPack(me.skill("Medicine"), t);
+        String r = Feats.by(me, () -> Meds.traumaPack(me.skill("Medicine"), t, pl.rnd));
         if (!r.startsWith("!")) Meds.take(user, "Trauma pack", 1);
         return r;
     }
@@ -1166,7 +1170,8 @@ final class Menus {
                 else if (Meds.take(x, "Chloroform", 1) == 1) { an = true; anaesthesia = "chloroform"; }
                 else if (Meds.takeChem(x, "Ketamine")) { an = true; anaesthesia = "ketamine"; }
             }
-            String r = Poison.treat(t, act, limb, me.skill("Survival"), me.skill("Medicine"), an, pl.rnd);
+            boolean asleep = an;
+            String r = Feats.by(me, () -> Poison.treat(t, act, limb, me.skill("Survival"), me.skill("Medicine"), asleep, pl.rnd));
             if (!r.startsWith("!")) {
                 String used = takeFor(x, poisonNeeds(act));
                 if (act.equals("breathing") && t.poisonBreathing && Meds.take(x, "Oxygen cylinder", 1) == 1) {
@@ -1892,11 +1897,12 @@ final class Menus {
                 b.add(btn(o.getKey() + ": " + pop.offices.getOrDefault(o.getKey(), "nobody"), "by " + o.getValue() + (o.getKey().equals("Spymaster") ? " and Rhetorics (spycraft)" : "") + "; its group +15, a powerful group with none −40",
                         x -> pick(x, o.getKey(), "Who holds it.", holders, s -> s, s -> s.equals("nobody") ? "" : Math.round(pl.skillOf(s, o.getValue())) + " " + o.getValue(),
                                 (y, s) -> { if (s.equals("nobody")) pop.offices.remove(o.getKey()); else pop.offices.put(o.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
-            if (Society.founding(pop)) lines.add(line("A new faction: on its first day every law may be set as you like; later each at most once in " + Society.LAW_DAYS + " days.", NamedTextColor.GREEN));
-            for (var law : Society.LAWS.entrySet())
+            lines.add(line(Society.founding(pop) ? "A new faction: on its first day every law may be set as you like; later each at most once in " + Society.LAW_DAYS + " days, the orders of the day at any time."
+                    : "An order of the day (" + String.join(", ", Society.ORDERS) + ", the shifts) changes at any time, a law at most once in " + Society.LAW_DAYS + " days.", Society.founding(pop) ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+            for (var law : Society.ordersFirst())
                 if (Society.lawWait(pop, law.getKey()) > 0) lines.add(line("· " + Society.lawShut(pop, law.getKey()), NamedTextColor.DARK_GRAY));
-                else b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
-                        x -> pick(x, "Law: " + law.getKey(), "The faction's law on " + law.getKey() + ".", law.getValue(), s -> s, s -> Joining.hint(law.getKey(), s),
+                else b.add(btn((Society.ORDERS.contains(law.getKey()) ? "Order: " : "Law: ") + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)" + (Society.ORDERS.contains(law.getKey()) ? "; at any time" : "; once in " + Society.LAW_DAYS + " days"),
+                        x -> pick(x, (Society.ORDERS.contains(law.getKey()) ? "Order: " : "Law: ") + law.getKey(), "The faction's " + (Society.ORDERS.contains(law.getKey()) ? "order" : "law") + " on " + law.getKey() + ".", law.getValue(), s -> s, s -> Joining.hint(law.getKey(), s),
                                 (y, s) -> { String was = Society.law(pop, law.getKey()), said = Society.enact(pop, law.getKey(), s); say(y, said); if (!said.startsWith("!") && law.getKey().equals(Flesh.LAW)) for (String l : Flesh.law(pop, was, s)) tellGm("reputation: " + l); if (law.getKey().equals(Joining.SLAVERY)) { String t = Joining.changed(pop); if (!t.isEmpty()) say(y, t); } pl.roster.save(); faction(y); }, Menus::faction)));
             if (Society.lawWait(pop, Society.CHILDREN) > 0) lines.add(line("· " + Society.lawShut(pop, Society.CHILDREN), NamedTextColor.DARK_GRAY));
             else b.add(btn("Law: children · " + Children.laws(pop), "when they start and end school, how many hours a week they learn, and from which age they work", x -> Children.lawPage(pl, x, Menus::faction)));

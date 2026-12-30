@@ -246,6 +246,8 @@ public final class Character {
      * final death. Rest: consecutive resting hours (every 8 without bleeding heal the healing rate, part 4).
      */
     public double arrestAt = -1, cprFrom = -1, lastReviveTry = -1e9;
+    /** What was tried on him under its need and failed: what → the hour it may be tried again ({@link Try#again}). */
+    final Map<String, Double> tries = new LinkedHashMap<>();
     /** TODO 77, the ravens ({@link Ravens}): the game hour he went down (−1 up), the game minute of their last peck (−1 none). */
     public double lyingSince = -1, lastPeck = -1;
     /** Read from the world each second ({@link Ravens#second}): out under the open sky, nobody up near; his note given. */

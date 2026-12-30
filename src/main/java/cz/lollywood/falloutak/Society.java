@@ -282,12 +282,20 @@ final class Society {
     static String law(Population pop, String law) { return pop.laws.getOrDefault(law, LAWS.get(law).get(0)); }
 
     // ------------------------------------------------------------------ a law takes its time (06b §6; the 253rd, Marek 12-30: *"modeling the political process of preparing and changing laws ... but with being able to set all laws on creating a faction"*)
-    /** Each law changes at most once in {@value #LAW_DAYS} days; a faction just founded sets them all as it likes for its first {@value #FOUNDING} hours. */
+    /** Each law changes at most once in {@value #LAW_DAYS} days ({@link #ORDERS} at any time); a faction just founded sets them all as it likes for its first {@value #FOUNDING} hours. */
     static final int LAW_DAYS = 30, FOUNDING = 24;
     /** The children's law, four numbers set together. */
     static final String CHILDREN = "children";
-    /** An order of the day, no law to be debated: a hungry base cuts its rations and gives them back at once [mine]. */
-    static final List<String> ORDERS = List.of("rations");
+    /** THE ORDERS OF THE DAY (Marek 12-30: *"make them into 2 categories - the rations and some other that concerns daily function should be possible to change any time, the others just once 30 days"*): how much is eaten
+     *  and who eats first, whether the gate stands open and to whom [which ones besides the rations: mine]; the shifts were free always. */
+    static final List<String> ORDERS = List.of("rations", "food", "territory", Joining.COMING);
+
+    /** The laws as their page lists them: the orders of the day first. */
+    static List<java.util.Map.Entry<String, List<String>>> ordersFirst() {
+        List<java.util.Map.Entry<String, List<String>>> l = new ArrayList<>(LAWS.entrySet());
+        l.sort(java.util.Comparator.comparingInt(e -> ORDERS.contains(e.getKey()) ? ORDERS.indexOf(e.getKey()) : ORDERS.size()));
+        return l;
+    }
 
     /** Somebody of ours leads for the first time: from now it is their faction, its laws all open. */
     static void found(Population pop) { if (pop.founded < 0) pop.founded = pop.worldHours; }
@@ -319,7 +327,7 @@ final class Society {
         if (!no.isEmpty()) return "! " + no;
         enacted(pop, law);
         pop.laws.put(law, option);
-        return "The law on " + law + ": " + option + ".";
+        return (ORDERS.contains(law) ? "The order on " : "The law on ") + law + ": " + option + ".";
     }
 
     /** The rations' share of a full day's food (06b §6): reduced × 0.8, hunger × 0.5. */

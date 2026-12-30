@@ -119,7 +119,11 @@ class ShelterYearTest {
         ShelterYear.start(w, ShelterYear.event(11), 100, new Random(3));   // the cave-in: Engineering 60, 50 Wood I
         ShelterYear.Open o = open(11);
         assertNotNull(o);
-        assertTrue(ShelterYear.meet(w, o, skilled(0), "p", new Random(1)).get(0).startsWith("!"), "under 60");
+        Character green = skilled(0);
+        assertTrue(ShelterYear.meet(w, o, green, "p", TryTest.at(100, 1)).get(0).startsWith("! It did not work"), "under 60 a roll");
+        assertTrue(ShelterYear.meet(w, o, green, "p", TryTest.at(1)).get(0).startsWith("! it was just tried"), "tomorrow again");
+        assertNotNull(open(11), "still open");
+        w.base.addUnits("Wood", 1, 1, 50);   // what the failed try used
         Character c = skilled(100);
         double was = c.skill("Engineering");
         assertTrue(ShelterYear.meet(w, o, c, "p", new Random(1)).get(0).endsWith("met."));

@@ -185,7 +185,8 @@ class CoreTest extends MockGame {
         assertTrue(Taming.bind(plugin.production, "burner").startsWith("!"));
         int bio = Rules.skillIndex("Biology");
         c.points[bio] -= (int) Math.ceil(c.skill("Biology") - need) + 1;
-        assertTrue(Affairs.deal(k, s, tame, c).contains("Biology " + need + " needed"));
+        assertTrue(Affairs.deal(k, s, tame, c).contains(" of " + need + ": a roll at"), "below its need a roll");
+        k.tried.clear();
         c.points[bio] += 60;
         Affairs.page(plugin, p, k);
         assertTrue(Affairs.label(c, tame).contains("by its strength"));

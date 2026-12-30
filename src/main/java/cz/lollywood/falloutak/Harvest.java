@@ -59,7 +59,10 @@ final class Harvest {
      * The one law of what comes off a body. {@code skill} the knife's (a part names its own; Survival or Biology is the knife's), {@code times} Hunter's and the luck's; {@code lost} says
      * what the hand did not reach. Returns the hardest need met.
      */
-    static int take(Carcass x, java.util.function.ToDoubleFunction<String> skill, Loot.Focus focus, boolean whole, int times, List<Flesh.Piece> out, List<String> lost) {
+    static int take(Carcass x, java.util.function.ToDoubleFunction<String> skill, Loot.Focus focus, boolean whole, int times, List<Flesh.Piece> out, List<String> lost) { return take(x, skill, focus, whole, times, out, lost, null); }
+
+    /** {@code by}: who cuts now: each part beyond his hand is a roll of its own ({@link Try}), spoiled when it fails; null: only looked at, {@code lost} tells the odds. */
+    static int take(Carcass x, java.util.function.ToDoubleFunction<String> skill, Loot.Focus focus, boolean whole, int times, List<Flesh.Piece> out, List<String> lost, Character by) {
         double k = skill.applyAsDouble("knife"), more = times * (whole ? MORE : 1);
         boolean fragile = x.parts.stream().anyMatch(Arena.Part::fragile);
         double share = Loot.meatShare(k, whole ? Loot.Focus.MEAT : focus, fragile);
@@ -67,22 +70,22 @@ final class Harvest {
         int meat = (int) Math.round(x.kg * 2 * share * more), fat = (int) Math.round(x.kg * Loot.FAT_SHARE * 2 * share * more);
         if (x.kg > 0 && x.innards) {
             int n = need(INNARDS_NEED, Loot.Focus.PARTS, focus, whole);
-            if (k >= n) { meat += (int) Math.round(x.kg * 2 * INNARDS * more); hardest = Math.max(hardest, n); } else lost.add("the innards and the blood (" + n + ")");
+            if (reached(by, k, n, "the innards and the blood", lost)) { meat += (int) Math.round(x.kg * 2 * INNARDS * more); hardest = Math.max(hardest, n); }
         }
         if (meat > 0) out.add(Flesh.piece("Food", meat(x), meat));
         if (fat > 0) out.add(Flesh.piece("Food", fat(x), fat));
         String skin = x.person ? "the skin" : "the hide";
         if (x.hides > 0) {
-            hardest = Math.max(hardest, one(k, need(Loot.HIDE_NEED, Loot.Focus.HIDE, focus, whole), skin, Flesh.piece("Textile", "Raw hide", (int) Math.round(x.hides * tk * more)), out, lost));
-            hardest = Math.max(hardest, one(k, need(Loot.SINEW_NEED, Loot.Focus.HIDE, focus, whole), "the sinew", Flesh.piece("Textile", "Sinew", (int) Math.round(x.hides * tk * more)), out, lost));
+            hardest = Math.max(hardest, one(k, need(Loot.HIDE_NEED, Loot.Focus.HIDE, focus, whole), skin, Flesh.piece("Textile", "Raw hide", (int) Math.round(x.hides * tk * more)), out, lost, by));
+            hardest = Math.max(hardest, one(k, need(Loot.SINEW_NEED, Loot.Focus.HIDE, focus, whole), "the sinew", Flesh.piece("Textile", "Sinew", (int) Math.round(x.hides * tk * more)), out, lost, by));
         }
-        if (x.kg > 0) hardest = Math.max(hardest, one(k, need(Loot.BONES_NEED, Loot.Focus.PARTS, focus, whole), "the bones", Flesh.piece("Chemicals", "Bones", Math.max(1, (int) Math.round(x.kg / 20 * more))), out, lost));
+        if (x.kg > 0) hardest = Math.max(hardest, one(k, need(Loot.BONES_NEED, Loot.Focus.PARTS, focus, whole), "the bones", Flesh.piece("Chemicals", "Bones", Math.max(1, (int) Math.round(x.kg / 20 * more))), out, lost, by));
         for (Arena.Part pt : x.parts) {
             double lv = skillOf(pt, skill);
             int n = need(pt.need(), Loot.Focus.PARTS, focus, whole), first = pt.need() + 2 * Loot.OFF_FOCUS;
             if (pt.fragile() && !whole && focus != Loot.Focus.PARTS && lv < first) { lost.add(pt.name() + " (ruptured: put it first, or " + first + ")"); continue; }
             boolean gland = whole && (pt.row().equals("Chemicals") || pt.row().equals("Fuel"));
-            hardest = Math.max(hardest, one(lv, n, pt.name(), new Flesh.Piece(pt.row(), pt.tier(), pt.rarity(), pt.name(), (int) Math.round(pt.count() * times * (gland ? 2 : whole ? MORE : 1))), out, lost));
+            hardest = Math.max(hardest, one(lv, n, pt.name(), new Flesh.Piece(pt.row(), pt.tier(), pt.rarity(), pt.name(), (int) Math.round(pt.count() * times * (gland ? 2 : whole ? MORE : 1))), out, lost, by));
         }
         return hardest;
     }
@@ -91,8 +94,17 @@ final class Harvest {
         return skill.applyAsDouble(pt.skill().equals("Survival") || pt.skill().equals("Biology") ? "knife" : pt.skill());
     }
 
-    private static int one(double have, int need, String what, Flesh.Piece p, List<Flesh.Piece> out, List<String> lost) {
-        if (have < need) { lost.add(what + " (" + need + ")"); return 0; }
+    /** Does this hand get it: at its need surely, below it by a roll. */
+    private static boolean reached(Character by, double have, int need, String what, List<String> lost) {
+        if (have >= need) return true;
+        if (by == null) { lost.add(what + " (" + need + ": " + Try.odds(have, need) + ")"); return false; }
+        Try.Roll r = Try.at(by, have, need);
+        if (!r.ok()) lost.add(what + " (" + need + ": rolled " + r.d100() + " at " + Math.round(r.chance()) + " %)");
+        return r.ok();
+    }
+
+    private static int one(double have, int need, String what, Flesh.Piece p, List<Flesh.Piece> out, List<String> lost, Character by) {
+        if (!reached(by, have, need, what, lost)) return 0;
         if (p.count() > 0) out.add(p);
         return need;
     }
@@ -105,7 +117,7 @@ final class Harvest {
         List<String> lost = new ArrayList<>();
         take(x, hand(c), null, c.hasPerk(PERK), c.hasPerk("Hunter") && !x.person ? 2 : 1, got, lost);
         return "Taking " + (x.person ? "him" : "it") + " apart (your knife " + Math.round(knife(c)) + ", the better of Survival and Biology): " + (got.isEmpty() ? "nothing" : Flesh.list(got))
-                + (lost.isEmpty() ? "" : "; beyond you " + String.join(", ", lost)) + ".";
+                + (lost.isEmpty() ? "" : "; beyond you, by luck only: " + String.join(", ", lost)) + ".";
     }
 
     /** One cut, once a body. */
@@ -119,7 +131,7 @@ final class Harvest {
         int times = (c.hasPerk("Hunter") && !x.person ? 2 : 1) * (Feats.doubleLoot(c) ? 2 : 1);   // TODO 58: Double Loot
         List<Flesh.Piece> got = new ArrayList<>();
         List<String> lost = new ArrayList<>();
-        int hardest = Math.max(10, take(k, hand(c), focus, whole, times, got, lost));
+        int hardest = Math.max(10, take(k, hand(c), focus, whole, times, got, lost, c));
         for (Flesh.Piece g : got) Loot.give(p, Arena.stacks(Items.storeId(g.type(), g.tier(), g.rarity(), g.name()), g.count()));
         String xp = got.isEmpty() ? "" : " " + pl.roster.award(p, hardest, (x.person ? "a dead man taken apart" : "butchered " + x.name) + " (the knife's check, difficulty " + hardest + ")");
         String passed = Hud.pass(c, minutes(k, focus, whole));

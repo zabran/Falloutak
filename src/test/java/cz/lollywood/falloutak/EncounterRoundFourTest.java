@@ -174,7 +174,7 @@ class EncounterRoundFourTest extends MockGame {
         c.points[Rules.skillIndex("Survival")] -= 400;
         c.points[Rules.skillIndex("Biology")] -= 400;   // the 214th: the better of the two is the knife
         int m0 = count(a, "Raw meat"), h0 = count(a, "Raw hide");
-        assertTrue(Harvest.cut(plugin, a, b2, null).contains("the hide (25)"));
+        assertTrue(Harvest.cut(plugin, a, b2, null).contains("the hide (25: rolled 100 at"), "beyond the knife a roll");
         assertEquals((int) Math.round(Arena.FOES.get("boar").meatKg()), count(a, "Raw meat") - m0);
         assertEquals(h0, count(a, "Raw hide"));
         // setting out leaves the field

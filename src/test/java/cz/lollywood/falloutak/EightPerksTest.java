@@ -207,7 +207,7 @@ class EightPerksTest extends MockGame {
         Population.Person m = Captives.of(plugin.roster.pop).get(0);
         assertEquals(Captives.LOYALTY.get("raider") - 1, m.loyalty);
         assertNull(Captives.notYet(m, m.since + 1, -1_000_000));
-        assertFalse(Captives.talk(m, 49, m.since + 1));
+        assertFalse(Captives.talk(m, 49, m.since + 1).ok());
         assertNotNull(Captives.notYet(m, m.since + 2, -1_000_000), "one try, then the week as with anybody");
     }
 

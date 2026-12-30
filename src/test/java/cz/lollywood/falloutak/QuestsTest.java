@@ -182,8 +182,10 @@ class QuestsTest extends MockGame {
         c.points[bi] = 0;
         while (c.skill("Biology") >= 30) c.points[bi] -= 10;
         String no = Quests.attempt(k, look, c);
-        assertTrue(no.startsWith("! Biology 30 needed"), no);
-        assertEquals(0, k.stage, "a comparison: no luck in it");
+        assertTrue(no.startsWith("! it did not work (Biology") && no.contains("of 30: a roll at"), no);
+        assertEquals(0, k.stage);
+        assertEquals("! you tried: again in 7 days, or another of you", Quests.attempt(k, look, c));
+        k.tried.clear();
         c.points[Rules.skillIndex("Biology")] += 300;
         assertEquals("A mark under its skin.", Quests.attempt(k, look, c));
         assertEquals(1, k.stage);

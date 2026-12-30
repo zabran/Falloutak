@@ -116,10 +116,9 @@ class RobotSalvageTest extends MockGame {
         assertEquals(0, plugin.production.mealFactor, 1e-9);
         assertEquals(0, plugin.production.drinkFactor, 1e-9);
         // waking: power, Engineering, Computer Science
-        String why = Machines.cannotWake(3, 10, 10, false);
-        assertTrue(why.contains("no power") && why.contains("Engineering 10 of 40") && why.contains("Computer Science 10 of 40"), why);
-        assertNull(Machines.cannotWake(3, 40, 40, true), "sure at the need");
-        assertNotNull(Machines.cannotWake(4, 40, 40, true), "a Tier IV machine needs 60");
+        assertTrue(Machines.cannotWake(false).contains("no power"));
+        assertNull(Machines.cannotWake(true));
+        assertEquals(60, Machines.need(4), "a Tier IV machine needs 60");
         Character c = plugin.character(p);
         c.points[Rules.skillIndex("Engineering")] += 200;
         c.points[Rules.skillIndex("Computer Science")] += 200;

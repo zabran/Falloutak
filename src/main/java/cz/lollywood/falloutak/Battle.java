@@ -654,6 +654,8 @@ public final class Battle implements Listener {
         String holdWhy = "";
         /** The guns jammed (05 §9, round 11): firing one again is the clearing check. */
         final Set<String> jammed = new HashSet<>();
+        /** Of them those a fumble has jammed fast ({@link Try}): cleared only after the fight. */
+        final Set<String> stuck = new HashSet<>();
         /** TODO 81: his fusion guns' heat (by tag) and his fusion shots, this fight only. */
         final Map<String, Combat.Heat> heat = new HashMap<>();
         /** TODO 108: the guns that fired half a shot at low power (the next low shot takes the whole one). */
@@ -2880,8 +2882,8 @@ public final class Battle implements Listener {
                     .append(Component.text(!w.melee() ? (w.thrown ? " · " + ammoOf(s, w) + " to throw" : " · ammo " + ammoOf(s, w) + "/" + cap(s, w) + (s.own ? loadName(s, w) + " (+" + spareOf(s, w) + ")" : "")) : "", NamedTextColor.GRAY))
                     .append(Component.text(fusion(w) && s.heat.containsKey(w.tag) ? " · heat " + s.heat.get(w.tag).percent(roundNow(s), heatCap(w)) + " %"
                             + (s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w)) ? " COOLING" : "") : "", NamedTextColor.GOLD))   // TODO 81
-                    .append(Component.text(!s.jammed.contains(w.name) ? "" : Combat.clearJam(c.skill("Crafting")) >= Combat.jamNeed(cond(s, w))
-                            ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP)" : " · JAMMED (beyond your Crafting in a fight)", NamedTextColor.RED))
+                    .append(Component.text(!s.jammed.contains(w.name) ? "" : !s.stuck.contains(w.name)
+                            ? " · JAMMED (fire: clear it, " + apOf(c, w, m) + " AP, " + Try.odds(Combat.clearJam(c.skill("Crafting")), Combat.jamNeed(cond(s, w))) + ")" : " · JAMMED FAST (another weapon)", NamedTextColor.RED))
                     .append(Component.text(" · cond " + Math.round(cond(s, w) * 100) + " %" + (Combat.broken(health(s, w)) ? " BROKEN" : ""),
                             cond(s, w) >= 0.75 ? NamedTextColor.GRAY : NamedTextColor.GOLD))
                     .append(Component.text("  » " + look, a != null && a.part() != null ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY));
@@ -3209,16 +3211,18 @@ public final class Battle implements Listener {
         if (Combat.broken(health(s, w))) { show(p, s, c, "the " + w.name + " is broken: a repair kit first (Q: the fight's actions)"); return; }
         if (!w.melee() && s.jammed.contains(w.name)) {   // 05 §9 (round 11): firing a jammed gun clears it, the attack's AP; a check (TODO 37, RULED 11-29)
             int have = Combat.clearJam(c.skill("Crafting")), need = Combat.jamNeed(cond(s, w));
-            if (have < need) {
+            if (s.stuck.contains(w.name)) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, "the round sits fast in the " + w.name + ": another weapon; it is cleared after the fight"); return; }
+            if (!pay(p, s, c, apOf(c, w, m), "clearing the jam")) return;
+            Try.Roll roll = Try.at(c, have, need);   // 61, RULED 11-29: *"The jam - yes, roll bellow skill need."*
+            if (!roll.ok()) {
                 Sfx.at(p.getLocation(), "pistol.empty");
-                show(p, s, c, "this jam is beyond you in a fight (30 + Crafting / 2 = " + have + " < " + need + " for a gun at " + Math.round(cond(s, w) * 100)
-                        + " %): another weapon; it is cleared after the fight");
+                if (roll.fumble()) s.stuck.add(w.name);
+                show(p, s, c, "the jam holds" + roll.text("30 + Crafting / 2 =") + (roll.fumble() ? " and the round sits fast now: another weapon, it is cleared after the fight" : ": again, or another weapon"));
                 return;
             }
-            if (!pay(p, s, c, apOf(c, w, m), "clearing the jam")) return;
             s.jammed.remove(w.name);
             Sfx.at(p.getLocation(), "pistol.reload");
-            show(p, s, c, "the jam cleared (30 + Crafting / 2 = " + have + " ≥ " + need + ", no roll)");
+            show(p, s, c, "the jam cleared" + roll.text("30 + Crafting / 2 ="));
             return;
         }
         if (!Laurels.refuses(c).isEmpty()) { Sfx.to(p, "ap.lacking"); show(p, s, c, Laurels.refuses(c)); return; }

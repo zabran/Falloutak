@@ -37,6 +37,8 @@ class AffairsTest extends MockGame {
              "end": {"text": "People cross.", "size": 1, "pairs": [{"a": "raiders:pond", "b": "community:villages", "by": 10}]}}]}
             """;
 
+    private final java.util.Set<String> pools = new java.util.HashSet<>(WildGenes.POOLS.keySet());   // a quest's own beasts leave with the test
+
     @BeforeEach
     void setUp() throws Exception {
         Diplomacy.st = new Diplomacy.State();
@@ -48,7 +50,7 @@ class AffairsTest extends MockGame {
     }
 
     @AfterEach
-    void after() { Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null; Travel.map = null; Travel.scene.clear(); }
+    void after() { WildGenes.POOLS.keySet().retainAll(pools); Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null; Travel.map = null; Travel.scene.clear(); }
 
     private static void load(String json) throws Exception {
         Path dir = Files.createTempDirectory("affair");
@@ -79,7 +81,9 @@ class AffairsTest extends MockGame {
         assertTrue(t.contains("nobody among them is fond of you") && t.contains("or by radio") && t.contains("their seats still stand") | t.contains("nobody knows where their seats are"), "each with its reason: " + t);
         meet(R);
         Quests.page(plugin, p, k);
-        assertTrue(page().text().contains("Rhetorics 60 needed"), page().text());
+        click("Ask them");
+        assertTrue(page().text().contains("you tried: again in 7 days"), "below the need a roll, and it failed: " + page().text());
+        k.tried.clear();
         c.points[Rules.skillIndex("Rhetorics")] += 200;
         Quests.page(plugin, p, k);
         click("Ask them");

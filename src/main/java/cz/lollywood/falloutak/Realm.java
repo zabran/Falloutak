@@ -173,10 +173,13 @@ final class Realm {
         return "The state's " + law + ": " + option;
     }
 
+    /** The state's order of the day ({@link Society#ORDERS}): whether its granary feeds the hungry [mine]. */
+    static final List<String> ORDERS = List.of("granary");
+
     /** The state's first day: every law as they like, as a faction's ({@link Society#founding}). */
     static boolean founding() { return stands() && Diplomacy.day() <= st().founded + 1; }
 
-    static int lawWait(String law) { if (founding()) return 0; Integer d = st().lawDays.get(law); return d == null ? 0 : Math.max(0, d + LAW_DAYS - Diplomacy.day()); }
+    static int lawWait(String law) { if (founding() || ORDERS.contains(law)) return 0; Integer d = st().lawDays.get(law); return d == null ? 0 : Math.max(0, d + LAW_DAYS - Diplomacy.day()); }
 
     /** Our strongman or prince is gone and has named no heir (06b §5): every member, as every vassal, {@code v} toward the state. */
     static void heirless(int v) { if (stands()) for (Member m : st().members) all(m.f, "heirless", "its strongman gone, no heir", v, 0, IMPOSED_DAYS); }

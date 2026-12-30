@@ -142,7 +142,7 @@ class LaurelsTest extends MockGame {
         assertTrue(k.ok() && k.roll() == 1);
         m.nextRoll = Laurels.FATE;
         int plain = Talks.check(of("mark"), 0, new Random(1)).chance();
-        assertEquals(Math.min(95, plain + 10), Talks.check(m, 0, new Random(1)).chance());
+        assertEquals(plain * 100 / 90.0, Talks.check(m, 0, new Random(1)).chance(), 1.2, "ten off its difficulty");
     }
 
     @Test

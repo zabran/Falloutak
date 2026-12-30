@@ -177,8 +177,9 @@ class ShelterPeopleTest extends MockGame {
         assertEquals(ShelterPeople.TROUBLES.size(), ShelterPeople.TROUBLES.stream().map(ShelterPeople.Trouble::skill).distinct().count(), "each another trade");
         for (ShelterPeople.Trouble t : ShelterPeople.TROUBLES) assertTrue(Rules.skillIndex(t.skill()) >= 0, t.skill());
         ShelterPeople.Trouble t = ShelterPeople.trouble(plugin, g("G2"));
-        assertTrue(ShelterPeople.solve(plugin, "a", "Hero1", 39, g("G2"), 1).startsWith("! your " + t.skill() + " 39 is under the 40"), "a check, no roll");
-        assertEquals("", ShelterPeople.solve(plugin, "a", "Hero1", 40, g("G2"), 1), "a refusal costs no day");
+        assertTrue(ShelterPeople.solve(plugin, "c", "Hero3", 0, g("G2"), 1).startsWith("! a day's work, and it is no better (" + t.skill() + " 0 of 40"), "under the need a roll");
+        assertTrue(ShelterPeople.solve(plugin, "c", "Hero3", 90, g("G2"), 1).startsWith("! enough for today"), "the day is spent");
+        assertEquals("", ShelterPeople.solve(plugin, "a", "Hero1", 40, g("G2"), 1), "sure at the need");
         assertEquals(40, Society.sum(g("G2").players, pop.worldHours), 1e-9);
         assertNull(ShelterPeople.trouble(plugin, g("G2")));
         assertTrue(ShelterPeople.solve(plugin, "b", "Hero2", 90, g("G2"), 1).startsWith("! nothing troubles them"));
@@ -290,7 +291,7 @@ class ShelterPeopleTest extends MockGame {
         assertNull(page().button("Guards: 0"));
         Menus.faction(p);
         assertTrue(page().text().contains(ShelterPeople.NOT_YET) && page().text().contains("Laws:"), page().text());
-        for (String w : List.of("Start a scheme", "Speaker: nobody", "Law: food · leaders first", "Diplomacy")) assertNull(page().button(w), "The faction is only to read (the 195th): " + w);
+        for (String w : List.of("Start a scheme", "Speaker: nobody", "Order: food · leaders first", "Diplomacy")) assertNull(page().button(w), "The faction is only to read (the 195th): " + w);
         ShelterPeople.page(plugin, p);
         click("Start a scheme");   // a way to power: on Who leads
         click("sway");

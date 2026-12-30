@@ -615,19 +615,21 @@ class SocietyTest {
         Population pop = new Population();
         pop.worldHours = 1000;
         assertTrue(Society.founding(pop));
-        assertFalse(Society.enact(pop, "food", "children first").startsWith("!"));
-        assertFalse(Society.enact(pop, "food", "workers first").startsWith("!"), "on the first day as often as they like");
+        assertFalse(Society.enact(pop, "pay", "common store").startsWith("!"));
+        assertFalse(Society.enact(pop, "pay", "wages").startsWith("!"), "on the first day as often as they like");
         assertFalse(Society.enact(pop, "trade", "licensed").startsWith("!"));
         pop.worldHours += Society.FOUNDING;
         assertFalse(Society.founding(pop));
-        assertEquals("! the law on food was changed lately: a new one is ready in 29 days", Society.enact(pop, "food", "equal"));
-        assertEquals("workers first", Society.law(pop, "food"));
-        assertTrue(Society.enact(pop, "food", "workers first").contains("already"), "no change, no wait");
+        assertEquals("! the law on pay was changed lately: a new one is ready in 29 days", Society.enact(pop, "pay", "shares"));
+        assertEquals("wages", Society.law(pop, "pay"));
+        assertTrue(Society.enact(pop, "pay", "wages").contains("already"), "no change, no wait");
         assertFalse(Society.enact(pop, "faith", "one faith").startsWith("!"), "one nobody touched may change, once");
         assertTrue(Society.enact(pop, "faith", "free").startsWith("!"));
-        for (String r : List.of("reduced", "hunger", "full")) assertFalse(Society.enact(pop, "rations", r).startsWith("!"), "the rations are an order of the day");
+        assertEquals(List.of("rations", "food", "territory", "newcomers"), Society.ordersFirst().stream().limit(4).map(java.util.Map.Entry::getKey).toList(), "the orders of the day stand first");
+        assertEquals(Society.LAWS.size(), Society.ordersFirst().size(), "and no law is lost by it");
+        for (String o : Society.ORDERS) for (int i = 0; i < 2; i++) for (String s : Society.LAWS.get(o)) assertFalse(Society.enact(pop, o, s).startsWith("!"), "an order of the day changes at any time: " + o);
         pop.worldHours += 29 * 24;
-        assertFalse(Society.enact(pop, "food", "equal").startsWith("!"));
+        assertFalse(Society.enact(pop, "pay", "shares").startsWith("!"));
     }
 
     /** Somebody took a faction over that had laws: nothing is founded by a new law; leading for the first time founds it. */
@@ -635,13 +637,13 @@ class SocietyTest {
     void anOldFactionIsNotFoundedAgain() {
         Population pop = new Population();
         pop.worldHours = 5000;
-        pop.laws.put("food", "leaders first");
+        pop.laws.put("pay", "wages");
         assertFalse(Society.founding(pop));
-        assertFalse(Society.enact(pop, "food", "equal").startsWith("!"));
-        assertTrue(Society.enact(pop, "food", "children first").startsWith("!"));
+        assertFalse(Society.enact(pop, "pay", "shares").startsWith("!"));
+        assertTrue(Society.enact(pop, "pay", "common store").startsWith("!"));
         Society.found(pop);
         assertTrue(Society.founding(pop), "the players' first day in the lead");
-        assertFalse(Society.enact(pop, "food", "children first").startsWith("!"));
+        assertFalse(Society.enact(pop, "pay", "common store").startsWith("!"));
         pop.worldHours += 100;
         double at = pop.founded;
         Society.found(pop);

@@ -583,7 +583,7 @@ final class Diseases {
             case "tend" -> {
                 int need = tendNeed(d, k);
                 double med = carer == null ? need : carer.skill("Medicine");
-                if (!Rules.check(med, need)) return "! " + carer.name + "'s Medicine " + Math.round(med) + " is under the " + need + " this stage needs: no tending";
+                if (!Rules.check(med, need)) { String no = Try.tending(c, carer, med, need); if (!no.isEmpty()) return no; }
                 k.acts.put("tend", now + 24);
                 return d.name() + ": tended for the day (the growth × 0.7" + (carer == null ? "" : "; Medicine " + Math.round(med) + " of " + need) + ")";
             }

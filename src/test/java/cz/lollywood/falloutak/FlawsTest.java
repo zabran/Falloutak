@@ -99,7 +99,7 @@ class FlawsTest extends MockGame {
         assertNull(has("Low-Light Eyes"));
         assertNotNull(has("Subdermal Plating"), "a plate needs none");
         assertNotNull(has("Artificial Heart"), "the hardened heart has its own");
-        assertTrue(Emp.mend(c, 300).startsWith("!"), "no Engineering helps an empty cell");
+        assertTrue(Emp.mend(c, 300, PoisonTest.fail()).startsWith("!"), "no Engineering helps an empty cell");
         assertTrue(Flaws.feed(plugin, p, c).startsWith("!"));
         p.getInventory().addItem(Items.make("thing:Power|1|1|Torch battery", 1));
         assertTrue(Flaws.feed(plugin, p, c).startsWith("!"), "Tier I is too weak");

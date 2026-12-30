@@ -61,9 +61,9 @@ class EmpTest extends MockGame {
         assertTrue(c.implants().stream().anyMatch(e -> e.name().startsWith("Artificial Heart")), "the heart hardened: 120 < " + Emp.HARDENED);
         assertTrue(Emp.anyOff(c));
         assertTrue(Emp.line(c).contains("Cyber Eyes"));
-        assertTrue(Emp.mend(c, 99).startsWith("!"), "Tier IV needs Engineering 100: a check, no roll");
+        assertTrue(Emp.mend(c, 99, TryTest.at(100, 1)).startsWith("!"), "Tier IV needs Engineering 100: under it a roll");
         assertEquals(p0, c.attrs(false)[Rules.P]);
-        String m = Emp.mend(c, 100);
+        String m = Emp.mend(c, 100, PoisonTest.fail());
         assertFalse(m.startsWith("!"), m);
         assertEquals(p1, c.attrs(false)[Rules.P], "mended: the eyes work again");
         assertFalse(Emp.anyOff(c));
@@ -84,8 +84,8 @@ class EmpTest extends MockGame {
         assertEquals(s0, c.attrs(false)[Rules.S], "dead weight");
         assertTrue(Emp.hit(c, Emp.MAX).contains("nothing powered"), "already off");
         int need = Emp.need(Data.ARMOUR.get("Power Armor").tier());
-        assertTrue(Emp.mend(c, need - 1).startsWith("!"));
-        assertFalse(Emp.mend(c, need).startsWith("!"));
+        assertTrue(Emp.mend(c, need - 1, TryTest.at(100, 1)).startsWith("!"));
+        assertFalse(Emp.mend(c, need, PoisonTest.fail()).startsWith("!"));
         assertEquals(s0 + 3, c.attrs(false)[Rules.S], "mended: it runs again");
         Data.Armour cool = Data.ARMOUR.values().stream().filter(a -> a.cooled() && !a.powerArmour()).findFirst().orElseThrow();
         Character k = AirTest.human();

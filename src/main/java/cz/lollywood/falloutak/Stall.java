@@ -41,8 +41,11 @@ final class Stall {
     static String ask(Barter b, Character c, String town) {
         if (leave(b, town)) return "! you have it already";
         double rh = c.skill("Rhetorics") + Bribe.held(c, "leader:" + town);
-        if (rh < LEAVE) return "! the leader of " + town + " says no: Rhetorics " + LEAVE + " (you " + Math.round(rh) + ")";
+        String no = Try.again(c, "stall:" + town);
+        if (!no.isEmpty()) return no;
+        Try.Roll roll = Try.at(c, rh, LEAVE);
         Bribe.spend(c, "leader:" + town);
+        if (!roll.ok()) { Try.wait(c, "stall:" + town, 24 * Try.WEEK); return "! the leader of " + town + " says no" + roll.text("Rhetorics") + ": ask again in a week, or let another of you ask"; }
         b.store.leave.put(town, Diplomacy.day() + LEAVE_DAYS);
         b.save();
         return "You may stand on the market of " + town + " for " + LEAVE_DAYS + " days, for " + Tolls.pct(Caravans.tax(town)) + " of what you sell.";
@@ -132,8 +135,7 @@ final class Stall {
         for (Map.Entry<String, Integer> e : mine.entrySet()) lines.add(line("Put out: " + e.getValue() + " x " + Talks.name(e.getKey()), NamedTextColor.WHITE));
         if (!may) {
             double rh = c.skill("Rhetorics") + Bribe.held(c, "leader:" + town);
-            if (rh >= LEAVE) b.add(btn("Ask the leader for leave", LEAVE_DAYS + " days, for " + Tolls.pct(Caravans.tax(town)) + " of what you sell", x -> { say(x, ask(pl.barter, c, town)); page(pl, x, town); }));
-            else lines.add(line("Ask the leader for leave: Rhetorics " + LEAVE + " needed (you " + Math.round(rh) + ").", NamedTextColor.DARK_GRAY));
+            b.add(btn("Ask the leader for leave", LEAVE_DAYS + " days, for " + Tolls.pct(Caravans.tax(town)) + " of what you sell; Rhetorics " + Math.round(rh) + " of " + LEAVE + ": " + Try.odds(rh, LEAVE), x -> { say(x, ask(pl.barter, c, town)); page(pl, x, town); }));
         }
         if (!no.isEmpty()) lines.add(line("Stand there a day: " + no + ".", NamedTextColor.DARK_GRAY));
         else if (mine.isEmpty()) lines.add(line("Stand there a day: nothing is put out.", NamedTextColor.DARK_GRAY));

@@ -268,11 +268,11 @@ final class Poison {
             case "cut" -> "cut and bleed (worthless: venom moves in the tissue and the lymph): 5 % of the depot, 10 % of the Blood, a dirty wound";
             case "excise" -> "cut the bitten flesh out: in the first hour min(50 %, 15 % + Medicine / 400) of the depot, half that in the second";
             case "amputate" -> "the limb off: its depot gone; HP −5, a quarter of the Blood, Pain 60 (none under anaesthesia)";
-            case "tend" -> "a Survival or Medicine " + TEND_NEED + " check: the poison resistance +0.25 for 6 hours";
-            case "breathing" -> "breathing kept up (a bag squeezed, Medicine " + BREATH_NEED + "): at Deadly and Fatal every hour halves the drain";
-            case "fluids" -> "IV fluids (Saline, Medicine " + IV_NEED + ") before a tourniquet comes off: its reperfusion halved";
+            case "tend" -> "Survival or Medicine " + TEND_NEED + " (under it a roll): the poison resistance +0.25 for 6 hours";
+            case "breathing" -> "breathing kept up (a bag squeezed, Medicine " + BREATH_NEED + ", under it a roll): at Deadly and Fatal every hour halves the drain";
+            case "fluids" -> "IV fluids (Saline, Medicine " + IV_NEED + ", under it a roll) before a tourniquet comes off: its reperfusion halved";
             case "antivenom-im" -> "antivenom into a muscle: the venom out over 12 hours, no kit, no check; a guard of 2 weeks against the next bite";
-            case "antivenom-iv" -> "antivenom by IV (Saline, Medicine " + IV_NEED + "): all the venom out within the hour";
+            case "antivenom-iv" -> "antivenom by IV (Saline, Medicine " + IV_NEED + ", under it a roll; beside the vein it works as in a muscle): all the venom out within the hour";
             case "varespladib" -> "varespladib by mouth within 5 hours of the bite: half the venom (the body and the limb) over 12 hours";
             case "plasma" -> "plasma exchange (a pre-war hospital's machine: the GM's): a tenth of the Poison an hour, any poison";
             case "cutaway" -> "Wild Wasteland: the bitten male parts cut away like a finger, the depot whole; a quarter of the Blood, Pain 80";
@@ -308,15 +308,15 @@ final class Poison {
         switch (act) {
             case "bandage", "band" -> {
                 if (!c.depots.containsKey(limb)) return "! no venom in the " + where(limb);
-                if (Rules.check(either, BAND_NEED)) {
+                Try.Roll roll = Try.at(null, either, BAND_NEED, rnd);
+                if (roll.ok()) {
                     c.holds.put(limb, act);
                     return "the " + where(limb) + ": " + (act.equals("band") ? "a constriction band, right" : "a pressure bandage, right (keep him still)")
                             + ": the venom 1/8 an hour";
                 }
                 boolean tight = rnd.nextBoolean();
                 c.holds.put(limb, tight ? "tq" : "loose");
-                return "the " + where(limb) + ": the " + (act.equals("band") ? "band" : "bandage") + " is WRONG (Survival or Medicine " + Math.round(either)
-                        + " under " + BAND_NEED + "): " + (tight ? "too tight, it is a tourniquet (the ischemia clock runs)" : "too loose, the venom 1/4 an hour");
+                return "the " + where(limb) + ": the " + (act.equals("band") ? "band" : "bandage") + " is WRONG" + roll.text("Survival or Medicine") + ": " + (tight ? "too tight, it is a tourniquet (the ischemia clock runs)" : "too loose, the venom 1/4 an hour");
             }
             case "tq" -> {
                 c.holds.put(limb, "tq");
@@ -363,18 +363,27 @@ final class Poison {
                 return "the " + where(limb) + " amputated" + (v > 0 ? ", its venom with it (" + Txt.f(v) + ")" : "") + ": " + r;
             }
             case "tend" -> {
-                if (!Rules.check(either, TEND_NEED)) return "! tending the poisoned needs Survival or Medicine " + TEND_NEED + ": " + Math.round(either);
+                String no = Try.again(c, "tend");
+                if (!no.isEmpty()) return no;
+                Try.Roll roll = Try.at(null, either, TEND_NEED, rnd);
+                if (!roll.ok()) { Try.wait(c, "tend", 1); return "! tended badly" + roll.text("Survival or Medicine") + ": it helps nothing; again in an hour"; }
                 c.poisonTendedUntil = now + TEND_HOURS;
                 return "tended: the poison resistance +0.25 for " + Math.round(TEND_HOURS) + " hours (the hourly roll " + Math.round(100 * Math.min(1, resistance(c) + TEND)) + " %)";
             }
             case "breathing" -> {
                 if (c.poisonBreathing) { c.poisonBreathing = false; return "breathing support stopped"; }
-                if (!Rules.check(med, BREATH_NEED)) return "! keeping his breathing up needs Medicine " + BREATH_NEED + ": " + Math.round(med);
+                String no = Try.again(c, "breathing");
+                if (!no.isEmpty()) return no;
+                Try.Roll roll = Try.at(null, med, BREATH_NEED, rnd);
+                if (!roll.ok()) { Try.wait(c, "breathing", 1.0 / 60); return "! the air does not go in" + roll.text("Medicine") + (roll.fumble() ? ": a rib cracks, " + Try.pain(c) : "") + "; one try a game minute"; }
                 c.poisonBreathing = true;
                 return "breathing kept up (someone at the bag all the time; on until stopped): at Deadly and Fatal Poisoning each hour's drain halved";
             }
             case "fluids" -> {
-                if (!Rules.check(med, IV_NEED)) return "! an IV needs Medicine " + IV_NEED + ": " + Math.round(med);
+                String no = Try.again(c, "fluids");
+                if (!no.isEmpty()) return no;
+                Try.Roll roll = Try.at(null, med, IV_NEED, rnd);
+                if (!roll.ok()) { Try.wait(c, "fluids", 1.0 / 12); return "! the needle misses" + roll.text("Medicine") + (roll.fumble() ? ": " + Try.vein(c) : "") + "; again in 5 minutes"; }
                 c.ivFluids = true;
                 return "IV fluids running: the next tourniquet off has its reperfusion halved";
             }
@@ -385,7 +394,12 @@ final class Poison {
                         + " in the limbs); it guards against the next bite for 2 weeks";
             }
             case "antivenom-iv" -> {
-                if (!Rules.check(med, IV_NEED)) return "! antivenom by IV needs Medicine " + IV_NEED + ": " + Math.round(med) + " (into a muscle needs none)";
+                Try.Roll roll = Try.at(null, med, IV_NEED, rnd);
+                if (!roll.ok()) {   // beside the vein it works as in a muscle
+                    c.antivenomHours = AV_IM_HOURS;
+                    c.antivenomGuardUntil = now + AV_GUARD_DAYS * 24;
+                    return "antivenom beside the vein" + roll.text("Medicine") + ": it works as in a muscle, the venom out over 12 hours" + (roll.fumble() ? "; " + Try.vein(c) : "");
+                }
                 double v = c.venom, dp = depot(c);
                 takeVenom(c, v);
                 c.depots.clear();

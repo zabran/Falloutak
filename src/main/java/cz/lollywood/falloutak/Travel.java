@@ -68,7 +68,7 @@ final class Travel {
     static final class Met {
         final WorldMap.Encounter e;
         /** Seen in time to ambush or talk (the plain check); {@code glimpsed} = seen well enough only to go round (Survival +30, 09d round 6). */
-        final boolean seen, glimpsed;
+        boolean seen, glimpsed;
         boolean hunt;
         /** Its spotting check's difficulty (the go-round pays it), and whether it was sneaking (09d round 5). */
         int difficulty;
@@ -880,7 +880,7 @@ final class Travel {
         if (anyHostile()) l.add("The weather: " + weather + "; the ground: " + sceneTerrain + ".");
         if (ambushed()) l.add("They act first (unless one of you sleeps with One Eye Open): to the battle map (" + sceneTerrain + ").");
         else if (anyHostile() && !allSeen()) l.add("Go round them (Survival +" + AVOID_BONUS + "; each group's check pays its difficulty, at least 10: " + goRoundXp()
-                + " XP), or face them (seen too late to take position: they act first).");
+                + " XP), try to get the jump on them (a roll; failed, they act first), or face them (seen too late to take position: they act first).");
         else if (anyHostile()) l.add("Go round them (each group's Survival check pays its difficulty, at least 10: " + goRoundXp() + " XP), talk to them on the battle map "
                 + "(you saw them first: a bonus), or ambush them (on the battle map, you act first).");
         for (Met m : scene) if (m.e.type().equals("sight")) { l.add("A sight can be hunted (the menu)."); break; }
@@ -907,6 +907,27 @@ final class Travel {
         scene.removeIf(Met::hostile);
         dug.clear();   // what was dug for them stays behind
         return "You go round them unseen: " + scout.getName() + "'s Survival check" + (ds.contains("+") ? "s" : "") + " (difficulty " + ds + "), " + xp + " XP.";
+    }
+
+    static List<Character> partyOf(FalloutakPlugin pl, Player p) { List<Character> l = new ArrayList<>(); for (Player q : party(p)) l.add(pl.character(q)); return l; }
+
+    /** The best Survival of them. */
+    static Character scout(List<Character> cs) { Character b = null; for (Character c : cs) if (b == null || c.skill("Survival") > b.skill("Survival")) b = c; return b; }
+
+    /** TODO 61: glimpsed only (Survival under the spotting's difficulty): the chance to get into position before them, every group a roll of its own. */
+    static double jumpChance(double survival) { double c = 1; for (Met m : scene) if (m.hostile() && !m.seen) c *= Rules.criticalChance(survival, m.difficulty) / 100; return 100 * c; }
+
+    /** Tried: seen in time after all, or they act first. */
+    static String jump(FalloutakPlugin pl, Player p, Random rnd) {
+        if (!glimpsedOnly() || ambushed()) return "! nobody to get the jump on";
+        List<Character> cs = partyOf(pl, p);
+        Character sc = scout(cs);
+        Try.Roll last = null;
+        for (Met m : scene) if (m.hostile() && !m.seen) { last = Try.at(sc, scouting(cs), m.difficulty, rnd); if (!last.ok()) break; }
+        boolean ok = last.ok();
+        for (Met m : scene) if (m.hostile()) { if (ok) m.seen = true; else m.seen = m.glimpsed = false; }
+        save();
+        return ok ? "You are round them before they know" + last.text("Survival") + ": talk, dig in or ambush them." : "! A twig, and every head turns" + last.text("Survival") + ": they act first.";
     }
 
     /** The go-round's XP: each hostile group's check pays its difficulty, at least 10 (09d rounds 4-5). */
@@ -1492,13 +1513,15 @@ final class Travel {
             if (ambushed()) b.add(btn("To the battle map: they act first", "an ambush on you (" + sceneTerrain + "): every hostile group of the scene", x -> { say(x, battleMap(pl, x, Arena.Mode.AMBUSHED)); }));
             else if (anyHostile() && !allSeen()) {
                 b.add(btn("Go round them", "Survival +" + AVOID_BONUS + " (09d round 6): only the Survival check's XP, to your scout (06b §3)", x -> { say(x, goRound(pl, x)); menu(pl, x); }));
+                double hand = scouting(partyOf(pl, p)), ch = jumpChance(hand);
+                b.add(btn("Get the jump on them (" + Math.round(ch) + " %)", "Survival " + Math.round(hand) + " against the spotting's difficulty (" + diffs() + "): a roll; done, you may talk to them or ambush them; failed, they act first", x -> { say(x, jump(pl, x, pl.rnd)); menu(pl, x); }));
                 b.add(btn("Face them: they act first", "seen too late to take position (" + sceneTerrain + ")", x -> { say(x, battleMap(pl, x, Arena.Mode.AMBUSHED)); }));
             }
             else if (anyHostile()) {
                 b.add(btn("Go round them", "unseen: only the Survival check's XP, to your scout (06b §3)", x -> { say(x, goRound(pl, x)); menu(pl, x); }));
                 for (Met m : scene) if (m.hostile() && Talks.talks(m))
-                    b.add(btn("Talk to " + m.e.kind().name(), "on the battle map: one of you speaks, Rhetorics " + Battle.sign(Talks.SEEN_FIRST + Talks.HOSTILE)
-                            + " (+20 the first sight, −20 they came to fight); the rest get into position; talked down = their full kill XP",
+                    b.add(btn("Talk to " + m.e.kind().name(), "on the battle map: one of you speaks, Rhetorics against " + Talks.need(Talks.SEEN_FIRST + Talks.HOSTILE)
+                            + " (100, less 20 for the first sight, 20 more: they came to fight; under it a roll); the rest get into position; talked down = their full kill XP",
                             x -> Talks.speakerMenu(pl, x, m)));
                 digButtons(pl, p, lines, b);
                 b.add(btn("Ambush them", "the battle map (" + sceneTerrain + "): you in cover, YOU act first" + (anyHunted() ? "; the hunted animals too" : ""),

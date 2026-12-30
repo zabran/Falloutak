@@ -83,27 +83,42 @@ final class Talks {
 
     static boolean raiderKind(WorldMap.Kind k) { return k.key().startsWith("raiders:") || k.key().equals("bands"); }
 
-    static int clamp(int c) { return Math.max(5, Math.min(95, c)); }
-
     /** The talks' dice (a test may fix them). */
     static Random dice;
 
     static Random rnd(FalloutakPlugin pl) { return dice != null ? dice : pl.rnd; }
 
-    /** The speaker's chance and whether he made it (Negotiator: a second try with a new argument). */
-    record Check(int chance, int roll, int roll2, boolean ok) {
-        String text() { return "Rhetorics " + chance + " %, rolled " + roll + (roll2 > 0 ? ", Negotiator's second try " + roll2 : "") + (ok ? ": success" : ": failure"); }
+    /** TODO 62 (RULED 11-29: *"should be check with difficulty. Roll just under that."*): a talk's difficulty is {@value #TALK} less what the moment brings (first sight, a bribe, a name; what is against him raises it) [the
+     *  100 mine, EXAMPLE]; Rhetorics at it is sure, below it a roll ({@link Try}'s law). */
+    static final int TALK = 100;
+
+    static int need(int bonus) { return Math.max(5, TALK - bonus); }
+
+    static double chance(Character c, int bonus) { return c.has("Asshole") ? 0 : Rules.criticalChance(Math.round(c.skill("Rhetorics")), need(bonus)); }
+
+    /** What a talk's button says. */
+    static String odds(Character c, int bonus) { return "Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + need(bonus) + ": " + (Rules.sure(chance(c, bonus)) ? "sure, no roll" : "a roll at " + Math.round(chance(c, bonus)) + " %"); }
+
+    /** The speaker's word against its difficulty, and whether he made it (Negotiator: a second try with a new argument); {@code roll} 0: sure. */
+    record Check(int skill, int need, int chance, int roll, int roll2, boolean ok) {
+        String text() { return "Rhetorics " + skill + " against " + need + (roll == 0 ? ", sure" : ": a roll at " + chance + " %, rolled " + roll + (roll2 > 0 ? ", Negotiator's second try " + roll2 : "")) + (ok ? ": success" : ": failure"); }
+        /** A passed check pays its difficulty (02 §3). */
+        long xp() { return Rules.checkXp(need, false); }
     }
 
     static Check check(Character c, int bonus, Random rnd) {
-        if (c.has("Asshole")) return new Check(0, 100, 0, false);   // TODO 59: he can never persuade
+        int sk = (int) Math.round(c.skill("Rhetorics"));
+        if (c.has("Asshole")) return new Check(sk, need(bonus), 0, 100, 0, false);   // TODO 59: he can never persuade
         int[] armed = Laurels.talkRoll(c);   // a fate point, the average, the best there is
-        int chance = clamp((int) Math.round(c.skill("Rhetorics")) + bonus + armed[0]);
+        int need = need(bonus + armed[0]);
+        double ch = Rules.criticalChance(sk, need);
+        int chance = (int) Math.round(ch);
+        if (Rules.sure(ch)) return new Check(sk, need, 100, 0, 0, true);
         int r1 = armed[1] > 0 ? armed[1] : rnd.nextInt(100) + 1, r2 = 0;
-        boolean ok = r1 <= chance;
-        if (!ok && c.hasPerk("Negotiator")) { r2 = rnd.nextInt(100) + 1; ok = r2 <= chance; }
+        boolean ok = r1 <= ch;
+        if (!ok && c.hasPerk("Negotiator")) { r2 = rnd.nextInt(100) + 1; ok = r2 <= ch; }
         if (!ok) ok = Feats.breaks(c);   // the 212th
-        return new Check(chance, r1, r2, ok);
+        return new Check(sk, need, chance, r1, r2, ok);
     }
 
     // ------------------------------------------------------------------ a hostile group seen first
@@ -117,11 +132,12 @@ final class Talks {
         if (!guns.isEmpty()) lines.add(line(guns, NamedTextColor.WHITE));
         for (Player q : Travel.party(p)) {
             Character c = pl.character(q);
-            int ch = clamp((int) Math.round(c.skill("Rhetorics")) + SEEN_FIRST + HOSTILE + Bribe.held(c, Bribe.talk(m)) + Achievements.talkBonus(c, m.e.kind().key()));
-            b.add(btn(q.getName() + " speaks (" + ch + " %" + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics"))
-                    + " + 20 the first sight − 20 they came to fight" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : "")
+            int bonus = SEEN_FIRST + HOSTILE + Bribe.held(c, Bribe.talk(m)) + Achievements.talkBonus(c, m.e.kind().key());
+            double ch = chance(c, bonus);
+            b.add(btn(q.getName() + " speaks (" + (Rules.sure(ch) ? "sure" : Math.round(ch) + " %") + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + need(bonus)
+                    + " (100, less 20 the first sight, 20 more: they came to fight; eased by:" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : "")
                     + (Peoples.taste(c, m.e.kind().key()) == 0 ? "" : " " + Battle.sign(Peoples.taste(c, m.e.kind().key())) + (Peoples.taste(c, m.e.kind().key()) > 0 ? " they like how you look" : " they do not like how you look"))
-                    + (Peoples.bluff(c, m.e.kind().key()) > 0 ? " +" + Peoples.BLUFF + " you see their empty guns" : ""), x -> say(x, parley(pl, x, m, q))));
+                    + (Peoples.bluff(c, m.e.kind().key()) > 0 ? " +" + Peoples.BLUFF + " you see their empty guns" : "") + (bonus == 0 ? " nothing" : "") + ")", x -> say(x, parley(pl, x, m, q))));
         }
         Bribe.button(pl, p, Bribe.talk(m), "them", !m.e.kind().people(), lines, b, x -> speakerMenu(pl, x, m));   // thrown over with the first word
         Menus.menu(p, "Talk to " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));
@@ -187,11 +203,11 @@ final class Talks {
                 }));
             }
             Bribe.button(pl, p, Bribe.talk(m), "them", lines, b, x -> talkMenu(pl, x, m));
-            b.add(btn("Talk your way out", "Rhetorics " + Battle.sign(TOLL_TALK) + "; failed, they turn hostile", x -> {
+            b.add(btn("Talk your way out", odds(pl.character(p), TOLL_TALK + Bribe.held(pl.character(p), Bribe.talk(m)) + Achievements.talkBonus(pl.character(p), m.e.kind().key())) + "; failed, they turn hostile", x -> {
                 Check k = check(pl.character(x), TOLL_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
                 if (k.ok()) {
-                    String r = pl.roster.award(x, Math.max(10, -TOLL_TALK), "a toll talked away (the check)");
+                    String r = pl.roster.award(x, k.xp(), "a toll talked away (the check, difficulty " + k.need() + ")");
                     Travel.scene.remove(m); paid = 0;
                     say(x, "No toll (" + k.text() + "): they let you through. " + r);
                     Travel.menu(pl, x);
@@ -203,10 +219,10 @@ final class Talks {
                     + "), or a good word.", NamedTextColor.YELLOW));
             Bribe.button(pl, p, Bribe.talk(m), "them", lines, b, x -> talkMenu(pl, x, m));
             b.add(btn("Hear their news", "what they say freely of the raiders near here (no hidden camps)", x -> { say(x, news(false)); Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x); }));
-            b.add(btn("Ask about hidden camps", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, they say only the free news", x -> {
+            b.add(btn("Ask about hidden camps", odds(pl.character(p), NEWS_TALK + Bribe.held(pl.character(p), Bribe.talk(m)) + Achievements.talkBonus(pl.character(p), m.e.kind().key())) + "; failed, they say only the free news", x -> {
                 Check k = check(pl.character(x), NEWS_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Achievements.talkBonus(pl.character(x), m.e.kind().key()), rnd(pl));
                 Achievements.met(pl.character(x), m.e.kind().key());
-                if (k.ok()) say(x, "They tell you more (" + k.text() + "): " + news(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "news talked out of a patrol (the check)"));
+                if (k.ok()) say(x, "They tell you more (" + k.text() + "): " + news(true) + " " + pl.roster.award(x, k.xp(), "news talked out of a patrol (the check, difficulty " + k.need() + ")"));
                 else say(x, "They will not say more (" + k.text() + "): " + news(false));
                 Travel.scene.remove(m); newsPaid = 0; Travel.menu(pl, x);
             }));
@@ -646,9 +662,9 @@ final class Talks {
                 + "), or a good word.", NamedTextColor.GOLD));
         Bribe.button(pl, p, Bribe.talk(m), "the alpha", true, lines, b, x -> alphaMenu(pl, x, m));
         b.add(btn("Hear the alpha", "the nearest den round its ground (no old ones')", x -> { say(x, dens(false)); Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x); }));
-        b.add(btn("Ask about the old ones' dens", "Rhetorics " + Battle.sign(NEWS_TALK) + "; failed, it says only the nearest den", x -> {
+        b.add(btn("Ask about the old ones' dens", odds(pl.character(p), NEWS_TALK + Bribe.held(pl.character(p), Bribe.talk(m)) + Music.bonus(pl.character(p))) + "; failed, it says only the nearest den", x -> {
             Check k = check(pl.character(x), NEWS_TALK + Bribe.spend(pl.character(x), Bribe.talk(m)) + Music.bonus(pl.character(x)), rnd(pl));
-            if (k.ok()) say(x, "It tells you more (" + k.text() + "): " + dens(true) + " " + pl.roster.award(x, Math.max(10, -NEWS_TALK), "an alpha talked round (the check)"));
+            if (k.ok()) say(x, "It tells you more (" + k.text() + "): " + dens(true) + " " + pl.roster.award(x, k.xp(), "an alpha talked round (the check, difficulty " + k.need() + ")"));
             else say(x, "It will not say more (" + k.text() + "): " + dens(false));
             Travel.scene.remove(m); meatPaid = 0; Travel.menu(pl, x);
         }));

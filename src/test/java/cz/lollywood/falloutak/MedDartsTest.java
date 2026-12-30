@@ -55,7 +55,7 @@ class MedDartsTest extends MockGame {
         assertTrue(v1.antivenomHours > 0, "it works on him");
         Character t = AirTest.human();
         t.survival.put(Rules.Stat.POISON, 50.0);
-        assertNotNull(MedDarts.refuse(t, "Atropine", 49), "the medic's Medicine 50 sets the dose");
+        assertNull(MedDarts.refuse(t, "Atropine", 49), "under Medicine 50 the dose is a roll");
         assertNull(MedDarts.refuse(t, "Atropine", 50));
         MedDarts.give(t, "Atropine", 50, calm());
         assertEquals(50 - Meds.ATROPINE, t.survival.get(Rules.Stat.POISON), 1e-9);

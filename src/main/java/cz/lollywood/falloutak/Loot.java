@@ -279,27 +279,24 @@ final class Loot {
         }
         if (!x.dead && !x.treated && x.hp <= 0) {
             b.add(btn("Treat " + (x.person ? "him" : "it") + " (Medicine " + treatNeed(x) + ")", "your Medicine " + Math.round(c.skill("Medicine"))
-                    + (reaches(c, "Medicine", treatNeed(x)) ? ": you can keep " + (x.person ? "him" : "it") + " alive (a captive: the GM's)" : ": beyond you; " + (x.person ? "he" : "it") + " would die"),
+                    + ": " + Try.odds(c.skill("Medicine"), treatNeed(x)) + " to keep " + (x.person ? "him alive (a captive)" : "it alive") + (reaches(c, "Medicine", treatNeed(x)) ? "" : "; failed, " + (x.person ? "he" : "it") + " dies"),
                     q -> { say(q, treat(pl, q, x)); body(pl, q, x); }));
         }
         if (!x.dead && !x.treated)
             b.add(btn("Finish " + (x.person ? "him" : "it") + " off", "dead", q -> { x.dead = true; say(q, x.name + " is dead."); body(pl, q, x); }));
         if (!x.sampled && !x.machine)
-            b.add(btn("Take a tissue sample (Medicine " + SAMPLE_NEED + ")", "15 minutes: read at the base's gene bank", q -> { say(q, sample(pl, q, x)); body(pl, q, x); }));
+            b.add(btn("Take a tissue sample (Medicine " + SAMPLE_NEED + ")", "15 minutes, " + Try.odds(c.skill("Medicine"), SAMPLE_NEED) + ": read at the base's gene bank", q -> { say(q, sample(pl, q, x)); body(pl, q, x); }));
         if (x.person && !x.treated) {
-            List<String> beyond = new ArrayList<>();
             for (Organ o : ORGANS) {
                 if (x.organs.contains(o.name())) continue;
-                if (!reaches(c, "Medicine", o.need())) { beyond.add(o.name() + " " + o.need()); continue; }
-                b.add(btn("Take the " + o.name() + " (Medicine " + o.need() + ")", "keeps " + o.keeps() + ", blood group " + x.blood + (o.ends() && !x.dead ? "; it ends him" : ""),
+                b.add(btn("Take the " + o.name() + " (Medicine " + o.need() + ")", Try.odds(c.skill("Medicine"), o.need()) + "; keeps " + o.keeps() + ", blood group " + x.blood + (o.ends() && !x.dead ? "; it ends him" : "") + (reaches(c, "Medicine", o.need()) ? "" : "; failed, it is spoiled"),
                         q -> { say(q, organ(pl, q, x, o.name())); body(pl, q, x); }));
             }
-            if (!beyond.isEmpty()) lines.add(line("Organs beyond your Medicine: " + String.join(", ", beyond) + ".", NamedTextColor.GRAY));
         }
         if (x.dead) for (Harvest.Metal m : List.copyOf(x.metal))   // the 214th
             b.add(btn("Take out his " + m.text(), "at your Medicine it costs it " + Math.round(Rules.salvageLoss(c.skill("Medicine"))) + " % of its condition; " + Harvest.MINUTES + " minutes", q -> { say(q, Harvest.implant(pl, q, x, m)); body(pl, q, x); }));
-        if (Flesh.bags(x) > 0 && reaches(c, "Medicine", Flesh.BLOOD_NEED))   // the 213th
-            b.add(btn("Draw his blood (Medicine " + Flesh.BLOOD_NEED + ")", Flesh.bags(x, c) + " blood bags: what has not clotted yet; 20 minutes", q -> { say(q, Flesh.bleed(pl, q, x)); body(pl, q, x); }));
+        if (Flesh.bags(x) > 0)   // the 213th
+            b.add(btn("Draw his blood (Medicine " + Flesh.BLOOD_NEED + ")", Flesh.bags(x, c) + " blood bags: what has not clotted yet; 20 minutes, " + Try.odds(c.skill("Medicine"), Flesh.BLOOD_NEED), q -> { say(q, Flesh.bleed(pl, q, x)); body(pl, q, x); }));
         b.add(btn("Back to the field", bodies.size() + " bodies", q -> menu(pl, q)));
         Menus.menu(p, "The field: " + x.name, lines, b, q -> menu(pl, q));
     }
@@ -456,10 +453,11 @@ final class Loot {
         Character c = pl.character(p);
         int need = treatNeed(x);
         long med = Math.round(c.skill("Medicine"));
-        if (med < need) { x.dead = true; return "You try to keep " + x.name + " alive (Medicine " + med + " of " + need + "): " + (x.person ? "he dies" : "it dies") + " under your hands." + spend(c, 20); }
+        Try.Roll roll = Try.at(c, med, need);
+        if (!roll.ok()) { x.dead = true; return "You try to keep " + x.name + " alive" + roll.text("Medicine") + ": " + (x.person ? "he dies" : "it dies") + " under your hands." + spend(c, 20); }
         tellGm("the field: " + p.getName() + " stabilised " + x.name + " (" + x.foe + ")" + (x.person ? ": a captive in the base" : ": it lives"));
         if (x.person) captive(pl, x);   // TODO 14
-        return "You stabilise " + x.name + " (Medicine " + med + " of " + need + "): " + (x.person ? "he lives, a captive in the base (Actions, Captives)" : "it lives; the GM decides what comes of it") + ". "
+        return "You stabilise " + x.name + roll.text("Medicine") + ": " + (x.person ? "he lives, a captive in the base (Actions, Captives)" : "it lives; the GM decides what comes of it") + ". "
                 + pl.roster.award(p, need, "a wounded enemy stabilised (the Medicine check, difficulty " + need + ")") + spend(c, 20);
     }
 
@@ -468,10 +466,11 @@ final class Loot {
         x.sampled = true;
         Character c = pl.character(p);
         long med = Math.round(c.skill("Medicine"));
-        if (med < SAMPLE_NEED) return "The sample from " + x.name + " is spoiled (Medicine " + med + " of " + SAMPLE_NEED + ")." + spend(c, 15);
+        Try.Roll roll = Try.at(c, med, SAMPLE_NEED);
+        if (!roll.ok()) return "The sample from " + x.name + " is spoiled" + roll.text("Medicine") + "." + spend(c, 15);
         int ground = Travel.map == null || Double.isNaN(Travel.pi) ? 0 : Travel.map.groundAt((int) Travel.pi, (int) Travel.pj);
         give(p, List.of(Items.make(bodyId("Tissue sample", x) + WildGenes.mark(x.foe, x.person, ground, x.seed >= 0 ? x.seed : pl.rnd.nextInt(1_000_000)), 1)));
-        return "A tissue sample from " + x.name + " (Medicine " + med + " of " + SAMPLE_NEED + "): its genes, for the base's gene bank. "
+        return "A tissue sample from " + x.name + roll.text("Medicine") + ": its genes, for the base's gene bank. "
                 + pl.roster.award(p, SAMPLE_NEED, "a tissue sample (the Medicine check)") + spend(c, 15);
     }
 
@@ -484,13 +483,14 @@ final class Loot {
         if (o == null || !x.person || x.treated || x.organs.contains(what)) return "! no organ to take (a creature's is rejected within hours)";
         Character c = pl.character(p);
         long med = Math.round(c.skill("Medicine"));
-        if (med < o.need()) return "! the " + o.name() + " is beyond you (Medicine " + med + " of " + o.need() + ")";
+        Try.Roll roll = Try.at(c, med, o.need());
         x.organs.add(what);
         if (o.ends()) x.dead = true;
+        if (!roll.ok()) return "The " + o.name() + " of " + x.name + " is spoiled under your knife" + roll.text("Medicine") + "." + spend(c, 60);
         String label = "Donor " + o.name();
         give(p, List.of(Items.make("body:" + label + "|" + x.blood, o.count())));
         return "From " + x.name + ": " + (o.count() > 1 ? o.count() + " × " : "the ") + o.name() + ", blood group " + x.blood + ", in a cold box: it keeps " + o.keeps()
-                + " (Medicine " + med + " of " + o.need() + "). " + pl.roster.award(p, o.need(), "a donor " + o.name() + " (the Medicine check)") + spend(c, 60);
+                + roll.text("Medicine") + ". " + pl.roster.award(p, o.need(), "a donor " + o.name() + " (the Medicine check)") + spend(c, 60);
     }
 
     /** A body's part as an item: body:<what>|<whose> (not a store row: no recipe takes it as an input). */

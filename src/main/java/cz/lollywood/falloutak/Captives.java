@@ -143,10 +143,10 @@ final class Captives {
         return null;
     }
 
-    /** A try at talking him round: true = he joins. A failed try waits a week. */
-    static boolean talk(Population.Person p, double rhetorics, double now) {
+    /** A try at talking him round (below the need a roll, {@link Try}): ok = he joins. A failed try waits a week. */
+    static Try.Roll talk(Population.Person p, double rhetorics, double now) {
         p.lastTalk = now;
-        return rhetorics >= recruitNeed(p.loyalty);
+        return Try.at(null, rhetorics, recruitNeed(p.loyalty));
     }
 
     /** He joins a group: one of its people from now on. */

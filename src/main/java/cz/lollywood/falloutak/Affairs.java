@@ -129,7 +129,8 @@ final class Affairs {
         k.stayed.merge(stayKey(s, w), h, Double::sum);
         if (c.dead) { k.log.add(Quests.dayTag() + c.name + " stayed too long."); Quests.save(); return "! too long." + news; }
         if (hoursLeft(k, s, w) > 1e-9) { Quests.save(); return "Another " + Txt.f(h) + " h; " + Txt.f(hoursLeft(k, s, w)) + " h more." + news; }
-        return Quests.stageDone(k, d, s, w, label(c, w)) + news;
+        no = Quests.tried(k, w, c, need(w));
+        return (no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : no) + news;
     }
 
     // ------------------------------------------------------------------ a creature hunted (the 242nd: {@link Core})
@@ -187,7 +188,8 @@ final class Affairs {
         int n = served(k).size();
         if (n < w.least) return "only who serves " + w.least + " at once (you " + n + ")";
         if (w.most >= 0 && n > w.most) return w.most == 0 ? "only who serves nobody" : "you serve " + n;
-        return w.marked.startsWith("+") && !passed(k, w.marked) ? "only once " + w.marked.substring(1) : wants(c, w);
+        String no = w.marked.startsWith("+") && !passed(k, w.marked) ? "only once " + w.marked.substring(1) : wants(c, w);
+        return no.isEmpty() ? Quests.tired(k, w, c) : no;
     }
 
     /** A way only while something had not been done ("-name"), and it has: it is not shown any more. */
@@ -227,7 +229,7 @@ final class Affairs {
             return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
         if (!w.dear.isEmpty() && dear(c, w.dear) == null) return "nobody among them is fond of you (+" + Dears.FOND + ")";
         if (!w.with.isEmpty() && w.dear.isEmpty() && !with(w.with)) return "with " + Dears.folk(w.with) + " in person, or by radio";
-        return w.skill.isEmpty() || Quests.skill(c, w) >= need(w) ? "" : w.skill + " " + need(w) + " needed (you " + Math.round(Quests.skill(c, w)) + ")";
+        return "";   // its skill is tried: below the need a roll ({@link Quests#tried})
     }
 
     static String label(Character c, Quests.Way w) {
@@ -240,7 +242,10 @@ final class Affairs {
         Quests.Def d = Quests.def(k);
         if (!open(k, d).contains(s) || !s.ways.contains(w)) return "! not now";
         String no = wants(k, c, w);
-        return !no.isEmpty() ? "! " + no : hoursLeft(k, s, w) > 0 ? stay(k, s, w, c, w.hours) : Quests.stageDone(k, d, s, w, label(c, w));
+        if (!no.isEmpty()) return "! " + no;
+        if (hoursLeft(k, s, w) > 0) return stay(k, s, w, c, w.hours);
+        no = Quests.tried(k, w, c, need(w));
+        return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : no;
     }
 
     /** The step's marks and its way's consequences (from {@link Quests#stageDone}). */
@@ -307,6 +312,7 @@ final class Affairs {
             lines.add(line((side.isEmpty() ? "The rest" : side) + (over ? ": settled." : now.isEmpty() ? ": later." : ":"), over ? NamedTextColor.DARK_GREEN : now.isEmpty() ? NamedTextColor.DARK_GRAY : NamedTextColor.GOLD));
             for (Quests.Stage s : now) {
                 lines.add(line(" " + s.name + ": " + s.text + (s.until.isEmpty() ? "" : " (while there is time)"), NamedTextColor.YELLOW));
+                Speech.listen(pl, k, s.name, b);
                 for (Quests.Way w : s.ways) {
                     if (past(k, w)) continue;
                     if (w.kind.equals("hunt")) {
@@ -320,12 +326,12 @@ final class Affairs {
                     double left = hoursLeft(k, s, w);
                     if (!w.pays.isEmpty() && no.isEmpty()) lines.add(line("  · " + label(c, w) + ": it takes " + pays(w) + " from the store.", NamedTextColor.WHITE));
                     if (no.isEmpty() && left > 0) {   // the 243rd: hours beside what shines, its price told first
-                        if (!w.whole && left > 1) b.add(btn(label(c, w) + ": an hour", w.text + "; " + Txt.f(w.hours - left) + " of " + Txt.f(w.hours) + " h stayed; " + price(c, w, 1), x -> { say(x, stay(k, s, w, pl.character(x), 1)); Quests.page(pl, x, k); }));
+                        if (!w.whole && left > 1) b.add(btn(label(c, w) + ": an hour", w.text + "; " + Txt.f(w.hours - left) + " of " + Txt.f(w.hours) + " h stayed; " + price(c, w, 1) + Quests.odds(c, w, need(w)), x -> { say(x, stay(k, s, w, pl.character(x), 1)); Speech.after(pl, x, k); }));
                         if (w.whole || left <= 1 || c.glowing() || c.survival.getOrDefault(Rules.Stat.RADS, 0.0) + Core.dose(c, left, w.rads) < Rules.CRISIS_RADS)   // what would kill him is not offered at one press
-                            b.add(btn(label(c, w) + ": " + Txt.f(left) + " h", w.text + "; in one go; " + price(c, w, left), x -> { say(x, stay(k, s, w, pl.character(x), left)); Quests.page(pl, x, k); }));
+                            b.add(btn(label(c, w) + ": " + Txt.f(left) + " h", w.text + "; in one go; " + price(c, w, left) + Quests.odds(c, w, need(w)), x -> { say(x, stay(k, s, w, pl.character(x), left)); Speech.after(pl, x, k); }));
                         lines.add(line("  · " + label(c, w) + ": " + Txt.f(left) + " h beside it, " + (w.whole ? "one of you, in one go" : "in turns, as you like") + ": " + price(c, w, left) + ".", NamedTextColor.WHITE));
                     }
-                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + (w.skill.isEmpty() ? "" : " (a check, no roll)"), x -> { say(x, deal(k, s, w, pl.character(x))); Quests.page(pl, x, k); }));
+                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + Quests.odds(c, w, need(w)), x -> { say(x, deal(k, s, w, pl.character(x))); Speech.after(pl, x, k); }));
                     else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
                 }
             }
@@ -333,7 +339,7 @@ final class Affairs {
         for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && wait(k, s) > 0) lines.add(line("On the way here: " + s.side + (wait(k, s) == 1 ? ", tomorrow." : ", in " + wait(k, s) + " days."), NamedTextColor.GRAY));
         if (over(k, d)) lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
         if (Works.gm(p)) {
-            for (Quests.Stage s : open) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Quests.page(pl, x, k); }));
+            for (Quests.Stage s : open) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Speech.after(pl, x, k); }));
             if (!k.passed.isEmpty()) b.add(btn("GM: a step back", "undo one that was passed; what it brought stays", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.passed.keySet()), id -> name(d, id), id -> k.passed.get(id),
                     (y, id) -> { k.passed.remove(id); k.stage = count(k, d); k.log.add(Quests.dayTag() + "(the GM took back: " + name(d, id) + ")"); Quests.save(); Quests.page(pl, y, k); }, y -> Quests.page(pl, y, k))));
             if (!k.owed.isEmpty()) b.add(btn("GM: a promise kept", "it leaves the journal's list", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.owed), o -> o, o -> "",
@@ -355,7 +361,11 @@ final class Affairs {
         Set<String> marks = new LinkedHashSet<>();
         for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) { marks.addAll(w.passes); for (Quests.Way e : w.ends.values()) marks.addAll(e.passes); }
         for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) if (!w.marked.isEmpty() && !marks.contains("+" + w.marked.substring(1))) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + w.marked);
+        Speech.errors(d.key + "/the end", d.end.speech, marks, l);
         for (Quests.Stage s : d.stages) {
+            Speech.errors(d.key + "/" + s.id, s.speech, marks, l);
+            Speech.errors(d.key + "/" + s.id, s.answer, marks, l);
+            for (Quests.Way w : s.ways) Speech.errors(d.key + "/" + s.id, w.speech, marks, l);
             List<String> named = new ArrayList<>(s.skip);
             for (String a : s.after) named.addAll(List.of(a.split("\\|")));
             if (!s.until.isEmpty()) named.add(s.until);

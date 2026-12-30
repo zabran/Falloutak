@@ -88,15 +88,8 @@ final class Machines {
         return p;
     }
 
-    /** Why this character cannot wake it, or null: the power in the store, his Engineering and Computer Science. */
-    static String cannotWake(int tier, double engineering, double computers, boolean power) {
-        List<String> l = new ArrayList<>();
-        int need = need(tier);
-        if (!power) l.add("no power: a unit of Power II or better in the store (a car battery)");
-        if (engineering < need) l.add("Engineering " + Math.round(engineering) + " of " + need + " to mend it");
-        if (computers < need) l.add("Computer Science " + Math.round(computers) + " of " + need + " to change its order");
-        return l.isEmpty() ? null : String.join("; ", l);
-    }
+    /** Why it cannot be woken now, or null: the power; its skills below {@link #need} are a roll ({@link Try}). */
+    static String cannotWake(boolean power) { return power ? null : "no power in the store (a battery, Power II or better)"; }
 
     /** Woken: a Basic Robot of the group from now on. */
     static void wake(Population.Person p, String group) {

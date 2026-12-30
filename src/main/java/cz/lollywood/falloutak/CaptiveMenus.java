@@ -81,7 +81,7 @@ final class CaptiveMenus {
         if (why == null) Bribe.button(pl(), p, "captive:" + name, "him", lines, b, x -> captive(x, name));
         if (why == null)
             b.add(btn("Talk him into joining", "your Rhetorics " + Math.round(pc.skill("Rhetorics")) + " against " + need + " (50 + 10 x his loyalty " + c.loyalty
-                    + "); a failed try waits a week", x -> talk(x, c)));
+                    + "): " + Try.odds(Math.round(pc.skill("Rhetorics")) + Achievements.recruitBonus(pc) + Bribe.held(pc, "captive:" + name), need) + "; a failed try waits a week", x -> talk(x, c)));
         else lines.add(line("Talk him round: not yet, " + why + ".", NamedTextColor.DARK_GRAY));
         String slavery = Society.law(pop, Joining.SLAVERY);   // the 232nd
         if (!c.slave && !slavery.equals(Joining.PERMITTED)) lines.add(line("Put him to work: your law on slavery (" + slavery + ") does not permit it.", NamedTextColor.DARK_GRAY));
@@ -122,14 +122,14 @@ final class CaptiveMenus {
         if (m == null || !m.machine) { captives(p); return; }
         Character pc = pl().character(p);
         int tier = Machines.tier(m.from), need = Machines.need(tier), n = Machines.salvage(Machines.mass(m.from), true);
-        String why = Machines.cannotWake(tier, pc.skill("Engineering"), pc.skill("Computer Science"), power() > 0);
+        String why = Machines.cannotWake(power() > 0);
         List<Component> lines = new ArrayList<>();
         lines.add(line(Machines.describe(m) + ".", NamedTextColor.WHITE));
         if (why != null) lines.add(line("Waking it: " + why + ".", NamedTextColor.DARK_GRAY));
         List<Ui.Btn> b = new ArrayList<>();
         if (why == null)
             b.add(btn("Wake it (a battery from the store)", "your Engineering " + Math.round(pc.skill("Engineering")) + " mends it, your Computer Science "
-                    + Math.round(pc.skill("Computer Science")) + " changes its order (each " + need + "): a Basic Robot for a group, it needs power, not food",
+                    + Math.round(pc.skill("Computer Science")) + " changes its order (each " + need + ": " + Try.odds(pc.skill("Engineering"), need) + ", " + Try.odds(pc.skill("Computer Science"), need) + "; failed, the battery is spent): a Basic Robot for a group, it needs power, not food",
                     x -> wakePick(x, m, need)));
         String hack = Hack.state(pop, m.from);   // TODO 230
         if (hack != null) lines.add(line(hack, NamedTextColor.GRAY));
@@ -159,6 +159,13 @@ final class CaptiveMenus {
                 boolean took = false;
                 for (int t = Machines.POWER_TIER; t <= 4 && !took; t++) took = pl().base.takeUnits("Power", t, 0, 1) > 0;
                 if (!took) { say(x, "! no power in the store (Power II or better)"); machine(x, m.name); return; }
+                Character me = pl().character(x);
+                Try.Roll e = Try.at(me, me.skill("Engineering"), need), cs = Try.at(me, me.skill("Computer Science"), need);
+                if (!e.ok() || !cs.ok()) {
+                    say(x, "! " + m.name + " does not wake" + (e.ok() ? "; it runs, and will not take the new order" + cs.text("Computer Science") : e.text("Engineering")) + ": the battery is spent.");
+                    machine(x, m.name);
+                    return;
+                }
                 Machines.wake(m, g.name);
                 pl().roster.save();
                 tellGm(x.getName() + " woke the stopped " + m.name + " (" + m.from + "): a Basic Robot of " + g.name);
@@ -175,13 +182,14 @@ final class CaptiveMenus {
         Character pc = pl().character(p);
         int need = Captives.recruitNeed(c.loyalty);
         long rh = Math.round(pc.skill("Rhetorics")) + Achievements.recruitBonus(pc) + Bribe.spend(pc, "captive:" + c.name);   // TODO 114: Twelve Villages
-        if (!Captives.talk(c, rh, pl().roster.pop.worldHours)) {
+        Try.Roll roll = Feats.by(pc, () -> Captives.talk(c, rh, pl().roster.pop.worldHours));
+        if (!roll.ok()) {
             pl().roster.save();
-            say(p, "! " + c.name + " will not join you (Rhetorics " + rh + " of " + need + "): try again in a week.");
+            say(p, "! " + c.name + " will not join you" + roll.text("Rhetorics") + ": try again in a week.");
             captive(p, c.name);
             return;
         }
-        say(p, c.name + " agrees to join you (Rhetorics " + rh + " of " + need + "). " + pl().roster.award(p, need, "a captive talked into joining (Rhetorics, difficulty " + need + ")"));
+        say(p, c.name + " agrees to join you" + roll.text("Rhetorics") + ". " + pl().roster.award(p, need, "a captive talked into joining (Rhetorics, difficulty " + need + ")"));
         joinPick(p, c);
     }
 

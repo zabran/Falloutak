@@ -127,10 +127,10 @@ final class Flesh {
         Character c = pl.character(p);
         int n = bags(x, c);
         if (n <= 0) return "! no blood left to take";
-        long med = Math.round(c.skill("Medicine"));
-        if (med < BLOOD_NEED) return "! his blood is beyond you (Medicine " + med + " of " + BLOOD_NEED + ")";
+        Try.Roll roll = Try.at(c, Math.round(c.skill("Medicine")), BLOOD_NEED);
         x.bled = true;
         x.drunk += n;
+        if (!roll.ok()) { String t = Hud.pass(c, 20); return "His blood is spilled" + roll.text("Medicine") + ": nothing in the bags." + (t == null ? "" : " " + t); }
         Piece b = piece("Medicine", "Blood bag", n);
         Loot.give(p, Arena.stacks(Items.storeId(b.type, b.tier, b.rarity, b.name), n));
         String r = Hud.pass(c, 20);
@@ -145,14 +145,16 @@ final class Flesh {
         List<String> organs = new java.util.ArrayList<>(), lost = new java.util.ArrayList<>();
         if (m.blood == null || m.blood.isBlank()) m.blood = Loot.bloodGroup(new Random(m.name.hashCode()));
         for (Loot.Organ o : Loot.ORGANS) {
-            if (med < o.need()) { lost.add("the " + o.name() + " (Medicine " + o.need() + ")"); continue; }
+            Try.Roll r = Try.at(c, med, o.need());
+            if (!r.ok()) { lost.add("the " + o.name() + r.text("Medicine")); continue; }
             Loot.give(p, List.of(Items.make("body:Donor " + o.name() + "|" + m.blood, o.count())));
             organs.add((o.count() > 1 ? o.count() + " × " : "") + o.name());
         }
         List<Piece> got = new java.util.ArrayList<>();
         boolean whole = c.hasPerk(Harvest.PERK);
-        if (med >= BLOOD_NEED) got.add(piece("Medicine", "Blood bag", 2 * BAGS * (whole ? 2 : 1))); else lost.add("the blood (Medicine " + BLOOD_NEED + ")");
-        Harvest.take(Harvest.Carcass.man(m.from, organs.isEmpty()), Harvest.hand(c), null, whole, 1, got, lost);
+        Try.Roll b = Try.at(c, med, BLOOD_NEED);
+        if (b.ok()) got.add(piece("Medicine", "Blood bag", 2 * BAGS * (whole ? 2 : 1))); else lost.add("the blood" + b.text("Medicine"));
+        Harvest.take(Harvest.Carcass.man(m.from, organs.isEmpty()), Harvest.hand(c), null, whole, 1, got, lost, c);
         if (!lawful.getAsBoolean()) got.removeIf(g -> OF_MEN.contains(g.name));
         for (Piece g : got) pl.base.putThing(g.type, g.tier, g.rarity, g.name, g.count);
         String metal = Harvest.all(p, c, m.metal);

@@ -31,6 +31,8 @@ final class Wounds {
     /** The roll by the class: clean, a cut, a gunshot, dirty or a bite, dirty and sewn shut. */
     static final double[] LADDER = {1, 2, 15, 40, 60};
     static final int SEW_NEED = 20;
+    /** The hours till the same wound is sewn again after a failure ({@link Try}). */
+    static final double SEW_AGAIN = 0.25;
     static final double SEW_HOURS = 72, STING = 10;
 
     /** An open wound: its class, the hour it came, how far its class moved, what was done, an operation's. */
@@ -124,7 +126,14 @@ final class Wounds {
             case "sew" -> {
                 if (w.sewn) return "! already sewn";
                 double med = Double.isNaN(medicine) ? 99 : medicine;
-                if (!Rules.check(med, SEW_NEED)) return "! stitching needs Medicine " + SEW_NEED + ": " + Math.round(med);
+                String no = Try.again(c, "sew");
+                if (!no.isEmpty()) return no;
+                Try.Roll roll = Try.at(null, med, SEW_NEED, rnd);
+                if (!roll.ok()) {
+                    Try.wait(c, "sew", SEW_AGAIN);
+                    if (roll.fumble()) w.shift += 1;
+                    return "! the stitches do not hold" + roll.text("Medicine") + (roll.fumble() ? " and tear: its infection roll " + Txt.f(before) + " → " + Txt.f(pct(c, w)) + " %" : "") + "; again in 15 minutes";
+                }
                 w.sewn = true;
                 boolean dirty = index(w.cls) + w.shift >= 3 - 1e-9;
                 if (dirty) {

@@ -223,8 +223,10 @@ class ChemsRoundTwoTest extends MockGame {
         t.bleeding = 3;
         double bmax = t.max(Rules.Stat.BLOOD);
         t.survival.put(Rules.Stat.BLOOD, 0.3 * bmax);
-        assertTrue(Meds.traumaPack(39, t).startsWith("!"), "under 40 the kit stays unused");
-        String r = Meds.traumaPack(40, t);
+        double bled = t.bleeding;
+        assertTrue(Meds.traumaPack(39, t, TryTest.at(100, 1)).startsWith("the Trauma pack is spent for nothing"), "under 40 a roll");
+        assertEquals(bled, t.bleeding);
+        String r = Meds.traumaPack(40, t, PoisonTest.fail());
         assertEquals(0, t.bleeding, 1e-9, r);
         assertEquals(0.8 * bmax, t.survival.get(Rules.Stat.BLOOD), 1e-9);
         assertEquals(18, t.hp);
@@ -338,8 +340,13 @@ class ChemsRoundTwoTest extends MockGame {
         assertEquals(-0.5, c.other("runs"), 1e-9);
         Character t = AirTest.human();
         t.survival.put(Rules.Stat.POISON, 40.0);
-        assertTrue(Meds.atropine(49, t).startsWith("!"), "an overdose kills: Medicine 50");
-        Meds.atropine(50, t);
+        double had = t.survival.getOrDefault(Rules.Stat.POISON, 0.0);
+        assertTrue(Meds.atropine(49, t, TryTest.at(100, 1)).contains("does nothing"), "under Medicine 50 a roll");
+        assertEquals(had, t.survival.getOrDefault(Rules.Stat.POISON, 0.0));
+        assertTrue(Meds.atropine(49, t, TryTest.at(100, 71)).contains("OVERDOSE"), "a fumble");
+        assertEquals(had + 30, t.survival.get(Rules.Stat.POISON));
+        t.survival.put(Rules.Stat.POISON, had);
+        Meds.atropine(50, t, PoisonTest.fail());
         assertEquals(10, t.survival.get(Rules.Stat.POISON), 1e-9);
         Character donor = AirTest.human(), pat = AirTest.human();
         double dm = donor.max(Rules.Stat.BLOOD), pm = pat.max(Rules.Stat.BLOOD);
