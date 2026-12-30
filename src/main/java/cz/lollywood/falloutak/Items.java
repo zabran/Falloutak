@@ -485,8 +485,7 @@ final class Items {
                 case "Air bottle" -> "worn from your Actions: an hour of air, every gas and no air at all (under water too);\nbottled oxygen against CO (used up)";
                 case "Earplugs" -> "worn from your Actions: the eardrum roll halved, no ringing; P −1 while worn";
                 case "Glasses" -> "worn from your Actions: short sight sees far again (no −10 to hit beyond " + Character.MYOPIA_RANGE + " blocks);\nground at a Workbench II (Grind glasses)";
-                case "Climbing rope" -> "ten metres with a hook, from your pack: a wall or a drop up to " + Climbing.ROPE_HIGH + " blocks, Athletics " + Climbing.ROPE_BLOCK + " a block (bare hands "
-                        + Climbing.BLOCK + ");\nlet down to the others when you stand at the top; pulls one of you out of an anomaly;\nstays yours (Twist a climbing rope, Workshop II)";
+                case "Climbing rope" -> "with a hook, from your pack: a wall or a drop at Athletics " + Climbing.ROPE_BLOCK + " a block (bare hands " + Climbing.BLOCK + "),\nas high as you throw it (by your Strength and Athletics); let down to the others\nwhen you stand at the top, at any height; pulls one of you out of an anomaly;\nstays yours (Twist a climbing rope, Workshop II)";
                 case "Electronic muffs" -> "Tier III, worn from your Actions: the eardrum roll halved, no ringing, no P −1";
                 case "Hazard suit" -> "worn from your Actions: the skin sealed, so the acid fog's burns stay out (03b §3c);\nthe breath still needs a mask or a bottle; the Black Rain runs off it";
                 case "Nut" -> "anything metal: thrown from your Actions (2 AP in rounds) up to 10 blocks where you look,\nit sets off the first anomaly on its way and shows its edge; the throw, the pull, the lift\nare then safe for a round, the lightning two; the blind spot swallows it (09c §1.3; used up)";

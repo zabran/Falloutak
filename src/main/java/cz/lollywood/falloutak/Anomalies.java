@@ -173,12 +173,13 @@ final class Anomalies {
     static final java.util.Set<String> HOLD = java.util.Set.of("pull", "lift", "echo", "blind", "growth");
     static final int HAUL_AP = 2, HAUL = 50, HAUL_BLOCK = 10;
 
-    /** Whom of the party he could pull out by his rope: in one that holds, within its length, he himself outside. */
+    /** Whom of the party he could pull out by his rope: in one that holds, as far as he throws it, he himself outside. */
     List<Player> held(Player p) {
         List<Player> l = new ArrayList<>();
         if (!Items.has(p, Climbing.ROPE) || at(p.getLocation().add(0, 0.5, 0)) != null) return l;
+        int reach = Climbing.cast(pl.character(p));
         for (Player q : Travel.party(p)) {
-            Zones.Zone z = q == p || !pl.characters.containsKey(q.getUniqueId()) || q.getLocation().distance(p.getLocation()) > Climbing.ROPE_HIGH ? null : at(q.getLocation().add(0, 0.5, 0));
+            Zones.Zone z = q == p || !pl.characters.containsKey(q.getUniqueId()) || q.getLocation().distance(p.getLocation()) > reach ? null : at(q.getLocation().add(0, 0.5, 0));
             if (z != null && HOLD.contains(z.anomaly)) l.add(q);
         }
         return l;

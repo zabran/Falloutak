@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "falloutak:cloth_over_open_suit_jacket",
+        "dyeable": {
+          "color_when_undyed": 9139029
+        }
+      }
+    ]
+  }
+}

@@ -67,7 +67,7 @@ def main():
         base = os.path.join(ROOT, "pack", "assets", "falloutak", sub)
         for dp, _, fs in os.walk(base):
             for fn in fs:
-                if fn.endswith(".json") and sub not in ("equipment", "items", "models"):   # the narrator's own record of what is voiced (tools/narrator.py)
+                if fn == "voiced.json":   # the narrator's own record of what is voiced (tools/narrator.py); every other .json is the game's (12-30: the fonts' had been left out since 0.31.0, so no card was drawn)
                     continue
                 full = os.path.join(dp, fn)
                 files["assets/falloutak/" + os.path.relpath(full, os.path.join(ROOT, "pack", "assets", "falloutak")).replace(os.sep, "/")] = open(full, "rb").read()
@@ -76,6 +76,10 @@ def main():
                          (os.path.join(ROOT, "pack", "NARRATOR.md"), "NARRATOR.md")):
         if os.path.exists(extra):
             files[inzip] = open(extra, "rb").read()
+    ours = os.path.join(ROOT, "pack", "assets", "falloutak")
+    left = [r for dp, _, fs in os.walk(ours) for fn in fs for r in [os.path.relpath(os.path.join(dp, fn), ours).replace(os.sep, "/")] if fn != "voiced.json" and "assets/falloutak/" + r not in files]
+    if left:
+        sys.exit("left out of the pack: %d files, as %s" % (len(left), ", ".join(left[:5])))
     if a.bettermodel:
         bm = zipfile.ZipFile(a.bettermodel)
         for n in bm.namelist():

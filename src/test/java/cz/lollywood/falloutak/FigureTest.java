@@ -32,7 +32,7 @@ class FigureTest extends MockGame {
             Figure f = Figure.random(new Random(seed));
             BufferedImage plain = SkinPaint.paint(f, List.of(), false), green = SkinPaint.paint(f, with("green"), false);
             for (Limb p : Limb.values()) assertEquals(0, differ(plain, green, p, true, f.narrow)[0], f.text() + ": " + p + ", the upper layer");
-            assertTrue(differ(plain, green, Limb.HEAD, false, f.narrow)[0] > 25, f.text() + ": his face");
+            assertTrue(differ(plain, green, Limb.HEAD, false, f.narrow)[0] > 8, f.text() + ": his face, what the hair and the beard leave of it");
             for (Limb p : SkinPaint.ARMS) { int[] d = differ(plain, green, p, false, f.narrow); assertEquals(d[1], d[0], f.text() + ": the whole arm, also under the sleeve"); }
             int hair = f.colour(Part.HAIR);
             if (List.of("long", "bob").contains(f.kind(Part.HAIR))) { int[] t = SkinPaint.face(Limb.HEAD, SkinPaint.TOP, false, f.narrow); assertEquals(plain.getRGB(t[0] + 3, t[1] + 3), green.getRGB(t[0] + 3, t[1] + 3), "hair stays hair " + Integer.toHexString(hair)); }
@@ -127,6 +127,93 @@ class FigureTest extends MockGame {
         }
     }
 
+    /** The 257th: *"the bark gene has nothing from the head of the original skin, but then gets the lower part of ponytail without the upper part"*. */
+    @Test
+    void whatCoversTheWholeHeadLeavesNoHairOnTheShoulders() {
+        for (String hair : Part.HAIR.kinds) for (String beard : List.of("none", "long beard", "plaited beard")) {
+            Figure f = Figure.plain("x").set(Part.HAIR, hair, "C8A868").set(Part.BEARD, beard, null), bald = Figure.plain("x").set(Part.HAIR, "bald", "C8A868");
+            assertEquals(0, differ(SkinPaint.paint(f, with("bark"), true), SkinPaint.paint(bald, with("bark"), true), Limb.BODY, true, f.narrow)[0], hair + ", " + beard);
+        }
+        Figure f = Figure.plain("x").set(Part.HAIR, "tied back", "C8A868"), bald = f.copy().set(Part.HAIR, "bald", null);
+        assertTrue(differ(SkinPaint.paint(f, with("chitin"), true), SkinPaint.paint(bald, with("chitin"), true), Limb.BODY, true, f.narrow)[0] > 0, "over the beetle's plates it still falls");
+    }
+
+    /** Nothing he wears or grows ever lies on his eyes. */
+    @Test
+    void theEyesAreFree() {
+        for (Part p : Part.values()) for (String k : p.kinds) {
+            Figure f = Figure.plain("x").set(p, k, null);
+            BufferedImage s = SkinPaint.paint(f, List.of(), false);
+            int[] up = SkinPaint.face(Limb.HEAD, SkinPaint.FRONT, true, f.narrow), low = SkinPaint.face(Limb.HEAD, SkinPaint.FRONT, false, f.narrow);
+            for (int x : new int[]{1, 2, 5, 6}) assertFalse(SkinPaint.seen(s.getRGB(up[0] + x, up[1] + 3)), p + " " + k + ", column " + x);
+            assertTrue(SkinPaint.far(SkinPaint.lab(s.getRGB(low[0] + 2, low[1] + 3)), SkinPaint.lab(Figure.rgb(f.eyes, 0))) < 5, p + " " + k);
+        }
+    }
+
+    /** *"allowed respirator or rag to be worn together with other hats"*. */
+    @Test
+    void aMaskGoesWithAnyHat() {
+        for (String hat : Part.HEAD.kinds) for (String mask : Part.MASK.kinds) {
+            Figure f = Figure.plain("x").set(Part.HEAD, hat, "8E1C1C").set(Part.MASK, "nothing", "E6E4DC");
+            BufferedImage without = SkinPaint.paint(f, List.of(), false), s = SkinPaint.paint(f.copy().set(Part.MASK, mask, null), List.of(), false);
+            assertEquals(mask.equals("nothing"), differ(without, s, Limb.HEAD, true, f.narrow)[0] == 0, hat + " and " + mask);
+        }
+    }
+
+    /** What 0.368.0 kept: its names, the rag that was a hat, the beard in the hair's colour until it has its own. */
+    @Test
+    void anOldFigureStaysAsItWas() {
+        Figure f = new com.google.gson.Gson().fromJson("{\"kind\":{\"TOP\":\"jumper\",\"HEAD\":\"rag over the mouth\",\"BEARD\":\"full beard\"},\"colour\":{\"HEAD\":\"8E1C1C\",\"HAIR\":\"C8A868\"},\"tone\":\"D9A982\",\"eyes\":\"3A5A8A\"}", Figure.class);
+        for (Figure x : List.of(f, f.copy())) {
+            assertEquals("sweater", x.kind(Part.TOP));
+            assertEquals("nothing", x.kind(Part.HEAD));
+            assertEquals("rag over the mouth", x.kind(Part.MASK));
+            assertEquals("8E1C1C", Figure.hex(x.colour(Part.MASK)));
+            assertEquals("C8A868", Figure.hex(x.colour(Part.BEARD)));
+            x.set(Part.HAIR, null, "1E1E22");
+            assertEquals("1E1E22", Figure.hex(x.colour(Part.BEARD)), "it follows the hair");
+            x.set(Part.BEARD, null, "E6E4DC");
+            assertEquals("E6E4DC", Figure.hex(x.copy().colour(Part.BEARD)), "until it is chosen");
+        }
+    }
+
+    /** *"bear chest"*, *"naked"*: his own skin, so a gene shows there; and thick skin wears nothing there. */
+    @Test
+    void bareIsBare() {
+        Figure f = Figure.plain("x").set(Part.TOP, "bare chest", null).set(Part.LEGS, "bare legs", null);
+        BufferedImage s = SkinPaint.paint(f, List.of(), false), red = SkinPaint.paint(f, with("red"), false);
+        int[] t = SkinPaint.face(Limb.BODY, SkinPaint.FRONT, false, f.narrow), up = SkinPaint.face(Limb.BODY, SkinPaint.FRONT, true, f.narrow);
+        for (int y = 0; y < 10; y++) for (int x = 0; x < 8; x++) { assertNotEquals(s.getRGB(t[0] + x, t[1] + y), red.getRGB(t[0] + x, t[1] + y)); assertFalse(SkinPaint.seen(s.getRGB(up[0] + x, up[1] + y))); }
+        assertEquals("", SkinPaint.asset(f, Part.TOP));
+        assertEquals("", SkinPaint.asset(f, Part.LEGS));
+        f.set(Part.OVER, "dress", "8E1C1C");
+        assertEquals("cloth_over_dress", SkinPaint.asset(f, Part.TOP));
+        assertEquals("cloth_legs_skirt", SkinPaint.asset(f, Part.LEGS), "the dress has its skirt with it");
+        assertEquals(0xFF8E1C1C, SkinPaint.assetColour(f, Part.LEGS));
+    }
+
+    /** *"can the color be created"*: by the sliders, or by its code. */
+    @Test
+    void aColourOfHisOwn() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.figure = Figure.plain("x").set(Part.BEARD, "goatee", null);
+        FigureMenus.mine(p, c);
+        click("Beard: ");
+        assertNull(page().button("As the hair"));
+        click("Colour: ");
+        click("Take my own colour", "hue", 0f, "strength", 0f, "light", 0f, "code", "#12ab9F");
+        assertNotNull(page().button("As the hair"));
+        click("Back");
+        click("Hair: ");
+        click("Colour: ");
+        click("Take my own colour", "hue", 0f, "strength", 100f, "light", 100f, "code", "no such");
+        click("Back");
+        click("Done: this is me");
+        assertEquals("12AB9F", Figure.hex(c.figure.colour(Part.BEARD)));
+        assertEquals("FF0000", Figure.hex(c.figure.colour(Part.HAIR)), "a code that is none: the sliders'");
+    }
+
     @Test
     void thePagesAmongHisActions() {
         PlayerMock p = player();
@@ -137,13 +224,13 @@ class FigureTest extends MockGame {
         assertNotNull(page().button("! Your look"), "not made by him yet");
         click("! Your look");
         click("Top: ");
-        click("jumper");
+        click("sweater");
         click("Colour: ");
-        click("Take the sliders' colour", "hue", 240f, "strength", 100f, "light", 50f);
+        click("Take my own colour", "hue", 240f, "strength", 100f, "light", 50f, "code", "");
         click("Back");
         assertEquals(was, c.figure.code(), "nothing before he is done");
         click("Done: this is me");
-        assertEquals("jumper", c.figure.kind(Part.TOP));
+        assertEquals("sweater", c.figure.kind(Part.TOP));
         assertEquals("000080", Figure.hex(c.figure.colour(Part.TOP)));
         Menus.actions(p);
         assertNotNull(page().button("Your look"));

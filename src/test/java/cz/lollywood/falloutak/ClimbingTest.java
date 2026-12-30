@@ -13,7 +13,7 @@ class ClimbingTest extends MockGame {
     /** He stands at 8, 4, 8 and looks south at a wall so many blocks high. */
     private PlayerMock at(int height, Material m) {
         PlayerMock p = player();
-        for (int y = 4; y < 16; y++) for (int z = 8; z < 12; z++) world.getBlockAt(8, y, z).setType(Material.AIR);
+        for (int y = 4; y < 60; y++) for (int z = 8; z < 12; z++) world.getBlockAt(8, y, z).setType(Material.AIR);
         for (int y = 0; y < height; y++) world.getBlockAt(8, 4 + y, 9).setType(m);
         p.teleport(new Location(world, 8.5, 4, 8.5, 0, 0));
         return p;
@@ -41,8 +41,9 @@ class ClimbingTest extends MockGame {
         assertNull(Climbing.wall(p), "a ceiling over his head");
         assertNull(Climbing.wall(at(1, Material.STONE)), "a step is jumped");
         assertNull(Climbing.wall(at(0, Material.STONE)));
-        assertEquals("not without a climbing rope", Climbing.cannot(athlete(player(), 100), Climbing.wall(at(9, Material.STONE))), "too high for bare hands");
-        assertNull(Climbing.wall(at(11, Material.STONE)), "too high for anybody");
+        w = Climbing.wall(at(40, Material.STONE));      // the 257th: "it should be possible to climb higher than 8/10 blocks, why restrict it?"
+        assertEquals(40, w.height());
+        assertEquals(800, w.need(), "his Athletics is all that holds him back");
         w = Climbing.wall(at(2, Material.OAK_FENCE));
         assertTrue(w.over());
         assertEquals(new Location(world, 8, 4, 10), w.to().toBlockLocation().setRotation(0, 0), "over it and down again");
@@ -69,9 +70,29 @@ class ClimbingTest extends MockGame {
         assertEquals("not on that leg", Climbing.cannot(c));
     }
 
+    /** The 257th: *"you could also restrict the rope by the throw distance (can be increased by strength and Athletics)"*. */
+    @Test
+    void aRopeGoesAsHighAsHeThrowsIt() {
+        PlayerMock p = at(30, Material.STONE);
+        Character c = athlete(p, 50);
+        int arm = c.armStrength(c.attrs(false)[Rules.S], false);
+        assertEquals(3 * arm + 10, Climbing.cast(c), "a throw's 3 blocks a point of Strength, one for 5 of Athletics");
+        assertEquals(Climbing.cast(c) / 2, Climbing.high(c), "up half as high as far");
+        p.getInventory().addItem(Items.make(Climbing.ROPE, 1));
+        assertEquals(Climbing.Rope.NONE, Climbing.wall(p).rope(), "thirty blocks: nobody throws it there");
+        assertEquals(600, Climbing.wall(p).need());
+        at(Climbing.high(c), Material.STONE);
+        assertEquals(Climbing.Rope.OWN, Climbing.wall(p).rope());
+        at(Climbing.high(c) + 1, Material.STONE);
+        assertEquals(Climbing.Rope.NONE, Climbing.wall(p).rope());
+        int was = Climbing.high(c);
+        athlete(p, 100);
+        assertEquals(was + 5, Climbing.high(c));
+    }
+
     /** The 256th (*"please, add it as a tool for climbing"*): a rope of his own, or let down by one of the party. */
     @Test
-    void aRopeIsAQuarterOfTheWorkAndTheOnlyWayDown() {
+    void aRopeIsAQuarterOfTheWork() {
         PlayerMock p = at(8, Material.STONE);
         Character c = athlete(p, 40);
         assertEquals(160, Climbing.wall(p).need());
@@ -88,7 +109,6 @@ class ClimbingTest extends MockGame {
         w = Climbing.wall(p);
         assertTrue(w.down());
         assertEquals(8, w.height());
-        assertEquals("", Climbing.cannot(c, w));
         PlayerMock q = at(9, Material.STONE);   // at the foot of a higher one, without a rope of his own; the first stands on top of it
         p.teleport(new Location(world, 8.5, 13, 9.5));
         w = Climbing.wall(q);
@@ -98,7 +118,7 @@ class ClimbingTest extends MockGame {
         assertEquals(Climbing.Rope.NONE, Climbing.wall(q).rope());
         plugin.character(p).dead = false;
         p.getInventory().clear();
-        assertEquals("not without a climbing rope", Climbing.cannot(plugin.character(q), Climbing.wall(q)));
+        assertEquals(180, Climbing.wall(q).need(), "with bare hands");
         assertEquals(1.1, Items.kg(Climbing.ROPE), 1e-9);
     }
 
@@ -110,7 +130,7 @@ class ClimbingTest extends MockGame {
         Character c = athlete(p, 10);
         Climbing.Wall w = Climbing.wall(p);
         assertTrue(w.down());
-        assertEquals("not without a climbing rope", Climbing.cannot(c, w));
+        assertEquals(100, w.need(), "down with bare hands: as hard as up");
         p.getInventory().addItem(Items.make(Climbing.ROPE, 1));
         w = Climbing.wall(p);
         assertEquals(25, w.need(), "5 blocks");

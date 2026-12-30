@@ -22,17 +22,21 @@ import java.util.UUID;
  * saved when creating every new character afterwards) using our system ... limited selection for clothes, hair, hat etc. types (i.e. sizes, colors do not matter and could be selectable from wide variety)"*; the 256th: *"this solution works. Please,
  * lets try it"*). So we know where his body is and where his clothes: {@link SkinPaint} lays the body on the skin's lower layer and the clothes, the hair and the hat on the upper, and a gene paints the body alone.
  * A skin of his own does not say which of its pixels are he and which his coat, so in the game nobody wears one (the 256th: *"I think I would rather restrict them and force them to create extra character in Fallout editor"*); its colours are where
- * the first figure begins ({@link #from}), and it comes back on leaving the game ({@link GeneSkins}). Pure Java; the kinds and the palettes mine.
+ * the first figure begins ({@link #from}), and it comes back on leaving the game ({@link GeneSkins}). Pure Java; the palettes mine; the kinds mine and, since the 257th, his (wild, long and women's hair, bald sides, goatees and sideburns, a mask with any
+ * hat, women's and formal hats, tops and skirts, a suit, a sweater, suspenders, a bare chest and bare legs).
  */
 final class Figure {
     /** A part one chooses: its kinds, the plainest first; whether it has a colour of its own. */
     enum Part {
-        HAIR("Hair", true, "short", "bald", "shaved", "side parting", "fringe", "long", "tied back", "bob", "curls", "mohawk"),
-        BEARD("Beard", false, "none", "stubble", "moustache", "chin beard", "full beard"),
-        HEAD("On the head", true, "nothing", "knitted cap", "peaked cap", "wide hat", "headscarf", "hood", "bandana", "goggles", "rag over the mouth"),
-        TOP("Top", true, "shirt", "checked shirt", "jumper", "hooded jumper", "work jacket", "leather jacket", "camouflage jacket", "patched rags", "T-shirt", "undershirt"),
-        OVER("Over it", true, "nothing", "long coat", "waistcoat", "poncho", "road vest", "scarf"),
-        LEGS("Trousers", true, "trousers", "pocket trousers", "torn trousers", "camouflage trousers", "waders", "shorts", "skirt"),
+        HAIR("Hair", true, "short", "bald", "shaved", "bald on top", "receding", "shaved sides", "one side shaved", "mohawk", "side parting", "fringe", "curls", "afro", "wild", "wild mane", "dreadlocks", "mullet", "long", "long, parted", "waves", "bob", "pixie cut", "tied back",
+                "high ponytail", "bun", "two plaits", "plait over the shoulder"),
+        BEARD("Beard", true, "none", "stubble", "patchy stubble", "stubble round the mouth", "stubble on the cheeks", "moustache", "handlebar moustache", "goatee", "goatee and moustache", "chin beard", "sideburns", "mutton chops", "along the jaw", "full beard",
+                "long beard", "plaited beard"),
+        HEAD("On the head", true, "nothing", "knitted cap", "peaked cap", "wide hat", "fedora", "bowler hat", "beret", "cloche", "sun hat", "hair band with a bow", "headscarf", "hood", "bandana", "goggles"),
+        MASK("Over the mouth", true, "nothing", "rag over the mouth", "cloth mask", "respirator", "half mask with filters"),
+        TOP("Top", true, "shirt", "checked shirt", "T-shirt", "undershirt", "sweater", "rolled-neck sweater", "hoodie", "work jacket", "leather jacket", "camouflage jacket", "suit", "patched rags", "blouse", "strap top", "crop top", "corset", "chest wrap", "bare chest"),
+        OVER("Over it", true, "nothing", "long coat", "waistcoat", "suspenders", "open shirt", "open checked shirt", "open suit jacket", "cardigan", "dress", "long dress", "apron", "shawl", "poncho", "road vest", "scarf"),
+        LEGS("Legs", true, "trousers", "skinny trousers", "suit trousers", "pocket trousers", "torn trousers", "camouflage trousers", "waders", "shorts", "skirt", "short skirt", "pleated skirt", "long skirt", "tattered skirt", "bare legs"),
         FEET("Shoes", true, "boots", "high boots", "shoes", "wrapped rags"),
         HANDS("Hands", true, "bare", "gloves", "fingerless gloves");
 
@@ -40,7 +44,7 @@ final class Figure {
         final boolean coloured;
         final List<String> kinds;
         Part(String title, boolean coloured, String... kinds) { this.title = title; this.coloured = coloured; this.kinds = List.of(kinds); }
-        boolean none(String kind) { return List.of("bald", "none", "nothing", "bare").contains(kind); }
+        boolean none(String kind) { return List.of("bald", "none", "nothing", "bare", "bare chest", "bare legs").contains(kind); }
     }
 
     /** Human skin, from pale to dark; everything else has any colour. */
@@ -62,9 +66,15 @@ final class Figure {
     /** Chosen by the player; false: put together for him, until he chooses. */
     boolean made;
 
-    String kind(Part p) { String k = kind == null ? null : kind.get(p); return k == null || !p.kinds.contains(k) ? p.kinds.getFirst() : k; }
+    /** Kinds by the names they had in 0.368.0; the rag was a hat then. */
+    private static final Map<String, String> WAS = Map.of("jumper", "sweater", "hooded jumper", "hoodie");
+    private static final String RAG = "rag over the mouth";
+    private boolean ragged(Part p) { return p == Part.MASK && kind != null && !kind.containsKey(p) && RAG.equals(kind.get(Part.HEAD)); }
 
-    int colour(Part p) { return rgb(colour == null ? null : colour.get(p == Part.BEARD ? Part.HAIR : p), 0xFF5A3A1E); }
+    String kind(Part p) { String k = kind == null ? null : ragged(p) ? RAG : WAS.getOrDefault(kind.getOrDefault(p, ""), kind.get(p)); return k == null || !p.kinds.contains(k) ? p.kinds.getFirst() : k; }
+
+    /** A beard nobody has chosen a colour for has his hair's. */
+    int colour(Part p) { return rgb(colour == null ? null : ragged(p) ? colour.get(Part.HEAD) : p == Part.BEARD && !colour.containsKey(p) ? colour.get(Part.HAIR) : colour.get(p), 0xFF5A3A1E); }
 
     static int rgb(String hex, int other) { try { return 0xFF << 24 | Integer.parseInt(hex, 16); } catch (Exception e) { return other; } }
 
@@ -80,7 +90,7 @@ final class Figure {
 
     Figure copy() {
         Figure f = new Figure();
-        for (Part p : Part.values()) { f.kind.put(p, kind(p)); if (p.coloured) f.colour.put(p, hex(colour(p))); }
+        for (Part p : Part.values()) { f.kind.put(p, kind(p)); if (p.coloured && (p != Part.BEARD || colour != null && colour.containsKey(p))) f.colour.put(p, hex(colour(p))); }
         f.tone = tone; f.eyes = eyes; f.narrow = narrow; f.made = made;
         return f;
     }
@@ -91,7 +101,7 @@ final class Figure {
     /** What anybody sees of him, in words. */
     String text() {
         StringBuilder s = new StringBuilder(name(TONES, tone) + " skin, " + name(COLOURS, eyes) + " eyes");
-        for (Part p : Part.values()) if (!p.none(kind(p))) s.append("; ").append(text(p)).append(p == Part.HAIR ? " hair" : "");
+        for (Part p : Part.values()) if (!p.none(kind(p))) s.append("; ").append(text(p)).append(p == Part.HAIR && !kind(p).contains("hair") ? " hair" : "");
         return s.toString();
     }
 
@@ -110,8 +120,8 @@ final class Figure {
         Figure f = new Figure();
         List<String> all = List.copyOf(COLOURS.values()), hair = pick("black", "dark brown", "chestnut", "brown", "blonde", "straw", "ginger", "grey"), cloth = pick("charcoal", "grey", "khaki", "olive", "sand", "navy", "blue", "brick", "brown", "rust", "wine", "forest", "cream");
         for (Part p : Part.values()) {
-            f.kind.put(p, r.nextInt(3) == 0 && p.none(p.kinds.getFirst()) ? p.kinds.getFirst() : any(r, p.kinds));
-            if (p.coloured) f.colour.put(p, any(r, p == Part.HAIR ? hair : r.nextInt(8) == 0 ? all : cloth));
+            f.kind.put(p, p.none(p.kinds.getFirst()) && r.nextInt(3) < (p == Part.MASK ? 2 : 1) ? p.kinds.getFirst() : any(r, p.kinds.stream().filter(x -> !x.startsWith("bare ")).toList()));
+            if (p.coloured && p != Part.BEARD) f.colour.put(p, any(r, p == Part.HAIR ? hair : r.nextInt(8) == 0 ? all : cloth));
         }
         f.tone = any(r, List.copyOf(TONES.values()));
         f.eyes = any(r, pick("blue", "forest", "brown", "dark brown", "grey", "teal"));
@@ -124,7 +134,7 @@ final class Figure {
     /** Plain clothes, somebody's own by his name: for who has no picture of his own to begin with. */
     static Figure plain(String name) {
         Figure f = random(new Random(name.hashCode()));
-        f.kind.put(Part.HAIR, "short"); f.kind.put(Part.HEAD, "nothing"); f.kind.put(Part.TOP, "shirt"); f.kind.put(Part.OVER, "nothing"); f.kind.put(Part.LEGS, "trousers"); f.kind.put(Part.FEET, "boots"); f.kind.put(Part.HANDS, "bare");
+        f.kind.put(Part.HAIR, "short"); f.kind.put(Part.HEAD, "nothing"); f.kind.put(Part.MASK, "nothing"); f.kind.put(Part.TOP, "shirt"); f.kind.put(Part.OVER, "nothing"); f.kind.put(Part.LEGS, "trousers"); f.kind.put(Part.FEET, "boots"); f.kind.put(Part.HANDS, "bare");
         f.kind.put(Part.BEARD, "none");
         return f;
     }
@@ -145,7 +155,7 @@ final class Figure {
             String c = SkinPaint.most(s, (SkinPaint.Limb) o[1], 3, (int) o[2], (int) o[3]);
             f.set((Part) o[0], null, c == null ? (String) o[4] : c);
         }
-        for (Part p : Part.values()) if (p.coloured) f.colour.putIfAbsent(p, "6E4E2E");
+        for (Part p : Part.values()) if (p.coloured && p != Part.BEARD) f.colour.putIfAbsent(p, p == Part.MASK ? "B4B4B4" : "6E4E2E");
         return f;
     }
 

@@ -2,7 +2,7 @@
   "layers": {
     "humanoid": [
       {
-        "texture": "falloutak:cloth_top_jumper",
+        "texture": "falloutak:cloth_top_hoodie",
         "dyeable": {
           "color_when_undyed": 9139029
         }

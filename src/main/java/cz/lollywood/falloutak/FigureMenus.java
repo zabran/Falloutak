@@ -97,19 +97,24 @@ final class FigureMenus {
     static void kinds(Player p, Desk d, Part part) {
         Figure f = d.f();
         List<Ui.Btn> b = new ArrayList<>();
-        if (part.coloured && !part.none(f.kind(part))) b.add(btn("Colour: " + Figure.name(Figure.COLOURS, Figure.hex(f.colour(part))), "a palette, or any colour by its hue", x -> colour(x, d, part.title, Figure.hex(f.colour(part)),
+        if (part.coloured && !part.none(f.kind(part))) b.add(btn("Colour: " + Figure.name(Figure.COLOURS, Figure.hex(f.colour(part))), "a palette, or any colour you make yourself", x -> colour(x, d, part.title, Figure.hex(f.colour(part)),
                 (y, hex) -> { f.colour.put(part, hex); kinds(y, d, part); }, y -> kinds(y, d, part))));
-        for (String k : part.kinds) b.add(btn((k.equals(f.kind(part)) ? "✓ " : "") + k, "", x -> { f.kind.put(part, k); kinds(x, d, part); }));
+        if (part == Part.BEARD && f.colour.containsKey(part)) b.add(btn("As the hair", "the beard's colour follows the hair's again", x -> { f.colour.remove(part); kinds(x, d, part); }));
+        for (String k : part.kinds) b.add(btn((k.equals(f.kind(part)) ? "✓ " : "") + k, "", x -> { f.set(part, k, null); kinds(x, d, part); }));
         Menus.menu(p, d.title() + ": " + part.title.toLowerCase(java.util.Locale.ROOT), shown(f, d.who()), List.of(), b, x -> page(x, d), 3);
     }
 
-    /** A colour: one of the palette, or by its hue, its strength and its light. */
+    /** A colour: one of the palette, or made: by its hue, its strength and its light, or by its code. */
     static void colour(Player p, Desk d, String what, String now, BiConsumer<Player, String> take, Consumer<Player> back) {
         int c = Figure.rgb(now, 0xFF808080);
         float[] h = java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null);
-        List<Ui.In> in = List.of(slider("hue", "Hue", 360, h[0] * 360), slider("strength", "Strength", 100, h[1] * 100), slider("light", "Light", 100, h[2] * 100));
+        List<Ui.In> in = List.of(slider("hue", "Hue", 360, h[0] * 360), slider("strength", "Strength", 100, h[1] * 100), slider("light", "Light", 100, h[2] * 100),
+                Ui.In.text("code", Component.text("Or its code, as #3A5A8A")).initial("").maxLength(7).build());
         List<Ui.Btn> b = new ArrayList<>();
-        b.add(form("Take the sliders' colour", "hue 0 is red, 60 yellow, 120 green, 240 blue", (v, x) -> take.accept(x, Figure.hex(java.awt.Color.HSBtoRGB(read(v, "hue") / 360, read(v, "strength") / 100, read(v, "light") / 100)))));
+        b.add(form("Take my own colour", "the sliders' (hue 0 is red, 60 yellow, 120 green, 240 blue), or the code's when you wrote one", (v, x) -> {
+            String code = v.getText("code") == null ? "" : v.getText("code").strip().replace("#", "");
+            take.accept(x, code.matches("[0-9a-fA-F]{6}") ? code.toUpperCase(java.util.Locale.ROOT) : Figure.hex(java.awt.Color.HSBtoRGB(read(v, "hue") / 360, read(v, "strength") / 100, read(v, "light") / 100)));
+        }));
         for (Map.Entry<String, String> e : Figure.COLOURS.entrySet()) b.add(btn(e.getKey(), "", x -> take.accept(x, e.getValue())));
         Menus.menu(p, d.title() + ": " + what.toLowerCase(java.util.Locale.ROOT) + ", the colour", shown(d.f(), d.who(), Component.text("Now: " + Figure.name(Figure.COLOURS, now) + " ■", TextColor.color(c & 0xFFFFFF))), in, b, back, 4);
     }

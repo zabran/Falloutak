@@ -158,8 +158,8 @@ final class GeneLooks {
     static Map<EquipmentSlot, Figure.Part> clothes(Shown s, Figure f, java.util.function.Predicate<EquipmentSlot> empty) {
         Map<EquipmentSlot, Figure.Part> m = new LinkedHashMap<>();
         if (f == null || s.under().stream().noneMatch(u -> SkinPaint.THICK.getOrDefault(u, false)) || s.under().stream().anyMatch(u -> !SkinPaint.THICK.getOrDefault(u, true))) return m;
-        if (empty.test(EquipmentSlot.CHEST)) m.put(EquipmentSlot.CHEST, Figure.Part.TOP);
-        if (empty.test(EquipmentSlot.LEGS)) m.put(EquipmentSlot.LEGS, Figure.Part.LEGS);
+        if (empty.test(EquipmentSlot.CHEST) && !SkinPaint.asset(f, Figure.Part.TOP).isEmpty()) m.put(EquipmentSlot.CHEST, Figure.Part.TOP);
+        if (empty.test(EquipmentSlot.LEGS) && !SkinPaint.asset(f, Figure.Part.LEGS).isEmpty()) m.put(EquipmentSlot.LEGS, Figure.Part.LEGS);
         if (empty.test(EquipmentSlot.FEET)) m.put(EquipmentSlot.FEET, Figure.Part.FEET);
         return m;
     }
