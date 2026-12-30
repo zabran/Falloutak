@@ -279,7 +279,10 @@ final class Society {
     /** The interests a group may hold (06b §3), from what its people are and do ({@link Wants}). */
     static final List<String> INTERESTS = List.of("hours", "food", "safety", "research", "families", "faith", "trade");
 
-    static String law(Population pop, String law) { return pop.laws.getOrDefault(law, LAWS.get(law).get(0)); }
+    static String law(Population pop, String law) {
+        if (!Raids.of().isEmpty() && Joining.LAWS.containsKey(law)) return Joining.law(Raids.of(), law);   // the 265th: the people's we live in
+        return pop.laws.getOrDefault(law, LAWS.get(law).get(0));
+    }
 
     // ------------------------------------------------------------------ a law takes its time (06b §6; the 253rd, Marek 12-30: *"modeling the political process of preparing and changing laws ... but with being able to set all laws on creating a faction"*)
     /** Each law changes at most once in {@value #LAW_DAYS} days ({@link #ORDERS} at any time); a faction just founded sets them all as it likes for its first {@value #FOUNDING} hours. */
@@ -311,6 +314,7 @@ final class Society {
 
     /** May it change now: "" yes, else why not. A change is written down by {@link #enacted}. */
     static String lawShut(Population pop, String law) {
+        if (!Raids.of().isEmpty() && Joining.LAWS.containsKey(law)) return "the law on " + law + " is " + Diplomacy.name(Raids.of()) + "'s: your groups live among them";
         int d = lawWait(pop, law);
         return d <= 0 ? "" : "the law on " + law + " was changed lately: a new one is ready in " + d + (d == 1 ? " day" : " days");
     }

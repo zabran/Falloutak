@@ -550,7 +550,7 @@ final class Menus {
         int caps = Captives.of(pl.roster.pop).size(), stopped = Machines.of(pl.roster.pop).size();   // OPEN 22: the stopped machines there too
         if (caps + stopped > 0) b.add(btn("Captives (" + caps + ")" + (stopped > 0 ? ", machines (" + stopped + ")" : ""), "the base's captives (TODO 14): guard them, talk them round, put them to work, their blood, ransom, free them",
                 CaptiveMenus::captives));
-        if (Raids.open()) b.add(btn(Raids.onTheRun() ? "! The survivors" : "! Raid", Raids.onTheRun() ? "the base is lost: who takes you in, or a new one" : "who stands at the gate: pay, refuse, or to the walls", x -> Raids.menu(pl, x)));   // TODO 280
+        if (Raids.open()) b.add(Raids.button(pl));   // TODO 280, 285
         b.add(btn("Production", "the base's buildings, their jobs and crews (part 7): any player runs them", Works::main));
         if (!pl.battle.inBattle(p)) b.add(btn((c.figure == null || c.figure.made ? "" : "! ") + "Your look", "hair, clothes, colours: made here, for a skin of your own is not worn in the game", x -> FigureMenus.mine(x, c)));   // 276
         b.add(btn("My sheet", "your character sheet", x -> SheetView.open(x, c, SheetView.Page.OVERVIEW)));

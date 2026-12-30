@@ -362,7 +362,16 @@ final class Diplomacy {
 
     static Treaty treaty(String a, String b, String kind) { for (Treaty t : treaties(a, b)) if (t.kind.equals(kind)) return t; return null; }
 
-    static boolean has(String a, String b, String kind) { return treaty(a, b, kind) != null; }
+    /** The one that holds between the two: their own, or, while our groups live in a people ({@link Raids#of}, the 265th), that people's for us. */
+    static Treaty holds(String a, String b, String kind) {
+        Treaty t = treaty(a, b, kind);
+        String of = Raids.of();
+        if (t != null || of.isEmpty() || !a.equals(US) && !b.equals(US)) return t;
+        String o = a.equals(US) ? b : a;
+        return o.equals(of) ? null : treaty(of, o, kind);
+    }
+
+    static boolean has(String a, String b, String kind) { return holds(a, b, kind) != null; }
 
     static String other(Treaty t, String f) { return t.a.equals(f) ? t.b : t.a; }
 
@@ -374,7 +383,8 @@ final class Diplomacy {
     /** What a toll or a customs between the two comes to: a trade pact's tax of the goods' {@code worth} (the 178th), or its share of the
      *  toll {@code due}; no pact, all of it. A tax with the goods' worth unknown (NaN) charges the toll's share. */
     static int charge(String a, String b, int due, double worth) {
-        Treaty t = treaty(a, b, "trade");
+        if (!Raids.of().isEmpty() && (a.equals(US) && b.equals(Raids.of()) || b.equals(US) && a.equals(Raids.of()))) return 0;   // the 265th: its own groups pay it no toll
+        Treaty t = holds(a, b, "trade");
         if (t == null) return due;
         if (t.tax >= 0 && !Double.isNaN(worth)) return (int) Math.ceil(worth * Society.clamp(t.tax, 0, 1) - 1e-9);
         return (int) Math.ceil(due * Society.clamp(t.tolls, 0, 1) - 1e-9);
@@ -391,6 +401,7 @@ final class Diplomacy {
         Terms k = TERMS.get(kind);
         if (k == null) return "no such treaty";
         if (from.equals(to)) return "not with itself";
+        if (!Raids.of().isEmpty() && (from.equals(US) || to.equals(US))) return "our groups live in " + name(Raids.of()) + ": its leader signs for them";
         if (has(from, to, kind)) return "they already have one";
         if (view(to, from) + envoy < k.min()) return name(to) + " needs a reputation of " + sign(k.min()) + " for it (has " + sign(view(to, from) + envoy) + ")";
         return null;

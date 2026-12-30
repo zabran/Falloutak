@@ -49,7 +49,7 @@ final class Tape {
     // ------------------------------------------------------------------ the copy of an object's fields
     /** Not copied: what ties the objects together and what is only the screen's. */
     private static final Set<String> SKIP = Set.of("Fight.tape", "Fight.task", "Fight.pending", "Fight.onLeave", "Fight.onEnd", "Fight.settle", "Fight.plan", "State.fight", "State.targets", "State.dummies",
-            "State.pending", "State.bar", "State.task", "State.lastLeft", "State.lastRight", "State.lastShown", "State.lastEventAt", "State.lastBarText", "State.lastEvent", "State.seat", "State.flight", "State.clouds");
+            "State.pending", "State.bar", "State.task", "State.lastLeft", "State.lastRight", "State.lastShown", "State.lastEventAt", "State.lastBarText", "State.lastEvent", "State.seat", "State.flight", "State.clouds", "Work.cells");
     /** What an attack spends or wears out: it stays paid when the GM changes its roll. */
     private static final Set<String> PAID = Set.of("State.ap", "State.apAtAnchor", "State.legs", "State.ammo", "State.reserve", "State.used", "State.heat", "State.health", "State.fired", "State.mode", "State.free",
             "State.fusionShots", "State.landed", "State.quick", "State.held", "State.steadied", "State.smokeRound", "Target.ap", "Target.ammo", "Target.reserve", "Target.gunHealth", "Target.heat", "Target.stance");

@@ -382,16 +382,16 @@ final class Raiders {
         Path.World world = new Path.World() {
             public boolean canStand(int x, int y, int z) {
                 Block fb = w.getBlockAt(x, y, z);
-                return fb.isPassable() && fb.getRelative(0, 1, 0).isPassable() && fb.getRelative(0, -1, 0).getType().isSolid() && !taken.contains(new Path.P(x, y, z));
+                return Yard.way(fb) && Yard.way(fb.getRelative(0, 1, 0)) && fb.getRelative(0, -1, 0).getType().isSolid() && !taken.contains(new Path.P(x, y, z));
             }
-            public boolean free(int x, int y, int z) { return w.getBlockAt(x, y, z).isPassable(); }
+            public boolean free(int x, int y, int z) { return Yard.way(w.getBlockAt(x, y, z)); }
         };
         List<Path.P> path = null;
         for (double gain = Math.min(can, now - 2); path == null && gain >= 1; gain /= 2) {   // straight on if he can; else whatever brings him nearer
             double to = now - gain * 0.75;
             path = Path.find(world, start, (x, y, z) -> Math.hypot(x + 0.5 - f.aim[0], z + 0.5 - f.aim[1]) <= to, SEARCH);
         }
-        if (path == null || path.isEmpty()) return false;
+        if (path == null || path.isEmpty()) return climb(f, t, le, taken);
         int[] cut = trapCut(any, s, t, path, Math.min(can, path.size()));
         int steps = cut[0];
         for (int i = 0; i < steps; i++) {
@@ -409,6 +409,45 @@ final class Raiders {
         final int n = steps;
         f.pending.add(() -> b.tell(f, t.name + " comes on, " + n + " block(s) toward the base.", NamedTextColor.GRAY));
         return true;
+    }
+
+    /** The highest wall they get over one on another's back [mine]. */
+    static final int OVER = 5;
+
+    /**
+     * The 265th: at the foot of a wall with no way round it he climbs, as a player does ({@link Climbing#WALL_AP} AP a block, over as many turns as it takes): onto it, or over one too thin to
+     * stand on, and down behind it. False: no wall of that kind is before him.
+     */
+    private boolean climb(Battle.Fight f, Battle.Target t, LivingEntity le, Set<Path.P> taken) {
+        Location at = le.getLocation();
+        World w = at.getWorld();
+        double ax = f.aim[0] - at.getX(), az = f.aim[1] - at.getZ();
+        int[][] ways = Math.abs(ax) >= Math.abs(az) ? new int[][]{{(int) Math.signum(ax), 0}, {0, (int) Math.signum(az)}} : new int[][]{{0, (int) Math.signum(az)}, {(int) Math.signum(ax), 0}};
+        for (int[] d : ways) {
+            if (d[0] == 0 && d[1] == 0) continue;
+            int x = at.getBlockX() + d[0], y = at.getBlockY(), z = at.getBlockZ() + d[1], h = 0;
+            while (h <= OVER && !(w.getBlockAt(x, y + h, z).isPassable() && w.getBlockAt(x, y + h + 1, z).isPassable())) h++;
+            if (h < 1 || h > OVER) continue;
+            int bx = x + d[0], bz = z + d[1], down = 0;
+            Location to = new Location(w, x + 0.5, y + h, z + 0.5);
+            if (w.getBlockAt(bx, y + h, bz).isPassable() && w.getBlockAt(bx, y + h + 1, bz).isPassable()) {
+                while (down <= h + 2 && w.getBlockAt(bx, y + h - down - 1, bz).isPassable()) down++;
+                if (down <= h + 2) to = new Location(w, bx + 0.5, y + h - down, bz + 0.5);
+            }
+            if (taken.contains(new Path.P(to.getBlockX(), to.getBlockY(), to.getBlockZ()))) continue;
+            int cost = Climbing.WALL_AP * h, on = Math.min(t.ap, cost - t.climbed);
+            t.climbed += on;
+            t.ap -= on;
+            t.moved = true;
+            int done = t.climbed;
+            if (done < cost) { f.pending.add(() -> b.tell(f, t.name + " climbs the wall (" + done + " of " + cost + " AP).", NamedTextColor.GRAY)); return true; }
+            t.climbed = 0;
+            Location there = to;
+            there.setDirection(new Vector(d[0], 0, d[1]));
+            f.pending.add(() -> { le.teleport(there); Sfx.at(there, "step"); b.tell(f, t.name + " is over the wall.", NamedTextColor.RED); });
+            return true;
+        }
+        return false;
     }
 
     /** One attack of a creature (or a gunner gone to his knife) on another danger. */

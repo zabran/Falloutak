@@ -268,6 +268,11 @@ final class Talks {
     static String news(boolean hidden, double pi, double pj, double km, boolean gm) {
         WorldMap m = Travel.map;
         if (m == null) return "They know nothing.";
+        StringBuilder ours = new StringBuilder();   // 285: they saw where our people were taken
+        for (Raids.Taken t : Raids.st.taken) {
+            WorldMap.Src c = Raids.camp(t);
+            if (c != null && !t.known && (!c.hidden || hidden) && m.km(pi, pj, c.i + 0.5, c.j + 0.5) <= km) ours.append(" ").append(Raids.told(t));
+        }
         WorldMap.Src best = null;
         double bd = Double.MAX_VALUE;
         for (WorldMap.Src b : m.bases) {
@@ -281,7 +286,7 @@ final class Talks {
         WorldMap.Kind k = m.kinds.get("raiders:" + best.group);
         String who = best.kind.equals("band") ? "a small band" : k != null ? k.name() : "raiders";
         if (gm) tellGm("travel: the news told the party of " + best.key + " (" + best.kind + ", " + Math.round(best.fighters) + ")");
-        return String.format(Locale.ROOT, "\"Watch out: %s, about %.0f km %s of here%s.\"", who, bd, way, best.hidden ? ", hidden in a camp" : "");
+        return String.format(Locale.ROOT, "\"Watch out: %s, about %.0f km %s of here%s.\"", who, bd, way, best.hidden ? ", hidden in a camp" : "") + ours;
     }
 
     static String compass(double north, double east) {

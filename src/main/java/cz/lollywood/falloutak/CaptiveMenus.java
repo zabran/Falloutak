@@ -109,6 +109,7 @@ final class CaptiveMenus {
         if (buyer == null) lines.add(line("Sell him as a slave: " + (slavery.equals(Joining.FORBIDDEN) ? "your law forbids it" : "nobody within two days' march who trades with you buys slaves") + ".", NamedTextColor.DARK_GRAY));
         else b.add(btn("Sell him as a slave (" + Barter.money(Joining.price()) + ")", "to " + Diplomacy.name(buyer) + "; those who forbid slavery hear of it", x -> confirm(x, c, "Sell " + c.name + "?",
                 "sold to " + Diplomacy.name(buyer) + " for " + Barter.money(Joining.price()), "sold as a slave", () -> Joining.sold(x, buyer))));
+        Raids.prisoner(pl(), p, c, b, x -> captive(x, c.name));   // 285
         b.add(btn("Set him free", "he walks away", x -> confirm(x, c, "Set " + c.name + " free?", "he walks away", "set free")));
         b.add(btn("Harvest him (he dies)", "every organ your Medicine reaches, in cold boxes; his blood, skin, sinew, bones and fat into the store" + (Flesh.lawful.getAsBoolean() ? ", his flesh too" : " (the law buries his flesh)") + "; blood group " + (c.blood.isBlank() ? "?" : c.blood),
                 x -> confirm(x, c, "Harvest " + c.name + "?", "HE DIES: his organs into cold boxes, the rest of him into the store", "killed for what he is made of", () -> Flesh.harvest(pl(), x, c))));

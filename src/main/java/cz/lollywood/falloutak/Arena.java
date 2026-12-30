@@ -846,12 +846,15 @@ final class Arena {
     }
 
     /** TODO 77: a fight on a map of its own already built ({@link Lodge}): everybody is taken there and back; its edge is where its layout ends, no land goes on. */
-    static String inside(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Layout lay, String where) {
+    static String inside(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Layout lay, String where) { return inside(pl, party, groups, mode, seed, done, lay, world(), where); }
+
+    /** The same in a world that stands as it is: the base on its detailed map ({@link Yard}). */
+    static String inside(FalloutakPlugin pl, List<Player> party, List<Group> groups, Mode mode, long seed, Runnable done, Layout lay, World w, String where) {
         if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
         for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
         size = lay.size(); dist = 0; coverZ = 0;
         land = null;
-        return run(pl, party, groups, mode, seed, done, null, "", Travel.years(), world(), lay, where, false, false);
+        return run(pl, party, groups, mode, seed, done, null, "", Travel.years(), w, lay, where, false, false);
     }
 
     /** How far under and over the party's level the field of a fight where they stand reaches (a cellar's levels lie 4 apart) [mine]. */

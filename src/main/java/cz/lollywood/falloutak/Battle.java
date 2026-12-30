@@ -294,6 +294,8 @@ public final class Battle implements Listener {
          *  kill XP's yardstick and morale read it). */
         int hpMax;   // the 201st: a trained animal's by its level
         int ac;
+        /** The 265th: the AP he has put into the wall he climbs ({@link Raiders#climb}). */
+        int climbed;
         /** The 249th: what it was born with ({@link WildGenes#live}: the seed its sample is read by), its frame against a crippled limb, its ears and its hunch against whoever sneaks. */
         int geneSeed = -1, frame;
         double heartbeat, hunch;

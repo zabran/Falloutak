@@ -766,6 +766,9 @@ final class Production {
         /** A1b: how many of its kind it holds (the shelter's dormitory three halls); its seats and floor count this many times. */
         int units = 1;
         double condition = 100, upkeepDone;
+        /** The 265th ({@link Yard}): where the players built it on the detailed map: a wall's or a trench's columns {x, the foot's y, z, the y over its top}, a watchtower's floors {x, y, z}; the map's world. */
+        List<int[]> at = new ArrayList<>();
+        String world = "";
         /** RULED 12-08 (4), `07c` §1: the pens' care of the animals this week (a keeper's hours, in the upkeep), and the share of
          *  last week's care missed (fewer young until the next week). */
         double careNeed, careShort, careDone;

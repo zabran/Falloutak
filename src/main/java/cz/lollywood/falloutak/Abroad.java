@@ -90,6 +90,11 @@ final class Abroad {
     static double share(WorldPlot p) {
         double all = 0, in = 0;
         for (Diplomacy.WorldGroup g : Diplomacy.groups(p.faction)) { if (Diplomacy.held(g.job())) continue; double c = clout(g); all += c; if (p.jobs.contains(g.job())) in += c; }
+        if (p.faction.equals(Raids.of())) {   // the 265th: our groups live there and weigh as its own do, behind a plot we back
+            double c = Raids.clout(Menus.pl), ours = c >= 1 ? 0 : all * c / (1 - c);
+            all += ours;
+            if (p.backed) in += ours;
+        }
         return (all <= 0 ? 0 : in / all) + p.backing;
     }
 

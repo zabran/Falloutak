@@ -5,17 +5,20 @@ import org.bukkit.Material;
 import org.bukkit.World;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * THE BASE'S OWN GROUND ON THE BATTLE MAP (TODO 280; the 261st: *"yes, obviously. Why would we otherwise make all the work with defenses?"*, the form RULED in the
- * 264th): a raid's fight stands before the base as it is BUILT [the drawing mine]: one side of its perimeter (100 blocks) across the map and the first of the
- * two sides that run back from it; as much of it walled as the lengths enclose of the whole ({@link Production#perimeter}), a fair sample of its kinds with the best at the gate, a trench
- * where no wall stands, the gate in the middle rammed open, a watchtower for each built (three at most), its lamps, and behind them its houses.
+ * THE BASE'S WALLS IN A FIGHT (TODO 280; the 261st: *"yes, obviously. Why would we otherwise make all the work with defenses?"*, the form RULED in the 264th): what each length stops,
+ * and who stands behind it. The fight itself is on the base as the players built it on the detailed map (the 265th: *"the base is build by players and on the detailed map, so it would not
+ * need to be generated"*: {@link Yard}); {@link #lay} only DRAWS a base where there is no such map (a new base out in the land, a server without the worlds) [the drawing mine]: one side of
+ * its perimeter (100 blocks) across the map and the first of the two sides that run back from it; as much of it walled as the lengths enclose of the whole ({@link Production#perimeter}), a
+ * fair sample of its kinds with the best at the gate, a trench where no wall stands, the gate in the middle rammed open, a watchtower for each built (three at most), its lamps, its houses.
  * <p>The walls stop what they stop by the SHIELDS' LAW (`07e` §1d: *"all defensive buildings should have some DT+DR+health"*, the 137th): whoever stands close behind
- * one is covered from its front; standing, his head and arms show over it ({@link #covers}); it wears by what it stopped, and the worn share comes off the building
+ * one is covered from its front; standing at a wall to his chest, his head and arms show over it ({@link #covers}); it wears by what it stopped, and the worn share comes off the building
  * after the fight ({@link #wear}). The enemies come from the south (+z), as on every battle map.</p>
  */
 final class Ground {
@@ -26,7 +29,8 @@ final class Ground {
     /** How close behind a wall he is covered; in a trench he stands in it. */
     static final double BEHIND = 2.2;
 
-    /** One length of the defences on the map: its blocks {@code x0..x1} at {@code z} (a flank's: {@code x0 == x1}, {@code z0..z}); what it stops, its health and what it has stopped. */
+    /** One length of the defences on the map: its columns ({@link #key}: the foot's y and the y over its top); what it stops, its health and what it has stopped. Drawn ({@link #lay}): its blocks
+     *  {@code x0..x1} at {@code z} (a flank's: {@code x0 == x1}, {@code z0..z}). */
     static final class Work {
         String id = "", kind = "", name = "";
         int tier, x0, x1, z0, z, y;
@@ -35,7 +39,22 @@ final class Ground {
         boolean trench, flank;
         /** A flank's outside: −1 west, 1 east. */
         int out;
+        final Map<Long, int[]> cells = new LinkedHashMap<>();
     }
+
+    /** A length of this building as it stands today: what it stops and its health. */
+    static Work work(Production.Building b) {
+        Production.Kind k = b.kind();
+        Work w = new Work();
+        w.id = b.id; w.kind = b.kind; w.tier = b.tier; w.name = b.kind.toLowerCase(java.util.Locale.ROOT);
+        w.dt = (int) Math.round(Production.Kind.at(k.dt_tiers, b.tier));
+        w.dr = Production.Kind.at(k.dr_tiers, b.tier);
+        w.health = Production.Kind.at(k.health_tiers, b.tier) * b.condition / 100;
+        w.trench = b.kind.equals("Trench");
+        return w;
+    }
+
+    static long key(int x, int z) { return ((long) x << 32) ^ (z & 0xffffffffL); }
 
     /** What stands: its lengths (the best first), its towers, its lamps, its houses (each a kind). */
     record Plan(List<Work> lengths, int towers, boolean lamps, List<String> houses, double share) {}
@@ -47,7 +66,10 @@ final class Ground {
     static double lets(double dt, double dr) { return Math.max(0, TOP_ROUND - dt) * (1 - dr) / TOP_ROUND; }
 
     /** The defences and the houses of a base as they stand (a broken one is none). */
-    static Plan plan(Production p) {
+    static Plan plan(Production p) { return plan(p, false); }
+
+    /** {@code marked}: the base stands on a detailed map, so only the lengths and towers that stand there count ({@link Yard#mark}). */
+    static Plan plan(Production p, boolean marked) {
         List<Work> l = new ArrayList<>();
         int towers = 0;
         boolean lamps = false;
@@ -56,16 +78,8 @@ final class Ground {
             Production.Kind k = b.kind();
             if (k == null || b.condition <= 0) continue;
             if (wall(k, b.tier)) {
-                for (int n = 0; n < Math.max(1, b.units); n++) {
-                    Work w = new Work();
-                    w.id = b.id; w.kind = b.kind; w.tier = b.tier; w.name = b.kind.toLowerCase(java.util.Locale.ROOT);
-                    w.dt = (int) Math.round(Production.Kind.at(k.dt_tiers, b.tier));
-                    w.dr = Production.Kind.at(k.dr_tiers, b.tier);
-                    w.health = Production.Kind.at(k.health_tiers, b.tier) * b.condition / 100;
-                    w.trench = b.kind.equals("Trench");
-                    l.add(w);
-                }
-            } else if (Production.Kind.at(k.sight_tiers, b.tier) > 0) towers += Math.max(1, b.units);
+                for (int n = 0; n < (marked ? Yard.lengths(b) : Math.max(1, b.units)); n++) l.add(work(b));
+            } else if (Production.Kind.at(k.sight_tiers, b.tier) > 0) towers += marked ? Math.min(b.at.size(), Math.max(1, b.units)) : Math.max(1, b.units);
             else if (b.kind.equals("Lights and alarms")) lamps = true;
             else if (!k.length && !Vehicles.is(b) && !Fields.is(b) && (k.outdoors || p.aboveGround) && k.floor(b.tier) > 0) houses.add(b.kind);
         }
@@ -140,6 +154,7 @@ final class Ground {
                 for (int x = q.x0; x <= q.x1; x++) for (int c = q.z0; c <= q.z; c++) {
                     if (!q.flank && x >= gate && x < gate + GATE) continue;
                     w.getBlockAt(x, y - 1, c).setType(Material.AIR, false);
+                    q.cells.put(key(x, c), new int[]{y - 1, y});
                     if (!q.flank && (x - q.x0) % 3 == 1) line.add(new Arena.Spot(x, y - 1, c));
                 }
                 continue;
@@ -147,6 +162,7 @@ final class Ground {
             Material m = stuff(q.kind);
             for (int x = q.x0; x <= q.x1; x++) for (int c = q.z0; c <= q.z; c++) {
                 if (!q.flank && x >= gate && x < gate + GATE) continue;   // the gate, rammed open
+                q.cells.put(key(x, c), new int[]{y, y + 2});
                 w.getBlockAt(x, y, c).setType(m, false);
                 w.getBlockAt(x, y + 1, c).setType(m, false);
                 int bx = q.flank ? x - q.out : x, bz = q.flank ? c : c - 1;
@@ -208,30 +224,33 @@ final class Ground {
     }
 
     // ------------------------------------------------------------------ the shields' law
-    /** Standing, a man's head, eyes and arms show over the wall; crouched or lying nothing does. */
-    static boolean covers(Rules.Part at, int stance) { return stance > 0 || at != Rules.Part.HEAD && at != Rules.Part.EYES && at != Rules.Part.LEFT_ARM && at != Rules.Part.RIGHT_ARM; }
+    /**
+     * Is this part of him behind a wall whose top is {@code rise} blocks over his feet [mine]: over his head all of him; to his chest his head, eyes and arms show while he stands, nothing once he
+     * crouches or lies; to his knees his legs, crouched his body too, lying all of him.
+     */
+    static boolean covers(Rules.Part at, int stance, double rise) {
+        boolean top = at == Rules.Part.HEAD || at == Rules.Part.EYES, arm = at == Rules.Part.LEFT_ARM || at == Rules.Part.RIGHT_ARM, body = at == Rules.Part.TORSO || at == Rules.Part.GROIN;
+        return rise >= 1.8 || (rise >= 0.9 ? stance > 0 || !top && !arm : rise >= 0.4 && (stance > 1 || (stance == 1 ? !top : !top && !arm && !body)));
+    }
 
-    /** The length this one stands behind, seen from there; null: none. */
-    static Work covering(List<Work> works, double x, double z, double fx, double fz) {
-        for (Work w : works) {
-            if (w.worn >= w.health) continue;
-            if (w.flank) {
-                double in = w.out > 0 ? w.x0 - x : x - (w.x0 + 1);
-                if (z < w.z0 || z > w.z + 1 || in < (w.trench ? -1.01 : 0) || in > (w.trench ? 0.01 : BEHIND)) continue;
-                if (Battle.frontal(w.out > 0 ? -90 : 90, w.x0 + 0.5, z, fx, fz)) return w;
-            } else {
-                double in = w.z - z;
-                if (x < w.x0 || x > w.x1 + 1 || in < (w.trench ? -1.01 : -0.01) || in > (w.trench ? 0.01 : BEHIND)) continue;
-                if (Battle.frontal(0, x, w.z + 0.5, fx, fz)) return w;
-            }
+    /** The length close before him on the shot's way that covers this part of him; null: none. In a trench he stands in it. */
+    static Work covering(List<Work> works, double x, double y, double z, double fx, double fz, Rules.Part part, int stance) {
+        double dx = fx - x, dz = fz - z, d = Math.hypot(dx, dz);
+        long own = key((int) Math.floor(x), (int) Math.floor(z)), last = own;
+        for (Work w : works) if (w.trench && w.worn < w.health) { int[] c = w.cells.get(own); if (c != null && covers(part, stance, c[1] - y)) return w; }
+        for (double s = 0.1; s <= Math.min(BEHIND + 0.4, d); s += 0.1) {
+            long k = key((int) Math.floor(x + dx / d * s), (int) Math.floor(z + dz / d * s));
+            if (k == last) continue;
+            last = k;
+            for (Work w : works) if (!w.trench && w.worn < w.health) { int[] c = w.cells.get(k); if (c != null && c[0] <= y + 1.5 && covers(part, stance, c[1] - y)) return w; }
         }
         return null;
     }
 
     /** A hit on one who stands there: the length before him takes it first by the shields' law; returns what goes on. {@code who} "" = the player himself. */
     static double take(Battle.Fight f, Location at, Location from, Rules.Part part, int stance, double raw, double pen, String who, StringBuilder log) {
-        if (f == null || f.works.isEmpty() || raw <= 0 || at.getY() > f.works.get(0).y + 2.5 || !covers(part, stance)) return raw;   // up on a tower the wall is no cover
-        Work w = covering(f.works, at.getX(), at.getZ(), from.getX(), from.getZ());
+        if (f == null || f.works.isEmpty() || raw <= 0) return raw;
+        Work w = covering(f.works, at.getX(), at.getY(), at.getZ(), from.getX(), from.getZ(), part, stance);
         if (w == null) return raw;
         double[] h = Battle.shieldHit(w.dt, w.dr, raw, pen);
         w.worn += h[1];

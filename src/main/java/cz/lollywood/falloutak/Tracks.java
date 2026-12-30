@@ -26,6 +26,8 @@ import java.util.Set;
  *   only by {@value #ONE} more. What nobody reads is said to be there, not what it is.</li>
  *   <li><b>Follow</b>: on foot at half the pace, the march's own hours and meetings; the day's weather may stop it; a trail keeps
  *   {@value #KEEP_DAYS} days. At its end the animals, seen first: go round, hunt, ambush, catch or talk to them, as any met on the road.</li>
+ *   <li>The 265th: OURS CARRIED OFF ({@link Raids.Taken}: *"It should also be possible to track them and find them later"*) leave a trail too, from the lost base to the camp they are led to, read by
+ *   the same need (so many people hide it badly); at its end the camp's raiders, seen first.</li>
  *   <li>What falls or is taken at its end is gone from that very lair, and a quest that asks for it is told ({@link Quests#onTrack}).</li>
  * </ul>
  * The numbers [mine, EXAMPLE]. A flier leaves no trail ({@link #FLIERS}).
@@ -102,6 +104,13 @@ final class Tracks {
             int n = size(k, l);
             all.add(new Sign(l, k, n, d, need(k, n, one && !Quests.knows(l.key), t, weather, hour, nose), one, q));
         }
+        for (Raids.Taken k : Raids.st.taken) {   // 285: ours, led off this way
+            WorldMap.Src b = Raids.camp(k);
+            WorldMap.Kind who = b == null ? null : m.kinds.get(b.key);
+            if (who == null || Travel.today > k.day + KEEP_DAYS || off(m, i, j, k) > CAST_KM) continue;
+            int n = k.n() + Raids.host(b);
+            all.add(new Sign(b, who, n, km(m, i, j, b), need(who, n, false, t, weather, hour, nose), true, true));
+        }
         all.sort(Comparator.comparingDouble(Sign::km));
         Map<String, Integer> of = new HashMap<>();
         List<Sign> out = new ArrayList<>();
@@ -109,6 +118,19 @@ final class Tracks {
         out.sort(Comparator.comparing((Sign s) -> !s.asked()).thenComparingInt(Sign::need).thenComparingDouble(Sign::km));
         return out;
     }
+
+    /** How far a point lies from the way they were led, from the lost base to the camp, km. */
+    static double off(WorldMap m, double i, double j, Raids.Taken k) {
+        double ax = (k.j - k.fj) * m.ex, ay = (k.i - k.fi) * m.ey, px = (j - 0.5 - k.fj) * m.ex, py = (i - 0.5 - k.fi) * m.ey, l = ax * ax + ay * ay;
+        double s = l <= 0 ? 0 : Math.max(0, Math.min(1, (px * ax + py * ay) / l));
+        return Math.hypot(px - s * ax, py - s * ay);
+    }
+
+    /** A camp of people's, not a lair. */
+    static boolean people(WorldMap.Src l) { return !l.lair && l.fighters > 0; }
+
+    /** How many wait at the end of the trail: the pack, or those who stand in a camp. */
+    static int many(WorldMap.Kind k, WorldMap.Src l) { return people(l) ? Raids.host(l) : size(k, l); }
 
     /** Where to, in words ("north-west"). */
     static String way(WorldMap m, double i, double j, WorldMap.Src l) {
@@ -120,7 +142,7 @@ final class Tracks {
     static String text(Sign s, double skill, String way) {
         String much = s.count() == 1 ? "a lone one" : s.count() <= 3 ? "a few" : s.count() <= 7 ? "a group" : "a herd";
         if (skill >= s.need() + DETAIL) much = (s.count() == 1 ? "a lone one" : s.count() + " of them") + String.format(Locale.ROOT, ", %.1f km", s.km());
-        return s.kind().name() + ": " + much + ", to the " + way;
+        return (people(s.lair()) ? "OURS, led off by " + s.kind().name() : s.kind().name()) + ": " + much + ", to the " + way;
     }
 
     // ------------------------------------------------------------------ the party's
@@ -186,6 +208,7 @@ final class Tracks {
     static WorldMap.Src lairOf(WorldMap m, Trail t) {
         WorldMap.Src best = null;
         double bd = 3;
+        for (Raids.Taken k : Raids.st.taken) if (k.key.equals(t.key) && k.i == t.i && k.j == t.j) return Raids.camp(k);
         for (WorldMap.Src l : m.lairs) if (l.key.equals(t.key) && l.animals >= 0.5) { double d = m.km(t.i, t.j, l.i, l.j); if (d < bd) { bd = d; best = l; } }
         return best;
     }
@@ -204,7 +227,7 @@ final class Tracks {
         if (l == null || lead.day() > trail.until) { trail = null; Travel.save(); return "! the trail has gone cold"; }
         Travel.dayWeather(lead);
         int[] c = Travel.cell(Travel.pi, Travel.pj);
-        int need = need(k, size(k, l), trail.one && !Quests.knows(k.key()), m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
+        int need = need(k, many(k, l), trail.one && !people(l) && !Quests.knows(k.key()), m.terrainAt(c[0], c[1]), Travel.weather, lead.hourOfDay(), nose(pl));
         double s = Travel.scouting(cs);
         if (s < need && !trail.held) {
             String no = Try.again(lead, "trail");
@@ -223,17 +246,21 @@ final class Tracks {
             if (!Travel.scene.isEmpty() || km(m, Travel.pi, Travel.pj, l) > THERE_KM) return out;
         }
         trail = null;
+        return before(pl, p, l, k, many(k, l), people(l) || rnd.nextDouble() < m.hostile(k, Travel.season), need, out, rnd);
+    }
+
+    /** At its end: they are before the party, seen first; the first time there the check's XP. */
+    static String before(FalloutakPlugin pl, Player p, WorldMap.Src l, WorldMap.Kind k, int n, boolean hostile, int need, String out, Random rnd) {
+        WorldMap m = Travel.map;
         lair = l;
-        int n = size(k, l);
-        boolean hostile = rnd.nextDouble() < m.hostile(k, Travel.season);
         Travel.Met met = Travel.met(new WorldMap.Encounter(k, hostile ? "fight" : k.peace(), n), true, true, rnd);
         met.difficulty = need;
-        c = Travel.cell(Travel.pi, Travel.pj);
+        int[] c = Travel.cell(Travel.pi, Travel.pj);
         Travel.sceneTerrain = m.terrainAt(c[0], c[1]);
         Travel.sceneDifficulty = need;
         Travel.scene.add(met);
         StringBuilder b = new StringBuilder(out.isEmpty() ? "" : out + "\n");
-        b.append("The trail ends: they are before you, the wind in your face, and they do not know of you.\n").append(Travel.sceneText());
+        b.append(people(l) ? "Their camp is before you, and they do not know of you: " + n + " come at you when it begins" + (l.fighters > n + 0.5 ? ", of " + Math.round(l.fighters) : "") + ". Ours are kept there: whoever beats the camp sets ours free.\n" : "The trail ends: they are before you, the wind in your face, and they do not know of you.\n").append(Travel.sceneText());
         if (paid.add(l.key + ":" + l.i + ":" + l.j)) {   // the check's XP, once a lair (06b §2: a skill check pays its difficulty)
             Player who = p;
             double bs = -1;
@@ -250,7 +277,9 @@ final class Tracks {
     static void afterFight() {
         if (lair == null || fight == null) return;
         int gone = 0;
-        for (Battle.Target t : fight.targets.values()) if (!t.ally && !t.escaped && !t.inFight()) gone++;
+        int fled = 0;
+        for (Battle.Target t : fight.targets.values()) if (!t.ally && !t.machine && t.escaped) fled++; else if (!t.ally && !t.inFight()) gone++;
+        if (people(lair)) { Raids.stormed(Menus.pl, lair, gone, fled, Travel.beaten(fight)); lair = null; fight = null; return; }
         lair.animals = Math.max(0, lair.animals - gone);
         if (lair.boss && gone >= 1 && Travel.beaten(fight)) lair.animals = 0;
         lair = null;
@@ -281,7 +310,7 @@ final class Tracks {
         double s = skill(pl, p);
         List<Integer> hard = new ArrayList<>();
         for (Sign x : found) {
-            if (x.lair().animals < 0.5) continue;
+            if (x.lair().animals < 0.5 && !people(x.lair())) continue;
             if (s < x.need() && !guessed.contains(x)) { hard.add(x.need()); continue; }
             String t = text(x, s, way(Travel.map, Travel.pi, Travel.pj, x.lair()));
             b.add(Menus.btn((x.asked() ? "★ " : "") + "Follow: " + t, (x.asked() ? "what your quest looks for; " : x.one() ? "one particular animal; " : "") + "Survival " + x.need() + " holds this trail here and now" + (s < x.need() ? " (you guessed right)" : ""),

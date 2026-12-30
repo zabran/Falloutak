@@ -1368,7 +1368,7 @@ final class Travel {
     static String clear(double km) {
         if (map == null) return "! no world map";
         for (WorldMap.Src b : map.bases)   // the 232nd: the slaves kept in the camps taken
-            if (!b.cleared && b.type.equals("raiders") && map.km(pi, pj, b.i + 0.5, b.j + 0.5) <= km) { String s = Joining.camp(b.key, b.fighters); if (!s.isEmpty()) tellGm("joining: " + s); }
+            if (!b.cleared && b.type.equals("raiders") && map.km(pi, pj, b.i + 0.5, b.j + 0.5) <= km) { String s = Joining.camp(b.key, b.fighters); if (!s.isEmpty()) tellGm("joining: " + s); if (Menus.pl != null) Raids.cleared(Menus.pl, b); }
         if (tick != null) {
             double[] r = tick.clear(pi, pj, km);
             if (tickFile != null) tick.save(tickFile);
@@ -1685,6 +1685,7 @@ final class Travel {
                     x -> Casino.menu(pl, x)));
             WorldMap.Place tw = Barter.town();   // 0.258.0 (28th): market research 100 finds the town's producers
             if (tw != null && !tw.name().equals(Crews.home() == null ? "" : Crews.home().name())) Joining.town(pl, p, tw.name(), b);   // the 232nd
+            if (tw != null) Raids.town(pl, p, tw, b);   // 285
             if (tw != null) {   // the 187th: a town's own house
                 Stall.button(pl, tw.name(), b);   // 121 (c)
                 b.add(btn("An evening at the brothel of " + tw.name(), "no questions asked there", x -> townHouse(pl, x, tw.name(), false)));
