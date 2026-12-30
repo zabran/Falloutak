@@ -609,4 +609,42 @@ class SocietyTest {
         assertEquals(0, metal[1], 1e-9, "at half pace the run is half done");
     }
 
+    /** The 253rd (Marek 12-30): *"lets add the restriction, but with being able to set all laws on creating a faction (i.e. when starting from nothing instead of changing something that exists)"*. */
+    @Test
+    void aLawTakesAMonthButANewFactionSetsThemAll() {
+        Population pop = new Population();
+        pop.worldHours = 1000;
+        assertTrue(Society.founding(pop));
+        assertFalse(Society.enact(pop, "food", "children first").startsWith("!"));
+        assertFalse(Society.enact(pop, "food", "workers first").startsWith("!"), "on the first day as often as they like");
+        assertFalse(Society.enact(pop, "trade", "licensed").startsWith("!"));
+        pop.worldHours += Society.FOUNDING;
+        assertFalse(Society.founding(pop));
+        assertEquals("! the law on food was changed lately: a new one is ready in 29 days", Society.enact(pop, "food", "equal"));
+        assertEquals("workers first", Society.law(pop, "food"));
+        assertTrue(Society.enact(pop, "food", "workers first").contains("already"), "no change, no wait");
+        assertFalse(Society.enact(pop, "faith", "one faith").startsWith("!"), "one nobody touched may change, once");
+        assertTrue(Society.enact(pop, "faith", "free").startsWith("!"));
+        for (String r : List.of("reduced", "hunger", "full")) assertFalse(Society.enact(pop, "rations", r).startsWith("!"), "the rations are an order of the day");
+        pop.worldHours += 29 * 24;
+        assertFalse(Society.enact(pop, "food", "equal").startsWith("!"));
+    }
+
+    /** Somebody took a faction over that had laws: nothing is founded by a new law; leading for the first time founds it. */
+    @Test
+    void anOldFactionIsNotFoundedAgain() {
+        Population pop = new Population();
+        pop.worldHours = 5000;
+        pop.laws.put("food", "leaders first");
+        assertFalse(Society.founding(pop));
+        assertFalse(Society.enact(pop, "food", "equal").startsWith("!"));
+        assertTrue(Society.enact(pop, "food", "children first").startsWith("!"));
+        Society.found(pop);
+        assertTrue(Society.founding(pop), "the players' first day in the lead");
+        assertFalse(Society.enact(pop, "food", "children first").startsWith("!"));
+        pop.worldHours += 100;
+        double at = pop.founded;
+        Society.found(pop);
+        assertEquals(at, pop.founded, "once");
+    }
 }

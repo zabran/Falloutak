@@ -135,11 +135,11 @@ final class CaptiveMenus {
         if (hack != null) lines.add(line(hack, NamedTextColor.GRAY));
         else b.add(btn("Write a hack for this very model", "your Computer Science " + Math.round(pc.skill("Computer Science")) + " against " + Hack.writeNeed(pop, m.from) + (Hack.adapts(pop, m.from) ? " (from the one for its sister model)" : "") + "; " + Txt.f(Hack.days(pop, m.from, pc)) + " days of evenings: "
                 + "then anybody of you takes one over at once in a fight, whatever he knows of computers", x -> { say(x, Hack.write(pop, pl().character(x), m.from)); pl().roster.save(); machine(x, name); }));
-        b.add(btn("Strip it for salvage", n + " " + Machines.wreckName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + " R2) into the store; it is gone", x -> {
-            pl().base.putThing(Machines.SALVAGE, tier, Machines.RARITY, Machines.wreckName(tier), n);
+        b.add(btn("Strip it for salvage", n + " " + Machines.salvageName(tier) + " (Salvage " + (tier >= 4 ? "IV" : "III") + " R2) into the store; it is gone", x -> {
+            pl().base.putThing(Machines.SALVAGE, tier, Machines.RARITY, Machines.salvageName(tier), n);
             pop.people.remove(m);
             pl().roster.save();
-            say(x, "You strip " + m.name + ": " + n + " " + Machines.wreckName(tier) + " in the base's store.");
+            say(x, "You strip " + m.name + ": " + n + " " + Machines.salvageName(tier) + " in the base's store.");
             captives(x);
         }));
         menu(p, "Machine " + m.name, lines, b, CaptiveMenus::captives);

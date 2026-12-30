@@ -152,7 +152,7 @@ final class Chests implements Listener {
                     t("Penicillin", "urban", 1, 1, 1), t("Saline", "", 1, 1, 1), t("Condoms", "urban", 1, 1, 1), t("Antiretrovirals", "urban", 1, 1, 1),
                     t("Alcohol", "", 2, 1, 2), t("Aspirin", "urban", 1, 1, 2), t("Paracetamol", "urban", 1, 1, 1), t("Pervitin", "", 1, 1, 1),
                     t("Scrap metal", "", 2, 2, 5), t("Recast metal", "", 1, 1, 3), t("Copper", "urban", 1, 1, 2), t("Planks", "", 2, 2, 4),
-                    t("Appliances", "urban", 1, 1, 2), t("Machine wreck", "wrecks", 1, 1, 1),
+                    t("Appliances", "urban", 1, 1, 2), t("Robot salvage", "wrecks", 1, 1, 1),
                     t("Charcoal", "forest", 1, 2, 4), t("Rendered fat", "village", 1, 1, 2), t("Biodiesel", "field", 1, 1, 1),
                     t("Hand tools", "", 2, 1, 1), t("Gas filter", "", 1, 1, 1), t("Armour repair kit", "", 1, 1, 1),
                     t("Lead battery", "", 1, 1, 1), t("Car battery", "urban", 1, 1, 1), t("rounds", "", 3, 10, 30), t("weapon", "", 1, 1, 1),

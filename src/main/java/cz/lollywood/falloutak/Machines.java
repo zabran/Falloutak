@@ -42,8 +42,10 @@ final class Machines {
         return whole ? 2 * n : n;
     }
 
-    /** The name its Salvage goes by (the catalogue's rows: Salvage III R2, IV R2). */
-    static String wreckName(int tier) { return tier >= 4 ? "Military wreck" : "Machine wreck"; }
+    /** The name its Salvage goes by (the catalogue's rows: Salvage III R2, IV R2): the parts that are carried, not the wreck (RULED 11-29, TODO 56). */
+    static String salvageName(int tier) { return tier >= 4 ? "Military robot salvage" : "Robot salvage"; }
+    /** What of it nobody carries off. */
+    static final String STAYS = "the frame, the plates and the dead parts stay lying";
 
     /** Waking it: Engineering and Computer Science of at least this, by its Salvage tier (III 40, IV 60). */
     static int need(int tier) { return tier >= 4 ? 60 : 40; }

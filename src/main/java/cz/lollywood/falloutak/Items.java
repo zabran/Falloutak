@@ -176,11 +176,16 @@ final class Items {
     // ------------------------------------------------------------------ part 7's things: thing:<type>|<tier>|<rarity>|<name>
     static String thingId(String type, int tier, int rarity, String name) { return "thing:" + type + "|" + tier + "|" + rarity + "|" + name; }
 
+    /** Things renamed since a save was made: what lies in a chest or a pack under the old name is the new one. */
+    private static final Map<String, String> WAS = Map.of("Machine wreck", "Robot salvage", "Military wreck", "Military robot salvage");   // TODO 56
+
     /** A thing's type, tier, rarity and name, or null. */
     static String[] thing(String id) {
         if (id == null || !id.startsWith("thing:")) return null;
         String[] k = id.substring(6).split("\\|", 4);
-        return k.length == 4 ? k : null;
+        if (k.length != 4) return null;
+        k[3] = WAS.getOrDefault(k[3], k[3]);
+        return k;
     }
 
     /** What an item of the store is as a row: {type, tier, rarity, name} for a thing, a chem or a gear item the catalogue knows; else null. */

@@ -213,6 +213,30 @@ class Part3Test {
         assertEquals(4.0, of("Coldvein", 5, 5, 5, 5, 5, 6, 9).deathWindow(), 1e-9);
     }
 
+    /** TODO 49 (RULED 11-16): *"bionics as 120%, powered as 100%, Mechaical as 80% and hook/peg these 50-60%"*: the arm's own Strength in its blow, its throw and what it carries; two bionic legs, one block a turn for nothing. */
+    @Test
+    void aProstheticArmStrikesAndLiftsWithItsOwnStrength() {
+        Character c = of("Human", 10, 5, 5, 5, 5, 5, 5);
+        double whole = c.capacityKg();
+        assertEquals(10, c.armStrength(10, false));
+        assertNull(c.fitLimb("right_arm", "hook"));
+        assertEquals(5, c.armStrength(10, false));
+        assertEquals(8, c.armStrength(10, true), "two hands: their mean, 7.5");
+        assertEquals(whole - 25 * 2 * Character.LB, c.capacityKg(), 1e-9, "he carries as a man of 8");
+        assertEquals(10, c.attrs(false)[Rules.S], "his own Strength is what it was");
+        Battle.Weapon club = Battle.GEAR.values().stream().filter(w -> w.melee() && !w.twoHanded && w.strDmg >= 1).findFirst().orElseThrow();
+        assertEquals((int) Math.round(0 * club.strDmg), Battle.handBonus(null, new int[]{5, 5, 5, 5, 5, 5, 5}, club));
+        int[] a = c.attrs(false);
+        int hook = Battle.handBonus(c, a, club);
+        assertNull(c.fitLimb("right_arm", "none"));
+        c.effects.removeIf(e -> e.slot().equals("limb:right_arm"));
+        assertEquals((int) Math.round(5 * club.strDmg), Battle.handBonus(c, a, club) - hook, "five points of Strength less in the blow");
+        assertEquals(0, Feats.freeMove(c), 1e-9);
+        for (String l : List.of("left_leg", "right_leg")) c.effects.add(new Character.Effect("a bionic leg", "prosthesis", "limb:" + l, true, new int[7], new java.util.LinkedHashMap<>(java.util.Map.of("efficiency", 120.0)), 0, null, 100));
+        assertTrue(c.bionicLegs());
+        assertEquals(Rules.stepAp(0, 0, false), Feats.freeMove(c), 1e-9, "a block a turn");
+    }
+
     @Test
     void fallsAndLimbs() {
         assertEquals(0, Rules.fallDice(5.9));

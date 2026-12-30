@@ -138,6 +138,8 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         base = new Base(getDataFolder().toPath());
         Travel.load(getDataFolder().toPath());   // part 9d: the world map's travel and its encounter roll
         Reputation.clock = () -> getServer().getOnlinePlayers().stream().mapToInt(q -> character(q).day()).max().orElse(0);
+        Log.away = r -> getServer().getScheduler().runTaskAsynchronously(this, r);
+        Log.home = r -> getServer().getScheduler().runTask(this, r);
         Log.dir = getDataFolder().toPath().resolve("log");   // the 236th: what the players did, a file a day
         Reputation.load(getDataFolder().toPath());   // TODO 53: one number a faction toward the players (12-04 (11))
         Diplomacy.load(getDataFolder().toPath());    // the society's stage 5: between factions (`06c`)
@@ -284,7 +286,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        GeneLooks.clear();
+        GeneLooks.clear(this);
         if (possess != null) for (java.util.UUID g : new java.util.ArrayList<>(Possess.byGm.keySet())) { Player gm = getServer().getPlayer(g); if (gm != null) possess.leave(gm); }
         battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); Log.flush(); }
 

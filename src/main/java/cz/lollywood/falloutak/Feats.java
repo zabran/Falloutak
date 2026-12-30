@@ -171,8 +171,8 @@ final class Feats {
     /** The fight over: what lived only in it. */
     static void fightOver(Character c) { c.effects.removeIf(e -> e.slot().equals(SLOT + "pump") || e.slot().equals(SLOT + "varangian")); }
 
-    /** The AP a turn that only movement can use: *Bonus Move* 3, *Circus Freak* 2. */
-    static double freeMove(Character c) { return (is(c, "Bonus Move") ? 3 : 0) + (c.has("Circus Freak") ? 2 : 0); }
+    /** The AP a turn that only movement can use: *Bonus Move* 3, *Circus Freak* 2, two bionic legs one block's ({@link Rules#stepAp}; 03c §2, TODO 49). */
+    static double freeMove(Character c) { return (is(c, "Bonus Move") ? 3 : 0) + (c.has("Circus Freak") ? 2 : 0) + (c.bionicLegs() ? Rules.stepAp(0, 0, false) : 0); }
 
     /** *Quick Recovery*: getting up costs 1 AP. */
     static int stanceAp(Character c, int from, int to) { int ap = Rules.stanceChangeAp(from, to); return from == 2 && to != 2 && is(c, "Quick Recovery") ? Math.min(1, ap) : ap; }

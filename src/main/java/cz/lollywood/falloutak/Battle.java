@@ -1527,7 +1527,7 @@ public final class Battle implements Listener {
     static int handBonus(Character c, int[] attrs, Weapon w) {
         boolean bow = w.skill.equals("Bows");
         if (!w.melee() && !w.thrown && !bow && w.strDmg == 0) return 0;   // 05d round 7: the sling's swing counts the arm too
-        int str = (int) Math.round((attrs[Rules.S] - 5) * w.strDmg);
+        int str = (int) Math.round(((c == null ? attrs[Rules.S] : c.armStrength(attrs[Rules.S], w.twoHanded)) - 5) * w.strDmg);   // TODO 49: his arm's own
         int per = w.skill.equals("Unarmed") ? 25 : 50;   // round 5: the fist's damage is its technique (300 = +10)
         int sk = c != null && !w.skill.isEmpty() ? (int) Math.max(0, Math.floor((weaponSkill(c, w.skill) - 50) / per)) : 0;
         int spines = c != null && w.skill.equals("Unarmed") ? (int) Math.round(c.other("unarmed_dmg")) : 0;   // forearm spines (GMd-BODIES §8)
@@ -4844,7 +4844,7 @@ public final class Battle implements Listener {
     }
 
     /** Fallout 2: a throw reaches 3 x Strength hexes, at most the item's range (a frag grenade's 15). */
-    private static int throwRange(Character c) { return Feats.throwRange(c, Math.min(15, 3 * c.attrs(false)[Rules.S])); }   // TODO 59: Heave Ho!, Mime
+    private static int throwRange(Character c) { return Feats.throwRange(c, Math.min(15, 3 * c.armStrength(c.attrs(false)[Rules.S], false))); }   // TODO 59: Heave Ho!, Mime
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {

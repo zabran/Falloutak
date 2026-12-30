@@ -14771,8 +14771,8 @@
    "gated": "motors and pumps found"
   },
   {
-   "id": "strip-a-machine-wreck",
-   "name": "Strip a machine wreck",
+   "id": "take-apart-robot-salvage",
+   "name": "Take apart robot salvage",
    "building": "Workshop",
    "tier": 3,
    "skill": "Engineering",
@@ -14805,7 +14805,7 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Machine wreck"
+      "Robot salvage"
      ]
     }
    ],
@@ -14813,8 +14813,8 @@
    "gated": "a robot's wreck found"
   },
   {
-   "id": "strip-a-military-wreck",
-   "name": "Strip a military wreck",
+   "id": "take-apart-military-robot-salvage",
+   "name": "Take apart military robot salvage",
    "building": "Workshop",
    "tier": 4,
    "skill": "Engineering",
@@ -14844,7 +14844,7 @@
      "tool": false,
      "extra": false,
      "items": [
-      "Military wreck"
+      "Military robot salvage"
      ]
     }
    ],
@@ -15091,7 +15091,7 @@
       "Electric car",
       "Smart appliances",
       "Military kit",
-      "Military wreck"
+      "Military robot salvage"
      ]
     },
     {
@@ -15137,7 +15137,7 @@
       "Electric car",
       "Smart appliances",
       "Military kit",
-      "Military wreck"
+      "Military robot salvage"
      ]
     },
     {
@@ -15411,7 +15411,7 @@
      "extra": false,
      "items": [
       "Military kit",
-      "Military wreck"
+      "Military robot salvage"
      ]
     },
     {
@@ -16249,7 +16249,7 @@
      "extra": false,
      "items": [
       "Military kit",
-      "Military wreck"
+      "Military robot salvage"
      ]
     },
     {
@@ -16351,7 +16351,7 @@
      "extra": false,
      "items": [
       "Military kit",
-      "Military wreck"
+      "Military robot salvage"
      ]
     },
     {
@@ -24605,7 +24605,7 @@
      "items": [
       "Appliances",
       "Car",
-      "Machine wreck"
+      "Robot salvage"
      ]
     },
     {

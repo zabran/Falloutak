@@ -260,8 +260,8 @@ final class Programs {
         if (!t.dead) { r.hpMax = t.hpMax; r.hp = Math.max(1, t.hp); return t.stopped ? r.name + " starts again." : null; }
         pop.people.remove(r);
         int tier = Machines.tier(r.from), n = Machines.salvage(Machines.mass(r.from), false);
-        if (f != null && t.beastOf != null) f.spoils.computeIfAbsent(t.beastOf, k -> new ArrayList<>()).addAll(Arena.stacks(Items.storeId(Machines.SALVAGE, tier, Machines.RARITY, Machines.wreckName(tier)), n));
-        return r.name + " is a wreck: " + n + " " + Machines.wreckName(tier) + " to take home.";
+        if (f != null && t.beastOf != null) f.spoils.computeIfAbsent(t.beastOf, k -> new ArrayList<>()).addAll(Arena.stacks(Items.storeId(Machines.SALVAGE, tier, Machines.RARITY, Machines.salvageName(tier)), n));
+        return r.name + " is a wreck: " + n + " " + Machines.salvageName(tier) + " to take home.";
     }
 
     /** Mending one: Engineering as for waking it, a unit of its tier's Machinery from the store. */

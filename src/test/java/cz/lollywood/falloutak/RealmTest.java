@@ -67,6 +67,11 @@ class RealmTest extends MockGame {
     @Test
     void aLawStandsAMonthAndAStrongmansStateFallsApart() {
         Realm.join(T, "reputation");
+        assertFalse(Realm.enact("tax", "a third").startsWith("!"));
+        assertFalse(Realm.enact("tax", "none").startsWith("!"), "the first day of a state every law as they like");
+        day[0] += 2;
+        assertTrue(Realm.enact("tax", "a tenth").startsWith("!"), "then once a month");
+        day[0] += 30;
         assertFalse(Realm.enact("tax", "a tenth").startsWith("!"));
         assertTrue(Realm.enact("tax", "a third").startsWith("!"), "not twice in a month");
         assertFalse(Realm.enact("courts", "one law").startsWith("!"), "another law may");

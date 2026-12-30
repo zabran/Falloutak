@@ -230,8 +230,12 @@ final class Children {
                         + " nothing more; under " + SMALL + " years they have two thirds of the hours. A child at work helps its group with the hours its lessons leave: at 7 an hour of it is worth 60 % of a grown-up's, at 10 73 %, at 13 88 %. "
                         + "It counts as a grown-up when it is " + BODY + ", out of school and allowed to work. Families are against work before " + BODY + " and against more than " + Txt.f(HALF) + " hours.",
                 in, form("Set the law", "", (v, y) -> {
+                    String shut = Society.lawShut(pop, Society.CHILDREN), old = laws(pop);
+                    if (!shut.isEmpty()) { say(y, "! " + shut); back.accept(y); return; }
+                    if (Society.founding(pop)) Society.found(pop);
                     for (String k : Society.SCALES.keySet()) Society.number(pop, k, v.getFloat(k.replace(' ', '_')));
                     if (law(pop, "school until") < law(pop, "school from")) Society.number(pop, "school until", law(pop, "school from"));
+                    if (!old.equals(laws(pop))) Society.enacted(pop, Society.CHILDREN);
                     pl.roster.save();
                     say(y, "The law on children: " + laws(pop) + ".");
                     back.accept(y);

@@ -122,15 +122,26 @@ final class Log implements Listener {
     }
 
     // ------------------------------------------------------------------ the files
-    static synchronized void flush() {
-        hush();
-        if (dir == null || waiting.isEmpty()) return;
-        try {
-            Files.createDirectories(dir);
-            Files.writeString(dir.resolve(LocalDate.now() + ".txt"), waiting, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            waiting.setLength(0);
-        } catch (IOException e) {
-            if (waiting.length() > 5_000_000) waiting.setLength(0);   // a full disk must not fill the memory too
+    /** Reading a day's file (12 MB after a day of bots) from a disk that slept held the whole server ten seconds (12-30): the page reads it off the game's own thread ({@code away}) and shows it back on it ({@code home}). The tests do both at once. */
+    static java.util.function.Consumer<Runnable> away = Runnable::run, home = Runnable::run;
+    private static final Object DISK = new Object();
+
+    /** What waits goes to the day's file; the disk holds up only whoever writes to it, never {@link #write}. */
+    static void flush() {
+        synchronized (DISK) {
+            String out;
+            synchronized (Log.class) {
+                hush();
+                if (dir == null || waiting.isEmpty()) return;
+                out = waiting.toString();
+                waiting.setLength(0);
+            }
+            try {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve(LocalDate.now() + ".txt"), out, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            } catch (IOException e) {
+                synchronized (Log.class) { if (waiting.length() + out.length() < 5_000_000) waiting.insert(0, out); }   // a full disk must not fill the memory too
+            }
         }
     }
 
@@ -165,12 +176,20 @@ final class Log implements Listener {
     }
 
     // ------------------------------------------------------------------ the GM's page
-    static void page(Player g) { List<String> d = days(); page(g, d.isEmpty() ? LocalDate.now().toString() : d.get(0), "", 0); }
+    static void page(Player g) { page(g, "", "", 0); }
 
     /** The newest first; {@code from}: how many of the newest are skipped. */
     static void page(Player g, String day, String words, int from) {
         if (!g.hasPermission("falloutak.gm")) return;
-        List<String> l = read(day, words);
+        away.accept(() -> {
+            List<String> days = days();
+            String d = !day.isEmpty() ? day : days.isEmpty() ? LocalDate.now().toString() : days.get(0);
+            List<String> l = read(d, words);
+            home.accept(() -> { if (g.isOnline()) show(g, d, words, from, l, days); });
+        });
+    }
+
+    private static void show(Player g, String day, String words, int from, List<String> l, List<String> days) {
         int end = Math.max(0, l.size() - from), start = Math.max(0, end - PAGE);
         List<Component> body = new ArrayList<>();
         body.add(Menus.line(day + ": " + l.size() + " lines" + (words.isBlank() ? "" : " with \"" + words.trim() + "\"") + (l.isEmpty() ? "" : ", here " + (start + 1) + " to " + end), NamedTextColor.GOLD));
@@ -179,7 +198,7 @@ final class Log implements Listener {
         b.add(Menus.form("Search", "only the lines with all these words: a name, a thing, a time", (v, x) -> page(x, day, v.getText("w") == null ? "" : v.getText("w"), 0)));
         if (start > 0) b.add(Menus.btn("Earlier", "the " + PAGE + " before these", x -> page(x, day, words, from + PAGE)));
         if (from > 0) b.add(Menus.btn("Later", "the " + PAGE + " after these", x -> page(x, day, words, Math.max(0, from - PAGE))));
-        b.add(Menus.btn("Another day", "one file a day", x -> Menus.pick(x, "The log: which day?", "plugins/Falloutak/log, one file a day", days(), d -> d, d -> d + ".txt", (y, d) -> page(y, d, words, 0), y -> page(y, day, words, from))));
+        b.add(Menus.btn("Another day", "one file a day", x -> Menus.pick(x, "The log: which day?", "plugins/Falloutak/log, one file a day", days, d -> d, d -> d + ".txt", (y, d) -> page(y, d, words, 0), y -> page(y, day, words, from))));
         Menus.menu(g, "The log: what they did", body, List.of(Ui.In.text("w", Component.text("Words to look for")).initial(words).maxLength(60).build()), b, Menus::gm, 2);
     }
 

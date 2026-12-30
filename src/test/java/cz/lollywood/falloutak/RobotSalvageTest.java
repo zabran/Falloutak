@@ -34,12 +34,15 @@ class RobotSalvageTest extends MockGame {
         assertEquals(3, Machines.tier("nonsense"), "unknown: Tier III");
         for (Arena.Foe f : Arena.FOES.values())
             assertEquals(f.machine(), f.salvageTier() >= 3, f.key() + ": every robot and only a robot strips to Salvage");
-        assertEquals("Machine wreck", Machines.wreckName(3));
-        assertEquals("Military wreck", Machines.wreckName(4));
+        assertArrayEquals(new String[]{"Salvage", "3", "2", "Robot salvage"}, Items.thing("thing:Salvage|3|2|Machine wreck"), "an old save's");
+        assertEquals("Military robot salvage", Items.thing("thing:Salvage|4|2|Military wreck")[3]);
+        assertEquals("take-apart-robot-salvage", Production.recipe("strip-a-machine-wreck").id);
+        assertEquals("Robot salvage", Machines.salvageName(3));
+        assertEquals("Military robot salvage", Machines.salvageName(4));
         // the names are the catalogue's (one item in one type)
         Production.ItemType sal = Production.TYPES.get("Salvage");
-        assertTrue(sal.items.stream().anyMatch(n -> n.name.equals("Machine wreck") && n.tier == 3 && n.rarity == 2), "R2: its parts work");
-        assertTrue(sal.items.stream().anyMatch(n -> n.name.equals("Military wreck") && n.tier == 4 && n.rarity == 2));
+        assertTrue(sal.items.stream().anyMatch(n -> n.name.equals("Robot salvage") && n.tier == 3 && n.rarity == 2), "R2: its parts work");
+        assertTrue(sal.items.stream().anyMatch(n -> n.name.equals("Military robot salvage") && n.tier == 4 && n.rarity == 2));
         // Marek 11-29: Tier IV electronics and machinery found in it: the base's strip recipes, two units of the wreck each
         for (String[] w : new String[][]{{"strip-a-machine-wreck", "3"}, {"strip-a-military-wreck", "4"}}) {
             Production.Recipe r = Production.recipe(w[0]);
@@ -71,8 +74,8 @@ class RobotSalvageTest extends MockGame {
         assertTrue(x.gunCond > 0 && x.rounds > 0, x.gunCond + " / " + x.rounds);
         assertTrue(x.state().contains("stopped, whole"), x.state());
         String r = Loot.strip(plugin, p, x);
-        assertTrue(r.contains("8 Machine wreck (Salvage III R2"), r);
-        assertEquals(8, count(p, Items.thingId("Salvage", 3, 2, "Machine wreck")));
+        assertTrue(r.contains("8 Robot salvage (Salvage III R2"), r);
+        assertEquals(8, count(p, Items.thingId("Salvage", 3, 2, "Robot salvage")));
         assertTrue(r.contains("its 9mm SMG") && r.contains(x.rounds + " rounds"), r);
         assertTrue(Loot.strip(plugin, p, x).startsWith("!"), "stripped once");
         assertTrue(Loot.keep(plugin, p, x).startsWith("!"), "and not taken whole after");
@@ -84,8 +87,8 @@ class RobotSalvageTest extends MockGame {
         Loot.Body w = new Loot.Body(h, new Random(1));
         assertEquals("wrecked", w.state().split(",")[0]);
         String rw = Loot.strip(plugin, q, w);
-        assertTrue(rw.contains("5 Military wreck (Salvage IV R2"), rw);
-        assertEquals(5, count(q, Items.thingId("Salvage", 4, 2, "Military wreck")), "250 kg, one a 50 kg");
+        assertTrue(rw.contains("5 Military robot salvage (Salvage IV R2"), rw);
+        assertEquals(5, count(q, Items.thingId("Salvage", 4, 2, "Military robot salvage")), "250 kg, one a 50 kg");
         assertTrue(Loot.keep(plugin, q, w).startsWith("!"), "a wreck is not whole");
     }
 
@@ -143,7 +146,7 @@ class RobotSalvageTest extends MockGame {
         click("Captives (0), machines (1)");
         click("Cart · stopped");
         click("Strip it for salvage");
-        assertEquals(sal + 4, plugin.base.count("Salvage", 3, 2), "100 kg whole: 4 Machine wreck, R2");
+        assertEquals(sal + 4, plugin.base.count("Salvage", 3, 2), "100 kg whole: 4 Robot salvage, R2");
         assertNull(pop.person("Cart"));
         pop.people.clear();
         pop.groups.remove(g);

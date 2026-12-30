@@ -437,6 +437,13 @@ class CapersTest extends MockGame {
         assertFalse(Log.days().isEmpty(), "a file a day");
         assertFalse(Log.read(Log.days().get(0), "do it").isEmpty());
         PlayerMock gm = player(3, 3, true);
+        List<Runnable> later = new java.util.ArrayList<>();
+        Log.away = later::add;
+        var before = page();
+        Log.page(gm);
+        assertSame(before, page(), "a sleeping disk never holds the game (12-30: ten seconds)");
+        assertEquals(1, later.size());
+        Log.away = Runnable::run;
         Log.page(gm);
         assertTrue(page().text().contains("lines"));
     }

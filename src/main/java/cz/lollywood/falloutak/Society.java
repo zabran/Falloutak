@@ -281,6 +281,47 @@ final class Society {
 
     static String law(Population pop, String law) { return pop.laws.getOrDefault(law, LAWS.get(law).get(0)); }
 
+    // ------------------------------------------------------------------ a law takes its time (06b §6; the 253rd, Marek 12-30: *"modeling the political process of preparing and changing laws ... but with being able to set all laws on creating a faction"*)
+    /** Each law changes at most once in {@value #LAW_DAYS} days; a faction just founded sets them all as it likes for its first {@value #FOUNDING} hours. */
+    static final int LAW_DAYS = 30, FOUNDING = 24;
+    /** The children's law, four numbers set together. */
+    static final String CHILDREN = "children";
+    /** An order of the day, no law to be debated: a hungry base cuts its rations and gives them back at once [mine]. */
+    static final List<String> ORDERS = List.of("rations");
+
+    /** Somebody of ours leads for the first time: from now it is their faction, its laws all open. */
+    static void found(Population pop) { if (pop.founded < 0) pop.founded = pop.worldHours; }
+
+    /** Its first day; one that has no law yet begins with its first. */
+    static boolean founding(Population pop) { return pop.founded < 0 ? pop.laws.isEmpty() : pop.worldHours < pop.founded + FOUNDING; }
+
+    /** The days until this law may change again; 0 now. */
+    static int lawWait(Population pop, String law) {
+        Double at = pop.lawHours.get(law);
+        return at == null || ORDERS.contains(law) || founding(pop) ? 0 : (int) Math.max(0, Math.ceil((at + LAW_DAYS * 24.0 - pop.worldHours) / 24));
+    }
+
+    /** May it change now: "" yes, else why not. A change is written down by {@link #enacted}. */
+    static String lawShut(Population pop, String law) {
+        int d = lawWait(pop, law);
+        return d <= 0 ? "" : "the law on " + law + " was changed lately: a new one is ready in " + d + (d == 1 ? " day" : " days");
+    }
+
+    static void enacted(Population pop, String law) {
+        if (pop.founded < 0 && pop.laws.isEmpty()) found(pop);
+        pop.lawHours.put(law, pop.worldHours);
+    }
+
+    /** A law changed by whoever rules; the same option again is no change. What it says, or "! why not". */
+    static String enact(Population pop, String law, String option) {
+        if (law(pop, law).equals(option)) return "The law on " + law + " says so already.";
+        String no = lawShut(pop, law);
+        if (!no.isEmpty()) return "! " + no;
+        enacted(pop, law);
+        pop.laws.put(law, option);
+        return "The law on " + law + ": " + option + ".";
+    }
+
     /** The rations' share of a full day's food (06b §6): reduced × 0.8, hunger × 0.5. */
     static double rations(Population pop) { return switch (law(pop, "rations")) { case "reduced" -> 0.8; case "hunger" -> 0.5; default -> 1; }; }
 

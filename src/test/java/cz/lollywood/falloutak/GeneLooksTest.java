@@ -109,6 +109,6 @@ class GeneLooksTest extends MockGame {
             assertTrue(p.getInventory().getChestplate() == null || p.getInventory().getChestplate().isEmpty(), "nothing in his inventory");
             assertEquals(GeneLooks.NECK, GeneLooks.at(p, "head").getY() - p.getLocation().getY(), 1e-9);
             assertEquals(GeneLooks.HIPS, GeneLooks.at(p, "tail").getY() - p.getLocation().getY(), 1e-9);
-        } finally { GeneLooks.clear(); Items.drawingsOn = false; }
+        } finally { GeneLooks.clear(plugin); Items.drawingsOn = false; }
     }
 }

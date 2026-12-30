@@ -877,7 +877,7 @@
      "id": ""
     },
     {
-     "name": "Machine wreck",
+     "name": "Robot salvage",
      "tier": 3,
      "rarity": 2,
      "id": ""
@@ -903,7 +903,7 @@
      "kg": 0.37
     },
     {
-     "name": "Military wreck",
+     "name": "Military robot salvage",
      "tier": 4,
      "rarity": 2,
      "id": ""

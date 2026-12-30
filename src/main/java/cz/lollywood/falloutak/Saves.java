@@ -111,6 +111,7 @@ final class Saves {
                     else p.getInventory().clear();
                     Character now = pl.character(p);
                     now.away = true;
+                    GeneLooks.off(p);
                     pl.save(p.getUniqueId());
                     Battle.cosmetic(() -> p.setWalkSpeed(0.2f));
                     Battle.cosmetic(() -> p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard()));

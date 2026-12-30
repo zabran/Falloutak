@@ -150,7 +150,7 @@ class ProgramsTest extends MockGame {
         assertEquals(12, r.hp);
         t.dead = true;
         String gone = Programs.after(pop, s.fight, t);
-        assertTrue(gone.contains("4 Machine wreck"), gone);
+        assertTrue(gone.contains("4 Robot salvage"), gone);
         assertNull(pop.person("Karel"));
         assertFalse(s.fight.spoils.get(p.getUniqueId()).isEmpty());
     }

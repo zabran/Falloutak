@@ -487,6 +487,7 @@ final class ShelterPeople {
     /** A player's character leads: by the gathering, a deal, a coup, the GM's word. */
     static List<String> power(FalloutakPlugin pl, String who, String how) {
         pop(pl).leader = who;
+        Society.found(pop(pl));      // their own faction from now on: its laws all open for a day (the 253rd)
         st.met = true;
         List<String> out = new ArrayList<>(List.of("* " + who + " leads the shelter: " + how + "."));
         if (st.ruled) out.addAll(fell(pl)); else after(pl, who);

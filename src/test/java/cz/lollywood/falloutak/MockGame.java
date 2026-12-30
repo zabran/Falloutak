@@ -98,6 +98,7 @@ abstract class MockGame {
         world = new FlatWorld();
         server.addWorld(world);
         plugin = MockBukkit.load(FalloutakPlugin.class);
+        Log.away = Log.home = Runnable::run;      // the game reads the log off its own thread
         Ui.recorder = pages::add;
         Calendar.origin = null;         // question 228: no date unless a test sets one, the season where it was
         Travel.season = 3;

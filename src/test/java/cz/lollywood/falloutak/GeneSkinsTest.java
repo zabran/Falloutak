@@ -14,11 +14,49 @@ class GeneSkinsTest extends MockGame {
         return Base64.getEncoder().encodeToString(("{\"textures\":{\"SKIN\":{\"url\":\"" + url + "\"" + (slim ? ",\"metadata\":{\"model\":\"slim\"}" : "") + "}}}").getBytes(StandardCharsets.UTF_8));
     }
 
+    /** RULED 12-30: *"yes"*; an owner may switch it off. */
     @Test
-    void offUnlessTheSettingsSaySo() {
-        GeneSkins.load(plugin.getDataFolder().toPath(), plugin.getConfig());
+    void onByTheSettingsAndCanBeSwitchedOff() {
+        var own = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/config.yml"));
+        GeneSkins.load(plugin.getDataFolder().toPath(), own);
+        assertTrue(GeneSkins.on);
+        own.set("gene-skins.sign", false);
+        GeneSkins.load(plugin.getDataFolder().toPath(), own);
         assertFalse(GeneSkins.on);
-        assertFalse(new org.bukkit.configuration.file.YamlConfiguration().getBoolean("gene-skins.sign", false));
+    }
+
+    /** RULED 12-30: *"it must only happen in fallouťák mode and on leaving it, the old skin must be returned"*. */
+    @Test
+    void onlyInTheGameAndHisOwnComesBack() {
+        var p = player(0.5, 0.5, false);
+        var reads = GeneSkins.reads; var puts = GeneSkins.puts; boolean was = Items.drawingsOn;
+        GeneSkins.Signed own = new GeneSkins.Signed(value("http://textures.minecraft.net/texture/his", false), "mojang"), ours = new GeneSkins.Signed("green", "signed");
+        GeneSkins.Signed[] wears = {own};
+        GeneSkins.reads = q -> wears[0];
+        GeneSkins.puts = (q, s) -> wears[0] = s;
+        Items.drawingsOn = true;
+        try {
+            GeneSkins.on = false;
+            GeneSkins.made = new java.util.TreeMap<>(java.util.Map.of(GeneSkins.key(GeneSkins.where(own.value()), List.of("green")), ours));
+            Character c = plugin.character(p);
+            c.therapies.add(new Character.Therapy("Green skin", 0, 0, "on", "a test"));
+            for (int i = 0; i < 40; i++) GeneLooks.tick(plugin);
+            assertEquals(ours, wears[0], "in the game");
+            plugin.saves.command(p, new String[]{"off"});
+            assertEquals(own, wears[0], "/game off: his own at once");
+            for (int i = 0; i < 40; i++) GeneLooks.tick(plugin);
+            assertEquals(own, wears[0], "and it stays his");
+            plugin.saves.command(p, new String[]{"on"});
+            plugin.character(p).therapies.add(new Character.Therapy("Green skin", 0, 0, "on", "a test"));
+            for (int i = 0; i < 40; i++) GeneLooks.tick(plugin);
+            assertEquals(ours, wears[0], "back in the game");
+            GeneLooks.clear(plugin);
+            assertEquals(own, wears[0], "the server stops");
+            wears[0] = ours;
+            GeneSkins.wear(plugin, p, List.of("fur"));
+            GeneSkins.back(p);
+            assertEquals(ours, wears[0], "one of ours is never taken for his own");
+        } finally { GeneSkins.reads = reads; GeneSkins.puts = puts; GeneSkins.made = new java.util.TreeMap<>(); GeneLooks.clear(plugin); Items.drawingsOn = was; }
     }
 
     @Test

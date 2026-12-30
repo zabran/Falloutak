@@ -549,7 +549,8 @@ final class Production {
     /** Recipes renamed since a save was made: the old id runs the new way (12-08 (4): the goats and the big stock split). */
     static final Map<String, String> RENAMED_RECIPES = Map.of("breed-goats-and-pigs", "breed-goats",
             "breed-pigs-and-cattle", "breed-the-big-stock",   // 12-08 (7): the horses joined the big stock
-            "breed-deer-in-an-enclosure", "breed-game-in-an-enclosure", "slaughter-a-deer", "slaughter-enclosure-game");   // 12-08 (8): the wild boar too
+            "breed-deer-in-an-enclosure", "breed-game-in-an-enclosure", "slaughter-a-deer", "slaughter-enclosure-game",
+            "strip-a-machine-wreck", "take-apart-robot-salvage", "strip-a-military-wreck", "take-apart-military-robot-salvage");   // 12-08 (8): the wild boar too
 
     /** A recipe by its id: the catalogue's, or a repair job's. */
     static Recipe recipe(String id) {

@@ -37,7 +37,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * HIS OWN SKIN CHANGED BY A GENE (TODO 273; the 252nd, Marek 12-29: *"the lower layer should be skin and clothes should be above that"*). The client draws another player's skin only when Mojang's servers have signed it, so {@link SkinDye}'s picture goes to a signing service
  * (MineSkin's queue: {@code POST /v2/queue}, then its job asked until it is done), once for each skin and set of genes; the answer stays in {@value #FILE} for good. Only the picture is sent: no name of his, no account, unlisted.
- * <b>Off unless the server's settings say so</b> ({@code gene-skins.sign}; the key in a file outside the plugin, {@code gene-skins.key-file}, read and never shown); what is signed already is worn either way. Never put on in a fight: the change makes the clients load him anew.
+ * <b>Only in the game</b> (the 253rd, Marek 12-30: *"yes, but it must only happen in fallouťák mode and on leaving it, the old skin must be returned"*): {@link #back} at {@code /game off}, when the gene is gone, when the server stops; the skin he came with is remembered from the
+ * moment ours goes on, and whoever joins again comes with his own from Mojang. The settings ({@code gene-skins.sign}, {@code gene-skins.key-file}: a key in a file outside the plugin, read and never shown) can switch the signing off; what is signed already is worn either way.
+ * Never put on in a fight: the change makes the clients load him anew.
  */
 final class GeneSkins {
     private GeneSkins() {}
@@ -62,7 +64,7 @@ final class GeneSkins {
 
     static void load(Path folder, FileConfiguration cfg) {
         file = folder.resolve(FILE);
-        on = cfg.getBoolean("gene-skins.sign", false);
+        on = cfg.getBoolean("gene-skins.sign");      // the plugin's own settings say true
         String key = cfg.getString("gene-skins.key-file", "");
         signer = (png, slim) -> service(png, slim, key);
         made = new TreeMap<>();
@@ -103,17 +105,17 @@ final class GeneSkins {
         UUID id = p.getUniqueId();
         String now = WEARS.getOrDefault(id, "");
         if (under.isEmpty() && now.isEmpty()) return;
-        if (pl.battle.inBattle(p)) return;
-        if (under.isEmpty()) { put(p, OWN.get(id)); WEARS.remove(id); return; }
-        if (now.isEmpty()) { Signed s = own(p); if (s == null) return; OWN.put(id, s); }
+        if (pl.battle.inBattle(p)) return;      // (nobody leaves the game in rounds: Saves)
+        if (under.isEmpty()) { back(p); return; }
+        if (now.isEmpty()) { Signed s = reads.apply(p); if (s == null || made.containsValue(s)) return; OWN.put(id, s); }      // never one of ours for his own
         Signed own = OWN.get(id);
         Where w = own == null ? null : where(own.value());
         if (w == null) return;
         String key = key(w, under);
         if (key.equals(now)) return;
         Signed is = made.get(key);
-        if (is != null) { put(p, is); WEARS.put(id, key); return; }
-        if (!now.isEmpty()) { put(p, own); WEARS.remove(id); }      // another gene now: his own skin until the new picture is there
+        if (is != null) { puts.accept(p, is); WEARS.put(id, key); return; }
+        if (!now.isEmpty()) { puts.accept(p, own); WEARS.remove(id); }      // another gene now: his own skin until the new picture is there
         if (!on || LATER.getOrDefault(key, 0L) > System.currentTimeMillis() || !AWAY.add(key)) return;
         List<String> covers = List.copyOf(under);
         pl.getServer().getScheduler().runTaskAsynchronously(pl, () -> {
@@ -137,6 +139,17 @@ final class GeneSkins {
         ImageIO.write(o, "png", b);
         return signer.sign(b.toByteArray(), slim);
     }
+
+    /** His own skin again, if he wears one of ours. */
+    static void back(Player p) {
+        UUID id = p.getUniqueId();
+        if (WEARS.remove(id) != null) puts.accept(p, OWN.get(id));
+        OWN.remove(id);
+    }
+
+    /** How his skin is read and put on: the game's way; the tests' own. */
+    static java.util.function.Function<Player, Signed> reads = GeneSkins::own;
+    static java.util.function.BiConsumer<Player, Signed> puts = GeneSkins::put;
 
     private static Signed own(Player p) {
         return Battle.orElse(() -> { for (ProfileProperty x : p.getPlayerProfile().getProperties()) if (x.getName().equals("textures")) return new Signed(x.getValue(), x.getSignature()); return null; }, () -> null);

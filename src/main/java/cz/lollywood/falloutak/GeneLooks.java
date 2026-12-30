@@ -155,7 +155,7 @@ final class GeneLooks {
             Worn w = WORN.computeIfAbsent(p.getUniqueId(), k -> new Worn());
             if (second) {
                 Character c = pl.characters.get(p.getUniqueId());
-                w.shown = c == null || c.dead ? Shown.NONE : of(c);
+                w.shown = c == null || c.dead || c.away ? Shown.NONE : of(c);      // away = /game off: the other Minecraft knows no gene (the 253rd)
                 dress(p, w);
                 GeneSkins.wear(pl, p, w.shown.under());
             }
@@ -256,7 +256,18 @@ final class GeneLooks {
     }
 
     /** The server stops, or he leaves. */
-    static void clear() { for (Worn w : WORN.values()) drop(w); WORN.clear(); }
+    static void clear(FalloutakPlugin pl) {
+        for (Worn w : WORN.values()) drop(w);
+        WORN.clear();
+        for (Player p : pl.getServer().getOnlinePlayers()) GeneSkins.back(p);
+    }
+
+    /** He leaves the game ({@code /game off}): nothing of a gene stays on him, his own skin comes back at once. */
+    static void off(Player p) {
+        Worn w = WORN.get(p.getUniqueId());
+        if (w != null) { w.shown = Shown.NONE; dress(p, w); drop(w); }
+        GeneSkins.back(p);
+    }
     static void left(UUID id) { GeneSkins.left(id); Worn w = WORN.remove(id); if (w != null) drop(w); }
 
     private static final Map<String, String> NAMES = Map.ofEntries(Map.entry("green", "green skin"), Map.entry("red", "red skin"), Map.entry("pink", "pink skin"), Map.entry("pale", "a deadly pale skin"), Map.entry("slime", "slimy skin"), Map.entry("nettle", "nettle skin"),

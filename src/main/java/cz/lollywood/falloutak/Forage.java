@@ -94,7 +94,7 @@ final class Forage {
             new Catch("cars", "cars to strip", "scavenge", "wrecks", "Survival", 25, 350.0, YEAR, 0, "Salvage", 3, 1, "Car"),
             new Catch("ecars", "electric cars to strip", "scavenge", "wrecks", "Survival", 25, 327.3, YEAR, 0, "Salvage", 4, 1, "Electric car"),
             new Catch("motors", "motors and pumps", "scavenge", "wrecks", "Survival", 40, 30.5, YEAR, 0, "Salvage", 3, 2, "Motors and pumps"),
-            new Catch("wrecks", "machine wrecks", "scavenge", "wrecks", "Survival", 40, 64.8, YEAR, 0, "Salvage", 3, 2, "Machine wreck"),
+            new Catch("wrecks", "robot salvage", "scavenge", "wrecks", "Survival", 40, 64.8, YEAR, 0, "Salvage", 3, 2, "Robot salvage"),
             // TODO 77, the 231st: the puffballs of the hot forests, picked whole and dried over the fire (Spores)
             new Catch("puffballs", "doses of Dream (dried puffballs)", "gather", "spores", "Survival", Spores.DRY_NEED, Spores.DRY_HOUR, new double[]{0, 0.2, 0.8, 1}, 0, "Chems", 4, 1, Dream.CHEM),
             // TODO 77: a wet year's Spanish slugs, a hand's length and ten grams each; cooked through they are meat (raw as any raw meat)

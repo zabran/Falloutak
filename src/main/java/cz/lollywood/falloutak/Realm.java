@@ -60,7 +60,7 @@ final class Realm {
         WAYS.put("force", new WayIn(10, -40, -10, 720, "they were beaten"));
     }
     /** To give up being one's own is asked beyond an alliance ({@value #GIVE} off its sum); the envoy's Rhetorics count a fifth, on the reputation's scale, as his gifts and his music do. */
-    static final int LIKED = 60, GIVE = 20, WORD = 5, THREAT_REP = -20, FORCE_REP = -40, LAW_DAYS = 30;
+    static final int LIKED = 60, GIVE = 20, WORD = 5, THREAT_REP = -20, FORCE_REP = -40, LAW_DAYS = Society.LAW_DAYS;
     static final double THREAT_RATIO = 2, UNREST = -20, RISE = -50, RISE_LOW = -30, LOW = 30, RISE_CHANCE = 0.3, IMPOSED = -40, IMPOSED_CONTROL = -20, NEIGHBOURS = -5, FALLEN_CONTROL = 20;
     static final int IMPOSED_DAYS = 360, FALLEN_DAYS = 90;
 
@@ -164,7 +164,7 @@ final class Realm {
 
     /** A law of the state changed, or why not. */
     static String enact(String law, String option) {
-        if (option.equals(law(law))) return "it is the law already";
+        if (option.equals(law(law))) return "The law on " + law + " says so already.";
         int wait = lawWait(law);
         if (wait > 0) return "! that law was changed lately: " + wait + " days more";
         st().laws.put(law, option);
@@ -173,7 +173,10 @@ final class Realm {
         return "The state's " + law + ": " + option;
     }
 
-    static int lawWait(String law) { Integer d = st().lawDays.get(law); return d == null ? 0 : Math.max(0, d + LAW_DAYS - Diplomacy.day()); }
+    /** The state's first day: every law as they like, as a faction's ({@link Society#founding}). */
+    static boolean founding() { return stands() && Diplomacy.day() <= st().founded + 1; }
+
+    static int lawWait(String law) { if (founding()) return 0; Integer d = st().lawDays.get(law); return d == null ? 0 : Math.max(0, d + LAW_DAYS - Diplomacy.day()); }
 
     /** Our strongman or prince is gone and has named no heir (06b §5): every member, as every vassal, {@code v} toward the state. */
     static void heirless(int v) { if (stands()) for (Member m : st().members) all(m.f, "heirless", "its strongman gone, no heir", v, 0, IMPOSED_DAYS); }

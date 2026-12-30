@@ -144,6 +144,9 @@ final class Population {
     String government = "appointed", leader = "";
     boolean appointerGone;
     final java.util.Map<String, String> offices = new java.util.LinkedHashMap<>(), laws = new java.util.LinkedHashMap<>();
+    /** The world hour each law was last changed, and the hour the faction was founded (−1 not yet, or before anybody counted): {@link Society#enact}. */
+    final java.util.Map<String, Double> lawHours = new java.util.LinkedHashMap<>();
+    double founded = -1;
     final java.util.Map<String, Integer> shifts = new java.util.LinkedHashMap<>();
     /** A school teaches (a Nursery II-III with a carer): the law on lessons is more than paper ({@link Children#day}). */
     transient boolean schooled;

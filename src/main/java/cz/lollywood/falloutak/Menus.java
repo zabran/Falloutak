@@ -1842,11 +1842,13 @@ final class Menus {
                     x -> pick(x, "Leader", "Who leads the faction.", leaders, s -> s, s -> "", (y, s) -> {
                         String was = pop.leader;
                         pop.leader = s.equals("nobody") ? "" : s;
+                        if (was.isEmpty() && !pop.leader.isEmpty() && pop.laws.isEmpty()) Society.found(pop);
                         if (!was.isEmpty() && !was.equals(pop.leader) && Society.personal(pop.government))   // the 180th: the leader removed
                             Log.send(y, Component.text(Abroad.leaderGone(Diplomacy.US, pop, pop.worldHours), NamedTextColor.YELLOW));
                         pl.roster.save();
                         faction(y);
                     }, Menus::faction)));
+            if (!pop.lawHours.isEmpty()) b.add(btn("GM: the laws may change now", "whatever was changed in the last " + Society.LAW_DAYS + " days", x -> { pop.lawHours.clear(); pl.roster.save(); faction(x); }));
             b.add(btn("GM: the appointer " + (pop.appointerGone ? "gone" : "there"), "an appointed government's every group −10, −30 once its appointer is gone (the office or the army that named him)",
                     x -> { pop.appointerGone = !pop.appointerGone; pl.roster.save(); faction(x); }));
         }
@@ -1890,11 +1892,14 @@ final class Menus {
                 b.add(btn(o.getKey() + ": " + pop.offices.getOrDefault(o.getKey(), "nobody"), "by " + o.getValue() + (o.getKey().equals("Spymaster") ? " and Rhetorics (spycraft)" : "") + "; its group +15, a powerful group with none −40",
                         x -> pick(x, o.getKey(), "Who holds it.", holders, s -> s, s -> s.equals("nobody") ? "" : Math.round(pl.skillOf(s, o.getValue())) + " " + o.getValue(),
                                 (y, s) -> { if (s.equals("nobody")) pop.offices.remove(o.getKey()); else pop.offices.put(o.getKey(), s); pl.roster.save(); faction(y); }, Menus::faction)));
+            if (Society.founding(pop)) lines.add(line("A new faction: on its first day every law may be set as you like; later each at most once in " + Society.LAW_DAYS + " days.", NamedTextColor.GREEN));
             for (var law : Society.LAWS.entrySet())
-                b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
+                if (Society.lawWait(pop, law.getKey()) > 0) lines.add(line("· " + Society.lawShut(pop, law.getKey()), NamedTextColor.DARK_GRAY));
+                else b.add(btn("Law: " + law.getKey() + " · " + Society.law(pop, law.getKey()), "for or against each group's interest (06b §6)",
                         x -> pick(x, "Law: " + law.getKey(), "The faction's law on " + law.getKey() + ".", law.getValue(), s -> s, s -> Joining.hint(law.getKey(), s),
-                                (y, s) -> { String was = Society.law(pop, law.getKey()); pop.laws.put(law.getKey(), s); if (law.getKey().equals(Flesh.LAW)) for (String l : Flesh.law(pop, was, s)) tellGm("reputation: " + l); if (law.getKey().equals(Joining.SLAVERY)) { String t = Joining.changed(pop); if (!t.isEmpty()) say(y, t); } pl.roster.save(); faction(y); }, Menus::faction)));
-            b.add(btn("Law: children · " + Children.laws(pop), "when they start and end school, how many hours a week they learn, and from which age they work", x -> Children.lawPage(pl, x, Menus::faction)));
+                                (y, s) -> { String was = Society.law(pop, law.getKey()), said = Society.enact(pop, law.getKey(), s); say(y, said); if (!said.startsWith("!") && law.getKey().equals(Flesh.LAW)) for (String l : Flesh.law(pop, was, s)) tellGm("reputation: " + l); if (law.getKey().equals(Joining.SLAVERY)) { String t = Joining.changed(pop); if (!t.isEmpty()) say(y, t); } pl.roster.save(); faction(y); }, Menus::faction)));
+            if (Society.lawWait(pop, Society.CHILDREN) > 0) lines.add(line("· " + Society.lawShut(pop, Society.CHILDREN), NamedTextColor.DARK_GRAY));
+            else b.add(btn("Law: children · " + Children.laws(pop), "when they start and end school, how many hours a week they learn, and from which age they work", x -> Children.lawPage(pl, x, Menus::faction)));
             for (Population.Group g : pop.groups) {
                 if (!g.faction.isEmpty() || pop.members(g.name) <= 0) continue;
                 List<String> hs = new ArrayList<>();

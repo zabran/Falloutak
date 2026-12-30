@@ -1328,7 +1328,8 @@ public final class Character {
      * the Raccoon frame's ×½, + the artifacts' kg (the feather stone +15, the float −10). The Hoarder's own −1 does not lower it.
      */
     public double capacityKg() {
-        int st = attr(Rules.S, false) - (int) Math.round(effectMod("hoarder", Rules.S)) + (int) Math.round(carryStrength());
+        int st = attr(Rules.S, false) - (int) Math.round(effectMod("hoarder", Rules.S));
+        st = armStrength(st, true) + (int) Math.round(carryStrength());   // TODO 49: his arms' own; a load exoskeleton carries by itself
         double ath = skills()[Rules.skillIndex("Athletics")];
         double lb = 25 + (has("Small Frame") ? 15 : 25) * st + ath + (hasPerk("Strong Back") ? 50 : 0) + (has("Hoarder") ? 25 : 0);
         double kg = lb * LB;
@@ -1939,6 +1940,12 @@ public final class Character {
         int k = Rules.prostheticToHit(eff);
         return k < 0 && Genes.nerves(this) ? k / 2 : k;   // TODO 46: nerves grow around the damage, so a poorer hand loses half as much
     }
+
+    /** The Strength of the arm that strikes, throws or lifts (03c §2; TODO 49): {@code s} × what that arm is worth, two hands together their mean [the mean mine]. The body's own S (HP, Athletics, a gun's minimum) is untouched. */
+    public int armStrength(int s, boolean both) { return (int) Math.round(s * (both ? (efficiency("right_arm") + efficiency("left_arm")) / 2 : efficiency("right_arm")) / 100); }
+
+    /** Both his legs bionic (120 %; a powered one is 100, 110 with the nerves' gene). */
+    public boolean bionicLegs() { return efficiency("left_leg") > 110 && efficiency("right_leg") > 110; }
 
     /** Missing legs (no prosthesis): each moves as a broken leg does (the stance table's 400 %, both 800 %) [mine]. */
     public int missingLegs() {
