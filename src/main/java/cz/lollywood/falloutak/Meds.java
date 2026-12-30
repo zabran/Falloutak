@@ -53,16 +53,84 @@ final class Meds {
 
     static final List<String> DRESSINGS = List.of("Hemostatic gauze", "Bandage", "Sphagnum moss", "Wound powder", "Rag dressing");   // the best first
     static final double DOSE_KG = 0.01;
-    static final Map<String, Double> BULKY = Map.of("Blood bag", 0.5, "Oxygen cylinder", 3.0, "Splint", 0.3, "Blood Pack", 0.5, "Trauma pack", 1.5);
+    static final Map<String, Double> BULKY = Map.of("Blood bag", 0.5, "Oxygen cylinder", 3.0, "Splint", 0.3, "Blood Pack", 0.5, "Trauma pack", 1.5, "Rh-null blood bag", 0.5);
     /** The vaccines' items and their diseases (`04b` §2b). */
     static final Map<String, String> VACCINES = Map.of("Tetanus vaccine", "Tetanus", "TBE vaccine", "Tick-borne encephalitis",
             "Hepatitis A vaccine", "Hepatitis A", "Typhoid vaccine", "Typhoid", "Cholera vaccine", "Cholera", "Rabies vaccine", "Rabies");
-    static final List<String> SELF = List.of("Vitamin C tablets", "Blood bag", "Antivenom", "Rehydration salts", "Potassium iodide",
+    static final List<String> SELF = List.of("Vitamin C tablets", "Blood bag", "Rh-null blood bag", "Antivenom", "Rehydration salts", "Potassium iodide",
             "Home ORS", "Blood Pack", "Virex", "Antiretrovirals");
     static final double BLOOD_BAG = 0.25, OXYGEN_HOURS = 10, CHLOROFORM_NEED = 40;
     /** `04i` §6a, §6c, `04j` §7c (RULED 11-27) [the numbers mine, EXAMPLE, the table's where it gives them]. */
     static final double BLOOD_PACK = 0.40, TRAUMA_BLOOD = 0.50, SUPER_BLOOD = 0.25, DONOR = 0.25, ATROPINE = 30, VIREX_HOURS = 7 * 24;
     static final int TRAUMA_NEED = 40, ATROPINE_NEED = 50, SUPER_REAL = 25, SUPER_HELD = 25, HYPO_HELD = 40, TRAUMA_HP = 15;
+    /**
+     * GOLDEN BLOOD (TODO 16; Marek: *"blood pack of Rh-null will have bigger rarity and can only be extracted from Rh-null person"*): who has it (the gene's rule, Medical Marvel) takes no
+     * other man's blood, and nobody holds or revives him but with a bag of it at hand, which goes into him; for anyone else it is a blood bag of any group. Drawn in an Infirmary III out of the
+     * players at home and the groups' people who have it, each a bag every {@value #DONOR_DAYS} days [the days the recipe's own, the rest mine].
+     */
+    static final String GOLD = "Rh-null blood bag", GOLD_RECIPE = "collect-an-rh-null-blood-bag", GOLDEN = "Medical Marvel";
+    static final int DONOR_DAYS = 90;
+
+    static boolean golden(Character c) { return c != null && c.has(GOLDEN); }
+
+    /** May this medic hold him or start his heart: always, but for golden blood without a bag of it. */
+    static boolean holds(Player medic, Character t) { return !golden(t) || medic != null && count(medic, GOLD) > 0; }
+
+    /** What it took: for golden blood the bag, into him. "" for anyone else. */
+    static String spend(Player medic, Character t) {
+        if (!golden(t) || take(medic, GOLD, 1) < 1) return "";
+        useSelf(t, GOLD, null);
+        return " (an Rh-null blood bag went into him)";
+    }
+
+    /** Why this is not for him, asked before it is used up; null: it is. */
+    static String wrong(Character t, String name) { return name.equals("Blood bag") && golden(t) ? "golden blood takes no blood but its own: an Rh-null blood bag, or a Blood Pack" : null; }
+
+    /** The donors who may give now: "pc:" + the player of ours at home, or the group's name, and how many bags. */
+    static Map<String, Integer> donors(Production p) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        FalloutakPlugin pl = Menus.pl;
+        if (pl == null || p == null) return m;
+        for (Player q : pl.getServer().getOnlinePlayers()) {
+            Character c = pl.character(q);
+            if (golden(c) && !c.dead && !c.outside && c.survival.getOrDefault(Rules.Stat.BLOOD, c.max(Rules.Stat.BLOOD)) >= 0.5 * c.max(Rules.Stat.BLOOD) && given(p, "pc:" + q.getUniqueId()) == 0) m.put("pc:" + q.getUniqueId(), 1);
+        }
+        if (pl.roster != null) for (Population.Group g : pl.roster.pop.groups) {
+            if (!g.faction.isEmpty() || !golden(pl.roster.statblock(g.name))) continue;
+            int n = pl.roster.pop.grown(g.name) - given(p, g.name);
+            if (n > 0) m.put(g.name, n);
+        }
+        return m;
+    }
+
+    private static int given(Production p, String who) {
+        List<Double> l = p.golden.get(who);
+        if (l == null) return 0;
+        l.removeIf(t -> p.clock - t >= DONOR_DAYS * 24.0);
+        return l.size();
+    }
+
+    static int bags(Production p) { return donors(p).values().stream().mapToInt(x -> x).sum(); }
+
+    /** Why this cannot be made: nobody here has golden blood to give. */
+    static String refusal(Production p, Production.Recipe r) {
+        return !GOLD_RECIPE.equals(r.id) || bags(p) > 0 ? null : "nobody here has golden blood to give (Rh-null; a bag every " + DONOR_DAYS + " days from each who has it)";
+    }
+
+    /** A bag drawn: whose; a player's Blood falls by a donor's quarter. */
+    static String drawn(Production p) {
+        for (String who : donors(p).keySet()) {
+            p.golden.computeIfAbsent(who, k -> new ArrayList<>()).add(p.clock);
+            if (!who.startsWith("pc:")) return "out of one of " + who;
+            Player q = Menus.pl.getServer().getPlayer(java.util.UUID.fromString(who.substring(3)));
+            Character c = Menus.pl.character(q);
+            double max = c.max(Rules.Stat.BLOOD);
+            c.survival.put(Rules.Stat.BLOOD, c.survival.getOrDefault(Rules.Stat.BLOOD, max) - DONOR * max);
+            return "out of " + c.name + " (Blood −25 %)";
+        }
+        return "";
+    }
+
     /** The injectors (`04i` §6a): the Stimpak (gear, Fallout's), the Super Stimpak and the Hypo (Medicine IV). */
     static final List<String> INJECTORS = List.of("Stimpak", "Super Stimpak", "Hypo");
 
@@ -213,11 +281,13 @@ final class Meds {
                 return "Vitamin C tablets: a bottle of " + VITAMIN_C_DAYS + ", a tablet a day: every day a vitamin C day for "
                         + Math.round((c.vitaminAt - c.now()) / 24 + 1) + " days (scurvy, 04b §3c)";
             }
-            case "Blood bag" -> {
+            case "Blood bag", GOLD -> {
+                String no = wrong(c, name);
+                if (no != null) return "! " + no;
                 double max = c.max(Rules.Stat.BLOOD), before = c.survival.getOrDefault(Rules.Stat.BLOOD, max);
                 c.survival.put(Rules.Stat.BLOOD, Math.min(max, before + BLOOD_BAG * max));
-                return "A blood bag: Blood " + Math.round(before) + " → " + Math.round(c.survival.get(Rules.Stat.BLOOD)) + " / " + Math.round(max)
-                        + " (the group must match: the GM's)";
+                return (name.equals(GOLD) ? "An Rh-null blood bag" : "A blood bag") + ": Blood " + Math.round(before) + " → " + Math.round(c.survival.get(Rules.Stat.BLOOD)) + " / " + Math.round(max)
+                        + (name.equals(GOLD) ? " (any group)" : " (the group must match: the GM's)");
             }
             case "Antivenom" -> {   // 04d §1 (RULED round 5): into a muscle, no kit, no check; by IV is the medic's (Poison)
                 return "Antivenom: " + Poison.treat(c, "antivenom-im", null, Double.NaN, Double.NaN, false, rnd);
@@ -403,6 +473,7 @@ final class Meds {
      */
     static String transfuse(Character donor, Character t) {
         if (donor == t) return "! not into yourself";
+        if (golden(t) && !golden(donor)) return "! golden blood takes no blood but its own";
         double dm = donor.max(Rules.Stat.BLOOD), db = donor.survival.getOrDefault(Rules.Stat.BLOOD, dm);
         if (db < 0.5 * dm) return "! you have too little blood to give (Blood under half)";
         double tm = t.max(Rules.Stat.BLOOD), tb = t.survival.getOrDefault(Rules.Stat.BLOOD, tm);
@@ -419,6 +490,7 @@ final class Meds {
             case "Super Stimpak" -> "bleeding stopped, Blood +25 %, +25 HP and 25 HELD for an hour, the healing rate +2 for 3 days,\nneeds +50 % for a day, a heart check (Endurance): right click or your Actions";
             case "Hypo" -> "combat resuscitation: a dying man stands up, +40 HP HELD for an hour, bleeding stopped, Pain −50;\nwhen the hour ends he is where he was: right click or your Actions";
             case "Trauma pack" -> "a medic's kit (10 minutes, Medicine 40): every bleeding stopped, Blood +50 %, +15 HP, Pain −40 for 4 h,\nthe healing rate +2 for 3 days, a broken leg splinted";
+            case GOLD -> "golden blood, out of one of the very few who have it: Blood +25 %, any group; whoever has it himself takes no other,\nand nobody can hold him under 0 HP or revive him without a bag of it";
             case "Blood Pack" -> "freeze-dried artificial red cells: Blood +40 %, any group, no cooling";
             case "Lysin" -> "phage lysins: an antibiotic course against any bacterial disease, at full, never aged";
             case "Virex" -> "a broad antiviral: a viral disease's immunity grows twice as fast for a week";

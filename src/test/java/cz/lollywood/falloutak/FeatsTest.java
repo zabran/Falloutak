@@ -174,9 +174,9 @@ class FeatsTest extends MockGame {
         assertTrue(far < 80);
         // the crits
         Battle.State s = new Battle.State();
-        assertEquals(20, Feats.crit(s, sheet("More Criticals", "Finesse")), 1e-9);
+        assertEquals(20, Feats.crit(s, sheet("More Criticals", "Finesse"), null), 1e-9);
         s.streak = 5;
-        assertEquals(5, Feats.crit(s, sheet("Psychopath")), 1e-9);
+        assertEquals(5, Feats.crit(s, sheet("Psychopath"), null), 1e-9);
         assertEquals(-10, Feats.better(sheet("Better Criticals", "Heavy Handed"), true));
         assertEquals(20, Feats.better(sheet("Better Criticals", "Heavy Handed"), false));
         Combat.Roll plain = new Combat.Roll(80, 50, 30, true, false, false, 0, 5), miss = new Combat.Roll(80, 90, -10, false, false, false, 0, 0);
@@ -475,7 +475,7 @@ class FeatsTest extends MockGame {
         assertEquals("! only one who lies dying", plugin.battle.surgeon(p, s, c, o));
         d.hp = 0;
         d.bleeding = 2;
-        assertTrue(plugin.battle.surgeon(p, s, c, o).contains("Medical Marvel"), "the sample man's own trait");
+        assertTrue(plugin.battle.surgeon(p, s, c, o).contains("golden blood"), "the sample man's own trait");
         d.traits.clear();
         String said = plugin.battle.surgeon(p, s, c, o);
         assertFalse(said.startsWith("!"), said);

@@ -226,8 +226,15 @@ final class Feats {
     }
 
     /** His crit chance beyond Luck and Sneak, in %. */
-    static double crit(Battle.State s, Character c) {
-        return c.other("crit") + (c.has("Psychopath") ? -5 + 2 * s.streak : 0);
+    static double crit(Battle.State s, Character c, Battle.Weapon w) {
+        return c.other("crit") + (w != null && w.melee() && c.hasPerk("Predator") ? PREDATOR : 0) + (c.has("Psychopath") ? -5 + 2 * s.streak : 0);
+    }
+
+    /** TODO 44: the beast's *Predator*, a crit in the hundred; the plant's *Deep Roots*, its DT while it stands where its turn began, or rooted. */
+    static final int PREDATOR = 10, ROOTS_DT = 2;
+
+    static int roots(Character c, Battle.State s, org.bukkit.Location at) {
+        return c.hasPerk("Deep Roots") && (Bodies.rooted(c) || s != null && s.turnAt != null && s.turnAt.getWorld().equals(at.getWorld()) && s.turnAt.distance(at) < 0.8) ? ROOTS_DT : 0;
     }
 
     /** ... and what multiplies it: *Varangian Blood* in its fury. */

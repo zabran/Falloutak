@@ -2366,6 +2366,125 @@
    "other": {
     "hp_max": 2
    }
+  },
+  {
+   "name": "Keen Senses",
+   "kind": "family",
+   "gate": "elvish body",
+   "alts": [],
+   "effect": "Perception +20 in the dark: a trap, an ambush, what lies hidden",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Long Watch",
+   "kind": "family",
+   "gate": "elvish body",
+   "alts": [],
+   "effect": "four hours of sleep do for eight",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {
+    "sleep_need": -0.5
+   }
+  },
+  {
+   "name": "Predator",
+   "kind": "family",
+   "gate": "beast body",
+   "alts": [],
+   "effect": "+10 % to a critical hit with your bare hands and any melee weapon",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Scent",
+   "kind": "family",
+   "gate": "beast body",
+   "alts": [],
+   "effect": "+30 Survival on a trail; you smell whoever hides within 5 blocks",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {
+    "track": 30,
+    "heartbeat": 5
+   }
+  },
+  {
+   "name": "Deep Roots",
+   "kind": "family",
+   "gate": "plant body",
+   "alts": [],
+   "effect": "nothing knocks you down; +2 DT while you stand where your turn began, or rooted",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {
+    "stands": 1
+   }
+  },
+  {
+   "name": "Canopy",
+   "kind": "family",
+   "gate": "plant body",
+   "alts": [],
+   "effect": "your leaves grow twice as fast",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Cold Blood",
+   "kind": "family",
+   "gate": "undead body",
+   "alts": [],
+   "effect": "the window of your clinical death twice as long again",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Slow Burn",
+   "kind": "family",
+   "gate": "undead body",
+   "alts": [],
+   "effect": "half the Pain gained",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {
+    "pain_gain": -0.5
+   }
+  },
+  {
+   "name": "Upgrade Port",
+   "kind": "family",
+   "gate": "synthetic body",
+   "alts": [],
+   "effect": "one more brain slot for an implant",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
+   "name": "Self-Diagnosis",
+   "kind": "family",
+   "gate": "synthetic body",
+   "alts": [],
+   "effect": "you mend yourself with no kit: an hour's work a day, a tenth of your Engineering in HP",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
   }
  ]
 }

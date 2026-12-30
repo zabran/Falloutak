@@ -368,7 +368,10 @@ final class Talks {
         Integer m = "Ammo".equals(type) ? moneyWorth(type + "|" + tier + "|" + r, Travel.years()) : null;   // 160: by the world's clock
         if (m != null) return m;
         Double w = type == null ? null : WORTHS.get(type + "|" + tier + "|" + r);
-        if (w == null && type != null && r > 1) { Double w1 = WORTHS.get(type + "|" + tier + "|1"); if (w1 != null) w = w1 * r; }
+        if (w == null && type != null) for (int q = 1; q < r; q++) {   // a row the market has not priced yet: never under what its commoner ones come to (the Rh-null bag over the blood bag's)
+            Double w1 = WORTHS.get(type + "|" + tier + "|" + q);
+            if (w1 != null) w = Math.max(w == null ? 0 : w, w1 * r / q);
+        }
         return w != null ? w : value(tier, rarity);
     }
 

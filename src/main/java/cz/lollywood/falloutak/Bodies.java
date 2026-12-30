@@ -176,7 +176,7 @@ final class Bodies {
     /** One game hour: the leaves grow, the roots let go, a march pulls them out. */
     static void hour(Character c) {
         if (c.other("rooting") <= 0) return;
-        c.leafDays = Math.min(LEAF_DAYS, c.leafDays + 1 / 24.0);
+        c.leafDays = Math.min(LEAF_DAYS, c.leafDays + (c.hasPerk("Canopy") ? 2 : 1) / 24.0);
         if (rooted(c) && (c.walking || c.rootsOut >= 0 && c.timeAbs() >= c.rootsOut - 1e-9)) { free(c); c.news.add("your roots are in: you can walk"); }
     }
 

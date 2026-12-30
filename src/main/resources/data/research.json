@@ -914,6 +914,7 @@
    "name": "Blood bank",
    "recipes": [
     "collect-a-blood-bag",
+    "collect-an-rh-null-blood-bag",
     "make-hemostatic-gauze"
    ],
    "science": "Medicine",

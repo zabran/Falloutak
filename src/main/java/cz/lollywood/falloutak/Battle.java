@@ -682,6 +682,8 @@ public final class Battle implements Listener {
         int rally;
         /** TODO 59 ({@link Feats}): his own turns so far; the hits in a row; the AP only movement can use; a kill paid back this turn; the turns of
          *  a fallen ally's fury left and how many had fallen; the to-hit of the attack on him; Dead Man's Hand spent; he faints; his word spoken this round. */
+        /** TODO 44: where his turn began ({@link Feats#roots}). */
+        Location turnAt;
         int ownTurns, streak, varangian, fallen, against, spokenRound;
         double free;
         boolean reaped, killed, handUsed, faints;
@@ -2550,16 +2552,17 @@ public final class Battle implements Listener {
         Character t = o.c();
         if (!Feats.is(c, "Field Surgeon")) return "! you are no field surgeon";
         if (t.dead || t.inArrest() || t.hp > 0) return "! only one who lies dying";
-        if (t.has("Medical Marvel")) return "! Medical Marvel: nobody can stabilise " + o.name();
+        if (!Meds.holds(p, t)) return "! golden blood: nobody can stabilise " + o.name() + " without an Rh-null blood bag";
         if (p.getLocation().distance(o.e().getLocation()) > MedDarts.HAND_REACH + 1e-9) return "! step next to " + o.name();
         if (s.fight.operated.contains(o.e().getUniqueId())) return "! you have done all you could for " + o.name() + " in this fight";
         if (!pay(p, s, c, SURGEON_AP, "the knife and the clamps")) return "! not enough AP (" + SURGEON_AP + ")";
         s.fight.operated.add(o.e().getUniqueId());
+        String bag = Meds.spend(p, t);
         t.healReal(1 - t.hp);
         t.bleeding = 0;
         if (o.e() instanceof Player q) Log.send(q, Component.text(p.getName() + " has you back: 1 HP, the bleeding stopped.", NamedTextColor.GREEN));
         show(p, s, c, o.name() + " is back at 1 HP");
-        return o.name() + " is back at 1 HP, the bleeding stopped (Field Surgeon, once a fight).";
+        return o.name() + " is back at 1 HP, the bleeding stopped (Field Surgeon, once a fight)" + bag + ".";
     }
 
     /** A dose by hand (TODO 15): within {@link MedDarts#HAND_REACH} blocks, {@link MedDarts#HAND_AP} AP, no roll. */
@@ -3289,7 +3292,7 @@ public final class Battle implements Listener {
         else if (carries > 0) s.muffled = true;
         s.reach = Math.max(s.reach, shotReach(w, s.acc.get(w.tag)));   // the 114th: its gun's own reach (JA2's volume)
         boolean silent = s.sneaking && unseen(s, a.target(), p);   // TODO 59: Silent Death
-        double cc = (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c)) * (off ? 2 : 1) * Feats.critTimes(s);   // 05d round 5: the unaware; TODO 59
+        double cc = (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c, w)) * (off ? 2 : 1) * Feats.critTimes(s);   // 05d round 5: the unaware; TODO 59
         int better = Feats.better(c, w.melee()), downBefore = Feats.down(s);
         int pt = Combat.partTerm(a.part(), m.aimed(), sh.blocks);
         StringBuilder laurel = new StringBuilder();   // what his achievements did to the roll
@@ -3877,7 +3880,7 @@ public final class Battle implements Listener {
             if (!arc) raw = Ground.take(s.fight, p.getLocation(), from, hitAt, s.stance(), raw, w.ammoPenetration, "", held);   // TODO 280: the base's wall he stands behind
             if (!arc) raw = wallTake(p, from, raw, w.ammoPenetration, bullet, held);   // 05c §11: a pavise set down in front of him first
             if (!arc) raw = shieldTake(p, s, c, from, raw, w.ammoPenetration, bullet, held);
-            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind), c.drAt(hitAt, kind), Combat.through(hitAt, deg));
+            int dmg = Combat.damage(raw, 1, 0, w.ammoPenetration, c.dtAt(hitAt, kind) + Feats.roots(c, s, p.getLocation()), c.drAt(hitAt, kind), Combat.through(hitAt, deg));
             if (arc) elec += dmg;
             if (w.shockMax > 0) {   // a stun weapon's shock (round 3), through the Isolation
                 int zap = Combat.damage(w.shockMin + rnd.nextInt(w.shockMax - w.shockMin + 1), 1, 0, 0, c.dtAt(hitAt, "Isolation"), c.drAt(hitAt, "Isolation"), false);
@@ -4400,7 +4403,7 @@ public final class Battle implements Listener {
         boolean unaware = unaware(s.fight, tg) || unseen(s, te, p);   // TODO 26: unseen = unaware
         s.attacked = true;
         StringBuilder laurel = new StringBuilder();
-        Combat.Roll r = Feats.lucky(c, Laurels.roll(c, th.chance(), (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c)) * (unaware ? 2 : 1) * Feats.critTimes(s), 0, me[Rules.L],
+        Combat.Roll r = Feats.lucky(c, Laurels.roll(c, th.chance(), (Rules.critChance(me, Capers.rule("luck") ? 0 : c.skill("Sneak")) + Feats.crit(s, c, null)) * (unaware ? 2 : 1) * Feats.critTimes(s), 0, me[Rules.L],
                 Feats.better(c, false), jinxed(c), d100, laurel), false, d100, laurel);
         StringBuilder log = new StringBuilder("Threw the " + (fire ? "fire bottle" : kind.equals("smoke") ? "smoke pot" : kind.equals("flash") ? "flashbang" : (kind.equals("gas") ? "riot gas" : kind.equals("emp") ? "pulse" : "frag") + " grenade") + " at " + (tg != null ? tg.name : te != null ? who(te) : "the ground") + ", " + blocks
                 + " blocks (" + (fire ? Combat.FIRE_BOTTLE_AP : 4) + " AP). To hit " + th.chance() + " % =");
@@ -4925,7 +4928,7 @@ public final class Battle implements Listener {
      *  takes the whole turn (Andor), so all your AP; Medical Marvel: nobody can stabilise you while dying. */
     String firstAid(Player p, Character c) {
         if (c.bleeding <= 0) return "nothing bleeds";
-        if (c.hp <= 0 && c.has("Medical Marvel")) return "Medical Marvel: nobody can stabilise you while you are dying (no first aid)";
+        if (c.hp <= 0 && !Meds.holds(p, c)) return "Medical Marvel: nobody can stabilise you while you are dying (no first aid) without an Rh-null blood bag";
         State s = states.get(p.getUniqueId());
         if (s == null) { c.bleeding = 0; Sfx.at(p.getLocation(), "firstaid"); return "first aid (Medicine): the bleeding stops"; }
         if (s.enemyTurn) return "the raiders' turn: wait";
@@ -5551,6 +5554,7 @@ public final class Battle implements Listener {
         int shockAp = lost ? 0 : Math.min(c.apMax(), s.apLoss);   // 05d round 5: a shock last round
         s.apLoss = 0;
         Feats.tick(pl);   // TODO 59
+        s.turnAt = p.getLocation().clone();
         if (s.fight != null) { if (s.fight.round <= 1) s.ownTurns = 0; Feats.turn(s, c, fallen(s.fight)); Feats.stranger(this, p, s, c); }
         if (lost) s.free = 0;
         int carry = lost ? 0 : Math.max(0, Math.min(s.carry, c.apMax()));   // 05d round 7: unused AP carried, at most the max

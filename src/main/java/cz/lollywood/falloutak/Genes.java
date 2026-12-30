@@ -186,7 +186,10 @@ public final class Genes {
     static double heartbeat(Character c) { return c == null ? 0 : c.other("heartbeat"); }
 
     /** Spotting a trap or an ambush +this ({@code spot}; {@code spot_f} only in a woman's eyes). */
-    static double spot(Character c) { return c == null ? 0 : c.other("spot") + (c.female ? c.other("spot_f") : 0); }
+    static double spot(Character c) { return c == null ? 0 : c.other("spot") + (c.female ? c.other("spot_f") : 0) + (c.hasPerk("Keen Senses") && c.night() ? KEEN : 0); }
+
+    /** TODO 44, the elvish *Keen Senses*: in the dark. */
+    static final int KEEN = 20;
 
     /** Taking a trap apart +this ({@code wires}: red and green are one colour to it). */
     static double wires(Character c) { return c == null ? 0 : c.other("wires"); }

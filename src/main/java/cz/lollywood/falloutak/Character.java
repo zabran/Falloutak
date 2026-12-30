@@ -473,11 +473,14 @@ public final class Character {
     /** A perk every so many levels: the template's, one more with the trait Skilled (TODO 59); 0 = none ever. */
     public int perkRate() { return templatePerkRate <= 0 ? 0 : templatePerkRate + (has("Skilled") ? 1 : 0); }
 
+    /** A perk's gate: the skills', or, a family's (TODO 44), a body of that family. */
+    boolean gate(double[] v, Data.Perk p) { return p.family().isEmpty() ? Rules.gateMet(v, p) : p.family().equals(tpl().family()); }
+
     /** The perks this character may pick now: the gate met (permanent values), not taken, not parked (parts 7-8). */
     public List<Data.Perk> perksOpen() {
         double[] v = skills(true);
         List<Data.Perk> l = new ArrayList<>();
-        for (Data.Perk p : Data.PERKS.values()) if (!p.parked() && !hasPerk(p.name()) && Rules.gateMet(v, p) && !(p.name().equals("Comprehension") && has("Doomsday Prepper"))) l.add(p);
+        for (Data.Perk p : Data.PERKS.values()) if (!p.parked() && !hasPerk(p.name()) && gate(v, p) && !(p.name().equals("Comprehension") && has("Doomsday Prepper"))) l.add(p);
         return l;
     }
 
@@ -489,7 +492,7 @@ public final class Character {
         if (perksDue() <= 0) return "! no perk to pick now (one every " + perkRate() + " levels)";
         if (p.parked()) return "! " + p.name() + " waits for part 8 (research)";
         if (hasPerk(p.name())) return "! " + p.name() + " is taken already";
-        if (!Rules.gateMet(skills(true), p)) return "! the gate is not met: " + p.gate();
+        if (!gate(skills(true), p)) return "! the gate is not met: " + p.gate();
         String b = bound == null ? "" : bound.trim();
         if (p.bound() && b.isEmpty()) return "! name the thing " + p.name() + " is bound to";
         if (p.name().equals("Tag!")) {

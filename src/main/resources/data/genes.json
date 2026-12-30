@@ -489,7 +489,7 @@
    "slot": "Blood",
    "tier": "T2",
    "load": 0,
-   "text": "HP +5; nobody can stabilise you (no Field Surgeon, no first aid when dying)",
+   "text": "HP +5; nobody can stabilise or revive you (no Field Surgeon, no first aid when dying) without an Rh-null blood bag; no other man's blood is for you",
    "free": true,
    "real": "golden blood, some 50 people known: takes only Rh-null blood, so no transfusion saves him",
    "rule": "Medical Marvel"

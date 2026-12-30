@@ -304,6 +304,9 @@ public final class Data {
      */
     public record Perk(String name, String kind, String gate, List<Alt> alts, String effect, boolean parked, boolean bound,
                        int[] mods, Map<String, Double> other, List<List<Alt>> also) {
+        /** TODO 44: whose bodies alone may take it (a template's family: "elvish", "beast", "plant", "undead", "synthetic"); "" anybody by its gate. */
+        public String family() { return kind.equals("family") ? gate.substring(0, gate.indexOf(' ')) : ""; }
+
         public boolean hasNumbers() {
             for (int m : mods) if (m != 0) return true;
             return !other.isEmpty();

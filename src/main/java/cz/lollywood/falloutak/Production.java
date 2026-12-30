@@ -1071,6 +1071,8 @@ final class Production {
         List<String> tasks = new ArrayList<>();
     }
 
+    /** TODO 16 ({@link Meds#donors}): when each who has golden blood gave a bag (the clock's hours). */
+    Map<String, List<Double>> golden = new LinkedHashMap<>();
     List<Beast> beasts = new ArrayList<>();
     int beastNext = 1;
     /**
@@ -1568,6 +1570,8 @@ final class Production {
         if (sp != null) return "! " + sp;
         String men = Flesh.refusal(r);   // the 212th
         if (men != null) return "! " + men;
+        String gold = Meds.refusal(this, r);   // TODO 16
+        if (gold != null) return "! " + gold;
         if (r.builds != null) {   // THE 188th: it needs floor in a space (a raise gives its own tier's back)
             if (spaces.isEmpty() && !prologue) ground();   // a base that is not the shelter stands on open ground
             Building up = toRaise(r, b);
@@ -1595,6 +1599,7 @@ final class Production {
         j.newSpace = newSpace;
         j.recipe = r.id;
         j.runs = Math.max(0, runs);
+        if (Meds.GOLD_RECIPE.equals(r.id)) j.runs = j.runs == 0 ? Meds.bags(this) : Math.min(j.runs, Meds.bags(this));
         j.rarity = Math.max(1, Math.min(4, rarity));
         if (Research.prototype(r)) {   // round 4: a researcher leads, the way's own crew builds it
             Research.Card c = Research.cardOf(r);
@@ -3570,6 +3575,7 @@ final class Production {
         }
         if (DIG_ID.equals(r.id)) made.add(dug(j));   // THE 188th (TODO 207): the new floor
         if (WAY_ID.equals(r.id)) made.add(cleared());   // TODO 119
+        if (Meds.GOLD_RECIPE.equals(r.id)) made.add(Meds.drawn(this));   // TODO 16
         // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
         // should be fine for any T4 use"*: Tier III water or better caps nothing
         Kind kd = b.kind();

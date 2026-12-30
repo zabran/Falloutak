@@ -470,6 +470,7 @@ final class Menus {
             for (Map.Entry<String, Integer> e : Meds.selfUse(p).entrySet()) {   // 04i: vitamin C, a blood bag, antivenom, the vaccines
                 String mn = e.getKey();
                 b.add(btn("Use " + mn + " (" + e.getValue() + ")", "a dose, on yourself", x -> {
+                    if (Meds.wrong(c, mn) != null) { say(x, "! " + Meds.wrong(c, mn)); actions(x); return; }
                     if (Meds.take(x, mn, 1) < 1) return;
                     say(x, Meds.useSelf(c, mn, pl.rnd));
                     actions(x);
@@ -508,6 +509,19 @@ final class Menus {
                     actions(x);
                 }));
                 else cannot.add("Recharge: no charging point near (a redstone block within 3 blocks)");
+                if (c.hasPerk("Self-Diagnosis") && c.hp < c.hpMax() && !c.dead) {   // TODO 44
+                    String no = Try.again(c, "mend yourself");
+                    int hp = Math.max(1, (int) Math.round(c.skill("Engineering") / 10));
+                    if (!no.isEmpty()) cannot.add("Mend yourself: once a day");
+                    else if (pl.battle.inBattle(p)) cannot.add("Mend yourself: not in rounds");
+                    else b.add(btn("Mend yourself (+" + hp + " HP)", "an hour at your own hatch, no kit; once a day (Engineering ÷ 10)", x -> {
+                        Try.wait(c, "mend yourself", 24);
+                        String news = Hud.pass(c, 60);
+                        c.healReal(hp);
+                        say(x, "An hour's work on yourself: HP " + c.hp + "/" + c.hpMax() + "." + (news == null ? "" : " " + news));
+                        actions(x);
+                    }));
+                }
                 b.add(btn("Take a cell", "a unit of Power II or better from your pack: III = a day on the road, II a third, IV three days", x -> { say(x, Company.cell(x, c)); actions(x); }));
             }
             double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
@@ -873,10 +887,11 @@ final class Menus {
                 on(x, whoOf(o.entity()));
             }));
         if (!t.dead && !t.inArrest())
-            for (String mn : List.of("Blood bag", "Blood Pack", "Antivenom", "Rehydration salts", "Home ORS", "Virex", "Antiretrovirals")) {   // 04i: given by the medic
+            for (String mn : List.of("Blood bag", Meds.GOLD, "Blood Pack", "Antivenom", "Rehydration salts", "Home ORS", "Virex", "Antiretrovirals")) {   // 04i: given by the medic
                 int n = Meds.count(p, mn);
                 if (n <= 0) continue;
                 b.add(btn("Give " + mn + " (" + n + ")", "a dose, on " + o.name(), x -> {
+                    if (Meds.wrong(t, mn) != null) { say(x, "! " + o.name() + ": " + Meds.wrong(t, mn)); on(x, whoOf(o.entity())); return; }
                     if (Meds.take(x, mn, 1) < 1) return;
                     String r = Meds.useSelf(t, mn, pl.rnd);
                     say(x, o.name() + ": " + r);
@@ -975,14 +990,17 @@ final class Menus {
         if (t.now() - t.lastReviveTry < 1.0 / 60 - 1e-9) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
         if (eq.equals("adrenaline") && !Items.take(p, "gear:Adrenaline")) return;
         t.lastReviveTry = t.now();
+        boolean none = !Meds.holds(p, t);   // TODO 16: golden blood
+        String bag = none ? "" : Meds.spend(p, t);
         double ch = t.revivalChance(me.skill("Medicine"), Rules.EQUIPMENT.get(eq));
         boolean sure = Rules.sure(ch);   // TODO 36: a check, a roll below the need
         int d = sure ? 0 : 1 + pl.rnd.nextInt(100);
         String how = sure ? "sure (no roll)" : pct(ch) + ", rolled " + d;
         if (!sure && d > ch && Laurels.twice(t)) { d = 1 + pl.rnd.nextInt(100); how += ", again (Hopebringer) " + d; }
         if (!sure && d > ch && Feats.breaks(t)) { d = (int) Math.floor(ch); how += ", LUCKY BREAK"; }
-        if (t.has("Medical Marvel") || (!sure && d > ch)) {
-            String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (t.has("Medical Marvel") ? "failed (Medical Marvel: nobody can)"
+        how += bag;
+        if (none || (!sure && d > ch)) {
+            String r = "Revival of " + o.name() + " (" + eq + "): " + how + ": " + (none ? "failed (golden blood: nobody can without an Rh-null blood bag)"
                     : t.reviveFailed(Rules.revivalFailure(1 + pl.rnd.nextInt(100), me.skill("Medicine"), ch))) + ".";
             say(p, "! " + r);
             o.tell(r, NamedTextColor.RED);

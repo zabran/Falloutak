@@ -5848,6 +5848,53 @@
    "better": "the base's own blood: a donor's ~0.45 l in a bag that keeps it (at most every 3 months a donor)"
   },
   {
+   "id": "collect-an-rh-null-blood-bag",
+   "name": "Collect an Rh-null blood bag",
+   "building": "Infirmary",
+   "tier": 3,
+   "skill": "Medicine",
+   "min": 50,
+   "hours": 1,
+   "days": 0,
+   "known": "research",
+   "makes": [
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "count": 1,
+     "rarity": 3,
+     "items": [
+      "Rh-null blood bag"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "count": 1,
+     "rarity": 1,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Saline"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Blood bank",
+   "better": "golden blood for whoever takes no other, and for anyone else: only out of one who has it himself, a bag every 3 months"
+  },
+  {
    "id": "make-hemostatic-gauze",
    "name": "Make hemostatic gauze",
    "building": "Infirmary",
