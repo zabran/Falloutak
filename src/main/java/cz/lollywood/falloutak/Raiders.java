@@ -326,6 +326,7 @@ final class Raiders {
         Path.P start = new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ());
         Battle.State any0 = b.state(any);
         Set<Path.P> taken = any0 == null ? new HashSet<>() : taken(any0, u, any);
+        if (t.swims) { Waters.cross(this, f, le, t, taken, ol, o, () -> { if (any0 != null) b.checkOver(any, any0, b.pl.character(any)); }); return; }   // TODO 94
         Path.World world = new Path.World() {
             public boolean canStand(int x, int y, int z) {
                 Block fb = w.getBlockAt(x, y, z);
@@ -451,7 +452,7 @@ final class Raiders {
     }
 
     /** One attack of a creature (or a gunner gone to his knife) on another danger. */
-    private void strike(Battle.Fight f, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o) {
+    void strike(Battle.Fight f, LivingEntity le, Battle.Target t, LivingEntity ol, Battle.Target o) {
         if (t.dead || t.dying() || t.down || t.out || o.dead || o.escaped || ol.isDead()) return;
         if (o.talking && f.talk != null) b.allies(f, t.group);   // 09d round 5: allies of convenience, or the talk cut short
         Location face = le.getLocation().clone();
@@ -962,6 +963,7 @@ final class Raiders {
             t.melee = true;
             q.add(() -> { say(p, t.name + (t.gunOff ? "'s gun is off" : "'s gun is done") + ": it fights with its " + t.attack + "."); b.label(le, t); });
         }
+        if (t.swims) { Waters.turn(this, p, s, c, le, t, u); return; }   // TODO 94: out of the water at him
         if (t.digs && (t.under || t.beastOf == null) && Burrow.turn(this, p, s, c, le, t, u)) return;   // TODO 77: the Krtek, from below
         if (t.melee || t.flees) { beast(p, s, c, le, t, u, inZone); return; }   // a broken gunman runs as the hunted animal does
         Ready rd = ready(le, t, u, q, m -> say(p, m));   // his gun seen to (dropped, broken, jammed, empty)
@@ -2254,6 +2256,7 @@ final class Raiders {
             }
             // 04b §5: a bite 40 %, a tusk's gore a dirty wound, claws and blades a cut
             b.hitPlayer(p, s, c, le.getLocation(), dmg, fx, crit, deg, log, t.attack.equals("bite") ? "bite" : t.attack.equals("gore") ? "dirty" : "cut", at);
+            if (dmg > 0 && t.drags && !c.dead) log.append(Waters.drags(b, p, s, c, le, t));   // TODO 94
             // `09b` §4 (Marek: *"radiation has made them several times bigger"*; 11-24: the small ticks are out, only the giant tick):
             // its bite carries what a tick carries (04b §5)
             if (dmg > 0 && t.name.startsWith("Giant tick")) Diseases.tickBite(c, b.rnd);

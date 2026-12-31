@@ -282,6 +282,7 @@ final class Travel {
             } catch (IOException | RuntimeException e) { /* a broken file: start again at the start */ }
         }
         applyCleared();
+        Quests.wild(map);   // TODO 94: what the hidden quests let loose
         start();
     }
 
@@ -888,9 +889,11 @@ final class Travel {
         scene.clear();
         dug.clear();
         sceneDifficulty = cond;
-        List<String> passed = new ArrayList<>(), avoided = new ArrayList<>();
+        List<String> passed = new ArrayList<>(), avoided = new ArrayList<>(), turned = new ArrayList<>();
+        String keeper = Waters.guarded();
         boolean friend = Feats.any(cs, "Animal Friend"), explorer = Feats.any(cs, "Explorer"), ham = Feats.any(cs, "Radio Ham"), heard = false;   // TODO 59
         for (WorldMap.Encounter e : encs) {
+            if (!keeper.isEmpty() && e.type().equals("fight")) { turned.add(e.kind().name()); continue; }   // TODO 94
             if (explorer && generic(e.kind())) { avoided.add(e.kind().name()); continue; }
             if (friend && e.type().equals("fight") && Taming.animal(e.kind().key()) != null) e = new WorldMap.Encounter(e.kind(), "sight", e.count());
             boolean fight = e.type().equals("fight");
@@ -926,6 +929,7 @@ final class Travel {
         if (heard) out.append("\n").append("Your Radio Ham lifts a hand: they are on the air, close, and they have not seen you.");
         if (warned) out.append("\n").append("Your animal stops, nose in the wind: it knew of them before you did.");
         if (!passed.isEmpty()) out.append("\n").append("Unseen, and they did not notice you either: you passed each other by (").append(String.join("; ", passed)).append(").");
+        if (!turned.isEmpty()) out.append("\n").append("Something came down to the bank (").append(String.join("; ", turned)).append("). The water moved, all of it at once, and they went the way they had come: ").append(keeper).append(" keeps this lake.");
         if (!avoided.isEmpty()) out.append("\n").append("Your Explorer knows a way round: ").append(String.join("; ", avoided)).append(".");
         if (!scene.isEmpty()) out.append("\n").append(sceneText());
         out.append(dangerSensed(cs));
@@ -1378,6 +1382,7 @@ final class Travel {
         List<int[]> holes = new ArrayList<>();
         while (day - tickDay >= 7 && n < 520) { tick.step(); holes.addAll(Burrow.week(map, DIG)); Overgrowth.week(map, DIG); tickDay += 7; n++; }
         if (n == 0) return "";
+        Quests.wild(map);   // TODO 94
         String fell = Burrow.news(map, holes, pi, pj, Burrow.NEWS_KM);
         if (!fell.isEmpty()) tellGm(fell);
         if (tickFile != null) tick.save(tickFile);
@@ -1635,6 +1640,8 @@ final class Travel {
             return;
         }
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
+        Component water = Waters.line();   // TODO 94
+        if (water != null) lines.add(water);
         String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59
         if (!scout.isEmpty()) lines.add(line(scout, NamedTextColor.GREEN));
         Company.lines(pl, p, lines);   // the 216th: who is with him and what they need

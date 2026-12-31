@@ -154,6 +154,7 @@ final class Burrow {
     /** Nobody moves, it feels nobody: a round it listens, then it comes up to hear. True: that was its turn. */
     static boolean listens(Battle b, Battle.Fight f, LivingEntity le, Battle.Target t) {
         if (t == null || !t.under || le == null) return false;
+        if (t.swims) return Waters.waits(b, f, t);
         if (!t.listened) { t.listened = true; b.tell(f, "The ridge stops: " + t.name + " feels nobody move.", NamedTextColor.GRAY); return true; }
         show(le, t);
         b.label(le, t);
@@ -164,8 +165,9 @@ final class Burrow {
     /** A blast in the ground over it: up it comes, stunned (its ears are the ground). */
     static String shaken(LivingEntity le, Battle.Target t) {
         if (!t.under) return "";
-        show(le, t);
+        if (t.swims) Waters.show(le, t); else show(le, t);
         t.apLoss = Math.max(t.apLoss, STUN_AP);
+        if (t.swims) return " The burst in the water brings it up, stunned (AP −" + STUN_AP + " next turn).";
         return " The burst shakes it out of the ground, stunned (AP −" + STUN_AP + " next turn).";
     }
 

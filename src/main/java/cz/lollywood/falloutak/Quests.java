@@ -57,6 +57,9 @@ final class Quests {
         Map<String, Integer> feeds = new LinkedHashMap<>();
         /** The waters its tub takes (item names). */
         List<String> waters = new ArrayList<>();
+        /** TODO 94: from this step on it looks after itself ("" never); how long it is as it was found, when it has eaten what a step asks for, at the end (m; 0: not told). */
+        String until = "";
+        double small, grown, full;
     }
 
     static final class Way {
@@ -86,6 +89,13 @@ final class Quests {
         Map<String, Integer> pays = new LinkedHashMap<>();
         String law = "";
         int least, most = -1;
+        /** TODO 94: taken by deep water ({@link Waters#here}), which becomes the creature's own ({@code home}), or at that water ({@code atHome}); so many times, so many days apart, what happens each time; at most so many of what it eats a day, of this tier at the best (0 any). */
+        boolean deep, home, atHome;
+        int times, apart, aDay, tierMost;
+        List<String> each = new ArrayList<>();
+        /** ... a "research" way's own card ({@link Research#own}: only while the quest asks), a "luck" way's find among what the party brings in. */
+        Research.Card card;
+        Find luck;
         /** What it brings: a chest where they stand ({@link Chests#spec}), hands of a people that join us ({@link Joining#arrive}), steps toward what a people wants ({@link Peoples#move}), what each one served thinks of it. */
         List<String> chest = new ArrayList<>();
         Hands hands;
@@ -157,10 +167,13 @@ final class Quests {
     static final class Hands { String from = "", job = ""; int n; }
 
     /** A creature that comes to live with the players by this way: its statblock, the name it is kept by, what it can be taught ({@link Training.Task}), how much of it. */
-    static final class Beast { String foe = "", name = ""; List<String> can = new ArrayList<>(); int most = 1; }
+    static final class Beast { String foe = "", name = ""; List<String> can = new ArrayList<>(); int most = 1; /** TODO 94: it lives in the water it was brought to ({@link Waters}), no head of the herd. */ boolean water; }
+
+    /** TODO 94: what becomes of those nobody keeps: from so many years after day D this creature in so many of the deep lakes (a share; two at least), and in the lake by which one was let go. */
+    static final class Wild { String foe = "", name = ""; double years = 3, share = 0.08, km = 1, day = 0.1, night = 0.1; double[] season = {0.3, 1, 1, 1}; int sneak = 80; }
 
     /** The quest's end: its text and its own XP (beside its stages'), as a stage's; and what it locks or opens (12-07 (3)). */
-    static final class End { String text = ""; List<Speech.Line> speech = new ArrayList<>(); List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); }
+    static final class End { String text = ""; List<Speech.Line> speech = new ArrayList<>(); List<Pair> pairs = new ArrayList<>(); long xp; int level; double size; List<String> locks = new ArrayList<>(), opens = new ArrayList<>(); /** TODO 94: who the creature has become, theirs from now on. */ Beast beast; }
 
     /** The base whose items a quest locks or opens (the plugin's; a test's own). */
     static Base base;
@@ -194,10 +207,11 @@ final class Quests {
         Care care = new Care();
         List<Stage> stages = new ArrayList<>();
         End end = new End();
+        Wild wild;
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt", "research", "luck");
 
     static boolean delivers(Way w) { return w.kind.equals("give") || w.kind.equals("deliver"); }
 
@@ -243,6 +257,9 @@ final class Quests {
         Map<String, Integer> tried = new LinkedHashMap<>();
         /** The day a step with a term opened ({@link Stage#within}). */
         Map<String, Integer> opened = new LinkedHashMap<>();
+        /** TODO 94: the sector of the water it lives in; a way's last day and how much of it that day ("step:way"). */
+        int[] home;
+        Map<String, int[]> lately = new LinkedHashMap<>();
         /** What was said to them, word for word ({@link Speech}); the last of it till whoever pressed the button has read it. */
         List<Speech.Said> heard = new ArrayList<>();
         transient Speech.Said fresh;
@@ -260,6 +277,8 @@ final class Quests {
     static double skill(Character c, Way w) { return c.skill(w.skill); }
 
     static final List<Kept> kept = new ArrayList<>();
+    /** TODO 94: the quests whose creatures run wild already, and those let go that will ("quest:i:j"). */
+    static final List<String> wild = new ArrayList<>(), released = new ArrayList<>();
     static Path file, defsFile;
     private static final Gson GSON = new GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create();
 
@@ -268,11 +287,21 @@ final class Quests {
         file = dataFolder.resolve("quest-state.json");
         loadDefs();
         kept.clear();
+        wild.clear();
+        released.clear();
         try {
             String t = Store.readText(file);
             if (t == null) return;
-            Kept[] a = new Gson().fromJson(JsonParser.parseString(t).getAsJsonObject().get("kept"), Kept[].class);
+            JsonObject o = JsonParser.parseString(t).getAsJsonObject();
+            Kept[] a = new Gson().fromJson(o.get("kept"), Kept[].class);
             if (a != null) kept.addAll(List.of(a));
+            for (Kept k : kept) {   // TODO 94: one kept since before its quest's steps had names
+                Def d = def(k);
+                if (d != null && Affairs.is(d) && k.passed.isEmpty()) for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) k.passed.put(d.stages.get(i).id, "");
+                cards(k);
+            }
+            if (o.has("wild")) o.getAsJsonArray("wild").forEach(e -> wild.add(e.getAsString()));
+            if (o.has("released")) o.getAsJsonArray("released").forEach(e -> released.add(e.getAsString()));
             Core.LEFT.clear();
             for (Kept k : kept) if (k.core != null) Core.LEFT.putAll(k.core);
         } catch (Exception e) { /* a broken file: nothing kept */ }
@@ -291,6 +320,7 @@ final class Quests {
                 Def d = GSON.fromJson(e, Def.class);
                 defs.put(d.key, d);
                 for (Stage s : d.stages) for (Way w : s.ways) if (w.beast != null) Training.own(w.beast);
+                if (d.end.beast != null) Training.own(d.end.beast);
             }
             return defs.size() + " hidden quests, " + foes.size() + " of their creatures";
         } catch (Exception e) {
@@ -304,6 +334,8 @@ final class Quests {
         if (file == null) return;
         JsonObject o = new JsonObject();
         o.add("kept", new Gson().toJsonTree(kept));
+        o.add("wild", new Gson().toJsonTree(wild));
+        o.add("released", new Gson().toJsonTree(released));
         Store.save(file, o);
     }
 
@@ -362,6 +394,14 @@ final class Quests {
             tellGm("hidden quest '" + d.name + "': " + c.name + " caught " + d.called + " (keep it or let it go: his Actions menu)");
             return d.find.text + " (the Actions menu: keep it or let it go)";
         }
+        for (Kept k : ofParty(p)) {   // TODO 94: what a step waits for, by luck, among what they bring in
+            Def d = def(k);
+            for (Stage s : open(k, d)) for (Way w : s.ways) {
+                if (!w.kind.equals("luck") || w.luck == null || !w.luck.catchKey.equals(catchKey) || rnd.nextDouble() >= chance(w.luck.share, n)) continue;
+                stageDone(k, d, s, w, "luck");
+                return w.luck.text;
+            }
+        }
         return null;
     }
 
@@ -375,6 +415,8 @@ final class Quests {
 
     static String letGo(Kept k) {
         kept.remove(k);
+        Def of = def(k);
+        if (of != null && of.wild != null && !over(k, of)) { int[] at = k.home != null ? k.home : Double.isNaN(Travel.pi) ? null : new int[]{(int) Travel.pi, (int) Travel.pj}; if (at != null) released.add(k.quest + ":" + at[0] + ":" + at[1]); }   // TODO 94: "let be, it will just evolve in time"
         save();
         boolean er = errand(def(k));
         tellGm("hidden quest '" + (def(k) == null ? k.quest : def(k).name) + "': " + k.ownerName + (er ? " gave up " : " let ") + called(k)
@@ -528,7 +570,7 @@ final class Quests {
     /** What a "give" way takes: carried items of its name or its type. */
     static boolean gives(Way w, String id) {
         String[] t = Items.thing(id);
-        if (t == null) return false;
+        if (t == null || w.tierMost > 0 && Integer.parseInt(t[1]) > w.tierMost) return false;
         return !w.give.isEmpty() ? w.give.equals(t[3]) : !w.giveType.isEmpty() && w.giveType.equals(t[0]);
     }
 
@@ -546,12 +588,21 @@ final class Quests {
         if (!delivers(w)) return "! not a delivery";
         Stage s = of(k, w);
         if (s == null) return "! not this stage's";
-        if (w.with.isEmpty() ? !withGiver(p, d) : !Affairs.with(w.with)) return "! hand it over to " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " in person: where they are";
-        int owed = w.count - deliveredOf(k, w), has = countGiven(p, w);
+        int day = Menus.pl == null ? k.day : Menus.pl.character(p).day();
+        if (w.atHome) { if (!atHome(k)) return "! at " + homeText(k); }
+        else if (w.with.isEmpty() ? !withGiver(p, d) : !Affairs.with(w.with)) return "! hand it over to " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " in person: where they are";
+        int owed = Math.min(w.count - deliveredOf(k, w), left(k, w, day)), has = countGiven(p, w);
+        if (owed <= 0) return "! it has eaten its fill today (" + w.aDay + " a day)";
         if (has <= 0) return "! you carry no " + what(w) + " (" + deliveredOf(k, w) + " of " + w.count + " delivered)";
         int n = Battle.removeIds(p, id -> gives(w, id), Math.min(owed, has));
         int now = deliveredOf(k, w) + n;
         k.delivered.put(dkey(k, w), now);
+        if (w.aDay > 0) {
+            k.lately.put(dkey(k, w), new int[]{day, w.aDay - left(k, w, day) + n});
+            k.log.add(dayTag() + "It ate " + n + " " + what(w) + " (" + now + " of " + w.count + ")" + sizeText(k, d) + ".");
+            save();
+            return now < w.count ? "It takes " + n + " " + what(w) + ": " + now + " of " + w.count + sizeText(k, d) + "." : stageDone(k, d, s, w, "feeding it " + w.count + " " + what(w));
+        }
         k.log.add(dayTag() + "You delivered " + n + " " + what(w) + " (" + now + " of " + w.count + ").");
         save();
         if (now < w.count) return "You hand over " + n + " " + what(w) + ": " + now + " of " + w.count + " delivered.";
@@ -565,7 +616,7 @@ final class Quests {
             for (Kept k : new ArrayList<>(of(p))) {
                 Def d = def(k);
                 for (Stage s : open(k, d)) for (Way w : s.ways)
-                    if (w.kind.equals("fight") && kinds.contains(w.foe)) { stageDone(k, d, s, w, "the fight won"); break; }
+                    if (w.kind.equals("fight") && kinds.contains(w.foe) || w.kind.equals("hunt") && kinds.contains("quest:" + w.foe) && foes.get(w.foe) != null && foes.get(w.foe).core() == null) { stageDone(k, d, s, w, "the fight won"); break; }   // TODO 94: a hunt that ends as any fight
             }
     }
 
@@ -604,6 +655,12 @@ final class Quests {
         for (Kept k : new ArrayList<>(of(p))) {
             Def d = def(k);
             for (Stage s : open(k, d)) for (Way w : s.ways) {
+                if (w.kind.equals("research") && w.card != null && Menus.pl != null && Menus.pl.production != null) {   // TODO 94: the creature itself is what shows how: studied whole, as any find (08 §2)
+                    Research.own(w.card);
+                    Research.Project r = Research.project(Menus.pl.production, w.card);
+                    if (r.status.isEmpty() && r.find <= 0) r.find = STUDIED;
+                    if (Research.done(Menus.pl.production, w.card)) { stageDone(k, d, s, w, "research"); break; }
+                }
                 if (!w.kind.equals("visit") || !p.getWorld().getName().equals(w.world)) continue;
                 org.bukkit.Location l = p.getLocation();
                 if (Math.hypot(l.getX() - w.x - 0.5, l.getZ() - w.z - 0.5) <= w.r && Math.abs(l.getY() - w.y) <= Math.max(4, w.r)) {
@@ -614,7 +671,7 @@ final class Quests {
         }
     }
 
-    static String what(Way w) { return !w.give.isEmpty() ? w.give : w.giveType + " (any)"; }
+    static String what(Way w) { return !w.give.isEmpty() ? w.give : w.giveType + (w.tierMost > 0 ? " I-" + Rules.roman(w.tierMost) : "") + " (any)"; }
 
     // ------------------------------------------------------------------ the care, day by day
     /**
@@ -626,6 +683,10 @@ final class Quests {
         List<String> news = new ArrayList<>();
         Def d = def(k);
         if (d == null || !k.kept || errand(d)) return news;
+        if (grown(k, d)) {   // TODO 94: it feeds itself, and mends
+            if (today - 1 > k.day) { k.health = Math.min(100, k.health + d.care.rise * (today - 1 - k.day)); k.day = today - 1; save(); }
+            return news;
+        }
         int hungry = 0, foul = 0;
         for (int day = k.day + 1; day <= today - 1; day++) {
             boolean fed = k.fedUntil >= day, clean = k.cleanUntil >= day;
@@ -633,7 +694,7 @@ final class Quests {
             if (!clean) foul++;
             if (fed && clean) {
                 k.health = Math.min(100, k.health + d.care.rise);
-                if (careStage(d, k.stage) != null) k.careDays++;
+                if (careWay(k, d) != null) k.careDays++;
             } else k.health -= d.care.fall * ((fed ? 0 : 1) + (clean ? 0 : 1));
             if (k.health <= 0) {
                 k.health = 0;
@@ -657,18 +718,134 @@ final class Quests {
 
     private static String cap(String s) { return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1); }
 
-    /** The care way of stage {@code i}, if it has one. */
-    static Way careStage(Def d, int i) {
-        if (i < 0 || i >= d.stages.size()) return null;
-        for (Way w : d.stages.get(i).ways) if (w.kind.equals("care")) return w;
+    /** The care way of the step that stands open, if it has one. */
+    static Way careWay(Kept k, Def d) {
+        for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("care")) return w;
         return null;
     }
 
     /** A care stage is done after its days of care with its health at least well. */
     static String careDone(Kept k, Def d) {
-        Way w = careStage(d, k.stage);
+        Way w = careWay(k, d);
         if (w == null || k.careDays < w.days || k.health < w.well) return null;
-        return stageDone(k, d, "its care");
+        return stageDone(k, d, of(k, w), w, "its care");
+    }
+
+    // ------------------------------------------------------------------ TODO 94: a creature that outgrows its tub
+    /** What the creature itself is worth to a card that studies it: a working item of the kind studied whole (08 §2). */
+    static final double STUDIED = 30;
+    /** What its tormentor takes of its health in a round nobody draws it off. */
+    static final double HARRY = 10;
+
+    /** It looks after itself: the step it waited for is passed. */
+    static boolean grown(Kept k, Def d) { return d != null && !d.care.until.isEmpty() && Affairs.passed(k, d.care.until); }
+
+    /** The cards its open and passed steps brought (a restart finds their work in the buildings again). */
+    static void cards(Kept k) {
+        Def d = def(k);
+        if (d == null) return;
+        List<Stage> open = open(k, d);
+        for (Stage s : d.stages) if (open.contains(s) || Affairs.passed(k, s.id)) for (Way w : s.ways) if (w.card != null) Research.own(w.card);
+    }
+
+    static boolean atHome(Kept k) { return Waters.at(Travel.map, k.home, Travel.pi, Travel.pj); }
+    static String homeText(Kept k) { return k.home == null ? "its water" : Waters.name(Travel.map, k.home[0], k.home[1]); }
+
+    /** Where, and when again, a way can be taken; "" here and now. */
+    static String where(Kept k, Character c, Way w) {
+        if (w.deep && !Waters.here()) return "by deep water: a lake of " + Txt.f(Waters.DEEP_KM2) + " km² and more (the nearest is " + Waters.nearest() + ")";
+        if (w.atHome && !atHome(k)) return "at " + homeText(k);
+        int[] l = w.apart > 0 ? k.lately.get(dkey(k, w)) : null;
+        int left = l == null ? 0 : l[0] + w.apart - c.day();
+        return left <= 0 ? "" : "again in " + left + (left == 1 ? " day" : " days");
+    }
+
+    /** What it still takes today. */
+    static int left(Kept k, Way w, int day) {
+        int[] l = k.lately.get(dkey(k, w));
+        return w.aDay <= 0 ? Integer.MAX_VALUE : l == null || l[0] != day ? w.aDay : Math.max(0, w.aDay - l[1]);
+    }
+
+    /** One of several times: what happened; "" when it was the last. */
+    static String once(Kept k, Way w, int day) {
+        int n = deliveredOf(k, w) + 1;
+        k.delivered.put(dkey(k, w), n);
+        k.lately.put(dkey(k, w), new int[]{day, 1});
+        String said = n <= w.each.size() ? w.each.get(n - 1) : "";
+        if (!said.isEmpty()) k.log.add(dayTag() + said);
+        save();
+        return n >= w.times ? "" : said + " (" + n + " of " + w.times + (w.apart > 0 ? "; again in " + w.apart + " days" : "") + ")";
+    }
+
+    static String times(Kept k, Way w) { return w.times > 1 ? " (" + deliveredOf(k, w) + " of " + w.times + ")" : ""; }
+
+    /** How long it is, m: its mass by what it has eaten, so its length by the cube root; 0: not told. */
+    static double length(Kept k, Def d) {
+        Care c = d.care;
+        if (c.full <= 0 || over(k, d)) return c.full;
+        double f = 0;
+        for (Stage s : d.stages) for (Way w : s.ways) if (w.aDay > 0) f = Affairs.passed(k, s.id) ? 1 : Math.min(1, k.delivered.getOrDefault(s.id + ":" + s.ways.indexOf(w), 0) / (double) w.count);
+        return Math.cbrt(Math.pow(c.small, 3) + f * (Math.pow(c.grown, 3) - Math.pow(c.small, 3)));
+    }
+
+    static String sizeText(Kept k, Def d) { double l = length(k, d); return l <= 0 ? "" : ", about " + Txt.f(Math.round(l * 10) / 10.0) + " m long"; }
+
+    /** What torments it leaves the party alone and goes for it; what happened, or null: nobody of ours is there. */
+    static String harried(String foe) {
+        for (Kept k : new ArrayList<>(kept)) {
+            Def d = def(k);
+            if (d == null || errand(d)) continue;
+            for (Stage s : open(k, d)) for (Way w : s.ways) {
+                if (!w.kind.equals("hunt") || !w.foe.equals(foe)) continue;
+                k.health = Math.max(0, k.health - HARRY);
+                String it = foes.get(foe).name();
+                if (k.health <= 0) { kept.remove(k); tellGm("hidden quest '" + d.name + "': " + k.ownerName + "'s " + called(k) + " was KILLED by " + it); }
+                save();
+                return it + " has had enough of waiting and turns on " + called(k) + (k.health <= 0 ? ". There is a swirl, and then nothing. " + cap(called(k)) + " is dead." : " (its health " + Math.round(k.health) + " %). Step to the edge and it comes for you instead.");
+            }
+        }
+        return null;
+    }
+
+    /** The end of it: who the creature has become is theirs, and lives where it was brought. */
+    private static void theirs(Kept k, Def d) {
+        if (d.end.beast == null || Menus.pl == null || Menus.pl.production == null) return;
+        Production p = Menus.pl.production;
+        Training.Kind kind = Training.own(d.end.beast);
+        Production.Beast b = kind.water() ? Training.add(p, kind) : Training.give(p, Menus.pl.base, kind, List.of());
+        b.name = d.end.beast.name;
+        if (kind.water()) { b.home = k.home; for (Training.Task t : kind.can()) b.tasks.add(t.name()); }
+        p.save();
+    }
+
+    /** Those nobody keeps ({@link Wild}): the kind known to the map, and its lairs once the years are there. */
+    static void wild(WorldMap m) {
+        if (m == null) return;
+        for (Def d : defs.values()) {
+            if (d.wild == null || !foes.containsKey(d.wild.foe) || Travel.years() < d.wild.years) continue;
+            String key = "quest:" + d.wild.foe;
+            m.kinds.put(key, new WorldMap.Kind(key, d.wild.name, d.wild.day, d.wild.night, 1, d.wild.season, "sight", 1, d.wild.km, foes.get(d.wild.foe).hp(), 1, d.wild.sneak, 1, 0, 100));
+            List<int[]> at = new ArrayList<>();
+            if (!wild.contains(d.key)) {
+                List<int[]> all = Waters.all(m);
+                java.util.Collections.shuffle(all, new Random(m.seed * 31 + 94));
+                at.addAll(all.subList(0, Math.min(all.size(), Math.max(2, (int) Math.round(all.size() * d.wild.share)))));
+                wild.add(d.key);
+            }
+            for (String s : new ArrayList<>(released)) {
+                String[] x = s.split(":");
+                if (!x[0].equals(d.key)) continue;
+                released.remove(s);
+                int[] n = Waters.nearest(m, Integer.parseInt(x[1]) + 0.5, Integer.parseInt(x[2]) + 0.5);
+                if (n != null) at.add(n);
+            }
+            for (int[] x : at) {
+                WorldMap.Src l = new WorldMap.Src(key, d.wild.foe, "", "quest", x[0], x[1], 0, 1, 1, d.wild.km, true, true);
+                l.boss = true;
+                m.lairs.add(l);
+            }
+            if (!at.isEmpty()) { save(); if (Travel.tick != null && Travel.tickFile != null) Travel.tick.save(Travel.tickFile); tellGm("hidden quest '" + d.name + "': " + d.wild.name + " in " + at.size() + " lakes now"); }
+        }
     }
 
     /** A chest with these things beside the quest's owner. */
@@ -684,7 +861,7 @@ final class Quests {
     /** The quests an achievement's use begins (255). */
     static void called(Player p, Character c, String achievement) { for (Def d : List.copyOf(defs.values())) if (d.call.equals(achievement) && !live(d.key)) take(p, c, d); }
 
-    static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, d.stages.get(k.stage), null, how); }
+    static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, Affairs.is(d) ? open(k, d).get(0) : d.stages.get(k.stage), null, how); }
 
     static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
         List<Stage> before = open(k, d);
@@ -701,6 +878,8 @@ final class Quests {
         if (s.chest != null && !s.chest.isEmpty()) chest(k, d, s.chest);   // TODO 106/110: a cache's chest where he found it
         if (k.stage >= d.stages.size()) { locks(d, d.end.locks, d.end.opens); for (Pair q : d.end.pairs) Diplomacy.relate(q.a, q.b, q.by, "the quest '" + d.name + "' done", "the game"); }
         if (k.stage >= d.stages.size()) awardParty(k, xpOf(d, d.end), "the quest '" + d.name + "' done");
+        if (k.stage >= d.stages.size()) theirs(k, d);   // TODO 94
+        cards(k);
         if (k.stage >= d.stages.size())     // done: the reputation it brings (12-04 (11): *"Trust - that is just reputation."*)
             for (var r : d.reward.entrySet()) {
                 Reputation.change(r.getKey(), r.getValue(), "the quest '" + d.name + "' done", "the game");
@@ -843,10 +1022,14 @@ final class Quests {
             case "give", "deliver" -> (w.button.isEmpty() ? "Hand over" : w.button) + " (" + w.count + " " + what(w) + ")";
             case "fight" -> (w.text.isEmpty() ? "a fight" : w.text) + (w.foe.isEmpty() ? "" : " (done when it is won)");
             case "visit" -> w.text.isEmpty() ? "go there" : w.text;
+            case "research" -> (w.text.isEmpty() ? "research it" : w.text) + (w.card == null ? "" : ": the card *" + w.card.name + "* in a Laboratory " + Rules.roman(w.card.lab) + study(w));
             case "track" -> (w.text.isEmpty() ? "track it down" : w.text) + " (Travel, Look for tracks: near where it lives)";
             default -> w.text.isEmpty() ? w.kind : w.text;
         };
     }
+
+    /** How far a "research" way's card has come. */
+    private static String study(Way w) { return Menus.pl == null || Menus.pl.production == null || !Research.CARDS.containsKey(w.card.id) ? "" : ", " + Math.round(Research.progress(Menus.pl.production, w.card)) + " %"; }
 
     // ------------------------------------------------------------------ the pages
     /** The Actions menu's buttons: one for each creature the player found. */
@@ -863,9 +1046,10 @@ final class Quests {
             if (errand(def(k))) continue;
             if (k.kept) catchUp(k, c.day());
             if (!kept.contains(k)) continue;
-            String tag = !k.kept ? ": keep it or let it go" : " (health " + Math.round(k.health) + " %" + (k.fedUntil < c.day() ? ", hungry" : "")
+            boolean grown = grown(k, def(k)), lacks = k.kept && !grown && (k.fedUntil < c.day() || k.cleanUntil < c.day());
+            String tag = !k.kept ? ": keep it or let it go" : grown ? sizeText(k, def(k)) : " (health " + Math.round(k.health) + " %" + (k.fedUntil < c.day() ? ", hungry" : "")
                     + (k.cleanUntil < c.day() ? ", foul water" : "") + ")";
-            b.add(btn((k.kept && (k.fedUntil < c.day() || k.cleanUntil < c.day()) ? "! " : "") + cap(called(k)) + tag, "what you found: its care and what it needs",
+            b.add(btn((lacks ? "! " : "") + cap(called(k)) + tag, "what you found: its care and what it needs",
                     x -> page(pl, x, k)));
         }
         return b;
@@ -888,12 +1072,14 @@ final class Quests {
         }
         for (String s : catchUp(k, today)) lines.add(line(s, NamedTextColor.RED));
         if (!kept.contains(k)) { Menus.menu(p, cap(called(k)), lines, b, Menus::actions); return; }
-        lines.add(line(cap(called(k)) + ": health " + Math.round(k.health) + " %; " + c.timeText(), k.health < 30 ? NamedTextColor.RED : NamedTextColor.WHITE));
-        lines.add(line(k.fedUntil >= today ? "Food till day " + k.fedUntil + (k.fedUntil > today ? " (" + (k.fedUntil - today + 1) + " days)" : " (today)")
+        lines.add(line(cap(called(k)) + ": health " + Math.round(k.health) + " %" + sizeText(k, d) + "; " + c.timeText(), k.health < 30 ? NamedTextColor.RED : NamedTextColor.WHITE));
+        if (grown(k, d)) lines.add(line("It lives in " + homeText(k) + " and feeds itself" + (over(k, d) ? "; fight by its water, and it is there." : "."), NamedTextColor.GREEN));
+        else lines.add(line(k.fedUntil >= today ? "Food till day " + k.fedUntil + (k.fedUntil > today ? " (" + (k.fedUntil - today + 1) + " days)" : " (today)")
                 : "HUNGRY: it has nothing to eat today", k.fedUntil >= today ? NamedTextColor.GREEN : NamedTextColor.RED));
-        lines.add(line(k.cleanUntil >= today ? "Its water clean till day " + k.cleanUntil : "ITS WATER IS FOUL: change it", k.cleanUntil >= today ? NamedTextColor.GREEN : NamedTextColor.RED));
+        if (!grown(k, d)) lines.add(line(k.cleanUntil >= today ? "Its water clean till day " + k.cleanUntil : "ITS WATER IS FOUL: change it", k.cleanUntil >= today ? NamedTextColor.GREEN : NamedTextColor.RED));
         for (int i = 0; i < Math.min(k.stage, d.stages.size()); i++) lines.add(line("✔ " + d.stages.get(i).name + ": " + d.stages.get(i).done, NamedTextColor.DARK_GREEN));
-        if (k.stage < d.stages.size()) {
+        if (Affairs.is(d)) { Affairs.steps(pl, p, k, d, c, lines, b); if (over(k, d)) lines.add(line(d.end.text, NamedTextColor.GOLD)); }   // TODO 94
+        else if (k.stage < d.stages.size()) {
             Stage s = d.stages.get(k.stage);
             lines.add(line(s.name + ": " + s.text, NamedTextColor.GOLD));
             for (Way w : s.ways) {
@@ -907,17 +1093,18 @@ final class Quests {
                     }));
             }
         } else lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
-        for (var e : d.care.feeds.entrySet()) {
+        if (!grown(k, d)) for (var e : d.care.feeds.entrySet()) {
             int n = countNamed(p, e.getKey());
             if (n > 0) b.add(btn("Feed it " + e.getKey() + " (" + n + ")", "food for " + e.getValue() + (e.getValue() == 1 ? " day" : " days")
                     + ", at most " + d.care.fedAhead + " days ahead", x -> { say(x, feed(x, k, e.getKey(), pl.character(x).day())); page(pl, x, k); }));
         }
         boolean here = byWater();
-        b.add(btn("Change its water" + (here ? " (from the water here)" : " (" + d.care.tub + " l of yours)"), "clean for " + d.care.cleanDays + " days",
+        if (!grown(k, d)) b.add(btn("Change its water" + (here ? " (from the water here)" : " (" + d.care.tub + " l of yours)"), "clean for " + d.care.cleanDays + " days",
                 x -> { say(x, water(x, k, pl.character(x).day(), byWater())); page(pl, x, k); }));
-        if (Works.gm(p) && k.stage < d.stages.size())
+        if (Affairs.is(d) && Works.gm(p)) Affairs.gm(pl, k, d, b);
+        else if (Works.gm(p) && k.stage < d.stages.size())
             b.add(btn("GM: this stage done", "the GM's call: the stage's ways not built yet, or his ruling", x -> { say(x, stageDone(k, d, "the GM")); page(pl, x, k); }));
-        b.add(btn("Let it go", "it swims away: what it was for ends", x -> letGoAsk(pl, x, k)));
+        if (!over(k, d)) b.add(btn("Let it go", "it swims away: what it was for ends", x -> letGoAsk(pl, x, k)));
         Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
     }
 
@@ -951,7 +1138,7 @@ final class Quests {
         Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
     }
 
-    static String progress(Kept k, Way w) { return delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + " delivered)" : ""; }
+    static String progress(Kept k, Way w) { return delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + (w.aDay > 0 ? " eaten, at most " + w.aDay + " a day)" : " delivered)") : w.kind.equals("care") ? " (so far " + k.careDays + ")" : ""; }
 
     /** The button of a way the game resolves by one: a check, a delivery. */
     static void wayButton(FalloutakPlugin pl, Player p, Kept k, Way w, List<Ui.Btn> b) {
@@ -963,7 +1150,7 @@ final class Quests {
                 Speech.after(pl, x, k);
             }));
         if (delivers(w))
-            b.add(btn(label(d, w) + progress(k, w), "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are; you carry " + countGiven(p, w),
+            b.add(btn(label(d, w) + progress(k, w), (w.atHome ? "at " + homeText(k) : "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are") + "; you carry " + countGiven(p, w),
                     x -> { say(x, give(x, k, w)); Speech.after(pl, x, k); }));
     }
 

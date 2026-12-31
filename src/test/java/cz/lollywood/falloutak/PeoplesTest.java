@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -182,6 +183,32 @@ class PeoplesTest extends MockGame {
         assertTrue(again.calm.contains(POND) && again.plenty.get("There").get("Salt") == 0.6 && again.clocks.get(POND).did.contains("peace"), "saved");
         Peoples.clock(POND).lost = true;
         assertEquals(0, Peoples.eased(POND), "lost for good");
+    }
+
+    /** ... and what the player sees and presses: their page, the sum on the button, the thing done and gone from it. */
+    @Test
+    void thePageHasAButtonForWhatTheyCanBePersuadedTo() throws Exception {
+        Travel.use(WorldMapTest.fixture());
+        Peoples.read(JsonParser.parseString("{\"raiders:pond\":{\"want\":\"ponds\",\"then\":{\"peace\":1}}}").getAsJsonObject());
+        PlayerMock p = player();
+        p.setOp(true);
+        DiplomacyMenus.faction(p, POND);
+        assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Persuade them")), "nobody knows yet what they want: " + page().labels());
+        Peoples.clock(POND).told = true;
+        DiplomacyMenus.faction(p, POND);
+        String hard = page().labels().stream().filter(l -> l.startsWith("Persuade them: rob nobody on the road any more (")).findFirst().orElseThrow();
+        Peoples.clock(POND).at = Peoples.STEPS;
+        Peoples.clock(POND).reached = true;
+        DiplomacyMenus.faction(p, POND);
+        String easy = page().labels().stream().filter(l -> l.startsWith("Persuade them: rob nobody")).findFirst().orElseThrow();
+        java.util.function.ToIntFunction<String> sum = l -> Integer.parseInt(l.replaceAll(".*\\(([+-]?\\d+)\\)$", "$1"));
+        assertEquals(sum.applyAsInt(hard) + Peoples.EASED, sum.applyAsInt(easy), 1);
+        assertTrue(page().text().contains("much easier to persuade: +25"), page().text());
+        Diplomacy.set(Diplomacy.US, POND, 100, "t");
+        DiplomacyMenus.faction(p, POND);
+        click(page().labels().stream().filter(l -> l.startsWith("Persuade them: rob nobody")).findFirst().orElseThrow());
+        assertTrue(Peoples.calm(POND));
+        assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Persuade them")), "done: gone from the page");
     }
 
     /** ... and the patrols' own arms. */

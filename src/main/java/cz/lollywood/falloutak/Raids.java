@@ -206,7 +206,7 @@ final class Raids {
 
     static List<Production.Beast> beasts(Production p) {
         List<Production.Beast> l = new ArrayList<>();
-        for (Production.Beast b : p.beasts) if (b.with.isEmpty() && Training.knows(b, Training.Task.FIGHT)) l.add(b);
+        for (Production.Beast b : p.beasts) if (b.with.isEmpty() && b.home == null && Training.knows(b, Training.Task.FIGHT)) l.add(b);
         return l;
     }
 
@@ -627,7 +627,7 @@ final class Raids {
         List<String> carried = carry(pl.base, kg, saved, inTime);
         int gone = 0;
         for (Production.Building b : new ArrayList<>(pr.buildings)) if (!Vehicles.is(b) || b.parked == null && b.with.isEmpty() && !drive.contains(b)) { pr.buildings.remove(b); gone++; }
-        if (!inTime) pr.beasts.removeIf(b -> b.with.isEmpty());
+        if (!inTime) pr.beasts.removeIf(b -> b.with.isEmpty() && b.home == null);
         pr.bound.clear();
         pr.library.clear();
         pr.aboveGround = true;

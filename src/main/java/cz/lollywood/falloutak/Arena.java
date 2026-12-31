@@ -69,7 +69,7 @@ final class Arena {
     static final int SIZE = 128, Y = 64, H = 14, MARGIN = 6, SLOT = 200, ESCAPE = 30, MAX_SIZE = 160;
     /** The arena being built: its side, the party's line (blocks from the south edge) and the enemies' start distance from it. */
     static int size = SIZE, coverZ = ESCAPE, dist = 20;
-    static final String[] TERRAINS = {"field", "road", "forest", "town"};
+    static final String[] TERRAINS = {"field", "road", "forest", "town", Waters.SHORE};
     /** AMBUSH and HUNT: the party first, in cover; AMBUSHED: they first, round the party; TALK: placed as an ambush, the talk first;
      *  PARLEY: a peaceful meeting gone hostile, placed as an ambush but they attack first; DEFEND (TODO 280): the base's
      *  people behind their works, who saw them come: the party first. */
@@ -292,7 +292,7 @@ final class Arena {
                int salvageTier, Drones.Spec drone, List<List<String>> wears, Map<Rules.Part, double[]> armour, boolean tremor,
                double[] fire, int[] flare, double swarm, List<String> variants, boolean unseen, double howl, String meat,
                boolean watchful, double chews, double fumes, double steals, boolean pierceLight, boolean stoop, boolean snatch,
-               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs, double slime, boolean gnaws, Core.Spec core) {}
+               boolean echo, double rabies, int leaves, int cloud, boolean night, boolean digs, double slime, boolean gnaws, Core.Spec core, boolean swims, boolean drags) {}
 
     /**
      * A special part of a creature's body (09d round 5, Marek 11-24: *"How much you get depends on skill and higher skill may give you
@@ -389,7 +389,8 @@ final class Arena {
                 o.has("digs") && o.get("digs").getAsBoolean(),   // TODO 77: the Krtek digs in a fight (Burrow)
                 o.has("slime") ? o.get("slime").getAsDouble() : 0,   // TODO 77: the acid slug, % of a leather or rubber piece's condition a touch (Slime)
                 o.has("gnaws") && o.get("gnaws").getAsBoolean(),   // TODO 77: the dam beaver goes through wood (Lodge)
-                o.has("core") ? Core.Spec.of(o.getAsJsonObject("core")) : null);   // the 242nd
+                o.has("core") ? Core.Spec.of(o.getAsJsonObject("core")) : null,   // the 242nd
+                o.has("swims") && o.get("swims").getAsBoolean(), o.has("drags") && o.get("drags").getAsBoolean());   // TODO 94: it lives in the water (Waters)
     }
 
     /** TODO 34: a person's outfits, one drawn a figure: each a list of the catalogue's armour sets he wears whole (`armour.json`). */
@@ -531,7 +532,7 @@ final class Arena {
         int[][] by = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (int n = 0; n < 4; n++) m[n] = l.stretches.contains(Chase.key(i + by[n][0], k + by[n][1])) ? 0 : MARGIN;
         size = l.size;
-        lay(l.w, l.terrain.equals("road") && k != 0 ? "field" : l.terrain, new Random(l.seed * 31 + 7919L * i + 104729L * k), l.x0 + i * l.size, l.z0 + k * l.size, m, keep);
+        lay(l.w, l.terrain.equals("road") && k != 0 || l.terrain.equals(Waters.SHORE) && i != 0 ? "field" : l.terrain, new Random(l.seed * 31 + 7919L * i + 104729L * k), l.x0 + i * l.size, l.z0 + k * l.size, m, keep);
     }
 
     /** The ground and what stands on it, its margins {@code g} to the west, east, north and south (0: the land goes on there); {@code keep}: figures that stay. */
@@ -554,6 +555,7 @@ final class Arena {
             case "road" -> road(w, r, x0, z0);
             case "forest" -> forest(w, r, x0, z0);
             case "town" -> town(w, r, x0, z0);
+            case Waters.SHORE -> Waters.shore(w, r, x0, z0, size);
             default -> field(w, r, x0, z0);
         }
     }
@@ -569,7 +571,7 @@ final class Arena {
         };
     }
 
-    private static void set(World w, int x, int y, int z, Material m) {
+    static void set(World w, int x, int y, int z, Material m) {
         Block b = w.getBlockAt(x, y, z);
         if (b.getType() != m) b.setType(m, false);
     }
@@ -580,10 +582,10 @@ final class Arena {
         Battle.cosmetic(() -> { BlockData d = b.getBlockData(); if (d instanceof Orientable o) { o.setAxis(axis); b.setBlockData(o, false); } });
     }
 
-    private static boolean freeAt(World w, int x, int y, int z) { return w.getBlockAt(x, y, z).getType() == Material.AIR; }
+    static boolean freeAt(World w, int x, int y, int z) { return w.getBlockAt(x, y, z).getType() == Material.AIR; }
 
     /** A tree: a trunk of {@code h} logs and a crown of leaves (the world's random ticks are off, so they never decay). */
-    private static void tree(World w, Random r, int x, int z, Material log, Material leaves, int h) {
+    static void tree(World w, Random r, int x, int z, Material log, Material leaves, int h) {
         for (int y = Y; y < Y + h; y++) setLog(w, x, y, z, log, Axis.Y);
         int top = Y + h - 1, rad = log == Material.SPRUCE_LOG ? 2 : 2;
         for (int dy = -2; dy <= 1; dy++) {
@@ -771,7 +773,7 @@ final class Arena {
             }
         // when the cover is thin, the line's open spots do
         if (cover.size() < 8) for (int x = x0 + 4; x < x0 + size - 4 && cover.size() < 12; x += 2) if (standing(w, x, Y, z0 + coverZ)) cover.add(new Spot(x, Y, z0 + coverZ));
-        return new Layout(terrain, x0, z0, size, spread(cover, r), spread(open, r), spread(far, r), spread(ring, r));
+        return new Layout(terrain, x0, z0, size, spread(cover, r), spread(open, r), spread(far, r), spread(ring, r), terrain.equals(Waters.SHORE) ? Y - 1 - Waters.DEPTH : Y - 1, Y + H);
     }
 
     /** The spots shuffled, then kept two blocks apart (nobody stands next to another). */
@@ -829,6 +831,7 @@ final class Arena {
         boolean awake = mode == Mode.AMBUSHED && Feats.awake(party.stream().map(pl::character).toList());   // the 214th, One Eye Open: in cover, not in their ring
         if (awake) mode = Mode.PARLEY;
         int reach = reach(party, groups);
+        if (camp == null && Waters.wanted(groups)) { terrain = Waters.SHORE; on = null; }   // TODO 94: something of the water in it, theirs or ours
         World w = on == null ? world() : uniqueWorld(on.u().world());
         if (w == null) { on = null; w = world(); }
         Layout lay = on != null ? survey(w, terrain, on.x(), on.z(), on.u().size(), sizeFor(groups.size(), reach), startDistance(reach), mode == Mode.AMBUSHED)
@@ -929,7 +932,8 @@ final class Arena {
                 Foe foe = kitFor(g.kind().key(), years, r, n);
                 if (theirs.isEmpty()) break;
                 Spot sp = theirs.get(Math.min(theirs.size() - 1, (k++ * stride + stride / 2) % theirs.size()));   // spread from the middle (a lone one not at the edge)
-                Location at = sp.at(w);
+                Location at = foe.swims() ? Waters.spot(ours(lay, mode).get(0).at(w), Waters.OFF) : null;   // TODO 94
+                if (at == null) at = sp.at(w);
                 at.setDirection(lay.centre(w).toVector().subtract(at.toVector()).setY(0));
                 ex += at.getX(); ez += at.getZ(); en++;
                 stand.add(((long) sp.x() << 32) ^ (sp.z() & 0xffffffffL));
@@ -965,9 +969,7 @@ final class Arena {
         }
         // the party
         if (talk != null) for (Battle.Target t : f.targets.values()) if (t.talking) { f.talk = talk; break; }
-        List<Spot> ours = mode == Mode.AMBUSHED ? lay.open() : lay.cover();   // a talk or a parley: they were seen first, the party kept its cover
-        if (ours.isEmpty()) ours = lay.open();
-        if (ours.isEmpty()) ours = List.of(new Spot((int) Math.floor(lay.centre(w).getX()), lay.y0() + 1, lay.z0() + ESCAPE));   // a map with no ground found
+        List<Spot> ours = ours(lay, mode);
         back.clear();
         StringBuilder who = new StringBuilder();
         int wi = 0;
@@ -1028,6 +1030,17 @@ final class Arena {
         pl.battle.begin(f);   // 05-BATTLE §1: round 1's order, the side that starts first
         if (!f.enemiesFirst) for (Player q : party) { Battle.State s = pl.battle.state(q); if (s != null) pl.battle.show(q, s, pl.character(q), "round 1: your turn"); }
         return intro;
+    }
+
+    /** Where the party stands: in cover, caught in the open; on a shore the nearest to the water first (TODO 94). */
+    private static List<Spot> ours(Layout lay, Mode mode) {
+        List<Spot> ours = mode == Mode.AMBUSHED && !lay.terrain().equals(Waters.SHORE) ? lay.open() : lay.cover();   // a talk or a parley: they were seen first, the party kept its cover
+        if (ours.isEmpty()) ours = lay.open();
+        if (ours.isEmpty()) ours = List.of(new Spot((int) Math.floor(lay.x0() + lay.size() / 2.0), lay.y0() + 1, lay.z0() + ESCAPE));   // a map with no ground found
+        if (!lay.terrain().equals(Waters.SHORE)) return ours;
+        List<Spot> l = new ArrayList<>(ours);
+        l.sort(Comparator.comparingInt(Spot::x));
+        return l;
     }
 
     /** A hunt's pits lie this far past the animals; dug traps side by side this far apart [mine, EXAMPLE]. */
@@ -1127,6 +1140,7 @@ final class Arena {
         t.beam = Loot.PEOPLE.contains(foe.key()) ? Battle.FOE_BEAM : 0;   // the 114th: a person carries a lamp (Marek: *"standard accessory"*)
         t.tremor = foe.tremor();   // TODO 77: it feels the ground, it sees nothing
         t.digs = foe.digs();
+        t.swims = foe.swims(); t.drags = foe.drags();   // TODO 94: it lives in the water (Waters)
         t.melee = !foe.gun();
         t.minDmg = foe.minDmg(); t.maxDmg = foe.maxDmg(); t.reach = foe.reach(); t.attackAp = foe.attackAp(); t.attack = foe.attack();
         t.venom = foe.venom();   // 04d §1: its strike carries venom

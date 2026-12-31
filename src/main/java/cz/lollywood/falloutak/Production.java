@@ -1074,6 +1074,8 @@ final class Production {
         List<String> tasks = new ArrayList<>();
         /** TODO 64 ({@link Vet}): the HP its wounds took, till they heal or a medic closes them; the days its dressing still holds. */
         int wounds, dressed;
+        /** TODO 94 ({@link Waters}): the sector of the lake it lives in; null: a head of the herd. */
+        int[] home;
     }
 
     /** TODO 16 ({@link Meds#donors}): when each who has golden blood gave a bag (the clock's hours). */

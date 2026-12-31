@@ -330,6 +330,9 @@ public final class Battle implements Listener {
         boolean tremor;
         /** TODO 77 ({@link Burrow}): it digs; it is under the ground now (nothing to aim at); a round it has listened there; its blow comes from below. */
         boolean digs, under, listened, fromBelow;
+        /** TODO 94 ({@link Waters}): it lives in the water and never leaves it; it pulls whom it bites under; the rounds nobody was within its reach. */
+        boolean swims, drags;
+        int idle;
         /** The 114th: his lamp's beam, blocks (a person carries {@link #FOE_BEAM}; 0 none): {@link #lit}. */
         int beam;
         /** TODO 57 ({@link Lead}): what a leader in range lends one of the party's own people: to his skill, to his DT, AP for his next turn. */
@@ -3161,6 +3164,7 @@ public final class Battle implements Listener {
         if (t.cloud) return null;   // TODO 77, the bats (12-04): big enough to shoot or strike; a hit fells one of the cloud
         if (t.swarm > 0) return "a cloud of hornets: nothing to " + (melee ? "strike" : "shoot") + "; smoke or fire drives it off";
         if (t.unseen) return "you cannot see it to aim: its chameleon skin hides it until it bites";
+        if (t.under && t.swims) return "it is under the water, only a wave runs there: a blast reaches it, or step to the edge and it comes up at you";
         if (t.under) return "it is under the ground, only its ridge runs there: a blast reaches it, or stand still till it comes up to listen";
         return null;
     }
@@ -4767,7 +4771,7 @@ public final class Battle implements Listener {
             double mult = isDirect ? Combat.critMultiplier(Rules.Part.TORSO, critDegree) : 1;
             if (t != null) {
                 if (t.dead) continue;
-                int dmg = spread(t, le, centre, t.under ? (int) Math.round(base * Burrow.SOIL) : base, mult, fx.bypass(), type);   // TODO 92: every part by its share seen from the burst; TODO 77: through the soil half
+                int dmg = spread(t, le, centre, t.under && !t.swims ? (int) Math.round(base * Burrow.SOIL) : base, mult, fx.bypass(), type);   // TODO 92: every part by its share seen from the burst; TODO 77: through the soil half
                 hit.add(t.name + " " + dmg + " HP" + (fx.names().isEmpty() ? "" : " (" + String.join(", ", fx.names()) + ")"));
                 StringBuilder sub = new StringBuilder();
                 hurt(le, t, dmg, fx, isDirect && critDegree > 0, critDegree, sub);
@@ -5369,6 +5373,7 @@ public final class Battle implements Listener {
             label(e, t);
             Log.send(p, Component.text(own.name + " came along: it fights beside you (Q: whom it attacks, or to heel).", NamedTextColor.GREEN));
         }
+        Waters.join(this, p, s);   // TODO 94: the one of theirs that lives in the water here
     }
 
     /** TODO 230: the robots that walk with him and have a program for the fight come into it beside him ({@link Programs}). */

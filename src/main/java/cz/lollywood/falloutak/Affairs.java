@@ -190,6 +190,7 @@ final class Affairs {
         if (n < w.least) return "only who serves " + w.least + " at once (you " + n + ")";
         if (w.most >= 0 && n > w.most) return w.most == 0 ? "only who serves nobody" : "you serve " + n;
         String no = w.marked.startsWith("+") && !passed(k, w.marked) ? "only once " + w.marked.substring(1) : wants(c, w);
+        if (no.isEmpty()) no = Quests.where(k, c, w);   // TODO 94
         return no.isEmpty() ? Quests.tired(k, w, c) : no;
     }
 
@@ -247,7 +248,10 @@ final class Affairs {
         if (hoursLeft(k, s, w) > 0) return stay(k, s, w, c, w.hours);
         if (w.vote != null) return Election.asked(k, d, s, w, c);
         no = Quests.tried(k, w, c, need(w));
-        return no.isEmpty() ? Quests.stageDone(k, d, s, w, label(c, w)) : no;
+        if (!no.isEmpty()) return no;
+        if (w.times > 1) { String one = Quests.once(k, w, c.day()); if (!one.isEmpty()) return one; }   // TODO 94
+        if (w.home) k.home = Waters.nearest(Travel.map, Travel.pi, Travel.pj);
+        return Quests.stageDone(k, d, s, w, label(c, w));
     }
 
     /** The step's marks and its way's consequences (from {@link Quests#stageDone}). */
@@ -326,6 +330,15 @@ final class Affairs {
         lines.add(line("What has happened:", NamedTextColor.GRAY));
         for (String s : k.log.subList(Math.max(0, k.log.size() - 8), k.log.size())) lines.add(line(" " + s, NamedTextColor.WHITE));
         for (String o : k.owed) lines.add(line("Promised: " + o, NamedTextColor.LIGHT_PURPLE));
+        steps(pl, p, k, d, c, lines, b);
+        if (over(k, d)) lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
+        if (Works.gm(p)) gm(pl, k, d, b);
+        Quests.common(pl, p, k, b);
+        Menus.menu(p, d.name, lines, b, Menus::actions);
+    }
+
+    /** The steps that stand open, side by side, and their ways. */
+    static void steps(FalloutakPlugin pl, Player p, Quests.Kept k, Quests.Def d, Character c, List<Component> lines, List<Ui.Btn> b) {
         List<Quests.Stage> open = open(k, d);
         for (String side : sides(d)) {
             List<Quests.Stage> mine = d.stages.stream().filter(s -> s.side.equals(side)).toList(), now = open.stream().filter(s -> s.side.equals(side)).toList();
@@ -353,22 +366,21 @@ final class Affairs {
                             b.add(btn(label(c, w) + ": " + Txt.f(left) + " h", w.text + "; in one go; " + price(c, w, left) + Quests.odds(c, w, need(w)), x -> { say(x, stay(k, s, w, pl.character(x), left)); Speech.after(pl, x, k); }));
                         lines.add(line("  · " + label(c, w) + ": " + Txt.f(left) + " h beside it, " + (w.whole ? "one of you, in one go" : "in turns, as you like") + ": " + price(c, w, left) + ".", NamedTextColor.WHITE));
                     }
-                    else if (no.isEmpty()) b.add(btn(label(c, w), w.text + Quests.odds(c, w, need(w)) + (w.vote == null ? "" : "; as they stand today: " + Election.poll(w.vote, c)), x -> { say(x, deal(k, s, w, pl.character(x))); Speech.after(pl, x, k); }));
-                    else lines.add(line("  · " + label(c, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
+                    else if (no.isEmpty()) b.add(btn(label(c, w) + Quests.times(k, w), w.text + Quests.odds(c, w, need(w)) + (w.vote == null ? "" : "; as they stand today: " + Election.poll(w.vote, c)), x -> { say(x, deal(k, s, w, pl.character(x))); Speech.after(pl, x, k); }));
+                    else lines.add(line("  · " + label(c, w) + Quests.times(k, w) + ": " + no + ".", NamedTextColor.DARK_GRAY));
                 }
             }
         }
         for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && wait(k, s) > 0) lines.add(line("On the way here: " + s.side + (wait(k, s) == 1 ? ", tomorrow." : ", in " + wait(k, s) + " days."), NamedTextColor.GRAY));
-        if (over(k, d)) lines.add(line(d.end.text + " (what follows is the GM's)", NamedTextColor.GOLD));
-        if (Works.gm(p)) {
-            for (Quests.Stage s : open) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Speech.after(pl, x, k); }));
+    }
+
+    /** The GM's buttons on them. */
+    static void gm(FalloutakPlugin pl, Quests.Kept k, Quests.Def d, List<Ui.Btn> b) {
+            for (Quests.Stage s : open(k, d)) b.add(btn("GM: passed: " + s.name, "the GM's call", x -> { say(x, Quests.stageDone(k, d, s, null, "the GM")); Speech.after(pl, x, k); }));
             if (!k.passed.isEmpty()) b.add(btn("GM: a step back", "undo one that was passed; what it brought stays", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.passed.keySet()), id -> name(d, id), id -> k.passed.get(id),
                     (y, id) -> { k.passed.remove(id); k.stage = count(k, d); k.log.add(Quests.dayTag() + "(the GM took back: " + name(d, id) + ")"); Quests.save(); Quests.page(pl, y, k); }, y -> Quests.page(pl, y, k))));
             if (!k.owed.isEmpty()) b.add(btn("GM: a promise kept", "it leaves the journal's list", x -> Menus.pick(x, "Which one", "", new ArrayList<>(k.owed), o -> o, o -> "",
                     (y, o) -> { k.owed.remove(o); k.log.add(Quests.dayTag() + "You kept your word: " + o); Quests.save(); Quests.page(pl, y, k); }, y -> Quests.page(pl, y, k))));
-        }
-        Quests.common(pl, p, k, b);
-        Menus.menu(p, d.name, lines, b, Menus::actions);
     }
 
     static String pays(Quests.Way w) { return String.join(", ", w.pays.entrySet().stream().map(e -> e.getValue() + " " + e.getKey().replaceAll("\\|.*", "") + " " + Rules.roman(Integer.parseInt(e.getKey().replaceAll(".*\\|", "")))).toList()); }
@@ -429,6 +441,13 @@ final class Affairs {
                 if (w.kind.equals("tame") && w.need != 0) l.add(d.key + "/" + s.id + ": a taming's need comes from the beast's strength, not from the quest");   // the 244th
                 if (w.beast != null && Arena.statblock(w.beast.foe) == null) l.add(d.key + "/" + s.id + ": no such beast (" + w.beast.foe + ")");
             }
+        }
+        if (d.end.beast != null && Arena.statblock(d.end.beast.foe) == null) l.add(d.key + "/the end: no such beast (" + d.end.beast.foe + ")");
+        if (d.wild != null && Arena.statblock(d.wild.foe) == null) l.add(d.key + ": nothing to run wild (" + d.wild.foe + ")");
+        if (!d.care.until.isEmpty() && !ids.contains(d.care.until)) l.add(d.key + ": its care waits for no step " + d.care.until);
+        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) {
+            if (w.kind.equals("research") && w.card == null) l.add(d.key + "/" + s.id + ": a research way without its card");
+            if (w.kind.equals("luck") && w.luck == null) l.add(d.key + "/" + s.id + ": a find by luck, and nothing to find");
         }
         Quests.Kept k = new Quests.Kept();
         for (int i = 0; i <= d.stages.size() && !over(k, d); i++) {   // can it be played to its end, step after step

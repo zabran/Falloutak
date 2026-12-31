@@ -154,9 +154,21 @@ final class Research {
         } catch (Exception e) {
             throw new IllegalStateException("data/research.json: " + e.getMessage(), e);
         }
-        for (Card c : CARDS.values()) {   // OPEN 78: a design card's way, the test piece's assembly
+        for (Card c : CARDS.values()) way(c);
+        for (Card c : CARDS.values()) jobs(c);
+    }
+
+    /** TODO 94: a hidden quest's own card ({@link Quests.Way#card}), a project as any other once it is there. */
+    static void own(Card c) {
+        if (CARDS.putIfAbsent(c.id, c) != null) return;
+        way(c);
+        jobs(c);
+    }
+
+    /** OPEN 78: a design card's way, the test piece's assembly. */
+    private static void way(Card c) {
             for (String k : c.designs) BY_DESIGN.computeIfAbsent(k, x -> new ArrayList<>()).add(c);
-            if (!c.recipes.isEmpty() || c.proto == null) continue;
+            if (!c.recipes.isEmpty() || c.proto == null) return;
             Production.Design lead = Production.DESIGNS.get(c.proto.lead);
             Production.Recipe w = new Production.Recipe();
             w.id = "research|" + c.id + "|way";
@@ -173,10 +185,12 @@ final class Research {
                 w.makes.add(ttr(i.type, i.tier, i.count));   // the piece tested, taken apart into the store again
             }
             c.way = w;
-        }
-        for (Card c : CARDS.values()) {
+    }
+
+    /** Its work in the buildings: the theory, the experiments, the prototype. */
+    private static void jobs(Card c) {
             Production.Recipe t = c.target();
-            if (t == null) continue;
+            if (t == null) return;
             Production.Recipe th = job(c, "theory", "Theory: " + c.name, "Laboratory", c.lab, 0);
             th.note = "the science ÷ " + c.gate + " points an hour each (at most " + Math.round(RULES.theory_max) + "), until the theory is done";
             Production.Recipe ex = job(c, "experiment", "Experiment: " + c.name, "Laboratory", c.lab, Math.max(1, t.hours));
@@ -193,7 +207,6 @@ final class Research {
             pt.builds = t.builds;
             pt.note = "twice the way's hours (Tinkerer −25 %), by a crew of " + t.skill + " " + t.min + " led by a researcher (" + c.science + " "
                     + c.gate + "), then the test";
-        }
     }
 
     private static Production.Recipe job(Card c, String what, String name, String building, int tier, double hours) {

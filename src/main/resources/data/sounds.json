@@ -596,6 +596,22 @@
    "f2": []
   },
   {
+   "key": "dive",
+   "what": "a big fish goes under",
+   "mc": "entity.dolphin.splash",
+   "volume": 1.0,
+   "pitch": 0.6,
+   "f2": []
+  },
+  {
+   "key": "surface",
+   "what": "a big fish bursts out of the water",
+   "mc": "entity.player.splash.high_speed",
+   "volume": 1.2,
+   "pitch": 0.5,
+   "f2": []
+  },
+  {
    "key": "burrow",
    "what": "a Krtek digs itself in",
    "mc": "entity.warden.dig",

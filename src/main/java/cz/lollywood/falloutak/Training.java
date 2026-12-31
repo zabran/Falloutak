@@ -64,7 +64,8 @@ final class Training {
     }
 
     /** A kind that can be taught: its name in Livestock, its row, its statblock, is it a wild one, how many tasks it can hold, which. */
-    record Kind(String name, String foe, int tier, int rarity, boolean wild, int most, Set<Task> can) {
+    record Kind(String name, String foe, int tier, int rarity, boolean wild, int most, Set<Task> can, boolean water) {
+        Kind(String name, String foe, int tier, int rarity, boolean wild, int most, Set<Task> can) { this(name, foe, tier, rarity, wild, most, can, false); }
         String an() { return own() ? name : ("aeio".indexOf(one().toLowerCase(Locale.ROOT).charAt(0)) >= 0 ? "an " : "a ") + one(); }
         /** A hidden quest's, one of a kind: called by its name. */
         boolean own() { return foe != null && Quests.foes.containsKey(foe); }
@@ -97,7 +98,7 @@ final class Training {
     static Kind own(Quests.Beast q) {
         Set<Task> can = EnumSet.noneOf(Task.class);
         for (String t : q.can) can.add(Task.valueOf(t));
-        Kind k = new Kind(q.name, q.foe, 3, 3, true, q.most, can);
+        Kind k = new Kind(q.name, q.foe, 3, 3, true, q.most, can, q.water);
         KINDS.put(k.name(), k);
         return k;
     }
@@ -142,7 +143,7 @@ final class Training {
     static Beast byId(Production p, String id) { if (p != null) for (Beast b : p.beasts) if (b.id.equals(id)) return b; return null; }
 
     /** The trained of a row, whatever its kind. */
-    static int ofRow(Production p, int tier, int rarity) { int n = 0; for (Beast b : p.beasts) { Kind k = kind(b); if (k != null && k.tier == tier && k.rarity == rarity) n++; } return n; }
+    static int ofRow(Production p, int tier, int rarity) { int n = 0; for (Beast b : p.beasts) { Kind k = kind(b); if (k != null && !k.water && k.tier == tier && k.rarity == rarity) n++; } return n; }
 
     /** The heads of its row nobody has taught anything yet. */
     static int untaught(Production p, Base base, Kind k) { return base == null || !base.unlockedName(k.name) ? 0 : Math.max(0, base.count("Livestock", k.tier, k.rarity) - ofRow(p, k.tier, k.rarity)); }
@@ -212,6 +213,7 @@ final class Training {
 
     /** Why it cannot be drilled to its next level, or null. */
     static String undrilled(Production p, Beast b, String trainer, double biology) {
+        if (b.home != null) return b.name + " learns from its fights only";
         if (b.tasks.isEmpty()) return b.name + " knows nothing yet";
         if (b.level >= LEVELS) return b.name + " is as good as it gets";
         if (!b.learning.isEmpty()) return b.name + " is learning already";
@@ -384,7 +386,7 @@ final class Training {
         double h = 0;
         for (Beast b : p.beasts) {
             if (!b.learning.isEmpty() && b.trainer.isEmpty() && b.with.isEmpty()) h += HOURS;
-            if (b.with.isEmpty() && b.tasks.stream().anyMatch(t -> Task.valueOf(t).practised())) h += PRACTICE;
+            if (b.with.isEmpty() && b.home == null && b.tasks.stream().anyMatch(t -> Task.valueOf(t).practised())) h += PRACTICE;
         }
         return h;
     }
@@ -408,7 +410,7 @@ final class Training {
             while (ofRow(p, r.get(0), r.get(1)) > base.count("Livestock", r.get(0), r.get(1))) {
                 Beast worst = null;
                 for (Beast b : p.beasts) {
-                    if (kind(b).tier != r.get(0) || kind(b).rarity != r.get(1)) continue;
+                    if (kind(b).water || kind(b).tier != r.get(0) || kind(b).rarity != r.get(1)) continue;
                     if (worst == null || (b.with.isEmpty() ? 0 : 1) * 10 + b.tasks.size() + b.level < (worst.with.isEmpty() ? 0 : 1) * 10 + worst.tasks.size() + worst.level) worst = b;
                 }
                 p.beasts.remove(worst);
@@ -489,6 +491,7 @@ final class Training {
     // ------------------------------------------------------------------ taken along
     static String take(Production p, Beast b, String who) {
         if (b == null) return "! no such animal";
+        if (b.home != null) return "! " + b.name + " lives in " + Waters.name(Travel.map, b.home[0], b.home[1]) + " and leaves the water for nobody: it comes by itself when you fight by it";
         if (!b.with.isEmpty()) return b.with.equals(who) ? "! it is with you" : "! somebody else has it";
         b.with = who;
         p.save();
