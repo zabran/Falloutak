@@ -809,6 +809,8 @@ final class Barter implements Listener {
         WorldMap.Place q = Travel.map.place(town);
         Map<String, Double> l;
         try { l = q == null ? null : landAt(Travel.map, q.i(), q.j()); } catch (RuntimeException e) { l = null; }
+        Map<String, Double> gained = Diplomacy.st.plenty.get(town);   // TODO 115: what they were persuaded to sell more of
+        if (l != null && gained != null) for (var e : gained.entrySet()) l.put(GAIN + e.getKey(), e.getValue());
         LANDS.put(town, l);
         return l;
     }
@@ -1027,9 +1029,13 @@ final class Barter implements Listener {
      * and explosives scarce everywhere; the rest middling. Unknown land: middling.
      */
     static double plenty(String type, Map<String, Double> land) {
-        Double road = type == null || land == null ? null : land.get(Roads.ROAD + type);
-        return road != null ? road : local(type, land);
+        Double road = type == null || land == null ? null : land.get(Roads.ROAD + type), gain = type == null || land == null ? null : land.get(GAIN + type);
+        double p = road != null ? road : local(type, land);
+        return gain == null ? p : Math.max(-1, Math.min(1, p + gain));
     }
+
+    /** What a people was persuaded to sell more of in its town for good ({@link Peoples#does}), in its land's map. */
+    static final String GAIN = "gain:";
 
     /** What the land and its makers alone give (who produces here; and every price where no {@link Roads} are known). */
     static double local(String type, Map<String, Double> land) {

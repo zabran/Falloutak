@@ -488,6 +488,28 @@ public final class Rules {
     /** What one with this limit walks all day under, day after day: the plain man's {@link #marchLoad} by how much stronger he is. */
     public static double marchKg(double limitKg) { return Math.max(0, limitKg) * MARCH_SHARE; }
 
+    /** The pace of who is overloaded, up to twice his limit (round 11, Marek's: *"up to +50%, it just means half speed of movement"*). */
+    public static final double LADEN = 0.5;
+
+    /**
+     * THE PACE UNDER A LOAD ON THE WORLD MAP (question 287, RULED by the 270th: *"it makes sense, but please look into rules for being overloaded"*): the
+     * whole pace up to the marching load ({@link #marchKg}), then evenly less down to his half pace of an overloaded man, met exactly where that rule begins
+     * ({@link #loadTier}: over the limit, with Strong Back a quarter past it); half up to twice the limit; past that nobody moves (*"no AP, like with paralyzed"*).
+     */
+    public static double loadPace(double kg, double limitKg, boolean strongBack) {
+        int t = loadTier(kg, limitKg, strongBack);
+        if (t > 0) return t == 3 ? 0 : LADEN;
+        double from = marchKg(limitKg), to = limitKg * (strongBack ? 1.25 : 1);
+        return kg <= from ? 1 : 1 - (1 - LADEN) * (kg - from) / (to - from);
+    }
+
+    /** The other way round: the most he can carry at this pace (at the half pace and under it, twice his limit). */
+    public static double loadAt(double pace, double limitKg, boolean strongBack) {
+        if (pace <= LADEN) return 2 * limitKg;
+        double from = marchKg(limitKg), to = limitKg * (strongBack ? 1.25 : 1);
+        return from + (1 - Math.min(1, pace)) / (1 - LADEN) * (to - from);
+    }
+
     /** 04 §3.1 (fitted to Tikuisis 1995 and the military's water guidance): heat or cold points a degree-hour outside the interval;
      *  sweating's share of the heat an hour (costing as much water); shivering's share of the cold, up to its ceiling; a dehydrated
      *  body sweats less (by the Dehydration stage). */

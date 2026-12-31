@@ -126,6 +126,9 @@ final class Raids {
         return brutal || reputation <= Reputation.ENEMY ? Will.ATTACK : reputation >= Reputation.FRIENDLY ? Will.STAY : Will.ASK;
     }
 
+    /** ... by its key: raiders who live in peace never ({@link Peoples#calm}). */
+    static Will will(String key) { return Peoples.calm(key) ? Will.STAY : will(brutal(key), Reputation.of(key)); }
+
     static double chance(Will w, boolean hungry) { return w == Will.STAY ? 0 : WEEK * (hungry ? HUNGRY : 1) * (w == Will.ATTACK ? ATTACK : 1); }
 
     /** How many come against {@code ours} (what they see of it), each worth {@code one}: enough to be twice us, from a party to a third of theirs; 0 = they think they would lose. */
@@ -280,7 +283,7 @@ final class Raids {
     static Event draw(FalloutakPlugin pl, List<Near> near, Random rnd) {
         double now = now(pl);
         for (Near n : near) {
-            Will w = will(brutal(n.key()), Reputation.of(n.key()));
+            Will w = will(n.key());
             if (w == Will.ASK && !of().isEmpty()) w = Will.STAY;   // they ask the town, not a group of it
             if (rnd.nextDouble() >= chance(w, n.hungry()) || bound(n.key(), now)) continue;
             double ours = ours(pl), one = Crews.harm(new WorldMap.Encounter(Travel.map.kinds.get(n.key()), "fight", 1), rnd);
@@ -1069,7 +1072,7 @@ final class Raids {
             lines.add(line("By night " + (lamps(pr) ? "the lamps and alarms wake you" : "the geese and dogs wake you " + Math.round(100 * Taming.guard(pl.base, pr)) + " times in a hundred") + ". On guard: "
                     + Locals.free(pl.roster.pop).stream().filter(Locals.One::guard).count() + ". Traps before the walls: " + st.traps.size() + ".", NamedTextColor.WHITE));
             for (Near n : near()) {
-                Will w = will(brutal(n.key()), Reputation.of(n.key()));
+                Will w = will(n.key());
                 if (w == Will.ASK && !of().isEmpty()) w = Will.STAY;
                 lines.add(line(Reputation.name(n.key()) + " reach us: " + (w == Will.ATTACK ? "they would come to fight" : w == Will.ASK ? "they would come for tribute" : "they leave us alone")
                         + (bound(n.key(), now(pl)) ? ", but not now" : "") + ".", w == Will.ATTACK ? NamedTextColor.RED : NamedTextColor.GRAY));
@@ -1160,7 +1163,7 @@ final class Raids {
         }
         lines.add(line("What a stranger sees of the base's strength: " + Txt.f(Math.round(ours(pl))) + ".", NamedTextColor.WHITE));
         for (Near n : near()) {
-            Will w = will(brutal(n.key()), Reputation.of(n.key()));
+            Will w = will(n.key());
             lines.add(line(Reputation.name(n.key()) + ": " + Math.round(n.fighters()) + " in reach" + (n.hungry() ? ", hungry" : "") + ", " + w.name().toLowerCase(java.util.Locale.ROOT) + ", " + Txt.f(Math.round(1000 * chance(w, n.hungry())) / 10.0) + " % a week"
                     + (bound(n.key(), now(pl)) ? " (bound now)" : ""), NamedTextColor.WHITE));
         }

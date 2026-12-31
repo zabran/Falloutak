@@ -167,7 +167,7 @@ final class Arena {
         List<Foe> m = mix(kindKey);
         // `09j` I3: a faction's group draws each figure from its kit (the Alpine command's eight machines, four met at a time)
         if (m.size() > 1) return WorldMap.KITS.containsKey(kindKey) ? m.get(r.nextInt(m.size())) : m.get(Math.floorMod(n, m.size()));
-        if (!raiderKind(kindKey)) return foe(kindKey);
+        if (!raiderKind(kindKey)) return Peoples.armed(kindKey) ? Peoples.guard(kindKey, r) : foe(kindKey);   // TODO 115: a people's guards with its own arms
         double gun = gunShare(kindKey, years), show = 0, bow = kindKey.equals("bands") ? 0.45 : (1 - gun) * 0.55;
         double[] own = Peoples.kit(kindKey, gun);   // the 241st: by their money, and the guns they only show
         if (own != null) { gun = own[0]; show = own[1]; bow = own[2]; }
@@ -308,7 +308,21 @@ final class Arena {
     /** The marks by the statblock's key (declared before {@link #FOES}: its loading fills them). */
     static final Map<String, Mutated> MARKS = new HashMap<>();
 
+    /** The guard's own row, for one with other arms ({@link #guard}). */
+    private static JsonObject guard;
+
     static final Map<String, Foe> FOES = loadFoes();
+
+    /** TODO 115: the towns' guard with a people's own arms: its guns, its bows or its melee weapons, drawn from the list as a raider's. */
+    static Foe guard(String role, List<String> arms) {
+        JsonObject o = guard.deepCopy();
+        JsonArray w = new JsonArray();
+        arms.forEach(w::add);
+        o.add("weapons", w);
+        o.addProperty("gun", role.equals("gun"));
+        if (role.equals("melee")) { o.addProperty("mob", "VINDICATOR"); o.addProperty("reserve", 0); }
+        return parseFoe(o);
+    }
 
     private static Map<String, Foe> loadFoes() {
         Map<String, Foe> m = new LinkedHashMap<>();
@@ -317,6 +331,7 @@ final class Arena {
             for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows")) {
                 Foe f = parseFoe(e.getAsJsonObject());
                 m.put(f.key(), f);
+                if (f.key().equals("patrol")) guard = e.getAsJsonObject();
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -439,6 +454,7 @@ final class Arena {
             List<Foe> m = mix(kindKey);
             if (!m.isEmpty()) return m.get(0);
         }
+        if (Peoples.armed(kindKey)) return Peoples.guard(kindKey, "gun");   // TODO 115: its men with guns (who hires out, who is reckoned with)
         if (kindKey.startsWith("patrol:")) return FOES.get("patrol");
         if (kindKey.equals("traders")) return FOES.get("trader");
         return FOES.get("raider");

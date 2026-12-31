@@ -84,8 +84,50 @@ final class Reputation {
 
     /** Its number for us: the deeds' sum, the danger it sees in us off it (`06c` §3: a negative line, −1 a point). */
     static int of(String faction) {
-        int v = raw(faction) - (int) Math.round(Diplomacy.seen(Diplomacy.US, faction));
+        int v = raw(faction) - (int) Math.round(Diplomacy.seen(Diplomacy.US, faction)) + title(faction);
         return Diplomacy.enemyOf(faction, Diplomacy.US) ? Math.min(v, ENEMY) : v;   // in a coalition against us: an enemy (the 177th)
+    }
+
+    // ------------------------------------------------------------------ the titles (TODO 53, Fallout 2's: a standing with everyone, by what we are known for)
+    /** So many factions that are friends make a champion, so many blows struck in peace within a year a berserker; what each is worth [mine, EXAMPLE]. */
+    static final int FRIENDS = 8, CHAMPION = 5, BLOWS = 5, BERSERKER = -10, YEAR = 365;
+    static final String AMBUSH = "ambushed by the players", IN_A_TALK = "struck in the middle of a talk";
+
+    /** "Champion", "Berserker" or "" nothing. The worse is remembered first. */
+    static String title() {
+        int day = clock.getAsInt(), blows = 0, friends = 0;
+        for (Deed d : ledger) if (!Standing.underworld(d.faction()) && (AMBUSH.equals(d.why()) || IN_A_TALK.equals(d.why())) && day - d.day() < YEAR) blows++;
+        if (blows >= BLOWS) return "Berserker";
+        for (int v : values.values()) if (v >= FRIENDLY) friends++;
+        return friends >= FRIENDS ? "Champion" : "";
+    }
+
+    /** What the title does to one's number: a champion's name goes before him, a berserker's too; raiders and bands care for neither. */
+    static int title(String faction) {
+        if (Standing.underworld(faction)) return 0;
+        return switch (title()) { case "Champion" -> CHAMPION; case "Berserker" -> BERSERKER; default -> 0; };
+    }
+
+    /** ... in words, for the page; "" none. */
+    static String titleText() {
+        return switch (title()) {
+            case "Champion" -> "You are called Champions: " + FRIENDS + " peoples are your friends, and everybody but raiders begins with +" + CHAMPION + ".";
+            case "Berserker" -> "You are called Berserkers: " + BLOWS + " times in a year you struck people who stood in peace. Everybody but raiders " + BERSERKER + ".";
+            default -> "";
+        };
+    }
+
+    /** *Karma Beacon* (Fallout 2): what he does to a faction's number counts twice, good or bad. */
+    static final String BEACON = "Karma Beacon";
+
+    private static boolean beacon(String why, String by) {
+        if (Menus.pl == null || Menus.pl.getServer() == null) return false;
+        for (var p : Menus.pl.getServer().getOnlinePlayers()) {
+            Character c = Menus.pl.character(p);
+            if (c == null || !c.hasPerk(BEACON)) continue;
+            for (String n : new String[]{p.getName(), c.name}) if (n != null && !n.isBlank() && (n.equals(by) || why != null && why.startsWith(n + " "))) return true;
+        }
+        return false;
     }
 
     /** A pair of world factions' key, the two in order. */
@@ -134,6 +176,7 @@ final class Reputation {
      * ENEMY is shot on sight on the world map (its feud), any other band not. Returns what happened.
      */
     static String change(String faction, int delta, String why, String by) {
+        if (beacon(why, by)) delta *= 2;
         int before = of(faction);
         values.put(faction, raw(faction) + delta);
         int after = of(faction);

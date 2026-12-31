@@ -23,7 +23,10 @@ import static cz.lollywood.falloutak.Diplomacy.name;
  *   sabotage, theft and one's own stay the GM's;</li>
  *   <li><b>a group won over to us</b> (`06c` §5): its standing with us 50 over its loyalty, then our speaker's Rhetorics against 50 + its
  *   loyalty ÷ 5 (the captives' rule);</li>
- *   <li><b>a deed to a class</b> (`06c` §1, 217): that job's groups in every faction that hears get a line at half.</li>
+ *   <li><b>a deed to a class</b> (`06c` §1, 217): that job's groups in every faction that hears get a line at half;</li>
+ *   <li><b>THE SHADOW FACTIONS</b> (TODO 53, Marek 11-29: *"some "shadow faction" from common groups across multiple factions, like workers, farmers, fighters, researchers, traders etc. ... The reputation would
+ *   usually average between the shadow and real one, except when the group in faction has low loayality to the faction compared to high reputation to the external faction - then they just like you more and may
+ *   defect or you may do coup"*): what the farmers of the world think of us ({@link #shadow}: what those who hear of us think by their factions, and what we did to farmers anywhere), half of what any farmers do.</li>
  * </ul>
  * Every number as ours in `06b` or [m]; the state in {@link Diplomacy.State}.
  */
@@ -65,10 +68,57 @@ final class Abroad {
     /** A world group's loyalty to its leader: its lines (base 0). */
     static double loyalty(String f, String job) { return Society.sum(Diplomacy.st.wloyal.getOrDefault(key(f, job), List.of()), now()); }
 
-    /** A world group's standing with a faction: its faction's reputation with it + its own lines. */
+    /** A world group's standing with a faction: its faction's reputation with it + its own lines; with us the mean of that and its trade's ({@link #shadow}), but one that owes its own leader little
+     *  against what it hears of us ({@value #LEAN} over its loyalty) goes by the better of the two. */
     static double standing(String f, String job, String to) {
         Map<String, List<Society.Line>> m = Diplomacy.st.wtoward.get(key(f, job));
-        return Diplomacy.view(f, to) + (m == null ? 0 : Society.sum(m.getOrDefault(to, List.of()), now()));
+        double v = Diplomacy.view(f, to), lines = m == null ? 0 : Society.sum(m.getOrDefault(to, List.of()), now());
+        if (!to.equals(US) || !JOB_INTEREST.containsKey(job)) return v + lines;
+        double s = shadow(job), best = Math.max(v, s);
+        return (best - loyalty(f, job) >= LEAN ? best : (v + s) / 2) + lines;
+    }
+
+    // ------------------------------------------------------------------ the shadow factions (TODO 53)
+    private static Diplomacy.State heardIn;
+    private static int heardOn = Integer.MIN_VALUE;
+    private static List<String> heard = List.of();
+
+    /** Who hears of us at all, once a day ({@link Diplomacy#hearers}). */
+    private static List<String> heard() {
+        if (heardIn != Diplomacy.st || heardOn != Diplomacy.day()) { heardIn = Diplomacy.st; heardOn = Diplomacy.day(); heard = Diplomacy.hearers(US, US); }
+        return heard;
+    }
+
+    /** What everybody of a trade thinks of us, wherever they live: the mean of their factions' numbers by their heads there, among those who hear of us, and our deeds to them. */
+    static double shadow(String job) {
+        double n = 0, s = 0;
+        for (String f : heard()) {
+            Diplomacy.WorldGroup g = f.equals(US) || !Diplomacy.st.systems.containsKey(f) ? null : group(f, job);
+            if (g == null || !(g.heads() > 0)) continue;
+            n += g.heads();
+            s += g.heads() * Diplomacy.view(f, US);
+        }
+        return Society.clamp((n <= 0 ? 0 : s / n) + Diplomacy.st.classes.getOrDefault(job, 0), -100, 100);
+    }
+
+    /** A deed of ours to a trade: remembered by all of it, a line in the ledger. */
+    static String shadowDeed(String job, int delta, String why, String by) {
+        if (delta == 0) return "";
+        int v = (int) Society.clamp(Diplomacy.st.classes.getOrDefault(job, 0) + delta, -100, 100);
+        Diplomacy.st.classes.put(job, v);
+        Reputation.ledger.add(new Reputation.Deed(Diplomacy.day(), CLASS + job, delta, why, by));
+        Reputation.save();
+        Diplomacy.save();
+        return "The " + job + ", wherever they live: " + Diplomacy.sign(delta) + " (" + why + ")";
+    }
+
+    static final String CLASS = "class:";
+
+    /** The trades that have heard something of us, for the players' page. */
+    static List<String> shadows() {
+        List<String> l = new ArrayList<>();
+        for (String j : JOB_INTEREST.keySet()) { long v = Math.round(shadow(j)); if (v != 0) l.add(j + " " + Diplomacy.sign(v)); }
+        return l;
     }
 
     static Diplomacy.WorldGroup group(String f, String job) {
@@ -316,6 +366,7 @@ final class Abroad {
     /** A deed to a class (`06c` §1, 217: traders robbed, slaves freed, farmers burned out): that job's groups in every faction that hears
      *  get a line toward the doer at half, for 3 months [m]; ours by their interest. */
     static List<String> classDeed(String actor, String job, int delta, String why) {
+        if (actor.equals(US)) return List.of(shadowDeed(job, delta, why, "the players"));   // TODO 53: ours the whole trade remembers, half of it in every group's mind
         double half = delta / 2.0, t = now();
         int n = 0;
         List<String> hear = new ArrayList<>(Diplomacy.hearers(actor, actor));
@@ -326,7 +377,7 @@ final class Abroad {
         }
         Population pop = population.get();
         String interest = JOB_INTEREST.getOrDefault(job, "");
-        if (pop != null && !actor.equals(US) && hear.contains(US) && !interest.isEmpty())
+        if (pop != null && hear.contains(US) && !interest.isEmpty())
             for (Population.Group g : pop.groups)
                 if (g.faction.isEmpty() && Society.has(ourInterest.apply(g), interest)) { Society.add(g.toward.computeIfAbsent(actor, k -> new ArrayList<>()), "", why, half, LINE_DAYS, t); n++; }
         Diplomacy.save();

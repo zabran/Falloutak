@@ -132,7 +132,7 @@ public final class SheetView {
                         c(c.unwashedDays >= 7 ? "filthy" : c.unwashedDays >= 3 ? "dirty" : "days", HOW))
                 .row(tip("(25 + 25 × S + Athletics) pounds × 0.5 (Fallout 2's, in kg: round 12); Small Frame 15 × S, Strong Back +50 lb (+25 kg), "
                                 + "Hoarder +25 lb, the artifacts' kg\nwhat you carry = your inventory and the armour you wear (Items.weight)\nover it: to +50 % half "
-                                + "speed and the needs ×1.5, to +100 % the AP halved too and ×2, more: no AP", null),
+                                + "speed and the needs ×1.5, to +100 % the AP halved too and ×2, more: no AP\non the world map: all day at your whole pace under " + Math.round(Rules.marchKg(c.capacityKg())) + " kg, then slower, half the pace at the limit", null),
                         c("Carry", WHITE), r(f(Math.round(c.carriedKg * 10) / 10.0) + " / " + f(Math.round(c.capacityKg() * 10) / 10.0),
                                 c.loadTier() > 0 ? NamedTextColor.RED : WHITE), c("kg", HOW))
                 .row(tip("Luck % + Sneak / 10 %", null), c("Crit chance", WHITE), r(f(Rules.critChance(now, sk[Rules.skillIndex("Sneak")])), WHITE), c("%", HOW))

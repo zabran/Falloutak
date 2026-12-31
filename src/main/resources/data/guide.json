@@ -1448,6 +1448,12 @@
      "cs": "s Economy 75 dohoda s vůdcem o obchodní trase"
     },
     {
+     "at": 75,
+     "en": "perks: Karma Beacon",
+     "cs": "perky: Karma Beacon",
+     "perk": true
+    },
+    {
      "at": 100,
      "en": "an evening's music earns a day's wage",
      "cs": "večer hraní vydělá denní mzdu"

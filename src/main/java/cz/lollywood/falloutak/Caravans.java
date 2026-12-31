@@ -853,7 +853,7 @@ final class Caravans {
     static double soldier(String power) {
         Arena.Foe f = Arena.foe(power), raider = Arena.FOES.get("raider");
         if (f == null || raider == null) return 1;
-        return SOLDIERS.computeIfAbsent(power, k -> { double a = 0, b = 0; for (int i = 0; i < 5; i++) { a += Arena.target(f, f.name(), new Random(i)).xp; b += Arena.target(raider, raider.name(), new Random(i)).xp; } return b <= 0 ? 1 : a / b; });
+        return SOLDIERS.computeIfAbsent(power + f.weapons(), k -> { double a = 0, b = 0; for (int i = 0; i < 5; i++) { a += Arena.target(f, f.name(), new Random(i)).xp; b += Arena.target(raider, raider.name(), new Random(i)).xp; } return b <= 0 ? 1 : a / b; });
     }
     private static final Map<String, Double> SOLDIERS = new java.util.HashMap<>();
 

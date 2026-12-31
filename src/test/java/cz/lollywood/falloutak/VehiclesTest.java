@@ -145,10 +145,12 @@ class VehiclesTest extends MockGame {
         assertEquals(3.75, r.kmh("road", 5), 1e-9, "30 km a day, however well they walk");
         assertEquals(1.0, r.kmh("road", 1), 1e-9);
         // the load it takes: nobody overloaded slows the march
-        a.carriedKg = a.capacityKg() + 100;
+        a.carriedKg = 1.5 * a.capacityKg();
         assertTrue(a.loadTier() >= 1);
         assertEquals(Travel.speedFactor(List.of(a)) * 2, Travel.speedFactor(List.of(a), r.load()), 1e-9);
-        assertEquals(Travel.speedFactor(List.of(a)), Travel.speedFactor(List.of(a), 50), 1e-9, "100 kg too many for 50");
+        assertEquals(Travel.speedFactor(List.of(a)), Travel.speedFactor(List.of(a), 0.4 * a.capacityKg()), 1e-9, "still over the limit: half");
+        double some = Travel.speedFactor(List.of(a), 0.8 * a.capacityKg());
+        assertTrue(some > Travel.speedFactor(List.of(a)) && some < Travel.speedFactor(List.of(a), r.load()), "287: the cart takes a part: a part of the way back to a whole pace");
         assertEquals(150, Vehicles.drive(hand).load, 1e-9);
     }
 

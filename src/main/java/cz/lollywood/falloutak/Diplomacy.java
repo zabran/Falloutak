@@ -141,6 +141,11 @@ final class Diplomacy {
         TreeSet<String> radios = new TreeSet<>(), gone = new TreeSet<>();
         /** How far each people is toward what it wants ({@link Peoples}). */
         Map<String, Peoples.Clock> clocks = new TreeMap<>();
+        /** What the peoples were persuaded to: a town's kinds for good more plentiful; the raiders at peace ({@link Peoples#does}). */
+        Map<String, Map<String, Double>> plenty = new TreeMap<>();
+        TreeSet<String> calm = new TreeSet<>();
+        /** What we did to a trade anywhere ({@link Abroad#shadow}): "farmers" → its number. */
+        Map<String, Integer> classes = new TreeMap<>();
         /** The road's toll as agreed with them, a share of the usual (0 none; an {@link Affairs}' deal). */
         Map<String, Double> tolls = new TreeMap<>();
         /** Ground that gets better or worse since something was done there (a hidden quest's way: {@link Quests.Clean}). */
@@ -417,7 +422,7 @@ final class Diplomacy {
     static double acceptance(String from, String to, String kind, boolean useFavours, int envoy, int word) {
         boolean fear = afraid(to, from) && !enemyOf(to, from);
         return -20 + (view(to, from) + envoy + word) / 2.0 + 10 * (ratio(from, to, 0.1, 4) - 1) + (useFavours ? 20 * favours(to, from) : 0)
-                + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0) + Joining.opposed(from, to);
+                + (interest(to, from, kind) ? 10 : 0) + (fear ? 25 : 0) + Joining.opposed(from, to) + (from.equals(US) ? Peoples.eased(to) : 0);
     }
 
     /** Its interest [m]: a trade pact always; a defence, an alliance or no aggression while it fears another faction (≥ 25). */

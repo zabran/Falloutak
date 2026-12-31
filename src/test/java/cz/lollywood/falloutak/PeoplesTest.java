@@ -8,6 +8,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,7 +27,7 @@ class PeoplesTest extends MockGame {
     }
 
     @AfterEach
-    void none() { Peoples.ALL.clear(); Roads.clear(); Diplomacy.st = new Diplomacy.State(); Diplomacy.clock = () -> Reputation.clock.getAsInt(); }
+    void none() { Travel.map = null; Travel.file = null; Barter.LANDS.clear(); Peoples.ALL.clear(); Roads.clear(); Diplomacy.st = new Diplomacy.State(); Diplomacy.clock = () -> Reputation.clock.getAsInt(); }
 
     @Test
     void whatTheyLackMovesTheirClockOnceAWeek() {
@@ -52,7 +53,7 @@ class PeoplesTest extends MockGame {
         Peoples.clock(POND).ours = 5;
         int rep = Reputation.of(POND);
         String s = Peoples.move(POND, 1);
-        assertTrue(s.contains("THEY HAVE IT: the ponds of There"), s);
+        assertTrue(s.contains("WITHIN THEIR REACH: the ponds of There"), s);
         assertEquals(rep + Peoples.HELPED, Reputation.of(POND), "who helped a third of the way");
         assertEquals("", Peoples.move(POND, 1), "told once");
         assertEquals("", Peoples.brought(POND, "Salt", 1e9), "they have what they wanted");
@@ -100,6 +101,110 @@ class PeoplesTest extends MockGame {
         double shown = 0, meant = 0;
         for (int i = 0; i < 200; i++) { shown += Arena.target(show, "x", new Random(i), new Random(i)).xp; meant += Arena.target(real, "x", new Random(i), new Random(i)).xp; }   // in the same clothes
         assertTrue(shown < meant, "less to fear, less to learn: " + shown + " " + meant);
+    }
+
+    /** Who speaks: his Rhetorics, no name of his own, no gifts; what was spent is noted. */
+    private static Peoples.Speaker speaker(double rhetorics, List<String> spent) {
+        return new Peoples.Speaker() {
+            public double rhetorics() { return rhetorics; }
+            public int envoy(String f) { return 0; }
+            public int brings(String f) { return 0; }
+            public int word(String f) { spent.add(f); return 0; }
+            public String name() { return "Tom"; }
+        };
+    }
+
+    private static Peoples.Ask ask(String f, String key) { return Peoples.asks(f).stream().filter(x -> x.key().startsWith(key)).findFirst().orElse(null); }
+
+    /** The 270th: "I would say no, not alone, but are much easier to persuade." */
+    @Test
+    void aWantReachedChangesNothingAloneButThePeopleIsEasierToPersuade() throws Exception {
+        Travel.use(WorldMapTest.fixture());
+        Travel.map.places.add(new WorldMap.Place("There", 3, 3, "town", "", 900));
+        Barter.LANDS.clear();
+        String telc = "community:telc", count = "patrol:count";
+        Diplomacy.st.seats.put(POND, "There");
+        Peoples.read(JsonParser.parseString("{\"raiders:pond\":{\"want\":\"ponds\",\"then\":{\"plenty\":{\"Salt\":0.6},\"subject\":[\"community:telc\",\"vassal\"],\"peace\":1,\"gm\":\"the dam\"}},"
+                + "\"community:telc\":{\"want\":\"no tribute\",\"then\":{\"free\":1,\"treaty\":[[\"patrol:count\",\"defensive\"]],\"rep\":[[\"patrol:count\",30]]}}}").getAsJsonObject());
+        double salt = Barter.plenty("Salt", Barter.landOf("There")), bare = Diplomacy.acceptance(Diplomacy.US, POND, "trade", false);
+        assertEquals(0, Peoples.eased(POND));
+        List<String> spent = new java.util.ArrayList<>();
+        assertTrue(Peoples.persuade(POND, ask(POND, "market"), speaker(1000, spent)).startsWith("!"), "nothing to sell before they have it");
+        Peoples.clock(POND).at = Peoples.STEPS - 1;
+        String s = Peoples.move(POND, 1);
+        assertTrue(s.contains("WITHIN THEIR REACH: ponds") && s.contains("easier to persuade"), s);
+        assertEquals(salt, Barter.plenty("Salt", Barter.landOf("There")), 1e-9, "nothing alone");
+        assertNull(Diplomacy.subject(telc));
+        assertFalse(Peoples.calm(POND));
+        assertEquals(Raids.Will.ASK, Raids.will(POND));
+        assertEquals(bare + Peoples.EASED, Diplomacy.acceptance(Diplomacy.US, POND, "trade", false), 1e-9, "every proposal of ours");
+        assertEquals(Diplomacy.acceptance(count, POND, "trade", false), Diplomacy.acceptance(count, POND, "trade", false), 1e-9);
+        assertEquals(List.of("sell more salt at There", Diplomacy.name(telc) + " bow to " + Diplomacy.name(POND) + " as its vassal", "rob nobody on the road any more"), Peoples.asks(POND).stream().map(Peoples.Ask::text).toList());
+        assertTrue(Peoples.then(POND).endsWith("yours: the dam"));
+        // the sum: a fifth of the Rhetorics halved, what they give up
+        double p0 = Peoples.sum(POND, "", 0, 0, 0, 0, false);
+        assertEquals(p0 + 10, Peoples.sum(POND, "", 0, 100, 0, 0, false), 1e-9);
+        assertEquals(p0 - Realm.GIVE, Peoples.sum(POND, "", Realm.GIVE, 0, 0, 0, false), 1e-9);
+        // refused: nothing done, nothing spent
+        Diplomacy.set(Diplomacy.US, POND, -60, "t");
+        assertTrue(Peoples.persuade(POND, ask(POND, "peace"), speaker(0, spent)).contains("will not"));
+        assertTrue(spent.isEmpty() && !Peoples.calm(POND));
+        Diplomacy.set(Diplomacy.US, POND, 60, "t");
+        assertFalse(Peoples.persuade(POND, ask(POND, "peace"), speaker(100, spent)).startsWith("!"));
+        assertEquals(List.of(POND), spent, "his gifts are gone with the word");
+        assertTrue(Peoples.calm(POND));
+        assertEquals(Raids.Will.STAY, Raids.will(POND), "no raid, no tribute");
+        assertEquals(0, Diplomacy.tollShare(POND), 1e-9, "and no toll");
+        assertNull(ask(POND, "peace"), "once");
+        Peoples.persuade(POND, ask(POND, "market"), speaker(100, spent));
+        assertEquals(Math.min(1, salt + 0.6), Barter.plenty("Salt", Barter.landOf("There")), 1e-9);
+        // the third is asked too: Telč to bow, the GM's word; then out of its hands, hard for one whose want is not reached
+        Peoples.does(POND, ask(POND, "subject"), "the GM's word");
+        assertEquals(POND, Diplomacy.subject(telc).overlord);
+        Diplomacy.set(Diplomacy.US, telc, 100, "t");
+        int over = Reputation.raw(POND), theirs = Diplomacy.raw(POND, telc);
+        assertTrue(Peoples.persuade(telc, ask(telc, "free"), speaker(200, spent)).contains("is free of"));
+        assertNull(Diplomacy.subject(telc));
+        assertEquals(over - Peoples.UNBOUND, Reputation.raw(POND), "their old lord holds it against us");
+        assertEquals(theirs - Peoples.UNBOUND, Diplomacy.raw(POND, telc));
+        Diplomacy.set(Diplomacy.US, count, -100, "t");
+        assertTrue(Peoples.persuade(telc, ask(telc, "treaty"), speaker(200, spent)).startsWith(Diplomacy.name(count) + " will not"), "both must agree");
+        Diplomacy.set(Diplomacy.US, count, 100, "t");
+        Peoples.persuade(telc, ask(telc, "treaty"), speaker(200, spent));
+        assertNotNull(Diplomacy.treaty(count, telc, "defensive"));
+        int rep = Diplomacy.raw(telc, count);
+        Peoples.persuade(telc, ask(telc, "rep"), speaker(200, spent));
+        assertEquals(Math.min(100, rep + 30), Diplomacy.raw(telc, count));
+        assertEquals(List.of(), Peoples.asks(telc));
+        assertEquals("", Peoples.then(count), "nobody's row");
+        com.google.gson.Gson g = new com.google.gson.GsonBuilder().serializeSpecialFloatingPointValues().create();
+        Diplomacy.State again = g.fromJson(g.toJson(Diplomacy.st), Diplomacy.State.class);
+        assertTrue(again.calm.contains(POND) && again.plenty.get("There").get("Salt") == 0.6 && again.clocks.get(POND).did.contains("peace"), "saved");
+        Peoples.clock(POND).lost = true;
+        assertEquals(0, Peoples.eased(POND), "lost for good");
+    }
+
+    /** ... and the patrols' own arms. */
+    @Test
+    void aPeoplesGuardsHoldTheirOwnArms() {
+        String count = "patrol:count";
+        assertEquals("patrol", Arena.kitFor(count, 2, new Random(1)).key());
+        assertTrue(Arena.kitFor(count, 2, new Random(1)).weapons().isEmpty(), "no row: the towns' guard");
+        Peoples.load(java.nio.file.Path.of("nowhere"));
+        Peoples.read(JsonParser.parseString("{\"patrol:count\":{\"gun\":60,\"bow\":10,\"melee\":30,\"arms\":{\"gun\":[\"7.62 assault rifle\"],\"bow\":[\"Crossbow\"],\"melee\":[\"Metal spear\"]}}}").getAsJsonObject());
+        assertTrue(Peoples.armed(count));
+        Random r = new Random(5);
+        java.util.Map<String, Integer> n = new java.util.TreeMap<>();
+        for (int i = 0; i < 10000; i++) { Arena.Foe f = Arena.kitFor(count, 2, r); assertEquals("patrol", f.key(), "a person like the others"); n.merge(f.weapons().get(0), 1, Integer::sum); }
+        assertEquals(0.6, n.get("7.62 assault rifle") / 10000.0, 0.02);
+        assertEquals(0.1, n.get("Crossbow") / 10000.0, 0.02);
+        assertEquals(0.3, n.get("Metal spear") / 10000.0, 0.02);
+        Battle.Target spear = Arena.target(Peoples.guard(count, "melee"), "x", new Random(1)), gun = Arena.target(Arena.foe(count), "x", new Random(1));
+        assertTrue(spear.melee);
+        assertEquals("7.62 assault rifle", gun.gun.name, "who hires out has a gun");
+        assertTrue(Caravans.soldier(count) > 1.3, "a rifleman is worth more than a raider with a pistol: " + Caravans.soldier(count));
+        double mean = Peoples.xp(count, new Random(1));
+        assertTrue(mean > 0 && mean < gun.xp * 1.6);
     }
 
     @Test

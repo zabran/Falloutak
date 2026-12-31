@@ -33,6 +33,9 @@ final class DiplomacyMenus {
         boolean rules = Menus.rules(p);
         lines.add(line("Our strength " + num(Diplomacy.strength(US)) + " (clout without the seats); our radio " + (Diplomacy.radio(US) ? "works" : "is silent")
                 + ". The danger a faction sees in us is a line off its reputation with us (06c §3).", NamedTextColor.GRAY));
+        if (!Reputation.titleText().isEmpty()) lines.add(line(Reputation.titleText(), NamedTextColor.GOLD));   // TODO 53
+        List<String> trades = Abroad.shadows();
+        if (!trades.isEmpty()) lines.add(line("What the trades think of us, wherever they live: " + String.join(", ", trades) + ". Any group goes half by its faction, half by its trade.", NamedTextColor.WHITE));
         for (Diplomacy.Coalition c : Diplomacy.st.coalitions) {
             List<String> n = new ArrayList<>();
             for (String m : c.members) n.add(name(m));
@@ -110,6 +113,7 @@ final class DiplomacyMenus {
                 b.add(btn("Propose: " + kind + " (" + sign(a) + ")", Diplomacy.TERMS.get(kind).text() + "; it accepts at 0 or more (−20 + its reputation ÷ 2 + 10 × (our strength ÷ its − 1) + 20 a favour + 10 its interest + 25 afraid)",
                         x -> proposal(x, f, kind)));
             }
+            Peoples.askButtons(p, f, b, x -> faction(x, f));   // TODO 115, the 270th
             b.add(btn("We attack it", "breaks every treaty that forbids it; our danger +5 (+10 if it likes us), seen by all", x -> {
                 tell(x, Diplomacy.attack(US, f, "the players' attack"));
                 faction(x, f);

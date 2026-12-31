@@ -74,6 +74,8 @@ final class Chests implements Listener {
         /** The faction whose reputation a caught theft costs (a key of {@link Reputation}; "" none). */
         String faction = "";
         boolean filled;
+        /** TODO 136: what it is shut by ({@link Locks.Lock#key}), "" open. */
+        String lock = "";
         List<String> loot = new ArrayList<>();
     }
 
@@ -420,6 +422,12 @@ final class Chests implements Listener {
         if (!(e.getPlayer() instanceof Player p)) return;
         Owned o = ownedOf(e.getInventory());
         if (o == null) return;
+        if (o.lock != null && !o.lock.isEmpty()) {   // TODO 136: shut: the ways in instead
+            e.setCancelled(true);
+            Locks.Box shut = Locks.ofChest(key(o.world, o.x, o.y, o.z), o.lock);
+            pl.getServer().getScheduler().runTask(pl, () -> Locks.page(pl, p, shut, x -> { }));
+            return;
+        }
         if (!o.filled) {
             Character finder = pl.character(p);
             fill(e.getInventory(), o, (Feats.is(finder, "Scrounger") ? 1 : 0) + Laurels.stack(finder, rnd));
@@ -770,6 +778,7 @@ final class Chests implements Listener {
                 Block b = p.getTargetBlockExact(5);
                 yield b != null && store.chests.remove(key(b.getLocation())) != null ? (save0() + "the chest is nobody's now") : "! no owned chest there";
             }
+            case "lock" -> lock(p.getTargetBlockExact(5), a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "");
             case "refill" -> {
                 Block b = p.getTargetBlockExact(5);
                 Owned o = b == null ? null : store.chests.get(key(b.getLocation()));
@@ -778,9 +787,29 @@ final class Chests implements Listener {
                 save();
                 yield "it fills again at its next opening";
             }
-            default -> "/chest own <camp|base|home> [tier] [owner] (the chest you look at) · place <kind> [tier] [owner] · free · refill; "
+            default -> "/chest own <camp|base|home> [tier] [owner] (the chest you look at) · place <kind> [tier] [owner] · lock <wafer|cylinder|double-bit|dial|electronic|off> · free · refill; "
                     + store.chests.size() + " owned chests; crouch and click a figurant to try his pockets";
         };
+    }
+
+    /** The GM's lock on a chest: an owned one, or any other, with what lies in it. */
+    String lock(Block b, String lock) {
+        if (b == null || b.getType() != Material.CHEST && b.getType() != Material.TRAPPED_CHEST) return "! look at a chest (within 5 blocks)";
+        Locks.Lock k = Locks.Lock.of(lock);
+        if (k == null && !lock.equals("off")) return "! a lock: wafer, cylinder, double-bit, dial, electronic, or off";
+        String key = key(b.getLocation());
+        Owned o = store.chests.get(key);
+        if (o == null) {
+            if (k == null) return "! it has no lock";
+            o = new Owned();
+            o.world = b.getWorld().getName(); o.x = b.getX(); o.y = b.getY(); o.z = b.getZ(); o.kind = "home"; o.filled = true;
+            store.chests.put(key, o);
+        }
+        o.lock = k == null ? "" : k.key;
+        Locks.st.boxes.removeIf(x -> x.chest.equals(key));
+        Locks.save();
+        save();
+        return k == null ? "the chest is open" : "the chest is shut by " + k.text;
     }
 
     private String save0() { save(); return ""; }

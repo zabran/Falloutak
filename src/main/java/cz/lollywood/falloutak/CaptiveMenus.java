@@ -208,6 +208,9 @@ final class CaptiveMenus {
         menu(p, "Which group does " + c.name + " join?", List.of(line("He has agreed; he stays bound until he is placed.", NamedTextColor.GRAY)), b, CaptiveMenus::captives);
     }
 
+    /** What a captive's fate is worth to his trade [mine, EXAMPLE]. */
+    static final int FREED = 2, BUTCHERED = -10;
+
     private static void confirm(Player p, Population.Person c, String title, String what, String done) { confirm(p, c, title, what, done, null); }
 
     /** {@code act}: what is done to him first, and what came of it. */
@@ -218,6 +221,9 @@ final class CaptiveMenus {
             pl().roster.pop.people.remove(c);
             pl().roster.save();
             tellGm(x.getName() + ": the captive " + c.name + " (" + c.from + ") " + done + got);
+            String job = c.from != null && c.from.startsWith("trader") ? "traders" : "fighters";   // TODO 53: his own trade hears of it
+            String heard = done.equals("set free") ? Abroad.shadowDeed(job, FREED, "a captive set free", x.getName()) : done.startsWith("killed") ? Abroad.shadowDeed(job, BUTCHERED, "a captive cut up", x.getName()) : "";
+            if (!heard.isEmpty()) say(x, heard + ".");
             if (done.startsWith("killed")) Laurels.avenged(pl().character(x), c.name + " (" + c.from + ")");
             say(x, c.name + ": " + done + got + ".");
             captives(x);

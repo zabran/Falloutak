@@ -140,7 +140,7 @@ final class Talks {
             b.add(btn(q.getName() + " speaks (" + (Rules.sure(ch) ? "sure" : Math.round(ch) + " %") + (c.hasPerk("Negotiator") ? ", Negotiator" : "") + ")", "Rhetorics " + Math.round(c.skill("Rhetorics")) + " against " + need(COSTLY, bonus)
                     + " (they came to fight: an expert's " + COSTLY + "; eased by:" + (Standing.rhetorics(c, m.e.kind().key()) != 0 ? " " + Battle.sign(Standing.rhetorics(c, m.e.kind().key())) + " your name with them" : "")
                     + (Peoples.taste(c, m.e.kind().key()) == 0 ? "" : " " + Battle.sign(Peoples.taste(c, m.e.kind().key())) + (Peoples.taste(c, m.e.kind().key()) > 0 ? " they like how you look" : " they do not like how you look"))
-                    + (Peoples.bluff(c, m.e.kind().key()) > 0 ? " +" + Peoples.BLUFF + " you see their empty guns" : "") + (bonus == 0 ? " nothing" : "") + ")", x -> say(x, parley(pl, x, m, q))));
+                    + (Peoples.bluff(c, m.e.kind().key()) > 0 ? " +" + Peoples.BLUFF + " you see their empty guns" : "") + (Peoples.eased(m.e.kind().key()) > 0 ? " +" + Peoples.EASED + " they have what they wanted" : "") + (bonus == 0 ? " nothing" : "") + ")", x -> say(x, parley(pl, x, m, q))));
         }
         Bribe.button(pl, p, Bribe.talk(m), "them", !m.e.kind().people(), lines, b, x -> speakerMenu(pl, x, m));   // thrown over with the first word
         Menus.menu(p, "Talk to " + m.e.kind().name(), lines, b, x -> Travel.menu(pl, x));

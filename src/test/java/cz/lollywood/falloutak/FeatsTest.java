@@ -633,6 +633,7 @@ class FeatsTest extends MockGame {
                 "Arena", "Raiders", "WorldMap", "Tick", "ShelterYear", "Children", "Music", "Motors", "Bees", "Loot", "Zones", "Captives",   // the enemies', the world's and the look's dice
                 "Barter", "Casino",                          // Luck is in the game's own chance
                 "Caravans", "Crews", "Diplomacy", "Quests", "Production", "Bodies",   // groups, peoples and what others endure
+                "Locks",                                     // what lies in the house; his own checks go through Try
                 "Laurels", "Hud", "Diseases", "Venereal", "Poison");   // his achievements' own dice; the hour's, through Character.luck
         List<String> bare = new java.util.ArrayList<>();
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/java/cz/lollywood/falloutak"))) {

@@ -408,6 +408,8 @@ final class Crews {
                 c.log.add(Population.label(name) + ": " + what);
                 tellGm("crew " + c.group + " at " + c.place + ": " + Population.label(name) + ": " + what + " (" + Forage.GM_CALL + ")");
             }
+            if (c.activity.equals("scavenge")) for (Locks.Box x : Locks.find(sector, 1, Forage.built(ground), Forage.stockFor(c.activity, sector), rnd))   // TODO 136: they tell where it stands
+                c.log.add("found " + x.name() + " at " + c.place + ", shut by " + x.lock().text + ": yours to open");
             Forage.spend(c.activity, sector, 1);
         }
     }
@@ -451,8 +453,9 @@ final class Crews {
             if (scout >= diff) { c.log.add("kept away from " + e.text() + " (spotted in time)"); return; }
             fallenOn(pl, c, e, rnd);
         } else if (e.type().equals("talk") && Talks.raiderKind(e.kind())) {
-            for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - TOLL));
-            c.log.add(e.kind().name() + " took a toll: a quarter of the haul");
+            double toll = TOLL * Diplomacy.tollShare(e.kind().key());   // as agreed with them, none from who is at peace
+            for (var k : c.carried.entrySet()) k.setValue(k.getValue() * (1 - toll));
+            c.log.add(e.kind().name() + (toll <= 0 ? " let them pass" : " took a toll: " + Tolls.pct(toll) + " of the haul"));
         }
     }
 
@@ -478,6 +481,7 @@ final class Crews {
     static double harm(WorldMap.Encounter e, Random rnd) {
         Arena.Foe f = Arena.foe(e.kind().key());
         if (f == null) return 0;
+        if (Peoples.armed(e.kind().key())) return e.count() * Peoples.xp(e.kind().key(), rnd) / Rules.KILL_XP;   // TODO 115: by their own arms
         return e.count() * Arena.target(f, f.name(), rnd).xp / Rules.KILL_XP;
     }
 

@@ -224,6 +224,43 @@ class WeatherTest extends MockGame {
         assertEquals("Tom cannot walk, and nobody can carry " + (a.female ? "her" : "him") + ".", Travel.slowText(Travel.slowest(List.of(a), 0)));
     }
 
+    /** Question 287 (the 270th): the pace under a load, joined to the overload of round 11. */
+    @Test
+    void theLoadSetsThePace() {
+        double cap = Rules.PLAIN_KG, march = Rules.marchKg(cap);
+        assertEquals(1, Rules.loadPace(march, cap, false), 1e-9);
+        assertEquals(0.75, Rules.loadPace((march + cap) / 2, cap, false), 1e-9, "evenly between them");
+        assertEquals(0.5, Rules.loadPace(cap, cap, false), 1e-9, "the overload's half begins at the limit: no jump");
+        assertEquals(0.5, Rules.loadPace(cap + 0.1, cap, false), 1e-9);
+        assertEquals(0.5, Rules.loadPace(2 * cap, cap, false), 1e-9);
+        assertEquals(0, Rules.loadPace(2 * cap + 0.1, cap, false), 1e-9, "as paralysed");
+        assertTrue(Rules.loadPace(cap, cap, true) > 0.5, "Strong Back: nothing up to a quarter over");
+        assertEquals(0.5, Rules.loadPace(1.25 * cap, cap, true), 1e-9);
+        for (double f : new double[]{1, 0.9, 0.7, 0.55}) for (boolean sb : new boolean[]{false, true}) assertEquals(f, Rules.loadPace(Rules.loadAt(f, cap, sb), cap, sb), 1e-9);
+        for (double kg = 0, last = 2; kg < 2.2 * cap; kg++) { double f = Rules.loadPace(kg, cap, false); assertTrue(f <= last + 1e-12, "never faster with more"); last = f; }
+        Character a = Character.sample("Tom"), b = Character.sample("Eva");
+        a.name = "Tom"; b.name = "Eva";
+        a.carriedKg = 10; b.carriedKg = 10;
+        List<Character> cs = List.of(a, b);
+        double whole = Travel.speedFactor(cs), c = a.capacityKg(), m = Rules.marchKg(c);
+        assertEquals("", Travel.slowest(cs, 0).why());
+        a.carriedKg = (m + c) / 2;
+        assertEquals(whole * 0.75, Travel.speedFactor(cs), 1e-6, "the most laden sets the pace");
+        assertEquals("Tom carries " + Math.round(a.carriedKg) + " kg, more than the " + Math.round(m) + " of a whole day's march: the party goes at 75 % of its pace.", Travel.slowText(Travel.slowest(cs, 0)));
+        assertEquals(whole, Travel.speedFactor(cs, (c - m) / 2 + 0.01), 1e-6, "the packs take what is too much");
+        b.carriedKg = a.carriedKg;
+        double half = Travel.slowest(cs, (c - m) / 2).f();
+        assertEquals(0.875, half, 0.01, "shared where it helps most");
+        a.carriedKg = 1.4 * c;
+        assertEquals("Tom carries " + Math.round(a.carriedKg) + " kg, over the limit of " + Math.round(c) + ": the party goes at half its pace.", Travel.slowText(Travel.slowest(cs, 0)));
+        a.carriedKg = 2.1 * c;
+        assertEquals(0, Travel.slowest(cs, 0).f(), 1e-9);
+        assertTrue(Travel.slowText(Travel.slowest(cs, 0)).endsWith("nobody marches under that."));
+        assertEquals(0.5, Travel.slowest(cs, 0.2 * c).f(), 1e-6, "a goat takes a little: half");
+        a.dead = true;
+        assertEquals(0.75, Travel.slowest(cs, 0).f(), 1e-6, "the dead carry nothing");
+    }
+
     @Test
     void aBadLegOnTheMarchAndOnThePage() {
         PlayerMock p = player();

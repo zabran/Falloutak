@@ -337,6 +337,9 @@ final class Forage {
         return new Haul(n, items, harms, gm, ex.hardest());
     }
 
+    /** The share of a town's houses round here (the ground of the household goods). */
+    static double built(double[] ground) { for (int k = 0; k < CATCHES.size(); k++) if (CATCHES.get(k).key().equals("household")) return ground[k]; return 0; }
+
     // ------------------------------------------------------------------ the action
     /** The party spends {@code hours} at {@code activity} where it stands. Returns what happened. */
     static String forage(FalloutakPlugin pl, Player p, String activity, int hours, Random rnd) {
@@ -403,6 +406,7 @@ final class Forage {
             gm.addAll(h.gm());
             gm.add(c.name + ": " + (found.isEmpty() ? "nothing" : String.join(", ", found)));
         }
+        if (activity.equals("scavenge")) out.append(Locks.told(Locks.find(sector, (double) foragers * spent, built(ground), stock, rnd)));   // TODO 136
         spend(activity, sector, (double) foragers * spent);
         List<String> news = new ArrayList<>();
         for (Character c : cs) {   // time passes for the whole party, moving about outside
@@ -472,6 +476,9 @@ final class Forage {
         }
         lines.add(line("The animals are dressed as raw food, the meat by your Survival. Survival lowers the mishaps: rats bite (rabies), a bad "
                 + "mushroom, cuts on rusted metal. Time passes for the whole party, and something may come upon you.", NamedTextColor.GRAY));
+        List<String> shut = Locks.known();
+        if (!shut.isEmpty()) lines.add(line("Locked, for somebody to open: " + String.join("; ", shut) + ".", NamedTextColor.GOLD));
+        Locks.buttons(pl, b, x -> menu(pl, x));
         Menus.menu(p, "Forage here", lines, List.of(), b, x -> Travel.menu(pl, x), 3);
     }
 }

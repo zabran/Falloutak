@@ -375,18 +375,17 @@ final class Travel {
         return b;
     }
 
-    /** The speed factor: Fallout 1's Outdoorsman by the best Survival (+0 to +100 %), halved when anyone carries over his limit. */
+    /** The speed factor: Fallout 1's Outdoorsman by the best Survival (+0 to +100 %), at the pace of the slowest of them ({@link #slowest}: his legs, his load). */
     static double speedFactor(List<Character> cs) { return speedFactor(cs, 0); }
 
-    /** The same with a vehicle that takes {@code loadKg} of what they carry over their limits (TODO 82). */
+    /** The same with a cart, a vehicle or packs that take {@code loadKg} of what is too much for them (TODO 82). */
     static double speedFactor(List<Character> cs, double loadKg) {
         double f = 1 + Math.min(100, Math.max(0, best(cs, "Survival"))) / 100, slow = slowest(cs, loadKg).f();
-        if (loadKg <= 0 || Vehicles.over(cs) > loadKg) for (Character c : cs) if (c.loadTier() >= 1) { slow = Math.min(slow, 0.5); break; }
         return f * slow * Feats.pace(cs);   // TODO 59: Pathfinder
     }
 
     /** TODO 75: a man on another's back, or on a litter: whoever bears him is over his own limit, so half the pace, as with any such load. */
-    static final double CARRIED = 0.5;
+    static final double CARRIED = Rules.LADEN;
 
     /** The slowest member's share of a whole man's pace, and who he is ("" nobody). */
     record Pace(double f, String why) {}
@@ -401,7 +400,8 @@ final class Travel {
 
     /**
      * THE SLOWEST SETS THE PACE (TODO 75, RULED 11-21 and 11-30): a lame one hobbles, one who cannot walk (or only crawls) is carried by a sound one,
-     * a bearer each; what the beasts, the robots or the vehicle can still take ({@code loadKg} less the party's own overload) carries him for nothing.
+     * a bearer each; what the beasts, the robots or the vehicle can still take ({@code loadKg} less the party's own overload) carries him for nothing. And
+     * who carries the most sets it too ({@link #laden}).
      */
     static Pace slowest(List<Character> cs, double loadKg) {
         List<Character> lame = new ArrayList<>(cs.stream().filter(c -> feet(c) < 1).toList());
@@ -409,14 +409,40 @@ final class Travel {
         long sound = cs.stream().filter(c -> !c.dead && feet(c) >= 1).count();
         double spare = loadKg - Vehicles.over(cs), f = 1;
         String why = "";
+        List<Character> walk = new ArrayList<>(cs);
+        double goods = loadKg;
         for (Character c : lame) {
             double kg = Rules.BODY_KG + c.carriedKg, own = feet(c);
-            if (spare >= kg) { spare -= kg; continue; }
+            if (spare >= kg) { spare -= kg; goods -= kg; walk.remove(c); continue; }
             boolean borne = own < CARRIED && sound > 0;
             if (borne) { sound--; own = CARRIED; }
             if (own < f) { f = own; why = c.name + (borne ? " is carried" : own <= 0 ? " cannot walk, and nobody can carry " + (c.female ? "her" : "him") : " walks on a bad leg"); }
         }
-        return new Pace(f, why);
+        Pace load = laden(walk, goods);
+        return load.f() < f ? load : new Pace(f, why);
+    }
+
+    /**
+     * THE LOAD SETS THE PACE (287, the 270th; {@link Rules#loadPace}): the best pace at which all of them can go when the cart, the beasts and the robots take
+     * {@code goods} kg off whoever has too much for it; and who has the most.
+     */
+    static Pace laden(List<Character> cs, double goods) {
+        if (fits(cs, goods, 1)) return new Pace(1, "");
+        Character most = null;
+        double least = 2;
+        for (Character c : cs) if (!c.dead) { double p = Rules.loadPace(c.carriedKg, c.capacityKg(), c.hasPerk("Strong Back")); if (p < least) { least = p; most = c; } }
+        String kg = most.name + " carries " + Math.round(most.carriedKg) + " kg";
+        if (!fits(cs, goods, Rules.LADEN)) return new Pace(0, kg + ", more than twice the limit of " + Math.round(most.capacityKg()) + ": nobody marches under that");
+        double lo = Rules.LADEN, hi = 1;
+        for (int k = 0; k < 30; k++) { double m = (lo + hi) / 2; if (fits(cs, goods, m)) lo = m; else hi = m; }
+        return new Pace(lo, kg + (most.loadTier() > 0 ? ", over the limit of " + Math.round(most.capacityKg()) : ", more than the " + Math.round(Rules.marchKg(most.capacityKg())) + " of a whole day's march"));
+    }
+
+    /** At this pace, is what each has too much no more than {@code goods} kg together. */
+    private static boolean fits(List<Character> cs, double goods, double pace) {
+        double kg = 0;
+        for (Character c : cs) if (!c.dead) kg += Math.max(0, c.carriedKg - Rules.loadAt(pace, c.capacityKg(), c.hasPerk("Strong Back")));
+        return kg <= Math.max(0, goods) + 1e-9;
     }
 
     /**
@@ -1081,7 +1107,7 @@ final class Travel {
             Tracks.fight = Tracks.lair != null ? Arena.current : null;   // the 231st
             clearFight = clearing != null ? Arena.current : null;   // RULED 12-02 (7): a clearing fight's win empties the lairs
             if (mode == Arena.Mode.AMBUSH) for (Met m : scene) if (m.hostile() && m.e.kind().people())
-                Reputation.feud(m.e.kind().key(), "ambushed by the players");   // they were struck first: an enemy (TODO 53)
+                Reputation.feud(m.e.kind().key(), Reputation.AMBUSH);   // they were struck first: an enemy (TODO 53)
             save();
         }
         return r;
@@ -1114,7 +1140,7 @@ final class Travel {
     /** The party struck in the middle of a talk: a feud with that kind (09d round 6). */
     static void struckFirst() {
         if (talkKind.isEmpty()) return;
-        Reputation.feud(talkKind, "struck in the middle of a talk");
+        Reputation.feud(talkKind, Reputation.IN_A_TALK);
         feuds.add(talkKind);
         save();
     }
@@ -1574,7 +1600,7 @@ final class Travel {
     }
 
     /** "Tom walks on a bad leg: the party goes at half its pace." */
-    static String slowText(Pace s) { return s.why() + (s.f() <= 0 ? "." : ": the party goes at " + (s.f() >= 0.5 ? "half" : "a quarter of") + " its pace."); }
+    static String slowText(Pace s) { return s.why() + (s.f() <= 0 ? "." : ": the party goes at " + (Math.abs(s.f() - 0.5) < 0.005 ? "half" : Math.abs(s.f() - 0.25) < 0.005 ? "a quarter of" : Math.round(100 * s.f()) + " % of") + " its pace."); }
 
     /** The weather and what his clothes make of it: walking and lying still. */
     static void airLines(Character c, List<Component> lines) {

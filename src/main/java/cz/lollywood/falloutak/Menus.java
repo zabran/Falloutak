@@ -1455,6 +1455,10 @@ final class Menus {
                 x -> pick(x, "Which category's chest?", "Look at the chest while you pick. Its items are assembled from the parts (round 5).", Base.categories(), t -> t,
                         t -> "opens as the " + t.toLowerCase(Locale.ROOT) + ": the unlocked items by tier and rarity, a click assembles one",
                         (y, t) -> { say(y, setChest(y.getTargetBlockExact(6), t)); gmBase(y); }, Menus::gmBase)));
+        b.add(btn("A lock on the chest you look at", "picked by Sneak, forced or cut by Crafting, or its key found (09e §2)",
+                x -> pick(x, "Which lock?", "Look at the chest while you pick.", List.of("wafer", "cylinder", "double-bit", "dial", "electronic", "off"), t -> t,
+                        t -> t.equals("off") ? "open again" : Locks.Lock.of(t).text + (Locks.Lock.of(t).need > 0 ? ": Sneak " + Locks.Lock.of(t).need : ": it cannot be picked"),
+                        (y, t) -> { say(y, pl.chests.lock(y.getTargetBlockExact(6), t)); gmBase(y); }, Menus::gmBase)));
         b.add(btn("No store chest: the chest you look at", "a plain chest again (what the store holds stays)", x -> say(x, setChest(x.getTargetBlockExact(6), null))));
         b.add(btn("Open and locked: assembled items", "every set and design: open (the start, research, brought in, the GM) or locked again", Menus::unlockMenu));
         b.add(btn("Open and locked: named items", "every named item and row: lock it again (an event, a quest) or open it (12-07 (3))", x -> lockTypes(x)));

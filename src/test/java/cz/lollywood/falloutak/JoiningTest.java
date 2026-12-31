@@ -251,8 +251,9 @@ class JoiningTest extends MockGame {
         Reputation.values.put(V, 10);
         List<Joining.One> a = Joining.met(V, 200, 0, 77), b = Joining.met(V, 200, 0, 77);
         assertEquals(a, b);
-        assertTrue(a.get(0).liking() <= 35 && a.get(0).liking() > 30, "" + a.get(0));
-        assertTrue(a.get(199).liking() >= -15);
+        double[] mid = a.stream().mapToDouble(o -> Abroad.standing(V, o.job(), US)).sorted().toArray();   // TODO 53: half their people's number, half their trade's
+        assertTrue(a.get(0).liking() <= mid[199] + 25 && a.get(0).liking() > mid[0] + 20, "" + a.get(0));
+        assertTrue(a.get(199).liking() >= mid[0] - 25);
         assertTrue(a.stream().noneMatch(o -> o.job().equals("dependants")));
         assertEquals(200 * 40 / 70.0, a.stream().filter(o -> o.job().equals("farmers")).count(), 25);
         assertEquals(5, Joining.met(V, 1, 5, 3).get(0).liking() - Joining.met(V, 1, 0, 3).get(0).liking(), 1e-9, "a name of his own");

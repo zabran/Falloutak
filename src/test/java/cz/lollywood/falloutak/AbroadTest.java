@@ -234,4 +234,67 @@ class AbroadTest extends MockGame {
         Abroad.classDeed(V, "traders", -20, "a caravan burned");
         assertEquals(-10, Society.sum(ours.toward.get(V), 0), 1e-9, "our traders too");
     }
+
+    // ------------------------------------------------------------------ the shadow factions and the titles (TODO 53)
+    @Test
+    void aGroupGoesHalfByItsFactionHalfByItsTrade() {
+        Diplomacy.FactionSystem s = new Diplomacy.FactionSystem();
+        s.government = "strongman";
+        s.jobs.put("farmers", 100.0);
+        Diplomacy.st.systems.put(P, s);
+        Diplomacy.st.heads.put(P, 130.0);   // as many farmers as in the villages (65 % of 200)
+        Diplomacy.st.radios.add(V); Diplomacy.st.radios.add(P);
+        Reputation.change(V, 40, "a test", "the GM");
+        double other = Reputation.of(P);
+        assertEquals(20 + other / 2, Abroad.shadow("farmers"), 1, "the farmers of both, by their heads");
+        assertEquals((40 + Abroad.shadow("farmers")) / 2, Abroad.standing(V, "farmers", US), 1e-9);
+        assertEquals((other + Abroad.shadow("farmers")) / 2, Abroad.standing(P, "farmers", US), 1e-9, "a people who never met us has heard from the others");
+        double before = Abroad.standing(P, "farmers", US), fighters = Abroad.standing(V, "fighters", US);
+        assertTrue(String.join("", Abroad.classDeed(US, "farmers", 20, "their harvest saved")).contains("The farmers, wherever they live: +20"));
+        assertEquals(before + 10, Abroad.standing(P, "farmers", US), 1e-9, "half of the deed, everywhere");
+        assertEquals(fighters, Abroad.standing(V, "fighters", US), 1e-9, "only theirs");
+        assertEquals("class:farmers", Reputation.ledger.get(Reputation.ledger.size() - 1).faction());
+        assertTrue(Abroad.shadows().stream().anyMatch(x -> x.startsWith("farmers +")), Abroad.shadows().toString());
+        // one that owes its leader little goes by the better of the two, and leans to us
+        Society.add(Abroad.loyaltyLines(V, "farmers"), "", "beaten", -25, 90, Abroad.now());
+        assertEquals(Math.max(40, Abroad.shadow("farmers")), Abroad.standing(V, "farmers", US), 1e-9);
+        assertEquals(Diplomacy.view(V, P), Abroad.standing(V, "farmers", P), 1e-9, "only toward us");
+    }
+
+    @Test
+    void theTitlesGoBeforeUs() {
+        assertEquals("", Reputation.title());
+        for (int k = 0; k < Reputation.FRIENDS; k++) Reputation.change("community:t" + k, 20, "a test", "the GM");
+        assertEquals("Champion", Reputation.title());
+        assertEquals(Reputation.CHAMPION, Reputation.title(P));
+        assertEquals(0, Reputation.title("raiders:pond"));
+        assertTrue(Reputation.titleText().contains("Champions"));
+        int raw = Reputation.raw(P);
+        assertEquals(raw + Reputation.CHAMPION, Reputation.of(P));
+        for (int k = 0; k < 9; k++) Reputation.ledger.add(new Reputation.Deed(day[0], "raiders:pond", -50, Reputation.AMBUSH, "the game"));
+        assertEquals("Champion", Reputation.title(), "raiders ambushed are nobody's grief");
+        for (int k = 0; k < Reputation.BLOWS; k++) Reputation.ledger.add(new Reputation.Deed(day[0], "traders", -50, k % 2 == 0 ? Reputation.AMBUSH : Reputation.IN_A_TALK, "the game"));
+        assertEquals("Berserker", Reputation.title());
+        assertEquals(raw + Reputation.BERSERKER, Reputation.of(P));
+        java.util.function.IntSupplier was = Reputation.clock;
+        Reputation.clock = () -> Reputation.YEAR + 1;
+        try { assertEquals("Champion", Reputation.title(), "a year later it is forgotten"); } finally { Reputation.clock = was; }
+    }
+
+    @Test
+    void hisDeedsCountTwiceWithKarmaBeacon() {
+        org.mockbukkit.mockbukkit.entity.PlayerMock p = player();
+        Character c = plugin.character(p);
+        c.name = "Ota";
+        int raw = Reputation.raw(P);
+        Reputation.change(P, 3, "Ota gave more than their price", "the game");
+        assertEquals(raw + 3, Reputation.raw(P));
+        c.perks.add(new Character.Feat(Reputation.BEACON, "perk", ""));
+        Reputation.change(P, 3, "Ota gave more than their price", "the game");
+        assertEquals(raw + 9, Reputation.raw(P));
+        Reputation.change(P, -2, "caught in their colours", "Ota");
+        assertEquals(raw + 5, Reputation.raw(P), "the bad too");
+        Reputation.change(P, 5, "a quest done", "the game");
+        assertEquals(raw + 10, Reputation.raw(P), "what we all did counts once");
+    }
 }

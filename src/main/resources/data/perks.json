@@ -1961,6 +1961,25 @@
    }
   },
   {
+   "name": "Karma Beacon",
+   "kind": "old",
+   "gate": "Rhetorics 75",
+   "alts": [
+    {
+     "skills": [
+      "Rhetorics"
+     ],
+     "any": "",
+     "value": 75
+    }
+   ],
+   "effect": "what you do to a people's opinion of you counts twice, good or bad (your gifts, your tolls, your thefts, your music) [F2: karma counts twice]",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
    "name": "Magnetic Personality",
    "kind": "old",
    "gate": "Leadership or Rhetorics 50",
