@@ -200,7 +200,7 @@ final class Feats {
     static int reload(Character c, int ap) { return is(c, "Quick Draw") ? Math.max(1, (int) Math.ceil(ap / 2.0)) : ap; }
 
     /** *Heave Ho!* throws twice as far, *Mime* a quarter less: grenades and thrown weapons. */
-    static int throwRange(Character c, int blocks) { return (int) Math.max(1, Math.round(blocks * (is(c, "Heave Ho!") ? 2 : 1) * (c != null && c.has("Mime") ? 0.75 : 1))); }
+    static int throwRange(Character c, double blocks) { return (int) Math.max(1, Math.round(blocks * (is(c, "Heave Ho!") ? 2 : 1) * (c != null && c.has("Mime") ? 0.75 : 1))); }
 
     /** *Weapon Handling*: a weapon's Strength requirement less 2. */
     static int minStrength(Character c, int need) { return is(c, "Weapon Handling") ? Math.max(0, need - 2) : need; }

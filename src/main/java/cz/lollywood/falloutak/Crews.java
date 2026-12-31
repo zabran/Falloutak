@@ -38,7 +38,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   has no disease model of his own);</li>
  *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1);</li>
  *   <li>TODO 82, the 199th (*"using them to haul what foraging crews find"*): away from the base's own ground each brings home what a person carries
- *   ({@link Caravans#PERSON_KG}); their vehicles ({@link Crew#vehicles}) take their load besides, once on the way home and once for every round trip
+ *   ({@link Locals#carries}); their vehicles ({@link Crew#vehicles}) take their load besides, once on the way home and once for every round trip
  *   there was time and fuel for while the others worked ({@link #trips}); they ride out if the seats are enough, and more hands bear a big find
  *   ({@link Vehicles#hands}); the dearest a kilo goes first, the rest waits there ({@link #left}) for the next crew.</li>
  * </ul>
@@ -193,7 +193,7 @@ final class Crews {
      *  base's own ground (the finds' rates count their half kilometre). */
     static double canBring(Crew c, double km) {
         if (km < Vehicles.NEAR_KM) return Double.MAX_VALUE;
-        double kg = c.members.size() * Caravans.PERSON_KG;
+        double kg = c.members.size() * Locals.carries(Menus.pl, c.group);
         for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock, c.pilot));
         return kg + Training.packs(prod(), CREW + c.id);
     }
@@ -567,7 +567,7 @@ final class Crews {
         double km = q == null ? 0 : km(q);
         boolean there = c.clock > 0;   // it came as far as the place
         if (km < Vehicles.NEAR_KM && !there) return "";
-        double can = c.members.size() * Caravans.PERSON_KG;
+        double can = c.members.size() * Locals.carries(pl, c.group);
         if (km < Vehicles.NEAR_KM) can = Double.MAX_VALUE;
         else {
             for (Production.Building b : vehicles(c)) if (b.condition > 0) can += Vehicles.drive(b).load;
@@ -657,7 +657,7 @@ final class Crews {
         lines.add(line("From the base at " + h.name() + ": " + crews.size() + " crew" + (crews.size() == 1 ? "" : "s") + " out. They walk a day's 20 km, "
                 + "work 8 hours a day there as you would forage, and bring the haul into the base's store; the time moves with the GM's Pass time.",
                 NamedTextColor.WHITE));
-        lines.add(line("From farther than the town's own ground a person carries home " + Math.round(Caravans.PERSON_KG) + " kg; vehicles and pack animals take their load besides, and go there and back while the others work.",
+        lines.add(line("From farther than the town's own ground each carries home what he can (a plain man " + Math.round(Locals.carries(pl, "")) + " kg); vehicles and pack animals take their load besides, and go there and back while the others work.",
                 NamedTextColor.GRAY));
         for (String at : left.keySet()) lines.add(line("Waiting at " + at + ": " + leftText(at), NamedTextColor.GOLD));
         for (Crew c : crews) {

@@ -456,7 +456,7 @@ class VehiclesTest extends MockGame {
         Caravans.Trip t = Caravans.trips.get(0);
         assertTrue(said.contains(", Car"), said);
         assertEquals("trip:" + r.id, car.with);
-        assertEquals(3 * Caravans.PERSON_KG + 350, Caravans.capacity(t), 1e-9);
+        assertEquals(3 * Locals.carries(plugin, r.group) + 350, Caravans.capacity(t), 1e-9);
         assertTrue(t.kmDay > 100);
         assertEquals(24 * Travel.map.km(t.fi, t.fj, t.ti, t.tj) / t.kmDay, t.legHours, 1e-6);
         assertEquals(8, plugin.base.count("Fuel", 3, 0), "the fuel for the whole way");
@@ -489,7 +489,7 @@ class VehiclesTest extends MockGame {
         for (int k = 0; k < 2; k++) TrainingTest.taught(plugin, "Horses", Training.Task.DRAW);
         Caravans.setOut(plugin, r);
         Caravans.Trip t = Caravans.trips.get(0);
-        assertEquals(50 + 1000, Caravans.capacity(t), 1e-9);
+        assertEquals(2 * Locals.carries(plugin, r.group) + 1000, Caravans.capacity(t), 1e-9);
         assertEquals(Caravans.DAY_KM, t.kmDay, 1e-9);
         assertEquals(2, Caravans.beasts(t), "the horses eat");
         assertFalse(Caravans.outruns(t, new WorldMap.Encounter(Travel.map.kinds.get("creature:boar"), "fight", 3), new Random(1)));
@@ -558,7 +558,7 @@ class VehiclesTest extends MockGame {
         Caravans.Trip t = Caravans.trips.get(0);
         assertEquals(50, t.kmDay, 1e-9);
         assertEquals(24 * s.km() / 50, t.legHours, 1e-6);
-        assertEquals(3 * Caravans.PERSON_KG + 1000, Caravans.capacity(t), 1e-9);
+        assertEquals(3 * Locals.carries(plugin, r.group) + 1000, Caravans.capacity(t), 1e-9);
         Caravans.home(plugin, t);
         // the party on it: from town to town, nowhere else
         Vehicles.Ride ride = new Vehicles.Ride(List.of(hand), true, 0);

@@ -667,7 +667,7 @@ final class Raids {
             int n = g.heads - g.young.size();
             for (String id : away) if (Population.isHead(id) && Population.headGroup(id).equals(g.name)) n--;
             for (Population.Person p : pop.people) if (p.group.equals(g.name) && !p.captive && !p.machine && p.with.isEmpty() && !away.contains(p.name)) n++;
-            kg += Math.max(0, n) * Locals.statblock(pl, g.name).capacityKg();
+            kg += Math.max(0, n) * Locals.carries(pl, g.name);
         }
         return kg;
     }
@@ -1059,7 +1059,7 @@ final class Raids {
             if (Yard.there()) {
                 int built = 0, on = 0;
                 for (Production.Building d : Yard.defences(pr)) { built += Math.max(1, d.units); on += Yard.tower(d) ? d.at.size() : Yard.lengths(d); }
-                if (on < built) lines.add(line((built - on) + " of the " + built + " wall lengths and towers built stand nowhere on the map: mark them, or they guard nothing.", NamedTextColor.GOLD));
+                if (on < built) lines.add(line((built - on) + " of the " + built + " wall lengths and towers built stand nowhere on the map: put them up (The base on the map), or they guard nothing.", NamedTextColor.GOLD));
             }
             lines.add(line("Walls and trenches: " + Math.round(100 * g.share()) + " % of " + Math.round(pr.perimeter) + " m" + (g.lengths().isEmpty() ? "" : "; whoever stands behind them lasts " + Txt.f(Math.round(10 * Ground.worth(g)) / 10.0) + " times as long")
                     + ". Watchtowers with a man on them in a fight: " + g.towers() + (km > 0 ? "; the best sees " + Txt.f(km) + " km (" + Txt.f(Math.round(10 * warned(km, 3.75, 1)) / 10.0) + " hours of warning, half by night)" : "") + ".", NamedTextColor.WHITE));

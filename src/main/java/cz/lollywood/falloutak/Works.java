@@ -153,7 +153,7 @@ final class Works {
             // a raise stays where its building stands: the start says what its room lacks
             if (Production.raises(r)) { jobForm(p, buildingId, siteKind, recipeId, "", ""); return; }
             if (pr.spaces.isEmpty() && !pr.prologue) pr.ground();
-            for (Production.Space s : pr.spacesFor(r.builds.kind, r.builds.tier, 0)) keys.add(s.id);
+            for (Production.Space s : pr.spacesFor(r.builds.kind, r.builds.tier, 0)) { if (s.outdoors && Yard.shows(p, r.builds.kind, r.builds.tier)) keys.add(s.id + Yard.look(p)); keys.add(s.id); }
         }
         String text = dig ? "A run cuts " + Txt.f(Production.DIG.m2) + " m2 more. Start a new room, or make one of ours bigger."
                 : r.name + " takes " + Txt.f(Production.floorOf(r.builds.kind, r.builds.tier, Production.piece(r.builds.kind))) + " m2 of floor.";
@@ -165,8 +165,8 @@ final class Works {
             return;
         }
         pick(p, dig ? "Where to dig" : "Where to build: " + r.name, text, keys,
-                k -> k.isEmpty() ? "A new room" : pr.space(k).name + " · " + Production.floorText(pr.free(pr.space(k))) + " free of " + Production.floorText(pr.space(k).floor),
-                k -> k.isEmpty() ? "the digging starts a room of its own; you name it" : dig ? "the digging makes " + pr.space(k).name + " bigger" : "it stands in " + pr.space(k).name,
+                k -> k.isEmpty() ? "A new room" : k.indexOf('@') >= 0 ? "Here on the map, from where I stand the way I look" : pr.space(k).name + " · " + Production.floorText(pr.free(pr.space(k))) + " free of " + Production.floorText(pr.space(k).floor),
+                k -> k.isEmpty() ? "the digging starts a room of its own; you name it" : k.indexOf('@') >= 0 ? "when it is done the crew has put it up there" + (Yard.COLUMNS > 1 ? ", each run going on from the last" : "") : dig ? "the digging makes " + pr.space(k).name + " bigger" : "it stands in " + pr.space(k).name,
                 (x, k) -> {
                     if (!k.isEmpty()) { jobForm(x, buildingId, siteKind, recipeId, k, ""); return; }
                     ask(x, "A new room", "The digging cuts it out of the rock, " + Txt.f(Production.DIG.m2) + " m2 a run.",

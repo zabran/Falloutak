@@ -510,18 +510,19 @@ class CaravansTest extends MockGame {
     void theyCarryWhatTheyCanAndKeepToYourPrices() {
         Travel.map.kinds.clear();
         int[] f = CLEAN_FOOD;
-        plugin.base.addUnits("Food", f[0], f[1], 200);
+        plugin.base.addUnits("Food", f[0], f[1], 1000);
         Caravans.create(plugin, "Short", "Traders", List.of("Roadside"), 1, 0, 1);
         Caravans.Route rt = Caravans.route("Short");
         double each = Items.unitKg("Food", f[0]);
-        Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 200, 100000);   // a price nobody pays
+        Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 1000, 100000);   // a price nobody pays
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
-        assertEquals((int) Math.floor(Caravans.PERSON_KG / each), t.cargo.get("Food|" + f[0] + "|" + f[1]), "one person carries 25 kg");
+        int can = (int) Math.floor(Locals.carries(plugin, "Traders") / each);
+        assertEquals(can, t.cargo.get("Food|" + f[0] + "|" + f[1]), "one person carries his own limit (286)");
         int before = plugin.base.count("Food", f[0], f[1]);
         Caravans.advance(plugin, 48, new Random(1));
         assertTrue(rt.ledger.get(0).contains("nothing at its prices"), rt.ledger.get(0));
-        assertEquals(before + (int) Math.floor(Caravans.PERSON_KG / each), plugin.base.count("Food", f[0], f[1]), "unsold, back into the store");
+        assertEquals(before + can, plugin.base.count("Food", f[0], f[1]), "unsold, back into the store");
     }
 
     @Test

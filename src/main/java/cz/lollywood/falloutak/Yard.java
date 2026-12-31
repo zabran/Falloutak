@@ -223,22 +223,88 @@ final class Yard {
         return "This is " + b.name + ": " + c.size() + " m of it (" + b.at.size() + " of " + Math.max(1, b.units) * COLUMNS + " m stand on the map).";
     }
 
-    /** A length put up by the crew from where he stands, the way he looks: two high, the step behind it on the middle's side; on the ground as it lies, nothing torn down. */
-    static String raise(Player p, Production.Building b) {
-        Location mid = middle();
-        Production pr = Menus.pl.production;
-        if (mid == null || !p.getWorld().equals(mid.getWorld())) return "! only at the base, on its own map";
-        if (tower(b) || b.kind.equals("Trench")) return "! only a wall is put up like this";
-        if (!b.world.equals(p.getWorld().getName())) { b.at.clear(); b.world = p.getWorld().getName(); }
-        if (b.at.size() + COLUMNS > Math.max(1, b.units) * COLUMNS) return "! every length of " + b.name + " stands already";
-        World w = p.getWorld();
+    // the 268th (Marek 12-31: *"I think we already have a buildingsystem on place that should cover this"*): the order names the place, the crew's work ends with it standing there
+    static final int[] DX = {0, -1, 0, 1}, DZ = {1, 0, -1, 0};   // the way he looks in quarter turns, as {@link Climbing#wall} reads it
+
+    /** Can he show the crew where, now: a wall, a trench or a tower, he at the base on its own map? */
+    static boolean shows(Player p, String kind, int tier) {
+        Production.Kind k = Production.KINDS.get(kind);
+        Location mid = k == null || !Ground.wall(k, tier) && Production.Kind.at(k.sight_tiers, tier) <= 0 ? null : middle();
+        return mid != null && p.getWorld().equals(mid.getWorld()) && Math.hypot(p.getX() - mid.getX(), p.getZ() - mid.getZ()) <= Math.max(FAR, Menus.pl.production.perimeter / 2);
+    }
+
+    /** Where he stands and looks, as the order carries it ({@link Production#start}). */
+    static String look(Player p) {
         Location l = p.getLocation();
-        int turn = Math.floorMod(Math.round(l.getYaw() / 90f), 4), dx = new int[]{0, -1, 0, 1}[turn], dz = new int[]{1, 0, -1, 0}[turn];   // as {@link Climbing#wall} reads it
-        int side = (mid.getX() - l.getX()) * -dz + (mid.getZ() - l.getZ()) * dx >= 0 ? 1 : -1, sx = -dz * side, sz = dx * side, y = l.getBlockY(), n = 0;
+        return "@" + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ() + "," + Math.floorMod(Math.round(l.getYaw() / 90f), 4) + "," + l.getWorld().getName();
+    }
+
+    static void spot(Production.Job j, String look) {
+        String[] f = look.split(",", 5);
+        if (f.length < 5) return;
+        j.spot = new int[]{Integer.parseInt(f[0]), Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3])};
+        j.spotWorld = f[4];
+    }
+
+    /** What the crew has just built, put up where it was ordered; the next run goes on from its end. */
+    static String stand(Production.Building b, Production.Job j) {
+        Location mid = middle();
+        if (mid == null || !mid.getWorld().getName().equals(j.spotWorld)) return "it stands nowhere on the map yet";
+        int n = up(mid, b, j.spot[0], j.spot[1], j.spot[2], j.spot[3]);
+        if (!tower(b)) { j.spot[0] += DX[j.spot[3]] * COLUMNS; j.spot[2] += DZ[j.spot[3]] * COLUMNS; }
+        else { j.spot[0] += DX[j.spot[3]] * 8; j.spot[2] += DZ[j.spot[3]] * 8; }
+        return n == 0 ? "no room for it where you showed: put it up elsewhere (Defence, The base on the map)" : tower(b) ? "it stands on the map" : n + " m of it stand on the map";
+    }
+
+    /** One built and not yet standing is put up by the crew from where he stands, the way he looks. */
+    static String raise(Player p, Production.Building b) {
+        Location mid = middle(), l = p.getLocation();
+        if (mid == null || !p.getWorld().equals(mid.getWorld())) return "! only at the base, on its own map";
+        if (b.world.equals(p.getWorld().getName()) && b.at.size() + (tower(b) ? 1 : COLUMNS) > Math.max(1, b.units) * (tower(b) ? 1 : COLUMNS)) return "! every " + (tower(b) ? "one" : "length") + " of " + b.name + " stands already";
+        int n = up(mid, b, l.getBlockX(), l.getBlockY(), l.getBlockZ(), Math.floorMod(Math.round(l.getYaw() / 90f), 4));
+        if (n == 0) return "! no room for it here";
+        Menus.pl.production.save();
+        return tower(b) ? b.name + " put up (" + b.at.size() + " of " + Math.max(1, b.units) + " stand on the map)."
+                : n + " m of " + b.name + (b.kind.equals("Trench") ? " dug (" : " put up (") + b.at.size() + " of " + Math.max(1, b.units) * COLUMNS + " m stand on the map).";
+    }
+
+    private static final Set<Material> SOIL = Set.of(Material.DIRT, Material.GRASS_BLOCK, Material.COARSE_DIRT, Material.PODZOL, Material.ROOTED_DIRT, Material.MUD, Material.CLAY, Material.SAND, Material.RED_SAND,
+            Material.GRAVEL, Material.DIRT_PATH, Material.FARMLAND, Material.MYCELIUM, Material.MOSS_BLOCK, Material.SNOW_BLOCK);
+
+    /** Put up from this block the way {@code turn} goes, on the ground as it lies, nothing torn down: a wall two high with the step behind it on the middle's side, a trench a block deep in soil, a
+     *  watchtower where a 3 x 7 yard is free. Its metres that stand (a tower 1), 0: no room. */
+    private static int up(Location mid, Production.Building b, int px, int py, int pz, int turn) {
+        Production pr = Menus.pl.production;
+        World w = mid.getWorld();
+        if (!b.world.equals(w.getName())) { b.at.clear(); b.world = w.getName(); }
+        int dx = DX[turn], dz = DZ[turn], y = py, n = 0;
         Set<Long> taken = marked(pr, w.getName());
+        if (tower(b)) {
+            int cx = px + dx * 3, cz = pz + dz * 3, foot = Camps.surface(w, cx, py - 1, cz) + 1;
+            for (int x = cx - 1; x <= cx + 1; x++) for (int z = cz - 4; z <= cz + 2; z++) {
+                if (Camps.surface(w, x, foot - 1, z) + 1 > foot || taken.contains(Ground.key(x, z))) return 0;
+                for (int k = 0; k < 6; k++) if (!open(w, x, foot + k, z)) return 0;
+            }
+            Ground.tower(w, cx, foot, cz);
+            b.at.add(new int[]{cx, foot + 4, cz + 1});
+            return 1;
+        }
+        if (b.kind.equals("Trench")) {
+            for (int k = 0; k < COLUMNS; k++) {
+                int x = px + dx * k, z = pz + dz * k, top = Camps.surface(w, x, y - 1, z);
+                if (taken.contains(Ground.key(x, z)) || !SOIL.contains(w.getBlockAt(x, top, z).getType()) || open(w, x, top - 1, z)) continue;
+                y = top + 1;
+                w.getBlockAt(x, top + 1, z).setType(Material.AIR, false);   // the grass on it
+                w.getBlockAt(x, top, z).setType(Material.AIR, false);
+                b.at.add(new int[]{x, top, z, top + 1});
+                n++;
+            }
+            return n;
+        }
+        int side = (mid.getX() - px - 0.5) * -dz + (mid.getZ() - pz - 0.5) * dx >= 0 ? 1 : -1, sx = -dz * side, sz = dx * side;
         Material m = Ground.stuff(b.kind);
         for (int k = 1; k <= COLUMNS; k++) {
-            int x = l.getBlockX() + dx * k, z = l.getBlockZ() + dz * k, foot = Camps.surface(w, x, y - 1, z) + 1;
+            int x = px + dx * k, z = pz + dz * k, foot = Camps.surface(w, x, y - 1, z) + 1;
             if (taken.contains(Ground.key(x, z)) || !open(w, x, foot, z) || !open(w, x, foot + 1, z)) continue;   // something stands there already
             y = foot;
             w.getBlockAt(x, foot, z).setType(m, false);
@@ -248,9 +314,7 @@ final class Yard {
             b.at.add(new int[]{x, foot, z, foot + 2});
             n++;
         }
-        if (n == 0) return "! no room for it here";
-        pr.save();
-        return n + " m of " + b.name + " put up (" + b.at.size() + " of " + Math.max(1, b.units) * COLUMNS + " m stand on the map).";
+        return n;
     }
 
     // ------------------------------------------------------------------ the fight's ground
@@ -463,8 +527,9 @@ final class Yard {
             boolean home = p.getWorld().equals(mid.getWorld());
             lines.add(line("Whoever comes at the base fights on this map as you built it. Its middle: " + mid.getBlockX() + ", " + mid.getBlockZ() + (home ? ", " + Math.round(Math.hypot(p.getX() - mid.getX(), p.getZ() - mid.getZ()))
                     + " blocks from you" : ", on another map than you") + ".", net.kyori.adventure.text.format.NamedTextColor.WHITE));
-            lines.add(line("Build a wall of any blocks, look at it and say which one it is: all of it that hangs together is marked, 10 m a length built. Leave a step behind it to shoot over it, and a gate in it: with none "
-                    + "they climb. Stand on top of a watchtower to mark it, on the floor of a trench. What is not marked is only blocks: it hides you, and stops no more than you see.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
+            lines.add(line("Order a wall, a trench or a tower as any building (Work, the open ground): stand where it is to be, look along it and pick *Here on the map*; the crew puts it up there with the work and the "
+                    + "materials it costs. Leave a gap for a gate: where there is none they climb. Would you rather lay the blocks yourselves? Then order it on the open ground, build it, and look at it (stand on a tower, in a trench) "
+                    + "and say which one it is. Blocks nobody ordered only hide you.", net.kyori.adventure.text.format.NamedTextColor.GRAY));
             for (Production.Building d : defences(pr)) {
                 boolean t = tower(d);
                 int all = Math.max(1, d.units) * (t ? 1 : COLUMNS), on = d.world.equals(mid.getWorld().getName()) ? d.at.size() : 0;
@@ -472,7 +537,7 @@ final class Yard {
                 lines.add(line(d.name + " " + Rules.roman(d.tier) + ": " + how + ".", on >= all ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.YELLOW));
                 if (!home) continue;
                 if (on < all || t) b.add(btn("This is " + d.name + " " + Rules.roman(d.tier), t ? "you stand on its top" : d.kind.equals("Trench") ? "you stand in it" : "you look at it", x -> { say(x, mark(x, d)); page(pl, x); }));
-                if (!t && !d.kind.equals("Trench") && on + COLUMNS <= all) b.add(btn("Put up 10 m of " + d.name + " here", "from where you stand the way you look, two high with a step behind it", x -> { say(x, raise(x, d)); page(pl, x); }));
+                if (on + (t ? 1 : COLUMNS) <= all) b.add(btn((t ? "Put up " : d.kind.equals("Trench") ? "Dig 10 m of " : "Put up 10 m of ") + d.name + " here", "it is paid for and stands nowhere yet: the crew puts it up from where you stand, the way you look", x -> { say(x, raise(x, d)); page(pl, x); }));
                 if (on > 0) b.add(btn("Take the marks off " + d.name, "its blocks stay; mark it again as it stands now", x -> { d.at.clear(); pr.save(); page(pl, x); }));
             }
             if (home) b.add(btn("The base's middle is where I stand", "they come at what stands round it", x -> { say(x, here(x)); page(pl, x); }));

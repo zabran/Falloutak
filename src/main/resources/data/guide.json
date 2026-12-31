@@ -3,10 +3,10 @@
  "rows": [
   {
    "name": "Strength",
-   "cs_name": "Síla",
+   "cs_name": "Strength",
    "kind": "attribute",
-   "en": "What you can hold, carry and throw. Every weapon has a minimum: each point you are short of it costs 20 to hit, so with Strength 2 a hunting rifle shoots at −60. Each point: 12.5 kg carried, 1 HP; a burst steadier by 5 a point over the gun's minimum (15 at most).",
-   "cs": "Co udržíte, unesete a dohodíte. Každá zbraň má minimum: každý chybějící bod stojí 20 k zásahu, takže se Sílou 2 se z lovecké pušky střílí s −60. Každý bod: nosnost 12,5 kg, 1 HP; dávka jistější o 5 za bod nad minimem zbraně (nejvýš 15).",
+   "en": "What you can hold, carry and throw (the farther the lighter it is). Every weapon has a minimum: each point you are short of it costs 20 to hit, so with Strength 2 a hunting rifle shoots at −60. Each point: 12.5 kg carried, 1 HP; a burst steadier by 5 a point over the gun's minimum (15 at most).",
+   "cs": "Co udržíte, unesete a dohodíte (čím lehčí, tím dál). Každá zbraň má minimum: každý chybějící bod stojí 20 k zásahu, takže se Strength 2 se z lovecké pušky střílí s −60. Každý bod: nosnost 12,5 kg, 1 HP; dávka jistější o 5 za bod nad minimem zbraně (nejvýš 15).",
    "skills": {
     "Athletics": 2,
     "Biology": 1
@@ -14,59 +14,59 @@
    "levels": [
     {
      "at": 1,
-     "en": "adds blowguns, throwing knives and javelins, stun batons, knives, everything worn on the fists; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 3 blocks; a machete's blow −9",
-     "cs": "nově foukačky, vrhací nože a oštěpy, obušky s proudem, nože, vše, co se nosí na pěstích; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 3 bloky; rána mačetou −9"
+     "en": "adds blowguns, throwing knives and javelins, stun batons, knives, everything worn on the fists; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 3 blocks; a machete's blow −9",
+     "cs": "nově Blowgun, vrhací nože a Javelins, Stun stick a Police stun baton, nože, vše, co se nosí na pěstích; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, Grenade launcher, lehké kulomety, Laser rifle, Plasma rifle, Rocket launcher, kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 3 bloky; rána mačetou −9"
     },
     {
      "at": 2,
-     "en": "adds .22 rifles and dart guns, the spark gun, crossbows, nets, bolas and slings, a sharpened stick, the shock baton, the big survival knife; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 6 blocks; a machete's blow −7",
-     "cs": "nově malorážky a uspávací pušky, jiskrová pistole, kuše, sítě, bola a praky, zašpičatělý klacek, elektrošokový obušek, velký tábornický nůž; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 6 bloků; rána mačetou −7"
+     "en": "adds .22 rifles and dart guns, the spark gun, crossbows, nets, bolas and slings, a sharpened stick, the shock baton, the big survival knife; still too heavy: pistols, assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 6 blocks; a machete's blow −7",
+     "cs": "nově malorážky a pušky na šipky (Dart gun), Spark gun, kuše, Net, Bolas a Sling, Sharpened stick, Shock baton, Survival knife; dál moc těžké: pistole, útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, Grenade launcher, lehké kulomety, Laser rifle, Plasma rifle, Rocket launcher, kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 6 bloků; rána mačetou −7"
     },
     {
      "at": 3,
-     "en": "adds pistols, laser pistols and arc guns, the firework tube, tomahawks and throwing axes, machetes, hatchets, carbon spears, the vibro-blade, bayonets; still too heavy: assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 9 blocks; a machete's blow −5",
-     "cs": "nově pistole, laserové pistole a obloukové zbraně, ohňostrojová trubka, tomahavky a vrhací sekery, mačety, sekyrky, karbonová kopí, vibračepel, bodáky; dál moc těžké: útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 9 bloků; rána mačetou −5"
+     "en": "adds pistols, laser pistols and arc guns, the firework tube, tomahawks and throwing axes, machetes, hatchets, carbon spears, the vibro-blade, bayonets; still too heavy: assault rifles, shotguns, submachine guns, bows, hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 9 blocks; a machete's blow −5",
+     "cs": "nově pistole, Laser pistol, Arc caster a Arc rifle, Firework tube, Tomahawk a Throwing axe, mačety, sekyrky, Carbon spear, Vibro-blade, Bayonet; dál moc těžké: útočné pušky, brokovnice, samopaly, luky, lovecké a bitevní pušky, Grenade launcher, lehké kulomety, Laser rifle, Plasma rifle, Rocket launcher, kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 9 bloků; rána mačetou −5"
     },
     {
      "at": 4,
-     "en": "adds big revolvers and submachine guns, assault rifles, shotguns, plasma and Gauss pistols, bows, the 2040s swords, clubs, spears, the ripper, under-barrel launchers; still too heavy: hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 12 blocks; a machete's blow −2",
-     "cs": "nově velké revolvery a samopaly, útočné pušky, brokovnice, plazmové a Gaussovy pistole, luky, meče ze 40. let, kyje, kopí, ruční pilka (ripper), podvěsné granátomety; dál moc těžké: lovecké a bitevní pušky, granátomety, lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 12 bloků; rána mačetou −2"
+     "en": "adds big revolvers and submachine guns, assault rifles, shotguns, plasma and Gauss pistols, bows, the 2040s swords, clubs, spears, the ripper, under-barrel launchers; still too heavy: hunting and battle rifles, grenade launchers, light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 12 blocks; a machete's blow −2",
+     "cs": "nově velké revolvery a samopaly, útočné pušky, brokovnice, Plasma pistol a Gauss pistol, luky, meče ze 40. let, kyje, kopí, Ripper, Under-barrel launcher; dál moc těžké: lovecké a bitevní pušky, Grenade launcher, lehké kulomety, Laser rifle, Plasma rifle, Rocket launcher, kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 12 bloků; rána mačetou −2"
     },
     {
      "at": 5,
-     "en": "adds hunting, battle and marksman rifles, combat shotguns, the nail thrower, grenade launchers and recoilless tubes, strong bows (recurve, laminated), forged swords, shovels and light axes, the super sledge; still too heavy: light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks",
-     "cs": "nově lovecké, bitevní a odstřelovačské pušky, bojové brokovnice, hřebíkomet, granátomety a bezzákluzové trubky, silné luky (reflexní, lepené), kované meče, lopaty a lehké sekery, super perlík; dál moc těžké: lehké kulomety, laserové a plazmové pušky, raketomety, kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků"
+     "en": "adds hunting, battle and marksman rifles, combat shotguns, the nail thrower, grenade launchers and recoilless tubes, strong bows (recurve, laminated), forged swords, shovels and light axes, the super sledge; still too heavy: light machine guns, laser and plasma rifles, rocket launchers, 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 15 blocks",
+     "cs": "nově lovecké, bitevní a odstřelovačské pušky, bojové brokovnice, Nail thrower, Grenade launcher a Recoilless tube, silné luky (Recurve bow, Laminated bow), kované meče, lopaty a lehké sekery, Super sledge; dál moc těžké: lehké kulomety, Laser rifle, Plasma rifle, Rocket launcher, kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 15 bloků"
     },
     {
      "at": 6,
-     "en": "adds the .338 sniper rifle, light machine guns, laser, plasma and Gauss rifles, rocket launchers, war axes, flails, war scythes, chainsaws; still too heavy: 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks; a machete's blow +2",
-     "cs": "nově těžká odstřelovačská puška .338, lehké kulomety, laserové, plazmové a Gaussovy pušky, raketomety, válečné sekery, cepy, válečné kosy, motorové pily; dál moc těžké: kulomety 7,62, hasičské sekery, protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +2"
+     "en": "adds the .338 sniper rifle, light machine guns, laser, plasma and Gauss rifles, rocket launchers, war axes, flails, war scythes, chainsaws; still too heavy: 7.62 machine guns, fire axes, anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 18 blocks; a machete's blow +2",
+     "cs": "nově těžká odstřelovačská puška .338, lehké kulomety, Laser rifle, Plasma rifle a Gauss rifle, Rocket launcher, válečné sekery, War flail, War scythe, Chainsaw; dál moc těžké: kulomety 7,62, hasičské sekery, Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 18 bloků; rána mačetou +2"
     },
     {
      "at": 7,
-     "en": "adds 7.62 machine guns, two-handed swords, fire and felling axes, maces; still too heavy: anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws 15 blocks; a machete's blow +5",
-     "cs": "nově kulomety 7,62, obouruční meče, hasičské a dřevorubecké sekery, palcáty; dál moc těžké: protimateriálové pušky, perlíky, těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +5"
+     "en": "adds 7.62 machine guns, two-handed swords, fire and felling axes, maces; still too heavy: anti-materiel rifles, sledgehammers, 12.7 heavy machine guns; throws a frag grenade 21 blocks; a machete's blow +5",
+     "cs": "nově kulomety 7,62, obouruční meče, hasičské a dřevorubecké sekery, Mace; dál moc těžké: Anti-materiel rifles, Sledgehammer, těžké kulomety 12,7; Frag grenade dohodí na 21 bloků; rána mačetou +5"
     },
     {
      "at": 8,
-     "en": "adds anti-materiel rifles, sledgehammers; still too heavy: 12.7 heavy machine guns; throws 15 blocks; a machete's blow +7",
-     "cs": "nově protimateriálové pušky, perlíky; dál moc těžké: těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +7"
+     "en": "adds anti-materiel rifles, sledgehammers; still too heavy: 12.7 heavy machine guns; throws a frag grenade 24 blocks; a machete's blow +7",
+     "cs": "nově Anti-materiel rifles, Sledgehammer; dál moc těžké: těžké kulomety 12,7; Frag grenade dohodí na 24 bloků; rána mačetou +7"
     },
     {
      "at": 9,
-     "en": "adds 12.7 heavy machine guns; throws 15 blocks; a machete's blow +9",
-     "cs": "nově těžké kulomety 12,7; dohodí 15 bloků; rána mačetou +9"
+     "en": "adds 12.7 heavy machine guns; throws a frag grenade 27 blocks; a machete's blow +9",
+     "cs": "nově těžké kulomety 12,7; Frag grenade dohodí na 27 bloků; rána mačetou +9"
     },
     {
      "at": 10,
-     "en": "adds no weapon: only the tungsten maul (11) is still too heavy; throws 15 blocks; a machete's blow +12",
-     "cs": "žádná nová zbraň: moc těžká zůstává jen wolframová palice (11); dohodí 15 bloků; rána mačetou +12"
+     "en": "adds no weapon: only the tungsten maul (11) is still too heavy; throws a frag grenade 30 blocks; a machete's blow +12",
+     "cs": "žádná nová zbraň: moc těžký zůstává jen Tungsten maul (11); Frag grenade dohodí na 30 bloků; rána mačetou +12"
     }
    ]
   },
   {
    "name": "Perception",
-   "cs_name": "Vnímání",
+   "cs_name": "Perception",
    "kind": "attribute",
    "en": "Who acts first and who sees the other first, and how far you shoot straight: every 2 blocks further without a penalty is a point, a block beyond costs 4 to hit.",
    "cs": "Kdo je dřív na tahu, kdo koho dřív uvidí a jak daleko střílíte rovně: každý bod je o 2 bloky dál bez postihu, blok za tím stojí 4 k zásahu.",
@@ -85,61 +85,61 @@
     {
      "at": 1,
      "en": "Initiative 2; sees 5 blocks, hears 2; a shot at 10 blocks −48, at 20 blocks −88",
-     "cs": "iniciativa 2; vidí 5 bloků, slyší 2; výstřel na 10 bloků −48, na 20 bloků −88"
+     "cs": "Initiative 2; vidí 5 bloků, slyší 2; výstřel na 10 bloků −48, na 20 bloků −88"
     },
     {
      "at": 2,
      "en": "Initiative 4; sees 10 blocks, hears 4; a shot at 10 blocks −40, at 20 blocks −80",
-     "cs": "iniciativa 4; vidí 10 bloků, slyší 4; výstřel na 10 bloků −40, na 20 bloků −80"
+     "cs": "Initiative 4; vidí 10 bloků, slyší 4; výstřel na 10 bloků −40, na 20 bloků −80"
     },
     {
      "at": 3,
      "en": "Initiative 6; sees 15 blocks, hears 6; a shot at 10 blocks −32, at 20 blocks −72",
-     "cs": "iniciativa 6; vidí 15 bloků, slyší 6; výstřel na 10 bloků −32, na 20 bloků −72"
+     "cs": "Initiative 6; vidí 15 bloků, slyší 6; výstřel na 10 bloků −32, na 20 bloků −72"
     },
     {
      "at": 4,
      "en": "Initiative 8; sees 20 blocks, hears 8; a shot at 10 blocks −24, at 20 blocks −64",
-     "cs": "iniciativa 8; vidí 20 bloků, slyší 8; výstřel na 10 bloků −24, na 20 bloků −64"
+     "cs": "Initiative 8; vidí 20 bloků, slyší 8; výstřel na 10 bloků −24, na 20 bloků −64"
     },
     {
      "at": 5,
      "en": "Initiative 10; sees 25 blocks, hears 10; a shot at 10 blocks −16, at 20 blocks −56",
-     "cs": "iniciativa 10; vidí 25 bloků, slyší 10; výstřel na 10 bloků −16, na 20 bloků −56"
+     "cs": "Initiative 10; vidí 25 bloků, slyší 10; výstřel na 10 bloků −16, na 20 bloků −56"
     },
     {
      "at": 6,
      "en": "Initiative 12; sees 30 blocks, hears 12; a shot at 10 blocks −8, at 20 blocks −48",
-     "cs": "iniciativa 12; vidí 30 bloků, slyší 12; výstřel na 10 bloků −8, na 20 bloků −48"
+     "cs": "Initiative 12; vidí 30 bloků, slyší 12; výstřel na 10 bloků −8, na 20 bloků −48"
     },
     {
      "at": 7,
      "en": "Initiative 14; sees 35 blocks, hears 14; a shot at 10 blocks ±0, at 20 blocks −40",
-     "cs": "iniciativa 14; vidí 35 bloků, slyší 14; výstřel na 10 bloků ±0, na 20 bloků −40"
+     "cs": "Initiative 14; vidí 35 bloků, slyší 14; výstřel na 10 bloků ±0, na 20 bloků −40"
     },
     {
      "at": 8,
      "en": "Initiative 16; sees 40 blocks, hears 16; a shot at 10 blocks +8, at 20 blocks −32",
-     "cs": "iniciativa 16; vidí 40 bloků, slyší 16; výstřel na 10 bloků +8, na 20 bloků −32"
+     "cs": "Initiative 16; vidí 40 bloků, slyší 16; výstřel na 10 bloků +8, na 20 bloků −32"
     },
     {
      "at": 9,
      "en": "Initiative 18; sees 45 blocks, hears 18; a shot at 10 blocks +16, at 20 blocks −24",
-     "cs": "iniciativa 18; vidí 45 bloků, slyší 18; výstřel na 10 bloků +16, na 20 bloků −24"
+     "cs": "Initiative 18; vidí 45 bloků, slyší 18; výstřel na 10 bloků +16, na 20 bloků −24"
     },
     {
      "at": 10,
      "en": "Initiative 20; sees 50 blocks, hears 20; a shot at 10 blocks +24, at 20 blocks −16",
-     "cs": "iniciativa 20; vidí 50 bloků, slyší 20; výstřel na 10 bloků +24, na 20 bloků −16"
+     "cs": "Initiative 20; vidí 50 bloků, slyší 20; výstřel na 10 bloků +24, na 20 bloků −16"
     }
    ]
   },
   {
    "name": "Endurance",
-   "cs_name": "Odolnost",
+   "cs_name": "Endurance",
    "kind": "attribute",
    "en": "How much you take: 2 HP a point, dying lasts down to minus your Endurance, and most crits that knock down, knock out or cripple ask how much of it you have.",
-   "cs": "Kolik vydržíte: 2 HP za bod, umírání trvá do minus vaší Odolnosti a většina kritických zásahů, které srazí, omráčí nebo zmrzačí, se ptá, kolik jí máte.",
+   "cs": "Kolik vydržíte: 2 HP za bod, umírání trvá do minus vaší Endurance a většina kritických zásahů, které srazí, omráčí nebo zmrzačí, se ptá, kolik jí máte.",
    "skills": {
     "Athletics": 2,
     "Survival": 1,
@@ -214,58 +214,58 @@
     {
      "at": 1,
      "en": "starts Rhetorics at 5, Economy at 4; your leader's bonus reaches 3 blocks",
-     "cs": "Rétorika začíná na 5, Ekonomie na 4; vaše vedení dosáhne 3 bloků"
+     "cs": "Rhetorics začíná na 5, Economy na 4; vaše vedení dosáhne 3 bloků"
     },
     {
      "at": 2,
      "en": "starts Rhetorics at 10, Economy at 8; your leader's bonus reaches 6 blocks",
-     "cs": "Rétorika začíná na 10, Ekonomie na 8; vaše vedení dosáhne 6 bloků"
+     "cs": "Rhetorics začíná na 10, Economy na 8; vaše vedení dosáhne 6 bloků"
     },
     {
      "at": 3,
      "en": "starts Rhetorics at 15, Economy at 12; your leader's bonus reaches 9 blocks",
-     "cs": "Rétorika začíná na 15, Ekonomie na 12; vaše vedení dosáhne 9 bloků"
+     "cs": "Rhetorics začíná na 15, Economy na 12; vaše vedení dosáhne 9 bloků"
     },
     {
      "at": 4,
      "en": "starts Rhetorics at 20, Economy at 16; your leader's bonus reaches 12 blocks",
-     "cs": "Rétorika začíná na 20, Ekonomie na 16; vaše vedení dosáhne 12 bloků"
+     "cs": "Rhetorics začíná na 20, Economy na 16; vaše vedení dosáhne 12 bloků"
     },
     {
      "at": 5,
      "en": "starts Rhetorics at 25, Economy at 20; your leader's bonus reaches 15 blocks",
-     "cs": "Rétorika začíná na 25, Ekonomie na 20; vaše vedení dosáhne 15 bloků"
+     "cs": "Rhetorics začíná na 25, Economy na 20; vaše vedení dosáhne 15 bloků"
     },
     {
      "at": 6,
      "en": "starts Rhetorics at 30, Economy at 24; your leader's bonus reaches 18 blocks",
-     "cs": "Rétorika začíná na 30, Ekonomie na 24; vaše vedení dosáhne 18 bloků"
+     "cs": "Rhetorics začíná na 30, Economy na 24; vaše vedení dosáhne 18 bloků"
     },
     {
      "at": 7,
      "en": "starts Rhetorics at 35, Economy at 28; your leader's bonus reaches 21 blocks",
-     "cs": "Rétorika začíná na 35, Ekonomie na 28; vaše vedení dosáhne 21 bloků"
+     "cs": "Rhetorics začíná na 35, Economy na 28; vaše vedení dosáhne 21 bloků"
     },
     {
      "at": 8,
      "en": "starts Rhetorics at 40, Economy at 32; your leader's bonus reaches 24 blocks",
-     "cs": "Rétorika začíná na 40, Ekonomie na 32; vaše vedení dosáhne 24 bloků"
+     "cs": "Rhetorics začíná na 40, Economy na 32; vaše vedení dosáhne 24 bloků"
     },
     {
      "at": 9,
      "en": "starts Rhetorics at 45, Economy at 36; your leader's bonus reaches 27 blocks",
-     "cs": "Rétorika začíná na 45, Ekonomie na 36; vaše vedení dosáhne 27 bloků"
+     "cs": "Rhetorics začíná na 45, Economy na 36; vaše vedení dosáhne 27 bloků"
     },
     {
      "at": 10,
      "en": "starts Rhetorics at 50, Economy at 40; your leader's bonus reaches 30 blocks",
-     "cs": "Rétorika začíná na 50, Ekonomie na 40; vaše vedení dosáhne 30 bloků"
+     "cs": "Rhetorics začíná na 50, Economy na 40; vaše vedení dosáhne 30 bloků"
     }
    ]
   },
   {
    "name": "Intelligence",
-   "cs_name": "Inteligence",
+   "cs_name": "Intelligence",
    "kind": "attribute",
    "en": "How fast every skill grows: 2 skill points a level for each point, for the whole life of the character. It never helps in a fight by itself.",
    "cs": "Jak rychle rostou všechny dovednosti: 2 body dovedností za úroveň za každý bod, po celý život postavy. V boji sama nepomůže.",
@@ -329,7 +329,7 @@
   },
   {
    "name": "Agility",
-   "cs_name": "Obratnost",
+   "cs_name": "Agility",
    "kind": "attribute",
    "en": "How much you do in a turn and how hard you are to hit: an AP for every 2 points, 1 AC a point. Only even numbers bring an AP.",
    "cs": "Kolik toho za tah stihnete a jak těžko vás trefí: 1 AP za každé 2 body, 1 AC za bod. AP přidají jen sudá čísla.",
@@ -397,7 +397,7 @@
   },
   {
    "name": "Luck",
-   "cs_name": "Štěstí",
+   "cs_name": "Luck",
    "kind": "attribute",
    "en": "It stands behind every roll of yours: what failed comes out after all, what hit you misses, what you find doubles; 1 % to crit a point. Under 5 your critical failures get worse.",
    "cs": "Stojí za každým vaším hodem: co se nepovedlo, nakonec vyjde, co vás trefilo, mine, co najdete, se zdvojí; 1 % na kritický zásah za bod. Pod 5 jsou horší vaše kritické neúspěchy.",
@@ -459,7 +459,7 @@
   },
   {
    "name": "Athletics",
-   "cs_name": "Atletika",
+   "cs_name": "Athletics",
    "kind": "skill",
    "en": "The body at work: fists, throws, heavy blades, what you carry and how you fall.",
    "cs": "Tělo v práci: pěsti, hody, těžké čepele, co unesete a jak padáte.",
@@ -469,7 +469,7 @@
    },
    "weapons": {
     "en": "Throwing, Unarmed whole; Swords, Grenades two thirds; Hammers, Axes with another skill; Techno Weapons half",
-    "cs": "Házení a Beze zbraně celé; Meče a Granáty ze dvou třetin; Kladiva a Sekery s další dovedností; Techno zbraně z poloviny"
+    "cs": "Throwing a Unarmed celé; Swords a Grenades ze dvou třetin; Hammers a Axes s další dovedností; Techno Weapons z poloviny"
    },
    "levels": [
     {
@@ -526,7 +526,7 @@
   },
   {
    "name": "Medicine",
-   "cs_name": "Medicína",
+   "cs_name": "Medicine",
    "kind": "skill",
    "en": "Healing people: wounds, sickness, operations, the dead brought back in time.",
    "cs": "Léčení lidí: rány, nemoci, operace, i oživení, když přijdete včas.",
@@ -536,7 +536,7 @@
    },
    "weapons": {
     "en": "Knives three quarters",
-    "cs": "Nože ze tří čtvrtin"
+    "cs": "Knives ze tří čtvrtin"
    },
    "levels": [
     {
@@ -657,7 +657,7 @@
   },
   {
    "name": "Computer Science",
-   "cs_name": "Informatika",
+   "cs_name": "Computer Science",
    "kind": "skill",
    "en": "Computers and what they command: accounts, robots, drones, everything smart.",
    "cs": "Počítače a to, čemu velí: účty, roboti, drony a všechno chytré.",
@@ -670,7 +670,7 @@
     {
      "at": 40,
      "en": "you see what a system is and which version runs in it; a Tier III robot brought home woken for you (IV: 60), with Engineering",
-     "cs": "poznáte, co je systém zač a jaká verze v něm běží; probudíte přineseného robota III (IV: 60), spolu s Inženýrstvím"
+     "cs": "poznáte, co je systém zač a jaká verze v něm běží; probudíte přineseného robota III (IV: 60), spolu s Engineering"
     },
     {
      "at": 50,
@@ -698,7 +698,7 @@
     {
      "at": 100,
      "en": "a turned machine obeys for no AP; you can write a hack for a small drone (a rifle drone 106, a security robot 131, a heavy humanoid 178)",
-     "cs": "převzatý stroj poslouchá bez AP; napíšete hack na malý dron (puškový dron 106, strážní robot 131, těžký humanoid 178)"
+     "cs": "převzatý stroj poslouchá bez AP; napíšete hack na malý dron (Rifle drone 106, strážní robot 131, těžký humanoid 178)"
     },
     {
      "at": 100,
@@ -733,7 +733,7 @@
   },
   {
    "name": "Sneak",
-   "cs_name": "Plížení",
+   "cs_name": "Sneak",
    "kind": "skill",
    "en": "Not being seen: shots nobody expects, other people's pockets, locks, other people's colours.",
    "cs": "Nebýt viděn: rány, které nikdo nečeká, cizí kapsy, zámky, cizí barvy.",
@@ -743,13 +743,13 @@
    },
    "weapons": {
     "en": "Spycraft half",
-    "cs": "Špionáž z poloviny"
+    "cs": "Spycraft z poloviny"
    },
    "levels": [
     {
      "at": 0,
      "en": "a sneaker is compared, never rolled: how deep in their sight you are against your Sneak",
-     "cs": "plížení se porovnává, nehází: jak hluboko jste v jejich dohledu proti vašemu Plížení"
+     "cs": "plížení se porovnává, nehází: jak hluboko jste v jejich dohledu proti vašemu Sneak"
     },
     {
      "at": 50,
@@ -771,7 +771,7 @@
     {
      "at": 90,
      "en": "a small thing out of an ordinary man's pocket, sure (his Survival + 50 + 5 a kg; under it a roll)",
-     "cs": "drobnost z kapsy obyčejného člověka jistě (jeho Přežití + 50 + 5 za kg; pod tím hod)"
+     "cs": "drobnost z kapsy obyčejného člověka jistě (jeho Survival + 50 + 5 za kg; pod tím hod)"
     },
     {
      "at": 100,
@@ -799,23 +799,23 @@
   },
   {
    "name": "Survival",
-   "cs_name": "Přežití",
+   "cs_name": "Survival",
    "kind": "skill",
    "en": "Living outside: food, water, trails, danger seen in time.",
    "cs": "Život venku: jídlo, voda, stopy, nebezpečí spatřené včas.",
    "passive": {
     "en": "every point: 1 % more out of every meal and litre, 1 % faster on the map (to 100); every 20: 1 to healing; every 10: 1 % against radiation; every 4: 1 % against poison; Pain up to it ignored",
-    "cs": "každý bod: o 1 % víc z každého jídla a litru, o 1 % rychleji na mapě (do 100); každých 20: +1 k léčení; každých 10: 1 % proti radiaci; každé 4: 1 % proti jedu; Bolest do její výše ignorujete"
+    "cs": "každý bod: o 1 % víc z každého jídla a litru, o 1 % rychleji na mapě (do 100); každých 20: +1 k léčení; každých 10: 1 % proti radiaci; každé 4: 1 % proti jedu; Pain do její výše ignorujete"
    },
    "weapons": {
     "en": "Spears whole; Knives three quarters; Swords, Mines two thirds; Traps with Crafting; Alarms half",
-    "cs": "Kopí celá; Nože ze tří čtvrtin; Meče a Miny ze dvou třetin; Pasti s Řemeslem; Poplachy z poloviny"
+    "cs": "Spears celé; Knives ze tří čtvrtin; Swords a Mines ze dvou třetin; Traps s Crafting; Alarms z poloviny"
    },
    "levels": [
     {
      "at": 0,
      "en": "the party's best sees the ambush first; a body is cut up by it (or by Biology, the better): half the meat at 0, all of it at 100",
-     "cs": "nejlepší z party vidí přepadení první; tělo rozeberete podle ní (nebo Biologie, podle lepší): na 0 půlka masa, na 100 všechno"
+     "cs": "nejlepší z party vidí přepadení první; tělo rozeberete podle ní (nebo Biology, podle lepší): na 0 půlka masa, na 100 všechno"
     },
     {
      "at": 5,
@@ -883,17 +883,17 @@
   },
   {
    "name": "Crafting",
-   "cs_name": "Řemeslo",
+   "cs_name": "Crafting",
    "kind": "skill",
-   "en": "Hands that make and mend: half the base's work, bows, traps, a jammed gun.",
-   "cs": "Ruce, které vyrábějí a opravují: půlka práce na základně, luky, pasti, zaseknutá zbraň.",
+   "en": "Hands that make and mend: half the base's work, the research of common things, bows, traps, a jammed gun.",
+   "cs": "Ruce, které vyrábějí a opravují: půlka práce na základně, výzkum běžných věcí, luky, pasti, zaseknutá zbraň.",
    "passive": {
     "en": "a repair kit gives 10 % and 5 more for every 25, to 30 at 100",
     "cs": "opravná sada přidá 10 % a za každých 25 o 5 víc, na 100 už 30"
    },
    "weapons": {
     "en": "Bows three quarters; Hammers with Athletics; Traps with Survival",
-    "cs": "Luky ze tří čtvrtin; Kladiva s Atletikou; Pasti s Přežitím"
+    "cs": "Bows ze tří čtvrtin; Hammers s Athletics; Traps se Survival"
    },
    "levels": [
     {
@@ -914,8 +914,14 @@
     },
     {
      "at": 25,
-     "en": "75 recipes (to 45): Build a brick cell, Bellows furnace, Set up a freezer, Burn cement and cast concrete, Reload with hand-made primers ...",
-     "cs": "75 receptů (do 45): Build a brick cell, Bellows furnace, Set up a freezer, Burn cement and cast concrete, Reload with hand-made primers ...",
+     "en": "80 recipes (to 45): Build a brick cell, Build a cart shed, Take apart appliances, Burn cement and cast concrete, Reload with hand-made primers ...",
+     "cs": "80 receptů (do 45): Build a brick cell, Build a cart shed, Take apart appliances, Burn cement and cast concrete, Reload with hand-made primers ...",
+     "work": true
+    },
+    {
+     "at": 25,
+     "en": "11 research projects: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
+     "cs": "11 výzkumných projektů: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
      "work": true
     },
     {
@@ -930,8 +936,14 @@
     },
     {
      "at": 50,
-     "en": "17 recipes (to 70): Armour repair kit, Load factory-grade rounds, Rework gun parts I into II, Machine rifled barrels and actions, Make factory primers ...",
-     "cs": "17 receptů (do 70): Armour repair kit, Load factory-grade rounds, Rework gun parts I into II, Machine rifled barrels and actions, Make factory primers ...",
+     "en": "19 recipes (to 70): Armour repair kit, Erect a steel watchtower, Raise a kiln to III, Machine rifled barrels and actions, Make factory primers ...",
+     "cs": "19 receptů (do 70): Armour repair kit, Erect a steel watchtower, Raise a kiln to III, Machine rifled barrels and actions, Make factory primers ...",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "28 research projects: Armour II R2, Grenades and traps II R2, Reloading press, Water wheel ...",
+     "cs": "28 výzkumných projektů: Armour II R2, Grenades and traps II R2, Reloading press, Water wheel ...",
      "work": true
     },
     {
@@ -948,9 +960,21 @@
     },
     {
      "at": 100,
+     "en": "39 research projects: 40 mm grenades III, Gabion walls, Portland cement, Steel towers ...",
+     "cs": "39 výzkumných projektů: 40 mm grenades III, Gabion walls, Portland cement, Steel towers ...",
+     "work": true
+    },
+    {
+     "at": 100,
      "en": "perks: Jury Rigging, Assembly Line, Foreman",
      "cs": "perky: Jury Rigging, Assembly Line, Foreman",
      "perk": true
+    },
+    {
+     "at": 150,
+     "en": "12 research projects: 2040s loads, Ceramic plates, Melee weapons IV, Rounds IV ...",
+     "cs": "12 výzkumných projektů: 2040s loads, Ceramic plates, Melee weapons IV, Rounds IV ...",
+     "work": true
     },
     {
      "at": 150,
@@ -962,14 +986,14 @@
   },
   {
    "name": "Engineering",
-   "cs_name": "Inženýrství",
+   "cs_name": "Engineering",
    "kind": "skill",
-   "en": "What has a plug or an engine: energy weapons, power, vehicles, most of the research.",
-   "cs": "Co má zástrčku nebo motor: energetické zbraně, elektřina, vozidla, většina výzkumu.",
+   "en": "What has a plug or an engine: energy weapons, power, vehicles, electronics.",
+   "cs": "Co má zástrčku nebo motor: Energy Weapons, elektřina, vozidla, elektronika.",
    "passive": null,
    "weapons": {
     "en": "Energy Weapons, Techno Weapons, Alarms, Tuning half",
-    "cs": "Energetické zbraně, Techno zbraně, Poplachy a Ladění vozidel z poloviny"
+    "cs": "Energy Weapons, Techno Weapons, Alarms a Tuning z poloviny"
    },
    "levels": [
     {
@@ -985,31 +1009,25 @@
     },
     {
      "at": 25,
-     "en": "36 recipes (to 45): Strip an old car, Simple body mod, Build a solar array, Get an old car running, Make a lead battery ...",
-     "cs": "36 receptů (do 45): Strip an old car, Simple body mod, Build a solar array, Get an old car running, Make a lead battery ...",
-     "work": true
-    },
-    {
-     "at": 25,
-     "en": "11 research projects: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
-     "cs": "11 výzkumných projektů: Armour I R2, Field fortification, Melee weapons I R2, Timber towers ...",
+     "en": "31 recipes (to 45): Strip an old car, Set up a walk-in freezer, Build a food store, Get an old tractor running, Make a lead battery ...",
+     "cs": "31 receptů (do 45): Strip an old car, Set up a walk-in freezer, Build a food store, Get an old tractor running, Make a lead battery ...",
      "work": true
     },
     {
      "at": 40,
      "en": "a Tier III robot woken (IV: 60), with Computer Science",
-     "cs": "probudíte robota III (IV: 60), spolu s Informatikou"
+     "cs": "probudíte robota III (IV: 60), spolu s Computer Science"
     },
     {
      "at": 50,
-     "en": "23 recipes (to 70): Build a modern house, Mechanical implant, Convert a truck, Nickel-iron cell, Build electronic implants ...",
-     "cs": "23 receptů (do 70): Build a modern house, Mechanical implant, Convert a truck, Nickel-iron cell, Build electronic implants ...",
+     "en": "21 recipes (to 70): Convert a car, Set up a small hydro turbine, Etch circuit boards, Raise a grow room to IV, Build electronic implants ...",
+     "cs": "21 receptů (do 70): Convert a car, Set up a small hydro turbine, Etch circuit boards, Raise a grow room to IV, Build electronic implants ...",
      "work": true
     },
     {
      "at": 50,
-     "en": "32 research projects: Armour II R2, Fighting trenches, Saw pit, Wood-gas engines ...",
-     "cs": "32 výzkumných projektů: Armour II R2, Fighting trenches, Saw pit, Wood-gas engines ...",
+     "en": "4 research projects: Coil winder, Engines without electronics, Wood gas, Wood-gas engines",
+     "cs": "4 výzkumné projekty: Coil winder, Engines without electronics, Wood gas, Wood-gas engines",
      "work": true
     },
     {
@@ -1021,7 +1039,7 @@
     {
      "at": 51,
      "en": "you learn power armour by yourself (so does Pilot)",
-     "cs": "naučíte se motorovou zbroj sami (Pilotáž také)"
+     "cs": "naučíte se motorovou zbroj sami (Pilot také)"
     },
     {
      "at": 80,
@@ -1037,8 +1055,8 @@
     },
     {
      "at": 100,
-     "en": "58 research projects: 40 mm grenades III, Electric fences, Precision parts, Workshop III ...",
-     "cs": "58 výzkumných projektů: 40 mm grenades III, Electric fences, Precision parts, Workshop III ...",
+     "en": "19 research projects: Accessories III, Electric fences, Small hydro, Workshop III ...",
+     "cs": "19 výzkumných projektů: Accessories III, Electric fences, Small hydro, Workshop III ...",
      "work": true
     },
     {
@@ -1055,8 +1073,8 @@
     },
     {
      "at": 150,
-     "en": "27 research projects: 2040s loads, Electric drives, Military gun parts, Workshop IV ...",
-     "cs": "27 výzkumných projektů: 2040s loads, Electric drives, Military gun parts, Workshop IV ...",
+     "en": "15 research projects: 2040s tools, Energy weapons IV, Mines IV, Workshop IV ...",
+     "cs": "15 výzkumných projektů: 2040s tools, Energy weapons IV, Mines IV, Workshop IV ...",
      "work": true
     },
     {
@@ -1069,14 +1087,14 @@
   },
   {
    "name": "Chemistry",
-   "cs_name": "Chemie",
+   "cs_name": "Chemistry",
    "kind": "skill",
    "en": "What burns, bursts, heals or poisons: grenades, rockets, mines, chems, fuel.",
    "cs": "Co hoří, bouchá, léčí nebo tráví: granáty, rakety, miny, chemie, palivo.",
    "passive": null,
    "weapons": {
     "en": "Explosives whole; Grenades, Mines, Rockets two thirds",
-    "cs": "Výbušniny celé; Granáty, Miny a Rakety ze dvou třetin"
+    "cs": "Explosives celé; Grenades, Mines a Rockets ze dvou třetin"
    },
    "levels": [
     {
@@ -1155,17 +1173,17 @@
   },
   {
    "name": "Biology",
-   "cs_name": "Biologie",
+   "cs_name": "Biology",
    "kind": "skill",
    "en": "Growing and taming: fields, herds, seeds, and animals that fight beside you.",
    "cs": "Pěstování a krocení: pole, stáda, osivo a zvířata, která bojují po vašem boku.",
    "passive": {
     "en": "every 50: one trained animal more goes with you; a body is cut up by it where it is better than your Survival",
-    "cs": "každých 50: jde s vámi o jedno vycvičené zvíře víc; tělo rozeberete podle ní, když je lepší než Přežití"
+    "cs": "každých 50: jde s vámi o jedno vycvičené zvíře víc; tělo rozeberete podle ní, když je lepší než Survival"
    },
    "weapons": {
     "en": "Axes with Athletics",
-    "cs": "Sekery s Atletikou"
+    "cs": "Axes s Athletics"
    },
    "levels": [
     {
@@ -1265,23 +1283,23 @@
   },
   {
    "name": "Pilot",
-   "cs_name": "Pilotáž",
+   "cs_name": "Pilot",
    "kind": "skill",
    "en": "Everything that drives, flies or walks on motors: vehicles, drones, power armour; and the quickest hand at the table.",
    "cs": "Všechno, co jezdí, létá nebo chodí na motory: vozidla, drony, motorová zbroj; a nejrychlejší ruka u stolu.",
    "passive": {
     "en": "every 10: 1 to Initiative, in a cockpit or out of one; a power armour hangs on you less: half its weight at 0, a quarter at 100, nothing from 200",
-    "cs": "každých 10: +1 k Iniciativě, v kabině i mimo ni; motorová zbroj na vás visí méně: na 0 půlkou váhy, na 100 čtvrtinou, od 200 vůbec"
+    "cs": "každých 10: +1 k Initiative, v kabině i mimo ni; motorová zbroj na vás visí méně: na 0 půlkou váhy, na 100 čtvrtinou, od 200 vůbec"
    },
    "weapons": {
     "en": "Tuning half",
-    "cs": "Ladění vozidel z poloviny"
+    "cs": "Tuning z poloviny"
    },
    "levels": [
     {
      "at": 0,
      "en": "a car makes 0.6 of its blocks an AP; 50: as built, 100: 1.4, 150: 1.8; the shots of your own drone roll on Pilot",
-     "cs": "auto ujede 0,6 svých bloků za AP; 50: jak bylo postaveno, 100: 1,4, 150: 1,8; vlastní dron střílí Pilotáží"
+     "cs": "auto ujede 0,6 svých bloků za AP; 50: jak bylo postaveno, 100: 1,4, 150: 1,8; vlastní dron střílí podle Pilot"
     },
     {
      "at": 50,
@@ -1297,7 +1315,7 @@
     {
      "at": 51,
      "en": "you learn power armour by yourself (so does Engineering)",
-     "cs": "naučíte se motorovou zbroj sami (Inženýrství také)"
+     "cs": "naučíte se motorovou zbroj sami (Engineering také)"
     },
     {
      "at": 75,
@@ -1331,20 +1349,20 @@
   },
   {
    "name": "Economy",
-   "cs_name": "Ekonomie",
+   "cs_name": "Economy",
    "kind": "skill",
    "en": "Prices, all the way to 300, and knowing the market.",
    "cs": "Ceny, až do 300, a znalost trhu.",
    "passive": {
     "en": "every price you pay and get; half of it is your Gambling, with three times your Luck",
-    "cs": "každá cena, kterou platíte a dostanete; půlka z ní je váš Hazard, k tomu trojnásobek Štěstí"
+    "cs": "každá cena, kterou platíte a dostanete; půlka z ní je váš Gambling, k tomu trojnásobek Luck"
    },
    "weapons": null,
    "levels": [
     {
      "at": 0,
      "en": "prices go by your Economy against theirs (a base's traders 100, a hub's 150), 50 against you for starting: 100 short you pay double and get a quarter; 50 short 1.5 × and half",
-     "cs": "ceny jdou podle vaší Ekonomie proti jejich (obchodníci základny 100, uzlu 150), 50 proti vám, že začínáte: 100 pod nimi platíte dvojnásobek a dostanete čtvrtinu; 50 pod nimi 1,5× a polovinu"
+     "cs": "ceny jdou podle vaší Economy proti jejich (obchodníci základny 100, uzlu 150), 50 proti vám, že začínáte: 100 pod nimi platíte dvojnásobek a dostanete čtvrtinu; 50 pod nimi 1,5× a polovinu"
     },
     {
      "at": 50,
@@ -1360,7 +1378,7 @@
     {
      "at": 75,
      "en": "their effect in numbers; with Rhetorics 75 a leader's deal for a trade route",
-     "cs": "jejich vliv v číslech; s Rétorikou 75 dohoda s vůdcem o obchodní trase"
+     "cs": "jejich vliv v číslech; s Rhetorics 75 dohoda s vůdcem o obchodní trase"
     },
     {
      "at": 100,
@@ -1398,20 +1416,20 @@
   },
   {
    "name": "Rhetorics",
-   "cs_name": "Rétorika",
+   "cs_name": "Rhetorics",
    "kind": "skill",
    "en": "The word that ends a fight before it starts, and the people who join you after it.",
    "cs": "Slovo, které ukončí boj dřív, než začne, a lidé, kteří se k vám po něm přidají.",
    "passive": null,
    "weapons": {
     "en": "Spycraft half",
-    "cs": "Špionáž z poloviny"
+    "cs": "Spycraft z poloviny"
    },
    "levels": [
     {
      "at": 0,
      "en": "a talk is a roll: your Rhetorics and today's situation (−20 they came to fight, +20 you saw them first)",
-     "cs": "rozhovor je hod: vaše Rétorika a situace (−20 přišli bojovat, +20 viděli jste je první)"
+     "cs": "rozhovor je hod: vaše Rhetorics a situace (−20 přišli bojovat, +20 viděli jste je první)"
     },
     {
      "at": 50,
@@ -1427,7 +1445,7 @@
     {
      "at": 75,
      "en": "with Economy 75 a leader's deal for a trade route",
-     "cs": "s Ekonomií 75 dohoda s vůdcem o obchodní trase"
+     "cs": "s Economy 75 dohoda s vůdcem o obchodní trase"
     },
     {
      "at": 100,
@@ -1456,10 +1474,10 @@
   },
   {
    "name": "Gambling",
-   "cs_name": "Hazard",
+   "cs_name": "Gambling",
    "kind": "skill",
    "en": "Dice, cards, mariáš, poker. No points: half of Economy and three times Luck.",
-   "cs": "Kostky, karty, mariáš, poker. Bez bodů: půlka Ekonomie a trojnásobek Štěstí.",
+   "cs": "Kostky, karty, mariáš, poker. Bez bodů: půlka Economy a trojnásobek Luck.",
    "passive": null,
    "weapons": null,
    "levels": [
@@ -1490,7 +1508,7 @@
   },
   {
    "name": "Guns",
-   "cs_name": "Střelné zbraně",
+   "cs_name": "Guns",
    "kind": "skill",
    "en": "To hit with a gun, point for point. The most a fighter can buy.",
    "cs": "Zásah střelnou zbraní, bod za bod. To nejlepší, co si bojovník může koupit.",
@@ -1500,7 +1518,7 @@
    },
    "weapons": {
     "en": "itself; Bows three quarters; Rockets two thirds; Energy Weapons half",
-    "cs": "samy; Luky ze tří čtvrtin; Rakety ze dvou třetin; Energetické zbraně z poloviny"
+    "cs": "samy; Bows ze tří čtvrtin; Rockets ze dvou třetin; Energy Weapons z poloviny"
    },
    "levels": [
     {
@@ -1552,7 +1570,7 @@
   },
   {
    "name": "Leadership",
-   "cs_name": "Vůdcovství",
+   "cs_name": "Leadership",
    "kind": "skill",
    "en": "The others get better: everybody in your range, not you.",
    "cs": "Lepší jsou ti ostatní: každý ve vašem dosahu, vy ne.",

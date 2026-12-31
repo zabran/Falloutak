@@ -28,7 +28,7 @@
    "recipes": [
     "bellows-furnace"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -65,7 +65,7 @@
    "recipes": [
     "bloomery"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -104,7 +104,7 @@
    "recipes": [
     "saw-pit"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -178,7 +178,7 @@
    "recipes": [
     "down-draught-kiln"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -377,7 +377,7 @@
    "recipes": [
     "solar-still"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -2224,7 +2224,7 @@
     "make-an-air-bottle",
     "fill-an-oxygen-cylinder"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -2315,7 +2315,7 @@
    "recipes": [
     "tempered-tools"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2567,7 +2567,7 @@
    "recipes": [
     "cut-panels-on-patterns"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2604,7 +2604,7 @@
    "recipes": [
     "plate-press"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2640,7 +2640,7 @@
    "recipes": [
     "grind-weapon-parts"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2716,7 +2716,7 @@
    "recipes": [
     "gun-parts-on-jigs"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2790,7 +2790,7 @@
    "recipes": [
     "lathe-jigs"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -2871,7 +2871,7 @@
    "recipes": [
     "machine-precision-parts"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3050,7 +3050,7 @@
    "recipes": [
     "machine-rifled-barrels-and-actions"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3095,7 +3095,7 @@
    "recipes": [
     "rebuild-pre-war-military-gun-parts"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3140,7 +3140,7 @@
     "cut-and-harden-steel-plates",
     "grind-and-harden-steel-blades"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3185,7 +3185,7 @@
    "recipes": [
     "sinter-ceramic-and-alloy-plates"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3230,7 +3230,7 @@
    "recipes": [
     "sew-ballistic-weave-panels"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3274,7 +3274,7 @@
     "lay-up-aramid-panels",
     "reclaim-aramid-cloth"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3319,7 +3319,7 @@
     "machine-alloy-blades",
     "alloy-steel-from-pre-war-scrap"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3449,7 +3449,7 @@
    "recipes": [
     "burn-cement-and-cast-concrete"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3493,7 +3493,7 @@
    "recipes": [
     "melt-clear-glass"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3536,7 +3536,7 @@
    "recipes": [
     "grind-optical-glass"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3577,7 +3577,7 @@
    "recipes": [
     "load-factory-grade-rounds"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -3621,7 +3621,7 @@
    "recipes": [
     "load-high-pressure-rounds"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -3967,7 +3967,7 @@
    "recipes": [
     "reload-on-a-press"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -4007,7 +4007,7 @@
    "recipes": [
     "cast-bullets"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -4693,7 +4693,7 @@
    "recipes": [
     "build-a-water-wheel"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -4899,7 +4899,7 @@
    "recipes": [
     "dig-a-well"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -4934,7 +4934,7 @@
    "recipes": [
     "build-a-cistern"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -4971,7 +4971,7 @@
    "recipes": [
     "build-a-sand-filter"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5147,7 +5147,7 @@
    "recipes": [
     "dig-a-pit-latrine"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -5179,7 +5179,7 @@
    "recipes": [
     "build-a-vip-latrine"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5217,7 +5217,7 @@
     "build-flush-toilets",
     "set-up-dry-toilets"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5261,7 +5261,7 @@
    "recipes": [
     "make-a-hide-tent"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -5297,7 +5297,7 @@
    "recipes": [
     "make-a-canvas-tent"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5335,7 +5335,7 @@
    "recipes": [
     "make-a-family-tent"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5378,7 +5378,7 @@
    "recipes": [
     "build-a-log-hall"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -5414,7 +5414,7 @@
    "recipes": [
     "build-a-brick-barracks"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5452,7 +5452,7 @@
    "recipes": [
     "build-a-concrete-dormitory"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5496,7 +5496,7 @@
    "recipes": [
     "build-a-brick-villa"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5534,7 +5534,7 @@
    "recipes": [
     "build-a-modern-house"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5578,7 +5578,7 @@
    "recipes": [
     "raise-a-palisade"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -5648,7 +5648,7 @@
    "recipes": [
     "build-a-brick-wall"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5686,7 +5686,7 @@
    "recipes": [
     "build-a-stone-wall"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5724,7 +5724,7 @@
    "recipes": [
     "put-up-a-fence"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5808,7 +5808,7 @@
    "recipes": [
     "cast-a-concrete-wall"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5851,7 +5851,7 @@
    "recipes": [
     "fill-a-gabion-wall"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -5893,7 +5893,7 @@
    "recipes": [
     "dig-a-crawl-trench"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -5925,7 +5925,7 @@
    "recipes": [
     "dig-a-fighting-trench"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -5962,7 +5962,7 @@
    "recipes": [
     "roof-a-trench"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -6002,11 +6002,11 @@
    "recipes": [
     "build-a-timber-watchtower"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
-   "gate": 25,
+   "gate": 30,
    "lab": 1,
    "lines": [
     "defences",
@@ -6036,7 +6036,7 @@
    "recipes": [
     "build-a-stone-watchtower"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -6074,7 +6074,7 @@
    "recipes": [
     "erect-a-steel-watchtower"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -6204,7 +6204,7 @@
    "recipes": [
     "drill-a-borehole"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -6248,7 +6248,7 @@
    "recipes": [
     "build-a-timber-lockup"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 1,
    "points": 100,
@@ -6282,7 +6282,7 @@
    "recipes": [
     "build-a-brick-cell"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -6320,7 +6320,7 @@
    "recipes": [
     "build-secure-cells"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -6396,7 +6396,7 @@
    "recipes": [
     "build-a-wash-house"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 1,
    "points": 400,
@@ -6735,7 +6735,7 @@
    "recipes": [
     "raise-a-kiln-to-iii"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -6781,7 +6781,7 @@
     "raise-a-kiln-to-iv",
     "flash-sinter-ceramics"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -7213,7 +7213,7 @@
     "Leg armour|Firefighters' gear",
     "Leg armour|Hazard suit"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7356,7 +7356,7 @@
     "Grenades|Riot gas grenade",
     "Traps|Factory leg-hold trap"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7434,7 +7434,7 @@
     "Swords|Two-handed sword",
     "Unarmed weapons|Steel knuckles"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7499,7 +7499,7 @@
     "Shotguns|Workshop pump shotgun",
     "Throwing weapons|Throwing axe"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7608,7 +7608,7 @@
     "Hunting rounds|hunting works ball",
     "Rockets|HE rocket"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7669,7 +7669,7 @@
    "designs": [
     "Shields|Riot shield"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7727,7 +7727,7 @@
    "designs": [
     "40 mm grenades|40 mm HE"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7793,7 +7793,7 @@
    "designs": [
     "60 mm mortar bombs|60 mm HE bomb"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7925,7 +7925,7 @@
    "designs": [
     "Heavy guns|Workshop machine gun"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -7991,7 +7991,7 @@
    "designs": [
     "Mines|Directional mine"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -8064,7 +8064,7 @@
    "designs": [
     "Rocket launchers|Recoilless tube"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 1,
    "points": 900,
@@ -8279,7 +8279,7 @@
     "Leg armour|Load exoskeleton",
     "Leg armour|Sealed suit 2040s"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -8421,7 +8421,7 @@
     "Swords|Titanium sword",
     "Unarmed weapons|Servo gloves"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -8499,7 +8499,7 @@
     "Shotguns|2040s auto-shotgun",
     "Throwing weapons|Titanium tomahawk"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -8580,7 +8580,7 @@
     "Darts|Toxin darts",
     "Rockets|Guided missile"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -8777,7 +8777,7 @@
    "designs": [
     "Heavy guns|2040s machine gun"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 4,
    "rarity": 1,
    "points": 1600,
@@ -9061,7 +9061,7 @@
     "Leg armour|Ice-hockey gear",
     "Leg armour|Leather Armor"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 2,
    "points": 200,
@@ -9113,7 +9113,7 @@
    "designs": [
     "Unarmed weapons|Claw knuckles"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 1,
    "rarity": 2,
    "points": 200,
@@ -9185,7 +9185,7 @@
     "Leg armour|Motocross pants",
     "Leg armour|Reaver Banding"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 2,
    "points": 800,
@@ -9246,7 +9246,7 @@
     "Alarms|Electric wire",
     "Alarms|Rewired handset"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 2,
    "points": 800,
@@ -9306,7 +9306,7 @@
    "designs": [
     "Spears|Beak spear"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 2,
    "points": 800,
@@ -9366,7 +9366,7 @@
    "designs": [
     "Rifles|Inline muzzle-loader"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 2,
    "points": 800,
@@ -9426,7 +9426,7 @@
    "designs": [
     "Shields|Workshop steel shield"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 2,
    "rarity": 2,
    "points": 800,
@@ -9576,7 +9576,7 @@
     "Leg armour|Environmental Armor Mk II",
     "Leg armour|Riot gear"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -9714,7 +9714,7 @@
     "Alarms|Stun mine",
     "Grenades|Military frag grenade"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -9785,7 +9785,7 @@
     "Spears|Hunting spear",
     "Unarmed weapons|Tactical gloves"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -9866,7 +9866,7 @@
     "Shotguns|Pump shotgun",
     "Throwing weapons|Tactical tomahawk"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -9954,7 +9954,7 @@
     "Arrows|Carbon arrows",
     "Hunting rounds|hunting soft point"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,
@@ -10015,7 +10015,7 @@
    "designs": [
     "Shields|Ballistic shield"
    ],
-   "science": "Engineering",
+   "science": "Crafting",
    "tier": 3,
    "rarity": 2,
    "points": 1800,

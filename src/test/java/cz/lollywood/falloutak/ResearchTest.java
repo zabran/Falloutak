@@ -150,8 +150,15 @@ class ResearchTest {
         assertEquals(0, Research.progress(pr, card("saw-pit")), 1e-9);
     }
 
+    /** A card whose science is another skill than its way's work (the furnace is Crafting's own since the 267th). */
     @Test
     void thePrototypeIsBuiltByTheWaysOwnCrewLedByAResearcher() {
+        String was = card("bellows-furnace").science;
+        card("bellows-furnace").science = "Engineering";
+        try { ledByAnother(); } finally { card("bellows-furnace").science = was; }
+    }
+
+    private void ledByAnother() {
         // round 4 (Marek 11-21: "it should be build together with the crew. That makes the most sense.")
         Research.Card c = card("bellows-furnace");                                         // Engineering 50; the way: a Kiln II, Crafting 30, 3 h
         Production.Worker sci = two("Sci", "Engineering", 60, "Crafting", 10);              // can lead, cannot build it

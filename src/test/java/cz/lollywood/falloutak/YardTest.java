@@ -168,6 +168,56 @@ class YardTest extends MockGame {
         assertEquals(20, b.at.size());
     }
 
+    /** The 268th (*"we already have a buildingsystem on place that should cover this"*): ordered as any building, with the place shown, it stands there when the work is done. */
+    @Test
+    void whatIsOrderedOnTheMapStandsThereWhenItIsDone() {
+        Production pr = plugin.production;
+        PlayerMock p = made("Eda", 0.5, 4, 30.5);
+        p.teleport(new Location(world, 0.5, 4, 30.5, -90, 0));   // east
+        Production.Recipe r = Production.RECIPES.get("raise-a-palisade");
+        assertFalse(Production.raises(r), "Tier I: it builds one, it raises none");
+        assertTrue(Yard.shows(p, "Palisade", 1) && Yard.shows(p, "Watchtower", 1) && Yard.shows(p, "Trench", 1));
+        assertFalse(Yard.shows(p, "Field", 1));
+        pr.prologue = false;
+        pr.ground();
+        pr.known.add(r.id);
+        Production.Building s = pr.startAt("Base", r, 2, 1, () -> List.of(), Production.GROUND + Yard.look(p), "");
+        assertNotNull(s, pr.refused);
+        assertArrayEquals(new int[]{0, 4, 30, 3}, s.job.spot);
+        assertEquals(Production.GROUND, s.job.space);
+        Production.Building b = build("Palisade", 1, 1);
+        assertEquals("10 m of it stand on the map", Yard.stand(b, s.job));
+        assertEquals(Material.SPRUCE_LOG, world.getBlockAt(5, 5, 30).getType());
+        b.units = 2;
+        assertEquals("10 m of it stand on the map", Yard.stand(b, s.job), "the second run goes on from the first");
+        assertEquals(20, b.at.size());
+        assertEquals(20, b.at.stream().mapToInt(c -> c[0]).max().orElse(0) - b.at.stream().mapToInt(c -> c[0]).min().orElse(0) + 1, "in one row");
+        assertTrue(Yard.raise(p, b).startsWith("! every length"));
+    }
+
+    @Test
+    void theCrewDigsATrenchAndRaisesATowerWhereHeStands() {
+        for (int x = 0; x < 24; x++) { world.getBlockAt(x, 3, 40).setType(Material.GRASS_BLOCK); world.getBlockAt(x, 2, 40).setType(Material.DIRT); }
+        world.getBlockAt(4, 3, 40).setType(Material.STONE_BRICKS);   // a street's edge: nobody digs through it
+        Production.Building d = build("Trench", 1, 1), t = build("Watchtower", 1, 1);
+        PlayerMock p = made("Eda", 0.5, 4, 40.5);
+        p.teleport(new Location(world, 0.5, 4, 40.5, -90, 0));
+        String s = Yard.raise(p, d);
+        assertTrue(s.startsWith("9 m of Trench dug"), s);
+        assertEquals(Material.AIR, world.getBlockAt(7, 3, 40).getType());
+        assertEquals(Material.STONE_BRICKS, world.getBlockAt(4, 3, 40).getType());
+        assertTrue(d.at.stream().allMatch(c -> c[1] == 3 && c[3] == 4));
+        p.teleport(new Location(world, 20.5, 4, 50.5, -90, 0));
+        s = Yard.raise(p, t);
+        assertTrue(s.startsWith("Watchtower put up"), s);
+        int[] f = t.at.get(0);
+        assertFalse(world.getBlockAt(f[0], f[1] - 1, f[2]).isPassable(), "a floor under his feet");
+        assertTrue(world.getBlockAt(f[0], f[1], f[2]).isPassable());
+        assertTrue(Yard.raise(p, t).startsWith("! every one"));
+        t.units = 2;
+        assertTrue(Yard.raise(p, t).startsWith("! no room"), "one stands there");
+    }
+
     // ------------------------------------------------------------------ behind a wall
     @Test
     void aWallCoversByItsHeightOverHisFeet() {

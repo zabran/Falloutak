@@ -322,19 +322,20 @@ class CrewsTest extends MockGame {
         plugin.base.pools.clear();
         WorldMap.Place far = Crews.places().stream().filter(q -> Crews.km(q) > 5).findFirst().orElseThrow();
         double km = Crews.km(far);
-        // on foot: 25 kg each
+        // on foot: each his own limit (question 286)
+        double two = 2 * Locals.carries(plugin, "Scouts");
         assertFalse(Crews.send(plugin, "Scouts", 2, far.name(), "scavenge", 1).startsWith("!"));
         Crews.Crew c = Crews.crews.get(0);
         assertEquals(20, c.kmDay, 1e-9);
         c.clock = 24;
-        assertEquals(50, Crews.canBring(c, km), 1e-9);
+        assertEquals(two, Crews.canBring(c, km), 1e-9);
         String junk = "Salvage|1|1|Junk";
         double u = Crews.kg(junk);
         c.out = c.work = c.back = 0;
-        c.carried.put(junk, 200 / u);
+        c.carried.put(junk, (two + 150) / u);
         java.util.List<String> out = Crews.advance(plugin, 1, new Random(1));
         assertTrue(String.join("", out).contains("too heavy to bring, it waits at " + far.name() + ": 150 kg"), out.toString());
-        assertEquals(50 / u, plugin.base.count("Salvage", 1, 0), 1);
+        assertEquals(two / u, plugin.base.count("Salvage", 1, 0), 1);
         assertEquals(150, Crews.kg(Crews.left.get(far.name())), 1e-6);
         // the dearest a kilo first
         java.util.Map<String, Double> pile = new java.util.LinkedHashMap<>(java.util.Map.of(junk, 100 / u, "Medicine|3|1|", 3.0)), home = new java.util.LinkedHashMap<>();
@@ -381,7 +382,7 @@ class CrewsTest extends MockGame {
         int trips = Crews.trips(car, km, 48, c.pilot);
         assertTrue(c.pilot >= 100 && trips > Crews.trips(car, km, 48, 0), "a good driver goes oftener: " + trips);
         c.clock = 48;
-        assertEquals(75 + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
+        assertEquals(3 * Locals.carries(plugin, "Scouts") + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
         int fuel = plugin.base.count("Fuel", 3, 0);
         double u = Crews.kg("Salvage|1|1|Junk");
         c.out = c.work = c.back = 0;

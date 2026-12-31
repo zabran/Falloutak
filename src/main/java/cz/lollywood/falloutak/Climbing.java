@@ -47,8 +47,11 @@ final class Climbing {
 
     static int need(int blocks, boolean rope) { return (rope ? ROPE_BLOCK : BLOCK) * blocks; }
 
-    /** How far he throws the hook on the flat: a throw's own 3 blocks a point of Strength ({@code 05c} §6, *Heave Ho!* and *Mime* in it), and one more for 5 points of Athletics [the last mine]. */
-    static int cast(Character c) { return Feats.throwRange(c, 3 * c.armStrength(c.attrs(false)[Rules.S], false) + (int) Math.floor(Math.max(0, c.skill("Athletics")) / 5)); }
+    /** The rope's hook, kg: it draws a light line after it [mine]. */
+    static final double HOOK_KG = 0.4;
+
+    /** How far he throws the hook on the flat: as anything of its weight ({@link Combat#throwBlocks}; *Heave Ho!* and *Mime* in it), and one more for 5 points of Athletics [the last mine]. */
+    static int cast(Character c) { return Feats.throwRange(c, Combat.throwBlocks(c.armStrength(c.attrs(false)[Rules.S], false), HOOK_KG, 1) + Math.floor(Math.max(0, c.skill("Athletics")) / 5)); }
 
     /** How high: what is thrown straight up comes half as high as it flies far. */
     static int high(Character c) { return cast(c) / 2; }

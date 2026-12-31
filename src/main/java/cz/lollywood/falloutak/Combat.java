@@ -584,9 +584,20 @@ public final class Combat {
     /** Fallout 2's frag grenade [EXAMPLE until the workbook has one]: 20-35 explosion damage, 4 AP, a 2-block blast (item.cc). */
     public static final int GRENADE_MIN = 20, GRENADE_MAX = 35, GRENADE_RADIUS = 2;
 
-    /** TODO 77: the fire bottle = Fallout 2's Molotov cocktail (proto 159: 8-20, 5 AP, thrown 12 hexes at most, Strength 3; its proto
+    /**
+     * THE THROW, one law for everything thrown (Marek 12-31, the 268th: *"I would like all throws to use a single realistic calculation/table using strength, weight and possibly
+     * shape"*): the arm gives its work to the thing and to itself, so the distance = Strength x {@link #THROW} / (its kg + {@link #THROW_ARM}, the arm's share) x its shape. In real metres
+     * 6.3 instead of 2.7: a man of Strength 5 throws a 0.4 kg grenade 35 m (FM 3-23.30: the average soldier), a 0.8 kg javelin 24, a 7 kg shot 4; the blocks are Fallout's (his frag
+     * grenade 15 = 3 a point), shortened as the guns' are (a pistol's 22 for its 50 m). The shapes: a blade must land edge or point first and is thrown flat ({@link #THROW_BLADE}); a
+     * spear-thrower is a second arm ({@link #THROW_LEVER}); the rest 1 [the two mine]. Nothing is capped.
+     */
+    public static final double THROW = 2.7, THROW_ARM = 0.5, THROW_BLADE = 0.8, THROW_LEVER = 2;
+
+    public static double throwBlocks(double strength, double kg, double shape) { return Math.max(0, strength) * THROW / (Math.max(0, kg) + THROW_ARM) * shape; }
+
+    /** TODO 77: the fire bottle = Fallout 2's Molotov cocktail (proto 159: 8-20, 5 AP, Strength 3; its proto
      *  says Explosion, ours is Fire: `05b` §1, RULED, a grenade deals the type of what it holds), in the frag grenade's 2-block reach. */
-    public static final int FIRE_BOTTLE_MIN = 8, FIRE_BOTTLE_MAX = 20, FIRE_BOTTLE_AP = 5, FIRE_BOTTLE_RANGE = 12;
+    public static final int FIRE_BOTTLE_MIN = 8, FIRE_BOTTLE_MAX = 20, FIRE_BOTTLE_AP = 5;
 
     /** Fallout 2: a missed grenade lands 1 to distance / 2 blocks from where it was thrown at, in a random direction. */
     public static int grenadeScatter(int blocks, IntSupplierBound rnd) {

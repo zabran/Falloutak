@@ -63,6 +63,8 @@ public final class Battle implements Listener {
          *  one you carry), a rocket's blast where it lands (09d round 3: the party's own gear, `data/weapons.json`). */
         String tag = "", ammoKind = "";
         boolean thrown, wears = true;
+        /** The 268th: what a thrown one weighs and its shape in the throw's one law ({@link Combat#throwBlocks}). */
+        double kg, shape = 1;
         int blastMin, blastMax;
         /** 05d round 3: a stun weapon's second damage, Electrical (Marek: *"2 weapons damages (normal+lightning) sounds OK"*); a crossbow
          *  takes no archer's Strength; the real models (shown in the item's description). */
@@ -197,6 +199,8 @@ public final class Battle implements Listener {
                     w.damageType = o.has("type") ? o.get("type").getAsString() : "Normal";
                     w.perk = o.has("perk") ? o.get("perk").getAsString() : "";
                     w.thrown = thrown;
+                    w.kg = o.has("kg") ? o.get("kg").getAsDouble() : 0;
+                    w.shape = o.has("shape") ? o.get("shape").getAsDouble() : 1;
                     if (o.has("blast")) { w.blastMin = o.getAsJsonArray("blast").get(0).getAsInt(); w.blastMax = o.getAsJsonArray("blast").get(1).getAsInt(); }
                     if (o.has("shock")) { w.shockMin = o.getAsJsonArray("shock").get(0).getAsInt(); w.shockMax = o.getAsJsonArray("shock").get(1).getAsInt(); }
                     w.crossbow = o.has("crossbow") && o.get("crossbow").getAsBoolean();
@@ -994,7 +998,7 @@ public final class Battle implements Listener {
         inv.setItem(1, tagged(Material.IRON_SWORD, "knife", KNIFE.name, "left hand · reach: the next block", "F or scroll: the other hand (0 AP)"));
         inv.setItem(2, tagged(Material.HONEY_BOTTLE, "stim", "Stimpak", "quick item (belt): 2 AP", "right click: use on yourself"));
         inv.setItem(3, tagged(Material.FIRE_CHARGE, "grenade", "Frag grenade", "quick item (belt): right click throws it at what you aim at",
-                "4 AP (EXAMPLE) · range 3 × Strength, at most 15 (Fallout 2) · Grenades skill"));
+                "4 AP (EXAMPLE) · " + thrownAs("grenade") + " · Grenades skill"));
         inv.setItem(4, tagged(Material.TORCH, "flare", "Flare", "quick item (belt): right click throws it, 2 AP", "EXAMPLE"));
         inv.setItem(5, tagged(Material.SLIME_BALL, "gasgren", "Riot gas grenade", "quick item (belt): right click throws it, 4 AP",
                 "a cloud of riot gas I, radius " + GAS_RADIUS + ", for " + GAS_ROUNDS + " rounds (03b §3c) [EXAMPLE]", "P −3, to hit −20, AP −2 inside"));
@@ -1217,7 +1221,7 @@ public final class Battle implements Listener {
             else if (!w.melee() || w.cell > 0) reload(s, w);   // 05d round 7: the saber's cell
             for (String at : Accessories.attacks(s.acc.get(w.tag))) { Weapon x = GEAR.get(at); if (x != null && !x.melee()) reload(s, x); }   // the launcher
             Material m = w == fists ? Material.LEATHER : shovel(w) ? Material.IRON_SHOVEL : w.melee() || w.thrown ? Material.IRON_SWORD : Material.IRON_HORSE_ARMOR;
-            String what = w.minDmg + "-" + w.maxDmg + " " + w.damageType + (w.melee() ? ", reach " + (w.range - 1) + (w.cell > 0 ? ", " + ammoOf(s, w) + " blows on its cell" : "") : w.thrown ? ", thrown, " + ammoOf(s, w) + " carried"
+            String what = w.minDmg + "-" + w.maxDmg + " " + w.damageType + (w.melee() ? ", reach " + (w.range - 1) + (w.cell > 0 ? ", " + ammoOf(s, w) + " blows on its cell" : "") : w.thrown ? ", thrown " + reach(pl.character(p), w) + " blocks, " + ammoOf(s, w) + " carried"
                     : ", range " + w.range + ", " + cap(s, w) + " a load of " + w.ammoKind + " (" + ammoOf(s, w) + " in" + loadName(s, w) + ", " + spareOf(s, w) + " more)")
                     + (w.blastMax > 0 ? ", bursts " + w.blastMin + "-" + w.blastMax : "");
             inv.setItem(k, tagged(m, w.tag, w.name, (k == 0 ? "right hand" : k == 1 ? "left hand" : "on the belt, drawn for 0 AP") + " · your own · " + w.skill + " · " + what,
@@ -1296,9 +1300,9 @@ public final class Battle implements Listener {
         int n = s.quick.getOrDefault(id, 0);
         switch (id) {
             case "stim" -> inv.setItem(slot, tagged(Material.HONEY_BOTTLE, id, "Stimpak x" + n, "quick item (belt): 2 AP: right click, on yourself", "your own"));
-            case "grenade" -> inv.setItem(slot, tagged(Material.FIRE_CHARGE, id, "Grenade x" + n, "quick item (belt): 4 AP: right click throws it (3 × Strength, at most 15) · Grenades", "your own"));
+            case "grenade" -> inv.setItem(slot, tagged(Material.FIRE_CHARGE, id, "Grenade x" + n, "quick item (belt): 4 AP: right click throws it (" + thrownAs(id) + ") · Grenades", "your own"));
             case "firegren" -> inv.setItem(slot, tagged(Material.BLAZE_POWDER, id, "Fire bottle x" + n, "quick item (belt): " + Combat.FIRE_BOTTLE_AP
-                    + " AP: right click throws it (3 × Strength, at most " + Combat.FIRE_BOTTLE_RANGE + "): flames " + Combat.FIRE_BOTTLE_MIN + "-"
+                    + " AP: right click throws it (" + thrownAs(id) + "): flames " + Combat.FIRE_BOTTLE_MIN + "-"
                     + Combat.FIRE_BOTTLE_MAX + " Fire within " + Combat.GRENADE_RADIUS + " blocks, whom they reach is set aflame · Grenades", "your own"));
             case "smokepot" -> inv.setItem(slot, tagged(Material.GUNPOWDER, id, "Smoke pot x" + n, "quick item (belt): 4 AP: right click throws it: "
                     + "a cloud of smoke, radius " + SMOKE_RADIUS + ", " + SMOKE_ROUNDS + " rounds (it hides; it drives a swarm off) · Grenades", "your own"));
@@ -1566,10 +1570,10 @@ public final class Battle implements Listener {
     static int chiReach(Character c, Weapon w) { double o = chiLevel(c, w); return o < 0 ? 0 : (int) Math.floor(o / 50); }
 
     /** A weapon's reach or range in blocks, the Chi Master's longer punch counted. */
-    static int reach(Character c, Weapon w) { return w.range + chiReach(c, w); }
+    static int reach(Character c, Weapon w) { return (w.thrown ? throwRange(c, w.kg, w.shape, w.twoHanded) : w.range) + chiReach(c, w); }
 
     /** TODO 108: the reach of a shot with the load in the magazine (a guided round flies farther than the gun's own range). */
-    static int reach(State s, Character c, Weapon w) { return (w.thrown ? Feats.throwRange(c, rangeOf(s, w)) : rangeOf(s, w)) + chiReach(c, w); }
+    static int reach(State s, Character c, Weapon w) { return w.thrown ? reach(c, w) : rangeOf(s, w) + chiReach(c, w); }
 
     static String chiName(double occ) { return CHI_NAMES[(int) Math.max(0, Math.min(CHI_NAMES.length - 1, Math.floor(occ / 50)))]; }
 
@@ -2901,7 +2905,7 @@ public final class Battle implements Listener {
                             cond(s, w) >= 0.75 ? NamedTextColor.GRAY : NamedTextColor.GOLD))
                     .append(Component.text("  » " + look, a != null && a.part() != null ? NamedTextColor.GOLD : NamedTextColor.DARK_GRAY));
         } else if (id.equals("grenade") || id.equals("flare") || id.equals("firegren")) {
-            int range = id.equals("firegren") ? Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)) : throwRange(c);
+            int range = throwRange(c, id);
             Aim a = aim(p, range);
             bar = Component.text((id.equals("grenade") ? "Frag grenade · 4 AP" : id.equals("firegren") ? "Fire bottle · " + Combat.FIRE_BOTTLE_AP + " AP"
                     : "Flare · 2 AP") + " · range " + range, NamedTextColor.WHITE)
@@ -3201,7 +3205,7 @@ public final class Battle implements Listener {
         }
         if (a == null) {
             Sfx.to(p, "ap.lacking");
-            show(p, s, c, !w.melee() ? "no enemy in your sights (range " + w.range + "): aim at one" : "no enemy within reach: step next to one");
+            show(p, s, c, !w.melee() ? "no enemy in your sights (range " + reach(s, c, w) + "): aim at one" : "no enemy within reach: step next to one");
             return;
         }
         if (a.part() == null) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the crosshair is beside " + who(a.target()) + ": aim at the body"); return; }
@@ -3251,7 +3255,7 @@ public final class Battle implements Listener {
         int pen = movePenalty(s, c, w, at);
         Combat.Shot sh = shot(p, s, c, w, m, a, pen);
         Combat.ToHit th = Combat.toHit(sh);
-        if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + rangeOf(s, w) + " blocks)"); return; }
+        if (th.outOfRange()) { Sfx.to(p, "ap.lacking"); show(p, s, c, "out of range (" + reach(s, c, w) + " blocks)"); return; }
         // TODO 269: a spark in the forearm lights the match in the wet (the Tiefling's gene)
         if (w.lock.equals("match") && p.isInWaterOrRain() && !Genes.spark(c)) { Sfx.to(p, "ap.lacking"); show(p, s, c, "the match is out in the wet: the " + w.name + " cannot fire"); return; }
         if (fusion(w) && s.heat.containsKey(w.tag) && s.heat.get(w.tag).mustCool(roundNow(s), heatCap(w))) {   // TODO 81: it must cool first
@@ -4361,7 +4365,7 @@ public final class Battle implements Listener {
         if (te != null) aimAt = te.getLocation();
         else {
             RayTraceResult hitB = p.rayTraceBlocks(range, FluidCollisionMode.NEVER);
-            if (hitB == null) { show(p, s, c, "nothing within your throw (" + range + " blocks = 3 × Strength, at most 15): aim at an enemy or the ground"); return; }
+            if (hitB == null) { show(p, s, c, "nothing within your throw (" + range + " blocks): aim at an enemy or the ground"); return; }
             aimAt = hitB.getHitPosition().toLocation(p.getWorld());
         }
         int blocks = Math.max(1, (int) Math.round(aimAt.distance(p.getEyeLocation())));
@@ -4484,7 +4488,7 @@ public final class Battle implements Listener {
     /** A grenade as a weapon, for the perks and traits that read one (one hand, thrown). */
     static final Weapon GRENADES = grenades();
 
-    private static Weapon grenades() { Weapon w = new Weapon("Grenade", "Grenades", 1, 15, false, new Mode("Throw", 4, 0, 1, false)); w.thrown = true; return w; }
+    private static Weapon grenades() { Weapon w = new Weapon("Grenade", "Grenades", 1, 15, false, new Mode("Throw", 4, 0, 1, false)); w.thrown = true; w.kg = 0.4; return w; }
 
     /** TODO 59, *Firebug*: what he set off catches him too: a fifth of it as fire [the share mine]. */
     private void scorch(Player p, State s, Character c, int max, StringBuilder log) {
@@ -4868,8 +4872,19 @@ public final class Battle implements Listener {
         else c.gas = "";
     }
 
-    /** Fallout 2: a throw reaches 3 x Strength hexes, at most the item's range (a frag grenade's 15). */
-    private static int throwRange(Character c) { return Feats.throwRange(c, Math.min(15, 3 * c.armStrength(c.attrs(false)[Rules.S], false))); }   // TODO 59: Heave Ho!, Mime
+    /** How far he throws what weighs this much ({@link Combat#throwBlocks}), however strong the arm (Marek 12-31, the 267th: *"for some reason the max is set to 15. Please remove it"*); *Heave Ho!* and *Mime* in it. */
+    static int throwRange(Character c, double kg, double shape, boolean both) { return Feats.throwRange(c, Combat.throwBlocks(c.armStrength(c.attrs(false)[Rules.S], both), kg, shape)); }
+
+    static int throwRange(Character c, String quick) { return throwRange(c, quickKg(quick), 1, false); }
+
+    /** What a quick item to throw weighs, kg: its design's own mass; the flare 0.2 [mine]. */
+    static double quickKg(String id) {
+        String of = switch (id) { case "firegren" -> FIRE_BOTTLE; case "smokepot" -> SMOKE_POT; case "empgren" -> EMP_GRENADE; case "flashgren" -> Subdue.FLASHBANG; case "gasgren" -> "Riot gas grenade"; case "flare" -> ""; default -> "Frag grenade"; };
+        Production.Design d = of.isEmpty() ? null : Production.design("Grenades", of);
+        return d == null ? id.equals("flare") ? 0.2 : GRENADES.kg : d.kg;
+    }
+
+    private static String thrownAs(String id) { return Txt.f(Math.round(10 * Combat.throwBlocks(1, quickKg(id), 1)) / 10.0) + " blocks a point of Strength at its " + Txt.f(quickKg(id)) + " kg"; }
 
     /** A quick item by right click, wherever the crosshair is (at an enemy too). */
     private void useItem(Player p, State s, Character c, String id) {
@@ -4900,20 +4915,20 @@ public final class Battle implements Listener {
                 Sfx.at(p.getLocation(), "stimpak");
                 show(p, s, c, r + " (2 AP)");
             }
-            case "grenade" -> grenade(p, s, c, throwRange(c), "frag");
-            case "firegren" -> grenade(p, s, c, Math.min(Combat.FIRE_BOTTLE_RANGE, throwRange(c)), "fire");   // TODO 77
-            case "gasgren" -> grenade(p, s, c, throwRange(c), "gas");
-            case "flashgren" -> grenade(p, s, c, throwRange(c), "flash");   // TODO 175
-            case "empgren" -> grenade(p, s, c, throwRange(c), "emp");   // TODO 27
-            case "smokepot" -> grenade(p, s, c, throwRange(c), "smoke");   // TODO 77
+            case "grenade" -> grenade(p, s, c, throwRange(c, id), "frag");
+            case "firegren" -> grenade(p, s, c, throwRange(c, id), "fire");   // TODO 77
+            case "gasgren" -> grenade(p, s, c, throwRange(c, id), "gas");
+            case "flashgren" -> grenade(p, s, c, throwRange(c, id), "flash");   // TODO 175
+            case "empgren" -> grenade(p, s, c, throwRange(c, id), "emp");   // TODO 27
+            case "smokepot" -> grenade(p, s, c, throwRange(c, id), "smoke");   // TODO 77
             case "flare" -> {
-                int range = throwRange(c), ap = 2;
+                int range = throwRange(c, id), ap = 2;
                 Aim a = aim(p, range);
                 String where;
                 if (a != null && a.part() != null) where = who(a.target()) + ", " + Txt.f(Math.round(a.dist() * 10) / 10.0) + " blocks";
                 else {
                     RayTraceResult r = p.rayTraceBlocks(range, FluidCollisionMode.NEVER);
-                    if (r == null) { show(p, s, c, "nothing within your throw (" + range + " blocks = 3 × Strength, at most 15): aim at an enemy or the ground"); return; }
+                    if (r == null) { show(p, s, c, "nothing within your throw (" + range + " blocks): aim at an enemy or the ground"); return; }
                     where = "the ground " + Txt.f(Math.round(r.getHitPosition().distance(p.getEyeLocation().toVector()) * 10) / 10.0) + " blocks away";
                 }
                 if (!pay(p, s, c, ap, "the flare")) return;

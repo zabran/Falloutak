@@ -244,8 +244,8 @@ class WorthSim extends MockGame {
     static final int[] STACKS = {1, 2, 3, 4, 6};
     /** 96th (Marek 12-17: *"Grenades are throwable weapons with AoE - if you can simulate rockets, then why not grenades?"*): the
      *  battle's grenades as thrown blast weapons, by the stack carried as the thrown ones, fists when they are gone (`Battle.grenade`):
-     *  the pipe, the frag and the military frag throw the same there (20-35 Normal in {@code Combat.GRENADE_RADIUS} blocks, 4 AP, 3 x
-     *  Strength at most 15 blocks, Strength 3), so one sim gives the three; the fire bottle 8-20 Fire, 5 AP, 12 blocks; a miss lands 1
+     *  the pipe, the frag and the military frag throw the same there (20-35 Normal in {@code Combat.GRENADE_RADIUS} blocks, 4 AP,
+     *  the throw's one law, Strength 3), so one sim gives the three; the fire bottle 8-20 Fire, 5 AP; a miss lands 1
      *  to distance / 2 blocks off (Fallout 2's scatter). The pulse grenade ({@link #PULSE}) and the clouds ({@link #clouds}) below. */
     static final List<String> FRAGS = List.of("Frag grenade", "Pipe grenade", "Military frag grenade");
     static final String FIRE_BOTTLE = "Fire bottle";
@@ -256,9 +256,9 @@ class WorthSim extends MockGame {
 
     static Battle.Weapon grenade(String name) {
         boolean fire = name.equals(FIRE_BOTTLE), emp = name.equals(PULSE);
-        int ap = fire ? Combat.FIRE_BOTTLE_AP : 4, range = fire ? Combat.FIRE_BOTTLE_RANGE : 15;   // 3 x his Strength at most: rangeOf
+        int ap = fire ? Combat.FIRE_BOTTLE_AP : 4, range = 15;   // by his Strength and its weight: rangeOf
         Battle.Weapon w = new Battle.Weapon(name, "Grenades", 99, range, false, new Battle.Mode("Throw", ap, 0, 1, false));
-        w.minDmg = 0; w.maxDmg = 0; w.minStrength = 3; w.thrown = true; w.wears = false;
+        w.minDmg = 0; w.maxDmg = 0; w.minStrength = 3; w.thrown = true; w.wears = false; w.kg = fire ? 0.8 : 0.4;
         w.blastMin = fire ? Combat.FIRE_BOTTLE_MIN : emp ? Emp.MIN : Combat.GRENADE_MIN;
         w.blastMax = fire ? Combat.FIRE_BOTTLE_MAX : emp ? Emp.MAX : Combat.GRENADE_MAX;
         w.damageType = fire ? "Fire" : emp ? "EMP" : "Normal";
@@ -359,7 +359,7 @@ class WorthSim extends MockGame {
         Combat.Shot sh = new Combat.Shot();
         sh.skill = skill; sh.blocks = Math.max(1, blocks); sh.perception = me[Rules.P]; sh.strength = me[Rules.S]; sh.minStrength = 3;
         sh.lightLevel = s.light(); sh.targetAc = tb.t.ac + (tb.t.down ? Rules.STANCE_AC[2] : s.stance() == 1 ? Rules.STANCE_AC[1] : 0);
-        sh.targetDown = tb.t.down; sh.range = Math.min(15, 3 * me[Rules.S]); sh.stance = 1;
+        sh.targetDown = tb.t.down; sh.range = thrown(0.4, 1); sh.stance = 1;
         Combat.Roll r = Combat.roll(Combat.toHit(sh).chance(), Rules.critChance(me, 0), 0, me[Rules.L], 0, d100);
         double bx = 0, bz = tb.side;
         if (!r.hit() || r.critFail()) {
@@ -569,8 +569,11 @@ class WorthSim extends MockGame {
     }
 
     /** A grenade flies 3 x his Strength at most (`Battle.grenade`); any other weapon its range. */
+    /** The throw's one law ({@link Combat#throwBlocks}) by his Strength. */
+    int thrown(double kg, double shape) { return Math.max(1, (int) Math.round(Combat.throwBlocks(me[Rules.S], kg, shape))); }
+
     int rangeOf(Battle.Weapon w) {
-        return w.skill.equals("Grenades") ? Math.min(w.range, 3 * me[Rules.S]) : w.range;
+        return w.thrown ? thrown(w.kg, w.shape) : w.range;
     }
 
     /** The AP his armour's class takes from his own (05c §3b; a power armour that runs weighs half). */
@@ -652,8 +655,8 @@ class WorthSim extends MockGame {
                     w = fists; ranged = false; out = true;
                     pol = fallback != null ? fallback : new Policy(fists.modes.get(0), Rules.Part.TORSO, 0);
                 }
-                if (cloudsLeft > 0 && !cloudUp() && (!gas() || bodies.stream().anyMatch(b -> !b.t.dead && !b.gassed))) {   // 104th: the cloud first, from where his throw reaches (3 x Strength, at most 15)
-                    int tr = Math.min(15, 3 * me[Rules.S]);
+                if (cloudsLeft > 0 && !cloudUp() && (!gas() || bodies.stream().anyMatch(b -> !b.t.dead && !b.gassed))) {   // 104th: the cloud first, from where his throw reaches (a grenade's weight)
+                    int tr = thrown(0.4, 1);
                     if (dist > tr) {
                         int mv = (int) Math.min(ap, Math.ceil(dist - tr));
                         for (int i = 0; i < mv; i++) expo += enemyFire(dist - i, false, s.light(), bodies) / apNow;

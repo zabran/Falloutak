@@ -753,6 +753,9 @@ final class Production {
         String space = "", newSpace = "";
         /** THE 188th: the standing building this raise works on ({@link Building#id}); "" else. */
         String raise = "";
+        /** The 268th: where on the detailed map the crew puts up the wall, trench or tower ordered here: {x, the feet's y, z, the way he looked in quarter turns}, the next length going on from the last; null: nowhere yet. */
+        int[] spot;
+        String spotWorld = "";
     }
 
     /** The grown graft's way (23rd): one run for one patient, never a stored item ({@link #startGraft}). */
@@ -1511,7 +1514,7 @@ final class Production {
      */
     /** THE BUILDING ROUND: a raise ("Raise a workshop to III") upgrades a standing building of the tier below; it never makes a second
      *  one for the increment's price (the market model counts a tier's capital as the chain of its build and raises). */
-    static boolean raises(Recipe r) { return r != null && r.builds != null && r.id.startsWith("raise-"); }
+    static boolean raises(Recipe r) { return r != null && r.builds != null && r.builds.tier > 1 && r.id.startsWith("raise-"); }   // "Raise a palisade" (Tier I) builds one: until 0.377.0 it could not be ordered
 
     /** The standing building a raise upgrades: one of its kind a tier below, not itself running the raise. */
     Building toRaise(Recipe r, Building runner) {
@@ -1555,7 +1558,8 @@ final class Production {
 
     /** THE 188th: {@code space} the space a build goes into or the digging enlarges, {@code newSpace} the name of a room to cut anew. */
     String start(Building b, Recipe r, int runs, int rarity, Workforce wf, String space, String newSpace) {
-        String raise = "";
+        String raise = "", spot = "";
+        if (space.indexOf('@') >= 0) { spot = space.substring(space.indexOf('@') + 1); space = space.substring(0, space.indexOf('@')); }   // the 268th: the ground, and the very place on it
         if (!known(r)) return "! " + (r == null ? "no such recipe" : r.name + " is not known yet (" + (r.research.isEmpty() ? "found" : "research: " + r.research) + ")");
         if (raises(r) && toRaise(r, b) == null)
             return "! " + r.name + " needs a " + r.builds.kind + " of Tier " + Rules.roman(r.builds.tier - 1) + " to raise";
@@ -1596,6 +1600,7 @@ final class Production {
         Job j = new Job();
         j.space = space;
         j.raise = raise;
+        Yard.spot(j, spot);
         j.newSpace = newSpace;
         j.recipe = r.id;
         j.runs = Math.max(0, runs);
@@ -3570,6 +3575,7 @@ final class Production {
                 house(nb, picked);
                 j.space = picked;
                 if (fresh && space(nb.space) != null) made.add("in " + space(nb.space).name);
+                if (j.spot != null) made.add(Yard.stand(nb, j));
             }
             j.raise = "";
         }

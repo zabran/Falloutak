@@ -205,7 +205,7 @@ final class Ground {
     private static void air(World w, int x, int y, int z) { if (w.getBlockAt(x, y, z).getType() != Material.AIR) w.getBlockAt(x, y, z).setType(Material.AIR, false); }
 
     /** A tower: four posts, a floor four up with a rail to the south, steps behind it. */
-    private static void tower(World w, int x, int y, int z) {
+    static void tower(World w, int x, int y, int z) {
         for (int dx = -1; dx <= 1; dx += 2) for (int dz = -1; dz <= 1; dz += 2) for (int k = 0; k < 3; k++) w.getBlockAt(x + dx, y + k, z + dz).setType(Material.STRIPPED_SPRUCE_LOG, false);
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) w.getBlockAt(x + dx, y + 3, z + dz).setType(Material.SPRUCE_PLANKS, false);
         for (int dx = -1; dx <= 1; dx++) w.getBlockAt(x + dx, y + 4, z + 2).setType(Material.SPRUCE_FENCE, false);

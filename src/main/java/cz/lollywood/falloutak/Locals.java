@@ -107,6 +107,9 @@ final class Locals {
         return c;
     }
 
+    /** What one of this group carries, kg: his own limit (`02` §1, Strength and Athletics: {@link Character#capacityKg}); "" = a plain human for hire. */
+    static double carries(FalloutakPlugin pl, String group) { return statblock(pl, group).capacityKg(); }
+
     /** His sheet: his group's statblock, a copy of his own; a named one's wounds. */
     static Character sheet(FalloutakPlugin pl, One o) {
         Character c = Store.fromJson(Store.toJson(statblock(pl, o.group())));
