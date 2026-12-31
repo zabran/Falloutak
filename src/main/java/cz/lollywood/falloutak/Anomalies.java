@@ -80,17 +80,17 @@ final class Anomalies {
         k("lift", "the lift", "pieces floating, rain falling up", 1, "Float", false);
         int[] no = new int[7];
         a("Feather stone", "gravity", "carry +15 kg", "+1 rad an hour", no, Map.of("rads_per_hour", 1.0, "carry_kg", 15.0));
-        a("Spark coil", "lightning", "recharges a fusion microcell a day", "Isolation −10 %", no, Map.of("isolation", -10.0));
+        a("Spark coil", "lightning", "gives one spent fusion microcell a day its charge back", "Isolation −10 %", no, Map.of("isolation", -10.0));
         a("Ember", "heat", "Hypothermia stops at Minor", "Heat −10 %, thirst ×1.25", no, Map.of("cold_cap", 1.0, "heat_res", -10.0, "water_need", 0.25));
-        a("Glass slug", "acid fog", "poison and disease +15 %", "armour condition wears ×1.5", no, Map.of("poison_res", 15.0));
-        a("Stopped watch", "time", "once a session one d100 rolled again (the GM's)", "+2 rads an hour, sleep need ×1.25", no,
+        a("Glass slug", "acid fog", "poison and disease +15 %", "armour condition wears ×1.5", no, Map.of("poison_res", 15.0, "armour_wear", 0.5));
+        a("Stopped watch", "time", "once a session your next miss is rolled again (the Pip-Boy's actions)", "+2 rads an hour, sleep need ×1.25", no,
                 Map.of("rads_per_hour", 2.0, "sleep_need", 0.25));
         a("Frost pearl", "cold", "Heat +15 %", "Hypothermia +1 an hour", no, Map.of("heat_res", 15.0, "cold_per_hour", 1.0));
         a("Lodestone", "the magnet", "no metal weapon is ever torn from his hand; nuts thrown never miss", "firearms near it jam on 1 of d6 (the wearer's)",
                 no, Map.of());
-        a("Shell", "the echo", "hears through walls (Perception +2 for hearing)", "nightmares: sleep debt +1 hour a night", no, Map.of());
+        a("Shell", "the echo", "hears through walls (Perception +2 for hearing)", "nightmares: sleep debt +1 hour a night", no, Map.of("nightmares", 1.0));
         a("Green heart", "the growth", "healing rate +1", "hunger ×1.25", no, Map.of("healing_rate", 1.0, "food_need", 0.25));
-        a("Crystal", "the radio ghost", "hears every radio within 20 km", "the Pip-Boy glitches (its map off a day in six)", no, Map.of());
+        a("Crystal", "the radio ghost", "hears every radio within 20 km", "the Pip-Boy's map is dark one day in six", no, Map.of());
         // Marek 11-23, round 9, verbatim: "the black glass - make it +60 while standing still."
         a("Black glass", "the blind spot", "Sneak +60 standing still", "Perception −1", new int[]{0, -1, 0, 0, 0, 0, 0}, Map.of());
         a("Float", "the lift", "a fall's first 3 blocks harm nothing", "carry −10 kg", no, Map.of("carry_kg", -10.0));
@@ -103,8 +103,10 @@ final class Anomalies {
     final FalloutakPlugin pl;
     private final Map<UUID, Location> last = new HashMap<>();
     final Random rnd = new Random();
+    /** Who sees them in time, what they do to what he carries (TODO 84). */
+    final Strange strange;
 
-    Anomalies(FalloutakPlugin pl) { this.pl = pl; }
+    Anomalies(FalloutakPlugin pl) { this.pl = pl; strange = new Strange(pl); }
 
     // ------------------------------------------------------------------ where
     /** The anomaly a point is in, or null. */
@@ -141,6 +143,8 @@ final class Anomalies {
         c.anomaly = z == null ? "" : z.anomaly;
         if (z == null || !z.anomaly.equals("mirage")) clearFigures(p);
         if (z == null) {
+            c.heatRounds = 0;
+            c.electronicsOff = false;
             c.effects.removeIf(e -> e.slot().equals("anomaly"));
             return;
         }
@@ -188,10 +192,14 @@ final class Anomalies {
     /** What it asks: Strength × 10 against {@value #HAUL}, and {@value #HAUL_BLOCK} more a block he is deep in the pull [the 50 mine; the 10 a block `09c` §2's]. */
     int haulNeed(Player q) {
         Zones.Zone z = at(q.getLocation().add(0, 0.5, 0));
-        if (z == null || !z.anomaly.equals("pull")) return HAUL;
-        double deep = z.r - z.centre(q.getWorld()).distance(q.getLocation().add(0, 0.5, 0));
-        return HAUL + HAUL_BLOCK * (int) Math.max(0, Math.round(deep));
+        return z == null || !z.anomaly.equals("pull") ? HAUL : deep(z, q.getLocation());
     }
+
+    /** Strength against one that draws: {@value #HAUL}, and {@value #HAUL_BLOCK} a block he is in it. */
+    static int deep(Zones.Zone z, Location at) { return HAUL + HAUL_BLOCK * (int) Math.max(0, Math.round(z.r - z.centre(at.getWorld()).distance(at.clone().add(0, 0.5, 0)))); }
+
+    /** Isolation resistance that keeps a current or the frost from his skin. */
+    static final int INSULATED = 20;
 
     static double arm(Character c) { return 10 * c.attrs(false)[Rules.S]; }
 
@@ -223,7 +231,7 @@ final class Anomalies {
                 for (Rules.Skill s : Rules.SKILLS) o.put("skill:" + s.name(), v);
                 what = "the echo's fear: " + (int) v + " to every check";
             }
-            case "radio" -> { o.put("skill:Sneak", -30.0); what = "the radio ghost: your electronics play loud, Sneak −30"; }
+            case "radio" -> { if (c.electronicsOff) return null; o.put("skill:Sneak", -30.0); what = "the radio ghost: your electronics play loud, Sneak −30"; }
             case "blind" -> { o.put("to_hit", -40.0); what = "the blind spot: blind inside, unseen from outside"; }
             default -> { return null; }
         }
@@ -253,11 +261,16 @@ final class Anomalies {
         }
         String fx = c.anomalyFx;
         c.anomalyFx = "";
-        if (fx.equals("throw")) {
+        if (fx.startsWith("throw:")) pl.battle.thrown(p, mid, Integer.parseInt(fx.substring(6)));
+        else if (fx.equals("throw")) {   // the body's own jerk back
             Vector away = p.getLocation().toVector().subtract(mid.toVector()).setY(0);
             if (away.lengthSquared() < 1e-6) away = new Vector(1, 0, 0);
             p.setVelocity(away.normalize().multiply(1.2).setY(0.6));
-        } else if (fx.equals("lightning")) Battle.cosmetic(() -> p.getWorld().strikeLightningEffect(p.getLocation()));
+        } else if (fx.equals("lightning")) {
+            Battle.State s = pl.battle.state(p);
+            if (s != null) s.apLoss = Math.max(s.apLoss, Strange.NUMB);
+            Battle.cosmetic(() -> p.getWorld().strikeLightningEffect(p.getLocation()));
+        }
     }
 
     /**
@@ -292,8 +305,11 @@ final class Anomalies {
     static String hit(Character c, Kind k, Random rnd) {
         switch (k.id()) {
             case "throw" -> {
-                c.anomalyFx = "throw";
-                return "the throw: " + Hud.hit(c, c.harm(dice(rnd, 3, 10), 0), "") + "; thrown 2d6 blocks (part 5's knockback: an Athletics check against the fall)";
+                int far = dice(rnd, 2, 6);   // part 5's knockback; a power armour's weight halves it; the landing by the falls' law ({@link Part3#fall})
+                if (c.poweredSets().stream().anyMatch(Data.Armour::powerArmour)) far /= 2;
+                c.anomalyFx = "throw:" + far;
+                String hit = Hud.hit(c, c.harm(dice(rnd, 3, 10), 0), ""), land = Part3.fall(c, far, rnd);
+                return "the throw: " + hit + "; thrown " + far + " blocks" + (land == null ? "" : ". " + land);
             }
             case "pull" -> {
                 if (!c.anomalyCentre) return "the pull drags you a block toward its heart: a Strength check to get out (−10 a block in; drop the pack +20; a rope: the puller's Strength)";
@@ -301,15 +317,15 @@ final class Anomalies {
             }
             case "lightning" -> {
                 c.anomalyFx = "lightning";
-                boolean metal = c.armourClass() >= 2 && c.resistances()[5] < 20;
+                boolean metal = c.armourClass() >= 2 && c.resistances()[5] < INSULATED;
                 int raw = dice(rnd, 4, 8);
-                String h = Hud.hit(c, c.harm(metal ? (int) Math.round(raw * 1.5) : raw, 5), "");
+                String h = c.electricHazard(c.harm(metal ? (int) Math.round(raw * 1.5) : raw, 5), rnd);   // 03b §3c: a current's own law: an EMP in him, from 10 the heart
                 c.survival.put(Rules.Stat.PAIN, Math.min(100, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 20));
                 return "lightning" + (metal ? " (×1.5, metal armour)" : "") + ": " + h + "; Pain +20, AP −4 next turn";
             }
             case "heat" -> {
                 c.survival.put(Rules.Stat.WATER, Math.max(0, c.survival.getOrDefault(Rules.Stat.WATER, 0.0) - 2));
-                return "the heat: " + Hud.hit(c, c.harm(dice(rnd, 2, 10), 4), "") + "; thirst +2 (carried fuel and explosives cook off after 3 rounds)";
+                return "the heat: " + Hud.hit(c, c.harm(dice(rnd, 2, 10), 4), "") + "; thirst +2";
             }
             case "time" -> {
                 for (int h = 0; h < 6; h++) Hud.hour(c);
@@ -318,11 +334,11 @@ final class Anomalies {
             case "cold" -> {
                 double add = 10 * (1 - Math.max(0, Math.min(100, c.resistances()[5])) / 100);
                 c.survival.put(Rules.Stat.HYPOTHERMIA, Math.min(c.max(Rules.Stat.HYPOTHERMIA), c.survival.getOrDefault(Rules.Stat.HYPOTHERMIA, 0.0) + add));
-                return "the cold: Hypothermia +" + Txt.f(add) + "; bare hands on metal: Pain 5 and the weapon sticks (a Strength check to let go)";
+                return "the cold: Hypothermia +" + Txt.f(add);
             }
             case "echo" -> {
                 if (c.deaf()) return "the echo: deaf, you hear none of it";
-                return "the echo: day D's voices; a Survival check or you walk a random way this round (a leader's Leadership check steadies the party)";
+                return "the echo: day D's voices call you: Survival against " + Strange.VOICES + ", or the Leadership of who leads you, keeps you from going to them";
             }
             case "growth" -> {
                 double ath = c.skills()[Rules.skillIndex("Athletics")];
@@ -333,8 +349,8 @@ final class Anomalies {
                 return "held by the growth (Athletics, d100 " + d + "): the thorns " + h + ", Pain +5; spores: one disease roll (the GM; a blade cuts free, 4 AP; fire clears it)";
             }
             case "mirage" -> { return "the mirage: a Perception check (−20) sees through it; else its figures show, monsters and people that are not there, and shots at them are wasted"; }
-            case "radio" -> { return "the radio ghost: electronics play loud (Sneak −30 until switched off); a fusion microcell loses a shot a round; an implant switches off on 1 of d6; robots an Intelligence check"; }
-            case "magnet" -> { return "the magnet: firearms −30 to hit and jam on 1-2 of d6; a metal weapon pulled from the hand (a Strength check a round); power armour stuck (moving AP ×2)"; }
+            case "radio" -> { return "the radio ghost: your electronics play loud (Sneak −30); each round a fusion gun loses a shot and an implant may go off: switch it all off (the Pip-Boy's actions), or half of Isolation on the chest keeps it out"; }
+            case "magnet" -> { return "the magnet: firearms −30 to hit and jam on 1-2 of d6; steel is torn from the hand (Strength × 10 against " + HAUL + " and more toward its heart, each round); in a power armour every step costs twice the AP"; }
             case "blind" -> { return "the blind spot: blind inside, unseen from outside (only area attacks reach you)"; }
             case "lift" -> { return "the lift: you float up a block a round to 6 blocks and hang (no moving, only grabbing); out of it you fall (a rope or an anchor holds you down)"; }
             case "acid" -> { return "the acid fog: 03b §3c's acid zone (the skin, the lungs, the armour's condition)"; }
@@ -348,8 +364,12 @@ final class Anomalies {
         for (Zones.Zone z : pl.zones.list)
             if (z.id.equals(c.anomalyZone) && !z.anomaly.isEmpty()) {
                 Kind k = KINDS.get(z.anomaly);
-                if (!k.hurts() && k.recharge() == 0) return null;   // only the sheet's effect while inside: said on the way in
-                return fire(c, z, pl.zones.round, rnd);
+                String hit = !k.hurts() && k.recharge() == 0 ? "" : fire(c, z, pl.zones.round, rnd);   // else only the sheet's effect while inside: said on the way in
+                Player p = null;
+                for (var e : pl.characters.entrySet()) if (e.getValue() == c) p = Bukkit.getPlayer(e.getKey());
+                String more = strange.round(p, c, z, rnd);   // TODO 84
+                String all = hit + (hit.isEmpty() || more.isEmpty() ? "" : "; ") + more;
+                return all.isEmpty() ? null : all;
             }
         return null;
     }
@@ -363,7 +383,7 @@ final class Anomalies {
             if (w == null) continue;
             Location mid = z.centre(w);
             List<Player> near = new ArrayList<>();
-            for (Player p : w.getPlayers()) if (p.getLocation().distanceSquared(mid) <= 48 * 48) near.add(p);
+            for (Player p : w.getPlayers()) if (p.getLocation().distanceSquared(mid) <= 48 * 48) near.add(p); else strange.far(p, z);
             if (near.isEmpty()) continue;
             Particle pt = switch (z.anomaly) {
                 case "throw", "pull" -> Particle.PORTAL;
@@ -380,10 +400,12 @@ final class Anomalies {
                 default -> null;
             };
             double r = z.ball ? z.r : Math.max(z.x2 - z.x1, z.z2 - z.z1) / 2;
-            for (int i = 0; i < 6; i++) {
+            List<Player> see = pt == null ? List.of() : near.stream().filter(p -> pl.characters.get(p.getUniqueId()) == null || strange.sees(p, pl.character(p), z, rnd)).toList();   // TODO 84
+            for (int i = 0; i < 6 && !see.isEmpty(); i++) {
                 Location at = mid.clone().add((rnd.nextDouble() * 2 - 1) * r, (rnd.nextDouble() - 0.5) * r, (rnd.nextDouble() * 2 - 1) * r);
-                if (pt == Particle.DUST) w.spawnParticle(pt, at, 1, 0.3, 0.3, 0.3, 0.0, new Particle.DustOptions(Color.fromRGB(170, 200, 140), 1.8f));
-                else if (pt != null) w.spawnParticle(pt, at, 1, 0.2, 0.2, 0.2, 0.0);
+                for (Player p : see)
+                    if (pt == Particle.DUST) p.spawnParticle(pt, at, 1, 0.3, 0.3, 0.3, 0.0, new Particle.DustOptions(Color.fromRGB(170, 200, 140), 1.8f));
+                    else p.spawnParticle(pt, at, 1, 0.2, 0.2, 0.2, 0.0);
             }
             for (Player g : near) if (g.hasPermission("falloutak.gm")) edge(g, z, 8);
             if (!z.artifact.isEmpty())   // an artifact glints only for a Tier IV detector (09c §1.4)
@@ -411,9 +433,11 @@ final class Anomalies {
     String throwNut(Player p) {
         Location eye = p.getEyeLocation();
         Vector dir = eye.getDirection().normalize();
-        for (double t = 0.5; t <= NUT_REACH; t += 0.5) {
+        Zones.Zone drawn = Strange.has(pl.characters.get(p.getUniqueId()), "Lodestone") ? strange.drawn(eye) : null;   // TODO 84: its nuts never miss
+        if (drawn != null) { Vector to = drawn.centre(p.getWorld()).toVector().subtract(eye.toVector()); if (to.lengthSquared() > 1e-6) dir = to.normalize(); }
+        for (double t = 0.5; t <= NUT_REACH + (drawn == null ? 0 : drawn.r); t += 0.5) {
             Location l = eye.clone().add(dir.clone().multiply(t));
-            if (l.getBlock().getType().isSolid()) return "the nut hits the ground " + Math.round(t) + " blocks away: nothing there";
+            if (drawn == null && l.getBlock().getType().isSolid()) return "the nut hits the ground " + Math.round(t) + " blocks away: nothing there";
             Zones.Zone z = at(l);
             if (z == null) continue;
             Kind k = KINDS.get(z.anomaly);
@@ -475,8 +499,10 @@ final class Anomalies {
     /** The artifacts in the hotbar (the belt's quick-item slots) act; the black glass's +60 only while he stands still (Marek, round 9). */
     void belt(Player p, Character c) {
         Set<String> names = new TreeSet<>();
-        for (int i = 0; i < 9; i++) {
-            ItemStack it = p.getInventory().getItem(i);
+        Battle.State bs = pl.battle.state(p);
+        ItemStack[] pack = bs != null && bs.saved != null ? bs.saved : p.getInventory().getContents();   // in a fight the belt he came with (its slots hold the fight's controls)
+        for (int i = 0; i < 9 && i < pack.length; i++) {
+            ItemStack it = pack[i];
             String id = Items.id(it);
             if (id != null && id.startsWith("artifact:") && ARTIFACTS.containsKey(id.substring(9))) names.add(id.substring(9));
         }

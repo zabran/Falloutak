@@ -384,7 +384,7 @@ final class Laurels {
         }
     }
 
-    private static String arm(Character c, String what) {
+    static String arm(Character c, String what) {
         if (!armed(c).isEmpty()) return "! first: " + armed(c);
         c.nextRoll = what;
         return armed(c);

@@ -76,6 +76,8 @@ final class Quests {
         /** The 243rd: a way that takes {@code hours} beside something that shines, {@code rads} an hour before the resistance of who stays ({@link Core#beside}); an hour at a time, whoever of the party stays, or {@code whole}: one of them, in one go. */
         double hours, rads;
         boolean whole;
+        /** TODO 267: ... and the quest that puts that light out once it is over ("" none does); a "check" way pays them at each try. */
+        String lit = "";
         /** A "hunt" way ({@link Core}): how it ends (dead, spent) -> what that way brings. */
         Map<String, Way> ends = new LinkedHashMap<>();
         /** The ground it makes better (or worse) from now on. */
@@ -816,10 +818,22 @@ final class Quests {
         double sk = c.skill(w.skill);
         String no = tired(k, w, c);
         if (!no.isEmpty()) return "! " + no;
+        String light = "";
+        if (shines(w)) {   // TODO 267: whether he finds it or not
+            String news = Core.beside(c, w.hours, w.rads);
+            light = news == null ? "" : " " + news;
+            if (c.dead) { k.log.add(dayTag() + c.name + " stayed too long."); save(); return "! too long." + light; }
+        }
         no = tried(k, w, c, need);
-        if (!no.isEmpty()) return no + (w.kind.equals("tame") ? "; it shies away from you" : "");
-        return stageDone(k, d, s, w, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")");
+        if (!no.isEmpty()) return no + (w.kind.equals("tame") ? "; it shies away from you" : "") + light;
+        return stageDone(k, d, s, w, w.kind + " (" + w.skill + " " + Math.round(sk) + " against " + need + ")") + light;
     }
+
+    /** Something beside it still shines. */
+    static boolean shines(Way w) { return w.hours > 0 && w.rads > 0 && (w.lit.isEmpty() || !Affairs.ended(w.lit)); }
+
+    /** ... its price, for the button. */
+    static String shine(Character c, Way w) { return shines(w) ? (w.text.isEmpty() ? "" : "; ") + Txt.f(w.hours) + " h beside what shines, each try: " + Affairs.price(c, w, w.hours) : ""; }
 
     static String label(Def d, Way w) {
         return switch (w.kind) {
@@ -886,7 +900,7 @@ final class Quests {
                 lines.add(line(" · " + label(d, w) + (w.kind.equals("care") ? " (so far " + k.careDays + ")" : resolves(w) ? "" : " (the GM's call)"),
                         NamedTextColor.YELLOW));
                 if (w.kind.equals("check") || w.kind.equals("tame"))
-                    b.add(btn(label(d, w), w.text + odds(c, w, need(d, w)), x -> {
+                    b.add(btn(label(d, w), w.text + shine(c, w) + odds(c, w, need(d, w)), x -> {
                         String r = attempt(k, w, pl.character(x));
                         say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(need(d, w), false), d.called + " (a check, " + need(d, w) + ")"));
                         page(pl, x, k);
@@ -943,7 +957,7 @@ final class Quests {
     static void wayButton(FalloutakPlugin pl, Player p, Kept k, Way w, List<Ui.Btn> b) {
         Def d = def(k);
         if (w.kind.equals("check"))
-            b.add(btn(label(d, w), w.text + odds(pl.character(p), w, need(d, w)), x -> {
+            b.add(btn(label(d, w), w.text + shine(pl.character(p), w) + odds(pl.character(p), w, need(d, w)), x -> {
                 String r = attempt(k, w, pl.character(x));
                 say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
                 Speech.after(pl, x, k);

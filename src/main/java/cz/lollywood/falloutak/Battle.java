@@ -1363,7 +1363,7 @@ public final class Battle implements Listener {
                 case "flashgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(Subdue.FLASHBANG); }, n);
                 case "empgren" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(EMP_GRENADE); }, n);
                 case "smokepot" -> removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(SMOKE_POT); }, n);
-                case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, (n + CELL_UNITS - 1) / CELL_UNITS);
+                case "Power" -> removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[0].equals("Power"); }, Strange.recharged(pl.character(p), (n + CELL_UNITS - 1) / CELL_UNITS));   // TODO 84: the spark coil
                 default -> {
                     if (k.startsWith("item:")) { String want = k.substring(5); removeIds(p, id -> id.equals(want), n); }   // the belt's own items
                     else if (k.startsWith("thrown:")) { if (!held) { String name = k.substring(7); removeIds(p, id -> { Production.Design d = Items.made(id); return d != null && d.name.equals(name); }, n); } }
@@ -2689,6 +2689,7 @@ public final class Battle implements Listener {
             if (sneak != null) sneak = Math.max(0, sneak - BeastGifts.against(t.heartbeat, t.hunch, d));
         }
         Senses.Seen seen = Senses.Seen.of(t.a[Rules.P], phiW, light, stance, phiH, sound, sneak, reach);
+        if (watcher instanceof Player wp && Strange.has(pl.character(wp), "Shell")) seen = new Senses.Seen(seen.sight(), seen.hear() * (t.a[Rules.P] + 2) / Math.max(1, t.a[Rules.P]), seen.loud(), seen.sneak());   // TODO 84: the shell hears
         if (sound != Senses.LOUD && Overgrowth.hides(o.getBlock())) seen = new Senses.Seen(seen.sight() * Overgrowth.HIDDEN, seen.hear(), seen.loud(), seen.sneak());   // TODO 77: in a bush
         if (t.tremor) {   // TODO 77: the Krtek feels the ground, it sees nothing
             Target ot = figure(other);
@@ -2775,7 +2776,7 @@ public final class Battle implements Listener {
     }
 
     // ------------------------------------------------------------------ movement: legs since the last action
-    private double stepCost(int stance, Character c) { return Bodies.rooted(c) ? 1000 : Rules.stepAp(Feats.gait(c, stance), Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor(); }   // round 11: overloaded, half speed
+    private double stepCost(int stance, Character c) { return Bodies.rooted(c) ? 1000 : Rules.stepAp(Feats.gait(c, stance), Math.max(c.brokenLegs, c.missingLegs()), c.has("Brittle Bones")) * c.legFactor() * c.loadMoveFactor() * Strange.mire(c); }   // round 11: overloaded, half speed; TODO 84: held by the growth, by the magnet
 
     private static int blocks(Location a, Location b) { return Math.abs(a.getBlockX() - b.getBlockX()) + Math.abs(a.getBlockZ() - b.getBlockZ()); }
 
@@ -3221,6 +3222,7 @@ public final class Battle implements Listener {
         if (!w.melee() && !w.thrown && ammoOf(s, w) == 0 && (!s.own || spareOf(s, w) > 0)) { reloadStep(p, s, c, w); return; }   // 05d round 7
         if (!w.melee() && ammoOf(s, w) < m.need()) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, w.thrown ? "none left to throw" : "not enough ammo for " + m.name() + (s.own ? " (" + spareOf(s, w) + " " + (fusion(w) ? "shots of Power" : w.ammoKind) + " left)" : "")); return; }
         if (s.broken.contains(w.name)) { show(p, s, c, "the " + w.name + " is destroyed (a critical failure)"); return; }
+        if (c.electronicsOff && fusion(w)) { Sfx.at(p.getLocation(), "pistol.empty"); show(p, s, c, "its cell is out: your electronics are off (the Pip-Boy's actions)"); return; }   // TODO 84
         if (s.dropped.contains(w.name)) {   // a critical failure dropped it: picking it up is an action [2 AP mine]
             if (pay(p, s, c, 2, "picking the weapon up")) { Sfx.at(p.getLocation(), "weapon.pickup"); s.dropped.remove(w.name); show(p, s, c, "picked the " + w.name + " up again (2 AP)"); }
             return;
@@ -3995,6 +3997,12 @@ public final class Battle implements Listener {
         Sfx.fall(e.getLocation(), "knockback", e instanceof Player pk && pl.character(pk).female);
         Vector dir = e.getLocation().toVector().subtract(from.toVector()).setY(0);
         if (dir.lengthSquared() < 1e-6) return;
+        int moved = slide(e, dir, blocks);
+        if (moved > 0) log.append(" ").append(name(e)).append(" knocked back ").append(moved).append(" block(s).");
+    }
+
+    /** He goes that way so many blocks while they are free; how many he went. */
+    int slide(LivingEntity e, Vector dir, int blocks) {
         dir.normalize();
         Location to = e.getLocation();
         int moved = 0;
@@ -4004,7 +4012,30 @@ public final class Battle implements Listener {
             to = n;
             moved++;
         }
-        if (moved > 0) { e.teleport(to); log.append(" ").append(name(e)).append(" knocked back ").append(moved).append(" block(s)."); }
+        if (moved > 0) e.teleport(to);
+        return moved;
+    }
+
+    /** TODO 84: an anomaly throws him away from its middle (from the very middle, backwards): the knockback, and his step starts where he lands. */
+    void thrown(Player p, Location from, int blocks) {
+        Location at = p.getLocation();
+        if (at.toVector().subtract(from.toVector()).setY(0).lengthSquared() < 1e-6) from = at.clone().add(at.getDirection().setY(0).lengthSquared() < 1e-6 ? new Vector(1, 0, 0) : at.getDirection().setY(0));
+        knockback(from, p, blocks, new StringBuilder());
+        State s = state(p);
+        if (s != null) anchor(p, s);
+    }
+
+    /** TODO 84: the radio ghost drinks a shot out of every loaded fusion gun of his; which, or "". */
+    String drains(State s) {
+        List<String> l = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : new ArrayList<>(s.ammo.entrySet())) {
+            Weapon w = weapon(e.getKey());
+            if (w == null || e.getValue() <= 0 || !fusion(w) || !s.source.containsKey(w.tag)) continue;
+            s.ammo.put(w.tag, e.getValue() - 1);
+            s.used.merge(s.load.getOrDefault(w.tag, w.ammoKind), drawOf(w), Integer::sum);
+            l.add("the " + w.name);
+        }
+        return String.join(" and ", l);
     }
 
     double health(State s, Weapon w) { return s.health.getOrDefault(w.name, w.maxHealth); }

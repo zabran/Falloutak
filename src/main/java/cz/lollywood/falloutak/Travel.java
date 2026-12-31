@@ -213,6 +213,7 @@ final class Travel {
         Overgrowth.clear();
         Tracks.clear();
         Rails.mended.clear();
+        Rails.sent.clear();
         Calendar.origin = null;   // question 228: an older save has none yet ({@code Calendar.begin})
         Weather.seed = 0; weather = "clear"; weatherSet = fire = false; Places.road.clear();
         map = WorldMap.load(dataFolder.resolve("worldmap.json"));
@@ -246,6 +247,7 @@ final class Travel {
                 if (o.has("weather")) { weather = o.get("weather").getAsString(); weatherSet = true; }
                 fire = o.has("fire") && o.get("fire").getAsBoolean();
                 if (o.has("rails")) for (var e : o.getAsJsonObject("rails").entrySet()) Rails.mended.put(e.getKey(), e.getValue().getAsDouble());
+                if (o.has("freight")) for (var e : o.getAsJsonObject("freight").entrySet()) Rails.sent.put(e.getKey(), new Gson().fromJson(e.getValue(), double[].class));
                 if (o.has("sunk")) o.getAsJsonArray("sunk").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Vehicles.sunk.add(k); });   // TODO 77
                 if (o.has("dams")) { Overgrowth.dams = new java.util.TreeSet<>(); o.getAsJsonArray("dams").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Overgrowth.dams.add(k); }); }   // TODO 77
                 if (o.has("dry")) o.getAsJsonArray("dry").forEach(e -> { int k = at.applyAsInt(e.getAsInt()); if (k >= 0) Lodge.dry.add(k); });   // TODO 77
@@ -327,6 +329,7 @@ final class Travel {
         if (fire) o.addProperty("fire", true);
         if (Calendar.on()) o.addProperty("calendar", Calendar.origin);
         if (!Rails.mended.isEmpty()) o.add("rails", new Gson().toJsonTree(Rails.mended));
+        if (!Rails.sent.isEmpty()) o.add("freight", new Gson().toJsonTree(Rails.sent));
         if (!Vehicles.sunk.isEmpty()) o.add("sunk", new Gson().toJsonTree(Vehicles.sunk));   // TODO 77: the Krtek's holes
         if (Overgrowth.dams != null && map != null) {   // TODO 77: the beavers' dams, the beetles' nests
             o.add("dams", new Gson().toJsonTree(Overgrowth.dams));
@@ -1626,11 +1629,16 @@ final class Travel {
         }
         Character c = pl.character(p);
         if (c.day() != marchDay) { marchDay = c.day(); marched = 0; }
+        if (Strange.dark(c)) {   // TODO 84: the crystal's price
+            lines.add(line("Your Pip-Boy's map is dark today: the crystal on your belt fills it with stations. Tomorrow it may be back; another of the party can lead, or take the crystal off your belt.", NamedTextColor.RED));
+            Menus.menu(p, "Travel", lines, b, Menus::actions);
+            return;
+        }
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
         String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59
         if (!scout.isEmpty()) lines.add(line(scout, NamedTextColor.GREEN));
         Company.lines(pl, p, lines);   // the 216th: who is with him and what they need
-        String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") ? Hack.heard(map, pi, pj) : "";   // the 214th
+        String air = Feats.any(party(p).stream().map(pl::character).toList(), "Radio Ham") || party(p).stream().anyMatch(q -> Strange.has(pl.character(q), "Crystal")) ? Hack.heard(map, pi, pj) : "";   // the 214th; TODO 84: the crystal
         if (!air.isEmpty()) lines.add(line(air, NamedTextColor.GREEN));
         dayWeather(c);
         lines.add(line(c.timeText() + " · " + Calendar.text(Diplomacy.day()) + " · marched today " + Hud.hours(marched) + " of 8 h", NamedTextColor.GRAY));

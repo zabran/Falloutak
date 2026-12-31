@@ -627,6 +627,7 @@ final class Menus {
                 say(x, pl.anomalies.throwNut(x));
                 actions(x);
             }));
+        pl.anomalies.strange.button(p, c, b, Menus::actions);   // TODO 84: the stopped watch, the electronics off
         for (Player q : pl.anomalies.held(p))   // the 256th: the rope; 09c §1
             b.add(btn("Pull " + pl.character(q).name + " out by the rope", Anomalies.HAUL_AP + " AP in rounds; Strength × 10: " + Math.round(Anomalies.arm(c)) + " of " + pl.anomalies.haulNeed(q) + ", " + Try.odds(Anomalies.arm(c), pl.anomalies.haulNeed(q)),
                     x -> { say(x, pl.anomalies.haul(x, q)); actions(x); }));

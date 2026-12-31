@@ -305,4 +305,21 @@ class QuestsTest extends MockGame {
         assertEquals(1, Quests.kept.get(0).stage);
         assertNotNull(gm);
     }
+
+    /** TODO 267: a cache searched beside what shines: its rads are paid at each try, until the light is out. */
+    @Test
+    void aCheckBesideWhatShinesPaysItsRads() {
+        Quests.Way w = new Quests.Way();
+        w.kind = "check"; w.skill = "Sneak"; w.need = 70; w.hours = 2; w.rads = 120;
+        assertTrue(Quests.shines(w));
+        Character c = Part3Test.of("Human", 5, 5, 5, 5, 5, 5, 5);
+        assertTrue(Quests.shine(c, w).startsWith("2 h beside what shines, each try: +"), Quests.shine(c, w));
+        double was = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
+        Core.beside(c, w.hours, w.rads);
+        assertEquals(Core.dose(c, 2, 120), c.survival.get(Rules.Stat.RADS) - was, 1.0);
+        w.lit = "nobody-knows";
+        assertTrue(Quests.shines(w), "that quest is not over");
+        w.rads = 0;
+        assertEquals("", Quests.shine(c, w));
+    }
 }

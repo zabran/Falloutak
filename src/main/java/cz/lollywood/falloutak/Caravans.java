@@ -416,6 +416,9 @@ final class Caravans {
         /** On a river leg (35th): by water, no meetings; the barges' fares paid. */
         boolean boat;
         int fares;
+        /** TODO 82: on a leg by its own train the town it left ("" else); others' goods aboard, in kg, and their km. */
+        String railFrom = "";
+        double freight, freightKm;
         /** Your own craft (91): "raft" or "barge", the warehouse it came from, its river; a raft's timber; a barge's build week. */
         String craft = "", craftOf = "", craftRiver = "";
         Map<String, Integer> raftTimber = new LinkedHashMap<>();
@@ -904,9 +907,17 @@ final class Caravans {
         t.legHours = (Crews.walkHours(km) + hot(t.fi, t.fj, t.ti, t.tj)[1]) * DAY_KM / Math.max(DAY_KM, t.kmDay);   // 77th: round the hot patches; TODO 82: faster by car
         t.walked = 0;
         t.boat = false;
+        t.railFrom = "";
         if (rails(vehicles(t))) {   // TODO 82: by their own train
             double by = Rails.km(Rails.way(from == null ? "" : from, to.name()));
-            if (by > 0) t.legHours = 24 * by / t.kmDay;
+            if (by <= 0) return;
+            int meets = Rails.meets(t, from, to.name());
+            t.railFrom = from;
+            t.legHours = 24 * by / t.kmDay + meets * Rails.PASS_H;
+            if (meets > 0) t.log.add("waited at a station for " + (meets == 1 ? "a train" : meets + " trains") + " of yours to pass");
+            t.freight = Rails.load(from, to.name(), Math.max(0, capacity(t) - kg(t.cargo)));
+            t.freightKm = by;
+            if (t.freight > 0) t.log.add("took " + Txt.f(Math.round(t.freight / 100) / 10.0) + " t of others' goods aboard at " + from);
             return;
         }
         List<Rails.Section> line = company(from, to.name());
@@ -990,6 +1001,13 @@ final class Caravans {
         if (!trips.contains(t)) return d;
         if (t.walked >= t.legHours - 1e-9) {
             String at = t.path.get(t.leg);
+            if (t.freight > 0) {   // TODO 82: the fare for what others sent
+                int pay = Rails.fare(t.freight, t.freightKm);
+                t.purse += pay;
+                t.income += pay;
+                t.log.add("brought " + Txt.f(Math.round(t.freight / 100) / 10.0) + " t of others' goods from " + t.railFrom + " to " + at + ": " + Barter.money(pay));
+                t.freight = 0;
+            }
             if (t.leg == t.path.size() - 1) { out.add(home(pl, t)); return Math.max(d, 1e-6); }
             Route rt = route(t.route);
             int sd = rt == null || rt.stalls == null ? 0 : rt.stalls.getOrDefault(at, 0);

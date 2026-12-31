@@ -28,13 +28,16 @@ import static cz.lollywood.falloutak.Menus.say;
  * anybody's goods for a fare, its trains armed.</li>
  * <li><b>On the rails</b> only what runs on them ({@link Production.Drive#rail}): a handcar, a horse's railcar, a steam train; with the party and with
  * the caravans whose whole way is by rail ({@link #way}).</li>
+ * <li><b>Others' goods</b> ({@link #freight}, {@link #sent}): what a caravan's own train has room for beside its own cargo the towns' merchants fill, for the company's fare, paid where it arrives; as much a week as the
+ * people of the other end buy from outside of what this end has more of ({@link Barter#lack}).</li>
+ * <li><b>More trains on one line</b> ({@link #meets}): they pass each other at a station, {@value #PASS_H} hour for each that comes the other way.</li>
  * </ul>
  */
 final class Rails {
     private Rails() {}
 
     /** A km's work and its rails and sleepers in kg; passable from; the wear a year; the company's fare a ton a km, in work hours [all mine, EXAMPLE]. */
-    static final double HOURS_KM = 120, METAL_KM = 30, WOOD_KM = 150, OPEN = 60, WEAR = 12, COMPANY_KM = 100, FARE = 0.03;
+    static final double HOURS_KM = 120, METAL_KM = 30, WOOD_KM = 150, OPEN = 60, WEAR = 12, COMPANY_KM = 100, FARE = 0.03, PASS_H = 1, LEAST_KG = 100;
     static final String WORK = "rail:";
     /** The lines by their towns [real: the Czech network's 220, 224, 225, 230, 238, 240, 241, 250, 260, 011]. */
     static final Map<String, List<String>> LINES = new LinkedHashMap<>();
@@ -136,6 +139,54 @@ final class Rails {
         for (Map.Entry<String, Double> e : mended.entrySet()) e.setValue(Math.max(0, e.getValue() - WEAR * days / 365));
     }
 
+    /** The goods, in kg, that a week the people of {@code to} buy from outside and {@code from} has more of: every kind's bought volume by how much their land lacks it, at the weight of its Tier II. */
+    static double freight(String from, String to) {
+        double kg = 0;
+        Map<String, Double> here = Barter.landOf(from);
+        if (here == null) return 0;
+        for (String kind : Barter.PER_HEAD.keySet()) {
+            double lack = Barter.lack(to, kind);
+            if (lack <= 0 || Barter.plenty(kind, here) <= -lack) continue;
+            double worth = Talks.valueD(kind, 2, 1), w = Items.unitKg(kind, 2);
+            if (worth > 0 && w > 0) kg += lack * Barter.size(to, kind) / Barter.MARKET_WEEKS / worth * w;
+        }
+        return kg;
+    }
+
+    /** "from>to" → {the week, the kg already sent that week}; saved with the travel state. */
+    static final Map<String, double[]> sent = new LinkedHashMap<>();
+
+    /** The goods of others a train with this much room takes along: what is left of the week's; under {@value #LEAST_KG} kg nobody loads. */
+    static double load(String from, String to, double room) {
+        double week = Math.floor(Barter.week());
+        double[] s = sent.computeIfAbsent(from + ">" + to, k -> new double[]{week, 0});
+        if (s[0] != week) { s[0] = week; s[1] = 0; }
+        double kg = Math.min(room, freight(from, to) - s[1]);
+        if (kg < LEAST_KG) return 0;
+        s[1] += kg;
+        return kg;
+    }
+
+    /** The sections from town to town in the way they are run: its key → from its first town to its second. */
+    private static Map<String, Boolean> run(String from, String to) {
+        Map<String, Boolean> m = new HashMap<>();
+        String at = from;
+        for (Section s : way(from, to)) { m.put(s.key(), s.a().equals(at)); at = s.a().equals(at) ? s.b() : s.a(); }
+        return m;
+    }
+
+    /** How many of our trains it meets on the way: those under way on one of its sections the other way. */
+    static int meets(Caravans.Trip t, String from, String to) {
+        Map<String, Boolean> mine = run(from, to);
+        int n = 0;
+        for (Caravans.Trip x : Caravans.trips) {
+            if (x == t || x.railFrom.isEmpty() || x.leg >= x.path.size()) continue;
+            Map<String, Boolean> his = run(x.railFrom, x.path.get(x.leg));
+            if (his.entrySet().stream().anyMatch(e -> mine.containsKey(e.getKey()) && mine.get(e.getKey()) != e.getValue().booleanValue())) n++;
+        }
+        return n;
+    }
+
     /** The company's fare for so many kg over so many km, in 9 mm. */
     static int fare(double kg, double km) { return (int) Math.ceil(Talks.hours(1) * FARE * Math.max(0.1, kg / 1000) * km - 1e-9); }
 
@@ -158,7 +209,7 @@ final class Rails {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         lines.add(line("A section lies dead until a crew mends it: " + Math.round(HOURS_KM) + " hours a km, with " + Math.round(METAL_KM) + " Metal II and " + Math.round(WOOD_KM) + " Wood II a km out of the store. Trains run from "
-                + Math.round(OPEN) + " %; it loses " + Math.round(WEAR) + " % a year. On it runs only a handcar, a horse's railcar or a steam train.", NamedTextColor.GRAY));
+                + Math.round(OPEN) + " %; it loses " + Math.round(WEAR) + " % a year. On it runs only a handcar, a horse's railcar or a steam train. What room a caravan's own train has left the merchants of the towns fill, for a fare.", NamedTextColor.GRAY));
         for (Section s : sections()) {
             WorldMap.Place e = end(s);
             boolean known = e != null || state(s) > 0;

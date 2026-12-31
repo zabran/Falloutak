@@ -946,7 +946,7 @@ final class Raiders {
             q.add(() -> { say(p, t.name + " gets up (3 AP)."); b.label(le, t); });
         }
         // the mirage and the echo: his head (round 10: "Raiders inside could get insanity effect")
-        if (az != null && (az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
+        if (az != null && (t.machine ? az.anomaly.equals("radio") : az.anomaly.equals("mirage") || az.anomaly.equals("echo")) && episode(p, s, c, le, t, Anomalies.KINDS.get(az.anomaly).name())) return;
         Bodies.wearsOff(t);   // TODO 51: a flash, a fright
         Subdue.fades(t);   // TODO 124
         String broke = morale(t);   // 05 §5 (TODO 25): Fallout 2's run-away level, or blinded, or a leg crippled
@@ -1636,6 +1636,7 @@ final class Raiders {
      */
     private boolean episode(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, String where) {
         Deque<Runnable> q = s.pending;
+        if (t.machine) return tangled(p, s, c, le, t, where);
         int need = 10 * t.a[Rules.P] - 20, d = 1 + b.rnd.nextInt(100);
         if (d <= need) { q.add(() -> say(p, t.name + " keeps his head in " + where + " (Perception, d100 " + d + " ≤ " + need + ").")); return false; }
         String head = t.name + " loses his head in " + where + " (Perception, d100 " + d + " > " + need + "): ";
@@ -1670,6 +1671,23 @@ final class Raiders {
                 t.outRounds = 0;
                 q.add(() -> { say(p, head + "a vision takes him: he drops, out cold (the next turn spent coming to)."); b.label(le, t); });
             }
+        }
+        return true;
+    }
+
+    /** TODO 84: a robot in the radio ghost: 10 x its Intelligence sorts its orders from the dead ones; else it stands, turns on the nearest, or empties its gun. */
+    private boolean tangled(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, String where) {
+        Deque<Runnable> q = s.pending;
+        int need = 10 * t.a[Rules.I], d = 1 + b.rnd.nextInt(100);
+        if (d <= need) { q.add(() -> say(p, t.name + " sorts the voices in " + where + " from its orders (Intelligence, d100 " + d + " ≤ " + need + ").")); return false; }
+        String head = t.name + " takes orders from " + where + " (Intelligence, d100 " + d + " > " + need + "): ";
+        int k = b.rnd.nextInt(3);
+        if (k == 0 || t.gun == null) q.add(() -> say(p, head + "it stands and answers a station that is dead (its turn lost)."));
+        else if (k == 1) q.add(() -> turnOn(p, s, c, le, t, head));
+        else {
+            int n = Math.min(t.ap / shotAp(t), t.ammo);
+            t.ammo -= n;
+            q.add(() -> { say(p, head + (n > 0 ? "it empties " + n + " shot(s) at targets of day D." : "it aims at targets of day D.")); if (n > 0) Sfx.at(le.getLocation(), "pistol.burst"); });
         }
         return true;
     }

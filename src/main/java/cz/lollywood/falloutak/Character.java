@@ -291,6 +291,10 @@ public final class Character {
     /** The anomaly the body is in (09c, round 9: read from the world each second): its kind, its zone, near its heart; what the world
      *  should show for its last hit (a throw, a lightning); out under the Black Rain. */
     public transient String anomaly = "", anomalyZone = "", anomalyFx = "", anomalyPassed = "";
+    /** TODO 84 ({@link Strange}): the rounds his explosives have cooked; everything electric switched off in a radio ghost; the day the spark coil last gave a cell back. */
+    public transient int heatRounds;
+    public transient boolean electronicsOff;
+    public int coilDay = -1;
     public transient boolean anomalyCentre, rainExposed;
     /** Out in bright sun now (set each second by the HUD: the day by the game clock, nothing over the head, no storm). */
     public transient boolean inSun;
@@ -1677,7 +1681,7 @@ public final class Character {
 
     /** The morning's sleep debt (04 §3.4): the day's missing hours added, the hours beyond the need repaid. */
     public void sleepDay() {
-        sleepDebt = Math.max(0, sleepDebt + sleepNeed() - sleptToday);
+        sleepDebt = Math.max(0, sleepDebt + sleepNeed() + other("nightmares") - sleptToday);   // TODO 84: the shell's
         sleptToday = 0;
     }
 
@@ -3300,7 +3304,7 @@ public final class Character {
         return true;
     }
 
-    private List<Data.Armour> completeSets() {
+    List<Data.Armour> completeSets() {
         List<Data.Armour> l = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (Worn w : armour.values()) if (seen.add(w.set()) && complete(w.set())) l.add(Data.ARMOUR.get(w.set()));
@@ -3500,7 +3504,7 @@ public final class Character {
         if (a == null || ofHit <= 0) return "";
         double share = conditionShare(w.condition()), dt = pieceDt(a, w, type) * share, dr = Math.max(0, pieceDr(a, w, type)) / 100 * share;
         if (raw <= dt || dr <= 0) return "";
-        double loss = (raw - dt) * dr / a.pieceHealth(w.slot()) * 100 * ofHit;
+        double loss = (raw - dt) * dr / a.pieceHealth(w.slot()) * 100 * ofHit * (1 + other("armour_wear"));   // TODO 84: the glass slug
         double c = Math.max(0, w.condition() - loss);
         armour.put(w.slot(), w.at(c));
         return " Your " + w.set() + " (" + w.slot().toLowerCase(Locale.ROOT) + "): " + Math.round(w.condition()) + " → " + Math.round(c) + " %.";

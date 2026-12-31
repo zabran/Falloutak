@@ -340,6 +340,10 @@ final class Part3 {
     // ------------------------------------------------------------------ falls
     /** A fall of {@code blocks}: the Athletics check, then the damage through the /sheet hit rules (Pain 3 a HP); null for a fall too short to hurt. */
     static String fall(Character c, double blocks, Random rnd) {
+        if (Strange.has(c, "Float")) {   // TODO 84
+            if (Rules.fallDice(blocks) > 0 && Rules.fallDice(blocks - Strange.FLOATS) == 0) return "A fall of " + Math.round(blocks) + " blocks: the float carries you down.";
+            blocks = Math.max(0, blocks - Strange.FLOATS);
+        }
         double left = BeastGifts.fall(c, blocks);   // TODO 272: wings that glide
         if (left < blocks && Rules.fallDice(blocks) > 0 && Rules.fallDice(left) == 0) return "A fall of " + Math.round(blocks) + " blocks: you spread yourself and glide it out.";
         blocks = left;

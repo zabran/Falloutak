@@ -132,8 +132,7 @@ final class Emp {
         boolean pump = false;
         for (Character.Effect e : new ArrayList<>(c.implants())) {
             if (!off(e, left)) continue;
-            c.effects.remove(e);
-            c.implantsOff.add(e);
+            out(c, e);
             String b = base(e.name());
             off.add(b + (SHIELDED.contains(b) ? " (hardened, but " + left + " ≥ " + HARDENED + ")" : ""));
             if (e.other().getOrDefault("pump", 0.0) > 0) pump = true;
@@ -143,6 +142,9 @@ final class Emp {
         if (pump) r += "; " + c.stopHeart("the Artificial Heart switched off (an EMP)", false, rnd);
         return r;
     }
+
+    /** This one goes off until mended. */
+    static Character.Effect out(Character c, Character.Effect e) { c.effects.remove(e); c.implantsOff.add(e); return e; }
 
     /** The pump an EMP stopped, or null. */
     static Character.Effect pumpOff(Character c) {

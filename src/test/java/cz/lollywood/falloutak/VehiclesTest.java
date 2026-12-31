@@ -590,6 +590,46 @@ class VehiclesTest extends MockGame {
         assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Mend")), "nobody mends the company's line for it");
     }
 
+    /** TODO 82's rest: what room its train has left others fill for a fare; two trains on one line pass each other at a station. */
+    @Test
+    void othersGoodsOnOurTrainForAFareAndTwoTrainsOnOneLine() throws Exception {
+        lines();
+        Travel.map.kinds.clear();
+        Rails.sent.clear();
+        Rails.Section s = Rails.sections().get(0);
+        Rails.mended.put(s.key(), 100.0);
+        double all = Rails.freight("Westtown", "Roadside"), back = Rails.freight("Roadside", "Westtown");
+        assertTrue(all >= 0 && back >= 0);
+        Barter.LANDS.put("Westtown", new java.util.HashMap<>(java.util.Map.of(Roads.ROAD + "Food", 0.5)));
+        Barter.LANDS.put("Roadside", new java.util.HashMap<>(java.util.Map.of(Roads.ROAD + "Food", -0.5)));
+        all = Rails.freight("Westtown", "Roadside");
+        assertTrue(all >= 0.5 * Barter.size("Roadside", "Food") / Barter.MARKET_WEEKS / Talks.valueD("Food", 2, 1) * Items.unitKg("Food", 2) - 1e-6, "what they lack: " + all);
+        assertEquals(Math.min(300, all), Rails.load("Westtown", "Roadside", 300), 1e-6);
+        assertEquals(all - Math.min(300, all) < Rails.LEAST_KG ? 0 : all - 300, Rails.load("Westtown", "Roadside", 1e9), 1e-6, "the rest of the week's");
+        assertEquals(0, Rails.load("Westtown", "Roadside", 1e9), 1e-9, "until the next week");
+        Rails.sent.clear();
+        Caravans.Route r = route(3);
+        r.vehicles.add(build("Handcar", 2).id);
+        Caravans.setOut(plugin, r);
+        Caravans.Trip t = Caravans.trips.get(0);
+        assertEquals("Westtown", t.railFrom);
+        assertEquals(24 * s.km() / 50, t.legHours, 1e-6, "nobody comes the other way");
+        assertTrue(t.freight >= Rails.LEAST_KG && t.freight <= Caravans.capacity(t) - Caravans.kg(t.cargo) + 1e-6, "others' goods: " + t.freight);
+        Caravans.Trip x = new Caravans.Trip();
+        x.path = List.of("Westtown");
+        x.railFrom = "Roadside";
+        Caravans.trips.add(x);
+        assertEquals(1, Rails.meets(t, "Westtown", "Roadside"), "one comes the other way");
+        x.path = List.of("Roadside");
+        x.railFrom = "Westtown";
+        assertEquals(0, Rails.meets(t, "Westtown", "Roadside"), "one goes the same way");
+        Caravans.trips.remove(x);
+        int pay = Rails.fare(t.freight, s.km());
+        Caravans.advance(plugin, t.legHours + 0.01, new Random(1));
+        assertTrue(pay > 0 && t.log.stream().anyMatch(l -> l.startsWith("brought ") && l.contains(" t of others' goods from Westtown to Roadside")), t.log.toString());
+        assertTrue(t.income >= pay);
+    }
+
     /** What a player sees: one page of vehicles, the travel menu's take and leave, a route's vehicles, a drive. */
     @Test
     void thePagesAndADrive() {
