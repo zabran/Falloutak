@@ -517,7 +517,7 @@ class CaravansTest extends MockGame {
         Caravans.order(rt, "Roadside", "Food", f[0], f[1], true, 1000, 100000);   // a price nobody pays
         Caravans.advance(plugin, 1, new Random(1));
         Caravans.Trip t = Caravans.tripOf(rt);
-        int can = (int) Math.floor(Locals.carries(plugin, "Traders") / each);
+        int can = (int) Math.floor(Kit.room(plugin, "Traders", null, 1) / each);
         assertEquals(can, t.cargo.get("Food|" + f[0] + "|" + f[1]), "one person carries his own limit (286)");
         int before = plugin.base.count("Food", f[0], f[1]);
         Caravans.advance(plugin, 48, new Random(1));

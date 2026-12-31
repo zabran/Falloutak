@@ -38,6 +38,8 @@ final class Locals {
         ItemStack[] pack;
         One one;
         final Map<String, Integer> lent = new LinkedHashMap<>();
+        /** A guard's armour out of his kit, its pieces lent. */
+        String set = "";
     }
 
     static final Map<UUID, Kept> kept = new HashMap<>();
@@ -107,12 +109,12 @@ final class Locals {
         return c;
     }
 
-    /** What one of this group carries, kg: his own limit (`02` §1, Strength and Athletics: {@link Character#capacityKg}); "" = a plain human for hire. */
-    static double carries(FalloutakPlugin pl, String group) { return statblock(pl, group).capacityKg(); }
-
     /** His sheet: his group's statblock, a copy of his own; a named one's wounds. */
-    static Character sheet(FalloutakPlugin pl, One o) {
-        Character c = Store.fromJson(Store.toJson(statblock(pl, o.group())));
+    static Character sheet(FalloutakPlugin pl, One o) { return sheet(pl, o, "", 0); }
+
+    /** The same in his kit's armour ({@link Kit}). */
+    static Character sheet(FalloutakPlugin pl, One o, String set, double cond) {
+        Character c = Store.fromJson(Store.toJson(Kit.dressed(statblock(pl, o.group()), set, cond)));
         c.name = o.label();
         c.group = o.group();
         c.dead = false;
@@ -143,7 +145,36 @@ final class Locals {
         return best;
     }
 
+    /** A guard's own kit (TODO 65): his gun, its rounds and his armour on him, taken out of what his group's guards hold; false when it does not reach him. */
+    private static boolean kitted(FalloutakPlugin pl, Player p, Kept k) {
+        Population.Group g = k.one.guard() ? pl.roster.pop.group(k.one.group()) : null;
+        Kit.Held h = g == null ? null : g.guardKit;
+        if (h == null) return false;
+        if (h.sets > 0) {
+            for (Production.Design d : Kit.pieces(h.set)) {
+                ItemStack it = Items.piece(new Character.Worn(h.set, d.slot, h.setCond));
+                switch (d.slot) {
+                    case "Head" -> p.getInventory().setHelmet(it);
+                    case "Legs" -> p.getInventory().setLeggings(it);
+                    case "Feet" -> p.getInventory().setBoots(it);
+                    default -> p.getInventory().setChestplate(it);
+                }
+            }
+            k.set = h.set;
+            h.sets--;
+        }
+        Production.Design gun = Production.DESIGNS.get(h.gun), load = Production.DESIGNS.get(h.load);
+        if (h.loaded() < 1 || gun == null || load == null) return false;
+        int n = Math.min(h.rounds, ROUNDS);
+        p.getInventory().addItem(Items.made(gun, 1, h.gunCond), Items.made(load, n, 100));
+        k.lent.merge(gun.key(), 1, Integer::sum);
+        k.lent.merge(load.key(), n, Integer::sum);
+        h.guns--; h.rounds -= n;
+        return true;
+    }
+
     private static void arm(FalloutakPlugin pl, Player p, Kept k) {
+        if (kitted(pl, p, k)) return;
         Base b = pl.base;
         Production.Design g = b == null ? null : gun(b), r = g == null ? null : rounds(b, Battle.GEAR.get(g.name));
         if (g != null && r != null) {
@@ -203,6 +234,10 @@ final class Locals {
             k.lent.merge(d.key(), -n, Integer::sum);
             pl.base.disassemble(d, n, Items.madeCondition(it));
         }
+        if (!lost && pl.base != null && !k.set.isEmpty()) for (ItemStack it : p.getInventory().getContents()) {
+            Character.Worn w = it == null ? null : Items.worn(it);
+            if (w != null && w.set().equals(k.set)) pl.base.disassemble(w);
+        }
         p.getInventory().setContents(k.pack);
         pl.characters.put(u, k.own);
         forget(u);
@@ -229,9 +264,10 @@ final class Locals {
     }
 
     // ------------------------------------------------------------------ those nobody plays
-    /** One of ours on the wall by himself: his group's figure with the store's gun class in his hands, on the party's side. */
-    static Battle.Target stand(FalloutakPlugin pl, Battle.Fight f, One o, Location at, Battle.Weapon gun) {
-        Character sb = sheet(pl, o);
+    /** One of ours on the wall by himself: his group's figure with his kit, else the store's gun class in his hands, on the party's side. */
+    static Battle.Target stand(FalloutakPlugin pl, Battle.Fight f, One o, Location at, Battle.Weapon store, Kit.Given kit) {
+        Character sb = sheet(pl, o, kit.set(), kit.setCond());
+        Battle.Weapon gun = kit.gun() != null ? kit.gun() : store;
         Arena.Foe body = Arena.FOES.get("patrol");
         if (body == null) return null;
         Battle.Target t = Npcs.target(o.label(), sb, Npcs.Side.PARTY);

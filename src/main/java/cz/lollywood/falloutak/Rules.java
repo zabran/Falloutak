@@ -467,6 +467,27 @@ public final class Rules {
         double m = 1.5 * w + 2.0 * (w + l) * (l / w) * (l / w) + terrain * (w + l) * 1.5 * v * v;
         return m / REST_W;
     }
+    /** FAO's day of work that can be kept up (a PAL over 2.4 cannot, 04 §3) and our resting day's PAL. */
+    public static final double KEPT_PAL = 2.4, REST_PAL = 1.53;
+
+    /**
+     * THE MARCHING LOAD (the 269th, on 90 kg a man: *"seems like seriously a lot compared to what I would expect"*): the kilos on a plain man's back
+     * at which a day of {@code km} in 8 hours, the other 16 at rest, is all that can be kept up day after day (FAO's {@link #KEPT_PAL}), by the walk's
+     * own law ({@link #walkFood}): 20 km a day 40.6 kg, 25 km 29.5. [Checked: the army's approach march 33 kg, 45 % of the man (FM 21-18); a
+     * porter's goods 25-30 kg beside his own things.] His limit ({@link #carryKg}) is what he can move under, not walk all day.
+     */
+    public static double marchLoad(double km) {
+        double want = (24 * KEPT_PAL / REST_PAL - 16) / 8, lo = 0, hi = 300;
+        for (int k = 0; k < 60; k++) { double m = (lo + hi) / 2; if (walkFood(BODY_KG, m, km / 8, TERRAIN) < want) lo = m; else hi = m; }
+        return lo;
+    }
+
+    /** The plain man's limit, kg (Strength 5, Athletics 30), and a day's march in the open (09 §3.2, RULED). */
+    static final double PLAIN_KG = carryKg(new int[]{5, 5, 5, 5, 5, 5, 5}, 30), MARCH_KM = 20, MARCH_SHARE = marchLoad(MARCH_KM) / PLAIN_KG;
+
+    /** What one with this limit walks all day under, day after day: the plain man's {@link #marchLoad} by how much stronger he is. */
+    public static double marchKg(double limitKg) { return Math.max(0, limitKg) * MARCH_SHARE; }
+
     /** 04 §3.1 (fitted to Tikuisis 1995 and the military's water guidance): heat or cold points a degree-hour outside the interval;
      *  sweating's share of the heat an hour (costing as much water); shivering's share of the cold, up to its ceiling; a dehydrated
      *  body sweats less (by the Dehydration stage). */

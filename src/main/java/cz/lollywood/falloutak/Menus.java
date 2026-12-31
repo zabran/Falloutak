@@ -1753,10 +1753,13 @@ final class Menus {
                                 int gs = Math.max(0, Math.min(most, Math.round(v.getFloat("n"))));
                                 g.doing.keySet().removeIf(Population::guardActivity);
                                 if (gs > 0) g.doing.put("Guarding", gs);
+                                Kit.tick(pop, pl.base);
                                 pl.roster.save();
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
+        if (n > 0 && g.faction.isEmpty() && obeyed)   // TODO 65, the 168th: "group management should also manage equipment"
+            b.add(btn("Equipment", "the guns and the armour of its guards, crews and caravans, out of the store", x -> Kit.page(pl, x, g.name)));
         if (n > 0 && rules(p)) {   // stage 4 (06b §7): the leader's answers to its demand, its strike, its promise
             double now = pop.worldHours;
             java.util.function.Consumer<List<String>> done = msgs -> { for (String m : msgs) { say(p, m); tellGm("society: " + m); } pl.roster.save(); };
@@ -2403,6 +2406,7 @@ final class Menus {
                     if (all) for (String w : pl.roster.work(min / 60)) say(x, w + ".");   // the groups' people work (06 §2.1)
                     if (all) for (String w : Vehicles.advance(pl.production, min / 60)) say(x, w);   // the 222nd: what drives itself
                     if (all) for (String w : Crews.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("crews: " + w); }   // TODO 95: the crews outside
+                    if (all && Kit.tick(pl.roster.pop, pl.base)) pl.roster.save();   // TODO 65: the guards' kit
                     if (all) for (String w : Raids.advance(pl, before)) { say(x, w); tellGm("raids: " + w); }   // TODO 280
                     if (all) for (String w : pl.societyDays(before)) { say(x, w); tellGm("society: " + w); }   // the society's stage 2: the groups' mood
                     if (all) for (String w : Caravans.advance(pl, min / 60, pl.rnd)) { say(x, w); tellGm("caravans: " + w); }   // TODO 113: the trade routes

@@ -397,9 +397,9 @@ class YardTest extends MockGame {
 
     // ------------------------------------------------------------------ what they carry
     @Test
-    void theyTakeWhatTheyCanCarryByTheirOwnLimit() {
-        double one = Locals.statblock(plugin, "Watch").capacityKg();
-        assertTrue(one > 40 && one < 150, "" + one);
+    void theyTakeWhatTheyCanCarryBesideTheirOwnThings() {
+        double one = Kit.room(plugin, "Watch", null, 1);
+        assertTrue(one > 15 && one < 50, "his own things come first: " + one);
         assertEquals(12 * one, Raids.load(plugin), 1e-6);
         g.young.add(new Children.Child(0));
         g.young.add(new Children.Child(0));
@@ -423,7 +423,7 @@ class YardTest extends MockGame {
 
     @Test
     void whoFleesTheLostYardGrabsAQuarterOfIt() {
-        double one = Locals.statblock(plugin, "Watch").capacityKg();
+        double one = Kit.room(plugin, "Watch", null, 1);
         plugin.base.putThing("Metal", 3, 2, null, 100000);
         plugin.base.putThing("Livestock", 2, 1, null, 7);
         Raids.come(plugin, POND, 8, true, 0.05, new Random(1));

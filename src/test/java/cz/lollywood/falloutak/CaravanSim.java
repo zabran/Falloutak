@@ -528,7 +528,7 @@ class CaravanSim extends MockGame {
      *  season's clean food prices (a Food III portion ~40 in autumn, ~60 in spring, 37th), the wages, 1 000 for tolls and barges. */
     static int purse(Staff st, int season) {
         int heads = st.people() + st.hands() + st.soldiers();
-        return (int) (10 * Caravans.capacity(Locals.carries(Menus.pl, ""), st.people() + st.hands(), st.animals()) + 26 * heads * 4 * (season <= 1 ? 60 : 40)
+        return (int) (10 * Caravans.capacity(Kit.room(Menus.pl, "", null, 1), st.people() + st.hands(), st.animals()) + 26 * heads * 4 * (season <= 1 ? 60 : 40)
                 + (season <= 1 ? 26 * Caravans.FODDER * st.animals() : 0) + Caravans.wages(st.hands(), st.soldiers(), 26) + 1000);
     }
 

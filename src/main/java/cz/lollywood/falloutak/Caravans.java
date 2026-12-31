@@ -31,7 +31,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  * <ul>
  *   <li>a ROUTE is the plan: its towns in order from the base, what to sell and buy at each (a row of the base's store, how many, the
  *   lowest price a unit is sold at, the highest one is bought at), the group whose idle people go (porters and guards in one: each
- *   carries what he can, {@link Locals#carries}, and fights), the pack animals ({@value #ANIMAL_KG} kg each), how often it sets out, and its purse of
+ *   carries what he can beside his own things, {@link Kit#room}, and fights), the pack animals ({@value #ANIMAL_KG} kg each), how often it sets out, and its purse of
  *   9 mm rounds (the currency) to buy with; its ledger keeps each trip;</li>
  *   <li>a CARAVAN is one trip: it takes the goods to sell from the base's store (as much as it can carry) and the purse, walks a crew's
  *   {@value #DAY_KM} km a day from town to town, rolls the danger every 4 hours where it is on the road (the crews' rule: a hostile group
@@ -423,6 +423,8 @@ final class Caravans {
         /** TODO 82: the vehicles with it, its km a day by them (0 = on foot). */
         List<String> vehicles = new ArrayList<>();
         double kmDay;
+        /** TODO 65: the guns and the armour its people took along ({@link Kit}). */
+        Kit.Held kit;
         /** The 187th: the venereal diseases its people caught in the towns, theirs until they are home ({@link Venereal#evening}). */
         Map<String, Map<String, int[]>> carried = new LinkedHashMap<>();
     }
@@ -536,12 +538,25 @@ final class Caravans {
         return km;
     }
 
-    /** {@code each}: what one of them carries, kg (Marek 12-31, question 286: *"Yes, use their carry limit"*; 25 a head before): {@link Locals#carries}, the group's sheet. */
+    /** {@code each}: the goods one of them carries, kg (question 286, *"Yes, use their carry limit"*, and the 269th: his food, water, arms and own things come out of it): {@link Kit#room}. */
     static double capacity(double each, int people, int animals) { return people * each + animals * ANIMAL_KG; }
 
-    /** What the group's people and the hired (plain humans) carry on their own backs, kg. */
-    static double backs(String group, int people, int hired) {
-        return people * Locals.carries(Menus.pl, group) + (hired > 0 ? hired * Locals.carries(Menus.pl, "") : 0);
+    /** The goods the group's people ({@code kit} what they hold) and the hired (plain humans) carry on their own backs, kg. */
+    static double backs(String group, int people, int hired, Kit.Held kit) {
+        return people * Kit.room(Menus.pl, group, kit, people) + (hired > 0 ? hired * Kit.room(Menus.pl, "", null, 1) : 0);
+    }
+
+    /** The same of a route as it would set out now, with the kit its caravans are to have ({@link Kit#room}); a leader's people are plain men. */
+    static double backs(Route r) {
+        double plain = Kit.room(Menus.pl, "", null, 1);
+        return r.leader.isEmpty() ? r.people * Kit.room(Menus.pl, r.group, Kit.CARAVANS) + r.hands * plain : r.people * plain;
+    }
+
+    /** What the mean carrier has on him before any goods, kg ({@link Kit#own}). */
+    static double own(String group, int people, int hired, Kit.Held kit) {
+        if (people + hired <= 0) return 0;
+        Character sb = Locals.statblock(Menus.pl, group), plain = Locals.statblock(Menus.pl, "");
+        return (people * Kit.own(sb, Kit.arms(sb, kit, people)) + hired * Kit.own(plain, Kit.arms(plain, null, 1))) / (people + hired);
     }
 
     /** What a head has on his back now, kg: what the pack animals and the vehicles do not take. */
@@ -568,7 +583,7 @@ final class Caravans {
 
     /** What people, pack animals and vehicles carry together. */
     static double capacity(Trip t) {
-        return backs(t.group, t.members.size(), t.hired) + others(t);
+        return backs(t.group, t.members.size(), t.hired, t.kit) + others(t);
     }
 
     /** The km a day of so many people with these vehicles: all of them riding and no pack animals, the slowest one's ({@link Vehicles#ON_ROAD} of
@@ -727,6 +742,7 @@ final class Caravans {
             List<String> free = Crews.idleIds(pl.roster.pop, r.group, pl.takenWorkers());   // TODO 65: rows and heads
             if (free.size() < r.people) { r.since = r.every * WEEK_H - 24; return r.name + ": " + r.group + " has " + free.size() + " idle of " + r.people + " needed: a day's wait"; }
             for (int k = 0; k < r.people; k++) { Population.Person p = pl.roster.pop.person(free.get(k)); if (p != null) p.activity = ACTIVITY; t.members.add(free.get(k)); }
+            t.kit = Kit.draw(pl.base, Kit.order(pl.roster.pop.group(r.group), Kit.CARAVANS), r.people);
         }
         t.route = r.id;
         t.group = r.group;
@@ -1128,7 +1144,7 @@ final class Caravans {
     static double[] need(FalloutakPlugin pl, Trip t) {
         Character sb = pl.roster.statblock(t.group);
         double gain = 1 + Math.max(0, sb == null ? 0 : sb.skill("Survival")) / 100, clean = 0, low = 0, water = 0;
-        double eats = t.boat || t.stay > 0 || t.kmDay > DAY_KM ? KEEP_FOOD : keepFood(pack(kg(t.cargo), others(t), carriers(t)));
+        double eats = t.boat || t.stay > 0 || t.kmDay > DAY_KM ? KEEP_FOOD : keepFood(own(t.group, t.members.size(), t.hired, t.kit) + pack(kg(t.cargo), others(t), carriers(t)));
         for (String name : t.members) {
             Population.Person p = pl.roster.pop.person(name);
             Data.Template tp = Data.TEMPLATES.getOrDefault(p == null ? (sb == null ? "Human" : sb.tpl().name()) : p.species, Data.TEMPLATES.get("Human"));   // a head: his group's
@@ -1232,8 +1248,7 @@ final class Caravans {
     /** The caravan's strength: its people, the hired (or the leader's people) as the group's statblock, its escort. */
     static double strength(FalloutakPlugin pl, Trip t, Random rnd) {
         double men = hungryAs(pl, t, pl.roster.statblock(t.group), sb -> {
-            double mine = t.hired * Crews.harm(sb, null);
-            for (String name : t.members) mine += Crews.harm(sb, pl.roster.pop.person(name));
+            double mine = t.hired * Crews.harm(sb, null) + Kit.harm(pl.roster.pop, sb, t.members, t.kit);
             return mine + Reworks.harm(sb, vehicles(t));   // the 200th: the guns on their mounts
         });
         return men + escortHarm(t, rnd);
@@ -1308,6 +1323,7 @@ final class Caravans {
         boolean holds = r < 1;
         double share = Crews.casualties(r);
         List<String> dead = new ArrayList<>(), hurt = new ArrayList<>(), deadHeads = new ArrayList<>();
+        int went = t.members.size();
         for (String name : new ArrayList<>(t.members)) {
             if (rnd.nextDouble() >= share) continue;
             Population.Person p = pl.roster.pop.person(name);
@@ -1316,6 +1332,8 @@ final class Caravans {
         }
         for (int k = 0; k < dead.size(); k++) Society.death(pl.roster.pop, t.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);   // TODO 65: the dead heads leave the count, the highest first
+        Kit.fought(t.kit);
+        if (!holds) Kit.lost(t.kit, dead.size(), went);
         int hiredLost = 0, soldiersLost = 0;   // the hired and the escort: a casualty leaves the caravan
         for (int k = t.hired; k > 0; k--) if (rnd.nextDouble() < share) hiredLost++;
         for (int k = t.soldiers; k > 0; k--) if (rnd.nextDouble() < share) soldiersLost++;
@@ -1454,6 +1472,7 @@ final class Caravans {
     static String home(FalloutakPlugin pl, Trip t) {
         trips.remove(t);
         if (t.carried != null) Venereal.home(pl.roster.pop, t.carried);   // the 187th
+        Kit.back(pl.base, t.kit);
         unboard(t, false);   // TODO 82
         Route r = route(t.route);
         if (!t.leader.isEmpty()) {   // 28th: *"but then you do not make the profit"*
@@ -1564,7 +1583,8 @@ final class Caravans {
         double goods = 0, others = r.animals * ANIMAL_KG;
         for (Order o : r.orders) if (o.sell || "store".equals(o.act)) goods += o.n * Items.unitKg(o.type, o.tier);
         for (Production.Building b : vehicles(r)) others += Vehicles.drive(b).load;
-        double each = backs(r.group, r.people, hands) / Math.max(1, r.people + hands), eats = keepFood(Math.min(each, pack(goods, others, r.people + hands)));   // by what they set out with
+        double each = backs(r) / Math.max(1, r.people + hands),
+                eats = keepFood(own(r.group, r.people, hands, null) + Math.min(each, pack(goods, others, r.people + hands)));   // by what they set out with
         int w = wages(r, hands, soldiers, days(r)), k = keepOf(r.people + hands + soldiers, r.animals, days(r), eats);
         return "Who goes: " + s + (w > 0 ? "; wages " + Barter.money(w) + " a trip" : "") + "; their keep ~" + Barter.money(k)
                 + " a trip (" + Txt.f(Math.round(10 * eats) / 10.0) + " portions of clean Food III a head a day, carried or bought on the way" + (Travel.season <= 1 && r.animals > 0 ? ", the animals' hay" : "") + ")";
@@ -1623,7 +1643,7 @@ final class Caravans {
             Menus.menu(p, "Trade routes", lines, b, x -> Travel.menu(pl, x));
             return;
         }
-        lines.add(line("Trade routes from the base at " + h.name() + ": a group's idle people carry what each can (a plain man " + Math.round(Locals.carries(pl, "")) + " kg; who carries more eats more) and guard the goods, a pack "
+        lines.add(line("Trade routes from the base at " + h.name() + ": a group's idle people carry what each can and guard the goods (" + Kit.plain(pl) + " for goods; who carries more eats more), a pack "
                 + "animal " + Math.round(ANIMAL_KG) + " kg; " + Math.round(DAY_KM) + " km a day; they trade at each town on its market, within your prices. "
                 + "Time moves with the GM's Pass time.", NamedTextColor.GRAY));
         for (Route r : routes) {
@@ -1669,7 +1689,7 @@ final class Caravans {
         Trip t = tripOf(r);
         lines.add(line(r.name + ": " + base(r).name() + " - " + String.join(" - ", r.stops) + " - " + (base(r) == Crews.home() ? "home" : "its warehouse") + " (" + Math.round(km(r)) + " km, about "
                 + days(r) + " days); " + r.people + " of " + r.group + (r.animals > 0 ? " and " + r.animals + " pack animals" : "")
-                + vehiclesText(r) + " carry " + Math.round(backs(r.group, r.people, r.leader.isEmpty() ? r.hands : 0) + r.animals * ANIMAL_KG + vehicles(r).stream().mapToDouble(q -> Vehicles.drive(q).load).sum()) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
+                + vehiclesText(r) + " carry " + Math.round(backs(r) + r.animals * ANIMAL_KG + vehicles(r).stream().mapToDouble(q -> Vehicles.drive(q).load).sum()) + " kg; every " + r.every + " week" + (r.every == 1 ? "" : "s") + "; purse " + Barter.money(r.purse)
                 + (t != null ? "; now " + state(t) : ""), NamedTextColor.GOLD));
         lines.add(line(who(r), NamedTextColor.YELLOW));
         for (Order o : r.orders) lines.add(line("- " + o.text(), NamedTextColor.AQUA));
@@ -1697,7 +1717,7 @@ final class Caravans {
                     Menus.pick(x, "Vehicles on " + r.name, "Choose one to add it or take it off. Their fuel for the whole way comes out of the store as they leave; a motor needs a driver in the group.",
                             own.stream().map(q -> q.id).toList(), id -> (r.vehicles.contains(id) ? "✔ " : "") + pl.production.building(id).name, id -> Vehicles.text(pl.production.building(id)),
                             (y, id) -> { if (!r.vehicles.remove(id)) r.vehicles.add(id); save(); routePage(pl, y, r); }, y -> routePage(pl, y, r))));
-        b.add(btn("Hired hands (" + r.hands + ")", "carry " + Math.round(Locals.carries(pl, "")) + " kg each and guard, " + Barter.money(handDay(r.from)) + " a day each from the purse",
+        b.add(btn("Hired hands (" + r.hands + ")", "carry " + Math.round(Kit.room(pl, "", null, 1)) + " kg of goods each and guard, " + Barter.money(handDay(r.from)) + " a day each from the purse",
                 x -> Menus.ask(x, "Hired hands on " + r.name, "Paid from the purse when it sets out, for the whole way (" + days(r) + " days); as many as it pays.",
                         List.of(Ui.In.numberRange("n", Component.text("Hands"), 0, MAX_HIRED).step(1f).initial((float) r.hands).width(300).build()),
                         Menus.form("Hire them", "each trip", (v, y) -> { r.hands = Math.round(v.getFloat("n")); save(); routePage(pl, y, r); }), y -> routePage(pl, y, r))));

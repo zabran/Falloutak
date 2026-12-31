@@ -70,6 +70,9 @@ final class Population {
         int heads;
         /** Its heads at what is not a building or a trip (guarding, lessons, the children, the old): the count by activity. */
         java.util.Map<String, Integer> doing = new java.util.LinkedHashMap<>();
+        /** TODO 65, the kit ({@link Kit}): the gun and the armour of each job by the players' choice, what its guards hold now; null = never chosen. */
+        java.util.Map<String, Kit.Order> kit;
+        Kit.Held guardKit;
         /** TODO 191: the children among its heads, a row each, as many as {@link #doing} says ({@link Children}). */
         List<Children.Child> young = new ArrayList<>();
         /** Whose group (`06` §7.1): "" the players' faction, else a world faction's name (the society, `06b`). */

@@ -38,7 +38,7 @@ import static cz.lollywood.falloutak.Menus.tellGm;
  *   has no disease model of his own);</li>
  *   <li>XP: each member's hardest check passed a day, into the group's pool (06 §2.1);</li>
  *   <li>TODO 82, the 199th (*"using them to haul what foraging crews find"*): away from the base's own ground each brings home what a person carries
- *   ({@link Locals#carries}); their vehicles ({@link Crew#vehicles}) take their load besides, once on the way home and once for every round trip
+ *   beside his own things ({@link Kit#room}); their vehicles ({@link Crew#vehicles}) take their load besides, once on the way home and once for every round trip
  *   there was time and fuel for while the others worked ({@link #trips}); they ride out if the seats are enough, and more hands bear a big find
  *   ({@link Vehicles#hands}); the dearest a kilo goes first, the rest waits there ({@link #left}) for the next crew.</li>
  * </ul>
@@ -66,6 +66,8 @@ final class Crews {
         double pilot;
         Map<String, Double> carried = new LinkedHashMap<>();
         List<String> log = new ArrayList<>();
+        /** TODO 65: the guns and the armour it took along ({@link Kit}). */
+        Kit.Held kit;
     }
 
     static final List<Crew> crews = new ArrayList<>();
@@ -193,7 +195,7 @@ final class Crews {
      *  base's own ground (the finds' rates count their half kilometre). */
     static double canBring(Crew c, double km) {
         if (km < Vehicles.NEAR_KM) return Double.MAX_VALUE;
-        double kg = c.members.size() * Locals.carries(Menus.pl, c.group);
+        double kg = c.members.size() * Kit.room(Menus.pl, c.group, c.kit, c.members.size());
         for (Production.Building b : vehicles(c)) if (b.condition > 0) kg += Vehicles.drive(b).load * (1 + trips(b, km, c.clock, c.pilot));
         return kg + Training.packs(prod(), CREW + c.id);
     }
@@ -277,6 +279,7 @@ final class Crews {
             if (p != null) p.activity = ACTIVITY;   // a head goes by his id alone (TODO 65)
             c.members.add(free.get(k));
         }
+        c.kit = Kit.draw(pl.base, Kit.order(pl.roster.pop.group(c.group), Kit.CREWS), n);
         crews.add(c);
         save();
         pl.roster.save();
@@ -458,10 +461,14 @@ final class Crews {
      * harm he can do before he dies, the kill XP's measure ({@link Rules#killXp} ÷ 9): his group's statblock as a figure (its skills,
      * attributes and the armour it wears, {@link Npcs#target}), his own HP and his weapon when the battle knows it ({@link Battle#GEAR}).
      */
-    static double harm(Character sb, Population.Person p) {
+    static double harm(Character sb, Population.Person p) { return harm(sb, p, null); }
+
+    /** ... with a gun out of his kit ({@link Kit}), unless he has a weapon of his own. */
+    static double harm(Character sb, Population.Person p, Battle.Weapon kit) {
         if (sb == null) return 0;
         Battle.Target t = Npcs.target(p == null ? sb.name : p.name, sb, Npcs.Side.PARTY);
         Battle.Weapon w = p == null || p.weapon1 == null ? null : Battle.GEAR.get(p.weapon1);
+        if (w == null) w = kit;
         if (w != null) t.gun = w;
         double hp = p != null && p.hpMax > 0 ? Math.max(1, p.hp) : t.hpMax;   // a wounded man does less before he falls
         return Rules.killXp(hp, Battle.yardstickHit(t), Battle.perTurn(t)) / Rules.KILL_XP;
@@ -481,8 +488,8 @@ final class Crews {
      */
     static void fallenOn(FalloutakPlugin pl, Crew c, WorldMap.Encounter e, Random rnd) {
         Character sb = pl.roster.statblock(c.group);
-        double mine = 0;
-        for (String name : c.members) mine += harm(sb, pl.roster.pop.person(name));
+        double mine = Kit.harm(pl.roster.pop, sb, c.members, c.kit);
+        int went = c.members.size();
         mine += Reworks.harm(sb, vehicles(c));   // the 200th: the guns on their mounts
         for (Production.Beast a : beasts(c)) if (Training.knows(a, Training.Task.FIGHT)) mine += Training.figure(a, a.name, rnd).xp / Rules.KILL_XP;   // the 200th
         if (Capers.iron(pl.roster.pop.leader)) mine *= 1.1;   // the 236th: Little Putin's own, without allies
@@ -508,6 +515,8 @@ final class Crews {
             else if (Training.knows(a, Training.Task.FIGHT)) { String news = Training.lived(pl.production, a, sb.skill("Biology")); if (news != null) c.log.add(news); }   // the 201st
         }
         int people = (int) dead.stream().filter(x -> !x.contains(" the ")).count();
+        Kit.fought(c.kit);
+        if (!holds) Kit.lost(c.kit, people, went);   // beaten off, the others bring the dead man's things home
         for (int k = 0; k < people; k++) Society.death(pl.roster.pop, c.group, pl.roster.pop.worldHours);   // the society: the base mourns
         pl.removeHeads(deadHeads);
         String losses = (dead.isEmpty() ? "" : "; killed: " + String.join(", ", dead)) + (hurt.isEmpty() ? "" : "; hurt: " + String.join(", ", hurt));
@@ -541,6 +550,7 @@ final class Crews {
         crews.remove(c);
         List<String> got = new ArrayList<>();
         String stays = bring(pl, c);
+        Kit.back(pl.base, c.kit);
         for (Production.Beast a : beasts(c)) Training.home(pl.production, a);
         for (var e : c.carried.entrySet()) {
             int n = (int) Math.round(e.getValue());
@@ -567,7 +577,7 @@ final class Crews {
         double km = q == null ? 0 : km(q);
         boolean there = c.clock > 0;   // it came as far as the place
         if (km < Vehicles.NEAR_KM && !there) return "";
-        double can = c.members.size() * Locals.carries(pl, c.group);
+        double can = c.members.size() * Kit.room(pl, c.group, c.kit, c.members.size());
         if (km < Vehicles.NEAR_KM) can = Double.MAX_VALUE;
         else {
             for (Production.Building b : vehicles(c)) if (b.condition > 0) can += Vehicles.drive(b).load;
@@ -657,7 +667,7 @@ final class Crews {
         lines.add(line("From the base at " + h.name() + ": " + crews.size() + " crew" + (crews.size() == 1 ? "" : "s") + " out. They walk a day's 20 km, "
                 + "work 8 hours a day there as you would forage, and bring the haul into the base's store; the time moves with the GM's Pass time.",
                 NamedTextColor.WHITE));
-        lines.add(line("From farther than the town's own ground each carries home what he can (a plain man " + Math.round(Locals.carries(pl, "")) + " kg); vehicles and pack animals take their load besides, and go there and back while the others work.",
+        lines.add(line("From farther than the town's own ground each carries home what he can: " + Kit.plain(pl) + " for the finds (a group's Equipment page: its guns and armour weigh too). Vehicles and pack animals take their load besides, and go there and back while the others work.",
                 NamedTextColor.GRAY));
         for (String at : left.keySet()) lines.add(line("Waiting at " + at + ": " + leftText(at), NamedTextColor.GOLD));
         for (Crew c : crews) {

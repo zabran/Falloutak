@@ -187,13 +187,12 @@ final class Raids {
     static double ours(FalloutakPlugin pl) {
         double s = 0;
         Population pop = pl.roster.pop;
-        Map<String, Character> of = new HashMap<>();
-        Map<String, Double> head = new HashMap<>();   // a head is like any other of his group: reckoned once
+        Map<String, List<String>> of = new LinkedHashMap<>();
         for (Locals.One o : Locals.free(pop)) {
             if (!o.guard()) break;   // the guards come first
-            Character sb = of.computeIfAbsent(o.group(), k -> Locals.statblock(pl, k));
-            s += Population.isHead(o.id()) ? head.computeIfAbsent(o.group(), k -> Crews.harm(sb, null)) : Crews.harm(sb, pop.person(o.id()));
+            of.computeIfAbsent(o.group(), k -> new ArrayList<>()).add(o.id());
         }
+        for (var e : of.entrySet()) { Population.Group g = pop.group(e.getKey()); s += Kit.harm(pop, Locals.statblock(pl, e.getKey()), e.getValue(), g == null ? null : g.guardKit); }   // with their kit (TODO 65)
         List<Player> in = athome(pl);
         s += Tribute.strength(pl, in);
         for (Population.Person r : Programs.running(pop, Programs.Task.FIGHT, "")) s += Programs.figure(pop, r, new Random(1)).xp / Rules.KILL_XP;
@@ -420,6 +419,7 @@ final class Raids {
         if (gate) for (Player q : party) Log.send(q, Component.text("They ram the gate open.", NamedTextColor.RED));
         Map<UUID, Locals.One> stood = new LinkedHashMap<>();
         Battle.Weapon gun = weapon(pl.base);
+        Map<String, Integer> armed = new HashMap<>();
         List<Arena.Spot> at = e.unseen ? lay.open() : lay.cover();
         int k = party.size();
         for (Locals.One o : free) {
@@ -427,7 +427,8 @@ final class Raids {
             if (!o.guard() && stood.size() >= Math.max(4, free.size() / 2)) break;   // half of those who are no guards stay with the children [mine]
             Location l = at.get(k++).at(w);
             Set<UUID> was = new HashSet<>(f.targets.keySet());
-            if (Locals.stand(pl, f, o, l, gun) != null) for (UUID u : f.targets.keySet()) if (!was.contains(u)) stood.put(u, o);
+            Kit.Given kit = o.guard() ? Kit.given(pl.roster.pop.group(o.group()), armed.merge(o.group(), 1, Integer::sum) - 1) : new Kit.Given(null, "", 0);
+            if (Locals.stand(pl, f, o, l, gun, kit) != null) for (UUID u : f.targets.keySet()) if (!was.contains(u)) stood.put(u, o);
         }
         for (Population.Person p : Programs.running(pl.roster.pop, Programs.Task.FIGHT, "")) if (k < at.size()) robot(pl, f, p, at.get(k++).at(w));
         for (Production.Beast b : beasts(pl.production)) if (k < at.size()) beast(pl, f, b, at.get(k++).at(w));
@@ -659,7 +660,7 @@ final class Raids {
         return s;
     }
 
-    /** What all who got away can carry, kg: each his own limit (`02` §1, Strength and Athletics: {@link Character#capacityKg}), nobody over it; the children nothing. */
+    /** What all who got away can save out of the store, kg: each what he walks under beside his own things ({@link Kit#room}); the children nothing. */
     static double load(FalloutakPlugin pl) {
         Population pop = pl.roster.pop;
         Set<String> away = Locals.away();
@@ -669,7 +670,7 @@ final class Raids {
             int n = g.heads - g.young.size();
             for (String id : away) if (Population.isHead(id) && Population.headGroup(id).equals(g.name)) n--;
             for (Population.Person p : pop.people) if (p.group.equals(g.name) && !p.captive && !p.machine && p.with.isEmpty() && !away.contains(p.name)) n++;
-            kg += Math.max(0, n) * Locals.carries(pl, g.name);
+            kg += Math.max(0, n) * Kit.room(pl, g.name, null, 1);
         }
         return kg;
     }

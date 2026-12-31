@@ -323,7 +323,7 @@ class CrewsTest extends MockGame {
         WorldMap.Place far = Crews.places().stream().filter(q -> Crews.km(q) > 5).findFirst().orElseThrow();
         double km = Crews.km(far);
         // on foot: each his own limit (question 286)
-        double two = 2 * Locals.carries(plugin, "Scouts");
+        double two = 2 * Kit.room(plugin, "Scouts", null, 1);
         assertFalse(Crews.send(plugin, "Scouts", 2, far.name(), "scavenge", 1).startsWith("!"));
         Crews.Crew c = Crews.crews.get(0);
         assertEquals(20, c.kmDay, 1e-9);
@@ -382,7 +382,7 @@ class CrewsTest extends MockGame {
         int trips = Crews.trips(car, km, 48, c.pilot);
         assertTrue(c.pilot >= 100 && trips > Crews.trips(car, km, 48, 0), "a good driver goes oftener: " + trips);
         c.clock = 48;
-        assertEquals(3 * Locals.carries(plugin, "Scouts") + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
+        assertEquals(3 * Kit.room(plugin, "Scouts", null, 1) + 350.0 * (1 + trips), Crews.canBring(c, km), 1e-9);
         int fuel = plugin.base.count("Fuel", 3, 0);
         double u = Crews.kg("Salvage|1|1|Junk");
         c.out = c.work = c.back = 0;

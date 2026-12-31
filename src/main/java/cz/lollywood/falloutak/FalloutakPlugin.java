@@ -1079,8 +1079,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         return sb == null ? 0 : skill.equals("Spycraft") ? Rules.spycraft(sb.skill("Sneak"), sb.skill("Rhetorics")) : sb.skill(skill);
     }
 
-    /** A group's arms (06b §4: clout × 2): its guards, or a row of it carrying a weapon (its kit: TODO 65). */
+    /** A group's arms (06b §4: clout × 2): its guards, its kit's guns ({@link Kit#armed}), or a row of it carrying a weapon. */
     boolean armed(Population.Group g) {
+        if (Kit.armed(g)) return true;
         for (var e : g.doing.entrySet()) if (Population.guardActivity(e.getKey()) && e.getValue() > 0) return true;
         for (Population.Person p : roster.pop.membersOf(g.name)) if (p.weapon1 != null && !p.weapon1.isBlank() || p.weapon2 != null && !p.weapon2.isBlank()) return true;
         return false;

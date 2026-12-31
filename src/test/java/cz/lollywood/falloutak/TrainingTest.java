@@ -400,7 +400,7 @@ class TrainingTest extends MockGame {
         c.id = "crew7";
         c.members.addAll(List.of("A", "B"));
         assertEquals(2, Crews.beasts(c).size());
-        assertEquals(2 * Locals.carries(plugin, c.group) + Training.GOAT_KG, Crews.canBring(c, 20), 1e-9);
+        assertEquals(2 * Kit.room(plugin, c.group, null, 1) + Training.GOAT_KG, Crews.canBring(c, 20), 1e-9);
         assertEquals(1, Training.nose(plugin.production, Crews.CREW + "crew7"));
         assertEquals(0, Training.nose(plugin.production, null), "not with the players");
         assertEquals(1, Vehicles.horses(plugin.production, plugin.base));

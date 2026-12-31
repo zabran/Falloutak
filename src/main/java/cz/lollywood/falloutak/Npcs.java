@@ -66,6 +66,7 @@ final class Npcs {
     static Battle.Target target(String name, Character c, Side side) {
         int[] a = c.attrs(false);
         Battle.Target t = new Battle.Target(name, c.hpMax(), c.agilityAc() + c.armourAc(), c.dt(), c.dr(), a, (int) Math.round(c.skill("Guns")));
+        if (!c.armour.isEmpty()) wear(t, c);
         t.hp = Math.max(1, Math.min(c.hp, c.hpMax()));
         t.byParty = false;
         t.reserve = RESERVE;
@@ -76,6 +77,17 @@ final class Npcs {
         t.paid = side == Side.PARTY;          // the party's own: no kill XP for them
         t.talking = side == Side.NEUTRAL;     // holds (the battle's talkers' rule) until the party attacks it
         return t;
+    }
+
+    /** The armour on him, by part as on a player ({@link Character#dtAt}): till the 269th only its AC was read, and a figurant's mail stopped nothing. */
+    private static void wear(Battle.Target t, Character c) {
+        Rules.Part[] ps = Rules.Part.values();
+        t.partDt = new int[ps.length]; t.partDr = new double[ps.length]; t.fireDt = new int[ps.length]; t.fireDr = new double[ps.length];
+        for (Rules.Part p : ps) {
+            t.partDt[p.ordinal()] = c.dtAt(p, "Normal"); t.partDr[p.ordinal()] = c.drAt(p, "Normal");
+            t.fireDt[p.ordinal()] = c.dtAt(p, "Fire"); t.fireDr[p.ordinal()] = c.drAt(p, "Fire");
+        }
+        t.humanoid = true;
     }
 
     /** The fight's figures written back to their statblocks: HP, and dead if killed. */

@@ -60,27 +60,6 @@ class ThrowTest extends MockGame {
         assertEquals(30, Battle.throwRange(c, "grenade"), "twice as far");
     }
 
-    /** Question 286 (*"Yes, use their carry limit"*): who goes out for the base carries what he can, and eats by it. */
-    @Test
-    void crewsAndCaravansCarryWhatEachCan() throws Exception {
-        Character sb = strong(8);
-        sb.name = "Movers";
-        plugin.store.saveNpc("Movers", sb);
-        double each = Locals.carries(plugin, "Movers"), plain = Locals.carries(plugin, "");
-        assertEquals(sb.capacityKg(), each, 1e-9);
-        assertEquals(93, plain, 3, "a plain man");   // the wiki says it
-        assertTrue(each > plain);
-        Crews.Crew c = new Crews.Crew();
-        c.id = "crew9"; c.group = "Movers";
-        c.members.addAll(List.of("A", "B", "C"));
-        assertEquals(3 * each, Crews.canBring(c, 20), 1e-9);
-        assertEquals(2 * each + plain, Caravans.backs("Movers", 2, 1), 1e-9, "the hired man is a plain one");
-        assertEquals(Caravans.KEEP_FOOD, Caravans.keepFood(0), 1e-9);
-        assertEquals(Caravans.KEEP_FOOD, Caravans.keepFood(25), 1e-9);
-        assertTrue(Caravans.keepFood(80) > 1.8 * Caravans.KEEP_FOOD && Caravans.keepFood(80) < 2.5 * Caravans.KEEP_FOOD, "" + Caravans.keepFood(80));
-        assertEquals(30, Caravans.pack(160, 100, 2), 1e-9, "the animals first");
-    }
-
     /** The 267th: *"Engineering is supposed to be mainly about electronics and crafting about common things"*. */
     @Test
     void commonThingsAreCraftings() {
