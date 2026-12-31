@@ -9,7 +9,8 @@ import org.bukkit.entity.Player;
  * cannot effectively hit or damage, or that is harmless."*): the nearest worth it that he can attack from where he stands, else the nearest worth
  * going to, else the nearest as ever ({@link Raiders#prey}). Worth it: he would hit it at least {@link #HIT} times in a hundred (Fallout 2's own
  * {@code min_to_hit}: the median of its 187 AI packets and its raider's), and an average hit still does a share of its damage behind the wall, the
- * shield and the armour in its way. An animal judges nobody: the nearest; but no foe wastes a turn on a drone that carries nothing.
+ * shield and the armour in its way. An animal judges neither its chances nor a shield: the nearest DANGER. No foe of any kind goes for the downed or for a drone that carries nothing while somebody is up who can
+ * hurt it (the 276th: *"every type of enemy should go for the danger first and ignore downed enemies"*).
  */
 final class Judge {
     private Judge() {}
@@ -28,11 +29,11 @@ final class Judge {
         return o.drone != null && o.drone.spotter() && !o.gunWorks() && !o.drone.dive() && o.bombs <= 0 && o.mortar <= 0;
     }
 
-    /** Harmless to {@code t}: a drone that only looks; to one who thinks also whoever is out of the fight already (out cold, netted, its link cut). */
-    static boolean harmless(Battle.Target t, Battle.Target o) { return looker(o) || wits(t) && o.outOfIt(); }
+    /** No danger: a drone that only looks, and whoever is out of the fight already (out cold, netted, its link cut). */
+    static boolean harmless(Battle.Target o) { return looker(o) || o.outOfIt(); }
 
-    /** Harmless: a player with no turn (unconscious), to one who thinks. */
-    static boolean harmless(Battle.Target t, Character c) { return wits(t) && c.unconscious(); }
+    /** ... and a player who is down: unconscious, or knocked out with his next turn gone. */
+    static boolean harmless(Battle.State s, Character c) { return c.unconscious() || s != null && s.lostTurns > 0 && s.stance() == 2; }
 
     static boolean hurts(double raw, double through) { return through >= Math.max(1, HURT * raw) - 1e-9; }
 

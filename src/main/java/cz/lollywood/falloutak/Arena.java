@@ -96,16 +96,16 @@ final class Arena {
         for (Group g : groups) {
             List<Foe> m = mix(g.kind().key());
             for (Foe f : m.isEmpty() ? java.util.Collections.singletonList(foe(g.kind().key())) : m)
-                if (f != null) r = Math.max(r, f.gun() ? Battle.SIDEARM.range : f.reach());
+                if (f != null) r = Math.max(r, f.gun() ? Math.max(Battle.SIDEARM.range, reach(f)) : f.reach());
         }
-        for (Group g : groups) if (raiderKind(g.kind().key())) r = Math.max(r, Math.max(Battle.SIDEARM.range, bowRange()));
+        for (Group g : groups) if (raiderKind(g.kind().key())) r = Math.max(r, Math.max(Battle.SIDEARM.range, reach(Peoples.raider(g.kind().key(), "bow"))));
         return r;
     }
 
-    private static int bowRange() {
+    /** The longest reach of the weapons on a statblock's list, 0 without one. */
+    private static int reach(Foe b) {
         int r = 0;
-        Foe b = FOES.get("raider-bow");
-        if (b != null) for (String n : b.weapons()) { Battle.Weapon w = Battle.GEAR.get(n); if (w != null) r = Math.max(r, w.range); }
+        if (b != null) for (String n : b.weapons()) { Battle.Weapon w = Battle.GEAR.get(n); if (w != null && !w.melee()) r = Math.max(r, w.range); }
         return r;
     }
 
@@ -172,7 +172,8 @@ final class Arena {
         double[] own = Peoples.kit(kindKey, gun);   // the 241st: by their money, and the guns they only show
         if (own != null) { gun = own[0]; show = own[1]; bow = own[2]; }
         double u = r.nextDouble();
-        Foe f = FOES.get(u < gun ? "raider" : u < gun + show ? Peoples.SHOW : u < gun + show + bow ? "raider-bow" : "raider-melee");
+        String role = u < gun ? "gun" : u < gun + show ? "show" : u < gun + show + bow ? "bow" : "melee";
+        Foe f = role.equals("show") ? FOES.get(Peoples.SHOW) : Peoples.raider(kindKey, role);   // with the one fight sim: his group's own list
         return f != null ? f : FOES.get("raider");
     }
 
@@ -308,19 +309,28 @@ final class Arena {
     /** The marks by the statblock's key (declared before {@link #FOES}: its loading fills them). */
     static final Map<String, Mutated> MARKS = new HashMap<>();
 
-    /** The guard's own row, for one with other arms ({@link #guard}). */
-    private static JsonObject guard;
+    /** The rows of those whose people may have arms of their own: a guard's, a raider's ({@link #armed}). */
+    private static final Map<String, JsonObject> BARE = new HashMap<>();
 
     static final Map<String, Foe> FOES = loadFoes();
 
     /** TODO 115: the towns' guard with a people's own arms: its guns, its bows or its melee weapons, drawn from the list as a raider's. */
     static Foe guard(String role, List<String> arms) {
-        JsonObject o = guard.deepCopy();
+        JsonObject o = BARE.get("patrol").deepCopy();
         JsonArray w = new JsonArray();
         arms.forEach(w::add);
         o.add("weapons", w);
         o.addProperty("gun", role.equals("gun"));
         if (role.equals("melee")) { o.addProperty("mob", "VINDICATOR"); o.addProperty("reserve", 0); }
+        return parseFoe(o);
+    }
+
+    /** The same of a raider (the 241st: *"people will use what they have money to use"*): his statblock by the kind of weapon, the weapon out of his group's own list. */
+    static Foe raider(String role, List<String> arms) {
+        JsonObject o = BARE.get(role.equals("gun") ? "raider" : "raider-" + role).deepCopy();
+        JsonArray w = new JsonArray();
+        arms.forEach(w::add);
+        o.add("weapons", w);
         return parseFoe(o);
     }
 
@@ -331,7 +341,7 @@ final class Arena {
             for (JsonElement e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("rows")) {
                 Foe f = parseFoe(e.getAsJsonObject());
                 m.put(f.key(), f);
-                if (f.key().equals("patrol")) guard = e.getAsJsonObject();
+                if (List.of("patrol", "raider", "raider-bow", "raider-melee").contains(f.key())) BARE.put(f.key(), e.getAsJsonObject());
             }
         } catch (Exception e) { throw new IllegalStateException("data/arena-foes.json: " + e.getMessage(), e); }
         return m;
@@ -458,7 +468,7 @@ final class Arena {
         if (Peoples.armed(kindKey)) return Peoples.guard(kindKey, "gun");   // TODO 115: its men with guns (who hires out, who is reckoned with)
         if (kindKey.startsWith("patrol:")) return FOES.get("patrol");
         if (kindKey.equals("traders")) return FOES.get("trader");
-        return FOES.get("raider");
+        return raiderKind(kindKey) ? Peoples.raider(kindKey, "gun") : FOES.get("raider");
     }
 
     // ------------------------------------------------------------------ the world

@@ -258,7 +258,7 @@ final class Raiders {
             if (o.under || !b.perceives(t, le, ol)) continue;   // TODO 26; TODO 77: nobody sees what digs
             double d = ol.getLocation().distanceSquared(at);
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0 : canShootAt(at.getWorld(), at, le.getEyeHeight(), ol, t.gun.range);
-            int k = Judge.rank(Judge.harmless(t, o), Judge.worth(this, f, t, le, ol, o, now), now, Judge.goes(f, t));
+            int k = Judge.rank(Judge.harmless(o), Judge.worth(this, f, t, le, ol, o, now), now, Judge.goes(f, t));
             if (k < rank || k == rank && d < bd) { rank = k; bd = d; best = v; }
         }
         return best;
@@ -270,7 +270,7 @@ final class Raiders {
         Character c = b.pl.character(q);
         boolean now = t.melee ? q.getLocation().distance(at) <= t.reach + 1.0
                 : canShoot(at.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), q, t.gun.range);
-        return Judge.rank(Judge.harmless(t, c), Judge.worth(this, t, le, q, b.state(q), c, now), now, Judge.goes(f, t));
+        return Judge.rank(Judge.harmless(b.state(q), c), Judge.worth(this, t, le, q, b.state(q), c, now), now, Judge.goes(f, t));
     }
 
     /** The same between two bodies where they stand. */

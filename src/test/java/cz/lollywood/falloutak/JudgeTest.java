@@ -15,8 +15,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * 291 (RULED 12-31, the 275th): a foe that thinks leaves the harmless, the hidden and the unhurtable alone while somebody better stands in its
- * way; an animal goes for the nearest as ever.
+ * 291 (RULED 12-31, the 275th and 276th): every foe goes for the danger first and leaves the downed and the harmless; one that thinks also whom it can hardly hit or hurt.
  */
 class JudgeTest extends MockGame {
 
@@ -133,6 +132,14 @@ class JudgeTest extends MockGame {
         assertEquals(b, prey(), "he goes for the one still standing");
         plugin.character(b).survival.put(Rules.Stat.OXYGEN, 0.0);
         assertEquals(a, prey(), "nobody else: the nearest");
+        plugin.character(a).survival.put(Rules.Stat.OXYGEN, 50.0);
+        plugin.character(b).survival.put(Rules.Stat.OXYGEN, 50.0);
+        assertEquals(a, prey());
+        Battle.State s = plugin.battle.state(a);   // knocked out: his next turn gone, on the ground
+        s.lostTurns = 1;
+        s.legs.clear();
+        s.legs.add(new Battle.Leg(2, a.getLocation().toBlockLocation()));
+        assertEquals(b, prey(), "and not for one knocked out");
         plugin.battle.stop(a);
     }
 
@@ -157,13 +164,13 @@ class JudgeTest extends MockGame {
     }
 
     @Test
-    void anAnimalGoesForTheNearestWhateverHeHolds() {
+    void anAnimalGoesForTheNearestDangerWhateverHeHolds() {
         meet("creature:boar");
         assertFalse(Judge.wits(t));
         shield(a, "Composite shield");
         assertEquals(a, prey());
         plugin.character(a).survival.put(Rules.Stat.OXYGEN, 0.0);
-        assertEquals(a, prey(), "and for one lying there");
+        assertEquals(b, prey(), "but not for one lying there, while another is up");
         plugin.battle.stop(a);
     }
 

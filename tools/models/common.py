@@ -95,9 +95,10 @@ def looks(look, w, h):
     return "MADE AFTER: " + os.path.basename(look), im
 
 
-def write(m, look, sides=("walk",), view=None, side=None):
+def write(m, look, sides=("walk",), view=None, side=None, swims=False):
+    """{swims}: no ground under it, so no walk to check against one."""
     assert look.startswith("none: ") or os.path.exists(look), "what does it look like? a picture's path, or 'none: where it was looked for'"
-    way = creep(m) if "walk" in m.animations else None
+    way = creep(m) if "walk" in m.animations and not swims else None
     assert way is None or way > 0.5, "%s walks backwards or slides on the spot: %.2f px a cycle" % (m.name, way)
     os.makedirs(os.path.join(ROOT, "models"), exist_ok=True)
     m.save(os.path.join(ROOT, "models", m.name + ".bbmodel"))

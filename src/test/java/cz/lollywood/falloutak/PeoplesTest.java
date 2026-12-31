@@ -211,6 +211,33 @@ class PeoplesTest extends MockGame {
         assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Persuade them")), "done: gone from the page");
     }
 
+    /** ... and the raiders', out of their group's own list (with the one fight sim). */
+    @Test
+    void aRaiderHoldsWhatHisGroupHas() {
+        String pond = "raiders:pond";
+        assertSame(Arena.FOES.get("raider"), Arena.foe(pond), "no row: the raiders' common pistol");
+        Peoples.load(java.nio.file.Path.of("nowhere"));
+        Peoples.read(JsonParser.parseString("{\"raiders:pond\":{\"gun\":60,\"bow\":25,\"melee\":15,\"money\":0.5,\"arms\":{\"gun\":[\"Hunting rifle\",\"Pipe rifle\"],\"bow\":[\"Recurve bow\"],\"melee\":[\"Metal spear\"]}}}").getAsJsonObject());
+        assertFalse(Peoples.armed(pond), "no guards of a town");
+        Random r = new Random(7);
+        java.util.Map<String, Integer> n = new java.util.TreeMap<>();
+        for (int i = 0; i < 8000; i++) {
+            Arena.Foe f = Arena.kitFor(pond, 2, r);
+            assertTrue(Loot.PEOPLE.contains(f.key()), f.key());
+            n.merge(f.weapons().isEmpty() ? "shown" : String.join("/", f.weapons()), 1, Integer::sum);
+        }
+        double loaded = Arena.gunShare(pond, 2) * 0.5;
+        assertEquals(loaded, n.get("Hunting rifle/Pipe rifle") / 8000.0, 0.02, "rounds by their money");
+        assertEquals(0.6 - loaded, n.get("shown") / 8000.0, 0.02, "the rest of the guns are for show");
+        assertEquals(0.25, n.get("Recurve bow") / 8000.0, 0.02);
+        assertEquals(0.15, n.get("Metal spear") / 8000.0, 0.02);
+        Battle.Target t = Arena.target(Peoples.raider(pond, "gun"), "x", new Random(2));
+        assertTrue(java.util.Set.of("Hunting rifle", "Pipe rifle").contains(t.gun.name) && t.foe.equals("raider"));
+        assertTrue(t.gunHealth < 0.61 * t.gun.maxHealth, "used, as every raider's");
+        assertEquals(12, t.reserve, "and as few rounds");
+        assertTrue(Arena.reach(java.util.List.of(), java.util.List.of(new Arena.Group(new WorldMap.Kind(pond, "x", 1, 1, 1, null, "talk", 1, 1, 1, 5), 3, false))) >= Battle.GEAR.get("Hunting rifle").range, "the field as long as their rifle");
+    }
+
     /** ... and the patrols' own arms. */
     @Test
     void aPeoplesGuardsHoldTheirOwnArms() {

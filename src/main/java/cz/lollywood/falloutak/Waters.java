@@ -279,6 +279,7 @@ final class Waters {
 
     static void hide(LivingEntity le, Battle.Target t) {
         t.under = true;
+        Creatures.play(le, "hide");   // its own model dives (263)
         Battle.cosmetic(() -> { le.setInvisible(true); le.setCollidable(false); });
         splash(le.getLocation(), 60);
         Sfx.at(le.getLocation(), "dive");
@@ -287,6 +288,7 @@ final class Waters {
     static void show(LivingEntity le, Battle.Target t) {
         t.under = false;
         Battle.cosmetic(() -> { le.setInvisible(false); le.setCollidable(true); });
+        Creatures.play(le, "rise");
         splash(le.getLocation(), 200);
         Sfx.at(le.getLocation(), "surface");
     }

@@ -30,7 +30,7 @@ import static cz.lollywood.falloutak.Menus.say;
  * kind so many CARRY a gun, by their money, and it stays with them; so many have ROUNDS for it, fewer each year as before ({@link Arena#kitFor}). The rest show an empty one ({@value #SHOW}): it looks like any other until it
  * is swung. Who knows guns (Guns {@value #SEES}) sees through it and talks to them with +{@value #BLUFF}.</li>
  * <li><b>THE GUARDS' ARMS</b>: a settled people's patrol draws each man's kind of weapon by its shares and the weapon out of its own list ({@link People#arms}; {@link #guard}); its men with guns are who hires out as an
- * escort ({@link Arena#foe}). The raiders' own lists come with the one fight sim.</li>
+ * escort ({@link Arena#foe}). A raider's gun, bow or blade comes out of his group's own list too ({@link #raider}).</li>
  * <li><b>A WANT REACHED CHANGES NOTHING ALONE</b> (the 270th: *"I would say no, not alone, but are much easier to persuade."*): +{@value #EASED} to the sum of every proposal of ours to them ({@link #eased} in
  * {@link Diplomacy#acceptance}) and to every talk ({@link Achievements#talkBonus}). What it could change ({@link People#then}, {@link #asks}) the players talk them into, by the sum of every proposal and as the state's
  * members are ({@link #sum}): to sell more of a kind on their town's market for good ({@link Barter#plenty}), a treaty with a third (who is asked too), to bow to another or to break free, to meet others, to rob nobody
@@ -268,6 +268,14 @@ final class Peoples {
         List<String> l = of(kindKey).arms.getOrDefault(role, List.of());
         String r = l.isEmpty() ? "gun" : role;
         return GUARDS.computeIfAbsent(kindKey + "/" + r, k -> Arena.guard(r, of(kindKey).arms.get(r)));
+    }
+
+    /** A raider of this group with that kind of weapon, out of its own list (the private file's; none there: the raiders' common ones). */
+    static Arena.Foe raider(String kindKey, String role) {
+        People p = of(kindKey);
+        List<String> l = p == null || p.arms == null ? List.of() : p.arms.getOrDefault(role, List.of());
+        if (l.isEmpty()) return Arena.FOES.get(role.equals("gun") ? "raider" : "raider-" + role);
+        return GUARDS.computeIfAbsent(kindKey + "/" + role, k -> Arena.raider(role, l));
     }
 
     /** One drawn by their shares. */

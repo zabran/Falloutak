@@ -587,6 +587,7 @@
    "pitch": 1.4,
    "f2": []
   },
+  {"key": "longfish", "what": "a long fish's cry out of the water (a stand-in)", "mc": "entity.elder_guardian.ambient", "volume": 1.4, "pitch": 0.6, "f2": []},
   {
    "key": "raven",
    "what": "a raven's croak over a flock (a parrot's call, low, as a stand-in; TODO 77)",
