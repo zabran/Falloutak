@@ -405,6 +405,8 @@ final class Menus {
         if (Evolution.evolves(c)) b.add(btn("Evolution (" + Txt.f(c.evoPoints) + " points)", Evolution.status(c), Evolution::menu));   // GMd-BODIES §8
         if (able && Evolution.pouchSize(c) > 0)   // the organs at work (26th)
             b.add(btn("Pouch (" + c.pouch.size() + "/" + Evolution.pouchSize(c) + ")", "small items only a strip search finds; drawn for 0 AP", Evolution::pouch));
+        if (able && c.hasPerk(Poison.PROOF)) b.add(btn("A grain of venom", "Mithridates: one " + Poison.VENOM + " a month, +5 % resistance to it, at most 50 (you have " + Math.round(100 * c.venomProof) + "); a weak bite if your body does not hold it",
+                    x -> { say(x, Poison.grain(x, c, pl.rnd)); actions(x); }));
         if (c.other("antibody") > 0 && c.evoVenom.isEmpty() && !Evolution.evolves(c))
             b.add(btn("Issti antibody: choose its venom", "one venomous kind, for good", Evolution::antibodyPick));
         if (able && c.other("sense") > 0 && pl.battle.inBattle(p) && pl.battle.state(p) != null)

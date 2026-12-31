@@ -73,6 +73,28 @@ final class Poison {
 
     static String where(String part) { return part.replace('_', ' '); }
 
+    // ------------------------------------------------------------------ a grain a month (TODO 24, RULED round 5)
+    /** The perk's venom is the one venomous creature's there is; a grain a month, 0.05 of resistance each up to 0.5; a grain is a weak bite of 4 damage [the last mine, EXAMPLE]. */
+    static final String PROOF = "Mithridates", VENOM = "Radmie venom", OF = "Radmie";
+    static final double PROOF_STEP = 0.05, PROOF_MOST = 0.5, MONTH = 720, GRAIN = 4 * PER_DAMAGE;
+
+    static double proof(Character c, String from) { return from != null && from.startsWith(OF) ? c.venomProof : 0; }
+
+    /** He takes a grain of the venom on purpose: the resistance grows, and his body answers for it as for a weak bite. */
+    static String grain(org.bukkit.entity.Player p, Character c, Random rnd) {
+        double wait = c.grainAt + MONTH - c.now();
+        if (wait > 0) return "! the next grain in " + (int) Math.ceil(wait / 24) + " days: one a month";
+        if (c.venomProof >= PROOF_MOST - 1e-9) return "! you are as proof against it as anybody gets";
+        if (Battle.removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[3].equals(VENOM); }, 1) < 1) return "! no " + VENOM + " in your pack (a Radmie's glands, or a Workshop's)";
+        double res = Math.min(0.99, resistance(c) + c.venomProof);
+        int d = 1 + rnd.nextInt(100);
+        c.grainAt = c.now();
+        c.venomProof = Math.min(PROOF_MOST, c.venomProof + PROOF_STEP);
+        boolean held = d <= Math.round(100 * res);
+        if (!held) addBar(c, GRAIN, true);
+        return "A grain of the venom: " + (held ? "your body holds it" : "it burns, +" + Txt.f(GRAIN) + " poison") + " (d100 " + d + " of " + Math.round(100 * res) + "). Your resistance to it is +" + Math.round(100 * c.venomProof) + " % now.";
+    }
+
     /** Adds to the bar (up to its maximum); {@code venomous}: it counts as venom. */
     static void addBar(Character c, double v, boolean venomous) {
         double before = bar(c), after = Math.min(c.max(Rules.Stat.POISON), before + v);
@@ -141,7 +163,7 @@ final class Poison {
     static String bite(Character c, String part, int dmg, Random rnd, String from) {
         if (dmg <= 0 || c.dead) return "";
         String head = " The venom (" + where(part) + "): ";
-        double res = Math.min(0.99, resistance(c) + Evolution.antibody(c, from));
+        double res = Math.min(0.99, resistance(c) + Evolution.antibody(c, from) + proof(c, from));
         int d = 1 + rnd.nextInt(100);
         if (d <= Math.round(100 * res)) return head + "resisted (d100 " + d + " ≤ the poison resistance " + Math.round(100 * res) + " %).";
         Character.Luck lk = c.luck(rnd);

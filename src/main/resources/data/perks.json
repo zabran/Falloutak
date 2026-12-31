@@ -2101,6 +2101,25 @@
    "other": {}
   },
   {
+   "name": "Mithridates",
+   "kind": "skill",
+   "gate": "Survival 50",
+   "alts": [
+    {
+     "skills": [
+      "Survival"
+     ],
+     "any": "",
+     "value": 50
+    }
+   ],
+   "effect": "a grain of Radmie venom a month, by your own hand: +5 % resistance to it each time, at most +50 %; a grain your body does not hold is a weak bite",
+   "parked": false,
+   "bound": false,
+   "mods": {},
+   "other": {}
+  },
+  {
    "name": "Lead Belly",
    "kind": "old",
    "gate": "Survival 50",

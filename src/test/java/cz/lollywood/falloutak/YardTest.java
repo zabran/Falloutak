@@ -195,6 +195,34 @@ class YardTest extends MockGame {
         assertTrue(Yard.raise(p, b).startsWith("! every length"));
     }
 
+    /** The whole way: ordered, its wood taken, the crew's hours worked, and it stands on the map; the second length goes on from the first. */
+    @Test
+    void theCrewsWorkEndsWithItStandingOnTheMap() {
+        Production pr = plugin.production;
+        PlayerMock p = made("Eda", 0.5, 4, 30.5);
+        p.teleport(new Location(world, 0.5, 4, 30.5, -90, 0));
+        Production.Recipe r = Production.RECIPES.get("raise-a-palisade");
+        pr.prologue = false;
+        pr.ground();
+        pr.known.add(r.id);
+        Base store = ProductionTest.cooled();
+        for (Production.Ttr i : r.inputs) store.addUnits(i.type, i.tier, 1, i.count * 3);
+        ProductionTest.Crew crew = new ProductionTest.Crew(ProductionTest.worker("Jan", "Survival", 60), ProductionTest.worker("Ota", "Survival", 60), ProductionTest.worker("Iva", "Survival", 60), ProductionTest.worker("Ema", "Survival", 60));
+        Production.Building site = pr.startAt("Base", r, 2, 1, crew, Production.GROUND + Yard.look(p), "");
+        assertNotNull(site, pr.refused);
+        List<String> out = new java.util.ArrayList<>();
+        for (int d = 0; d < 120 && site.job != null; d++) out.addAll(pr.advance(24, d * 24, store, crew, 4, 0));
+        String said = String.join(" | ", out);
+        Production.Building wall = pr.buildings.stream().filter(b -> b.kind.equals("Palisade")).findFirst().orElse(null);
+        assertNotNull(wall, said);
+        assertEquals(2, wall.units, said);
+        assertTrue(said.contains("10 m of it stand on the map"), said);
+        assertEquals(20, wall.at.size(), "both lengths");
+        assertEquals(Material.SPRUCE_LOG, world.getBlockAt(5, 4, 30).getType());
+        assertEquals(Material.SPRUCE_LOG, world.getBlockAt(15, 5, 30).getType());
+        assertEquals(20.0 / pr.perimeter, Ground.plan(pr, true).share(), 1e-9, "and it guards");
+    }
+
     @Test
     void theCrewDigsATrenchAndRaisesATowerWhereHeStands() {
         for (int x = 0; x < 24; x++) { world.getBlockAt(x, 3, 40).setType(Material.GRASS_BLOCK); world.getBlockAt(x, 2, 40).setType(Material.DIRT); }

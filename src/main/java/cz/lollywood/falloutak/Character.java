@@ -338,6 +338,8 @@ public final class Character {
     /** The bitten limbs' venom (the DEPOTS: "left_leg" ..., "groin" under Wild Wasteland), what holds each (Poison.HOLDS), the
      *  tourniquets' ischemia hours, the limbs kept cold. */
     public final Map<String, Double> depots = new LinkedHashMap<>();
+    /** TODO 24 (the perk *Mithridates*, {@link Poison#grain}): the resistance he has raised to the Radmie's venom, 0 to 0.5, and when he took the last grain. */
+    public double venomProof, grainAt = -1e9;
     public final Map<String, String> holds = new LinkedHashMap<>();
     public final Map<String, Double> ischemia = new LinkedHashMap<>();
     public final Set<String> cooledLimbs = new LinkedHashSet<>();

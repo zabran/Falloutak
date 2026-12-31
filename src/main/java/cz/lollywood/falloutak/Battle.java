@@ -4062,11 +4062,13 @@ public final class Battle implements Listener {
             String news = f.demo ? null : Programs.after(pl.roster == null ? null : pl.roster.pop, f, t);
             if (news != null) tell(f, news, t.dead ? NamedTextColor.GRAY : NamedTextColor.GREEN);
             if (pl.roster != null && !f.demo) pl.roster.save();
-        } else if (t.beastOf != null && t.dead && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
-            Training.fell(pl.production, pl.base, t.beastId);
-            tell(f, t.name + " fell in the fight: it is gone.", NamedTextColor.GRAY);
+        } else if (t.beastOf != null && (t.dead || t.dying()) && Training.byId(pl.production, t.beastId) != null) {   // 12-08 (8), the 200th: a trained animal fallen
+            String kept = f.demo || t.dead ? null : Vet.kept(pl, t, ps);   // TODO 64: the best medic who stands on the field after it
+            if (kept == null) Training.fell(pl.production, pl.base, t.beastId);
+            tell(f, kept != null ? kept : t.name + " fell in the fight: it is gone.", kept != null ? NamedTextColor.GREEN : NamedTextColor.GRAY);
         } else if (t.beastOf != null && !f.demo) {   // the 201st: what it lived through teaches it
             Player m = pl.getServer().getPlayer(t.beastOf);
+            Vet.after(Training.byId(pl.production, t.beastId), t);
             String news = m == null ? null : Training.lived(pl.production, Training.byId(pl.production, t.beastId), pl.character(m).skill("Biology"));
             if (news != null) tell(f, news, NamedTextColor.GREEN);
         }

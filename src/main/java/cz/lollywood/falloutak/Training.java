@@ -258,13 +258,14 @@ final class Training {
             t.maxDmg = Math.max(1, t.maxDmg + l.damage());
             t.harden(l.dt(), l.dr());
         }
-        if (b.level <= 1) return t;
+        if (b.level <= 1) { t.hp = Vet.left(b, t.hpMax); return t; }
         t.hpMax = (int) Math.round(t.hpMax * by(b, k * L_HP));
         t.hp = t.hpMax;
         t.skill += (int) Math.round(k * L_HIT * (b.level - 1));
         t.minDmg = (int) Math.round(t.minDmg * by(b, k * L_DAMAGE));
         t.maxDmg = (int) Math.round(t.maxDmg * by(b, k * L_DAMAGE));
         t.xp = Battle.killXp(t);
+        t.hp = Vet.left(b, t.hpMax);
         return t;
     }
 
@@ -341,6 +342,7 @@ final class Training {
     static void day(Production p, Base base, List<String> out) {
         settle(p, base, out);
         for (Beast b : p.beasts) {
+            Vet.night(b, out);
             if (b.learning.isEmpty()) continue;
             Kind k = kind(b);
             double share = b.trainer.isEmpty() ? b.with.isEmpty() ? keepers(p) : 0 : b.with.equals(b.trainer) || b.with.isEmpty() && atHome.test(b.trainer) ? 1 : 0;
@@ -505,7 +507,7 @@ final class Training {
         List<String> l = new ArrayList<>();
         for (String t : b.tasks) l.add(Task.valueOf(t).word);
         Kind k = kind(b);
-        return b.name + ", " + k.an() + (b.level > 1 ? " of level " + b.level : "") + ": " + (l.isEmpty() ? "nothing yet" : String.join(", ", l))
+        return b.name + ", " + k.an() + (b.level > 1 ? " of level " + b.level : "") + Vet.text(b) + ": " + (l.isEmpty() ? "nothing yet" : String.join(", ", l))
                 + (b.learning.isEmpty() ? "" : "; learning to " + lesson(b) + " (" + days(b.lesson - b.hours) + " more days"
                 + (b.trainer.isEmpty() ? ", the keepers" : b.trainer.equals(me) ? ", you" : ", its trainer") + ")")
                 + (b.with.isEmpty() ? "" : b.with.equals(me) ? " · with you" : b.with.startsWith(Crews.CREW) ? " · with a crew" : " · with another");
@@ -532,7 +534,7 @@ final class Training {
         Company.lines(pl, p, lines);   // the 216th
         for (Beast a : pr.beasts) {
             lines.add(line(text(a, me), a.with.equals(me) ? NamedTextColor.GREEN : a.learning.isEmpty() ? NamedTextColor.YELLOW : NamedTextColor.AQUA));
-            if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, teach it more, drill it to a higher level, give it another name", x -> one(pl, x, a.id)));
+            if (b.size() < 30) b.add(btn(a.name, "take it along, send it home, dress its wounds, teach it more, drill it to a higher level, give it another name", x -> one(pl, x, a.id)));
         }
         if (pr.beasts.isEmpty()) lines.add(line("None has been taught anything yet.", NamedTextColor.GRAY));
         for (Kind k : KINDS.values()) {
@@ -598,6 +600,7 @@ final class Training {
             if (why == null) b.add(btn("Drill it to level " + (a.level + 1) + (you ? ", by you" : ", by the keepers"), days(drill(a, a.level + 1, bio)) + " days: " + gains(a, a.level + 1), x -> { say(x, drill(pr, a, who, bio)); one(pl, x, id); }));
             else if (you) no = why;
         }
+        Vet.buttons(pl, p, a, b, x -> one(pl, x, id));   // TODO 64
         if (!a.learning.isEmpty()) b.add(btn("Stop the lessons", "what it has learned of it is lost", x -> { a.learning = ""; a.hours = a.lesson = 0; pr.save(); one(pl, x, id); }));
         b.add(btn("Another name", "what you call it", x -> Menus.ask(x, "A name for " + a.name, "", List.of(Ui.In.text("n", Component.text("Its name")).initial(a.name).maxLength(20).build()),
                 Menus.form("Call it so", "", (v, y) -> { String n = v.getText("n") == null ? "" : v.getText("n").replaceAll("[^\\p{L}\\p{N} .'-]", "").trim(); if (!n.isEmpty()) { a.name = n; pr.save(); } one(pl, y, id); }), y -> one(pl, y, id))));

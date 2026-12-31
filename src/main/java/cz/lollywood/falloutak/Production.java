@@ -1072,6 +1072,8 @@ final class Production {
         int level = 1;
         double deeds;
         List<String> tasks = new ArrayList<>();
+        /** TODO 64 ({@link Vet}): the HP its wounds took, till they heal or a medic closes them; the days its dressing still holds. */
+        int wounds, dressed;
     }
 
     /** TODO 16 ({@link Meds#donors}): when each who has golden blood gave a bag (the clock's hours). */
@@ -1880,13 +1882,14 @@ final class Production {
         if (s <= 1e-9) { b.careShort = 0; return; }
         if (b.careShort > 0 && base != null) {
             int lost = 0;
+            double medic = Vet.best();   // TODO 64: the sick of a herd are a medic's too
             for (int t = 1; t <= 4; t++)
                 if (careKind(t).equals(b.kind))
                     for (int r = 1; r <= 4; r++) {
-                        int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS * (1 - WildGenes.herd(this, t, r).proof()) + 1e-9);
+                        int k = (int) Math.floor(base.count("Livestock", t, r) * s * CARE_LOSS * (1 - WildGenes.herd(this, t, r).proof()) * (1 - Vet.saves(medic)) + 1e-9);
                         if (k > 0 && careHours(t, r) > 0 && base.takeUnits("Livestock", t, r, k) > 0) lost += k;
                     }
-            if (lost > 0) out.add(b.name + (gene ? ": the genetic checks undone a second week: " : ": the animals uncared for a second week: ") + lost + " died");
+            if (lost > 0) out.add(b.name + (gene ? ": the genetic checks undone a second week: " : ": the animals uncared for a second week: ") + lost + " died" + (medic >= 10 ? " (Medicine " + Math.round(medic) + " kept others alive)" : ""));
         }
         b.careShort = s;
         out.add(b.name + (gene ? ": the genetic checks missed (" : ": the animals' care missed (") + Math.round(s * 100) + " %"

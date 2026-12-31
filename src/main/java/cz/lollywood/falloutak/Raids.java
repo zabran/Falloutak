@@ -528,7 +528,9 @@ final class Raids {
         List<String> heads = new ArrayList<>();
         for (Locals.One o : stood.values()) if (fell.contains(o.id())) { if (Population.isHead(o.id())) { heads.add(o.id()); Society.death(pl.roster.pop, o.group(), now(pl)); } else Locals.fate(pl, o, true, 0); }
         pl.removeHeads(heads);   // the highest first, so the ids stay true
-        for (Battle.Target t : f.targets.values()) if (t.dead && t.beastId != null && !t.beastId.isEmpty() && Training.byId(pl.production, t.beastId) != null) Training.fell(pl.production, pl.base, t.beastId);
+        for (Battle.Target t : f.targets.values()) if (t.beastId != null && !t.beastId.isEmpty() && Training.byId(pl.production, t.beastId) != null) {
+            if (t.dead || t.dying() && !won) Training.fell(pl.production, pl.base, t.beastId); else Vet.after(Training.byId(pl.production, t.beastId), t);   // TODO 64
+        }
         st.traps.clear();
         String map = f.works.isEmpty() && !Yard.there() || mine.isEmpty() ? "" : Yard.middle() == null ? "" : Yard.middle().getWorld().getName();
         for (Battle.Trap t : mine) if (!t.sprung) { Laid l = new Laid(); l.name = t.def.name(); l.skill = t.setterSkill; l.by = t.setter == null ? "" : t.setter.toString(); l.world = map; l.x = t.x; l.y = t.y; l.z = t.z; st.traps.add(l); }
