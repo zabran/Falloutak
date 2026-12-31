@@ -630,7 +630,7 @@ class FeatsTest extends MockGame {
     @Test
     void noRollOfACharacterIsWithoutLuck() throws java.io.IOException {
         java.util.Set<String> world = java.util.Set.of(
-                "Arena", "Raiders", "WorldMap", "Tick", "ShelterYear", "Children", "Music", "Motors", "Bees", "Loot", "Zones", "Captives",   // the enemies', the world's and the look's dice
+                "Arena", "Raiders", "WorldMap", "Tick", "ShelterYear", "Children", "Music", "Motors", "Bees", "Loot", "Zones", "Captives", "Bivouac",   // the enemies', the world's and the look's dice
                 "Barter", "Casino",                          // Luck is in the game's own chance
                 "Caravans", "Crews", "Diplomacy", "Quests", "Production", "Bodies",   // groups, peoples and what others endure
                 "Locks",                                     // what lies in the house; his own checks go through Try

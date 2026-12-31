@@ -828,7 +828,7 @@ final class Arena {
                         WorldMap.OnUnique on, double years, Camp camp) {
         if (current != null && !current.over && !pl.battle.players(current).isEmpty()) return "! another fight is on a battle map";
         for (Player q : party) if (pl.battle.inBattle(q)) pl.battle.stop(q);
-        boolean awake = mode == Mode.AMBUSHED && Feats.awake(party.stream().map(pl::character).toList());   // the 214th, One Eye Open: in cover, not in their ring
+        boolean awake = mode == Mode.AMBUSHED && (Travel.woken() || Feats.awake(party.stream().map(pl::character).toList()));   // the 214th, One Eye Open: in cover, not in their ring; 290: an alarm
         if (awake) mode = Mode.PARLEY;
         int reach = reach(party, groups);
         if (camp == null && Waters.wanted(groups)) { terrain = Waters.SHORE; on = null; }   // TODO 94: something of the water in it, theirs or ours
@@ -988,7 +988,7 @@ final class Arena {
             case TALK -> "THE TALK on " + where + " (" + who + "): " + (talk == null ? "you" : talk.speakerName) + " steps out and talks; it lasts "
                     + Battle.TALK_ROUNDS + " rounds. Move into position meanwhile. An attack breaks the talk and catches them off guard; it can also go wrong; "
                     + "another danger falling on the map can make them your allies.";
-            case PARLEY -> awake ? "THEY COME FOR YOU on " + where + " (" + who + "), and one of you had an eye open: you have your cover, and whoever is quicker goes first." : "THEY TURN HOSTILE on " + where + " (" + who + "): they go for their weapons first; you still have your cover.";
+            case PARLEY -> awake ? "THEY COME FOR YOU on " + where + " (" + who + "), and " + (Travel.woken() ? "you were woken in time" : "one of you had an eye open") + ": you have your cover, and whoever is quicker goes first." : "THEY TURN HOSTILE on " + where + " (" + who + "): they go for their weapons first; you still have your cover.";
         };
         int i = 0;
         for (Player q : party) {

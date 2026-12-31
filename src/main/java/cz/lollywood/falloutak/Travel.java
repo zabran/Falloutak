@@ -77,6 +77,8 @@ final class Travel {
         boolean lucid;
         /** The 170th: the party passed as their own (no toll, no feud's fire). */
         boolean asOwn;
+        /** 290: they set off an alarm round the camp: the party is awake ({@link Bivouac}). */
+        boolean rung;
         /** TODO 52: what somebody slipped them adds to the next word, % (0 none). */
         /** The 200th ({@link Motors}): the vehicle they came with, "" none. */
         String motor = "";
@@ -879,12 +881,15 @@ final class Travel {
     /** TODO 59, *Explorer*: what the roads are full of (the wild animals, the raiders, the small bands); the rest is special: traders, patrols, armies, robots, a lair of one. */
     static boolean generic(WorldMap.Kind k) { return k.key().startsWith("creature:") && Taming.animal(k.key()) != null || Talks.raiderKind(k); }
 
-    static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) {
+    static void meet(List<WorldMap.Encounter> encs, List<Character> cs, Character lead, Random rnd, StringBuilder out) { meet(encs, cs, cs, null, lead, rnd, out); }
+
+    /** The same met in a camp (290): only those {@code up} look out, and the alarms of the {@code ring} (null: no camp) stand round it. */
+    static void meet(List<WorldMap.Encounter> encs, List<Character> cs, List<Character> up, List<Bivouac.Alarm> ring, Character lead, Random rnd, StringBuilder out) {
         int[] c0 = cell(pi, pj);
         sceneTerrain = map.terrainAt(c0[0], c0[1]);
         dayWeather(lead);
         int cond = conditions(sceneTerrain, lead.hourOfDay(), weather);
-        double scout = scouting(cs), avoid = scout + AVOID_BONUS;   // a check, not a roll (Marek 11-28): no 95 % cap
+        double scout = scouting(up), avoid = scout + (up.isEmpty() ? 0 : AVOID_BONUS);   // a check, not a roll (Marek 11-28): no 95 % cap
         int nose = Menus.pl == null ? 0 : Math.max(Training.nose(Menus.pl.production, null), Programs.eyes(Menus.pl.roster == null ? null : Menus.pl.roster.pop, new ArrayList<>(Menus.pl.getServer().getOnlinePlayers())));   // TODO 230: a robot's eyes too
         boolean warned = false;   // the 200th: a dog beside them smells what the dark hides
         scene.clear();
@@ -902,8 +907,9 @@ final class Travel {
             boolean sneaking = fight && rnd.nextDouble() < e.kind().stealth() && motor.isEmpty();
             int bare = cond + targetTerm(e.kind(), e.count(), sneaking) - (motor.isEmpty() ? 0 : Motors.HEARD), diff = bare - cond + Training.hidden(cond, nose);
             warned |= fight && scout < bare && scout >= diff;
-            double hark = sneaking ? BeastGifts.ambush(cs) : 0;   // TODO 272: ears that hear a heart, a hunch: whoever stalks them is heard
-            boolean seen = !fight || scout + hark >= diff, glimpsed = !fight || avoid + hark >= diff;   // Survival against the difficulty, no roll
+            double hark = sneaking ? BeastGifts.ambush(up) : 0;   // TODO 272: ears that hear a heart, a hunch: whoever stalks them is heard
+            boolean blind = up.isEmpty() && diff >= 0;   // 290: everybody asleep, only what is louder than the ground and the weather hide wakes them
+            boolean seen = !fight || !blind && scout + hark >= diff, glimpsed = !fight || !blind && avoid + hark >= diff;   // Survival against the difficulty, no roll
             if (fight && !seen && Quests.knows(e.kind().key())) { seen = glimpsed = true; }   // the 231st: they know where it lies up
             if (fight && !seen && ham && Hack.onAir(e.kind().key())) { seen = glimpsed = true; heard = true; }   // the 214th, Radio Ham: they talk to each other
             // the enemy's own check (09d round 6): a sneaking group stalks the party already; one in the open by its senses against
@@ -914,6 +920,14 @@ final class Travel {
                 passed.add(e.text());
                 continue;
             }
+            boolean rung = false;
+            if (ring != null && fight && !seen) {   // 290: the alarms round the camp; with nobody awake, the animal or the robot that keeps watch
+                Arena.Foe who = Arena.foe(e.kind().key());
+                Bivouac.Alarm a = ring.isEmpty() ? null : Bivouac.rung(ring, e.count(), who.a()[Rules.P], who.skill(), rnd);
+                if (a != null && a.silent()) { seen = glimpsed = true; out.append("\n").append("Your ").append(a.def().name().toLowerCase(Locale.ROOT)).append(" tells you, and only you: somebody is out there."); }
+                else if (a != null) { rung = true; out.append("\n").append("The ").append(a.def().name().toLowerCase(Locale.ROOT)).append(" goes off: you are on your feet, and they know it."); }
+                else if (up.isEmpty() && nose > 0) { rung = true; out.append("\n").append("What keeps watch beside you wakes you all."); }
+            }
             Boolean own = e.kind().people() && !sneaking ? disguised(e.kind(), cs, lead.day(), rnd, out) : null;   // the 170th
             if (own != null && own && e.type().equals("fight")) e = new WorldMap.Encounter(e.kind(), e.kind().peace(), e.count());
             if (own != null && !own && !e.type().equals("fight") && Reputation.band(Reputation.of(e.kind().key())).ordinal() <= Reputation.Band.HOSTILE.ordinal())
@@ -922,6 +936,7 @@ final class Travel {
             m.asOwn = own != null && own;
             m.difficulty = diff;
             m.sneaking = sneaking;
+            m.rung = rung;
             m.motor = motor;
             m.mind = Minds.drawn(e, Minds.dice);   // TODO 77
             scene.add(m);
@@ -992,6 +1007,8 @@ final class Travel {
     static boolean anyHostile() { for (Met m : scene) if (m.hostile()) return true; return false; }
     /** A hostile group nobody saw even well enough to go round: they attack first. */
     static boolean ambushed() { for (Met m : scene) if (m.hostile() && !m.glimpsed) return true; return false; }
+    /** Somebody of them set off an alarm: nobody of the party is caught asleep (290). */
+    static boolean woken() { for (Met m : scene) if (m.rung) return true; return false; }
     /** Every hostile group seen in time to ambush or talk to. */
     static boolean allSeen() { for (Met m : scene) if (m.hostile() && !m.seen) return false; return true; }
     /** A hostile group seen only well enough to go round (09d round 6). */
@@ -1010,7 +1027,8 @@ final class Travel {
             l.add((m.hostile() ? (m.seen ? "SPOTTED IN TIME: " : m.glimpsed ? "GLIMPSED (only to go round): " : "AMBUSH! ") : m.hunt ? "HUNTED: " : "ENCOUNTER: ") + m.e.text() + (m.motor.isEmpty() ? "" : ", with a " + m.motor.toLowerCase(Locale.ROOT)) + Minds.text(m.mind)
                     + (m.hostile() ? " (" + (m.sneaking ? "sneaking" : "in the open") + ", the spotting's difficulty " + m.difficulty + ")" : "") + ".");
         if (anyHostile()) l.add("The weather: " + weather + "; the ground: " + sceneTerrain + ".");
-        if (ambushed()) l.add("They act first (unless one of you sleeps with One Eye Open): to the battle map (" + sceneTerrain + ").");
+        if (ambushed() && woken()) l.add("You are awake: a plain fight, you in cover, whoever is quicker first: to the battle map (" + sceneTerrain + ").");
+        else if (ambushed()) l.add("They act first (unless one of you sleeps with One Eye Open): to the battle map (" + sceneTerrain + ").");
         else if (anyHostile() && !allSeen()) l.add("Go round them (Survival +" + AVOID_BONUS + "; each group's check pays its difficulty, at least 10: " + goRoundXp()
                 + " XP), try to get the jump on them (a roll; failed, they act first), or face them (seen too late to take position: they act first).");
         else if (anyHostile()) l.add("Go round them (each group's Survival check pays its difficulty, at least 10: " + goRoundXp() + " XP), talk to them on the battle map "
@@ -1671,7 +1689,7 @@ final class Travel {
             for (Met m : scene)
                 lines.add(line((m.hostile() ? (m.seen ? "Spotted in time: " : m.glimpsed ? "Glimpsed (only to go round): " : "AMBUSH: ") : m.hunt ? "Hunted: " : "Encounter: ") + m.e.text(),
                         m.hostile() ? NamedTextColor.RED : m.hunt ? NamedTextColor.GOLD : NamedTextColor.YELLOW));
-            if (ambushed()) b.add(btn("To the battle map: they act first", "an ambush on you (" + sceneTerrain + "): every hostile group of the scene", x -> { say(x, battleMap(pl, x, Arena.Mode.AMBUSHED)); }));
+            if (ambushed()) b.add(btn(woken() ? "To the battle map: you are awake" : "To the battle map: they act first", woken() ? "an alarm woke you (" + sceneTerrain + "): you in cover, the quicker first" : "an ambush on you (" + sceneTerrain + "): every hostile group of the scene", x -> { say(x, battleMap(pl, x, Arena.Mode.AMBUSHED)); }));
             else if (anyHostile() && !allSeen()) {
                 b.add(btn("Go round them", "Survival +" + AVOID_BONUS + " (09d round 6): only the Survival check's XP, to your scout (06b §3)", x -> { say(x, goRound(pl, x)); menu(pl, x); }));
                 double hand = scouting(partyOf(pl, p)), ch = jumpChance(hand);
@@ -1716,6 +1734,7 @@ final class Travel {
             Tracks.buttons(pl, p, lines, b);   // the 231st: the animals' trails
             if (!fire) b.add(btn("Make a fire", "an hour to gather wood; then all who rest here are up to " + Math.round(Weather.FIRE_C) + " °C warmer and their feet dry, until you go on",
                     x -> { say(x, light(pl, x, pl.rnd)); menu(pl, x); }));   // 04 §2
+            b.add(btn("Camp here", "the night on the road: who keeps watch, your alarms round the camp, how long; something may come upon you", x -> Bivouac.menu(pl, x)));   // 290
             b.add(btn("Forage here", "hours where you stand: hunt and fish, gather plants and herbs, or scavenge (Survival); "
                     + "something may come upon you", x -> Forage.menu(pl, x)));   // TODO 94
             b.add(btn("Crews from the base (" + Crews.crews.size() + " out)", "send a group's idle people to forage or scavenge at a "

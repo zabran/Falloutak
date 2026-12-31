@@ -245,6 +245,7 @@ class ArenaTest extends MockGame {
         Battle.Fight f = plugin.battle.fightOf(a);
         for (Battle.Target t : f.targets.values()) assertTrue(t.melee && !t.flees, "a hostile boar attacks");
         plugin.battle.d100 = () -> 50;   // a middling roll: hits more often than not
+        server.getEntity(f.dummies.iterator().next()).teleport(a.getLocation().add(4, 0, 0));   // one of them hears him, wherever the field's draw put them
         double near0 = nearest(f, a);
         boolean bitten = false;
         for (int round = 0; round < 4 && plugin.battle.inBattle(a) && !f.over; round++) {

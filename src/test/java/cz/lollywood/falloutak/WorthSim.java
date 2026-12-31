@@ -370,7 +370,7 @@ class WorthSim extends MockGame {
     List<Fly> flies = new ArrayList<>();
     static final double OFF = 10;
 
-    /** The battle's law (`Raiders.prey`): they shoot at the NEAREST they can hit: an armed drone nearer to them than he is takes it all. An unarmed one (a spotter) is left alone while a man is in sight [PROPOSED: today it draws it all the same]. */
+    /** The battle's law (`Raiders.prey`): they shoot at the NEAREST they can hit: an armed drone nearer to them than he is takes it all. An unarmed one (a spotter) is left alone while a man is in sight ({@link Judge}, 291). */
     boolean decoy(double dist) { return flies.stream().anyMatch(x -> x.up() && !x.f.drone().spotter() && (x.f.drone().bombs() > 0 ? Drones.HOVER : OFF) < dist); }
 
     boolean spotter() { return flies.stream().anyMatch(x -> x.up() && x.f.drone().spotter()); }

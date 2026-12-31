@@ -228,8 +228,8 @@ final class Raiders {
     }
 
     /**
-     * Whom a danger goes for (09d round 3: *"dangers should also attack each other"*): the nearest it can shoot or reach from where it
-     * stands, else the nearest, among the players and the figures of the OTHER groups on the map (a patrol and a caravan leave each other
+     * Whom a danger goes for (09d round 3: *"dangers should also attack each other"*): the nearest worth it ({@link Judge}, 291) that it can
+     * shoot or reach from where it stands, else the nearest worth going to, else the nearest, among the players and the figures of the OTHER groups on the map (a patrol and a caravan leave each other
      * be; a hunted animal that is not hostile only runs from the players). A Player or a figure's UUID.
      */
     Object prey(Battle.Fight f, UUID u, List<Player> ps) {
@@ -245,10 +245,9 @@ final class Raiders {
             t.setOn = null;
         }
         Player master = t.beastOf != null && t.heel ? b.pl.getServer().getPlayer(t.beastOf) : null;
-        Object best = near, bestNow = null;
-        double bd = near == null || !near.getWorld().equals(at.getWorld()) ? Double.MAX_VALUE : near.getLocation().distanceSquared(at), bn = Double.MAX_VALUE;
-        if (near != null && near.getWorld().equals(at.getWorld()) && (t.melee ? Math.sqrt(bd) <= t.reach + 1.0
-                : canShoot(at.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), near, t.gun.range))) { bestNow = near; bn = bd; }
+        Object best = near;
+        double bd = near == null || !near.getWorld().equals(at.getWorld()) ? Double.MAX_VALUE : near.getLocation().distanceSquared(at);
+        int rank = near == null ? 9 : near.getWorld().equals(at.getWorld()) ? rank(f, t, le, near) : 8;
         for (UUID v : f.dummies) {
             Battle.Target o = f.targets.get(v);
             if (v.equals(u) || o == null || o.group == t.group || !o.inFight() || (t.peaceable && o.peaceable) || (t.ally && o.ally) || o.talking) continue;
@@ -258,11 +257,20 @@ final class Raiders {
             if (master != null && (!master.getWorld().equals(ol.getWorld()) || master.getLocation().distance(ol.getLocation()) > Training.HEEL)) continue;   // the 200th: at heel
             if (o.under || !b.perceives(t, le, ol)) continue;   // TODO 26; TODO 77: nobody sees what digs
             double d = ol.getLocation().distanceSquared(at);
-            if (d < bd) { bd = d; best = v; }
             boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0 : canShootAt(at.getWorld(), at, le.getEyeHeight(), ol, t.gun.range);
-            if (now && d < bn) { bn = d; bestNow = v; }
+            int k = Judge.rank(Judge.harmless(t, o), Judge.worth(this, f, t, le, ol, o, now), now, Judge.goes(f, t));
+            if (k < rank || k == rank && d < bd) { rank = k; bd = d; best = v; }
         }
-        return bestNow != null ? bestNow : best;
+        return best;
+    }
+
+    /** How good a target a player is from where it stands ({@link Judge#rank}). */
+    private int rank(Battle.Fight f, Battle.Target t, LivingEntity le, Player q) {
+        Location at = le.getLocation();
+        Character c = b.pl.character(q);
+        boolean now = t.melee ? q.getLocation().distance(at) <= t.reach + 1.0
+                : canShoot(at.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), q, t.gun.range);
+        return Judge.rank(Judge.harmless(t, c), Judge.worth(this, t, le, q, b.state(q), c, now), now, Judge.goes(f, t));
     }
 
     /** The same between two bodies where they stand. */
@@ -339,7 +347,7 @@ final class Raiders {
                 : (x, y, z) -> canShootAt(w, new Location(w, x, y, z), le.getEyeHeight(), ol, t.gun.range);
         if (!there.done(start.x(), start.y(), start.z())) {
             List<Path.P> path = Path.find(world, start, there, SEARCH);
-            if (path == null) return;
+            if (path == null) { t.noWay = f.round; return; }
             double per = Rules.stepAp(0, t.legCrippled ? 1 : 0, false);
             int steps = Math.min(path.size(), (int) Math.floor(t.ap / per + 1e-9));
             if (Math.ceil(path.size() * per - 1e-9) <= t.ap - cost) steps = path.size();
@@ -756,7 +764,7 @@ final class Raiders {
         b.tell(f, log.toString(), NamedTextColor.GRAY);
     }
 
-    /** Whom an enemy goes for: the nearest player he can shoot (a gun) or reach (a creature) from where he stands, else the nearest. */
+    /** Whom an enemy goes for among the players: the nearest worth it he can shoot (a gun) or reach (a creature) from where he stands, else on by {@link Judge#rank} (291). */
     Player pick(Battle.Fight f, UUID u, List<Player> ps) { return pick(f, u, ps, true); }
 
     /** The same; {@code sensed} = only the players it perceives (TODO 26: F2's {@code _ai_danger_source}), else any (a runner's). */
@@ -767,19 +775,18 @@ final class Raiders {
         Player innocent = Capers.taunted(f, t, ps);   // the 236th: Jsem nevinný
         if (innocent != null) return innocent;
         Location at = le.getLocation();
-        Player best = null, bestNow = null;
-        double bd = Double.MAX_VALUE, bn = Double.MAX_VALUE;
+        Player best = null;
+        double bd = Double.MAX_VALUE;
+        int rank = 9;
         for (Player q : ps) {
             if (b.pl.character(q).dead || !q.getWorld().equals(at.getWorld())) continue;
             if (sensed && Feats.spares(b.pl.character(q), t)) continue;   // TODO 59: Animal Friend
             if (sensed && !b.perceives(t, le, q) && !spotted(f, t, q, true)) continue;   // TODO 26: only those it sees or hears; TODO 28: or its recon drone
             double d = q.getLocation().distanceSquared(at);
-            if (d < bd) { bd = d; best = q; }
-            boolean now = t.melee ? Math.sqrt(d) <= t.reach + 1.0
-                    : canShoot(at.getWorld(), new Path.P(at.getBlockX(), at.getBlockY(), at.getBlockZ()), le.getEyeHeight(), q, t.gun.range);
-            if (now && d < bn) { bn = d; bestNow = q; }
+            int k = sensed ? rank(f, t, le, q) : 0;   // a runner's: only the nearest
+            if (k < rank || k == rank && d < bd) { rank = k; bd = d; best = q; }
         }
-        return bestNow != null ? bestNow : best;
+        return best;
     }
 
     /** A line of the enemies' turn: the player it is about reads it as it is, the others with his name for "you". */
@@ -1008,7 +1015,7 @@ final class Raiders {
                 public boolean free(int x, int y, int z) { return w.getBlockAt(x, y, z).isPassable(); }
             };
             List<Path.P> path = Path.find(world, start, (x, y, z) -> canShoot(w, new Path.P(x, y, z), eyeH, p, t.gun.range), SEARCH);
-            if (path == null) { q.add(() -> say(p, t.name + " finds no way to get a shot at you.")); return; }
+            if (path == null) { if (s.fight != null) t.noWay = s.fight.round; q.add(() -> say(p, t.name + " finds no way to get a shot at you.")); return; }
             if (t.stance == 1) { t.ap -= 2; t.stance = 0; q.add(() -> say(p, t.name + " stands up to move (2 AP).")); }
             double per = Rules.stepAp(t.stance, t.legCrippled ? 1 : 0, false);
             int steps = (int) Math.floor(t.ap / per + 1e-9);
@@ -1130,7 +1137,7 @@ final class Raiders {
     }
 
     /** The to-hit of a shot in this mode from where he stands now (his shot's own terms, {@link #aim}). */
-    private int chanceNow(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
+    int chanceNow(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, Battle.Mode m) {
         return Combat.toHit(aim(p, s, c, le, t, m)).chance();
     }
 
@@ -2075,7 +2082,7 @@ final class Raiders {
         if (le.getLocation().distance(p.getLocation()) > t.reach + 1.0) {
             if (t.legsOff || t.fixed) { q.add(() -> say(p, t.name + " cannot move to you (" + (t.fixed ? "it never moves" : "its legs are off") + ").")); return; }   // TODO 28
             List<Path.P> path = Path.find(world, start, (x, y, z) -> reaches(new Location(w, x + 0.5, y, z + 0.5), p, t), SEARCH);
-            if (path == null) { q.add(() -> say(p, t.name + " finds no way to you.")); return; }
+            if (path == null) { if (s.fight != null) t.noWay = s.fight.round; q.add(() -> say(p, t.name + " finds no way to you.")); return; }
             int steps = Math.min(can, path.size());
             if (Math.ceil(path.size() * per - 1e-9) <= t.ap - t.attackAp) steps = path.size();
             int[] cut = trapCut(p, s, t, path, steps);   // 05d §7c: a trap of the party's on its way

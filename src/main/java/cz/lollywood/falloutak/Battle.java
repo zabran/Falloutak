@@ -535,6 +535,8 @@ public final class Battle implements Listener {
          *  operator down): it hovers or holds, no attack, no spotting ({@link Jammer}). */
         UUID operator, flies;
         boolean linkLost, piloting;
+        /** 291: the round he last found no way to the one he went for ({@link Judge#goes}). */
+        int noWay = -9;
         /** TODO 28: the comrades a wheeled robot of the party carries ({@link PlayerDrones}). */
         final List<UUID> carried = new ArrayList<>();
         boolean flying() { return drone != null && drone.flying() && !dead; }
@@ -1825,6 +1827,19 @@ public final class Battle implements Listener {
                 .append(" goes on (its condition ").append(pct).append(" %").append(pct <= 0 ? ": BROKEN" : pct < 50 ? ": holed, it only hides you now" : "").append(").");
         p.getWorld().playSound(p.getLocation(), org.bukkit.Sound.ITEM_SHIELD_BLOCK, 1f, 1f);
         return h[0];
+    }
+
+    /** What of a hit at him would go on past the base's wall, the pavise and the shield before him, nothing worn by it: a foe's look ({@link Judge}, 291). {@code shot}: only a shot meets the wall and the pavise. */
+    double past(Player p, State s, Location from, double raw, double pen, boolean shot, boolean bullet) {
+        Location at = p.getLocation();
+        Ground.Work w = !shot || s.fight == null || s.fight.works.isEmpty() ? null
+                : Ground.covering(s.fight.works, at.getX(), at.getY(), at.getZ(), from.getX(), from.getZ(), Rules.Part.TORSO, s.stance());
+        if (w != null) raw = shieldHit(w.dt, w.dr, raw, pen)[0];
+        State sq = shot ? wallCovering(p, from) : null;
+        Data.Shield wall = sq == null ? null : Data.SHIELDS.get(sq.shield), held = covering(p, s, from);
+        if (wall != null && !(bullet && wall.bulletsPass()) && sq.shieldHealth >= wall.health() * 0.5) raw = shieldHit(wall.dt(), wall.dr(), raw, pen)[0];
+        if (held != null && !(bullet && held.bulletsPass())) raw = shieldHit(held.dt(), held.dr(), raw, pen)[0];
+        return raw;
     }
 
     /** A holed set-down shield (under 50 %, not broken) still hides whoever is behind it: one more "in the way". */

@@ -292,7 +292,9 @@ class JammerTest extends MockGame {
         caravanE.teleport(l.clone().add(3, 0, 0));
         assertNotEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), "the caravan leaves it be");
         assertNotEquals(caravanE.getUniqueId(), plugin.battle.raiders.prey(f, guard.flies, plugin.battle.players(f)), "it leaves the caravan be");
-        d.peaceable = false;   // the control: a raider's drone there
+        d.peaceable = false;   // the control: a raider's drone there, a grenade under it (291: one that only looks is let be)
+        d.bombs = 1;
+        f.targets.get(caravanE.getUniqueId()).skill = 150;   // the little thing is hard to hit: under one in ten he would let it be
         assertEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), "a raider's drone beside it: the caravan goes for it");
         plugin.battle.stop(a);
     }
