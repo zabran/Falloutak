@@ -252,7 +252,7 @@ final class Company {
             for (int k : DRINKS) if (t == null) { t = take(packs, "Water", k); tier = k; }
             if (t == null) return false;
             drunk.merge(o.key(), 1, Integer::sum);
-            if (o.man() != null) { o.man().lastDrinkAt = -1e9; caught(o, Meals.drink(o.man(), tier, t[3], Hud.rnd()), news); return true; }
+            if (o.man() != null) { o.man().tries.remove("drink"); caught(o, Meals.drink(o.man(), tier, t[3], Hud.rnd()), news); return true; }
         } else drunk.merge(o.key(), 1, Integer::sum);
         put(o, Rules.Stat.WATER, bar(o, Rules.Stat.WATER) + o.litre() * Meals.plain(Rules.fallingLevel(bar(o, Rules.Stat.WATER) / max(o, Rules.Stat.WATER))));
         return true;

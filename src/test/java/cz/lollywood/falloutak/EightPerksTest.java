@@ -277,7 +277,7 @@ class EightPerksTest extends MockGame {
         assertEquals(whole, c.wornKg(), 1e-6, "untrained: dead weight");
         assertNull(c.paHour());
         assertEquals(1, c.paHours, 1e-9, "Pilot over 50 learns it too");
-        c.paTrained = true;
+        c.paHours = Character.PA_SELF_HOURS;
         assertEquals(whole / 4, c.wornKg(), 1e-6);
         set(c, "Pilot", 0);
         assertEquals(whole / 2, c.wornKg(), 1e-6, "as it was before the 214th");

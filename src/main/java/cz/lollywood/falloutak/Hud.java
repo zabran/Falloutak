@@ -544,14 +544,15 @@ public final class Hud {
         Rules.Gas g = c.gasHere();
         if (g != null) l.add(cap(g.name()) + " " + Rules.roman(c.gasPower()) + (c.inZone() ? " (here)" : "") + (c.shielded(g) ? (c.eyesShielded(g) ? " (kept out)" : " (breath kept out)") : ""));
         if (c.holdingBreath) l.add("holding your breath");
-        if (c.breathingStage()) l.add(c.breathHelpUntil > c.now() ? "BREATHING STOPPED: a medic breathes for you"
+        if (c.breathingStage()) l.add(Poison.on(c, Poison.BREATH) ? "BREATHING STOPPED: a medic breathes for you"
                 : "BREATHING STOPPED (an opioid and a second depressant): naloxone, or a medic breathes for you");
-        if (c.holding) l.add("held HP: " + Math.max(0, c.hp - c.heldReal) + " go when the hour ends");
-        if (c.oxygenExtra > 0) l.add("the O-Shot: " + c.oxygenExtra + " rounds of breath");
+        if (c.holding()) l.add("held HP: " + Math.max(0, c.hp - c.heldReal) + " go when the hour ends");
+        double over = c.survival.getOrDefault(Rules.Stat.OXYGEN, 0.0) - c.max(Rules.Stat.OXYGEN);
+        if (over >= 0.5) l.add("the O-Shot: " + Math.round(over) + " rounds of breath more");
         String emp = Emp.line(c);   // TODO 27
         if (emp != null) l.add(emp);
         if (Ravens.over(c)) l.add(Ravens.landable(c) ? "ravens circle over you: alone and down, they land" : "ravens circle over you");   // TODO 77
-        if (c.riotUntil > c.now() && (g == null || !g.name().equals("riot gas"))) l.add("riot gas in the eyes");
+        if (c.riotSore() && (g == null || !g.name().equals("riot gas"))) l.add("riot gas in the eyes");
         if (c.deaf()) l.add("DEAF (P −2)");
         else if (c.burstEars() > 0) l.add("a burst eardrum (P −1)");
         else if (c.ringing()) l.add("ringing ears (P −1)");

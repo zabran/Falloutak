@@ -73,7 +73,7 @@ class BeltSplintTest extends MockGame {
         c.inSun = true;
         assertEquals(p - 2, c.attr(Rules.P, false), "the open sky by day");
         c.inSun = false;
-        c.flashUntil = c.now() + 1;
+        c.hold("the flash", 1);
         assertEquals(p - 2, c.attr(Rules.P, false), "after a flash");
         c.clock += 1;
         assertEquals(p, c.attr(Rules.P, false), "the hour is over");
@@ -85,12 +85,12 @@ class BeltSplintTest extends MockGame {
         pc.dose(chem("Cateye"), calm());
         Location boom = a.getLocation().clone().add(5, 0, 0);
         plugin.battle.flash(boom);
-        assertTrue(pc.flashUntil > pc.now(), "a blast seen within 32 blocks");
+        assertTrue(pc.holds("the flash"), "a blast seen within 32 blocks");
         PlayerMock far = player(100.5, 0.5, false);
         Character fc = plugin.character(far);
         fc.dose(chem("Cateye"), calm());
         plugin.battle.flash(boom);
-        assertTrue(fc.flashUntil < fc.now(), "too far to be dazzled");
+        assertTrue(!fc.holds("the flash"), "too far to be dazzled");
     }
 
     @Test
@@ -136,7 +136,7 @@ class BeltSplintTest extends MockGame {
         String r = plugin.battle.useBelt(a, s, c, 4);
         assertNotNull(r);
         assertTrue(r.contains("Super Stimpak"), r);
-        assertTrue(c.holding);
+        assertTrue(c.holding());
         assertEquals(ap - Battle.BELT_AP, s.ap);
         assertEquals(1, a.getInventory().getItem(4).getAmount());
         String q = plugin.battle.useBelt(a, s, c, 5);

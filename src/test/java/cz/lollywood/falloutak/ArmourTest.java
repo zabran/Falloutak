@@ -134,7 +134,7 @@ class ArmourTest {
         assertEquals(s0, c.attrs(false)[Rules.S]);                                // three pieces of four: no Strength
         c.setArmour(set("Power Armor", 100, "Head", "Chest", "Legs", "Feet"), false, false);
         assertEquals(s0, c.attrs(false)[Rules.S]);                                // untrained: dead weight (05c §3c)
-        c.paTrained = true;
+        c.paHours = Character.PA_SELF_HOURS;
         assertEquals(s0 + 3, c.attrs(false)[Rules.S]);                            // the whole power armour, trained: Strength +3
         assertEquals(sPerm, c.attrs(true)[Rules.S]);                              // never read by level-up
         assertEquals(rad0 + 30, c.resistances()[1], 1e-9);
@@ -193,14 +193,14 @@ class ArmourTest {
         // Marek 11-18, round 3: "lets in that case add there the -10% for Medical and Crafting. Others seem fine."
         Character c = human();
         double med = c.skill("Medicine"), craft = c.skill("Crafting"), cs = c.skill("Computer Science"), eng = c.skill("Engineering");
-        c.paTrained = true;
+        c.paHours = Character.PA_SELF_HOURS;
         c.setArmour(set("Power Armor", 100, "Head", "Chest", "Legs", "Feet"), false, false);
         assertEquals(med - 10, c.skill("Medicine"), 1e-9);
         assertEquals(craft - 10, c.skill("Crafting"), 1e-9);
         assertEquals(cs, c.skill("Computer Science"), 1e-9);                     // "Others seem fine": no −5 there
         assertEquals(eng, c.skill("Engineering"), 1e-9);
         assertEquals(1, c.armourClass());                                         // trained: medium, no AP lost
-        c.paTrained = false;
+        c.paHours = 0;
         assertEquals(med - 10, c.skill("Medicine"), 1e-9);                        // the gauntlets are on, trained or not
         for (String pa : java.util.List.of("Hardened Power Armor", "Advanced Power Armor", "Advanced Power Armor Mk II"))
             assertEquals(-10, Data.ARMOUR.get(pa).skills().get("Crafting"), 1e-9, pa);
@@ -261,7 +261,7 @@ class ArmourTest {
         w.setArmour(set("Arctic gear", 100, "Head", "Chest", "Legs", "Feet"), false, false);
         assertArrayEquals(new int[]{-9, 6}, w.comfort());
         assertArrayEquals(new int[]{4, 45}, c.comfort());
-        c.paTrained = false;
+        c.paHours = 0;
         assertArrayEquals(new int[]{4, 33}, c.comfort());                        // untrained: no cooling, the isolation keeps the heat in
         w.setArmour(set("Rubber boots", 100, "Feet"), false, false);
         assertEquals(0.9, w.bootsWater(), 1e-9);

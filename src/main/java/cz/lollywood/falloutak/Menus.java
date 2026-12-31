@@ -527,10 +527,10 @@ final class Menus {
                 b.add(btn("Take a cell", "a unit of Power II or better from your pack: III = a day on the road, II a third, IV three days", x -> { say(x, Company.cell(x, c)); actions(x); }));
             }
             double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0);
-            if (rads >= 100 && c.clock - c.lastMutation >= 8760) b.add(btn("Expel rads (yearly)", "once a year: 100-500 rads out for ONE mutation; "
+            if (rads >= 100 && !c.holds("mutation")) b.add(btn("Expel rads (yearly)", "once a year: 100-500 rads out for ONE mutation; "
                     + "d100 + (Luck − 5) × 4 − 10 a 100 above the first: 50 % bad, 30 neutral, 20 good at Luck 5", x -> expel(x, c)));
             else if (rads < 100) cannot.add("Expel rads: you hold under 100 rads");
-            else cannot.add("Expel rads: once a year (next in " + Math.round((8760 - (c.clock - c.lastMutation)) / 24) + " game days)");
+            else cannot.add("Expel rads: once a year (next in " + Math.round(c.left("mutation") / 24) + " game days)");
             if (carry.keySet().stream().noneMatch(k -> k.startsWith("chem:"))) cannot.add("Take a chem: you carry none");
         }
         List<Who> by = around(p, 4);
@@ -593,17 +593,14 @@ final class Menus {
             b.add(btn("Hold your breath", "the " + c.gasHere().name() + " stays out; Oxygen −1 a round (" + Math.round(c.survival.getOrDefault(Rules.Stat.OXYGEN, 0.0))
                     + " left); you gasp at 0", x -> { c.holdingBreath = true; actions(x); }));
         if (c.wearing.contains("Gas mask"))
-            b.add(btn("Take off the gas mask", "filters: " + (c.maskFilters.isEmpty() ? "none" : String.join(" + ", c.maskFilters)) + " (4 AP in rounds)", x -> {
+            b.add(btn("Take off the gas mask", "(4 AP in rounds)", x -> {
                 if (!pl.battle.spend(x, 4, "the gas mask off")) { actions(x); return; }
-                c.wearing.remove("Gas mask"); c.maskFilters.clear(); actions(x); }));
+                c.wearing.remove("Gas mask"); actions(x); }));
         else if (carry.containsKey("gear:Gas mask") && !c.wearing.contains("Small gas mask")) {
-            boolean gas = carry.containsKey("gear:Gas filter") || carry.containsKey("gear:CO filter");   // the 151st: one filter (an old CO filter counts)
-            b.add(btn("Put on the gas mask", (gas ? "with your gas filter: every gas but bad air"
-                    : "no filter: it keeps nothing out") + "; the eyes too (4 AP in rounds)", x -> {
+            if (!filter(carry)) cannot.add("Put on the gas mask: it needs a gas filter");
+            else b.add(btn("Put on the gas mask", "with your gas filter: every gas but bad air; the eyes too (4 AP in rounds)", x -> {
                 if (!pl.battle.spend(x, 4, "the gas mask")) { actions(x); return; }
                 c.wearing.add("Gas mask");
-                c.maskFilters.clear();
-                if (gas) c.maskFilters.add("gas");
                 actions(x);
             }));
         }
@@ -655,6 +652,9 @@ final class Menus {
             }));
     }
 
+    /** A filter for a mask in the pack (the 151st: one for every gas; an old CO filter counts). */
+    static boolean filter(Map<String, Integer> carry) { return carry.containsKey("gear:Gas filter") || carry.containsKey("gear:CO filter"); }
+
     /**
      * The small gas mask (Marek 11-18: *"Small one I would use as active item, big one seems more like a helmet."*): right click it in
      * hand, or the Actions; 2 AP in rounds; mouth and nose only, so the eyes are not kept from a gas [mine].
@@ -664,18 +664,16 @@ final class Menus {
         if (c.wearing.contains("Small gas mask")) {
             if (!pl.battle.spend(p, 2, "the small gas mask off")) return;
             c.wearing.remove("Small gas mask");
-            c.maskFilters.clear();
             say(p, "the small gas mask is off");
             return;
         }
         if (c.wearing.contains("Gas mask")) { say(p, "! you wear the big gas mask"); return; }
         Map<String, Integer> carry = Items.carried(p);
         if (!carry.containsKey("gear:Small gas mask")) return;
+        if (!filter(carry)) { say(p, "! the small gas mask needs a gas filter"); return; }
         if (!pl.battle.spend(p, 2, "the small gas mask")) return;
         c.wearing.add("Small gas mask");
-        c.maskFilters.clear();
-        if (carry.containsKey("gear:Gas filter") || carry.containsKey("gear:CO filter")) c.maskFilters.add("gas");   // the 151st: one filter
-        say(p, "the small gas mask is on: " + (c.maskFilters.isEmpty() ? "no filter, it keeps nothing out" : String.join(" + ", c.maskFilters) + " filter") + "; the eyes stay bare");
+        say(p, "the small gas mask is on; the eyes stay bare");
     }
 
     /**
@@ -744,7 +742,7 @@ final class Menus {
                 List.of(Ui.In.numberRange("rads", Component.text("Rads"), 100, most).step(100f).initial(100f).width(300).build()),
                 form("Expel", "roll the mutation", (v, x) -> {
                     String out = c.mutate(Math.round(v.getFloat("rads")), pl.rnd);
-                    if (out.startsWith("d100")) c.lastMutation = c.clock;
+                    if (out.startsWith("d100")) c.hold("mutation", 8760);
                     say(x, out);
                     tellGm(x.getName() + " expelled rads: " + out);
                 }), Menus::actions);
@@ -914,7 +912,7 @@ final class Menus {
         if (!t.dead && t.breathingStage())
             b.add(btn("Breathe for him", "the breathing stage (an opioid and a second depressant): you keep his breath going until the drugs wear off "
                     + "(or give naloxone)", x -> {
-                t.breathHelpUntil = t.now() + BREATH_HELP_HOURS;
+                Poison.breathe(t, BREATH_HELP_HOURS);
                 say(x, "you breathe for " + o.name() + ": his Oxygen holds while you stay with him");
                 o.tell(p.getName() + " breathes for you", NamedTextColor.GREEN);
                 on(x, whoOf(o.entity()));
@@ -990,9 +988,9 @@ final class Menus {
         if (!t.inArrest()) { say(p, "! " + o.name() + " is not in clinical death"); return; }
         String block = t.arrestBlock();
         if (block != null) { say(p, "! the heart would stop again: " + block); return; }
-        if (t.now() - t.lastReviveTry < 1.0 / 60 - 1e-9) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
+        if (t.holds("revive")) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
         if (eq.equals("adrenaline") && !Items.take(p, "gear:Adrenaline")) return;
-        t.lastReviveTry = t.now();
+        t.hold("revive", 1.0 / 60);
         boolean none = !Meds.holds(p, t);   // TODO 16: golden blood
         String bag = none ? "" : Meds.spend(p, t);
         double ch = t.revivalChance(me.skill("Medicine"), Rules.EQUIPMENT.get(eq));
@@ -1030,8 +1028,8 @@ final class Menus {
         if (o == null) return;
         Character me = pl.character(p), t = o.c();
         if (Emp.pumpOff(t) == null || !t.inArrest()) { say(p, "! " + o.name() + "'s heart is not stopped by an EMP"); return; }
-        if (t.now() - t.lastReviveTry < 1.0 / 60 - 1e-9) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
-        t.lastReviveTry = t.now();
+        if (t.holds("revive")) { say(p, "! one try a game minute: the GM passes time (or a fight's rounds)"); return; }
+        t.hold("revive", 1.0 / 60);
         String r = Emp.restart(t, me.skill("Engineering"), pl.rnd);
         say(p, o.name() + ": " + r);
         o.tell(r, r.startsWith("!") ? NamedTextColor.RED : NamedTextColor.GREEN);
@@ -1157,6 +1155,7 @@ final class Menus {
             case "bandage" -> "Bandage|Rag dressing";
             case "tq" -> "Tourniquet";
             case "fluids" -> "Saline";
+            case "oxygen" -> "Oxygen cylinder";
             case "antivenom-im" -> "Antivenom";
             case "antivenom-iv" -> "Antivenom+Saline";
             case "varespladib" -> "Varespladib";
@@ -1202,8 +1201,9 @@ final class Menus {
             String r = Feats.by(me, () -> Poison.treat(t, act, limb, me.skill("Survival"), me.skill("Medicine"), asleep, pl.rnd));
             if (!r.startsWith("!")) {
                 String used = takeFor(x, poisonNeeds(act));
-                if (act.equals("breathing") && t.poisonBreathing && Meds.take(x, "Oxygen cylinder", 1) == 1) {
-                    t.oxygenUntil = t.now() + Meds.OXYGEN_HOURS;
+                if (act.equals("breathing") && Meds.take(x, "Oxygen cylinder", 1) == 1) {
+                    Poison.breathe(t, Meds.OXYGEN_HOURS);
+                    Poison.oxygen(t);
                     used = "an oxygen cylinder (" + Math.round(Meds.OXYGEN_HOURS) + " hours)";
                 }
                 if (anaesthesia != null) used = (used.isEmpty() ? "" : used + ", ") + "anaesthesia (" + anaesthesia + ")";
@@ -2552,12 +2552,6 @@ final class Menus {
         b.add(btn(c.air ? "No air here" : "Air again", c.air ? "buried, sealed, a flooded room: Oxygen −1 a round (under water is read from the world)"
                 : "he breathes the place's air again", x -> { c.air = !c.air; o.tell(c.air ? "You can breathe here again." : "There is NO AIR here.", NamedTextColor.GOLD); airMenu(x, o); }));
         b.add(btn("Gas zones (the world)", "a gas over an area, for everyone in it: the usual way (Marek 11-18: localized)", Menus::zonesMenu));
-        b.add(btn("No gas of his own", "his own setting below is for a statblock with no body or a quick test; a zone wins over it",
-                x -> { setGas(o, "", 1); airMenu(x, o); }));
-        for (Rules.Gas gs : Rules.GASES.values()) if (!Zones.NOT_BREATHED.contains(gs.name()))
-            b.add(btn(Hud.cap(gs.name()), gs.where() + ": " + gs.text(), x -> pick(x, Hud.cap(gs.name()) + " · " + o.name(), gs.text(),
-                    List.of("I", "II", "III"), s -> "Strength " + s, s -> "× " + strengthOf(s) + " the row",
-                    (y, s) -> { setGas(o, gs.name(), strengthOf(s)); airMenu(y, o); }, back)));
         Rules.Gas here = c.gasHere();
         if (here != null && here.ignites())
             b.add(btn("! Set the " + here.name() + " off", "a spark or a flame: a blast as a grenade's (" + Combat.GRENADE_MIN + "-" + Combat.GRENADE_MAX
@@ -2567,19 +2561,19 @@ final class Menus {
                 String r = "the " + here.name() + " goes off: " + Hud.hit(c, dmg, "normal");
                 String e = c.blast(0, Combat.GRENADE_RADIUS, pl.rnd);
                 if (!e.isEmpty()) r += "; " + e;
-                c.gas = "";
+                if (o.entity() instanceof org.bukkit.entity.LivingEntity le) { Zones.Zone z = pl.zones.at(le.getEyeLocation()); if (z != null) pl.zones.remove(z); }
+                c.zoneGas = "";
                 say(x, o.name() + ": " + r);
                 o.tell(r, NamedTextColor.RED);
                 airMenu(x, o);
             }));
         if (o.entity() != null)
-            b.add(btn("The same for everyone within 8 blocks", "copies " + o.name() + "'s air and gas to everyone around him", x -> {
+            b.add(btn("The same for everyone within 8 blocks", "copies " + o.name() + "'s air to everyone around him", x -> {
                 List<String> who = new ArrayList<>();
                 for (org.bukkit.entity.Entity e : o.entity().getNearbyEntities(8, 8, 8)) {
                     Who w = whoOf(e);
                     if (w == null) continue;
                     w.c().air = c.air;
-                    setGas(w, c.gas, c.gasStrength);
                     who.add(w.name());
                 }
                 say(x, who.isEmpty() ? "nobody else within 8 blocks" : "the same air for " + String.join(", ", who));
@@ -2590,16 +2584,6 @@ final class Menus {
         menu(g, "Air and gas · " + o.name(), List.of(line(now, NamedTextColor.WHITE),
                 line("Each round inside unprotected (03b §3c, game numbers). Oxygen moves only with game time: a fight's rounds or Pass time.", NamedTextColor.GRAY)),
                 b, x -> gmOn(x, o));
-    }
-
-    static void setGas(Who o, String gas, int strength) {
-        Character c = o.c();
-        c.gas = gas;
-        c.gasStrength = strength;
-        if (gas.isEmpty() || !Rules.GASES.get(gas).bad()) c.badAirRounds = 0;
-        if (gas.isEmpty() || !gas.equals("mercury vapour")) c.mercuryHours = 0;
-        Rules.Gas g = c.gasHere();
-        o.tell(g == null ? "The air here is clean." : "The air here: " + g.name() + " " + Rules.roman(strength) + " (" + g.text() + ")", NamedTextColor.GOLD);
     }
 
     /** The two corners a GM has marked for a box zone (the blocks he looked at). */
@@ -2815,11 +2799,11 @@ final class Menus {
         Character c = o.c();
         List<Ui.Btn> b = new ArrayList<>();
         BiConsumer<Player, String> done = (x, r) -> { say(x, o.name() + ": " + r); o.tell(r, NamedTextColor.GOLD); paMenu(x, o); };
-        if (!c.paTrained) {
+        if (!c.paTrained()) {
             b.add(btn("Taught for 10 hours", "by anyone trained: 10 hours teach it [EXAMPLE]", x -> done.accept(x, c.paTaught(10))));
             b.add(btn("Taught for 1 hour", "one hour of a lesson (= 10 hours worn)", x -> done.accept(x, c.paTaught(1))));
-            b.add(btn("Known from before", "a soldier's past: trained at once", x -> { c.paTrained = true; done.accept(x, "Power Armour Training known"); }));
-        } else b.add(btn("Take it away", "set by mistake", x -> { c.paTrained = false; c.paHours = 0; done.accept(x, "Power Armour Training removed"); }));
+            b.add(btn("Known from before", "a soldier's past: trained at once", x -> { c.paHours = Character.PA_SELF_HOURS; done.accept(x, "Power Armour Training known"); }));
+        } else b.add(btn("Take it away", "set by mistake", x -> { c.paHours = 0; done.accept(x, "Power Armour Training removed"); }));
         menu(g, "Power Armour Training · " + o.name(), List.of(line(c.paText(), NamedTextColor.WHITE),
                 line("Untrained, a power armour is dead weight: no Strength, no cooling, its full weight to the class.", NamedTextColor.GRAY)), b, x -> gmOn(x, o));
     }

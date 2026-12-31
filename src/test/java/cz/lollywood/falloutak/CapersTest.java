@@ -129,14 +129,14 @@ class CapersTest extends MockGame {
         PlayerMock p = player();
         Character c = hold(plugin.character(p), "arag");
         assertEquals(1, Capers.misfortune(plugin.battle, p.getLocation(), 1));
-        c.jinx = true;
+        c.switched.add("jinx");
         assertEquals(Capers.WORST, Capers.misfortune(plugin.battle, p.getLocation(), 1));
         assertEquals(1, Capers.misfortune(plugin.battle, p.getLocation().clone().add(Capers.AURA + 5, 0, 0), 1), "only near him");
         Battle.Target t = Arena.target(Arena.FOES.get("dogs"), "a dog", new Random(1));
         int hp = t.hp;
         assertTrue(Capers.curse(plugin.battle, p.getLocation(), t).contains("itself"));
         assertTrue(t.hp < hp);
-        c.jinx = false;
+        c.switched.clear();
         assertEquals("", Capers.curse(plugin.battle, p.getLocation(), t));
     }
 
@@ -169,7 +169,7 @@ class CapersTest extends MockGame {
         Character c = hold(plugin.character(p), "spokesman");
         int[] ran = {0};
         assertFalse(Capers.loaded(p, c, "x", 40, () -> ran[0]++), "off");
-        c.loaded = true;
+        c.switched.add("loaded");
         assertFalse(Capers.loaded(p, c, "x", 40, () -> ran[0]++), "no GM: the dice fall");
         PlayerMock gm = player(3, 3, true);
         assertTrue(Capers.loaded(p, c, "a raider, SMG", 40, () -> { ran[0]++; assertTrue(Laurels.roll(c, 40, 5, 0, 5, 0, false, dice(99, 99, 50), new StringBuilder()).crit()); }));
@@ -205,7 +205,7 @@ class CapersTest extends MockGame {
         Character g = hold(Character.sample("Gun"), "genkar");
         IntSupplier bad = dice(95, 95, 50);
         assertFalse(Laurels.roll(g, 10, 5, 0, 5, 0, false, bad, new StringBuilder()).hit());
-        g.rightCrit = true;
+        g.switched.add("rightCrit");
         assertTrue(Laurels.roll(g, 10, 5, 0, 5, 0, false, dice(95, 95, 50), new StringBuilder()).crit());
         assertEquals(1, Asks.open().size());
         assertTrue(Asks.open().get(0).text.contains("10 %"));

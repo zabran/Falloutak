@@ -146,15 +146,14 @@ final class Evolution {
 
     static int stingsLeft(Character c) {
         if (c.other("sting") <= 0) return 0;
-        return c.evoStingDay != day(c) ? STINGS_A_DAY : Math.max(0, STINGS_A_DAY - c.evoStings);
+        return Math.max(0, STINGS_A_DAY - Feats.today(c, "sting", day(c)));
     }
 
     /** The sting's poison when one is left today, else 0 (the battle's mode). */
     static int stingReady(Character c) { return c != null && stingsLeft(c) > 0 ? (int) Math.round(c.other("sting")) : 0; }
 
     static void stingUsed(Character c) {
-        if (c.evoStingDay != day(c)) { c.evoStingDay = day(c); c.evoStings = 0; }
-        c.evoStings++;
+        Feats.useToday(c, "sting", day(c));
     }
 
     /** Keratin plates: DT +2 on the torso (T1), the arms (T2), the legs (T3), the head (T4); never the eyes or the groin [the order mine]. */

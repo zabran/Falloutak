@@ -134,7 +134,6 @@ final class Dears {
     /** All he knows, as they stand today: who has not seen him for a month forgets him a little each week. */
     static List<Dear> of(Character c) {
         if (c == null) return List.of();
-        old(c);
         int day = Diplomacy.day();
         for (Dear d : c.dears) {
             if (d.home || d.held || d.liking <= 0) continue;
@@ -145,18 +144,6 @@ final class Dears {
             if (d.liking < LOVES) d.inside = false;
         }
         return c.dears;
-    }
-
-    /** 0.346.0's charm was a whole people's: whoever it was among them becomes somebody. */
-    private static void old(Character c) {
-        if (c.charms.isEmpty() && c.charmDay.isEmpty()) return;
-        for (var e : c.charms.entrySet()) if (e.getValue() > 0 && !CHILDREN.contains(e.getKey())) {
-            Dear d = make(c, e.getKey(), "", job(e.getKey()), false, new Random(e.getKey().hashCode()));
-            d.liking = Math.min(LOVES, 4 * e.getValue());
-            if (e.getKey().equals(c.loveOf) && !c.love.isEmpty() && c.dears.stream().noneMatch(x -> loves(c, x))) { if (c.love.startsWith("one of ")) c.love = d.name; else d.name = c.love; }
-        }
-        c.charms.clear();
-        c.charmDay.clear();
     }
 
     static Dear make(Character c, String f, String town, String job, boolean head, Random r) {
@@ -491,7 +478,7 @@ final class Dears {
             int held = Bribe.held(c, key(d));
             if (held > 0) lines.add(line("Your gift: +" + held + " this evening.", NamedTextColor.GREEN));
             else b.add(btn("Bring " + d.him() + " something", "a thing of yours worth " + Bribe.LEAST + " and more: +" + GIFT + " this evening, +" + TASTE + " if it is what " + d.he() + " likes",
-                    x -> Bribe.pick(pl, x, d.him(), false, (y, what) -> { int n = TASTES.get(d.taste).contains(what) ? TASTE : GIFT; Character k = pl.character(y); k.slip = n; k.slipTo = key(d); pl.save(y.getUniqueId()); say(y, d.name + " takes the " + what.toLowerCase(java.util.Locale.ROOT) + (n == TASTE ? " and lights up" : "") + ": +" + n + "."); }, again)));
+                    x -> Bribe.pick(pl, x, d.him(), false, (y, what) -> { int n = TASTES.get(d.taste).contains(what) ? TASTE : GIFT; Character k = pl.character(y); Bribe.slip(k, key(d), n); pl.save(y.getUniqueId()); say(y, d.name + " takes the " + what.toLowerCase(java.util.Locale.ROOT) + (n == TASTE ? " and lights up" : "") + ": +" + n + "."); }, again)));
         } else lines.add(line("An evening with " + d.him() + ": " + no + ".", NamedTextColor.DARK_GRAY));
         if (d.liking >= LIKES) {
             b.add(btn("How is it among your people?", "their rule, who stands behind the leader, who plots", x -> { List<Component> l = new ArrayList<>(); for (String s : Standing.read(d.f)) l.add(line(s, l.isEmpty() ? NamedTextColor.GOLD : NamedTextColor.WHITE)); Menus.menu(x, d.name + " tells you", l, new ArrayList<>(), again); }));

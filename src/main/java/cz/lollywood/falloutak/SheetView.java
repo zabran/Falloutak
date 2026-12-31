@@ -136,7 +136,7 @@ public final class SheetView {
                         c("Carry", WHITE), r(f(Math.round(c.carriedKg * 10) / 10.0) + " / " + f(Math.round(c.capacityKg() * 10) / 10.0),
                                 c.loadTier() > 0 ? NamedTextColor.RED : WHITE), c("kg", HOW))
                 .row(tip("Luck % + Sneak / 10 %", null), c("Crit chance", WHITE), r(f(Rules.critChance(now, sk[Rules.skillIndex("Sneak")])), WHITE), c("%", HOW))
-                .row(tip("2 × I + template " + c.templateSkillPoints, null),
+                .row(tip("2 × I + template " + c.templateSkillPoints(), null),
                         c("Skill pts a level", WHITE), r(String.valueOf(c.skillRate()), NamedTextColor.YELLOW), NONE)
                 .row(Icons.tip("glowstone_dust", "stat_rads", "here " + f(c.locationRads) + " rads an hour", Data.note("Character", "Rads")),
                         c("Radiation", WHITE), r(f(Math.round(c.survival.get(Rules.Stat.RADS))), NamedTextColor.YELLOW), c("rads", HOW));
@@ -152,7 +152,7 @@ public final class SheetView {
 
         Table who = panel("Who")
                 .row(c("Player", WHITE), c(c.player, WHITE), NONE)
-                .row(tip("HP +" + c.hpBonus() + " · skill points +" + c.templateSkillPoints + " a level · " + c.tpl().perkText()
+                .row(tip("HP +" + c.hpBonus() + " · skill points +" + c.templateSkillPoints() + " a level · " + c.tpl().perkText()
                                 + "\nthe " + c.tpl().family() + " family" + (c.tpl().premium() ? " · premium (CoS " + c.tpl().cosPoints() + " points)" : ""), null),
                         c("Template", WHITE), c(c.template, NamedTextColor.GOLD), NONE)
                 .row(tip("XP " + c.xp + " / " + Rules.xpForLevel(c.level + 1) + " to level " + (c.level + 1) + (c.perkRate() > 0 ? "\nnext perk at level "
@@ -371,7 +371,7 @@ public final class SheetView {
 
     private static void bodyPage(Character c, List<List<Component>> body) {
         Data.Template tp = c.tpl();
-        StringBuilder how = new StringBuilder("HP +" + c.hpBonus() + " · skill points +" + c.templateSkillPoints + " a level · " + tp.perkText());
+        StringBuilder how = new StringBuilder("HP +" + c.hpBonus() + " · skill points +" + c.templateSkillPoints() + " a level · " + tp.perkText());
         if (!tp.senses().isEmpty()) how.append("\n").append(tp.senses());
         if (tp.fallFactor() != 1) how.append("\nfalls × ").append(f(tp.fallFactor()));
         if (tp.deathWindow() != 1) how.append("\nthe clinical death window × ").append(f(tp.deathWindow()));
@@ -469,8 +469,7 @@ public final class SheetView {
         String airS = c.noAir() ? "Oxygen −1 a round" : baseAir ? "P −1, I −1: more people below ground than its air units serve" : g == null ? "Oxygen +5 a round" : c.shielded(g) ? (c.eyesShielded(g) ? "kept out" : "breath kept out") : "unprotected";
         t.row(tip((g == null ? "" : g.name() + ", each round inside: " + g.text() + "\n")
                                 + "Oxygen counts ROUNDS (a round = 6 s of game time): −1 without air or with a held breath, +5 in clean air, only to half in"
-                                + " bad air; the GM sets the place's air and gas (03b §3c)" + (c.coUntil > c.now() ? "\nCO: Poison cures at half speed until "
-                                + SheetView.hours(c.coUntil - c.now()) + " from now (full on bottled oxygen)" : ""), null),
+                                + " bad air; the GM sets the place's air and gas (03b §3c)" + (c.inSlot(Character.CO) != null ? "\nCarbon monoxide in the blood: Poison cures at half speed (bottled oxygen washes it out)" : ""), null),
                         c("Air", WHITE), r(airV, g == null && !c.noAir() && !baseAir ? NamedTextColor.GREEN : NamedTextColor.GOLD), c(airS, HOW), NONE, NONE)
                 .row(tip("ringing −1, one burst eardrum −1, deaf −2, a lasting loss −1, earplugs −1 while worn; the worst counts (03b §3c)", null),
                         c("Ears", WHITE), r(c.hearingLoss() == 0 ? "P ±0" : "P −" + c.hearingLoss(), c.hearingLoss() == 0 ? NamedTextColor.GREEN : NamedTextColor.GOLD),
@@ -521,7 +520,7 @@ public final class SheetView {
         l.row(tip("by the worn weight, " + f(Math.round(c.wornKg() * 10) / 10.0) + " kg (a running power armour counts half): light to 6 kg; medium to 13, Sneak −10 %;"
                         + "\nheavy to 25, Sneak −25 %, AP −1; super-heavy, Sneak −40 %, AP −2 (05c §3b)", null), c("Class: " + Character.CLASS_NAMES[cls], WHITE), NONE, NONE, NONE);
         l.row(tip("05c §3c: " + c.paText() + "\nuntrained, a power armour is dead weight: no Strength, no cooling, its full weight", null),
-                c("PA training: " + (c.paTrained ? "yes" : Math.round(c.paHours) + "/100 h"), WHITE), NONE, NONE, NONE);
+                c("PA training: " + (c.paTrained() ? "yes" : Math.round(c.paHours) + "/100 h"), WHITE), NONE, NONE, NONE);
         l.row(tip("the outfit (05c §6): from 16 − Isolation DT to 31 − Isolation DT + Heat DT (a cooled suit: 31 + Heat DT);\nordinary clothes 10-25 °C;"
                         + " the boots keep out water " + Math.round(c.bootsWater() * 100) + " % (trench foot)", null), c("Comfort: " + cf[0] + " to " + cf[1] + " °C", WHITE), NONE, NONE, NONE);
 

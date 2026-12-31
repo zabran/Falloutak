@@ -52,7 +52,7 @@ final class Try {
         return left <= 1e-9 ? "" : "! it was just tried: again in " + (left >= 48 ? Txt.f(Math.ceil(left / 24)) + " days" : left >= 1 ? Txt.f(Math.ceil(left)) + " h" : Txt.f(Math.ceil(left * 60)) + (left * 60 <= 1 ? " minute" : " minutes"));
     }
 
-    static void wait(Character on, String what, double hours) { on.tries.values().removeIf(t -> t <= on.now()); on.tries.put(what, on.now() + hours); }
+    static void wait(Character on, String what, double hours) { on.tries.entrySet().removeIf(t -> t.getValue() <= on.now() && !t.getKey().startsWith("gift:")); on.tries.put(what, on.now() + hours); }
 
     // ------------------------------------------------------------------ the harms
     static String pain(Character t, Roll r) {

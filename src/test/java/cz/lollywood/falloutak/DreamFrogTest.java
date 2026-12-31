@@ -52,9 +52,8 @@ class DreamFrogTest extends MockGame {
         assertFalse(Dream.dreaming(c));
         c.holdingBreath = false;
         c.wearing.add("Small gas mask");
-        c.maskFilters.add("gas");
         assertFalse(Dream.breathe(c), "a gas mask with a gas filter too");
-        c.maskFilters.clear();
+        c.wearing.clear();
         assertTrue(Dream.breathe(c), "a mask without its filter does not");
     }
 

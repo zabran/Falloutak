@@ -1067,7 +1067,7 @@ final class Barter implements Listener {
     /** His first sale here, and he holds The Market's First Hour: his Economy +15 for what he sells. */
     boolean firstHour(Screen s) {
         Character c = pl.character(s.p);
-        return Achievements.has(c, "The Market's First Hour") && !c.marketsSold.contains(market(s));
+        return Achievements.has(c, "The Market's First Hour") && !c.metKinds.contains("market:" + market(s));
     }
 
     /** The deal's difference before the thing: his Economy against theirs, +50 he starts it, their reputation (20th). */
@@ -1318,7 +1318,7 @@ final class Barter implements Listener {
         s.theirs.clear();
         Talks.bartered = true;
         if (Talks.angry == 0) Talks.ask = 1;   // the next deal opens at their price
-        if (first) { pl.character(s.p).marketsSold.add(market(s)); pl.save(s.p.getUniqueId()); }
+        if (first) { pl.character(s.p).metKinds.add("market:" + market(s)); pl.save(s.p.getUniqueId()); }
         String faction = s.m.e.kind().key(), extra = "";
         int rep = Math.min(OVERPAY_MAX, (mine - theirs) / OVERPAY);
         if (rep > 0) extra += " " + Reputation.change(faction, rep, s.p.getName() + " gave " + (mine - theirs) + " more than their price", "the game");

@@ -45,11 +45,10 @@ final class Bodies {
     static final double BODY_BLOOD = 0.07, MAN_BLOOD_L = 2.5;
 
     // ------------------------------------------------------------------ the electric organ
-    static int zapsLeft(Character c) { return c == null || c.other("discharge") <= 0 ? 0 : c.zapDay != Evolution.day(c) ? ZAPS : Math.max(0, ZAPS - c.zaps); }
+    static int zapsLeft(Character c) { return c == null || c.other("discharge") <= 0 ? 0 : Math.max(0, ZAPS - Feats.today(c, "zap", Evolution.day(c))); }
 
     static void zapUsed(Character c) {
-        if (c.zapDay != Evolution.day(c)) { c.zapDay = Evolution.day(c); c.zaps = 0; }
-        c.zaps++;
+        Feats.useToday(c, "zap", Evolution.day(c));
         anHourOfFood(c);
     }
 
@@ -68,7 +67,7 @@ final class Bodies {
     /** The healing rate he has while fed: his template's, or its gene's in another body. */
     static int fedHealing(Character c) { return Math.max(0, c.tpl().healingRateFed() + (int) Math.round(c.other("healing_rate_fed"))); }
 
-    static boolean fed(Character c) { return takesBlood(c) && c.timeAbs() - c.bloodAt <= FED_H; }
+    static boolean fed(Character c) { return takesBlood(c) && c.holds("blood"); }
 
     /** Why he drinks no blood now, or null. */
     static String noBlood(Character c) {
@@ -85,7 +84,7 @@ final class Bodies {
         double surv = 1 + c.skill("Survival") / 100, food = Meals.PORTION * surv, water = BLOOD_L * BLOOD_WATER * Meals.LITRE * surv;
         Meals.bump(c, Stat.FOOD, food);
         Meals.bump(c, Stat.WATER, water);
-        c.bloodAt = c.timeAbs();
+        c.hold("blood", FED_H);
         c.bloodMeal = true;
         return "Half a litre of blood (" + from + "): Food +" + Math.round(food) + ", Water +" + Math.round(water) + (fedHealing(c) > 0 ? "; fed: healing +" + fedHealing(c) + " for a day" : "");
     }

@@ -80,7 +80,7 @@ class ElevatorsTest extends MockGame {
         PlayerMock p = at(1, 0);
         Character c = CapersTest.hold(plugin.character(p), "arag");
         assertTrue(e.ride(p, 1).startsWith("!"));
-        c.jinx = true;
+        c.switched.add("jinx");
         assertFalse(e.ride(p, 1).startsWith("!"), "it comes when it is called");
     }
 

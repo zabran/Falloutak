@@ -277,9 +277,9 @@ final class Meds {
         }
         switch (name) {
             case "Vitamin C tablets" -> {   // TODO 7: a bottle of 90, a tablet a day; a second bottle adds to the first
-                c.vitaminAt = Math.max(c.now(), c.vitaminAt + 24) + (VITAMIN_C_DAYS - 1) * 24.0;
+                c.hold("vitamin C", c.left("vitamin C") + VITAMIN_C_DAYS * 24.0);
                 return "Vitamin C tablets: a bottle of " + VITAMIN_C_DAYS + ", a tablet a day: every day a vitamin C day for "
-                        + Math.round((c.vitaminAt - c.now()) / 24 + 1) + " days (scurvy, 04b §3c)";
+                        + Math.round(c.left("vitamin C") / 24) + " days (scurvy, 04b §3c)";
             }
             case "Blood bag", GOLD -> {
                 String no = wrong(c, name);

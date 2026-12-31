@@ -123,22 +123,9 @@ class SurvivalDraftTwoTest extends MockGame {
         double sv = c.skills(true)[Rules.skillIndex("Survival")];
         assertEquals(1.5 * 1.3 * (75 + 5 * e + sv / 2), c.max(Rules.Stat.WATER), 1e-9);   // the 159th: x 1.3
         assertEquals(10 * (50 + 10 * e + sv / 2), c.max(Rules.Stat.FOOD), 1e-9);
-        // a save from before 0.114.0 (no "bars"): its water and food were of the old bars, they keep their share
         at(c, Rules.Stat.FOOD, 0.05);
         at(c, Rules.Stat.WATER, 0.5 / 1.5);
         double food = c.survival.get(Rules.Stat.FOOD), water = c.survival.get(Rules.Stat.WATER);
-        String json = Store.toJson(c).replaceAll("\"bars\":\\s*\\d,?", "");
-        Character old = Store.fromJson(json);
-        assertEquals(0, old.bars);
-        old.migrate();
-        assertEquals(3, old.bars);
-        assertEquals(10 * food, old.survival.get(Rules.Stat.FOOD), 1e-6);
-        assertEquals(1.5 * 1.3 * water, old.survival.get(Rules.Stat.WATER), 1e-6, "x 1.5 (0.114.0), then x 1.3 (the 159th)");
-        // a save of 0.114.0 to the 159th ("bars": 2): its water x 1.3, so its share of the bar stays
-        Character two = Store.fromJson(Store.toJson(c).replaceAll("\"bars\":\\s*\\d", "\"bars\": 2"));
-        two.migrate();
-        assertEquals(3, two.bars);
-        assertEquals(1.3 * water, two.survival.get(Rules.Stat.WATER), 1e-6);
         Character now = Store.fromJson(Store.toJson(c));
         now.migrate();
         assertEquals(food, now.survival.get(Rules.Stat.FOOD), 1e-6, "a new save is not rescaled");

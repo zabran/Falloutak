@@ -32,16 +32,20 @@ final class Bribe {
     static int by(Character c) { return c == null ? 0 : (int) Math.round(c.other(KEY)); }
 
     /** What he slipped {@code who} and has not used yet. */
-    static int held(Character c, String who) { return c != null && who.equals(c.slipTo) ? c.slip : 0; }
+    static int held(Character c, String who) { return c == null ? 0 : c.featUses.getOrDefault(SLIP + who, 0); }
 
     /** The word is spoken: what he slipped them counts now and never again. */
     static int spend(Character c, String who) {
         int n = held(c, who);
-        if (n > 0) { c.slip = 0; c.slipTo = ""; }
+        if (n > 0) slip(c, "", 0);
         return n;
     }
 
-    static void slip(Character c, String who) { c.slip = by(c); c.slipTo = who; }
+    static void slip(Character c, String who) { slip(c, who, by(c)); }
+
+    private static final String SLIP = "slipped to ";
+    /** What he slipped somebody and has not used (%): one at a time ({@code n} 0: none any more). */
+    static void slip(Character c, String who, int n) { c.featUses.keySet().removeIf(k -> k.startsWith(SLIP)); if (n > 0) c.featUses.put(SLIP + who, n); }
 
     /** On a page where somebody is to be persuaded: what he slipped them already, or the button to do it. */
     static void button(FalloutakPlugin pl, Player p, String who, String whom, List<Component> lines, List<Ui.Btn> b, Consumer<Player> back) { button(pl, p, who, whom, false, lines, b, back); }

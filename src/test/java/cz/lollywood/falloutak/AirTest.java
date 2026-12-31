@@ -70,7 +70,7 @@ class AirTest {
     @Test
     void heldBreathAndBadAir() {
         Character c = human();
-        c.gas = "chlorine";
+        c.zoneGas = "chlorine";
         c.holdingBreath = true;
         Hud.round(c, new Random(1));
         assertEquals(12, oxygen(c), 1e-9);
@@ -78,33 +78,32 @@ class AirTest {
         for (int k = 0; k < 12; k++) Hud.round(c, new Random(1));
         assertFalse(c.holdingBreath);                                           // nobody holds it to the end: a gasp
         Character b = human();
-        b.gas = "bad air";
+        b.zoneGas = "bad air";
         b.survival.put(Rules.Stat.OXYGEN, 2.0);
         Hud.round(b, new Random(1));
         Hud.round(b, new Random(1));
         assertEquals(6.5, oxygen(b), 1e-9);                                     // refills only to half
         int p0 = b.attrs(false)[Rules.P];
-        Hud.pass(b, 60);
-        assertEquals(p0 - 1, b.attrs(false)[Rules.P]);                          // after an hour P −1 (and I −1)
+        b.zoneGas = "";
+        assertEquals(p0 + 1, b.attrs(false)[Rules.P]);                          // in it P −1 (and I −1), out of it nothing
     }
 
     @Test
     void smokeMaskAndFilters() {
         Character c = human();
         double res = c.resistances()[2] / 100;
-        c.gas = "smoke";
+        c.zoneGas = "smoke";
         Hud.round(c, new Random(1));
         assertEquals(12, oxygen(c), 1e-9);                                      // smoke: Oxygen −1
         // smoke +2 and its CO +3, × (1 − the poison resistance), which the smoke's own P −1 and the new Poison stage lower a little
         assertEquals((2 + 3) * (1 - res), c.survival.get(Rules.Stat.POISON), 0.05);
-        assertTrue(c.coUntil > c.now());
+        assertNotNull(c.inSlot(Character.CO), "a day of it in the blood, on the sheet as any effect");
         assertEquals(-1, c.gasPenalty()[0]);
         assertEquals(-10, c.gasPenalty()[1]);
         // a gas mask with the gas filter keeps the smoke out and its CO too (Marek's 151st: one filter for every gas)
         Character m = human();
-        m.gas = "smoke";
+        m.zoneGas = "smoke";
         m.wearing.add("Gas mask");
-        m.maskFilters.add("gas");
         m.survival.put(Rules.Stat.OXYGEN, 5.0);
         Hud.round(m, new Random(1));
         assertEquals(10, oxygen(m), 1e-9);                                      // breathes: +5
@@ -112,8 +111,8 @@ class AirTest {
         assertEquals(0, m.gasPenalty()[1]);
         // strength III triples the row
         Character s = human();
-        s.gas = "chlorine";
-        s.gasStrength = 3;
+        s.zoneGas = "chlorine";
+        s.zoneStrength = 3;
         assertEquals(-6, s.gasPenalty()[0]);
     }
 
@@ -127,7 +126,7 @@ class AirTest {
         Character t4 = human();
         assertNull(t4.fit(Data.IMPLANTS.get("Lung Filter"), 4, null));
         assertEquals(0, t4.gasFactor(co), 1e-9);                               // T IV: harmless, CO too
-        t4.gas = "carbon monoxide";
+        t4.zoneGas = "carbon monoxide";
         Hud.round(t4, new Random(1));
         assertEquals(0, t4.survival.get(Rules.Stat.POISON), 1e-9);
         assertEquals(1, t4.gasFactor(Rules.GASES.get("bad air")), 1e-9);        // never bad air
@@ -140,15 +139,30 @@ class AirTest {
         assertEquals(1, hl.gasFactor(cl), 1e-9);
     }
 
+    /** TODO 269, 20: who smells it holds a full breath at the first whiff; carbon monoxide has no smell. */
+    @Test
+    void aKeenNoseHoldsTheBreathAtTheFirstWhiff() {
+        for (String gas : new String[]{"chlorine", "carbon monoxide"}) {
+            Character c = human();
+            c.add(new Character.Effect("A nose", "gene", "", true, new int[7], new java.util.LinkedHashMap<>(Map.of("nose", 1.0)), 0, null, 100));
+            c.zoneGas = gas;
+            Hud.round(c, new Random(1));
+            assertEquals(gas.equals("chlorine"), c.holdingBreath, gas);
+            assertEquals(gas.equals("chlorine"), c.survival.get(Rules.Stat.POISON) < 1e-9, gas);
+            c.holdingBreath = false;   // he breathes after all: with less than a full breath nobody holds it for him
+            if (gas.equals("chlorine")) { Hud.round(c, new Random(1)); assertFalse(c.holdingBreath); }
+        }
+    }
+
     @Test
     void riotGasLingers() {
         Character c = human();
         int ap0 = c.apMax();
-        c.gas = "riot gas";
+        c.zoneGas = "riot gas";
         assertArrayEquals(new int[]{-3, -20, -2}, c.gasPenalty());
         assertEquals(ap0 - 2, c.apMax());
         Hud.round(c, new Random(1));
-        c.gas = "";
+        c.zoneGas = "";
         assertArrayEquals(new int[]{-3, -20, -2}, c.gasPenalty());             // 10 minutes after
         Hud.pass(c, 10.5);
         assertArrayEquals(new int[]{0, 0, 0}, c.gasPenalty());
@@ -238,15 +252,14 @@ class AirTest {
         zs.reach(++rb);                                                         // one gets ahead: round 5
         assertEquals(1, zs.list.size());                                        // the cloud is spent; the hall lasts
         zs.reach(++ra);                                                         // the other catches up: nothing more ages
-        // a character in a zone breathes the zone's gas at its strength, before his own setting
+        // a character in a zone breathes the zone's gas at its strength
         Character c = human();
-        c.gas = "smoke";
         c.zoneGas = "chlorine";
         c.zoneStrength = 2;
         assertEquals("chlorine", c.gasHere().name());
         assertEquals(-4, c.gasPenalty()[0]);
         c.zoneGas = "";
-        assertEquals("smoke", c.gasHere().name());
+        assertNull(c.gasHere());
         // acid fog burns bare skin; a hazard suit keeps it off (Marek 11-18)
         Character a = human();
         a.zoneGas = "acid fog";
@@ -265,7 +278,6 @@ class AirTest {
         Character small = human();
         small.zoneGas = "chlorine";
         small.wearing.add("Small gas mask");
-        small.maskFilters.add("gas");
         Hud.round(small, new Random(1));
         assertEquals(0, small.survival.get(Rules.Stat.POISON), 1e-9);
         assertEquals(-2, small.gasPenalty()[0]);                               // chlorine's P −2 on bare eyes
@@ -273,14 +285,13 @@ class AirTest {
         Character big = human();
         big.zoneGas = "chlorine";
         big.wearing.add("Gas mask");
-        big.maskFilters.add("gas");
         assertEquals(0, big.gasPenalty()[0]);
         assertFalse(big.envHarm());                                             // nothing gets through: no rounds
         big.zoneGas = "smoke";
         assertFalse(big.envHarm());                                             // the 151st: the one filter keeps the smoke's CO out too
         Character old = human();
         old.setArmour(Map.of("Head", new Character.Worn("Gas mask", "Head", 100)), false, true);   // a CO filter carried from before
-        assertTrue(old.maskFilters.contains("gas"));
+        assertTrue(old.wearing.contains("Gas mask"));
         // the rounds run while the environment hurts: no air, a held breath, a gas that acts each round; not methane, bad air, mercury
         Character c = human();
         assertFalse(c.envHarm());

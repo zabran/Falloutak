@@ -86,15 +86,15 @@ class FleshTest extends MockGame {
         int ch = c.attr(Rules.C, false);
         Feats.state(c, false, false);
         assertEquals(ch, c.attr(Rules.C, false), "nobody knows");
-        c.fleshSeen = c.now();
+        c.hold("seen at it", 24 * Flesh.SEEN_DAYS);
         Feats.state(c, false, false);
         assertEquals(ch - 2, c.attr(Rules.C, false));
-        c.fleshSeen = c.now() - 24 * Flesh.SEEN_DAYS;
+        c.tries.clear();
         Feats.state(c, false, false);
         assertEquals(ch, c.attr(Rules.C, false), "forgotten");
         PlayerMock p = player();
         assertEquals("", Flesh.seen(p, plugin.character(p)), "alone");
-        assertTrue(plugin.character(p).fleshSeen < 0);
+        assertTrue(!plugin.character(p).holds("seen at it"));
         player().teleport(p.getLocation());
         assertTrue(Flesh.seen(p, plugin.character(p)).contains("Somebody saw you"));
         assertEquals("", Flesh.seen(p, plugin.character(p)), "said once");

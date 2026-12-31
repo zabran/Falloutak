@@ -53,11 +53,9 @@ class FoundPharmacyTest extends MockGame {
         c.clock = 100;
         String r = Meds.useSelf(c, "Vitamin C tablets", new Random(1));
         assertTrue(r.contains("90 days"), r);
-        double hour = c.now();
-        assertTrue(hour + 89 * 24 - c.vitaminAt <= 24 && hour + 89 * 24 - c.vitaminAt >= 0, "day 90 still a vitamin C day");
-        assertTrue(hour + 91 * 24 - c.vitaminAt > 24, "day 92 not");
+        assertEquals(90 * 24, c.left("vitamin C"), 1e-9, "ninety days of it");
         Meds.useSelf(c, "Vitamin C tablets", new Random(1));
-        assertEquals(hour + (2 * Meds.VITAMIN_C_DAYS - 1) * 24.0, c.vitaminAt, 1e-9, "two bottles: 180 days");
+        assertEquals(2 * Meds.VITAMIN_C_DAYS * 24.0, c.left("vitamin C"), 1e-9, "two bottles: 180 days");
         assertTrue(Meds.useSelf(c, "Potassium iodide", new Random(1)).contains("whole group"));
     }
 

@@ -261,21 +261,6 @@ class DearsTest extends MockGame {
     }
 
     @Test
-    void theCharmOf0346BecomesSomebody() {
-        Character c = able(0);
-        c.charms.put(V, 15);
-        c.charms.put(R, -4);
-        c.charms.put(KIDS, 20);
-        c.charmDay.put(V, 90);
-        assertEquals(1, Dears.of(c).size(), "whoever liked him; no child");
-        assertEquals(60, c.dears.get(0).liking);
-        assertTrue(c.charms.isEmpty() && c.charmDay.isEmpty());
-        Character same = Store.fromJson(Store.GSON.toJson(c));
-        assertEquals(c.dears.get(0).name, same.dears.get(0).name, "saved with him");
-        assertEquals(60, same.dears.get(0).liking);
-    }
-
-    @Test
     void thePagesFromTheFirstWordToTheBase() {
         PlayerMock p = player();
         Character c = plugin.character(p);

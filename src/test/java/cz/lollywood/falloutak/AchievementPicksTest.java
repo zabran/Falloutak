@@ -152,7 +152,7 @@ class AchievementPicksTest extends MockGame {
         Barter.Screen s = (Barter.Screen) p.getOpenInventory().getTopInventory().getHolder();
         int first = plugin.barter.worth(s, BarterTest.LEATHER);
         assertTrue(plugin.barter.firstHour(s));
-        plugin.character(p).marketsSold.add(Barter.market(s));
+        plugin.character(p).metKinds.add("market:" + Barter.market(s));
         assertTrue(plugin.barter.worth(s, BarterTest.LEATHER) < first, "his first sale here was worth more (Economy +15)");
         Talks.tradingWith = null; Talks.wares.clear();
     }

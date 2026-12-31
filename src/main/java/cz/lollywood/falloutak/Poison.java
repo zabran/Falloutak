@@ -13,23 +13,23 @@ import java.util.StringJoiner;
  * 11-28, BUILT 0.117.0, TODO 24; the numbers are the survival sim's, `_tools/fallout_survival_sim.py` §4, tested there).
  * <ul>
  *   <li><b>Only the attack's roll adds</b> ({@link #bite}): a venomous hit through DT that fails the roll against the poison resistance
- *   gives {@value #PER_DAMAGE} poison a point of damage; Lucky Escape makes it a dry bite; antivenom still in a muscle neutralises it.</li>
+ *   gives {@value #PER_DAMAGE} poison a point of damage; Lucky Escape makes it a dry bite.</li>
  *   <li><b>Where it lands</b>: a limb bite sits in the limb (its DEPOT) and reaches the bar through the lymph; the torso, the head and the
  *   groin go straight into the bar (the groin's lymph runs into the trunk and no band goes round it, round 8); under the team's Wild
  *   Wasteland setting a man's groin is a small depot that can be cut away (round 8).</li>
- *   <li><b>The hourly roll only takes away</b> ({@link #hour}): its chance = the poison resistance (+{@value #TEND} for {@value #TEND_HOURS}
- *   hours after a check); a success cures 1 + the resistance (%) / {@value #CURE_DIV} (Double Healing × 2) and halves that hour's drain;
- *   breathing kept up makes the halving certain at Deadly and Fatal; the drain grows with Dehydration; Critical to Fatal sweat and vomit.</li>
+ *   <li><b>The hourly roll only takes away</b> ({@link #hour}): its chance = the poison resistance (+{@value #TEND} for {@value #TEND_HOURS} hours when tended); a success cures 1 + the resistance (%) / {@value #CURE_DIV} (Double Healing × 2) and halves that hour's drain;
+ *   breathing kept up makes the halving certain at Deadly and Fatal; a drip puts back what he sweats and vomits; the drain grows with Dehydration; Critical to Fatal sweat and vomit.</li>
  *   <li><b>What holds a depot</b> ({@link #treat}): a pressure bandage kept still or a constriction band (a check; failed: too tight =
  *   a tourniquet, too loose = 1/4); a tourniquet, full or loosened 10 minutes an hour, with its ischemia clock (reperfusion from 2 hours,
- *   crippled from 4, the limb lost from 6 by the medic's Medicine and the cold).</li>
- *   <li><b>What takes it out</b>: antivenom into a muscle (over 12 hours, no kit, no check, two weeks' guard) or by IV (all of it, a
- *   Medicine check and the IV's Saline), varespladib by mouth (within 5 hours of the bite), wide excision by the medic's Medicine, cut and
- *   bleed (worthless), plasma exchange (a pre-war hospital: the GM's), amputation. The antivenoms and varespladib act on VENOM only
+ *   crippled from 4, the limb lost from 6 by the medic's Medicine; a drip before it comes off, the limb kept cold).</li>
+ *   <li><b>What takes it out</b>: antivenom into a muscle ({@value #AV_IM_HOURS} hours, no kit, no check; it guards {@value #AV_GUARD_DAYS} days against the next bite) or by IV (all of it at
+ *   once, a Medicine check and the IV's Saline), varespladib by mouth (half of it over {@value #VARES_HOURS} hours, taken within {@value #VARES_WINDOW}), wide excision by the medic's Medicine and the time
+ *   since the bite, cut and bleed (worthless), plasma exchange (a pre-war hospital: the GM's), amputation. The antivenoms and varespladib act on VENOM only
  *   ({@link Character#venom}: the bar's venom share; aconite, strychnine and the gases are no venom).</li>
+ *   <li><b>Every way to help is its own</b> (Marek 12-31, the 273rd: *"each works differently and realistically"*): each that lasts is an effect with its hours in its own slot, so none needs a stored value.</li>
  * </ul>
  * [EXAMPLE, mine: the checks' difficulties, where a creature's strike lands, the band's failure by a coin, the crippled limb's 3 weeks,
- * the guard used by the next bite, the surgical cuts' infection roll at a gunshot's 15 %.]
+ * the surgical cuts' infection roll at a gunshot's 15 %.]
  */
 final class Poison {
     private Poison() {}
@@ -43,16 +43,41 @@ final class Poison {
     static final Map<String, Double> SWEAT = Map.of("Critical Poisoning", 1.0, "Deadly Poisoning", 1.5, "Fatal Poisoning", 2.0);
     /** The poison's drain × by the Dehydration stage: none, Minor, Advanced, Critical, Deadly (round 5). */
     static final double[] DRY = {1, 1, 1.25, 1.5, 2};
-    /** The tourniquet (round 7): HP an ischemia hour past 2 when it comes off (half with IV fluids first), crippled from 4 hours, the
+    /** The tourniquet (round 7): HP an ischemia hour past 2 when it comes off (half on a drip), crippled from 4 hours, the
      *  limb lost from 6 at 2 in 3 × (1 − ½ × min(1, Medicine / 100)) × (1 − ½ if kept under 15 °C, then the ischemia at half). */
     static final double REPERFUSION = 2, LOSS_6H = 2.0 / 3, COLD_C = 15;
     static final int REPERFUSE_H = 2, CRIPPLE_H = 4, LOSE_H = 6, CRIPPLED_DAYS = 21;
     /** Antivenom into a muscle: over 12 hours, a guard of 14 days; varespladib: half over 12 hours (the sim's 1/24 an hour), only within 5
-     *  hours of the bite; plasma exchange: a tenth of the bar an hour. */
-    static final double AV_IM_HOURS = 12, AV_GUARD_DAYS = 14, VARES_HOURS = 12, VARES_WINDOW = 5, PLASMA = 0.10;
+     *  hours of the bite; plasma exchange: a tenth of the bar an hour, a session of 6 hours (about half of it). */
+    static final double AV_IM_HOURS = 12, AV_GUARD_DAYS = 14, VARES_HOURS = 12, VARES_WINDOW = 5, PLASMA = 0.10, PLASMA_HOURS = 6;
     /** The checks (no roll: a comparison, as the plugin's other first aid) [EXAMPLE]: the bandage or the band and tending by Survival or
      *  Medicine (the splint's 20), an IV and breathing kept up by Medicine (the Trauma pack's 40; a bag squeezed 30). */
     static final int BAND_NEED = 20, TEND_NEED = 20, IV_NEED = 40, BREATH_NEED = 30;
+    /** THE HELP THAT LASTS, each an effect in its own slot: tended; breathing kept up (by hand, or {@link Meds#OXYGEN_HOURS} hours on a cylinder: the opioids' {@link Character#breathingStage} too); a drip;
+     *  antivenom in a muscle; varespladib; plasma exchange; a limb kept cold (+ the limb). */
+    static final String TENDED = "treatment:tended", BREATH = "treatment:breath", DRIP = "treatment:drip", MUSCLE = "treatment:antivenom", PILL = "treatment:varespladib", EXCHANGE = "treatment:plasma",
+            CHILLED = "treatment:cold:";
+    static final double DRIP_HOURS = 6, CHILLED_HOURS = 24;
+    /** On his waiting list: the antivenom's guard, the hours since the last bite (counted down from {@link #VARES_WINDOW}). */
+    static final String GUARD = "antivenom guard", BITTEN = "bitten";
+
+    static boolean on(Character c, String slot) { return c.inSlot(slot) != null; }
+
+    /** The hours it still lasts; 0 = not on him. */
+    static double hoursOf(Character c, String slot) { Character.Effect e = c.inSlot(slot); return e == null ? 0 : e.hoursLeft(); }
+
+    static void put(Character c, String name, String slot, double hours) { c.add(new Character.Effect(name, "treatment", slot, false, new int[7], new LinkedHashMap<>(), hours, null, 100)); }
+
+    static void end(Character c, String slot) { c.effects.removeIf(e -> e.slot().equals(slot)); }
+
+    /** Somebody keeps his breath going for {@code hours}. */
+    static void breathe(Character c, double hours) { put(c, "Breathing kept up", BREATH, hours); }
+
+    /** Bottled oxygen washes the carbon monoxide out of the blood (03c §7). */
+    static void oxygen(Character c) { end(c, Character.CO); }
+
+    /** The hours since the last bite (99: over {@link #VARES_WINDOW}, or none). */
+    static double sinceBite(Character c) { return c.holds(BITTEN) ? VARES_WINDOW - c.left(BITTEN) : 99; }
     /** A surgical cut's infection roll (excision, amputation) [EXAMPLE: a deep wound, the gunshot's 15 %]; cut and bleed: a dirty wound. */
     static final String SURGICAL = "gunshot";
     static final List<String> LIMBS = List.of("left_arm", "right_arm", "left_leg", "right_leg");
@@ -82,13 +107,13 @@ final class Poison {
 
     /** He takes a grain of the venom on purpose: the resistance grows, and his body answers for it as for a weak bite. */
     static String grain(org.bukkit.entity.Player p, Character c, Random rnd) {
-        double wait = c.grainAt + MONTH - c.now();
+        double wait = c.left("grain");
         if (wait > 0) return "! the next grain in " + (int) Math.ceil(wait / 24) + " days: one a month";
         if (c.venomProof >= PROOF_MOST - 1e-9) return "! you are as proof against it as anybody gets";
         if (Battle.removeIds(p, id -> { String[] t = Items.thing(id); return t != null && t[3].equals(VENOM); }, 1) < 1) return "! no " + VENOM + " in your pack (a Radmie's glands, or a Workshop's)";
         double res = Math.min(0.99, resistance(c) + c.venomProof);
         int d = 1 + rnd.nextInt(100);
-        c.grainAt = c.now();
+        c.hold("grain", MONTH);
         c.venomProof = Math.min(PROOF_MOST, c.venomProof + PROOF_STEP);
         boolean held = d <= Math.round(100 * res);
         if (!held) addBar(c, GRAIN, true);
@@ -168,12 +193,12 @@ final class Poison {
         if (d <= Math.round(100 * res)) return head + "resisted (d100 " + d + " ≤ the poison resistance " + Math.round(100 * res) + " %).";
         Character.Luck lk = c.luck(rnd);
         if (lk.ok()) return head + "a DRY BITE (Lucky Escape, d100 " + lk.roll() + " ≤ " + lk.chance() + " %): the wound without the venom.";
-        if (c.antivenomGuardUntil > c.now()) {
-            c.antivenomGuardUntil = -1;
+        if (c.holds(GUARD)) {
+            c.tries.remove(GUARD);
             return head + "the antivenom still in the muscle takes it (its guard is used up).";
         }
         double p = PER_DAMAGE * dmg;
-        c.bittenAt = c.now();
+        c.hold(BITTEN, VARES_WINDOW);
         if (holdsDepot(c, part)) {
             c.depots.merge(part, p, Double::sum);
             return head + "+" + Txt.f(p) + " into the " + where(part) + " (" + Txt.f(c.depots.get(part)) + " there; it reaches the body "
@@ -202,20 +227,18 @@ final class Poison {
         c.poisonHalved = false;
         if (c.dead || c.inArrest()) return null;
         StringJoiner news = new StringJoiner("; ");
-        double now = c.now();
-        if (c.antivenomHours > 0) {   // into a muscle: the dose over 12 hours (the sim: a 1/h of what is there, h counting down)
-            double k = 1 / c.antivenomHours;
+        double im = hoursOf(c, MUSCLE);
+        if (im > 0) {   // into a muscle: the dose over 12 hours (the sim: a 1/h of what is there, h counting down)
+            double k = 1 / Math.max(1, im);
             takeVenom(c, c.venom * k);
             c.depots.replaceAll((l, v) -> v * (1 - k));
-            c.antivenomHours = Math.max(0, c.antivenomHours - 1);
         }
-        if (c.varesHours > 0) {
+        if (on(c, PILL)) {
             double k = 0.5 / VARES_HOURS;
             takeVenom(c, c.venom * k);
             c.depots.replaceAll((l, v) -> v * (1 - k));
-            c.varesHours = Math.max(0, c.varesHours - 1);
         }
-        if (c.plasmaExchange) takeAny(c, bar(c) * PLASMA);
+        if (on(c, EXCHANGE)) takeAny(c, bar(c) * PLASMA);
         boolean still = c.activity().equals("rest");
         for (String l : new ArrayList<>(c.depots.keySet())) {
             String h = c.holds.getOrDefault(l, "");
@@ -247,22 +270,22 @@ final class Poison {
         }
         double b = bar(c);
         if (b > 1e-9) {
-            double res = resistance(c), chance = Math.min(1, res + (c.poisonTendedUntil > now ? TEND : 0));
+            double res = resistance(c), chance = Math.min(1, res + (on(c, TENDED) ? TEND : 0));
             int d = 1 + rnd.nextInt(100);
             if (d <= Math.round(100 * chance)) {
                 double cure = cure(res);
                 Character.Luck lk = c.luck(rnd);
                 if (lk.ok()) cure *= 2;   // Double Healing on the hour's cure (04d §4)
-                if (c.coUntil > now && c.oxygenUntil <= now) cure /= 2;   // 03b §3c: CO, full on bottled oxygen
+                if (c.inSlot(Character.CO) != null) cure /= 2;   // 03b §3c: CO, till bottled oxygen washes it out
                 takeAny(c, cure);
                 c.poisonHalved = true;
                 if (lk.ok()) news.add("Double Healing on the poison's cure");
             }
         }
         String st = Rules.stage(Rules.Stat.POISON, bar(c), c.max(Rules.Stat.POISON));
-        if (st != null && (st.equals("Deadly Poisoning") || st.equals("Fatal Poisoning")) && c.poisonBreathing) c.poisonHalved = true;
+        if (st != null && (st.equals("Deadly Poisoning") || st.equals("Fatal Poisoning")) && on(c, BREATH)) c.poisonHalved = true;
         double sweat = st == null ? 0 : SWEAT.getOrDefault(st, 0.0);
-        if (sweat > 0 && !"power".equals(c.tpl().needs()))
+        if (sweat > 0 && !on(c, DRIP) && !"power".equals(c.tpl().needs()))   // a drip puts it back as fast [mine]
             c.survival.put(Rules.Stat.WATER, Math.max(0, c.survival.getOrDefault(Rules.Stat.WATER, 0.0) - sweat));
         if (bar(c) <= 1e-9) c.venom = 0;
         return news.length() == 0 ? null : news.toString();
@@ -271,13 +294,13 @@ final class Poison {
     /** The limb is kept cold: packed so (the act), or the air under 15 °C. */
     static boolean cold(Character c, String limb) {
         double air = c.airTemp();
-        return c.cooledLimbs.contains(limb) || !Double.isNaN(air) && air < COLD_C;
+        return on(c, CHILLED + limb) || !Double.isNaN(air) && air < COLD_C;
     }
 
     // ------------------------------------------------------------------ the acts
     /** The acts: on a limb, on the body, the GM's. */
     static final List<String> ON_LIMB = List.of("bandage", "band", "tq", "tq-loose", "off", "cool", "cut", "excise", "amputate");
-    static final List<String> ON_BODY = List.of("tend", "breathing", "fluids", "antivenom-im", "antivenom-iv", "varespladib", "plasma", "cutaway");
+    static final List<String> ON_BODY = List.of("tend", "breathing", "oxygen", "fluids", "antivenom-im", "antivenom-iv", "varespladib", "plasma", "cutaway");
 
     static String actText(String act) {
         return switch (act) {
@@ -290,13 +313,14 @@ final class Poison {
             case "cut" -> "cut and bleed (worthless: venom moves in the tissue and the lymph): 5 % of the depot, 10 % of the Blood, a dirty wound";
             case "excise" -> "cut the bitten flesh out: in the first hour min(50 %, 15 % + Medicine / 400) of the depot, half that in the second";
             case "amputate" -> "the limb off: its depot gone; HP −5, a quarter of the Blood, Pain 60 (none under anaesthesia)";
-            case "tend" -> "Survival or Medicine " + TEND_NEED + " (under it a roll): the poison resistance +0.25 for 6 hours";
-            case "breathing" -> "breathing kept up (a bag squeezed, Medicine " + BREATH_NEED + ", under it a roll): at Deadly and Fatal every hour halves the drain";
-            case "fluids" -> "IV fluids (Saline, Medicine " + IV_NEED + ", under it a roll) before a tourniquet comes off: its reperfusion halved";
+            case "tend" -> "look after him: Survival or Medicine " + TEND_NEED + " (under it a roll): the poison resistance +0.25 for 6 hours";
+            case "breathing" -> "breathing kept up (a bag squeezed, Medicine " + BREATH_NEED + ", under it a roll): 6 hours by hand, 10 on an oxygen cylinder if you carry one; at Deadly and Fatal every hour halves the drain";
+            case "oxygen" -> "a mask and bottled oxygen, no check: the carbon monoxide out of the blood, so the poison cures at full speed again";
+            case "fluids" -> "a drip (Saline, Medicine " + IV_NEED + ", under it a roll), 6 hours: what he sweats and vomits is put back, and a tourniquet that comes off does half the harm";
             case "antivenom-im" -> "antivenom into a muscle: the venom out over 12 hours, no kit, no check; a guard of 2 weeks against the next bite";
             case "antivenom-iv" -> "antivenom by IV (Saline, Medicine " + IV_NEED + ", under it a roll; beside the vein it works as in a muscle): all the venom out within the hour";
             case "varespladib" -> "varespladib by mouth within 5 hours of the bite: half the venom (the body and the limb) over 12 hours";
-            case "plasma" -> "plasma exchange (a pre-war hospital's machine: the GM's): a tenth of the Poison an hour, any poison";
+            case "plasma" -> "plasma exchange (a pre-war hospital's machine: the GM's), 6 hours: a tenth of the Poison an hour, any poison";
             case "cutaway" -> "Wild Wasteland: the bitten male parts cut away like a finger, the depot whole; a quarter of the Blood, Pain 80";
             default -> act;
         };
@@ -308,8 +332,9 @@ final class Poison {
         for (String limb : c.depots.keySet()) if (LIMBS.contains(limb)) for (String a : ON_LIMB) l.add(a + " " + limb);
         for (String limb : c.holds.keySet()) if (!c.depots.containsKey(limb)) for (String a : List.of("off", "cool", "amputate")) l.add(a + " " + limb);
         if (bar(c) > 1e-9) { l.add("tend"); l.add("breathing"); l.add("plasma"); }
+        if (on(c, Character.CO)) l.add("oxygen");
         if (c.venom > 1e-9 || depot(c) > 1e-9) { l.add("antivenom-im"); l.add("antivenom-iv"); l.add("varespladib"); }
-        if (c.holds.values().stream().anyMatch(h -> h.startsWith("tq"))) l.add("fluids");
+        if (SWEAT.containsKey(String.valueOf(Rules.stage(Rules.Stat.POISON, bar(c), c.max(Rules.Stat.POISON)))) || c.holds.values().stream().anyMatch(h -> h.startsWith("tq"))) l.add("fluids");
         if (c.depots.containsKey(GROIN)) l.add("cutaway");
         return l;
     }
@@ -322,7 +347,6 @@ final class Poison {
     static String treat(Character c, String act, String limb, double survival, double medicine, boolean anaesthetic, Random rnd) {
         boolean gm = Double.isNaN(medicine);
         double either = gm ? 999 : Math.max(Double.isNaN(survival) ? 0 : survival, medicine), med = gm ? 100 : medicine;
-        double now = c.now();
         if (ON_LIMB.contains(act)) {
             if (limb == null || !LIMBS.contains(limb)) return "! " + act + " needs a limb: " + String.join(", ", LIMBS);
             if (c.inSlot("limb:" + limb) != null) return "! the " + where(limb) + " is not his own";
@@ -351,8 +375,8 @@ final class Poison {
                 return "the " + where(limb) + ": the tourniquet loosened 10 minutes every hour (the venom 1/12 an hour, the ischemia at half)";
             }
             case "cool" -> {
-                if (c.cooledLimbs.remove(limb)) return "the " + where(limb) + ": no longer kept cold";
-                c.cooledLimbs.add(limb);
+                if (on(c, CHILLED + limb)) { end(c, CHILLED + limb); return "the " + where(limb) + ": no longer kept cold"; }
+                put(c, Hud.cap(where(limb)) + " kept cold", CHILLED + limb, CHILLED_HOURS);
                 return "the " + where(limb) + ": kept cold, under 15 °C (its ischemia at half)";
             }
             case "off" -> { return off(c, limb, med, rnd); }
@@ -367,7 +391,7 @@ final class Poison {
             case "excise" -> {
                 double v = c.depots.getOrDefault(limb, 0.0);
                 if (v <= 0) return "! no venom in the " + where(limb);
-                double since = c.bittenAt < 0 ? 99 : now - c.bittenAt;
+                double since = sinceBite(c);
                 double share = Math.min(0.5, 0.15 + med / 400) * (since <= 1 ? 1 : since <= 2 ? 0.5 : 0);
                 c.depots.put(limb, v * (1 - share));
                 double blood = Math.max(3, 15 - med / 10), hp = Math.max(1, 5 - med / 40);
@@ -375,7 +399,7 @@ final class Poison {
                 c.hp -= (int) Math.round(hp);
                 c.survival.put(Rules.Stat.PAIN, c.survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 40);
                 Wounds.open(c, SURGICAL, true);
-                return "the bite in the " + where(limb) + " cut out (Medicine " + Math.round(med) + ", " + Txt.f(since) + " h after the bite): "
+                return "the bite in the " + where(limb) + " cut out (Medicine " + Math.round(med) + ", " + (since > VARES_WINDOW ? "over 5" : Txt.f(since)) + " h after the bite): "
                         + Math.round(100 * share) + " % of its venom (" + Txt.f(v * share) + ")" + (share <= 0 ? ", too late: nothing" : "")
                         + "; Blood −" + Txt.f(blood) + " %, HP −" + Math.round(hp) + ", Pain +40, an infection roll";
             }
@@ -389,53 +413,44 @@ final class Poison {
                 if (!no.isEmpty()) return no;
                 Try.Roll roll = Try.at(null, either, TEND_NEED, rnd);
                 if (!roll.ok()) { Try.wait(c, "tend", 1); return "! tended badly" + roll.text("Survival or Medicine") + ": it helps nothing; again in an hour"; }
-                c.poisonTendedUntil = now + TEND_HOURS;
+                put(c, "Tended (poison)", TENDED, TEND_HOURS);
                 return "tended: the poison resistance +0.25 for " + Math.round(TEND_HOURS) + " hours (the hourly roll " + Math.round(100 * Math.min(1, resistance(c) + TEND)) + " %)";
             }
             case "breathing" -> {
-                if (c.poisonBreathing) { c.poisonBreathing = false; return "breathing support stopped"; }
                 String no = Try.again(c, "breathing");
                 if (!no.isEmpty()) return no;
                 Try.Roll roll = Try.at(null, med, BREATH_NEED, rnd);
                 if (!roll.ok()) { Try.wait(c, "breathing", 1.0 / 60); return "! the air does not go in" + roll.text("Medicine") + (roll.fumble() ? ": a rib cracks, " + Try.pain(c, roll) : "") + "; one try a game minute"; }
-                c.poisonBreathing = true;
-                return "breathing kept up (someone at the bag all the time; on until stopped): at Deadly and Fatal Poisoning each hour's drain halved";
+                breathe(c, Menus.BREATH_HELP_HOURS);
+                return "breathing kept up (someone at the bag all the time): at Deadly and Fatal Poisoning each hour's drain halved";
             }
+            case "oxygen" -> { oxygen(c); return "a mask and bottled oxygen: the carbon monoxide is out of the blood"; }
             case "fluids" -> {
                 String no = Try.again(c, "fluids");
                 if (!no.isEmpty()) return no;
                 Try.Roll roll = Try.at(null, med, IV_NEED, rnd);
                 if (!roll.ok()) { Try.wait(c, "fluids", 1.0 / 12); return "! the needle misses" + roll.text("Medicine") + (roll.fumble() ? ": " + Try.vein(c, roll) : "") + "; again in 5 minutes"; }
-                c.ivFluids = true;
-                return "IV fluids running: the next tourniquet off has its reperfusion halved";
+                put(c, "On a drip", DRIP, DRIP_HOURS);
+                return "a drip running for " + Math.round(DRIP_HOURS) + " hours: what he sweats and vomits is put back; a tourniquet off now has its reperfusion halved";
             }
-            case "antivenom-im" -> {
-                c.antivenomHours = AV_IM_HOURS;
-                c.antivenomGuardUntil = now + AV_GUARD_DAYS * 24;
-                return "antivenom into a muscle: the venom out over 12 hours (now " + Txt.f(c.venom) + " in the body, " + Txt.f(depot(c))
-                        + " in the limbs); it guards against the next bite for 2 weeks";
-            }
+            case "antivenom-im" -> { return "antivenom into a muscle: " + muscle(c); }
             case "antivenom-iv" -> {
                 Try.Roll roll = Try.at(null, med, IV_NEED, rnd);
-                if (!roll.ok()) {   // beside the vein it works as in a muscle
-                    c.antivenomHours = AV_IM_HOURS;
-                    c.antivenomGuardUntil = now + AV_GUARD_DAYS * 24;
-                    return "antivenom beside the vein" + roll.text("Medicine") + ": it works as in a muscle, the venom out over 12 hours" + (roll.fumble() ? "; " + Try.vein(c, roll) : "");
-                }
+                if (!roll.ok()) return "antivenom beside the vein" + roll.text("Medicine") + ", it works as in a muscle: " + muscle(c) + (roll.fumble() ? "; " + Try.vein(c, roll) : "");
                 double v = c.venom, dp = depot(c);
                 takeVenom(c, v);
                 c.depots.clear();
                 return "antivenom by IV: the venom gone within the hour (" + Txt.f(v) + " from the body, " + Txt.f(dp) + " from the limbs); Poison now " + Math.round(bar(c));
             }
             case "varespladib" -> {
-                double since = c.bittenAt < 0 ? 99 : now - c.bittenAt;
-                if (since > VARES_WINDOW) return "varespladib taken " + Txt.f(since) + " h after the bite: too late (it works within 5 hours), nothing";
-                c.varesHours = VARES_HOURS;
+                double since = sinceBite(c);
+                if (since > VARES_WINDOW) return "varespladib taken over 5 hours after the bite: too late, nothing";
+                put(c, "Varespladib", PILL, VARES_HOURS);
                 return "varespladib by mouth (" + Txt.f(since) + " h after the bite): half the venom out over 12 hours";
             }
             case "plasma" -> {
-                c.plasmaExchange = !c.plasmaExchange;
-                return c.plasmaExchange ? "plasma exchange running (a pre-war hospital's machine): a tenth of the Poison an hour, until stopped" : "plasma exchange stopped";
+                put(c, "On plasma exchange", EXCHANGE, PLASMA_HOURS);
+                return "plasma exchange running for " + Math.round(PLASMA_HOURS) + " hours (a pre-war hospital's machine): a tenth of the Poison an hour, any kind";
             }
             case "cutaway" -> {
                 if (!c.depots.containsKey(GROIN)) return "! no venom in the groin's depot (Wild Wasteland, a man's groin)";
@@ -450,17 +465,24 @@ final class Poison {
         }
     }
 
+    /** A dose into a muscle: at work over 12 hours, its guard for two weeks. */
+    private static String muscle(Character c) {
+        put(c, "Antivenom in the muscle", MUSCLE, AV_IM_HOURS);
+        c.hold(GUARD, AV_GUARD_DAYS * 24);
+        return "the venom out over 12 hours (now " + Txt.f(c.venom) + " in the body, " + Txt.f(depot(c)) + " in the limbs); it guards against the next bite for 2 weeks";
+    }
+
     /**
      * A hold comes off a limb: a band or a bandage simply; a tourniquet by its ischemia hours: from 6 the limb is lost at 2 in 3 × (1 − ½ ×
      * min(1, Medicine / 100)) × (½ if kept cold) (Lucky Escape against it); from 4 it is crippled for 3 weeks; from 2 the reperfusion costs
-     * 2 HP an ischemia hour past 2 (half with IV fluids first). The venom still in it flows again.
+     * 2 HP an ischemia hour past 2 (half on a drip). The venom still in it flows again.
      */
     static String off(Character c, String limb, double medicine, Random rnd) {
         String h = c.holds.remove(limb);
         if (h == null) return "! nothing holds the " + where(limb);
         double is = c.ischemia.getOrDefault(limb, 0.0);
         boolean coldLimb = cold(c, limb);
-        c.cooledLimbs.remove(limb);
+        end(c, CHILLED + limb);
         if (!h.startsWith("tq") || is < REPERFUSE_H) {
             c.ischemia.remove(limb);
             return "the " + where(limb) + ": the " + (h.startsWith("tq") ? "tourniquet" : "hold") + " off (" + Txt.f(is) + " ischemia hours: no harm)";
@@ -485,10 +507,9 @@ final class Poison {
 
     /** The blood back into a limb after a tourniquet: the reperfusion's HP, crippled from 4 hours. */
     static String reperfuse(Character c, String limb, double is) {
-        double loss = REPERFUSION * (is - REPERFUSE_H) * (c.ivFluids ? 0.5 : 1);
-        boolean iv = c.ivFluids;
-        c.ivFluids = false;
-        String r = "the reperfusion: HP −" + Math.round(loss) + (iv ? " (halved by the IV fluids)" : "") + c.drain((int) Math.round(loss));
+        double loss = REPERFUSION * (is - REPERFUSE_H) * (on(c, DRIP) ? 0.5 : 1);
+        boolean iv = on(c, DRIP);
+        String r = "the reperfusion: HP −" + Math.round(loss) + (iv ? " (halved by the drip)" : "") + c.drain((int) Math.round(loss));
         if (is >= CRIPPLE_H) {
             boolean leg = limb.endsWith("leg");
             Map<String, Double> o = new LinkedHashMap<>();
@@ -507,7 +528,7 @@ final class Poison {
         c.depots.remove(limb);
         c.holds.remove(limb);
         c.ischemia.remove(limb);
-        c.cooledLimbs.remove(limb);
+        end(c, CHILLED + limb);
         c.fitLimb(limb, "missing");
         c.hp -= 5;
         bump(c, Rules.Stat.BLOOD, -0.25 * c.max(Rules.Stat.BLOOD));
@@ -527,7 +548,7 @@ final class Poison {
         StringJoiner j = new StringJoiner("\n");
         double b = bar(c);
         if (b > 1e-9) j.add("Poison " + Txt.f(Math.round(b * 10) / 10.0) + " of " + Math.round(c.max(Rules.Stat.POISON)) + (c.venom > 1e-9 ? " (venom " + Txt.f(Math.round(c.venom * 10) / 10.0) + ")" : "")
-                + "; the hourly roll " + Math.round(100 * Math.min(1, resistance(c) + (c.poisonTendedUntil > c.now() ? TEND : 0))) + " %, a success cures " + Txt.f(cure(resistance(c))));
+                + "; the hourly roll " + Math.round(100 * Math.min(1, resistance(c) + (on(c, TENDED) ? TEND : 0))) + " %, a success cures " + Txt.f(cure(resistance(c))));
         for (String l : LIMBS) {
             double v = c.depots.getOrDefault(l, 0.0);
             String h = c.holds.get(l);
@@ -536,15 +557,10 @@ final class Poison {
                     + (c.ischemia.containsKey(l) ? ", " + Txt.f(c.ischemia.get(l)) + " ischemia hours" : "") + (cold(c, l) ? ", kept cold" : ""));
         }
         if (c.depots.containsKey(GROIN)) j.add("The groin (Wild Wasteland): " + Txt.f(c.depots.get(GROIN)) + " venom, nothing can hold it");
-        List<String> on = new ArrayList<>();
-        if (c.antivenomHours > 0) on.add("antivenom working (" + Math.round(c.antivenomHours) + " h left)");
-        if (c.antivenomGuardUntil > c.now()) on.add("the antivenom's guard for " + Diseases.time(c.antivenomGuardUntil - c.now()));
-        if (c.varesHours > 0) on.add("varespladib (" + Math.round(c.varesHours) + " h left)");
-        if (c.plasmaExchange) on.add("plasma exchange");
-        if (c.poisonBreathing) on.add("breathing kept up");
-        if (c.poisonTendedUntil > c.now()) on.add("tended for " + Diseases.time(c.poisonTendedUntil - c.now()));
-        if (c.ivFluids) on.add("IV fluids");
-        if (!on.isEmpty()) j.add(String.join(", ", on));
+        List<String> help = new ArrayList<>();
+        for (String slot : List.of(MUSCLE, PILL, EXCHANGE, BREATH, TENDED, DRIP)) if (on(c, slot)) help.add(c.inSlot(slot).name() + " (" + Diseases.time(hoursOf(c, slot)) + ")");
+        if (c.holds(GUARD)) help.add("the antivenom's guard (" + Diseases.time(c.left(GUARD)) + ")");
+        if (!help.isEmpty()) j.add(String.join(", ", help));
         return j.length() == 0 ? "No poison." : j.toString();
     }
 
@@ -580,8 +596,9 @@ final class Poison {
             }
             case "clear" -> {
                 c.survival.put(Rules.Stat.POISON, 0.0);
-                c.venom = 0; c.depots.clear(); c.holds.clear(); c.ischemia.clear(); c.cooledLimbs.clear();
-                c.antivenomHours = 0; c.varesHours = 0; c.plasmaExchange = false; c.poisonBreathing = false; c.ivFluids = false;
+                c.venom = 0; c.depots.clear(); c.holds.clear(); c.ischemia.clear();
+                for (String slot : List.of(MUSCLE, PILL, EXCHANGE, BREATH, TENDED, DRIP)) end(c, slot);
+                for (String l : LIMBS) end(c, CHILLED + l);
                 return "No poison (the GM).";
             }
             default -> {

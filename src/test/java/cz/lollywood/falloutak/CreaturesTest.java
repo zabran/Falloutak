@@ -73,7 +73,6 @@ class CreaturesTest extends MockGame {
             assertEquals("", plain.zoneGas);                                       // harmless to everyone else
             assertArrayEquals(new int[]{0, 0, 0}, plain.gasPenalty());
             allergic.wearing.add("Gas mask");
-            allergic.maskFilters.add("gas");
             assertArrayEquals(new int[]{0, 0, 0}, allergic.gasPenalty());        // the big mask keeps it out
             sneezer.teleport(far);
             plugin.zones.apply(allergic, sneezer);

@@ -135,10 +135,10 @@ class ChemsRoundTwoTest extends MockGame {
         double o = c.survival.get(Rules.Stat.OXYGEN);
         c.breathRound(new Random(1));
         assertEquals(o - 1, c.survival.get(Rules.Stat.OXYGEN), 1e-9, "Oxygen −1 a round");
-        c.breathHelpUntil = c.now() + Menus.BREATH_HELP_HOURS;
+        Poison.breathe(c, Menus.BREATH_HELP_HOURS);
         c.breathRound(new Random(1));
         assertEquals(o, c.survival.get(Rules.Stat.OXYGEN), 1e-9, "a medic breathes for him: the breath refills");
-        c.breathHelpUntil = -1;
+        Poison.end(c, Poison.BREATH);
         c.addictions.add("Morphine");
         String n = c.dose(chem("Naloxone"), calm());
         assertFalse(c.breathingStage(), n);
@@ -194,10 +194,10 @@ class ChemsRoundTwoTest extends MockGame {
         String r = Meds.inject(c, "Super Stimpak", calm());
         assertEquals(Math.min(max, 35) + 25, c.hp, r);
         assertTrue(r.contains("the heart holds"), r);
-        assertTrue(c.holding);
+        assertTrue(c.holding());
         Hud.hit(c, 10, "normal");
         Hud.hour(c);
-        assertFalse(c.holding);
+        assertFalse(c.holding());
         assertEquals(Math.min(max, 35), c.hp, "the 10 came off the 25 held");
         Character h = AirTest.human();
         h.hp = -3;
@@ -307,7 +307,9 @@ class ChemsRoundTwoTest extends MockGame {
         Character o = AirTest.human();
         o.survival.put(Rules.Stat.OXYGEN, 3.0);
         o.dose(chem("O-Shot"), calm());
-        assertEquals(o.max(Rules.Stat.OXYGEN), o.survival.get(Rules.Stat.OXYGEN), 1e-9);
+        assertEquals(o.max(Rules.Stat.OXYGEN) + 10, o.survival.get(Rules.Stat.OXYGEN), 1e-9, "over the top of the bar");
+        o.breathRound(new Random(1));
+        assertEquals(o.max(Rules.Stat.OXYGEN) + 10, o.survival.get(Rules.Stat.OXYGEN), 1e-9, "clean air takes none of it");
         o.holdingBreath = true;
         for (int r = 0; r < 10; r++) o.breathRound(new Random(1));
         assertEquals(o.max(Rules.Stat.OXYGEN), o.survival.get(Rules.Stat.OXYGEN), 1e-9, "10 more rounds of breath");

@@ -47,7 +47,7 @@ final class MedDarts {
         if (t.dead) return "dead";
         if (t.inArrest()) return "clinical death: the heart must be started first (a revival, by hand)";
         if (drug.equals("Adrenaline") && t.hp > 0) return "he is not dying: adrenaline holds a man under 0 HP";
-        if (drug.equals("Adrenaline") && t.holding) return "his HP are held already";
+        if (drug.equals("Adrenaline") && t.holding()) return "his HP are held already";
         if (drug.equals("Adrenaline") && t.has("Medical Marvel")) return "Medical Marvel: nobody can stabilise him while he is dying";
         return null;
     }
@@ -72,7 +72,7 @@ final class MedDarts {
 
     /** Adrenaline into a dying man: held at 1 HP for {@value #ADRENALINE_ROUNDS} rounds (the hits then come off the hold first). */
     static String adrenaline(Character t) {
-        if (t.hp > 0 || t.holding || t.dead || t.inArrest()) return "! adrenaline holds only a dying man (HP 0 or under)";
+        if (t.hp > 0 || t.holding() || t.dead || t.inArrest()) return "! adrenaline holds only a dying man (HP 0 or under)";
         int before = t.hp;
         t.holdRounds(1 - t.hp, ADRENALINE_ROUNDS);
         return "adrenaline: HP " + before + " → " + t.hp + " held for " + ADRENALINE_ROUNDS + " rounds, out of dying; then where he was";

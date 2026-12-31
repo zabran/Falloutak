@@ -24,12 +24,14 @@ final class Music {
 
     static boolean plays(Character c) { return c.other(KEY) > 0; }
 
+    private static final String HOME = "music at home", TOWN = "music in a town";
+
     static String home(FalloutakPlugin pl, Character c, long day) {
         Population.Group g = pl.roster.pop.group(c.group);
         if (!plays(c)) return "! you play nothing";
         if (g == null) return "! you have no group to play for";
-        if (c.musicHome == day) return "! once an evening";
-        c.musicHome = day;
+        if (c.holds(HOME)) return "! once an evening";
+        c.hold(HOME, c.tomorrow());
         Society.add(g.moodLines, "music", "an evening's music", CHEER, 1, Abroad.now());
         pl.roster.save();
         return "You play the evening for " + g.name + ": +" + CHEER + " to their mood for a day.";
@@ -50,10 +52,10 @@ final class Music {
     static int money(Character c, String where) { return (int) Math.max(1, Math.round(Talks.wageDay(where) * Math.max(0.25, c.skill("Rhetorics") / A_DAYS_WORK))); }
 
     /** Today, within reach of the town he played in: what it adds to his Rhetorics and his spycraft. */
-    static int bonus(Character c) { return c != null && c.musicTown >= 0 && c.musicTown == Diplomacy.day() && c.musicAt.equals(settlement()) ? BONUS : 0; }
+    static int bonus(Character c) { return c != null && c.holds("music in " + settlement()) ? BONUS : 0; }
 
     /** With a faction, wherever he speaks to it today: he played for its people, or he is still in that town's reach. */
-    static int with(Character c, String faction) { return c != null && c.musicTown >= 0 && c.musicTown == Diplomacy.day() && !c.musicWith.isEmpty() && c.musicWith.equals(faction) ? BONUS : bonus(c); }
+    static int with(Character c, String faction) { return c != null && c.holds("music for " + faction) ? BONUS : bonus(c); }
 
     /** The inn's table and its beds for the night: a day's food, eight hours' sleep. */
     private static void inn(Character x) {
@@ -70,32 +72,30 @@ final class Music {
     static Evening town(Character c, List<Character> party, String faction, String where, long day, Random rnd) {
         if (!plays(c)) return new Evening("! you play nothing", 0);
         if (where == null) return new Evening("! only in a settlement", 0);
-        if (c.musicTown == day) return new Evening("! once an evening", 0);
-        c.musicTown = day;
-        c.musicAt = where;
-        c.musicWith = faction;
+        if (c.holds(TOWN)) return new Evening("! once an evening", 0);
+        for (String s : List.of(TOWN, "music in " + where, "music for " + faction)) c.hold(s, c.tomorrow());
         int money = money(c, where);
         String hat = "You play the evening in " + where + ": " + Barter.money(money) + " in your hat, and people know your face here today (+" + BONUS + " to your word and your spycraft). ";
         Talks.Check k = Talks.check(c, Talks.ASK, 0, rnd);
         if (!k.ok()) return new Evening(hat + "The inn wants its beds paid (" + k.text() + ").", money);
         for (Character x : party) inn(x);
         String out = hat + "The inn feeds " + (party.size() == 1 ? "you" : "the " + party.size() + " of you") + " and gives you its beds (" + k.text() + ").";
-        if (day - c.musicLiked.getOrDefault(faction, (long) -WEEK) >= WEEK && rnd.nextInt(100) < k.chance() / 2) {
-            c.musicLiked.put(faction, day);
+        if (!c.holds("thanks of " + faction) && rnd.nextInt(100) < k.chance() / 2) {
+            c.hold("thanks of " + faction, 24 * WEEK);
             out += " " + Reputation.change(faction, 1, "music in " + where, c.name) + ".";
         }
         return new Evening(out, money);
     }
 
     static void homeButton(FalloutakPlugin pl, Character c, List<Ui.Btn> b) {
-        if (plays(c) && !c.outside && !c.group.isEmpty() && c.musicHome != Diplomacy.day())
+        if (plays(c) && !c.outside && !c.group.isEmpty() && !c.holds(HOME))
             b.add(Menus.btn("Play for your group", "an evening's music: +" + CHEER + " to its mood for a day", x -> { Menus.say(x, home(pl, c, Diplomacy.day())); pl.save(x.getUniqueId()); Menus.actions(x); }));
     }
 
     static void townButton(FalloutakPlugin pl, Player p, List<Ui.Btn> b, java.util.function.Consumer<Player> again) {
         Character c = pl.character(p);
         String where = settlement();
-        if (plays(c) && where != null && c.musicTown != Diplomacy.day())
+        if (plays(c) && where != null && !c.holds(TOWN))
             b.add(Menus.btn("Play an evening in " + where, "about " + Barter.money(money(c, where)) + "; " + Talks.odds(c, Talks.ASK, 0) + ": the inn's food and beds for the party, maybe +1 with them; +"
                     + BONUS + " to your word and your spycraft here today", x -> {
                 Evening e = town(c, Travel.party(x).stream().map(pl::character).toList(), faction(where), where, Diplomacy.day(), pl.rnd);

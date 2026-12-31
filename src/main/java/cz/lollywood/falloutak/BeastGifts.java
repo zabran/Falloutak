@@ -140,15 +140,15 @@ final class BeastGifts {
     // ------------------------------------------------------------------ once a week
     /** Hours till the next is ready (0 = now); the first a week after the gene took hold. */
     static double wait(Character c, String key) {
-        double last = c.weekly.computeIfAbsent(key, k -> c.now());
-        return Math.max(0, last + WEEK - c.now());
+        if (!c.tries.containsKey("gift:" + key)) c.hold("gift:" + key, WEEK);
+        return c.left("gift:" + key);
     }
 
     private static String weekly(Player p, Character c, String key, String id, int n, String what) {
         if (c.other(key) <= 0) return "! not in your body";
         double w = wait(c, key);
         if (w > 1e-9) return "! about " + (int) Math.ceil(w) + " h more";
-        c.weekly.put(key, c.now());
+        c.hold("gift:" + key, WEEK);
         Items.give(p, id, n);
         Menus.pl.save(p.getUniqueId());
         return what;

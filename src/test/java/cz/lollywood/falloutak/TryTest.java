@@ -104,7 +104,7 @@ class TryTest extends MockGame {
         String r = Poison.treat(c, "antivenom-iv", null, 0, 20, false, at(51, 71));
         assertTrue(r.contains("as in a muscle") && r.contains("the vein torn"), r);
         assertEquals(40, c.venom, "not at once");
-        assertTrue(c.antivenomHours > 0);
+        assertTrue(Poison.on(c, Poison.MUSCLE));
         assertEquals(0.95 * blood, c.survival.get(Rules.Stat.BLOOD), 1e-9);
         assertTrue(Poison.treat(c, "tend", null, 10, 0, false, at(50)).startsWith("tended"), "half the need, half the chance");
         assertTrue(Poison.treat(c, "breathing", null, 0, 15, false, at(51, 71)).contains("a rib cracks"));

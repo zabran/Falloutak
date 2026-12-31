@@ -74,7 +74,7 @@ class EmpTest extends MockGame {
         Character c = AirTest.human();
         int s0 = c.attrs(false)[Rules.S];
         c.setArmour(ArmourTest.set("Power Armor", 100, "Head", "Chest", "Legs", "Feet"), false, false);
-        c.paTrained = true;
+        c.paHours = Character.PA_SELF_HOURS;
         assertEquals(s0 + 3, c.attrs(false)[Rules.S], "running: Strength +3");
         int dt = c.dtAt(Rules.Part.TORSO, "Isolation");
         double dr = c.drAt(Rules.Part.TORSO, "Isolation");

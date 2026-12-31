@@ -109,8 +109,8 @@ class BeastGiftsTest extends MockGame {
         c.therapies.add(new Character.Therapy("Dream sweat", 0, 0, "on", "a test"));
         c.therapies.add(new Character.Therapy("Oil drinker", 0, 0, "on", "a test"));
         assertTrue(BeastGifts.silk(p, c).startsWith("!"), "the first a week after");
-        c.weekly.put("silk", c.now() - BeastGifts.WEEK);
-        c.weekly.put("dream_sweat", c.now() - BeastGifts.WEEK);
+        c.tries.put("gift:silk", c.now());
+        c.tries.put("gift:dream_sweat", c.now());
         assertFalse(BeastGifts.silk(p, c).startsWith("!"));
         assertTrue(BeastGifts.silk(p, c).startsWith("!"), "once a week");
         assertFalse(BeastGifts.sweat(p, c).startsWith("!"));

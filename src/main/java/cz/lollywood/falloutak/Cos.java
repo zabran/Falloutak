@@ -217,10 +217,8 @@ final class Cos {
     /** His CoS weapon's use of a day (a re-roll): true and counted while the day's allowance lasts. */
     static boolean useToday(Character c, String key, int perDay, long day) {
         if (perDay <= 0) return false;
-        if (c.cosDay != day) { c.cosDay = day; c.cosUses.clear(); }
-        int n = c.cosUses.getOrDefault(key, 0);
-        if (n >= perDay) return false;
-        c.cosUses.put(key, n + 1);
+        if (Feats.today(c, key, day) >= perDay) return false;
+        Feats.useToday(c, key, day);
         return true;
     }
 

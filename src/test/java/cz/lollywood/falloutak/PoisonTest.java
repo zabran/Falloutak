@@ -127,7 +127,8 @@ class PoisonTest {
         assertTrue(Poison.treat(c, "tend", null, 25, 0, false, fail()).startsWith("tended"), "Survival 25 does it");
         Poison.hour(c, new Dice(need, 99));
         assertTrue(Poison.bar(c) < b, "tended: the same d100 now cures");
-        c.clock += 7;
+        assertEquals(6, c.inSlot(Poison.TENDED).hoursLeft(), 1e-9, "six hours, on the sheet as any effect");
+        for (int h = 0; h < 6; h++) run(c);
         b = Poison.bar(c);
         Poison.hour(c, new Dice(need, 99));
         assertEquals(b, Poison.bar(c), 1e-9, "6 hours later the tending is over");
@@ -223,7 +224,7 @@ class PoisonTest {
             Character c = body();
             c.holds.put("left_leg", "tq");
             c.ischemia.put("left_leg", 6.0);
-            if (k[1] > 0) c.cooledLimbs.add("left_leg");
+            if (k[1] > 0) Poison.treat(c, "cool", "left_leg", Double.NaN, Double.NaN, false, fail());
             int edge = (int) k[2];
             String lost = Poison.off(c, "left_leg", k[0], new Dice(edge - 1, 99));
             assertTrue(lost.contains("DEAD"), k[0] + " " + lost);
@@ -231,7 +232,7 @@ class PoisonTest {
             Character d = body();
             d.holds.put("left_leg", "tq");
             d.ischemia.put("left_leg", 6.0);
-            if (k[1] > 0) d.cooledLimbs.add("left_leg");
+            if (k[1] > 0) Poison.treat(d, "cool", "left_leg", Double.NaN, Double.NaN, false, fail());
             assertFalse(Poison.off(d, "left_leg", k[0], new Dice(edge, 99)).contains("DEAD"), "d100 one over: it lives");
             assertNull(d.inSlot("limb:left_leg"));
         }
@@ -274,10 +275,64 @@ class PoisonTest {
         Poison.treat(m, "antivenom-im", null, Double.NaN, Double.NaN, false, fail());
         Poison.hour(m, fail());
         assertEquals(36 * (1 - 1.0 / 12), Poison.bar(m), 1e-9, "the first of its 12 hours");
-        for (int h = 1; h < 12; h++) Poison.hour(m, fail());
+        run(m);
+        for (int h = 1; h < 12; h++) { Poison.hour(m, fail()); run(m); }
         assertEquals(0, Poison.bar(m), 1e-9, "all of it by the 12th hour");
-        assertEquals(0, m.antivenomHours, 1e-9);
-        assertTrue(m.antivenomGuardUntil > m.now() + 13 * 24, "the guard: two weeks");
+        assertNull(m.inSlot(Poison.MUSCLE));
+        assertEquals(14 * 24, m.left(Poison.GUARD), 1e-9, "the guard: two weeks");
+    }
+
+    /** An hour of the effects run down, as {@link Hud#hour} does after the poison's own hour. */
+    private static void run(Character c) { c.effects.replaceAll(e -> e.permanent() ? e : e.withHours(e.hoursLeft() - 1)); c.effects.removeIf(e -> !e.permanent() && e.hoursLeft() <= 1e-9); }
+
+    @Test
+    void everyWayToHelpIsItsOwn() {
+        // the 273rd (Marek 12-31): "each works differently and realistically": what each does and what it does not
+        Character c = body();
+        Poison.addBar(c, 0.7 * c.max(Rules.Stat.POISON), true);   // Deadly Poisoning
+        List<String> acts = Poison.acts(c);
+        assertTrue(acts.containsAll(List.of("tend", "breathing", "fluids", "antivenom-im", "antivenom-iv", "varespladib")), acts.toString());
+        assertFalse(acts.contains("oxygen"), "no carbon monoxide in him");
+        double w = c.survival.get(Rules.Stat.WATER);
+        Poison.hour(c, fail());
+        double lost = w - c.survival.get(Rules.Stat.WATER);
+        assertTrue(lost >= 1.5 - 1e-9, "Deadly: he sweats and vomits: " + lost);
+        assertTrue(Poison.treat(c, "fluids", null, 99, 39, false, TryTest.at(100, 1)).startsWith("! the needle misses"), "a drip is the medic's");
+        c.tries.clear();
+        assertTrue(Poison.treat(c, "fluids", null, 0, 40, false, fail()).startsWith("a drip running"));
+        w = c.survival.get(Rules.Stat.WATER);
+        Poison.hour(c, fail());
+        assertEquals(w, c.survival.get(Rules.Stat.WATER), 1e-9, "the drip puts it back");
+        assertFalse(c.poisonHalved, "a drip breathes for nobody");
+        Poison.treat(c, "tend", null, 20, 0, false, fail());
+        Poison.hour(c, fail());
+        assertFalse(c.poisonHalved, "nor does a carer with no bag");
+        Poison.treat(c, "breathing", null, 0, 30, false, fail());
+        assertEquals(Menus.BREATH_HELP_HOURS, c.inSlot(Poison.BREATH).hoursLeft(), 1e-9);
+        Poison.hour(c, fail());
+        assertTrue(c.poisonHalved);
+        assertTrue(Poison.show(c).contains("Tended (poison)") && Poison.show(c).contains("Breathing kept up") && Poison.show(c).contains("On a drip"), Poison.show(c));
+        Character same = Store.fromJson(Store.toJson(c));
+        assertNotNull(same.inSlot(Poison.DRIP), "kept with the effects");
+        // the opioids' breathing stage is held by the same hands
+        assertTrue(Poison.on(same, Poison.BREATH));
+        Poison.command(c, new String[]{"poison", "clear"}, fail());
+        assertFalse(Poison.on(c, Poison.DRIP) || Poison.on(c, Poison.BREATH) || Poison.on(c, Poison.TENDED));
+    }
+
+    @Test
+    void bottledOxygenTakesTheCarbonMonoxideOut() {
+        Character c = body();
+        c.monoxide();
+        Poison.addBar(c, 40, false);
+        assertTrue(Poison.acts(c).contains("oxygen"));
+        double res = Poison.resistance(c), b = Poison.bar(c);
+        Poison.hour(c, new Dice(1, 99));
+        assertEquals(b - Poison.cure(res) / 2, Poison.bar(c), 1e-9, "the cure at half");
+        assertTrue(Poison.treat(c, "oxygen", null, 0, 0, false, fail()).contains("out of the blood"), "anybody can: no check");
+        b = Poison.bar(c);
+        Poison.hour(c, new Dice(1, 99));
+        assertEquals(b - Poison.cure(res), Poison.bar(c), 1e-9, "at full again");
     }
 
     @Test
@@ -286,12 +341,12 @@ class PoisonTest {
         Poison.bite(c, "torso", 10, fail());
         c.clock += 6;
         assertTrue(Poison.treat(c, "varespladib", null, Double.NaN, Double.NaN, false, fail()).contains("too late"));
-        assertEquals(0, c.varesHours, 1e-9);
+        assertNull(c.inSlot(Poison.PILL));
         Character d = body();
         Poison.bite(d, "torso", 10, fail());
         d.clock += 4;
         Poison.treat(d, "varespladib", null, Double.NaN, Double.NaN, false, fail());
-        for (int h = 0; h < 12; h++) Poison.hour(d, fail());
+        for (int h = 0; h < 13; h++) { Poison.hour(d, fail()); run(d); }
         assertEquals(30 * Math.pow(1 - 0.5 / 12, 12), Poison.bar(d), 1e-9, "about half over 12 hours (the sim's 1/24 an hour)");
         Character e = body();
         Poison.addBar(e, 40, false);

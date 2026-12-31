@@ -41,7 +41,6 @@ class DreamSweatTest extends MockGame {
         Character c = plugin.character(player());
         double s0 = c.skill("Survival");
         c.wearing.add("Small gas mask");
-        c.maskFilters.add("gas");
         assertFalse(Dream.breathe(c), "the mask keeps the fumes out");
         String r = c.dose(Data.CHEMS.get(Dream.CHEM), new Random(1));
         assertTrue(Dream.dreaming(c), "swallowed, no mask keeps it out: " + r);

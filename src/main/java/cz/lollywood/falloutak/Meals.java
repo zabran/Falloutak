@@ -287,7 +287,7 @@ final class Meals {
     static final double DRINK_GAP = 1 / 1.25;
 
     /** The game hours until the next litre may be drunk (0 = now). */
-    static double drinkWait(Character c) { return Math.max(0, DRINK_GAP - (c.now() - c.lastDrinkAt)); }
+    static double drinkWait(Character c) { return c.left("drink"); }
 
     static String drinkWaitText(Character c) {
         return "the stomach takes at most 1.25 l an hour: the next litre in " + Math.max(1, Math.round(drinkWait(c) * 60)) + " min";
@@ -298,7 +298,7 @@ final class Meals {
         String no = cannotDrink(c);
         if (no != null) return "! " + no;
         if (drinkWait(c) > 1e-9) return "! " + drinkWaitText(c);
-        c.lastDrinkAt = c.now();
+        c.hold("drink", DRINK_GAP);
         double got = LITRE * (1 + c.skill("Survival") / 100) * plainWaterShare(c);
         bump(c, Rules.Stat.WATER, got);
         StringJoiner j = new StringJoiner("; ");
@@ -399,7 +399,7 @@ final class Meals {
         // 04b §3c (the shelter only, RULED round 10): a portion of Tier III or IV food = a vitamin C day; the 144th: not the shelter's
         // sealed stores (Food III R4: rice, flour, dried beans, grain, tins), round 9's stores having none
         if (pr.prologue || c.scurvy > 0) {   // TODO 2: vitamin C only in the shelter prologue; or his own tablet, the kitchen's sprouts, its tablet
-            String sc = Conditions.scurvyDay(c, !pr.prologue || vitaminC > 0 || c.now() - c.vitaminAt <= 24 || pr.vit.sprouting(base) || pr.vitDue && pr.vit.give(1) > 0, rnd);
+            String sc = Conditions.scurvyDay(c, !pr.prologue || vitaminC > 0 || c.holds("vitamin C") || pr.vit.sprouting(base) || pr.vitDue && pr.vit.give(1) > 0, rnd);
             if (sc != null) j.add(sc);
         }
         double rads = c.survival.getOrDefault(Rules.Stat.RADS, 0.0) - rads0;

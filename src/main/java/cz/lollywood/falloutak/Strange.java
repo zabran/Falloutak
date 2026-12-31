@@ -283,8 +283,8 @@ final class Strange {
 
     /** The spark coil gives one spent cell a day its charge back: how many of these {@code cells} are really gone. */
     static int recharged(Character c, int cells) {
-        if (cells <= 0 || !has(c, "Spark coil") || c.coilDay == c.day()) return cells;
-        c.coilDay = c.day();
+        if (cells <= 0 || !has(c, "Spark coil") || c.holds("spark coil")) return cells;
+        c.hold("spark coil", c.tomorrow());
         return cells - 1;
     }
 }

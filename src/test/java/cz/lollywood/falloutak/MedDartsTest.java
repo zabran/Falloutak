@@ -52,7 +52,7 @@ class MedDartsTest extends MockGame {
         Poison.bite(v1, "left leg", 5, new Random(4));
         Poison.bite(v2, "left leg", 5, new Random(4));
         assertEquals(Meds.useSelf(v2, "Antivenom", new Random(5)), MedDarts.give(v1, "Antivenom", 0, new Random(5)), "the antivenom into a muscle, as by oneself");
-        assertTrue(v1.antivenomHours > 0, "it works on him");
+        assertTrue(Poison.on(v1, Poison.MUSCLE), "it works on him");
         Character t = AirTest.human();
         t.survival.put(Rules.Stat.POISON, 50.0);
         assertNull(MedDarts.refuse(t, "Atropine", 49), "under Medicine 50 the dose is a roll");
@@ -73,13 +73,13 @@ class MedDartsTest extends MockGame {
         assertNull(MedDarts.refuse(c, "Adrenaline", 0));
         String r = MedDarts.give(c, "Adrenaline", 0, calm());
         assertEquals(1, c.hp, r);
-        assertTrue(c.holding);
+        assertTrue(c.holding());
         assertNotNull(MedDarts.refuse(c, "Adrenaline", 0), "held already");
         Hud.round(c, new Random(1));
         Hud.round(c, new Random(1));
         assertEquals(1, c.hp, "two rounds: still held");
         Hud.round(c, new Random(1));
-        assertFalse(c.holding);
+        assertFalse(c.holding());
         assertEquals(-3, c.hp, "the third round ends it: where he was");
         assertTrue(String.join("; ", c.news).contains("the adrenaline wears off"), c.news.toString());
         Character h = AirTest.human();

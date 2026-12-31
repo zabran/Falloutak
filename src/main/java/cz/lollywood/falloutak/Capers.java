@@ -207,7 +207,7 @@ final class Capers {
 
     /** Does somebody's misfortune reach this place. */
     static boolean elevator(Battle b, Location at) {
-        for (Player q : at.getWorld().getPlayers()) if (q.getLocation().distance(at) <= AURA && b.pl.characters.containsKey(q.getUniqueId()) && b.pl.character(q).jinx && has(b.pl.character(q), "damn-elevator")) return true;
+        for (Player q : at.getWorld().getPlayers()) if (q.getLocation().distance(at) <= AURA && b.pl.characters.containsKey(q.getUniqueId()) && b.pl.character(q).on("jinx") && has(b.pl.character(q), "damn-elevator")) return true;
         return false;
     }
 
@@ -372,7 +372,7 @@ final class Capers {
 
     /** LOADED DICE: the GM is asked for this roll; {@code again} runs it once he has said ({@link Character#forced}). True: it waits. */
     static boolean loaded(Player p, Character c, String what, int chance, Runnable again) {
-        if (c == null || !c.loaded || !c.forced.isEmpty() || !has(c, "loaded-dice")) return false;
+        if (c == null || !c.on("loaded") || !c.forced.isEmpty() || !has(c, "loaded-dice")) return false;
         Player gm = null;
         for (Player g : Bukkit.getOnlinePlayers()) if (g.hasPermission("falloutak.gm") && !g.equals(p)) { gm = g; break; }
         if (gm == null) return false;   // nobody to ask: the dice fall as always
@@ -425,7 +425,7 @@ final class Capers {
 
     /** THE RIGHT CRIT AT THE RIGHT TIME: a hopeless chance is a sure critical success, and the GM is reminded of the price. */
     static boolean right(Character c, int chance) {
-        if (!c.rightCrit || chance >= HOPELESS || !has(c, "right-crit")) return false;
+        if (!c.on("rightCrit") || chance >= HOPELESS || !has(c, "right-crit")) return false;
         Asks.add(null, c, "The Right Crit at the Right Time", "a sure critical success at " + Math.max(0, chance) + " %: what will it cost him?");
         return true;
     }
@@ -588,9 +588,9 @@ final class Capers {
             case "free-hand" -> { if (s != null && !s.frenzy) b.add(Laurels.btn("A free hand", f.text(), c, f, reopen, () -> frenzy(pl, viewer, c))); }
             case "broken-cinematic" -> { if (s != null && !s.film) b.add(Laurels.btn("Film: on", f.text(), c, f, reopen, () -> film(pl, viewer, c))); }
             case "kayak-for-two" -> b.add(Laurels.btn("A kayak of whoever swims beside you", f.text(), c, f, reopen, () -> kayak(pl, viewer, c)));
-            case "damn-elevator" -> b.add(Laurels.btn((c.jinx ? "Off: " : "On: ") + "misfortune round you", f.text(), c, f, reopen, () -> { c.jinx = !c.jinx; return c.jinx ? "the aura of misfortune is on, " + AURA + " blocks round you" : "off"; }));
-            case "loaded-dice" -> b.add(Laurels.btn((c.loaded ? "Off: " : "On: ") + "the GM sets your rolls", f.text(), c, f, reopen, () -> { c.loaded = !c.loaded; return c.loaded ? "on: the GM sets every roll you make" : "off: the dice fall again"; }));
-            case "right-crit" -> b.add(Laurels.btn((c.rightCrit ? "Off: " : "On: ") + "The Right Crit", f.text(), c, f, reopen, () -> { c.rightCrit = !c.rightCrit; return c.rightCrit ? "on: a roll under " + HOPELESS + " % is a sure critical success, at a price" : "off"; }));
+            case "damn-elevator" -> b.add(Laurels.btn((c.on("jinx") ? "Off: " : "On: ") + "misfortune round you", f.text(), c, f, reopen, () -> { return c.flip("jinx") ? "the aura of misfortune is on, " + AURA + " blocks round you" : "off"; }));
+            case "loaded-dice" -> b.add(Laurels.btn((c.on("loaded") ? "Off: " : "On: ") + "the GM sets your rolls", f.text(), c, f, reopen, () -> { return c.flip("loaded") ? "on: the GM sets every roll you make" : "off: the dice fall again"; }));
+            case "right-crit" -> b.add(Laurels.btn((c.on("rightCrit") ? "Off: " : "On: ") + "The Right Crit", f.text(), c, f, reopen, () -> { return c.flip("rightCrit") ? "on: a roll under " + HOPELESS + " % is a sure critical success, at a price" : "off"; }));
             case "otocit-na-vzhuru-nohama" -> { if (c.ridiculous <= System.currentTimeMillis()) b.add(Laurels.btn("Otočit na...", f.text(), c, f, reopen, () -> { c.ridiculous = System.currentTimeMillis() + RIDICULE_MIN * 60_000L; return "+" + RIDICULE + " Rhetorics for " + RIDICULE_MIN + " minutes: quickly, before they think about it"; })); }
             case "still-a-tree" -> b.add(wish(c, f, reopen, "Still a Tree: I would change...", "What do you give up, and what for?"));
             case "the-only-argument-he-won" -> b.add(wish(c, f, reopen, "This makes no sense!", "What happened, and what would really have happened?"));

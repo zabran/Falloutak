@@ -466,7 +466,7 @@ public final class Forms {
         applyLook(draft);   // TODO 104: the look, before the CoS shop's genes (a bought Look gene wins)
         if (draft.fromGroup != null) { Cos.applyPending(draft); pl.roster.finishFromGroup(pp, draft); return; }   // Marek 11-20: from the group
         java.util.Arrays.fill(draft.points, 0);
-        draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints);
+        draft.unspentSkillPoints = Rules.skillPointsPerLevel(draft.attrs(true), draft.templateSkillPoints());
         String cos = Cos.applyPending(draft);   // TODO 97: the CoS shop's grants (perks, numbers, +5 skill points, genes) on the new body
         String handed = Cos.deliver(pp, draft);   // TODO 98: the CoS weapons into his pack
         if (draft.myopic()) { pp.getInventory().addItem(Items.make("gear:Glasses", 1)); draft.wearing.add("Glasses"); }   // 22nd: brought, worn

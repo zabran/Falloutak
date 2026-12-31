@@ -56,11 +56,11 @@ public final class Character {
     public String name = "Specimen", player = "", template = "Human";
     /** TODO 102: the achievements' holder he is ({@link Achievements}; "" none), linked by the GM. */
     public String person = "";
-    /** TODO 114, The Market's First Hour: the markets (the traders' kinds) he has sold in. */
-    public final List<String> marketsSold = new ArrayList<>();
     /** TODO 114, Charismatic: the kinds of people he has met (the first meeting's +10 is over). */
     public final List<String> metKinds = new ArrayList<>();
-    public int templateHp = 15, templateSkillPoints = 5, templatePerkRate = 3;
+    public int templatePerkRate = 3;
+    /** The skill points a level of the template he was born with. */
+    public int templateSkillPoints() { return bornTpl().skillPoints(); }
     public final int[] base = {5, 6, 6, 5, 7, 7, 4};
     public final List<Effect> effects = new ArrayList<>();
     /** Part 4b: the diseases running in this body ({@link Diseases}), what keeps each off (pairs of until-hour and share, −1 = for
@@ -95,9 +95,6 @@ public final class Character {
     /** 07 §19: the parts of the carried food on their way to the next tier down, by item ({@link Spoil#carried}). */
     public Map<String, Double> spoilCarry = new LinkedHashMap<>();
     public final List<Feat> traits = new ArrayList<>();
-    /** Hands-On Learner (round 6): the session its skills were counted in, and those skills (up to {@link #HANDS_ON_MAX}). */
-    public String handsOnSession = "";
-    public final List<String> handsOnSkills = new ArrayList<>();
     public final List<Feat> perks = new ArrayList<>();
     public final Set<String> tags = new LinkedHashSet<>();
     public double[] points = new double[Rules.SKILLS.size()];   // not final: a save from before a new skill is lengthened (migrate)
@@ -113,8 +110,6 @@ public final class Character {
      *  sleep restores only to the maximum minus the debt, every hour beyond the need repays one) and today's hours asleep. */
     public double sleepDebt = 0;
     public int sleptToday = 0;
-    /** The bars' rules the saved values follow: 2 = 04 DRAFT 2 (water × 1.5, food × 10), 3 = the 159th (water × 1.3); an older save is rescaled. */
-    public int bars = 3;
     /** This hour's activity, set by whoever passes the time: walking on the world map (Travel), fighting (Battle). */
     public transient boolean walking = false, fighting = false;
     /** The march's speed in km/h while {@link #walking} (Travel sets it): its food by Pandolf (04 §3.3, 0.116.0). */
@@ -123,20 +118,17 @@ public final class Character {
     transient Weather.Since dated = new Weather.Since();
     /** 04 §3.10 (RULED 11-14: the maxima from the CURRENT attributes): the attributes and Survival read at this hour's start (so a
      *  stage cannot chase its own maximum within the hour); null before the first hour (the permanent ones then). */
-    public int[] lagAttrs;
-    public double lagSurvival = -1;
+    transient int[] lagAttrs;
+    transient double lagSurvival = -1;
     /** This hour's body heat ({@link Rules#thermo}), computed once an hour by Hud.hour. */
     transient double[] thermoNow;
     /** 04j §7g (RULED 11-27, Marek: *"Sleep table - yes, this works great."*): the clock when his last fight ended (its first hour keeps
      *  him awake), the hours of the rest so far (the lighter causes cost its first), and whether THIS hour he lies awake in it. */
-    public double fightEndedAt = -1e9;
     /** RULED 12-03 (2): the giant bees he carries to found a colony ({@link Bees}): a queen ("young" or "laying", "" none) and drones. */
     public String beeQueen = "";
     public int beeDrones = 0;
     /** RULED 12-04 (2): the Dream sweated on the frogs he carries ({@link Dream#sweat}), in doses, and the clock it was counted at. */
     public double frogSweat = 0, frogSweatAt = -1;
-    /** What his own body gives once a week, by the gene's key: when he last took it ({@link BeastGifts#wait}). */
-    public final Map<String, Double> weekly = new HashMap<>();
     public int restRun = 0;
     public transient boolean lyingAwake = false;
     /** While a dead PC's player creates his new character from his group (Marek 11-20): the group and the member; never saved. */
@@ -174,23 +166,19 @@ public final class Character {
     /**
      * `04i` §6a (RULED round 2, Marek 11-27: *"Stimpak, Hypo, Trauma pack - thank you, this works a lot better."*): HELD HP, the Super
      * Stimpak's and the Hypo's, gone when their hour ends; {@code heldReal} = the real HP under the hold: at the end HP = min(now, real),
-     * so a hit while held came off the held first and he is never below what was real. {@code breathHelpUntil}: a medic breathes for him
-     * (the breathing stage); {@code oxygenExtra}: the O-Shot's rounds of breath left (04j §7c).
+     * so a hit while held came off the held first and he is never below what was real.
      */
-    public boolean holding = false;
-    public int heldReal = 0;
+    public int heldReal = NOTHING_HELD;
+    static final int NOTHING_HELD = Integer.MIN_VALUE;
+    public boolean holding() { return heldReal != NOTHING_HELD; }
     /** The rounds a round-hold has left (the medic's adrenaline, TODO 15; 0 = an hour's hold or none). */
     public int heldRounds = 0;
     /**
      * 0.108.0 (Marek 11-27, verbatim: *""The Trauma pack's splint is text only." - why? We do have broken legs and splinting, right?"*):
-     * the game hour each splinted broken leg was splinted; a splinted leg knits in {@link #SPLINT_HOURS}. Cateye's flash: until when
-     * (`flashUntil`). A smoker caught in a Critical cold (nicotine's cold hands): the frostbite comes one stage sooner (`smokerCold`).
+     * the game hour each splinted broken leg was splinted; a splinted leg knits in {@link #SPLINT_HOURS}. Cateye's flash: on the waiting list. A smoker caught in a Critical cold (nicotine's cold hands): the frostbite comes one stage sooner (`smokerCold`).
      */
     public List<Double> splints = new ArrayList<>();
-    public double flashUntil = -1;
     public boolean smokerCold = false;
-    public double breathHelpUntil = -1;
-    public int oxygenExtra = 0;
     /** Part 3: the group (part 6), the premium templates bought for this PC himself (03b §2b). */
     @com.google.gson.annotations.SerializedName(value = "group", alternate = {"faction"}) public String group = "";
     /** The 170th ({@link Disguise}): the faction he passes as ("" none), the worn pieces that are theirs, the part he plays, and the
@@ -210,8 +198,6 @@ public final class Character {
     public final List<String> cos = new ArrayList<>(), cosApplied = new ArrayList<>();
     /** TODO 98: the grants whose weapon was handed over; a CoS weapon's uses a day (its re-rolls) and the day they count. */
     public final List<String> cosGiven = new ArrayList<>();
-    /** TODO 52 ({@link Music}): the day he last played for his group, and in a settlement (-1 never). */
-    public long musicHome = -1, musicTown = -1;
     /** TODO 52 ({@link Clones}): the clones he has made of his line, and the world hours at which those not yet lived are ready. */
     public int clonesMade;
     public final List<Double> clonesGrowing = new ArrayList<>();
@@ -219,18 +205,8 @@ public final class Character {
     public final List<Risen.One> risen = new ArrayList<>();
     /** TODO 230 ({@link Hack}): the kinds of machine he has once got into (Backdoor opens them again). */
     public final java.util.Set<String> hacked = new java.util.LinkedHashSet<>();
-    /** The 212th ({@link Flesh}): when somebody last saw him eat or cut up a man (his clock's hours; -1 never). */
-    public double fleshSeen = -1;
     public double risenReady;
     public boolean risenGood;
-    /** Where he played last in a settlement and for whom; the day each faction last thought better of him for it. */
-    public String musicAt = "", musicWith = "";
-    public final Map<String, Long> musicLiked = new HashMap<>();
-    /** TODO 52 ({@link Bribe}): what he slipped somebody and has not used (%), and whom. */
-    public int slip;
-    public String slipTo = "";
-    public final Map<String, Integer> cosUses = new HashMap<>();
-    public long cosDay = -1;
     /** TODO 98 (Marek 12-12, 16th: a CoS blade's *"rest-only wounds is about stimpacks and similar having no effect"*): the
      *  HP such a weapon took; a Stimpak, a Super Stimpak's real HP and a Trauma pack heal none of them (their held HP still hold), rest
      *  heals them first. */
@@ -251,31 +227,39 @@ public final class Character {
      * of this game should be real time - game time should be strictly separated, so only DM changes it"*; -1 = none); {@code dead} =
      * final death. Rest: consecutive resting hours (every 8 without bleeding heal the healing rate, part 4).
      */
-    public double arrestAt = -1, cprFrom = -1, lastReviveTry = -1e9;
-    /** What was tried on him under its need and failed: what → the hour it may be tried again ({@link Try#again}). */
+    public double arrestAt = -1, cprFrom = -1;
+    /**
+     * THE ONE WAITING LIST (TODO 20, Marek 12-31: *"look if some more values could get simplified or merged"*): what -> the game hour until which it holds, or from which it may be again: a
+     * failed try ({@link Try#again}), an evening's music, a grain of venom, a mutation, the last drink, the riot gas in his eyes. Anything of the kind goes here, never into a value of its own.
+     */
     final Map<String, Double> tries = new LinkedHashMap<>();
+    /** The hours it still holds; 0: over, or never was. */
+    double left(String what) { return Math.max(0, tries.getOrDefault(what, -1e9) - now()); }
+    boolean holds(String what) { return left(what) > 1e-9; }
+    void hold(String what, double hours) { Try.wait(this, what, hours); }
+    /** The hours till his next day begins: what may be once a day. */
+    double tomorrow() { return 24 - hourOfDay(); }
     /** TODO 77, the ravens ({@link Ravens}): the game hour he went down (−1 up), the game minute of their last peck (−1 none). */
     public double lyingSince = -1, lastPeck = -1;
     /** Read from the world each second ({@link Ravens#second}): out under the open sky, nobody up near; his note given. */
     public transient boolean ravensSky = false, alone = false, ravensTold = false;
-    /** 04i: the last game hour a vitamin C tablet covers (a vitamin C day for the base's scurvy check, 04b §3c; TODO 7: a bottle covers
-     *  {@link Meds#VITAMIN_C_DAYS} days, so this lies ahead while it lasts). */
-    public double vitaminAt = -1e9;
     /** The minutes into the current game hour (the GM passes minutes; a fight's round is 6 s). */
     public double minuteAcc = 0;
     public boolean dead = false;
     /** The 236th ({@link Capers}): Damn Elevator's misfortune, Loaded Dice and The Right Crit switched on; the GM's word for the next roll, asked and not yet said; till when he tells something ridiculous. */
-    public boolean jinx = false, loaded = false, rightCrit = false;
+    public final Set<String> switched = new LinkedHashSet<>();
+    boolean on(String what) { return switched.contains(what); }
+    /** Turned on or off; is it on now. */
+    boolean flip(String what) { return switched.remove(what) ? false : switched.add(what); }
     transient boolean asked = false;
     transient String forced = "";
     transient long ridiculous = 0, sweet = 0;
     /** The 236th ({@link Hearts}): how much each people likes HIM and the day he last tried; his first love and of which people; gone to his happy ending. */
-    public Map<String, Integer> charms = new HashMap<>(), charmDay = new HashMap<>();   // 0.346.0's: turned into somebody by Dears
     /** 257: those he knows, each a person of their own ({@link Dears}). */
     public List<Dears.Dear> dears = new ArrayList<>();
     public String love = "", loveOf = "";
     public boolean retired = false, widowed = false;
-    public double restHours = 0, mendHours = 0, lastMutation = -1e9;
+    public double restHours = 0, mendHours = 0;
     /** The crisis was rolled for this stay at 1 000 rads or more (03b §7b); cleared when the rads fall below 1 000. */
     public boolean crisisRolled = false;
 
@@ -294,7 +278,6 @@ public final class Character {
     /** TODO 84 ({@link Strange}): the rounds his explosives have cooked; everything electric switched off in a radio ghost; the day the spark coil last gave a cell back. */
     public transient int heatRounds;
     public transient boolean electronicsOff;
-    public int coilDay = -1;
     public transient boolean anomalyCentre, rainExposed;
     /** Out in bright sun now (set each second by the HUD: the day by the game clock, nothing over the head, no storm). */
     public transient boolean inSun;
@@ -308,24 +291,24 @@ public final class Character {
     public String arrestCause = "";
     /** The place's air: false = none (buried, sealed; under water is read from the world each second, {@link #submerged}). */
     public boolean air = true;
-    /** The gas here (a {@link Rules#GASES} name, "" = none) and its strength 1-3 (× the row), set by the GM. */
-    public String gas = "";
 
-    /** TODO 269: the gas a keen nose has already smelt (its first round was spared); "" = out of it. */
-    public String nosedGas = "";
-    public int gasStrength = 1;
     /** A held breath (a choice: it spends Oxygen and keeps the gas out); what is worn (Gas mask, Air bottle, Earplugs, Electronic muffs). */
     public boolean holdingBreath = false;
     public final Set<String> wearing = new LinkedHashSet<>();
-    /** The gas mask's filter: "gas" (every gas but bad air, CO too: one filter, Marek's 151st); the air bottle's game minutes left (an hour a bottle). */
-    public final Set<String> maskFilters = new LinkedHashSet<>();
+    /** The air bottle's game minutes left (an hour a bottle). */
     public double bottleMinutes = 0;
-    /** Rounds in bad air in a row (an hour = 600: P −1, I −1); the game hour Oxygen reached 0 (-1 = above 0). */
-    public int badAirRounds = 0;
+    /** The game hour Oxygen reached 0 (-1 = above 0). */
     public double oxygenZeroAt = -1;
-    /** Riot gas acts until this game hour at this strength; CO: Poison cures at half speed until this hour; hours in mercury vapour. */
-    public double riotUntil = -1, coUntil = -1, mercuryHours = 0;
-    public int riotStrength = 0;
+    /** Carbon monoxide in the blood, an effect of a day: Poison cures at half speed (03b §3c), till bottled oxygen washes it out; riot gas in the eyes after he is out of it, by {@link Try#wait}. */
+    static final String CO = "gas:co", RIOT = "riot gas in the eyes";
+
+    void monoxide() { add(new Effect("Carbon monoxide in the blood", "gas", CO, false, new int[7], new LinkedHashMap<>(), 24, null, 100)); }
+
+    /** The eyes still sore of riot gas. */
+    public boolean riotSore() { return tries.getOrDefault(RIOT, -1e9) > now() + 1e-9; }
+
+    /** He breathes bad air: the place's, or the base's (186). */
+    public boolean badAir() { Rules.Gas g = gasHere(); return g != null && g.bad() && !shielded(null) || baseBadAir && !outside; }
     /** The ears: ringing until this game hour; each eardrum burst until its game hour (-1 = whole); the lasting loss (P −1). */
     public double ringingUntil = -1;
     public final double[] eardrumHealsAt = {-1, -1};
@@ -342,21 +325,14 @@ public final class Character {
     /** The bitten limbs' venom (the DEPOTS: "left_leg" ..., "groin" under Wild Wasteland), what holds each (Poison.HOLDS), the
      *  tourniquets' ischemia hours, the limbs kept cold. */
     public final Map<String, Double> depots = new LinkedHashMap<>();
-    /** TODO 24 (the perk *Mithridates*, {@link Poison#grain}): the resistance he has raised to the Radmie's venom, 0 to 0.5, and when he took the last grain. */
-    public double venomProof, grainAt = -1e9;
+    /** TODO 24 (the perk *Mithridates*, {@link Poison#grain}): the resistance he has raised to the Radmie's venom, 0 to 0.5. */
+    public double venomProof;
     public final Map<String, String> holds = new LinkedHashMap<>();
     public final Map<String, Double> ischemia = new LinkedHashMap<>();
-    public final Set<String> cooledLimbs = new LinkedHashSet<>();
-    /** The Poison bar's venom share (the antivenoms' and varespladib's work); the game hour of the last bite (-1 none). */
-    public double venom = 0, bittenAt = -1;
-    /** Tended until (+0.25 to the hourly roll); antivenom into a muscle: its hours left, its guard until; varespladib's hours left;
-     *  bottled oxygen until (CO's halved cure, 03b §3c). */
-    public double poisonTendedUntil = -1, antivenomHours = 0, antivenomGuardUntil = -1, varesHours = 0, oxygenUntil = -1;
-    public boolean plasmaExchange = false, poisonBreathing = false, ivFluids = false;
+    /** The Poison bar's venom share (the antivenoms' and varespladib's work). */
+    public double venom = 0;
     /** 04c §2 (0.119.0): the wounds still open (their first hour: the infection roll waits for the care, {@link Wounds}). */
     public final List<Wounds.Wound> openWounds = new ArrayList<>();
-    /** 04 §3 (0.119.0): the game hour of the last litre drunk (by mouth at most 1.25 l an hour). */
-    public double lastDrinkAt = -99;
     /** This hour's roll cured: the Poisoning stage's drain halved ({@link #stageHour}). */
     public transient boolean poisonHalved = false;
 
@@ -529,8 +505,6 @@ public final class Character {
         customTpl = null;
         Data.Template t = Data.CUSTOM.equals(name) ? Data.custom(genes) : Data.TEMPLATES.getOrDefault(name, Data.TEMPLATES.get("Human"));
         template = t.name();
-        templateHp = t.hp();
-        templateSkillPoints = t.skillPoints();
         templatePerkRate = t.perkRate();
         for (int i = 0; i < 7; i++) if (t.fixedAttr(i)) base[i] = 0;   // a fixed value takes no points (03b §1)
     }
@@ -583,12 +557,10 @@ public final class Character {
     public boolean evoDying;
     public int evoRadStage;
     public final transient List<String> evoGrown = new ArrayList<>();
-    /** The organs at work (26th): the wrist sting's day and uses, no hunger stage this day (Vampire mitochondria), the Issti antibody's
+    /** The organs at work (26th): no hunger stage this day (Vampire mitochondria), the Issti antibody's
      *  venomous kind, the pouch's items (ids: only a strip search finds them). */
-    public int evoStingDay = -1, evoStings;
-    /** {@link Bodies} (TODO 51): the discharge's day and uses; when he last drank blood, that it was his last meal; since when he stands rooted and when he is free (-1), his leaves in days. */
-    public int zapDay = -1, zaps;
-    public double bloodAt = -1e9, rootedAt = -1, rootsOut = -1, leafDays;
+    /** {@link Bodies} (TODO 51): that blood was his last meal; since when he stands rooted and when he is free (-1), his leaves in days. */
+    public double rootedAt = -1, rootsOut = -1, leafDays;
     public boolean bloodMeal;
     public boolean evoFed = true;
     public String evoVenom = "";
@@ -717,7 +689,7 @@ public final class Character {
     }
 
     /** The template's HP bonus, with the therapies' (Bone lattice's HP +5 over the template's gene in the Frame slot). */
-    public int hpBonus() { return templateHp + tpl().hp() - bornTpl().hp(); }
+    public int hpBonus() { return tpl().hp(); }
 
     /** The therapy in a gene's place ({@link Data.Gene#key()}), or null. */
     public Therapy therapyIn(String key) {
@@ -1053,7 +1025,7 @@ public final class Character {
             }
             if (i == Rules.P) v += gasPenalty()[0] - hearingLoss();   // 03b §3c: the gas, the ears
             if (i == Rules.P && lightHurts()) v -= 2;   // Cateye (04i §6a): in the sun or after a flash
-            if ((i == Rules.P || i == Rules.I) && (badAirRounds >= 600 || (baseBadAir && !outside))) v -= 1;   // an hour of bad air (03b §3c), the base's (186)
+            if ((i == Rules.P || i == Rules.I) && badAir()) v -= 1;   // bad air (03b §3c), the base's (186)
         }
         return v;
     }
@@ -1216,7 +1188,7 @@ public final class Character {
         if (lc == 2) none.add(cold); else if (lc == 1) first.add(cold + " (shivering)");
         double stim = maxOther("sleep_stages");
         if (stim >= 2) none.add("a stimulant still working"); else if (stim >= 1) first.add("caffeine");
-        if (now() - fightEndedAt < 1) first.add("the fight just over");
+        if (holds("the fight")) first.add("the fight just over");
         if (!none.isEmpty()) return "!" + String.join(", ", none);
         if (other("sleep_aid") > 0) return null;   // valerian, hops: the lighter causes' hour off (Marek: *"yes, it is good"*)
         return first.isEmpty() ? null : String.join(", ", first);
@@ -1515,7 +1487,7 @@ public final class Character {
     static final String DEADLY_COLD = "Deadly Hypothermia", CRITICAL_COLD = "Critical Hypothermia", FROSTBITE = "Frostbite";
 
     /** Cateye's eyes hurt (04i §6a; Marek 11-27: *"sunlight is trivial to get in MC, it is light level. Flash from explosion can be explosion effect."*). */
-    public boolean lightHurts() { return other("light_sensitive") > 0 && (inSun || flashUntil > now()); }
+    public boolean lightHurts() { return other("light_sensitive") > 0 && (inSun || holds("the flash")); }
 
     /** A splinted broken leg knits in 6 weeks [real, approx: a simple lower-leg fracture in plaster 6-8 weeks; the 6 mine]. */
     static final double SPLINT_HOURS = 6 * 7 * 24;
@@ -2163,8 +2135,8 @@ public final class Character {
         }
         if ((v = o.remove("now_oxygen")) != null) {
             survival.put(Rules.Stat.OXYGEN, max(Rules.Stat.OXYGEN));
-            oxygenExtra = Math.max(oxygenExtra, (int) Math.round(v));
-            out.add("Oxygen full and " + oxygenExtra + " more rounds of breath");
+            survival.put(Rules.Stat.OXYGEN, max(Rules.Stat.OXYGEN) + v);   // over the top: used up by holding it, never by clean air
+            out.add("Oxygen full and " + Math.round(v) + " more rounds of breath");
         }
         if (o.remove("now_naloxone") != null) {
             boolean was = breathingStage();
@@ -2174,7 +2146,7 @@ public final class Character {
                 Data.Chem c = chemOf(e);
                 if (c != null && addictions.contains(c.name()) && c.stage(2) != null) { add(stageEffect(c, 2)); out.add(c.name() + "'s withdrawal at once"); }
             }
-            breathHelpUntil = -1;
+            Poison.end(this, Poison.BREATH);
             out.add(was ? "the breathing comes back: the opioids are ended (their relief with them)" : "the opioids are ended (their relief with them)");
         }
         return out.isEmpty() ? null : String.join("; ", out) + ".";
@@ -2185,7 +2157,7 @@ public final class Character {
      * floor. Returns the gain.
      */
     public int hold(int n) {
-        if (!holding) { holding = true; heldReal = hp; }
+        if (!holding()) heldReal = hp;
         hp += n;
         add(new Effect("Held HP", "treatment", "held_hp", false, new int[7], new LinkedHashMap<>(), 1, null, 100));
         return n;
@@ -2203,10 +2175,10 @@ public final class Character {
 
     /** Real HP while a hold runs (a Stimpak's): the floor rises too; never into the rest-only wounds ({@link #restOnly}). What it healed. */
     public int healReal(int n) {
-        int real = holding ? heldReal : hp;
+        int real = holding() ? heldReal : hp;
         int k = Math.max(0, Math.min(n, hpMax() - restOnly - real));
         hp += k;
-        if (holding) heldReal += k;
+        if (holding()) heldReal += k;
         return k;
     }
 
@@ -2220,11 +2192,11 @@ public final class Character {
 
     /** The hold's hour ends: HP back to what was real (a hit while held came off the held first). The news, or null. */
     public String releaseHeld() {
-        if (!holding) return null;
-        holding = false;
+        if (!holding()) return null;
         heldRounds = 0;
         int before = hp;
         hp = Math.min(hp, heldReal);
+        heldReal = NOTHING_HELD;
         effects.removeIf(e -> e.slot().equals("held_hp"));
         if (hp == before) return "the held HP are gone (the hits took them)";
         String r = "the held HP are gone: HP " + before + " → " + hp;
@@ -2482,7 +2454,7 @@ public final class Character {
 
     /** Skill points a level: 2 × I + the template's, + the Neural Link's memory (T II +1, III +2, IV +3; 03b §3b). */
     public int skillRate() {
-        return Rules.skillPointsPerLevel(attrs(true), templateSkillPoints) + (int) Math.round(other("skill_points_level", true)) + (has("Delayed Gratification") ? level >= 11 ? 4 : -2 : 0);   // TODO 59
+        return Rules.skillPointsPerLevel(attrs(true), templateSkillPoints()) + (int) Math.round(other("skill_points_level", true)) + (has("Delayed Gratification") ? level >= 11 ? 4 : -2 : 0);   // TODO 59
     }
 
     /**
@@ -2506,14 +2478,16 @@ public final class Character {
         if (Rules.DERIVED.containsKey(skill)) return "";   // a derived skill grows with its sources (28th)
         int i = Rules.skillIndex(skill);
         if (i < 0) return "";
-        if (!session.equals(handsOnSession)) { handsOnSession = session; handsOnSkills.clear(); }
-        if (handsOnSkills.contains(skill)) return "Hands-On Learner: " + skill + " already grew this session";
-        if (handsOnSkills.size() >= HANDS_ON_MAX) return "Hands-On Learner: " + HANDS_ON_MAX + " skills already grew this session";
+        String mark = "Hands-On " + session + ": ";
+        featUses.keySet().removeIf(k -> k.startsWith("Hands-On ") && !k.startsWith(mark));
+        int grown = (int) featUses.keySet().stream().filter(k -> k.startsWith(mark)).count();
+        if (featUses.containsKey(mark + skill)) return "Hands-On Learner: " + skill + " already grew this session";
+        if (grown >= HANDS_ON_MAX) return "Hands-On Learner: " + HANDS_ON_MAX + " skills already grew this session";
         if (skills(true)[i] >= Rules.SKILL_MAX) return "Hands-On Learner: " + skill + " is at its highest";
         double gain = Math.min(Rules.SKILL_MAX - skills(true)[i], (tags.contains(skill) ? 2.0 : 1.0) / Rules.pricePerPercent(skills(true)[i]));
         points[i] += gain;
-        handsOnSkills.add(skill);
-        return "Hands-On Learner: " + skill + " +" + Txt.f(Math.round(gain * 100) / 100.0) + " % (" + handsOnSkills.size() + " of " + HANDS_ON_MAX
+        featUses.put(mark + skill, 1);
+        return "Hands-On Learner: " + skill + " +" + Txt.f(Math.round(gain * 100) / 100.0) + " % (" + (grown + 1) + " of " + HANDS_ON_MAX
                 + " this session)";
     }
 
@@ -2558,18 +2532,7 @@ public final class Character {
             tags.remove(d);
         }
         if (arrestCause == null) arrestCause = "";
-        if (gas == null) gas = "";
         if (!survival.containsKey(Rules.Stat.OXYGEN)) survival.put(Rules.Stat.OXYGEN, max(Rules.Stat.OXYGEN));   // saves before 0.19.0
-        if (bars < 2) {   // saves before 0.114.0: the bars of 04 DRAFT 2 (water × 1.5, food × 10) keep their share
-            for (Rules.Stat st : new Rules.Stat[]{Rules.Stat.WATER, Rules.Stat.FOOD})
-                if (survival.containsKey(st))
-                    survival.put(st, Math.min(max(st), survival.get(st) * (st == Rules.Stat.WATER ? Rules.WATER_SCALE_V2 : Rules.FOOD_SCALE)));
-            bars = 2;
-        }
-        if (bars < 3) {   // the 159th: the water bar x 1.3 (its need a day the same), the share kept
-            if (survival.containsKey(Rules.Stat.WATER)) survival.put(Rules.Stat.WATER, Math.min(max(Rules.Stat.WATER), survival.get(Rules.Stat.WATER) * Rules.WATER_NEED));
-            bars = 3;
-        }
         if (arrestAt >= 0 && !dead && arrestCause.isEmpty() && hp >= Rules.deathFloor(attrs(false))) arrestAt = -1;
         if (arrestAt < 0) cprFrom = -1;
         refitImplants();
@@ -2643,11 +2606,11 @@ public final class Character {
             case "minor" -> "failed, the minute lost (one try a game minute)";
             case "fumble" -> {
                 survival.put(Rules.Stat.PAIN, Math.min(100, survival.getOrDefault(Rules.Stat.PAIN, 0.0) + 30));
-                lastReviveTry = now() + 1.0 / 60;
+                hold("revive", 2.0 / 60);
                 yield "failed and FUMBLED: his ribs broken by the compressions or a paddle's burn (Pain +30), the next try a minute later";
             }
             default -> {
-                lastReviveTry = now() + 1.0 / 60;
+                hold("revive", 2.0 / 60);
                 yield "failed, RIDICULOUS: the GM's absurd mistake (the paddles on the medic himself, the adrenaline into his own thumb), the next try a minute later";
             }
         };
@@ -2700,18 +2663,15 @@ public final class Character {
 
     /**
      * The gas he breathes: the zone his eyes are in (Marek 11-18: effects *"localized to specific areas"*), else the GM's own setting
-     * for him (a statblock with no body in the world, a quick test); null = none.
+     * null = none.
      */
-    public Rules.Gas gasHere() {
-        if (zoneGas != null && !zoneGas.isEmpty()) return Rules.GASES.get(zoneGas);
-        return gas == null || gas.isEmpty() ? null : Rules.GASES.get(gas);
-    }
+    public Rules.Gas gasHere() { return zoneGas == null || zoneGas.isEmpty() ? null : Rules.GASES.get(zoneGas); }
 
     /** Allergies (Marek 11-19): the immunity genes that carry them (03c: Broad HLA, Strong immunity) set {@code allergy}. */
     public boolean allergic() { return other("allergy") > 0; }
 
     /** That gas's strength 1-3. */
-    public int gasPower() { return zoneGas != null && !zoneGas.isEmpty() ? zoneStrength : gasStrength; }
+    public int gasPower() { return zoneStrength; }
 
     /** In a zone, not the GM's per-character gas. */
     public boolean inZone() { return zoneGas != null && !zoneGas.isEmpty(); }
@@ -2747,10 +2707,8 @@ public final class Character {
     public boolean shielded(Rules.Gas g) {
         if (holdingBreath || (wearing.contains("Air bottle") && bottleMinutes > 0)) return true;
         if (g == null || g.bad() || !(wearing.contains("Gas mask") || wearing.contains("Small gas mask"))) return false;
-        return filtered(g);
+        return true;
     }
-
-    private boolean filtered(Rules.Gas g) { return maskFilters.contains("gas"); }   // the 151st: *"merge the filters into single all gas filter"*
 
     /**
      * The EYES kept from a gas (its P, to hit and AP): the big gas mask (a helmet-like piece, Marek 11-18) with the right filter, or
@@ -2758,7 +2716,7 @@ public final class Character {
      */
     public boolean eyesShielded(Rules.Gas g) {
         if (wearing.contains("Air bottle") && bottleMinutes > 0) return true;
-        return g != null && !g.bad() && wearing.contains("Gas mask") && filtered(g);
+        return g != null && !g.bad() && wearing.contains("Gas mask");
     }
 
     /**
@@ -2774,7 +2732,7 @@ public final class Character {
             if (k != null && (k.hurts() || k.recharge() > 0) && !(anomaly.equals("echo") && deaf())) return true;
         }
         Rules.Gas g = gasHere();
-        if (g == null || g.bad() || g.hourlyPoison() > 0) return riotUntil > now() + 1e-9;
+        if (g == null || g.bad() || g.hourlyPoison() > 0) return riotSore();
         if (g.burnDice() > 0 && !wearing.contains("Hazard suit")) return true;
         boolean lungs = !shielded(g) && (g.oxygen() > 0 || g.poison() > 0 || g.pain() > 0);
         boolean eyes = !eyesShielded(g) && (g.p() != 0 || g.toHit() != 0 || g.ap() != 0);
@@ -2794,9 +2752,9 @@ public final class Character {
             r[2] += Rules.scaleInt(g.ap(), f);
             riotIn = g.name().equals("riot gas");
         }
-        if (!riotIn && riotUntil > now() + 1e-9 && riotStrength > 0) {
+        if (!riotIn && riotSore()) {
             Rules.Gas riot = Rules.GASES.get("riot gas");
-            double f = riotStrength * gasFactor(riot);
+            double f = gasFactor(riot);
             r[0] += Rules.scaleInt(riot.p(), f);
             r[1] += Rules.scaleInt(riot.toHit(), f);
             r[2] += Rules.scaleInt(riot.ap(), f);
@@ -2846,6 +2804,8 @@ public final class Character {
      * the smoke's −1 in smoke; the gas's Poison, Pain and the acid's burns; the air bottle runs down; then the arrest's causes.
      * Returns the news or null.
      */
+    private static double refill(double o, double to) { return Math.max(o, Math.min(to, o + Rules.OXYGEN_REFILL)); }
+
     public String breathRound(Random rnd) {
         if (dead) return null;
         List<String> out = new ArrayList<>();
@@ -2856,18 +2816,18 @@ public final class Character {
             bottleMinutes = Math.max(0, bottleMinutes - 0.1);
             if (bottleMinutes <= 1e-9) { wearing.remove("Air bottle"); bottleMinutes = 0; out.add("the air bottle is empty"); }
         }
+        // TODO 269: a nose that knows the smell (carbon monoxide has none) holds a full breath at the first whiff
+        if (g != null && !g.bad() && other("nose") > 0 && !g.name().equals("carbon monoxide") && !shielded(g) && o >= max - 1e-9 && !inArrest() && !unconscious()) { holdingBreath = true; out.add("you smell " + g.name() + " and hold your breath"); }
         boolean arrest = inArrest();
         if (!arrest) {   // in clinical death nobody breathes: Oxygen stays where it is
-            boolean stopped = breathingStage() && breathHelpUntil <= now();   // 04i §6b: an opioid and a second depressant
-            if (bottle) o = Math.min(max, o + Rules.OXYGEN_REFILL);
+            boolean stopped = breathingStage() && !Poison.on(this, Poison.BREATH);   // 04i §6b: an opioid and a second depressant
+            if (bottle) o = refill(o, max);
             else if (holdingBreath || noAir() || stopped) {
-                if (oxygenExtra > 0) oxygenExtra--;   // the O-Shot's breath (04j §7c)
-                else o -= 1 + other("oxygen_need");   // overloaded: more (round 11)
+                o -= 1 + other("oxygen_need");   // overloaded: more (round 11)
             }
-            else if (g != null && g.bad()) { badAirRounds++; if (o < max / 2) o = Math.min(max / 2, o + Rules.OXYGEN_REFILL); }
+            else if (g != null && g.bad()) o = refill(o, max / 2);
             else if (g != null && g.oxygen() > 0 && !shielded(g)) o -= g.oxygen() * gasPower() * gasFactor(g);
-            else o = Math.min(max, o + Rules.OXYGEN_REFILL);
-            if (g == null || !g.bad() || bottle) badAirRounds = 0;
+            else o = refill(o, max);
             o = Math.max(0, o);
             survival.put(Rules.Stat.OXYGEN, o);
             if (o <= 0 && holdingBreath) { holdingBreath = false; out.add("the held breath ends: you gasp"); }   // nobody holds it to the end [mine]
@@ -2877,21 +2837,17 @@ public final class Character {
                     out.add("UNCONSCIOUS: Oxygen 0 (the heart stops after " + Math.max(1, attrs(false)[Rules.E]) + " minutes without air)");
                 }
             } else oxygenZeroAt = -1;
-            // TODO 269: a nose that knows the smell (not the one with none) gives a round's warning: that round's harm is spared
-            boolean warned = g != null && !g.bad() && other("nose") > 0 && !g.name().equals("carbon monoxide") && !nosedGas.equals(g.name());
-            if (warned) { nosedGas = g.name(); out.add("you smell it a breath before it bites (" + g.name() + "): this round does you nothing"); }
-            if (g == null || g.bad()) nosedGas = "";
-            if (g != null && !g.bad() && !warned) {   // the lungs: Poison and Pain
+            if (g != null && !g.bad()) {   // the lungs: Poison and Pain
                 double f = gasPower() * gasFactor(g);
                 if (!shielded(g)) {
                     addPoison(g.poison() * f);
                     addPain(g.pain() * f);
-                    if (g.name().equals("carbon monoxide")) coUntil = now() + 24;
+                    if (g.name().equals("carbon monoxide")) monoxide();
                 }
                 // riot gas works on the eyes: they stay sore 10 minutes after
-                if (g.name().equals("riot gas") && !eyesShielded(g)) { riotUntil = now() + Rules.RIOT_LINGER_HOURS; riotStrength = gasPower(); }
+                if (g.name().equals("riot gas") && !eyesShielded(g)) Try.wait(this, RIOT, Rules.RIOT_LINGER_HOURS);
                 Rules.Gas co = Rules.GASES.get("carbon monoxide");
-                if (g.withCo() && !shielded(co)) { addPoison(co.poison() * gasPower() * gasFactor(co)); coUntil = now() + 24; }
+                if (g.withCo() && !shielded(co)) { addPoison(co.poison() * gasPower() * gasFactor(co)); monoxide(); }
             }
         }
         // acid fog: 1d6 a round on bare skin, × the strength; no mask stops it, a hazard suit does (Marek 11-18: "hazard suit should")
@@ -2910,13 +2866,12 @@ public final class Character {
         Rules.Gas g = gasHere();
         if (g == null || g.hourlyPoison() <= 0 || dead || inArrest() || shielded(g)) return;
         addPoison(g.hourlyPoison() * gasPower() * gasFactor(g));
-        mercuryHours += 1;
-        if (mercuryHours >= Rules.MERCURY_HOURS && inSlot("disease:mercury") == null) {
+        if (Hud.rnd().nextInt((int) Rules.MERCURY_HOURS) == 0 && inSlot("disease:mercury") == null) {
             int[] mods = new int[7];
             mods[Rules.I] = -1;
             add(new Effect("Mercury poisoning (tremor)", "disease", "disease:mercury", false, mods,
                     new LinkedHashMap<>(Map.of("skill:Crafting", -10.0)), UNTIL_TREATED, null, 100));
-            news.add("a week in mercury vapour: I −1 and a tremor (Crafting −10 %) until treated");
+            news.add("the mercury vapour has got to the nerves: I −1 and a tremor (Crafting −10 %) until treated");
         }
     }
 
@@ -2925,7 +2880,7 @@ public final class Character {
         if (dead) return false;
         Double o = survival.get(Rules.Stat.OXYGEN);
         return bleeding > 0 || noAir() || holdingBreath || gasHere() != null || (wearing.contains("Air bottle") && bottleMinutes > 0)
-                || (o != null && o < max(Rules.Stat.OXYGEN) - 1e-9) || riotUntil > now() || breathingStage();
+                || (o != null && o < max(Rules.Stat.OXYGEN) - 1e-9) || riotSore() || breathingStage();
     }
 
     /**
@@ -3260,7 +3215,7 @@ public final class Character {
 
     /** Power Armour Training (05c §3c, RULED 11-18): the hours worn whole with Engineering over 50 (100 teach it), or taught (10 = 100). */
     public double paHours = 0;
-    public boolean paTrained = false;
+    public boolean paTrained() { return paHours >= PA_SELF_HOURS; }
 
     /** Unlocked from the start, the base can make it: Tier I and II at rarity 1 (RULED 11-18: "at least all T2 with R1"); the rest: {@link Base}. */
     public static boolean knownAtStart(Data.Armour a) { return a.tier() <= 2 && a.rarity() == 1; }
@@ -3371,7 +3326,7 @@ public final class Character {
     public static final double PA_SELF_HOURS = 100, PA_TAUGHT_HOURS = 10, PA_ENGINEERING = 50;
 
     /** A set's power runs: anything but power armour, or power armour with the training (untrained it is dead weight). */
-    public boolean runs(Data.Armour a) { return !armourOff.contains(a.name()) && (!a.powerArmour() || paTrained); }   // TODO 27: an EMP stops it too
+    public boolean runs(Data.Armour a) { return !armourOff.contains(a.name()) && (!a.powerArmour() || paTrained()); }   // TODO 27: an EMP stops it too
 
     /** TODO 27 ({@link Emp}): the powered sets an EMP switched off, and the powered implants it switched off (out of his effects until mended). */
     public final Set<String> armourOff = new LinkedHashSet<>();
@@ -3411,23 +3366,23 @@ public final class Character {
 
     /** A whole power armour worn an hour with Engineering or (the 214th) Pilot over 50 (100 such hours teach it). Returns the news, or null. */
     public String paHour() {
-        if (paTrained || completeSets().stream().noneMatch(Data.Armour::powerArmour) || Math.max(skill("Engineering"), skill("Pilot")) <= PA_ENGINEERING) return null;
+        if (paTrained() || completeSets().stream().noneMatch(Data.Armour::powerArmour) || Math.max(skill("Engineering"), skill("Pilot")) <= PA_ENGINEERING) return null;
         paHours += 1;
         if (paHours < PA_SELF_HOURS) return null;
-        paTrained = true;
+        paHours = PA_SELF_HOURS;
         return "Power Armour Training learned (" + Math.round(paHours) + " hours in the suit)";
     }
 
     /** Taught by anyone trained: 10 hours teach it [EXAMPLE], so an hour taught counts as 10 worn. */
     public String paTaught(double hours) {
-        if (paTrained) return "already trained";
+        if (paTrained()) return "already trained";
         paHours += hours * PA_SELF_HOURS / PA_TAUGHT_HOURS;
-        if (paHours >= PA_SELF_HOURS) { paTrained = true; return "Power Armour Training learned"; }
+        if (paHours >= PA_SELF_HOURS) return "Power Armour Training learned";
         return "Power Armour Training " + Math.round(paHours) + " of " + Math.round(PA_SELF_HOURS) + " hours";
     }
 
     public String paText() {
-        return paTrained ? "trained" : Math.round(paHours) + " of " + Math.round(PA_SELF_HOURS) + " h (a whole suit worn with Engineering or Pilot over 50, or taught: 10 h)";
+        return paTrained() ? "trained" : Math.round(paHours) + " of " + Math.round(PA_SELF_HOURS) + " h (a whole suit worn with Engineering or Pilot over 50, or taught: 10 h)";
     }
 
     public static final Map<String, Double> SLOT_SHARE = Map.of("Head", 0.15, "Chest", 0.5, "Legs", 0.25, "Feet", 0.10);
@@ -3579,10 +3534,6 @@ public final class Character {
         }
         if (mask) {
             wearing.add("Gas mask");
-            if (!small) {
-                maskFilters.clear();
-                if (gasFilter) maskFilters.add("gas");
-            }
         }
     }
 

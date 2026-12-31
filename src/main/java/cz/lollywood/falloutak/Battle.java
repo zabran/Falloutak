@@ -1484,7 +1484,7 @@ public final class Battle implements Listener {
         p.hideBossBar(s.bar);
         for (Zones.Zone z : s.clouds) pl.zones.remove(z);
         p.getInventory().setContents(s.saved);
-        if (s.own) { settleGear(p, s); Character ch = pl.character(p); ch.fightEndedAt = ch.now(); }   // 04j §7g: its first hour keeps him awake
+        if (s.own) { settleGear(p, s); Character ch = pl.character(p); ch.hold("the fight", 1); }   // 04j §7g: its first hour keeps him awake
         Log.send(p, Component.text((f.them.equals("the raiders") ? "Battle demo over" : "The fight is over") + (s.own ? "; your gear is as the fight left it." : "; your inventory is back."), NamedTextColor.AQUA));
         List<ItemStack> got = f.spoils.remove(p.getUniqueId());
         if (got != null && !got.isEmpty()) {
@@ -2773,7 +2773,7 @@ public final class Battle implements Listener {
             Location eye = pp.getEyeLocation();
             Vector to = at.clone().add(0, 0.5, 0).toVector().subtract(eye.toVector());
             if (to.lengthSquared() > 1e-6 && at.getWorld().rayTraceBlocks(eye, to.clone().normalize(), to.length(), FluidCollisionMode.NEVER, true) != null) continue;
-            ch.flashUntil = ch.now() + 1;
+            ch.hold("the flash", 1);
             Log.send(pp, Component.text("The blast's flash in your Cateye eyes: Perception −2 for an hour.", NamedTextColor.GOLD));
         }
     }
@@ -4348,7 +4348,7 @@ public final class Battle implements Listener {
         Rules.Gas g = c.gasHere();
         if (g != null) return g.name() + " " + Rules.roman(c.gasPower());
         if (c.holdingBreath) return "a held breath";
-        return c.riotUntil > c.now() ? "riot gas in the eyes" : "the air";
+        return c.riotSore() ? "riot gas in the eyes" : "the air";
     }
 
     /** The round ends (from the Pip-Boy): the body's round, the zones count down; the next round, or out of danger the rounds end. */
@@ -4903,10 +4903,11 @@ public final class Battle implements Listener {
     static final int GAS_RADIUS = 3;
     static final int GAS_ROUNDS = 5;
 
-    /** A gas that went off is gone: the zone the player stands in, or his own setting. */
+    /** A gas that went off is gone: the zone the player stands in. */
     void burnAway(Player p, Character c) {
-        if (c.inZone()) { Zones.Zone z = pl.zones.at(p.getEyeLocation()); if (z != null) pl.zones.remove(z); c.zoneGas = ""; }
-        else c.gas = "";
+        if (!c.inZone()) return;
+        Zones.Zone z = pl.zones.at(p.getEyeLocation()); if (z != null) pl.zones.remove(z);
+        c.zoneGas = "";
     }
 
     /** How far he throws what weighs this much ({@link Combat#throwBlocks}), however strong the arm (Marek 12-31, the 267th: *"for some reason the max is set to 15. Please remove it"*); *Heave Ho!* and *Mime* in it. */

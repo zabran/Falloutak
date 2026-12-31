@@ -450,10 +450,17 @@ final class Feats {
 
     // ------------------------------------------------------------------ once a session
     /** Whether one of these may be used again now: {@code n} a session (the GM's count of evenings). */
+    /** How often he has done it that day (his own day, or another clock's); and once more. */
+    static int today(Character c, String what, long day) { return c.featUses.getOrDefault(what + "@day" + day, 0); }
+    static void useToday(Character c, String what, long day) {
+        c.featUses.keySet().removeIf(k -> k.startsWith(what + "@day") && !k.endsWith("@day" + day));
+        c.featUses.merge(what + "@day" + day, 1, Integer::sum);
+    }
+
     static boolean onceASession(Character c, String what, int n) { return c.featUses.getOrDefault(what + "@" + Achievements.sessions.count, 0) < n; }
 
     static void use(Character c, String what) {
-        c.featUses.keySet().removeIf(k -> k.contains("@") && !k.endsWith("@" + Achievements.sessions.count));
+        c.featUses.keySet().removeIf(k -> k.matches(".*@\\d+") && !k.endsWith("@" + Achievements.sessions.count));
         c.featUses.merge(what + "@" + Achievements.sessions.count, 1, Integer::sum);
     }
 

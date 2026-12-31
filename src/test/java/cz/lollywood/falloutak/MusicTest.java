@@ -58,6 +58,7 @@ class MusicTest extends MockGame {
         assertEquals(37, friend.survival.get(Rules.Stat.SLEEP), 1e-6, "eight hours at 4");
         assertEquals(8, friend.sleptToday);
         assertTrue(Music.town(c, List.of(c), telc, "Telč", 10, new Random(1)).text().startsWith("! once an evening"));
+        c.clock += 24;
         assertFalse(Music.town(c, List.of(c), telc, "Telč", 11, new Random(1)).text().startsWith("!"), "every evening");
         assertEquals("community:villages", Music.faction("Batelov"));
     }
@@ -83,6 +84,7 @@ class MusicTest extends MockGame {
         Random r = new Random(7);
         for (long d = 1; d <= evenings; d++) {
             Reputation.values.clear();
+            c.clock += 24;
             Music.town(c, List.of(c), "community:telc", "Telč", d, r);
             if (Reputation.of("community:telc") == 1) { assertTrue(d - last >= 7, "day " + d); last = d; points++; }
         }
@@ -106,11 +108,11 @@ class MusicTest extends MockGame {
         assertEquals(10, Music.bonus(c));
         assertEquals(spy + 10, Disguise.spycraft(c), 1e-9);
         assertEquals(talk + 10, Achievements.talkBonus(c, "traders"));
-        c.musicAt = "elsewhere";
+        c.tries.remove("music in " + at);
         assertEquals(0, Music.bonus(c), "not in another town");
         assertEquals(10, Music.with(c, f), "but with its own people");
         assertEquals(0, Music.with(c, "raiders:pond"));
-        c.musicTown = day - 1;
+        c.clock += 24;
         assertEquals(0, Music.with(c, f), "nor the day after");
     }
 
@@ -157,7 +159,7 @@ class MusicTest extends MockGame {
         assertTrue(rh < Caravans.DEAL_SKILL && rh + 30 >= Caravans.DEAL_SKILL, "his own word is not enough: " + rh);
         Caravans.deals.remove("Telč");
         assertFalse(Caravans.deal(plugin, c, "Telč").startsWith("!"));
-        assertEquals(0, c.slip, "and it is gone");
+        assertEquals(0, Bribe.held(c, "leader:Telč"), "and it is gone");
         Caravans.deals.remove("Telč");
         assertTrue(Caravans.deal(plugin, c, "Telč").startsWith("!"));
         Society.Scheme s = new Society.Scheme();
@@ -181,6 +183,6 @@ class MusicTest extends MockGame {
         click("Slip somebody something");
         page().buttons().stream().filter(b -> b.label().startsWith("9mm pistol")).findFirst().ifPresent(b -> click(b.label()));
         assertEquals(0, java.util.Arrays.stream(p.getInventory().getContents()).filter(x -> x != null && Items.made(Items.id(x)) == gun).count());
-        assertEquals(0, c.slip, "the GM counts it, not the next page");
+        assertEquals(0, Bribe.held(c, Bribe.WATCHER), "the GM counts it, not the next page");
     }
 }

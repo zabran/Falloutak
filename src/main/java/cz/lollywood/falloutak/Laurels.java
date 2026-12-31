@@ -443,9 +443,9 @@ final class Laurels {
             case "fate-point" -> fate(c) + " left";
             case "megakills" -> kills(c) + " laid low: +" + megaPercent(c) + " %";
             case "trip-to-the-west" -> c.west ? "on his way west" : "";
-            case "loaded-dice" -> c.loaded ? "ON" : "off";
-            case "right-crit" -> c.rightCrit ? "ON" : "off";
-            case "damn-elevator" -> c.jinx ? "ON" : "off";
+            case "loaded-dice" -> c.on("loaded") ? "ON" : "off";
+            case "right-crit" -> c.on("rightCrit") ? "ON" : "off";
+            case "damn-elevator" -> c.on("jinx") ? "ON" : "off";
             case "rules-first" -> Capers.ruled() == null ? "" : Capers.ruled().name();
             case "maxie-for-empress" -> Achievements.sessions.backs.containsKey(Achievements.holder(c)) ? "backs " + Achievements.sessions.backs.get(Achievements.holder(c)) : "auto";
             case "power-creep" -> c.xpFrozenUntil > Achievements.sessions.count ? "XP frozen: " + (c.xpFrozenUntil - Achievements.sessions.count) : "";

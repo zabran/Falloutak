@@ -31,11 +31,11 @@ final class Clones {
 
     /** What death leaves in the old body: every field of {@link Character} that is harm, hunger, an hour's state or a thing worn. */
     static final List<String> HARM = List.of("diseases", "diseaseHp", "lifetimeRads", "radsSeen", "scurvy", "trench", "scabies", "tbLatent", "mealCarry", "drinkCarry", "sleeping", "working", "workedHours", "sleepDebt",
-            "sleptToday", "splints", "brokenLegs", "holding", "heldReal", "heldRounds", "flashUntil", "smokerCold", "breathHelpUntil", "doses", "addictions", "depots", "holds", "ischemia", "openWounds", "cooledLimbs", "venom",
-            "bittenAt", "poisonTendedUntil", "antivenomHours", "antivenomGuardUntil", "varesHours", "oxygenUntil", "plasmaExchange", "poisonBreathing", "ivFluids", "arrestAt", "cprFrom", "lastReviveTry", "tries", "lyingSince", "lastPeck",
-            "vitaminAt", "dead", "restHours", "mendHours", "crisisRolled", "sunHours", "sickHours", "arrestCause", "air", "gas", "gasStrength", "holdingBreath", "bottleMinutes", "badAirRounds", "oxygenZeroAt", "riotUntil",
-            "coUntil", "mercuryHours", "riotStrength", "bleeding", "restOnly", "necrosis", "implantsOff", "implantsStarved", "implantsFed", "armour", "armourOff", "wearing", "maskFilters", "unwashedDays", "rageSince",
-            "rageRound", "slip", "slipTo", "locationRads");
+            "sleptToday", "splints", "brokenLegs", "heldReal", "heldRounds", "smokerCold", "doses", "addictions", "depots", "holds", "ischemia", "openWounds", "venom",
+            "arrestAt", "cprFrom", "tries", "lyingSince", "lastPeck",
+            "dead", "restHours", "mendHours", "crisisRolled", "sunHours", "sickHours", "arrestCause", "air", "holdingBreath", "bottleMinutes", "oxygenZeroAt",
+            "bleeding", "restOnly", "necrosis", "implantsOff", "implantsStarved", "implantsFed", "armour", "armourOff", "wearing", "unwashedDays", "rageSince",
+            "rageRound", "locationRads");
     /** The sources of effects that are himself, not his body's luck: the rest stays behind. */
     static final Set<String> HIMSELF = Set.of("", "trait", "perk", "cos", "achievement", "mutation", "gene");
 

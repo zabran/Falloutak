@@ -48,9 +48,9 @@ class MenusTest extends MockGame {
         // Power Armour Training taught
         click("Power Armour Training");
         click("Taught for 10 hours");
-        assertTrue(c.paTrained);
+        assertTrue(c.paTrained());
         click("Take it away");
-        assertFalse(c.paTrained);
+        assertFalse(c.paTrained());
         // the clock
         Menus.gmOn(gm, Menus.of(p));
         double t0 = c.clock;

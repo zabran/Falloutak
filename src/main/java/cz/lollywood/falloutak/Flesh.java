@@ -82,7 +82,7 @@ final class Flesh {
     }
 
     // ------------------------------------------------------------------ who saw it
-    static boolean known(Character c) { return c.fleshSeen >= 0 && c.now() - c.fleshSeen < 24 * SEEN_DAYS; }
+    static boolean known(Character c) { return c.holds("seen at it"); }
 
     /** Somebody else's eyes on him: another player or one of the people within {@value #SIGHT} blocks. */
     static boolean watched(Player p) {
@@ -92,7 +92,7 @@ final class Flesh {
     static String seen(Player p, Character c) {
         if (!watched(p)) return "";
         boolean before = known(c);
-        c.fleshSeen = c.now();
+        c.hold("seen at it", 24 * SEEN_DAYS);
         return before ? "" : " Somebody saw you. They will not say it aloud, but they know (Charisma " + SEEN_C + " for " + SEEN_DAYS + " days).";
     }
 

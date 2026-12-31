@@ -65,9 +65,9 @@ class SleepSurrenderTest extends MockGame {
     @Test
     void theFightsFirstHourHungerHeatAndTheStimulants() {
         Character c = rested();
-        c.fightEndedAt = c.now();
+        c.hold("the fight", 1);
         assertEquals("the fight just over", c.keptAwake());
-        c.fightEndedAt = c.now() - 1.5;
+        c.tries.clear();
         assertNull(c.keptAwake());
         at(c, Rules.Stat.FOOD, 0.5);
         assertEquals("Advanced Starvation", c.stageNow(Rules.Stat.FOOD));
@@ -162,6 +162,6 @@ class SleepSurrenderTest extends MockGame {
         first.entangled = 2;
         assertFalse(plugin.battle.checkOver(a, s, plugin.character(a)), "the others still fight");
         plugin.battle.stop(a);
-        assertTrue(plugin.character(a).now() - plugin.character(a).fightEndedAt < 1e-6, "the fight's end is set for the sleep");
+        assertTrue(plugin.character(a).holds("the fight"), "the fight's end is set for the sleep");
     }
 }

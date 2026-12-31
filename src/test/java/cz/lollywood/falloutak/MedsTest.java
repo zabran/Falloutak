@@ -145,7 +145,7 @@ class MedsTest extends MockGame {
         Random r = new Random(3);
         c.clock = 1000;
         assertTrue(Meds.useSelf(c, "Vitamin C tablets", r).contains("vitamin C day"));
-        assertTrue(c.now() - c.vitaminAt <= 24);
+        assertTrue(c.holds("vitamin C"));
         double max = c.max(Rules.Stat.BLOOD);
         c.survival.put(Rules.Stat.BLOOD, max * 0.5);
         Meds.useSelf(c, "Blood bag", r);
@@ -153,7 +153,7 @@ class MedsTest extends MockGame {
         c.survival.put(Rules.Stat.POISON, 70.0);
         c.venom = 70;
         assertTrue(Meds.useSelf(c, "Antivenom", r).contains("into a muscle"));
-        assertEquals(12, c.antivenomHours, 1e-9, "04d §1 (0.117.0): into a muscle, the venom out over 12 hours");
+        assertEquals(12, c.inSlot(Poison.MUSCLE).hoursLeft(), 1e-9, "04d §1 (0.117.0): into a muscle, the venom out over 12 hours");
         Meds.useSelf(c, "Rehydration salts", r);
         assertEquals(-0.5, c.other("runs"), 1e-9);
         assertTrue(Meds.useSelf(c, "Tetanus vaccine", r).contains("vaccinated"));

@@ -149,7 +149,7 @@ class BarterTest extends MockGame {
         Reputation.ledger.clear();
         PlayerMock p = player();
         Barter.Screen s = open(p);
-        String ware = Talks.wares.keySet().stream().max(java.util.Comparator.comparingInt(Barter::value)).orElseThrow();   // a dear one: rounding hides nothing
+        String ware = Talks.wares.keySet().stream().filter(w -> !Barter.absolute(w)).max(java.util.Comparator.comparingInt(Barter::value)).orElseThrow();   // a dear one: rounding hides nothing; no currency, no rounds (one price for all: seen at 0.383.0)
         int neutral = plugin.barter.price(s, ware);
         Reputation.change("traders", 50, "saved a caravan", "GM");
         assertTrue(plugin.barter.price(s, ware) < neutral, "an ally (+50 in the difference): cheaper");

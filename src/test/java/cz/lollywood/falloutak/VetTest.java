@@ -121,7 +121,7 @@ class VetTest extends MockGame {
         assertEquals(0.05, c.venomProof, 1e-9);
         assertTrue(Poison.bar(c) == before || Math.abs(Poison.bar(c) - before - Poison.GRAIN) < 1e-9, s);
         assertTrue(Poison.grain(p, c, new Random(1)).startsWith("! the next grain in 30 days"));
-        for (int k = 0; k < 12; k++) { c.grainAt = -1e9; Poison.grain(p, c, new Random(k)); }
+        for (int k = 0; k < 12; k++) { c.tries.remove("grain"); Poison.grain(p, c, new Random(k)); }
         assertEquals(0.5, c.venomProof, 1e-9, "no more than half");
         assertEquals(0.5, Poison.proof(c, "Radmie (viper)"), 1e-9);
         assertEquals(0, Poison.proof(c, "Wasp"), 1e-9, "one venom");
