@@ -399,6 +399,7 @@ final class Travel {
         if (c.dead) return 1;
         if (c.hp <= 0 || c.unconscious() || c.inArrest()) return 0;
         int n = Math.min(2, Math.max(c.brokenLegs, c.missingLegs()));
+        if (c.other("crutch") > 0) n = Math.max(0, n - 1);   // 04e (the 274th): a crutch, one broken leg fewer on the road
         return n <= 0 ? 1 : 1 / Rules.LEGS_AP[n];
     }
 

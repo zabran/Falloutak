@@ -482,6 +482,8 @@ final class Menus {
                 if (!e.getKey().startsWith("chem:")) continue;
                 Data.Chem ch = Data.CHEMS.get(e.getKey().substring(5));
                 if (ch == null) continue;
+                String no = Care.watched(c, ch.name());   // 04e (the 274th): somebody sits with him
+                if (no != null) { cannot.add(no.substring(2)); continue; }
                 b.add(btn("Take " + ch.name() + " (" + e.getValue() + ")", chemText(ch), x -> {
                     if (!Items.take(x, "chem:" + ch.name())) return;
                     say(x, Part3.dose(c, new String[]{"dose", ch.name()}, pl.rnd));
@@ -834,6 +836,9 @@ final class Menus {
                 }));
             }
         }
+        if (!t.dead && !Care.acts(t, careHere(p, t)).isEmpty())
+            b.add(btn("Care (" + Care.acts(t, careHere(p, t)).size() + ")", "the cold and the heat, a frozen man, a broken leg, the rads, a habit, one who cannot swallow, ears and eyes (04e)",
+                    x -> carePage(x, whoOf(o.entity()))));
         if (!t.dead && Poison.poisoned(t)) {
             for (String s : Poison.show(t).split("\n")) lines.add(line(s, NamedTextColor.DARK_GREEN));
             b.add(btn("Treat the poison", "keep the venom in the limb, take it out, help the body (04d)", x -> treatPoison(x, whoOf(o.entity()))));
@@ -1218,6 +1223,69 @@ final class Menus {
             if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
             on(x, whoOf(o.entity()));
         }, x -> on(x, whoOf(o.entity())));
+    }
+
+    /** 04e (the 274th): what the place gives the carer here — a fire or a furnace and water within reach, something to wrap him in, sticks, the sun on him. */
+    static Care.Place careHere(Player p, Character t) {
+        Location l = p.getLocation();
+        boolean heat = Travel.fire, water = false, sticks = false;
+        Map<String, Integer> carry = Items.carried(p);
+        for (String id : carry.keySet()) {
+            String[] th = Items.thing(id);
+            if (th == null) continue;
+            if (th[0].equals("Water")) water = true;
+            if (th[0].equals("Wood")) sticks = true;
+        }
+        boolean wrap = false;
+        for (String id : carry.keySet()) {
+            String[] th = Items.thing(id);
+            if (th != null && th[0].equals("Textile")) wrap = true;
+            if (id.startsWith("made:") || id.startsWith("gear:")) { Production.Design d = Items.made(id); if (d != null && d.armour()) wrap = true; }
+        }
+        for (int x = -4; x <= 4 && !(heat && water); x++)
+            for (int y = -2; y <= 2 && !(heat && water); y++)
+                for (int z = -4; z <= 4 && !(heat && water); z++) {
+                    Material m = l.clone().add(x, y, z).getBlock().getType();
+                    String n = m.name();
+                    if (n.contains("CAMPFIRE") || n.contains("FURNACE") || n.equals("FIRE") || n.contains("LAVA") || n.contains("MAGMA") || n.contains("SMOKER")) heat = true;
+                    if (n.contains("WATER") || n.contains("CAULDRON")) water = true;
+                    if (n.contains("LOG") || n.contains("LEAVES") || n.contains("PLANKS")) sticks = true;
+                }
+        return new Care.Place(heat, water, wrap, sticks || t.outside, t.inSun);
+    }
+
+    /** 04e: the ways to help this body here (the acts that make sense; what each takes comes off the carer's pack). */
+    static void carePage(Player p, Who o) {
+        if (o == null) return;
+        Character me = pl.character(p), t = o.c();
+        Care.Place at = careHere(p, t);
+        List<String> acts = Care.acts(t, at);
+        if (acts.isEmpty()) { say(p, "! nothing of that kind to do for him here"); on(p, o); return; }
+        pick(p, "Care: " + o.name(), Care.show(t), acts, a -> a, Care::actText, (x, a) -> {
+            String need = careNeeds(a, at);
+            if (!need.isEmpty() && !hasFor(x, need)) { say(x, "! that takes " + need.replace("|", " or ")); on(x, whoOf(o.entity())); return; }
+            String r = Feats.by(me, () -> Care.treat(t, a, me.skill("Survival"), me.skill("Medicine"), me, at, pl.rnd));
+            if (!r.startsWith("!")) {
+                String used = takeFor(x, need);
+                if (!used.isEmpty()) r += " (used: " + used + ")";
+            }
+            say(x, o.name() + ": " + r);
+            if (o.player() != x) o.tell(x.getName() + ": " + r, NamedTextColor.YELLOW);
+            on(x, whoOf(o.entity()));
+        }, x -> on(x, whoOf(o.entity())));
+    }
+
+    /** What an act takes from the carer's pack ("" = nothing; the place gives the rest for free, the 274th). */
+    static String careNeeds(String act, Care.Place at) {
+        return switch (act) {
+            case "warm drip" -> at.heat() ? "" : "Saline";
+            case "cool drip" -> at.water() ? "" : "Saline";
+            case "a drip" -> at.water() ? "" : "Saline";
+            case "a cast" -> "Bandage|Rag dressing";
+            case "hold him up" -> "Blood bag";
+            case "bind the tremor" -> "Antidote|Antitoxin";
+            default -> "";
+        };
     }
 
     static void treatDisease(Player p, Who o, String name) {

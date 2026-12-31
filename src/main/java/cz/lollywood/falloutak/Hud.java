@@ -296,6 +296,8 @@ public final class Hud {
         String cond = Conditions.hour(c, java.util.concurrent.ThreadLocalRandom.current());   // 04b §3c: trench foot, scabies, latent TB
         if (cond != null) c.news.add(cond);
         c.gasHour();       // 03b §3c: mercury vapour
+        String merc = Care.mercuryHour(c);   // 04e (the 274th): out of the vapour it fades by itself
+        if (merc != null) c.news.add(merc);
         String pa = c.paHour();   // 05c §3c: Power Armour Training by wearing the suit
         if (pa != null) c.news.add(pa);
         String arrest = c.checkArrest(java.util.concurrent.ThreadLocalRandom.current());   // 03b §3c: Blood 0, the cold's or heat's end, E 0

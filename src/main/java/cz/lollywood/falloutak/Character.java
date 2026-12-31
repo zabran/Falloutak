@@ -1004,7 +1004,9 @@ public final class Character {
         Data.Template t = tpl();
         int v = t.fixedAttr(i) ? t.fixed()[i] : base[i] + t.mods()[i];
         boolean fixer = fixerOn();
-        for (Effect e : effects) if ((e.permanent() || !permanentOnly) && !(fixer && withdrawal(e))) v += e.mod(i);
+        double soft = softWithdrawal();   // 04e: on a taper the withdrawal bites at a third
+        for (Effect e : effects) if ((e.permanent() || !permanentOnly) && !(fixer && withdrawal(e)))
+            v += withdrawal(e) ? (int) Math.round(e.mod(i) * soft) : e.mod(i);
         if (!permanentOnly) v += armourMod(i);   // a whole power armour's Strength (05c): worn, never read by level-up
         // Night Person (02c; a trait or its gene): I and P +1 at night, -1 by day; a temporary value, so level-up never reads it
         if (!permanentOnly && (i == Rules.I || i == Rules.P) && has("Night Person")) v += night() ? 1 : -1;
@@ -1067,7 +1069,8 @@ public final class Character {
     public double other(String key, boolean permanentOnly) {
         double s = tpl().other().getOrDefault(key, 0.0);   // the template's genes (03c: Thick-Skinned's −1 AP, Twitchy's +10 Initiative)
         boolean fixer = fixerOn();
-        for (Effect e : effects) if ((e.permanent() || !permanentOnly) && !(fixer && withdrawal(e))) s += e.other(key);
+        double soft = softWithdrawal();
+        for (Effect e : effects) if ((e.permanent() || !permanentOnly) && !(fixer && withdrawal(e))) s += e.other(key) * (withdrawal(e) ? soft : 1);
         return s;
     }
 
@@ -1091,6 +1094,12 @@ public final class Character {
         double m = 0;
         for (Effect e : effects) m = Math.max(m, e.other(key));
         return m;
+    }
+
+    /** 04e (the 274th): a taper makes every withdrawal's penalties a third of themselves (Fixer takes them off whole). */
+    double softWithdrawal() {
+        for (Effect e : effects) if (e.other().getOrDefault("withdrawal_soft", 0.0) > 0) return 1 / 3.0;
+        return 1;
     }
 
     /** A chem's withdrawal stage. */
@@ -1461,6 +1470,7 @@ public final class Character {
             double h = -r.other().getOrDefault("hp_current", 0.0);
             if (!before.contains(st)) h -= onceUpTo(st, before);
             if (st.endsWith(" Poisoning") && !st.contains("Radiation")) h *= Poison.drain(this);   // 04d §1: dry × 1.25-2, a cure's hour ½
+            if (st.contains("Radiation") && other("rad_half") > 0) h /= 2;   // 04e (the 274th): blood and a course hold him up (the rads themselves stay)
             if (h > 0) { loss += (int) Math.round(h); why.add(st); }
         }
         int max = hpMax();
@@ -1523,6 +1533,7 @@ public final class Character {
      * frostbite."*).
      */
     String frostbite() {
+        Care.froze(this);   // 04e (the 274th): an hour to thaw him before the mark stays
         Data.EffectRow r = Data.EFFECTS.get(FROSTBITE);
         if (r == null) throw new IllegalStateException("effects.json has no " + FROSTBITE);
         effects.add(new Effect(FROSTBITE, "scar", "", true, r.mods().clone(), Map.copyOf(r.other()), 0, null, 100));
@@ -1583,9 +1594,9 @@ public final class Character {
             case SLEEP -> h < 0 ? h * t.sleepFactor() * (1 + other("sleep_need"))   // the need (DEC2: x0.75; Mentats x1.5, 04i §6a); a synthetic body: its memory
                     : Math.min(h * (other("rest_double") > 0 ? 2 : 1),   // Nightcap (04j §7c): 4 hours of sleep count as 8
                                Math.max(0, max(Rules.Stat.SLEEP) - sleepDebt - survival.getOrDefault(Rules.Stat.SLEEP, 0.0)));   // 04 §3.4: only to the maximum minus the debt
-            case HYPOTHERMIA -> (th[1] > 0 ? th[1] * (1 + other("cold_gain")) : th[1]) + other("cold_per_hour");   // the frost pearl's price (09c §3); alcohol: colder in the cold (04g §5)
+            case HYPOTHERMIA -> (th[1] > 0 ? th[1] * (1 + other("cold_gain")) : th[1]) + other("cold_per_hour") - other("cold_off");   // 04e (the 274th): a blanket and a fire halve what he takes, hands and a warm drip take points off   // the frost pearl's price (09c §3); alcohol: colder in the cold (04g §5)
             // 04i §6b (RULED 11-27): the stimulants heat the body at work (amphetamine, pervitin, Buffout, Jet +1 an hour); Coolant's gain ½
-            case HYPERTHERMIA -> (th[0] > 0 ? th[0] * (1 + other("heat_gain")) : th[0]) + (working && !sleeping ? Math.max(0, other("heat_per_hour")) : 0);
+            case HYPERTHERMIA -> (th[0] > 0 ? th[0] * (1 + other("heat_gain")) : th[0]) + (working && !sleeping ? Math.max(0, other("heat_per_hour")) : 0) - other("heat_off");   // 04e: shade, wet cloths, a fan, a cool drip
             case RADS -> (locationRads + nearRads) * (1 - Math.min(100, resistances()[1]) / 100) + other("rads_per_hour");   // + the glowing ones near (round 9)
             case BLOOD -> inArrest() ? 0 : h;   // no circulation, no new blood [mine]
             default -> h;

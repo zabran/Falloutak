@@ -93,6 +93,7 @@ class WorthSim extends MockGame {
         k.stack = stack; k.brace = brace; k.loadKey = loadKey; k.loadMods = loadMods.clone();
         k.targetShield = targetShield; k.myShield = myShield; k.attackers = attackers; k.clouds = clouds; k.cloudKind = cloudKind; k.accName = accName;
         k.stealth = stealth; k.pickOnly = pickOnly; k.sitOnly = sitOnly;
+        k.scen = scen; k.trap = trap; k.laid = laid; k.lines = lines; k.drone = drone; k.drones = drones; k.wall = wall;
         k.rnd = new Random(rnd.nextLong()); k.outfits = new Random(rnd.nextLong());
         return k;
     }
@@ -224,6 +225,219 @@ class WorthSim extends MockGame {
             l.add(new Policy(new Battle.Mode(Battle.FAST, w.modes.get(0).ap() + 1, 0, w.fast, false), Rules.Part.TORSO, stop));
         return l;
     }
+
+    // ------------------------------------------------------------------ B1: the gaps (the 96th, the 104th, the 273rd)
+    /**
+     * THE PREPARED GROUND and THE AMBUSH (Marek, the 96th: *"Mines+traps are a bit complicated - they can be only used when prepared and are only effective when someone triggers them. Alarms protect against
+     * being ambushed, so they completely change ambush scenario (which, if it is not part of the tests, it should be)."*). In both the foes COME ON: who fights hand to hand all the way, a gunman to
+     * {@value #STAND} blocks; walking they do not fire.
+     * <ul>
+     *   <li>"prepared" (an ambush seen in time, a hunt, a raid): they start {@link #FROM} blocks off; {@link #laid} traps lie {@value #BELT} blocks before him, each on one foe's way; it leads over
+     *   it at {@value #PATH}; the battle's own look for it ({@code Battle.spots}: spotted, he stops short and all go round it), else it springs as {@code Battle.spring}; the machete waits for them;</li>
+     *   <li>"ambushed" (`Arena.AMBUSHED`): round him at {@link #RING} blocks, they fire first at a man in the open, and in their ring his cover hides him from half of them. An alarm line that sounds
+     *   ({@link #COVERS}: the share of the camp's round one covers; nobody of them spotted it) finds him in his cover, whoever is quicker first (the law of *One Eye Open*); its shock strikes the first.</li>
+     * </ul>
+     * [the distances, the path's half, the covers and the ring's half mine, EXAMPLE]
+     */
+    String scen;
+    Data.TrapDef trap;
+    int laid, lines;
+    static final int[] FROM = {25, 40}, RING = {9, 12, 14}, LAID = {1, 2, 4}, LINES = {1, 2, 4};
+    static final double BELT = 16, STAND = 12, PATH = 0.5;
+    static final Map<String, Double> COVERS = Map.of("Tin-can line", 0.25, "Battery bell", 0.25, "Electric wire", 0.25, "Stun mine", 0.25, "Motion sensor", 0.5, "Linked sensor net", 1.0,
+            "Autonomous sentry net", 1.0);
+    boolean inRing;
+    boolean[] knownTrap = new boolean[0], sprungTrap = new boolean[0];
+
+    boolean comes() { return scen != null; }
+
+    /** The new events' own dice, drawn once a fight whether or not there are any: the same fight with and without them (the 149th's common draws). */
+    Random side = new Random(1);
+
+    void aside(Runnable r) { Random main = rnd; rnd = side; try { r.run(); } finally { rnd = main; } }
+
+    static List<Sit> comingSits(int[] at) {
+        List<Sit> l = new ArrayList<>();
+        for (int d : at) for (int light : new int[]{15, 4}) for (int g : new int[]{1, 3}) l.add(new Sit(d, light, 0, g, (light == 15 ? 0.7 : 0.3) / at.length / 2));
+        return l;
+    }
+
+    /** Before the first turn: the traps whole, the ambush sprung or heard. */
+    void before(List<Body> bodies, double dist, Sit s) {
+        side = new Random(rnd.nextLong());
+        aside(() -> ready(bodies, dist, s));
+    }
+
+    private void ready(List<Body> bodies, double dist, Sit s) {
+        inRing = false;
+        knownTrap = new boolean[laid]; sprungTrap = new boolean[laid];
+        flies = new ArrayList<>();
+        for (int i = 0; i < drones; i++) flies.add(new Fly(Arena.target(drone, drone.name(), rnd, new Random(rnd.nextLong())), drone));
+        if (scen == null) return;
+        for (Body b : bodies) b.comer = comers;
+        if (!scen.equals("ambushed")) return;
+        boolean heard = lines > 0 && rnd.nextDouble() < Math.min(1, lines * COVERS.get(trap.name()));
+        if (heard) for (Body b : bodies) if (Battle.spots(b.t.a[Rules.P], b.t.skill, skill, trap.spot(), d100.getAsInt())) heard = false;
+        if (heard && trap.effect().equals("shock")) zap(bodies.get(0));
+        inRing = !heard;
+        if (!heard || rnd.nextBoolean()) expo += enemyFire(dist, heard, s.light(), bodies);
+    }
+
+    void zap(Body b) {
+        int z = Combat.damage(trap.shockMin() + rnd.nextInt(Math.max(1, trap.shockMax() - trap.shockMin() + 1)), 1, 0, 0, 0, 0, false);
+        if (b.t.machine) z = Emp.passes(z, b.t.isoDt, b.t.isoDr);
+        harm(b.t, z, null);
+        Battle.shock(b.t, z, b.t.machine, false, d100);
+        if (b.t.down) b.floored = true;
+        if (b.t.apLoss > 0) { b.busy = Math.min(1, b.t.apLoss / (double) Rules.ap(b.t.a)); b.t.apLoss = 0; }
+    }
+
+    /** The foes' turn in a scenario where they come on. */
+    void comeOn(List<Body> bodies, double dist) {
+        for (int i = 0; i < bodies.size(); i++) {
+            Body b = bodies.get(i);
+            if (b.out()) continue;
+            b.busy = 0;
+            if (b.lost) { b.lost = false; b.busy = 1; continue; }
+            int ap = Rules.ap(b.t.a);
+            if (b.held) {   // the jaws: 4 AP a try
+                b.busy = b.comer ? 1 : 4.0 / ap;
+                if (Battle.tearsFree(b.t.a[Rules.S], d100.getAsInt(), trap.hold())) b.held = false; else continue;
+            }
+            double d = Math.max(1, dist - b.near), hold = b.comer ? 1 : STAND, go = Math.min(ap, d - hold);
+            b.there = go <= 0;
+            if (go <= 0) continue;
+            b.busy = go / ap;
+            if (scen.equals("prepared") && d > BELT && d - go <= BELT) {
+                b.near += d - BELT;
+                if (over(b, i, bodies, dist)) continue;
+                go -= d - BELT;
+                if (b.t.dead) continue;
+            }
+            b.near += go;
+        }
+    }
+
+    /** He comes to the belt: the traps on his way. Whether his walk ends there. */
+    boolean over(Body b, int i, List<Body> bodies, double dist) {
+        for (int j = i; j < laid; j += bodies.size()) {
+            if (sprungTrap[j] || knownTrap[j] || rnd.nextDouble() >= PATH) continue;
+            if (Battle.spots(b.t.a[Rules.P], b.t.skill, skill, trap.spot(), d100.getAsInt())) { knownTrap[j] = true; return true; }
+            sprungTrap[j] = true;
+            Rules.Part leg = Battle.trapPart(trap.effect());
+            int raw = trap.max() <= 0 ? 0 : trap.min() + rnd.nextInt(trap.max() - trap.min() + 1);
+            switch (trap.effect()) {
+                case "charge" -> harm(b.t, Combat.damage(raw, 1, 0, trap.pen(), b.t.dtAt(Rules.Part.TORSO), b.t.drAt(Rules.Part.TORSO), trap.pen() >= 0.8), null);
+                case "held", "fall", "knock", "cut" -> {
+                    if (raw > 0) harm(b.t, Combat.damage(raw, 1, 0, trap.pen(), b.t.dtAt(leg), b.t.drAt(leg), trap.pen() >= 0.8), Combat.critEffects(leg, 0, b.t.a));
+                    switch (trap.effect()) { case "held" -> b.held = true; case "fall" -> { b.lost = b.floored = true; } case "knock" -> b.floored = true; default -> { } }
+                }
+                case "blast" -> {
+                    for (Body o : bodies) if (!o.out() && Math.hypot(o.side - b.side, o.near - b.near) <= Combat.GRENADE_RADIUS + 0.5)
+                        harm(o.t, Battle.spread(o.t, null, null, trap.min() + rnd.nextInt(trap.max() - trap.min() + 1), 1, false, "Normal"), null);
+                }
+                case "cone" -> {
+                    for (Body o : bodies) if (!o.out() && Battle.inCone(0, b.side, 0, o.side, b.near - o.near, trap.cone(), trap.range()))
+                        harm(o.t, Battle.spread(o.t, null, null, trap.min() + rnd.nextInt(trap.max() - trap.min() + 1), 1, false, "Normal"), null);
+                }
+                case "shock" -> zap(b);
+                default -> { }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** The panel's group now fights hand to hand (no gun, no bow of its own). */
+    boolean comers;
+
+    static boolean comer(Arena.Foe f) { return !f.gun() && f.weapons().stream().map(Battle.GEAR::get).allMatch(w -> w == null || w.melee()); }
+
+    /**
+     * THE DRONES (the 96th: *"Drones are like additional fighters or weapons that can be shot at"*): each a figure of the battle's own statblock beside him: launched for {@code LAUNCH_AP}, flown for
+     * {@code TAKE_AP} of his a turn (one that thinks for itself: none), its own AP and attack at his skill (the pilot's; the thinking one's own); the FPV dives once, the bomber drops its bombs, a
+     * spotter's sight is the battle's +10 on his shots. The foes shoot at the nearest; what hits one goes through its own DT and DR, till it falls [1-2 shots of the
+     * reference rifle a turn, their standing {@value #OFF} blocks off mine, EXAMPLE].
+     */
+    static final class Fly {
+        final Battle.Target t; final Arena.Foe f; int bombs; boolean gone;
+        Fly(Battle.Target t, Arena.Foe f) { this.t = t; this.f = f; bombs = f.drone().bombs(); }
+        boolean up() { return !gone && !t.dead; }
+        boolean thinks() { return f.key().equals("drone-hunter"); }
+    }
+    Arena.Foe drone;
+    int drones;
+    List<Fly> flies = new ArrayList<>();
+    static final double OFF = 10;
+
+    /** The battle's law (`Raiders.prey`): they shoot at the NEAREST they can hit: an armed drone nearer to them than he is takes it all. An unarmed one (a spotter) is left alone while a man is in sight [PROPOSED: today it draws it all the same]. */
+    boolean decoy(double dist) { return flies.stream().anyMatch(x -> x.up() && !x.f.drone().spotter() && (x.f.drone().bombs() > 0 ? Drones.HOVER : OFF) < dist); }
+
+    boolean spotter() { return flies.stream().anyMatch(x -> x.up() && x.f.drone().spotter()); }
+
+    /** The one he flies: one pair of eyes, one drone at a time; the next when it is gone. */
+    Fly flown() { for (Fly x : flies) if (x.up() && !x.f.drone().spotter() && !x.thinks()) return x; return null; }
+
+    /** What of his AP the drones take this turn. */
+    int pilots(int turn, int ap) {
+        int n = turn == 0 ? drones * PlayerDrones.LAUNCH_AP : 0;
+        if (flown() != null) n += PlayerDrones.TAKE_AP;
+        return Math.min(ap, n);
+    }
+
+    static Battle.Weapon burst(String name, int ap, int min, int max) {
+        Battle.Weapon w = new Battle.Weapon(name, "Grenades", 99, 3, false, new Battle.Mode("Drop", ap, 0, 1, false));
+        w.minDmg = 0; w.maxDmg = 0; w.minStrength = 1; w.thrown = true; w.wears = false; w.kg = 0.4; w.blastMin = min; w.blastMax = max;
+        return w;
+    }
+
+    /** The drones' own turn. */
+    void fly(List<Body> bodies, Sit s) {
+        Fly his = flown();
+        for (Fly x : flies) {
+            if (!x.up() || x.f.drone().spotter() || !x.thinks() && x != his) continue;
+            int[] me0 = me; int sk = skill; String acc0 = accName; double[] lm = loadMods; String lk = loadKey; Data.Shield sh0 = myShield;
+            me = x.t.a; if (x.thinks()) skill = x.t.skill; accName = null; loadMods = new double[]{0, 0}; loadKey = null; myShield = null;
+            try {
+                int ap = Rules.ap(x.t.a);
+                Battle.Weapon w = x.f.drone().dive() ? burst("FPV", x.f.attackAp(), x.f.minDmg(), x.f.maxDmg()) : x.f.drone().bombs() > 0 ? burst("Bomb", x.f.attackAp(), x.f.minDmg(), x.f.maxDmg())
+                        : Battle.GEAR.get(x.f.weapons().get(0));
+                boolean near = x.f.drone().dive() || x.f.drone().bombs() > 0;
+                while (ap > 0 && bodies.stream().anyMatch(b -> !b.out())) {
+                    if (near && x.f.drone().bombs() > 0 && x.bombs <= 0) break;
+                    Battle.Mode m = null;
+                    for (Battle.Mode k : w.modes) if (!k.aimed() && k.ap() <= ap && (m == null || k.ammo() > m.ammo())) m = k;
+                    if (m == null) break;
+                    ap -= m.ap();
+                    attack(w, m, Rules.Part.TORSO, bodies, near ? 1 : (int) OFF, s);
+                    if (x.f.drone().dive()) { x.gone = true; break; }
+                    x.bombs--;
+                }
+            } finally { me = me0; skill = sk; accName = acc0; loadMods = lm; loadKey = lk; myShield = sh0; }
+        }
+    }
+
+    /** The foes' shots at the drones, their share of the fire. */
+    void shotAt(List<Body> bodies, Sit s, double dist) {
+        Battle.Weapon ref = Battle.GEAR.get(REF);
+        for (Body b : bodies) {
+            if (b.out()) continue;
+            for (int k = 0; k < 1 + rnd.nextInt(2); k++) {
+                if (!decoy(dist)) return;
+                Fly x = flies.stream().filter(y -> y.up() && !y.f.drone().spotter()).findFirst().orElseThrow();
+                Combat.Shot sh = new Combat.Shot();
+                sh.skill = ENEMY_SKILL; sh.blocks = (int) (x.f.drone().bombs() > 0 ? Drones.HOVER : OFF); sh.perception = 6; sh.strength = 6; sh.range = 40; sh.lightLevel = s.light(); sh.targetAc = x.t.ac;
+                if (d100.getAsInt() > Combat.toHit(sh).chance()) continue;
+                harm(x.t, Combat.damage(ref.minDmg + rnd.nextInt(ref.maxDmg - ref.minDmg + 1), 1, 0, ref.pen, x.t.dtAt(Rules.Part.TORSO), x.t.drAt(Rules.Part.TORSO), false), null);
+            }
+        }
+    }
+
+    /** B1 (the 104th: *"good idea about shield wall and thrown items"*): the man with the shield stands in a wall of three: only an end man can be got round, on his open side: one fight in three. */
+    boolean wall, open = true;
+    /** Thrown things against shields: the world's thrown weapons, equal weights. */
+    static final Map<String, Double> THROWN_THREATS = new LinkedHashMap<>();
+    static { for (String n : List.of("Javelin", "Throwing knife", "Tomahawk", "Throwing axe")) THROWN_THREATS.put(n, 1.0); }
 
     // ------------------------------------------------------------------ one fight
     Random rnd = new Random(1);
@@ -387,6 +601,20 @@ class WorthSim extends MockGame {
             }
             return n == 0 ? 0 : sum / n;
         }
+        double mine = decoy(blocks) ? 0 : 1;   // B1: the nearest is shot at
+        if (comes()) {   // B1: each from where it stands now, by what of its turn it did not walk; hand to hand only beside him
+            double sum = 0;
+            int n = 0;
+            for (Body b : bodies) {
+                if (b.out()) continue;
+                n++;
+                double d = Math.max(1, blocks - b.near);
+                double c = b.comer ? d <= 1.5 ? enemyChance(1, false, light) : 0 : inRing && covered ? (enemyChance(d, true, light) + enemyChance(d, false, light)) / 2 : enemyChance(d, covered, light);
+                sum += c * (1 - b.busy);
+            }
+            return n == 0 ? 0 : mine * sum / n;
+        }
+        if (mine < 1) return mine * enemyChance(blocks, covered, light);
         if (!cloudUp() && bodies.stream().noneMatch(b -> !b.t.dead && b.gassed)) return enemyChance(blocks, covered, light);
         Rules.Gas riot = Rules.GASES.get("riot gas");
         double sum = 0;
@@ -445,6 +673,8 @@ class WorthSim extends MockGame {
         Battle.Target t; double side; boolean aware = true, gassed; double facing;
         /** The 119th (stealth): it knows where he is; it ran; it lies in cover; how far it has come toward him. */
         boolean located, fled, broke, covered; double near;
+        /** B1: fights hand to hand (comes all the way); held by a leg; its next turn lost; thrown down for his next turn; the share of its turn not spent on firing; it stands where it wants to be. */
+        boolean comer, held, lost, floored, there; double busy;
         boolean out() { return t.dead || fled; }
     }
 
@@ -625,7 +855,9 @@ class WorthSim extends MockGame {
         int cap = Battle.fusion(w) ? Battle.heatCap(w) : 0;
         expo = 0;
         if (targetShield != null) targetShieldHp = targetShield.health();   // each fight with a whole shield
-        boolean ranged = !w.melee();
+        boolean ranged = !w.melee(), waits;
+        open = !wall || rnd.nextInt(3) == 0;
+        before(bodies, dist, s);
         int carry = 0;   // 165 (Marek 12-17, the 99th: *"AP not used is carried into next round"*): the battle's `turnAp`, at most the max again
         for (int turn = 0; turn < CAP; turn++) {
             turnNow = turn;
@@ -636,10 +868,15 @@ class WorthSim extends MockGame {
             final int apNow = apTurn + Math.min(carry, apTurn) + gasAp;
             int ap = apNow;
             movedNow = false;
-            flankedNow = targetShield != null && attackers > 1 && turn >= Math.ceil(FLANK * s.blocks() / apTurn)
+            waits = false;
+            if (drones > 0 && bodies.stream().allMatch(Body::out)) break;   // the drones ended it
+            int fly = pilots(turn, ap);
+            if (fly > 0) { expo += enemyFire(dist, ranged, s.light(), bodies) * fly / apNow; ap -= fly; }
+            flankedNow = open && targetShield != null && attackers > 1 && turn >= Math.ceil(FLANK * s.blocks() / apTurn)
                     && rnd.nextInt(attackers) != 0;   // 98th: spread out round him, he faces another this turn
             for (Body b : bodies) {
                 b.t.down = false;   // the fallen get up in their own turn
+                if (b.floored) { b.t.down = true; b.floored = false; }   // B1: a trap threw it down in its own turn
                 if (!b.t.dead && b.t.sedatedAt >= 0 && turn >= b.t.sedatedAt) b.t.dead = true;   // the dart's sleep: out of the fight
             }
             while (ap > 0) {
@@ -650,7 +887,7 @@ class WorthSim extends MockGame {
                     for (Body b : bodies) k += b.t.dead || b.broke ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
                     return new Out(turn + (apNow - ap) / (double) apNow, k, rounds, expo);
                 }
-                double far = Math.max(1, dist - (stealth ? tb.near : 0));   // the 119th: the one he aims at may have come on
+                double far = Math.max(1, dist - (stealth || comes() ? tb.near : 0));   // the 119th: the one he aims at may have come on
                 if (!out && w.thrown && stack > 0 && mag <= (keepsOne ? 1 : 0) && fists != null) {
                     w = fists; ranged = false; out = true;
                     pol = fallback != null ? fallback : new Policy(fists.modes.get(0), Rules.Part.TORSO, 0);
@@ -670,6 +907,7 @@ class WorthSim extends MockGame {
                     continue;
                 }
                 int reach = pol.stop() > 0 ? Math.min(rangeOf(w), pol.stop()) : rangeOf(w);
+                if (comes() && far > reach && !tb.there) { waits = true; break; }   // B1: they come: he waits in his cover
                 if (far > reach) {
                     int mv = (int) Math.min(ap, Math.ceil(far - reach));
                     for (int i = 0; i < mv; i++) expo += enemyFire(dist - i, false, s.light(), bodies) / apNow;   // walking in the open
@@ -680,7 +918,7 @@ class WorthSim extends MockGame {
                     }
                     continue;
                 }
-                if (pol.flank() && !flankedNow && targetShield != null && targetShieldHp >= 0.5 * targetShield.health()) {
+                if (open && pol.flank() && !flankedNow && targetShield != null && targetShieldHp >= 0.5 * targetShield.health()) {
                     int fl = (int) Math.ceil(FLANK * Math.max(1, dist));   // 98th: out of the shield's front, then the blow past it
                     if (ap - fl >= pol.m().ap()) {
                         for (int i = 0; i < fl; i++) expo += enemyFire(dist, false, s.light(), bodies) / apNow;
@@ -743,14 +981,16 @@ class WorthSim extends MockGame {
                     ap = 0;   // a critical failure: the turn's rest lost, none carried
                 }
             }
-            if (ap > 0) expo += enemyFire(dist, ranged, s.light(), bodies) * ap / apNow;   // the rest of his turn where he stands
+            if (ap > 0) expo += enemyFire(dist, ranged || waits, s.light(), bodies) * ap / apNow;   // the rest of his turn where he stands
+            if (drones > 0) { double at = dist; aside(() -> { fly(bodies, s); shotAt(bodies, s, at); }); }
             carry = Math.max(0, ap);
             for (Body b : bodies) if (!b.out() && breaks(b.t)) b.fled = b.broke = true;   // B2 (the price audit): the battle's own morale, in every scenario
+            if (comes()) { double at = dist; aside(() -> comeOn(bodies, at)); }
             if (stealth) foesAct(bodies, dist, s);   // the 119th: their turn
         }
         double k = 0;
         for (Body b : bodies) k += b.t.dead || b.broke ? 1 : Math.min(1, Math.max(0, 1 - b.t.hp / (double) b.t.hpMax));
-        return new Out(CAP, k, rounds, expo);
+        return new Out(drones > 0 && bodies.stream().allMatch(Body::out) ? turnNow : CAP, k, rounds, expo);
     }
 
     /** One attack. Returns whether his turn ends (a critical failure). */
@@ -760,6 +1000,7 @@ class WorthSim extends MockGame {
         Battle.Target tg = tb.t;
         Combat.Shot sh = new Combat.Shot();
         sh.skill = skill + m.toHit();
+        if (spotter() && Combat.spotTerm(true, sh.blocks) != 0) sh.extra.put("spotted", Combat.spotTerm(true, sh.blocks));   // B1
         if (meHit != 0) sh.extra.put("his state", meHit);   // the 149th: a gas's to-hit on him
         sh.blocks = Math.max(1, blocks);
         sh.perception = me[Rules.P]; sh.strength = me[Rules.S]; sh.minStrength = w.minStrength;
@@ -967,6 +1208,7 @@ class WorthSim extends MockGame {
     }
 
     List<Battle.Target> group(Pick p, Sit s, int cond) {
+        comers = comer(Arena.FOES.get(p.key()));   // B1
         lamps = LAMPS.contains(p.cat());   // the 114th: a person carries a lamp (Battle.FOE_BEAM)
         List<Battle.Target> g = new ArrayList<>();
         for (int i = 0; i < (p.groups() ? s.group() : 1); i++) g.add(make(p, cond));
@@ -1013,7 +1255,8 @@ class WorthSim extends MockGame {
         Map<String, double[]> cat = new LinkedHashMap<>();
         Map<String, Double> modes = new LinkedHashMap<>();
         for (Pick p : PANEL)
-            for (Sit s : stealth ? stealthSits() : sits(p.groups())) {
+            for (Sit s : stealth ? stealthSits() : "prepared".equals(scen) ? comingSits(FROM) : "ambushed".equals(scen) ? comingSits(RING) : sits(p.groups())) {
+                if (scen != null && s.group() > 1 && !p.groups()) continue;
                 if (pickOnly != null && !pickOnly.test(p) || sitOnly != null && !sitOnly.test(s)) continue;   // 170: what it is for
                 Cell c = cell(w, p, s, apTurn, 100);
                 if (CELLS) cellLog.append(String.format(Locale.ROOT, "| %s | %s%s | %d bl, light %d, %s, x%d | %s | %.1f | %.2f | %.1f |%n", w.name, p.key(),
@@ -1078,6 +1321,54 @@ class WorthSim extends MockGame {
         stealth = "stealth".equals(scen);
         pickOnly = stealth ? p -> p.cat().equals("people") : null;
         sitOnly = stealth ? s -> s.group() == 3 : "dark".equals(scen) ? s -> s.light() < 15 : null;
+    }
+
+    /** B1: the traps and mines on prepared ground, the alarms in the ambush, the drones over the whole panel: each beside the reference weapons, none, one, two (four), the same draws. */
+    void gaps(String only, Map<String, Object> sup, StringBuilder md) {
+        Map<String, Map<String, Object>> base = new LinkedHashMap<>();
+        for (Data.TrapDef d : Data.TRAPS.values()) {
+            if (!only.isEmpty() && !d.name().matches(only)) continue;
+            boolean alarm = d.kind().equals("Alarms");
+            gap(d.name(), alarm ? "ambushed" : "prepared", alarm ? LINES : LAID, n -> { trap = d; laid = alarm ? 0 : n; lines = alarm ? n : 0; }, sup, md, base);
+        }
+        Map<String, Object> byFoe = new LinkedHashMap<>();
+        for (Production.Design d : Production.DESIGNS.values()) {
+            if (d.drone == null || d.drone.foe.isEmpty() || !only.isEmpty() && !d.name.matches(only)) continue;
+            Arena.Foe f = Arena.FOES.get(d.drone.foe);
+            if (f == null) throw new IllegalStateException("no statblock " + d.drone.foe);
+            if (byFoe.containsKey(f.key())) { sup.put(d.name, byFoe.get(f.key())); continue; }   // the same figure flies as the same
+            gap(d.name, null, new int[]{1, 2}, n -> { drone = f; drones = n; }, sup, md, base);
+            byFoe.put(f.key(), sup.get(d.name));
+        }
+        trap = null; drone = null; laid = lines = drones = 0;
+    }
+
+    private void gap(String name, String sc, int[] counts, java.util.function.IntConsumer set, Map<String, Object> sup, StringBuilder md, Map<String, Map<String, Object>> base) {
+        scen = sc;
+        Map<String, Object> byRef = new LinkedHashMap<>();
+        byRef.put("_runs", RUNS);
+        if (sc != null) byRef.put("_e0", e0In.computeIfAbsent(sc, k -> { set.accept(0); rnd = new Random(31 + k.hashCode()); return (Double) weapon(Battle.GEAR.get("Fists"), 0).get("E"); }));
+        for (String rn : SUPPORT_REFS) {
+            Battle.Weapon rw = Battle.GEAR.get(rn);
+            Map<String, Object> e = new LinkedHashMap<>();
+            e.put("min_str", rw.minStrength); e.put("melee", rw.melee());
+            if (sc != null) e.put("for", sc);
+            set.accept(0);
+            e.put("0", base.computeIfAbsent(rn + "|" + sc, k -> accRun(rw, null)));
+            for (int n : counts) {
+                set.accept(n);
+                Map<String, Object> one = accRun(rw, null);
+                e.put(String.valueOf(n), one);
+                @SuppressWarnings("unchecked") Map<String, Double> by = (Map<String, Double>) one.get("E_by");
+                @SuppressWarnings("unchecked") double e0 = (double) ((Map<String, Object>) e.get("0")).get("E");
+                md.append(String.format(Locale.ROOT, "| %s + %d %s%s | | | %.3f (without %.3f) | %.3f | %.3f | %.3f | %.3f | | %s |%n", rn, n, name, sc == null ? "" : " (" + sc + ")", (double) one.get("E"), e0,
+                        by.getOrDefault("people", 0.0), by.getOrDefault("armoured", 0.0), by.getOrDefault("creatures", 0.0), by.getOrDefault("robots", 0.0), one.get("modes")));
+            }
+            byRef.put(rn, e);
+        }
+        set.accept(0);
+        scen = null;
+        sup.put(name, byRef);
     }
 
     /** One reference gun with this accessory (null = none) over the panel, the plain load, its draws seeded by the gun alone. */
@@ -1255,6 +1546,7 @@ class WorthSim extends MockGame {
             scenario(null);
         }
         accName = null;
+        gaps(only, sup, md);
         if (!sup.isEmpty()) all.put("support", sup);
         all.put("weapons", ws);
         Map<String, int[]> fs = new LinkedHashMap<>();
@@ -1364,6 +1656,8 @@ class WorthSim extends MockGame {
             noneBy.put("guns", killTime(List.of()));
             rnd = new Random(12);
             noneBy.put("melee", killTime(List.of(), MELEE_THREATS));
+            rnd = new Random(13);
+            noneBy.put("thrown", killTime(List.of(), THROWN_THREATS));
             for (String rn : List.of(SHIELD_REF, MELEE_REF)) {
                 rnd = new Random(rn.hashCode());
                 Map<String, Object> r1 = weapon(Battle.GEAR.get(rn), 0);
@@ -1379,6 +1673,12 @@ class WorthSim extends MockGame {
                 targetShield = sd;
                 rnd = new Random(sd.name().hashCode());
                 double d = killTime(List.of(), melee ? MELEE_THREATS : THREATS) / noneBy.get(vs);
+                wall = true;   // B1: in a wall of three; against thrown things
+                rnd = new Random(sd.name().hashCode());
+                double dw = killTime(List.of(), melee ? MELEE_THREATS : THREATS) / noneBy.get(vs);
+                wall = false;
+                rnd = new Random(sd.name().hashCode() + 1);
+                double dt = killTime(List.of(), THROWN_THREATS) / noneBy.get("thrown");
                 targetShield = null;
                 myShield = sd;
                 rnd = new Random(rn.hashCode());
@@ -1389,9 +1689,9 @@ class WorthSim extends MockGame {
                 for (Map.Entry<String, Double> x : wf.entrySet()) of.put(x.getKey(), x.getValue() / e1F.get(rn).get(x.getKey()));
                 myShield = null;
                 Map<String, Object> m = new LinkedHashMap<>();
-                m.put("D", d); m.put("O", o); m.put("O_f", of); m.put("min_str", sd.minStr()); m.put("ref", rn); m.put("vs", vs);
+                m.put("D", d); m.put("D_wall", dw); m.put("D_thrown", dt); m.put("O", o); m.put("O_f", of); m.put("min_str", sd.minStr()); m.put("ref", rn); m.put("vs", vs);
                 ss.put(sd.name(), m);
-                md.append(String.format(Locale.ROOT, "| %s | %s | %.3f | %.3f |%n", sd.name(), vs, d, o));
+                md.append(String.format(Locale.ROOT, "| %s | %s | %.3f (in a wall %.3f, thrown %.3f) | %.3f |%n", sd.name(), vs, d, dw, dt, o));
             }
             all.put("shields", ss);
             all.put("shield_ref_E", e1By);
