@@ -136,7 +136,7 @@ final class Held {
         Player p = near;
         if (x == Fate.LEAVE) {
             f.pending.add(() -> {
-                t.escaped = true;
+                t.escaped = f.leftLying = true;
                 b.tell(f, t.name + (t.machine ? " finds nobody up any more and goes back to its post." : t.from.startsWith("traders") ? " has no quarrel with who lies on the ground: he goes his way."
                         : " sniffs at " + p.getName() + " and goes its way."), NamedTextColor.YELLOW);
                 le.remove();

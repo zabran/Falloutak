@@ -740,6 +740,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
+            Quests.shelter(this);   // the 283rd: the side quests that begin by themselves
             List<String> ai = BaseAi.day(production, base, roster.pop, at, rnd);   // TODO 295
             BaseAi.tell(ai);
             BaseAi.save();

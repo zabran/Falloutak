@@ -63,6 +63,7 @@ final class Prologue {
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
         ShelterStory.reset();   // TODO 288
+        Quests.fresh();   // the 283rd
         ShelterPeople.start(pl, gathering);   // TODO 118
         ShelterStory.save();
         ShelterPeople.save();
@@ -117,6 +118,8 @@ final class Prologue {
         List<Ui.Btn> b = new ArrayList<>();
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
         ShelterStory.button(pl, b);   // TODO 288
+        Quests.shelter(pl);
+        Quests.shelterButtons(pl, b);   // the 283rd
         ShelterPeople.buttons(pl, p, lines, b);   // TODO 118
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         b.add(btn("The food store", "what there is to eat, how long it lasts and what is missing", x -> Vitamins.page(pl, x)));   // TODO 2

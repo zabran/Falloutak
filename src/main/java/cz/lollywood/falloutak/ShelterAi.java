@@ -91,6 +91,8 @@ final class ShelterAi implements Listener {
         double measured, written;
         /** The outer door's bolts are open; the speakers are off; the regulation's year has run out and been told. */
         boolean bolts, quiet, over;
+        /** The 283rd: another way out, in a quest's own words ("" none): neither the bolts nor the rubble stand in it. */
+        String tunnel = "";
     }
 
     static State st = new State();
@@ -352,6 +354,7 @@ final class ShelterAi implements Listener {
     /** What still keeps them in (empty = only the players' word). The rubble lies behind the outer door. */
     static List<String> bars(Production p) {
         List<String> l = new ArrayList<>();
+        if (!st.tunnel.isEmpty()) return l;
         if (!st.bolts) l.add("the bolts of the outer door are shut");
         if (p.rubble > 0) l.add(Txt.f(p.rubble) + " m3 of rubble lie in the stairwell behind it (" + (int) Math.ceil(p.rubble / Production.DIG.way_run)
                 + " runs of Clear the way in, Work anywhere in the base)");
@@ -390,10 +393,11 @@ final class ShelterAi implements Listener {
             return "You want the shelter open.";
         }
         int d = Prologue.day(pl);
-        ShelterStory.write(pl, ShelterStory.DOOR, "The shelter opens on day " + d + ".");
+        String way = !st.bolts || pl.production.rubble > 0 ? st.tunnel : "";
+        ShelterStory.write(pl, ShelterStory.DOOR, !way.isEmpty() ? "You leave on day " + d + ": " + way + "." : "The shelter opens on day " + d + ".");
         tell(ShelterStory.DOOR, "The shelter opens on day " + d + ". " + Prologue.stop(pl));
         ShelterStory.show(pl);
-        tellGm("the shelter opened on day " + d + (d <= YEAR ? ", " + (YEAR + 1 - d) + " days before the regulation's year ends: the first year outside is far harder" : ""));
+        tellGm("the shelter opened on day " + d + (way.isEmpty() ? "" : " by another way: " + way) + (d <= YEAR ? ", " + (YEAR + 1 - d) + " days before the regulation's year ends: the first year outside is far harder" : ""));
         return "";
     }
 
@@ -643,9 +647,9 @@ final class ShelterAi implements Listener {
         List<Ui.Btn> b = new ArrayList<>();
         int d = Prologue.day(pl);
         List<String> bars = ShelterStory.ready(pl);
-        lines.add(line("Day " + d + ". The way out: the airlock, the outer door, the stairwell, 20 m up to the street.", NamedTextColor.GOLD));
+        lines.add(line("Day " + d + ". The way out: " + (!st.tunnel.isEmpty() ? st.tunnel + ". The outer door may stay as it is." : "the airlock, the outer door, the stairwell, 20 m up to the street."), NamedTextColor.GOLD));
         for (String s : bars) lines.add(line("Still in the way: " + s + ".", NamedTextColor.RED));
-        if (!st.bolts) lines.add(line("By the regulation the bolts open in " + Math.max(0, YEAR + 1 - d) + " days; before that only the maintenance account opens them.", NamedTextColor.GRAY));
+        if (!st.bolts && st.tunnel.isEmpty()) lines.add(line("By the regulation the bolts open in " + Math.max(0, YEAR + 1 - d) + " days; before that only the maintenance account opens them.", NamedTextColor.GRAY));
         for (String n : notices(pl)) lines.add(line(n, NamedTextColor.AQUA));
         if (bars.isEmpty()) {
             int need = needed(voters().size());

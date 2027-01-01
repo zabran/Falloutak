@@ -1832,6 +1832,7 @@ final class Menus {
                                 group(y, g.name);
                             }), y -> group(y, g.name))));
         }
+        if (obeyed) Treats.buttons(pl, g, b, x -> group(x, g.name));   // the 283rd
         if (n > 0 && g.faction.isEmpty() && obeyed)   // TODO 65, the 168th: "group management should also manage equipment"
             b.add(btn("Equipment", "the guns and the armour of its guards, crews and caravans, out of the store", x -> Kit.page(pl, x, g.name)));
         if (n > 0 && rules(p)) {   // stage 4 (06b §7): the leader's answers to its demand, its strike, its promise

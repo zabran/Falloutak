@@ -586,6 +586,14 @@ final class ShelterPeople {
         if (st.on && !obeyed(pl)) for (Population.Group g : groups(pl)) Society.add(g.players, "", who + ": " + what, DEED, DEED_DAYS, now(pl));
     }
 
+    /** The 283rd: what a side quest's way makes the groups feel: "his" the group it is about, "others" the rest, "all" each; with the players before one of them leads, toward the leader after. */
+    static void feel(FalloutakPlugin pl, String his, java.util.Map<String, Integer> by, int days, String what) {
+        for (Population.Group g : groups(pl)) {
+            int v = by.getOrDefault("all", 0) + by.getOrDefault(g.name.equals(his) ? "his" : "others", 0);
+            if (v != 0) Society.add(obeyed(pl) ? g.loyaltyLines : g.players, what, what, v, days, now(pl));
+        }
+    }
+
     /** One came and nobody met it: his to answer for. */
     static void unmet(FalloutakPlugin pl, String what) {
         if (st.ruled) for (Population.Group g : groups(pl)) Society.add(g.loyaltyLines, "unmet", "he did nothing: " + what, UNMET, UNMET_DAYS, now(pl));
@@ -899,6 +907,7 @@ final class ShelterPeople {
             keep(pl);
             again.accept(x);
         }));
+        Treats.buttons(pl, g, b, again);   // the 283rd
         if (st.standing.contains(me) && !promised(g)) b.add(btn("Promise them " + wish(pl, g), "+" + Txt.f(WON) + " with them now; once you lead it is a promise to keep (kept +10, broken −20)", x -> {
             Society.add(g.players, "promise", "promised " + wish(pl, g), WON, WON_DAYS, now(pl)); programme(pl); keep(pl); tellGm("shelter: " + me + " promised " + g.name + " " + wish(pl, g)); again.accept(x); }));
         Menus.menu(p, g.name, lines, b, x -> page(pl, x));

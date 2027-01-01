@@ -372,6 +372,13 @@ final class Production {
     static final String DIG_ID = "dig-a-room";
     /** TODO 119: the caved way in dug out, {@link DigPlan#way_run} m3 of its {@link DigPlan#way} a run. */
     static final String WAY_ID = "clear-the-way-in";
+    /** The 283rd: a narrow passage on through the rock. */
+    static final String DRIFT_ID = "drive-a-drift";
+    /** The jobs only a quest's open step knows ({@link Quests#asked}). */
+    static final Set<String> QUEST_JOBS = Set.of(DRIFT_ID);
+
+    static String nameOf(String recipe) { Recipe r = RECIPES.get(recipe); return r == null ? recipe : r.name; }
+
     /** TODO 77: the felling, harder where the beetles have eaten the base's forest ({@link Overgrowth#felling}). */
     static final String FELLING = "fell-trees";
     /** What is assembled, by {@link Design#key()}; the categories in the data's order; the old types. */
@@ -1178,7 +1185,7 @@ final class Production {
     /** The known recipes that need no room (anywhere in the base, outside). */
     List<Recipe> siteRecipes(String kind) {
         List<Recipe> l = new ArrayList<>();
-        for (Recipe r : RECIPES.values()) if (known(r) && r.building.equals(kind) && (!WAY_ID.equals(r.id) || prologue && rubble > 0)) l.add(r);
+        for (Recipe r : RECIPES.values()) if (known(r) && r.building.equals(kind) && (!WAY_ID.equals(r.id) || prologue && rubble > 0) && (!QUEST_JOBS.contains(r.id) || Quests.asked(r.id))) l.add(r);
         return l;
     }
 
@@ -1392,7 +1399,7 @@ final class Production {
     }
 
     /** Its job digs: a new room, or the rubble out of the way in. */
-    private static boolean digs(Building b) { return b.job != null && (DIG_ID.equals(b.job.recipe) || WAY_ID.equals(b.job.recipe)); }
+    private static boolean digs(Building b) { return b.job != null && (DIG_ID.equals(b.job.recipe) || WAY_ID.equals(b.job.recipe) || DRIFT_ID.equals(b.job.recipe)); }
 
     /** TODO 119: a run of the way in's clearing. */
     String cleared() {
@@ -1622,6 +1629,7 @@ final class Production {
             if (s == null || s.outdoors || s.sealed) return "! the digging cuts rooms out of the rock: pick a room to make bigger, or a new one";
         }
         if (WAY_ID.equals(r.id) && !(prologue && rubble > 0)) return "! the way in is clear";
+        if (QUEST_JOBS.contains(r.id) && !Quests.asked(r.id)) return "! there is nothing to do there";
         if (WAY_ID.equals(r.id) && ShelterAi.noWay() != null) return "! " + ShelterAi.noWay();
         Job j = new Job();
         j.space = space;
@@ -3629,6 +3637,7 @@ final class Production {
         }
         if (DIG_ID.equals(r.id)) made.add(dug(j));   // THE 188th (TODO 207): the new floor
         if (WAY_ID.equals(r.id)) made.add(cleared());   // TODO 119
+        if (QUEST_JOBS.contains(r.id)) made.add(Quests.ran(r.id));
         if (BaseAi.makes(r.id)) made.add(BaseAi.ran(this, r.id, clock, Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.pop));   // TODO 295
         if (Meds.GOLD_RECIPE.equals(r.id)) made.add(Meds.drawn(this));   // TODO 16
         // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
@@ -3722,7 +3731,7 @@ final class Production {
         j.inputsTaken = false;
         j.extra = false;
         j.startedAt = -1;
-        if (j.runs > 0 && j.done >= j.runs || WAY_ID.equals(r.id) && rubble <= 0) { end(b, wf); return; }
+        if (j.runs > 0 && j.done >= j.runs || WAY_ID.equals(r.id) && rubble <= 0 || QUEST_JOBS.contains(r.id) && !Quests.asked(r.id)) { end(b, wf); return; }
         String full = r.builds == null ? null : nextBuild(b, r);   // THE 188th: the next one needs its floor too
         if (full != null) { out.add(b.name + ": " + r.name + " stops: " + full); end(b, wf); }
     }

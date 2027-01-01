@@ -25,7 +25,7 @@
    "id": "flowerpots",
    "name": "Flowerpots and seeds",
    "shop": "the garden shop",
-   "note": "two of them build a Grow room III, the only fresh food inside (Build a grow room: 20 Stone and glass I + 30 Electronics III + 4 Wood II)",
+   "note": "two of them hold the lamps and the soil of a Grow room III, the only fresh food inside (its boards lie under the shelter's pallets); the seed packets sow the first fields outside",
    "book_kg": 0,
    "items": [
     {
@@ -51,38 +51,38 @@
      ]
     },
     {
-     "type": "Wood",
-     "tier": 2,
+     "type": "Seeds",
+     "tier": 3,
      "rarity": 1,
-     "count": 2,
-     "what": "shelf boards",
-     "kg": 1,
+     "count": 8,
+     "what": "racks of seed packets",
+     "kg": 0.1,
      "share": 0,
      "names": [
-      "Planks"
-     ]
-    },
-    {
-     "type": "Gear and tools",
-     "tier": 2,
-     "rarity": 1,
-     "count": 1,
-     "what": "a spade",
-     "kg": 2,
-     "share": 0,
-     "names": [
-      "Hand tools"
+      "Vegetable seeds"
      ]
     },
     {
      "type": "Stone and glass",
      "tier": 1,
      "rarity": 1,
-     "count": 0,
-     "what": "bags of potting soil",
-     "kg": 1,
-     "share": 1.0,
+     "count": 10,
+     "what": "pressed bricks of soil",
+     "kg": 0.2,
+     "share": 0,
      "names": []
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 0,
+     "what": "spades, hoes, rakes, shears, watering cans",
+     "kg": 1.5,
+     "share": 1.0,
+     "names": [
+      "Hand tools"
+     ]
     }
    ]
   },
@@ -218,13 +218,23 @@
      ]
     },
     {
+     "type": "Gear and tools",
+     "tier": 3,
+     "rarity": 1,
+     "count": 1,
+     "what": "a welding set",
+     "kg": 6,
+     "share": 0,
+     "names": []
+    },
+    {
      "type": "Machinery",
      "tier": 3,
      "rarity": 1,
      "count": 0,
-     "what": "screws, hinges, small motors",
+     "what": "small motors, bearings, screws",
      "kg": 1,
-     "share": 0.5,
+     "share": 0.7,
      "names": [
       "Precision parts"
      ]
@@ -237,16 +247,6 @@
      "what": "pipe, sheet, wire",
      "kg": 1,
      "share": 0.3,
-     "names": []
-    },
-    {
-     "type": "Wood",
-     "tier": 3,
-     "rarity": 1,
-     "count": 0,
-     "what": "plywood",
-     "kg": 1,
-     "share": 0.2,
      "names": []
     }
    ]
@@ -545,7 +545,7 @@
    "id": "supermarket",
    "name": "The supermarket",
    "shop": "the supermarket",
-   "note": "the shelter has food for years; the toilet paper was gone first",
+   "note": "the shelter has food for years; the toilet paper was gone first. What everybody will miss: a drink, a smoke, something sweet",
    "book_kg": 0,
    "items": [
     {
@@ -576,12 +576,48 @@
      "type": "Food",
      "tier": 3,
      "rarity": 2,
-     "count": 10,
+     "count": 8,
      "what": "honey",
      "kg": 0.65,
      "share": 0,
      "names": [
       "Honey"
+     ]
+    },
+    {
+     "type": "Chems",
+     "tier": 1,
+     "rarity": 1,
+     "count": 60,
+     "what": "three cartons of cigarettes",
+     "kg": 0.015,
+     "share": 0,
+     "names": [
+      "Nicotine"
+     ]
+    },
+    {
+     "type": "Chems",
+     "tier": 1,
+     "rarity": 1,
+     "count": 28,
+     "what": "five bottles of spirits",
+     "kg": 0.21,
+     "share": 0,
+     "names": [
+      "Alcohol"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 3,
+     "rarity": 2,
+     "count": 20,
+     "what": "chocolate",
+     "kg": 0.131,
+     "share": 0,
+     "names": [
+      "Chocolate"
      ]
     },
     {
@@ -599,75 +635,27 @@
      ]
     },
     {
-     "type": "Fuel",
-     "tier": 2,
+     "type": "Chems",
+     "tier": 1,
      "rarity": 1,
      "count": 0,
-     "what": "candles, lamp oil",
-     "kg": 1,
-     "share": 0.4,
+     "what": "more bottles",
+     "kg": 0.21,
+     "share": 0.2,
      "names": [
-      "Beeswax",
-      "Rapeseed oil"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "carpark",
-   "name": "The car park",
-   "shop": "the cars outside",
-   "note": "",
-   "book_kg": 0,
-   "items": [
-    {
-     "type": "Power",
-     "tier": 3,
-     "rarity": 1,
-     "count": 1,
-     "what": "a car battery",
-     "kg": 15,
-     "share": 0,
-     "names": [
-      "Car battery"
+      "Alcohol"
      ]
     },
     {
-     "type": "Medicine",
-     "tier": 2,
-     "rarity": 1,
-     "count": 12,
-     "what": "three cars' first-aid kits",
-     "kg": 0.25,
-     "share": 0,
-     "names": [
-      "Bandage",
-      "Tourniquet",
-      "Splint"
-     ]
-    },
-    {
-     "type": "Gear and tools",
-     "tier": 2,
-     "rarity": 1,
-     "count": 2,
-     "what": "a jack, a wrench",
-     "kg": 1.5,
-     "share": 0,
-     "names": [
-      "Hand tools"
-     ]
-    },
-    {
-     "type": "Fuel",
+     "type": "Food",
      "tier": 3,
      "rarity": 2,
      "count": 0,
-     "what": "siphoned petrol, in a can",
-     "kg": 1.05,
-     "share": 1.0,
+     "what": "more chocolate",
+     "kg": 0.131,
+     "share": 0.2,
      "names": [
-      "Petrol"
+      "Chocolate"
      ]
     }
    ]

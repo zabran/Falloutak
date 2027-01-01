@@ -784,6 +784,8 @@ public final class Battle implements Listener {
         final Set<Long> slime = new HashSet<>();
         /** TODO 77: the puffballs' spores in the air ({@link Spores}). */
         final List<Spores.Cloud> spores = new ArrayList<>();
+        /** They found nobody up any more and went their way ({@link Held#turn}): over, and nobody's victory ({@link Travel#beaten}). */
+        boolean leftLying;
         /** A great battle or a boss's ({@link Laurels#great}): null until asked. */
         Boolean great;
         final Map<UUID, Target> targets = new HashMap<>();

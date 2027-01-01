@@ -587,6 +587,7 @@
    "pitch": 1.4,
    "f2": []
   },
+  {"key": "rat", "what": "a rat's squeal as it jumps (a bat's, lower, as a stand-in; the 283rd)", "mc": "entity.bat.hurt", "volume": 0.8, "pitch": 0.7, "f2": []},
   {"key": "longfish", "what": "a long fish's cry out of the water (a stand-in)", "mc": "entity.elder_guardian.ambient", "volume": 1.4, "pitch": 0.6, "f2": []},
   {
    "key": "raven",

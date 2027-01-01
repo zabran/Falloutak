@@ -42,6 +42,7 @@ final class Taming {
     static {
         Into pigs = new Into("Pigs", 3, 2), deer = new Into("Deer", 3, 1), dogs = new Into("Dogs", 2, 2), krtek = new Into("Krtek", 3, 3),
                 hounds = new Into("Templated dogs", 4, 1);
+        INTO.put("rats", new Into("Rats", 1, 1));   // the 283rd: one caught alive is the cage's
         INTO.put("cattle", new Into("Cattle", 3, 2));
         INTO.put("pigs", pigs);
         INTO.put("boar", new Into("Wild boar", 3, 1));   // 12-08 (8): taming is not domestication: game in the enclosure, never pigs

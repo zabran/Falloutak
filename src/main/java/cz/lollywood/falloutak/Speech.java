@@ -73,6 +73,7 @@ final class Speech {
 
     static Set<Player> hearers(Quests.Kept k) {
         Set<Player> s = new LinkedHashSet<>();
+        if (Quests.shared(Quests.def(k))) { s.addAll(Bukkit.getOnlinePlayers()); return s; }
         Player o;
         try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException e) { o = null; }
         if (o != null) { s.addAll(Travel.party(o)); s.add(o); }

@@ -59,7 +59,10 @@ final class Creatures {
             "leopard", new Kind("leopard", "Snow leopard", List.of("idle", "walk", "pounce", "spawn", "death"),
                     org.bukkit.entity.Ocelot.class, 1.4, 1.9, List.of("pounce")),
             "dambeaver", new Kind("dambeaver", "Dam beaver", List.of("idle", "walk", "gnaw", "slap", "spawn", "death"),
-                    org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap"))));
+                    org.bukkit.entity.Pig.class, 1.2, 1.2, List.of("gnaw", "slap")),
+            // the 283rd: the brown rat of the old drift, half as big again as a real one (a silverfish its box and its stand-in)
+            "rat", new Kind("rat", "Brown rat", List.of("idle", "walk", "lunge", "spawn", "death"),
+                    Silverfish.class, 1.6, 1.6, List.of("lunge"))));
 
     /** A creature of the server's own private files with a model of its own (the 243rd: a statblock's {@code model}: its name, its animations, the mob it stands on, the hitbox's scale and the stand-in's, its cries, {@code sound}: whose of ours, {@code dark}: a second model of it without its light). */
     static Kind own(String label, com.google.gson.JsonObject o) {

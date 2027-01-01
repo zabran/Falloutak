@@ -357,7 +357,7 @@ class AffairsTest extends MockGame {
             assertEquals(List.of(), Affairs.errors(d));
             for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) {
                 if (!w.skill.isEmpty()) assertTrue(Rules.skillIndex(w.skill) >= 0, s.id + ": " + w.skill);
-                assertFalse(Affairs.label(Character.sample("X"), w).isBlank(), s.id);
+                assertTrue(w.kind.equals("care") || !Affairs.label(Character.sample("X"), w).isBlank(), s.id);   // a care has no button: its days are counted
             }
         }
         assertTrue(n > 0);

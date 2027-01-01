@@ -159,6 +159,7 @@ class HeldTest extends MockGame {
         faint(a); faint(b);
         theirs(3);
         assertTrue(f.over && t.escaped, "nobody left who would hurt them");
+        assertFalse(Travel.beaten(f), "and nobody's victory: no quest's step, no cleared area");
         assertTrue(Raids.st.taken.isEmpty() && !plugin.character(a).dead && !plugin.character(a).inArrest());
         Travel.scene.clear();
         meet("creature:boar");

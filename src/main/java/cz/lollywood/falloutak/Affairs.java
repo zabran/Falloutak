@@ -230,9 +230,13 @@ final class Affairs {
         for (var e : w.standing.entrySet()) if (Reputation.of(e.getKey()) < e.getValue())
             return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
         if (!w.dear.isEmpty() && dear(c, w.dear) == null) return "nobody among them is fond of you (+" + Dears.FOND + ")";
+        if (w.line && inside()) return ShelterAi.radio(Menus.pl.production) ? "" : "over the shelter's line: the communication account opens it (A terminal)";
         if (!w.with.isEmpty() && w.dear.isEmpty() && !with(w.with)) return "with " + Dears.folk(w.with) + " in person, or by radio";
         return "";   // its skill is tried: below the need a roll ({@link Quests#tried})
     }
+
+    /** The shelter's year still runs. */
+    private static boolean inside() { return Menus.pl != null && Menus.pl.production != null && Menus.pl.production.prologue; }
 
     static String label(Character c, Quests.Way w) {
         Dears.Dear d = w.dear.isEmpty() ? null : dear(c, w.dear);
@@ -299,11 +303,22 @@ final class Affairs {
         if (w.hands != null && Menus.pl != null && Menus.pl.roster != null) k.log.add(Quests.dayTag() + Joining.arrive(Menus.pl.roster.pop, w.hands.from, w.hands.job, w.hands.n) + ".");
         if (!w.coach.isEmpty() && Menus.pl != null) k.log.add(Quests.dayTag() + ShelterPeople.settled(Menus.pl, w.coach));   // the 280th
         if (!w.chest.isEmpty()) Quests.chest(k, d, w.chest);
+        if (Menus.pl != null && Menus.pl.production != null && Menus.pl.base != null) shelter(k, d, w);
         if (w.beast != null && Menus.pl != null && Menus.pl.production != null && Menus.pl.base != null) {
             Production.Beast b = Training.give(Menus.pl.production, Menus.pl.base, Training.own(w.beast), List.of());
             b.name = w.beast.name;
             Menus.pl.production.save();
         }
+    }
+
+    /** The 283rd: what a way does to the base it is played in: its groups' feelings, its store, its rooms, its way out. */
+    private static void shelter(Quests.Kept k, Quests.Def d, Quests.Way w) {
+        FalloutakPlugin pl = Menus.pl;
+        if (!w.mood.isEmpty()) { ShelterPeople.feel(pl, k.group, w.mood, w.moodDays, d.name); pl.roster.save(); }
+        for (var e : w.brings.entrySet()) { String[] i = e.getKey().split("\\|"); pl.base.addUnits(i[0], Integer.parseInt(i[1]), 1, e.getValue(), i.length > 2 ? List.of(i[2]) : List.of()); }
+        if (w.room != null) { pl.production.addSpace("dug" + pl.production.nextId++, w.room.name, w.room.m2, false, true); pl.production.save(); }
+        if (!w.out.isEmpty()) { ShelterAi.st.tunnel = w.out; ShelterAi.save(); }
+        if (!w.favour.isEmpty()) Diplomacy.favour(w.favour, Diplomacy.US, 1);
     }
 
     /** The mark of a voice that hears everything and tells it once a month (255). */

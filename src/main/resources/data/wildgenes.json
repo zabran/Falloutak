@@ -382,7 +382,9 @@
    "name": "rat",
    "plant": false,
    "designed": false,
-   "foes": [],
+   "foes": [
+    "rats"
+   ],
    "had": [
     "Rats"
    ],

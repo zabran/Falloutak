@@ -15,10 +15,12 @@ import org.bukkit.entity.Player;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import static cz.lollywood.falloutak.Menus.btn;
 import static cz.lollywood.falloutak.Menus.line;
@@ -125,7 +127,22 @@ final class Quests {
         boolean closes;
         /** The people choose ({@link Election}): who votes, who stands beside the player who asks. */
         Election.Ballot vote;
+        /** The 283rd, the shelter's side quests ({@link Def#when}): done over the line between two shelters while the year runs, else with them in person or by radio ({@code with}). */
+        boolean line;
+        /** ... what it does to the groups' feelings, by days ({@link ShelterPeople#feel}: "his", the group it is about, "others", "all"); what comes into the store ("Medicine|2|Antiseptic" -> how many);
+         *  a room it opens; a second way out of the shelter, as it is told ({@link ShelterAi.State#tunnel}). */
+        Map<String, Integer> mood = new LinkedHashMap<>(), brings = new LinkedHashMap<>();
+        int moodDays = 60;
+        Room room;
+        String out = "";
+        /** ... a "work" way: this job of the base's ({@link Production#QUEST_JOBS}) run {@code count} times; a "fight" way's own place ({@link Drift}): {@code count} of its foe for each of the party. */
+        String recipe = "", den = "";
+        /** ... who owes us a favour by it ({@link Diplomacy#favour}: one proposal they would refuse). */
+        String favour = "";
     }
+
+    /** A room a way opens ({@link Production#addSpace}). */
+    static final class Room { String name = ""; double m2; }
 
     /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done; {@code worse}: a class worse, to heavy ground at last. */
     static final class Clean { String place = ""; double km; int days, from; boolean worse; }
@@ -203,6 +220,8 @@ final class Quests {
         Map<String, Integer> reward = new LinkedHashMap<>();
         /** The achievement whose use begins it (255: the casting call), "" none. */
         String call = "";
+        /** The 283rd: everybody's, begun by the shelter's year once this holds ({@link #begins}): "dug" a room of their own cut, "account:" + one of the network's ({@link ShelterAi#ACCOUNTS}); "" none. */
+        String when = "";
         /** An event's first journal line instead of "the giver asked you" (a visit arrives: nobody asks). */
         String starts = "";
         Find find = new Find();
@@ -213,7 +232,7 @@ final class Quests {
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt", "research", "luck");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt", "research", "luck", "work");
 
     static boolean delivers(Way w) { return w.kind.equals("give") || w.kind.equals("deliver"); }
 
@@ -233,6 +252,8 @@ final class Quests {
     /** One creature found: its quest, its keeper, its stage, its health and care. */
     static final class Kept {
         String quest = "", owner = "", ownerName = "";
+        /** The group of ours it is about (drawn as it begins: {@link #shelter}); "{group}" in its texts is its name. */
+        String group = "";
         /** False: just caught, to keep or let go. */
         boolean kept;
         int stage;
@@ -312,6 +333,8 @@ final class Quests {
     /** (Re)reads the private file: the quests and their creatures. Absent: no hidden quests. Returns what it read. */
     static String loadDefs() {
         defs.clear();
+        raw.clear();
+        named.clear();
         foes.clear();
         try {
             String t = defsFile == null ? null : Store.readText(defsFile);
@@ -321,6 +344,7 @@ final class Quests {
             if (o.has("quests")) for (JsonElement e : o.getAsJsonArray("quests")) {
                 Def d = GSON.fromJson(e, Def.class);
                 defs.put(d.key, d);
+                if (e.toString().contains("{group}")) raw.put(d.key, e.toString());
                 for (Stage s : d.stages) for (Way w : s.ways) if (w.beast != null) Training.own(w.beast);
                 if (d.end.beast != null) Training.own(d.end.beast);
             }
@@ -341,7 +365,69 @@ final class Quests {
         Store.save(file, o);
     }
 
-    static Def def(Kept k) { return defs.get(k.quest); }
+    static Def def(Kept k) {
+        if (k.group == null || k.group.isEmpty() || !raw.containsKey(k.quest)) return defs.get(k.quest);
+        String g = new Gson().toJson(k.group);
+        return named.computeIfAbsent(k.quest + "|" + k.group, x -> GSON.fromJson(raw.get(k.quest).replace("{group}", g.substring(1, g.length() - 1)), Def.class));
+    }
+
+    /** The quests whose texts name a group, as they are written; and as read for the one it is about. */
+    private static final Map<String, String> raw = new LinkedHashMap<>();
+    private static final Map<String, Def> named = new LinkedHashMap<>();
+
+    /** It is everybody's: who began it only keeps its page (the shelter's side quests). */
+    static boolean shared(Def d) { return d != null && !d.when.isEmpty(); }
+
+    private static boolean shared(Kept k) { return shared(defs.get(k.quest)); }
+
+    /** Does what begins it hold now? */
+    static boolean begins(FalloutakPlugin pl, String when) {
+        if (when.equals("dug")) return pl.production.spaces.stream().anyMatch(s -> s.dug);
+        return when.startsWith("account:") && ShelterAi.in(when.substring(8));
+    }
+
+    /** The shelter's year: what begins by itself does (each day, and as the shelter's page is opened), once somebody is there to hear of it. */
+    static void shelter(FalloutakPlugin pl) {
+        if (!pl.production.prologue) return;
+        Player who = null;
+        for (Player p : ShelterAi.voters()) if (Cos.created(pl.character(p))) { who = p; break; }
+        if (who == null) return;
+        for (Def d : List.copyOf(defs.values())) if (shared(d) && !live(d.key) && begins(pl, d.when)) {
+            Kept k = take(who, pl.character(who), d);
+            tellParty(k, "A side quest, \"" + d.name + "\" (the shelter's page): " + d.starts);
+            ShelterStory.write(pl, ShelterStory.INSIDE, d.starts);
+        }
+    }
+
+    /** A new prologue: its side quests begin anew. */
+    static void fresh() { if (kept.removeIf(Quests::shared)) save(); }
+
+    /** The shelter page's buttons. */
+    static void shelterButtons(FalloutakPlugin pl, List<Ui.Btn> b) {
+        for (Kept k : kept) if (shared(k)) {
+            Def d = def(k);
+            b.add(btn("Side quest: " + d.name + (over(k, d) ? " (done)" : ""), over(k, d) ? "how it went" : String.join(", ", open(k, d).stream().map(s -> s.name).toList()), x -> page(pl, x, k)));
+        }
+    }
+
+    // ------------------------------------------------------------------ a job of the base's as a step
+    private static Way job(Kept k, String recipe) { Def d = def(k); if (d != null) for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("work") && w.recipe.equals(recipe)) return w; return null; }
+
+    /** Does an open step ask for this job ({@link Production#QUEST_JOBS}: known only while one does)? */
+    static boolean asked(String recipe) { return kept.stream().anyMatch(k -> job(k, recipe) != null); }
+
+    /** A run of it done: counted to the step, which is passed by the last. */
+    static String ran(String recipe) {
+        for (Kept k : List.copyOf(kept)) {
+            Way w = job(k, recipe);
+            if (w == null) continue;
+            int n = k.delivered.merge(dkey(k, w), 1, Integer::sum);
+            save();
+            if (n >= w.count) return stageDone(k, def(k), of(k, w), w, label(def(k), w));
+            return n + " of " + w.count;
+        }
+        return "";
+    }
 
     /** The quest's creature: its statblock (the quest's own, else the battle map's). */
     static Arena.Foe creature(Def d) { return d == null ? null : foes.containsKey(d.creature) ? foes.get(d.creature) : Arena.FOES.get(d.creature); }
@@ -365,7 +451,7 @@ final class Quests {
 
     static List<Kept> of(Player p) {
         List<Kept> l = new ArrayList<>();
-        for (Kept k : kept) if (k.owner.equals(p.getUniqueId().toString()) && def(k) != null) l.add(k);
+        for (Kept k : kept) if ((k.owner.equals(p.getUniqueId().toString()) || shared(k)) && def(k) != null) l.add(k);
         return l;
     }
 
@@ -434,6 +520,7 @@ final class Quests {
 
     /** A line to the quest's owner and his party, those on line. */
     static void tellParty(Kept k, String msg) {
+        if (shared(k)) { for (Player q : Bukkit.getOnlinePlayers()) Log.send(q, Component.text(msg, NamedTextColor.GOLD)); return; }
         Player o;
         try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException e) { o = null; }
         if (o == null) return;
@@ -443,6 +530,7 @@ final class Quests {
 
     /** The players of a quest's owner's party on line (himself among them). */
     static List<Player> partyOf(Kept k) {
+        if (shared(k)) return ShelterAi.voters();
         List<Player> l = new ArrayList<>();
         Player o;
         try { o = Bukkit.getPlayer(java.util.UUID.fromString(k.owner)); } catch (IllegalArgumentException e) { o = null; }
@@ -513,7 +601,7 @@ final class Quests {
         ids.add(p.getUniqueId().toString());
         for (Player q : Travel.party(p)) ids.add(q.getUniqueId().toString());
         List<Kept> l = new ArrayList<>();
-        for (Kept k : kept) if (ids.contains(k.owner) && def(k) != null) l.add(k);
+        for (Kept k : kept) if ((ids.contains(k.owner) || shared(k)) && def(k) != null) l.add(k);
         return l;
     }
 
@@ -534,6 +622,10 @@ final class Quests {
         k.kept = true;
         k.health = 100;
         k.day = k.since = c.day();
+        if (shared(d) && Menus.pl != null) {
+            List<Population.Group> ours = ShelterPeople.groups(Menus.pl);
+            k.group = ours.isEmpty() ? "one of the groups" : ours.get(Menus.pl.rnd.nextInt(ours.size())).name;
+        }
         k.log.add("day " + c.day() + ": " + (!d.starts.isEmpty() ? d.starts
                 : (d.giver.isEmpty() ? "" : cap(Reputation.name(d.giver)) + " asked you: ") + d.name + "."));
         if (d.giver.equals(Gang.KEY)) Gang.met(c.day());
@@ -614,8 +706,9 @@ final class Quests {
     /** A fight ended (12-04 (11)): a fight step against one of its kinds, won, is done for the party's quests. */
     static void onFight(List<Player> party, List<String> kinds, boolean won) {
         if (!won) return;
-        for (Player p : party)
-            for (Kept k : new ArrayList<>(of(p))) {
+        Set<Kept> all = new LinkedHashSet<>();
+        for (Player p : party) all.addAll(of(p));
+            for (Kept k : all) {
                 Def d = def(k);
                 for (Stage s : open(k, d)) for (Way w : s.ways)
                     if (w.kind.equals("fight") && kinds.contains(w.foe) || w.kind.equals("hunt") && kinds.contains("quest:" + w.foe) && foes.get(w.foe) != null && foes.get(w.foe).core() == null) { stageDone(k, d, s, w, "the fight won"); break; }   // TODO 94: a hunt that ends as any fight
@@ -865,16 +958,20 @@ final class Quests {
 
     static String stageDone(Kept k, Def d, String how) { return stageDone(k, d, Affairs.is(d) ? open(k, d).get(0) : d.stages.get(k.stage), null, how); }
 
+    /** What waits for them now; nothing while the next step only comes with the days. */
+    static String now(List<Stage> open) { return open.isEmpty() ? "" : "What now: " + String.join(", ", open.stream().map(x -> x.name).toList()) + "."; }
+
     static String stageDone(Kept k, Def d, Stage s, Way w, String how) {
         List<Stage> before = open(k, d);
         boolean ill = w != null && (w.closes || w == s.late);   // over, but not as they wished: what came of it is told instead
         String done = ill ? w.says : s.done;
         if (!ill) k.log.add(dayTag() + done);
+        if (shared(d) && Menus.pl != null) ShelterStory.write(Menus.pl, ShelterStory.INSIDE, done);
         if (Affairs.is(d)) { Affairs.pass(k, d, s, w, how); k.stage = Affairs.count(k, d); }
         else k.stage++;
         k.careDays = 0;
         tellGm("hidden quest '" + d.name + "': " + k.ownerName + " passed stage " + k.stage + "/" + d.stages.size() + " (" + s.name + ") by " + how);
-        String next = over(k, d) ? d.end.text : Affairs.is(d) ? "What now: " + String.join(", ", open(k, d).stream().map(x -> x.name).toList()) + "." : "Next: " + d.stages.get(k.stage).text;
+        String next = over(k, d) ? d.end.text : Affairs.is(d) ? now(open(k, d)) : "Next: " + d.stages.get(k.stage).text;
         awardParty(k, xpOf(d, s), "the quest '" + d.name + "': " + s.name);
         locks(d, s.locks, s.opens);                                        // 12-07 (3): what the stage locks or opens
         if (s.chest != null && !s.chest.isEmpty()) chest(k, d, s.chest);   // TODO 106/110: a cache's chest where he found it
@@ -893,7 +990,7 @@ final class Quests {
         words = Speech.keep(k, s.name + ": the answer", words);
         k.fresh = words.isEmpty() ? null : k.heard.get(k.heard.size() - 1);
         for (Stage n : open(k, d)) if (!before.contains(n)) Speech.keep(k, n.name, n.speech);   // what opens now waits in the journal
-        Speech.aloud(k, words, () -> tellParty(k, "Quest '" + d.name + "': " + done + " " + next));
+        Speech.aloud(k, words, () -> tellParty(k, ("Quest '" + d.name + "': " + done + " " + next).trim()));
         Affairs.terms(k);
         save();
         return done;
@@ -1140,7 +1237,8 @@ final class Quests {
         Menus.menu(p, cap(called(k)), lines, b, Menus::actions);
     }
 
-    static String progress(Kept k, Way w) { return delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + (w.aDay > 0 ? " eaten, at most " + w.aDay + " a day)" : " delivered)") : w.kind.equals("care") ? " (so far " + k.careDays + ")" : ""; }
+    static String progress(Kept k, Way w) { return delivers(w) ? " (" + deliveredOf(k, w) + " of " + w.count + (w.aDay > 0 ? " eaten, at most " + w.aDay + " a day)" : " delivered)") : w.kind.equals("care") ? " (so far " + k.careDays + ")"
+            : w.kind.equals("work") ? " (" + deliveredOf(k, w) + " of " + w.count + " runs: Production, Work anywhere in the base, " + Production.nameOf(w.recipe) + ")" : ""; }
 
     /** The button of a way the game resolves by one: a check, a delivery. */
     static void wayButton(FalloutakPlugin pl, Player p, Kept k, Way w, List<Ui.Btn> b) {
@@ -1151,6 +1249,8 @@ final class Quests {
                 say(x, r.startsWith("!") ? r : r + " " + pl.roster.award(x, Rules.checkXp(w.need, false), d.name + " (a check, " + w.need + ")"));
                 Speech.after(pl, x, k);
             }));
+        if (w.kind.equals("fight") && !w.den.isEmpty())
+            b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> { String r = Drift.enter(pl, x, k, w); say(x, r); if (r.startsWith("!")) page(pl, x, k); }));
         if (delivers(w))
             b.add(btn(label(d, w) + progress(k, w), (w.atHome ? "at " + homeText(k) : "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are") + "; you carry " + countGiven(p, w),
                     x -> { say(x, give(x, k, w)); Speech.after(pl, x, k); }));
@@ -1164,7 +1264,7 @@ final class Quests {
         }
         Speech.button(pl, k, b);
         b.add(btn("Try something else (a skill check)", "what you try and with which skill: the GM decides how hard", x -> tryForm(pl, x, k)));
-        if (!over(k, def(k))) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
+        if (!over(k, def(k)) && !shared(k)) b.add(btn("Give it up", "someone else may take it", x -> { say(x, letGo(k)); Menus.actions(x); }));
     }
 
     /** The GM undoes the last stage done (its line in the journal stays, marked). */

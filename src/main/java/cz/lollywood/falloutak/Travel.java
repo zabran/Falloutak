@@ -1301,9 +1301,9 @@ final class Travel {
         return l;
     }
 
-    /** Every enemy of the fight out of it (dead, dying, fled or given up): a won fight. */
+    /** Every enemy of the fight out of it (dead, dying, fled or given up): a won fight; not one where they left the party lying. */
     static boolean beaten(Battle.Fight f) {
-        if (f == null) return false;
+        if (f == null || f.leftLying) return false;
         boolean any = false;
         for (Battle.Target t : f.targets.values()) {
             if (t.ally || t.paid) continue;
