@@ -1,18 +1,27 @@
 package cz.lollywood.falloutak;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The 283rd: AN OLD DRIFT, a battle map of its own underground, for a quest's way with a {@code den} ({@link Quests.Way}). A miners' passage cut by hand, two wide and two high, bends twice past an old
- * working, a niche and a wider place to the fall that ends it. Who lives in it waits there, or comes out of it when the party was loud. Its shape and its numbers [mine, EXAMPLE].
+ * working, a niche and a wider place to the fall that ends it. Who lives in it waits there, or comes out of it when the party was loud. What lives in a closed hole goes in and out somewhere (the 284th): over
+ * the fall a GAP stays open, a hand high; whoever comes near it sees it ({@link #tick}), in the fight or on a walk ({@link #walk}), and that is the way to dig. Its shape and its numbers [mine, EXAMPLE].
  */
 final class Drift {
     private Drift() {}
@@ -24,6 +33,9 @@ final class Drift {
     static final int[][] ROOMS = {{16, 28, 4, 3, 3}, {12, 14, 5, 4, 3}, {21, 6, 4, 3, 2}};
     /** The passage, corner by corner; the niche. */
     static final int[][] TUNNELS = {{16, 33, 16, 23, 11, 23, 11, 14}, {12, 14, 12, 9, 21, 9, 21, 6}, {11, 20, 6, 20}};
+    /** The gap over the fall: its column, how far it can be followed by the eye; whoever is this near sees it. */
+    static final int GAP_X = 21, GAP_FROM = 5, GAP_TO = -2;
+    static final double SEEN = 5;
     /** So few at the least, however few come. */
     static final int LEAST = 4;
 
@@ -48,7 +60,11 @@ final class Drift {
             if (at(w, x, y, z).getType() == Material.AIR) { double u = r.nextDouble(); set(w, x, y - 1, z, u < 0.45 ? Material.GRAVEL : u < 0.8 ? Material.PACKED_MUD : Material.COBBLESTONE); }
         int[] fall = ROOMS[2];
         for (int x = -fall[2]; x <= fall[2]; x++) for (int z = -fall[3]; z <= -1; z++) for (int h = 0; h < 2; h++)   // the fall: what came down fills its far side
-            if (at(w, fall[0] + x, y + h, fall[1] + z).getType() == Material.AIR && r.nextDouble() < (h == 0 ? 0.9 : 0.6)) set(w, fall[0] + x, y + h, fall[1] + z, r.nextBoolean() ? Material.COBBLESTONE : Material.GRAVEL);
+            if (at(w, fall[0] + x, y + h, fall[1] + z).getType() == Material.AIR && r.nextDouble() < (z < -1 ? 1 : h == 0 ? 0.9 : 0.3)) set(w, fall[0] + x, y + h, fall[1] + z, r.nextBoolean() ? Material.COBBLESTONE : Material.GRAVEL);
+        for (int z = GAP_FROM; z >= GAP_TO; z--) {   // the gap: over the heap in the open, then half a block high through what fell, too low for a man
+            set(w, GAP_X, y, z, Material.COBBLESTONE);
+            set(w, GAP_X, y + 1, z, z >= fall[1] - fall[3] ? Material.AIR : Material.COBBLESTONE_SLAB);
+        }
         set(w, 13, y, 28, Material.LANTERN);   // the lamps by the way in
         set(w, 19, y, 29, Material.LANTERN);
         for (int x = -1; x < SIZE + 1; x++) for (int h = -1; h < 4; h++) set(w, x, y + h, SIZE, Material.BARRIER);
@@ -99,9 +115,77 @@ final class Drift {
         if (!w.foe.startsWith("creature:") || f == null) return "! nobody knows what lives there (" + w.foe + ")";
         List<Player> party = Travel.party(p);
         long seed = pl.rnd.nextLong();
+        here = k;
+        told.clear();
         int n = Math.max(LEAST, w.count * party.size());
         boolean quiet = Affairs.passed(k, QUIET);
         WorldMap.Kind kind = new WorldMap.Kind(w.foe, f.name(), 1, 0, 1, new double[]{1, 1, 1, 1}, "sight", 1, 0, 20, 0);
-        return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), quiet ? Arena.Mode.AMBUSH : Arena.Mode.AMBUSHED, seed, () -> { }, build(Arena.world(), seed), "the old drift");
+        return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), quiet ? Arena.Mode.AMBUSH : Arena.Mode.AMBUSHED, seed, () -> { }, build(Arena.world(), shape(k)), "the old drift");
+    }
+
+    /** The same passage each time, in the fight and on a walk. */
+    private static long shape(Quests.Kept k) { return java.util.Objects.hash(k.quest, k.since, k.group); }
+
+    // ------------------------------------------------------------------ the gap (the 284th)
+    /** What the one who finds it reads, and the mark it leaves while the fight still stands before it. */
+    static final String NOTICE = "You see a gap", HOW = "the gap seen", MARK = "+gap";
+
+    /** Whose drift it is now; who has seen the gap on this visit; who walks in it without a fight, and where he came from. */
+    private static Quests.Kept here;
+    private static final Set<UUID> told = new HashSet<>();
+    static final Map<UUID, Location> walking = new HashMap<>();
+
+    /** A walk through it, whoever stands near: nobody is in it any more; out again by the way in, or by the button. */
+    static String walk(FalloutakPlugin pl, Player p, Quests.Kept k) {
+        if (Arena.current != null && !Arena.current.over && !pl.battle.players(Arena.current).isEmpty()) return "! a fight is on a battle map";
+        if (pl.battle.inBattle(p)) return "! not in a fight";
+        World w = Arena.world();
+        List<Arena.Spot> in = build(w, shape(k)).cover();
+        here = k;
+        told.clear();
+        int i = 0;
+        for (Player q : Travel.party(p)) {
+            if (pl.battle.inBattle(q)) continue;
+            walking.putIfAbsent(q.getUniqueId(), q.getLocation().clone());
+            Location at = in.get(Math.min(in.size() - 1, i++)).at(w);
+            at.setYaw(180);   // the passage goes north
+            q.teleport(at);
+            Log.send(q, Component.text("The old drift, by lamplight. Back to the shelter: by the way you came in, or Actions, Back to the shelter.", NamedTextColor.AQUA));
+        }
+        return "You go in. Nothing moves any more.";
+    }
+
+    /** Out of it, to where he stood. */
+    static void back(Player p) {
+        Location l = walking.remove(p.getUniqueId());
+        if (l != null) p.teleport(l);
+    }
+
+    static void button(Player p, List<Ui.Btn> b) {
+        if (walking.containsKey(p.getUniqueId())) b.add(Menus.btn("Back to the shelter", "out of the old drift", x -> { back(x); Menus.actions(x); }));
+    }
+
+    static boolean seen(Location l) { return Math.hypot(l.getX() - X0 - GAP_X - 0.5, l.getZ() - Z0 - GAP_FROM - 0.5) <= SEEN; }
+
+    /** Twice a second: the draught out of the gap, who has come near it, who walks out by the way in. */
+    static void tick() {
+        if (here == null) return;
+        World w = Arena.use != null ? Arena.use : org.bukkit.Bukkit.getWorld(Arena.WORLD);
+        if (w == null) return;
+        for (Player p : w.getPlayers()) {
+            Location l = p.getLocation();
+            double x = l.getX() - X0, z = l.getZ() - Z0;
+            if (x < 0 || z < 0 || x > SIZE || z > SIZE + 1) continue;
+            Battle.cosmetic(() -> p.spawnParticle(Particle.WHITE_SMOKE, new Location(w, X0 + GAP_X + 0.5, Arena.Y + 1.7, Z0 + GAP_FROM - 2.5), 0, 0, 0.02, 0.12, 1));   // it drifts into the room
+            if (seen(l) && told.add(p.getUniqueId())) notice(p);
+            if (walking.containsKey(p.getUniqueId()) && z >= SIZE - 1) back(p);
+        }
+    }
+
+    private static void notice(Player p) {
+        Battle.cosmetic(() -> p.showTitle(net.kyori.adventure.title.Title.title(Component.empty(), Component.text(NOTICE, NamedTextColor.GOLD))));
+        Battle.cosmetic(() -> p.playSound(p.getLocation(), org.bukkit.Sound.ITEM_ELYTRA_FLYING, 0.15f, 0.6f));
+        Log.send(p, Component.text(NOTICE + " over the fallen stones: a hand high, and air comes out of it. That is how they go in and out. Nobody of you fits through, but behind it something is open.", NamedTextColor.GOLD));
+        Quests.gap(here);
     }
 }

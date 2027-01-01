@@ -466,7 +466,9 @@ final class ShelterYear {
         return null;
     }
 
+    /** A cleaning crew at work, or what sweeps by itself every night (the 284th). */
     private static boolean cleaners(World w) {
+        if (Quests.marked("+swept")) return true;
         for (Population.Group g : ours(w)) for (Map.Entry<String, Integer> e : g.doing.entrySet())
             if (e.getValue() > 0 && e.getKey().toLowerCase(Locale.ROOT).startsWith("clean")) return true;
         return false;

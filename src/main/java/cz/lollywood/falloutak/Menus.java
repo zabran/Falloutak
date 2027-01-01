@@ -554,6 +554,7 @@ final class Menus {
             b.add(btn("The last-minute haul", "day D, the prologue: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         if (ShelterPeople.open(pl, p, "outside"))   // the 194th: the prologue's pages open one by one
             b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
+        Drift.button(p, b);   // the 284th
         b.addAll(Quests.buttons(pl, p));   // TODO 94: what he found and keeps
         b.addAll(Bees.actions(pl, p));   // RULED 12-03 (2): the bees he carries, a colony founded
         b.addAll(Dream.actions(pl, p));   // RULED 12-04 (2): the dream frogs he carries, their sweat

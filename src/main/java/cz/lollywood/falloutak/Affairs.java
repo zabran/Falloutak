@@ -56,7 +56,10 @@ final class Affairs {
     }
 
     /** The days till somebody's way here is over (255); 0: here, or nobody to wait for. */
-    static int wait(Quests.Kept k, Quests.Stage s) { return s.wait <= 0 || k.since == Integer.MIN_VALUE ? 0 : Math.max(0, k.since + s.wait - today(k.since)); }
+    static int wait(Quests.Kept k, Quests.Stage s) {
+        if (s.from > 0) return k.since != Integer.MIN_VALUE && inside() ? Math.max(0, s.from - Prologue.day(Menus.pl)) : 0;
+        return s.wait <= 0 || k.since == Integer.MIN_VALUE ? 0 : Math.max(0, k.since + s.wait - today(k.since));
+    }
 
     /** The furthest day any of the living has come to. */
     private static int today(int day) {
@@ -195,7 +198,10 @@ final class Affairs {
     }
 
     /** A way only while something had not been done ("-name"), and it has: it is not shown any more. */
-    static boolean past(Quests.Kept k, Quests.Way w) { return w.marked.startsWith("-") && passed(k, "+" + w.marked.substring(1)); }
+    static boolean past(Quests.Kept k, Quests.Way w) { return w.marked.startsWith("-") && passed(k, "+" + w.marked.substring(1)) || w.marked.contains(":") && !elsewhere(w.marked); }
+
+    /** The 284th: a mark left in another of the shelter's quests, which may still go on ("sweeper:+map"). */
+    private static boolean elsewhere(String marked) { String[] q = marked.split(":", 2); return Quests.kept.stream().anyMatch(k -> k.quest.equals(q[0]) && k.passed.containsKey(q[1])); }
 
     /** The need of its check: its own number; a taming's by the beast's strength, as every wild animal's ({@link Taming#need}). */
     static int need(Quests.Way w) { return w.kind.equals("tame") ? Taming.need(w.foe) : w.need; }
@@ -230,7 +236,7 @@ final class Affairs {
         for (var e : w.standing.entrySet()) if (Reputation.of(e.getKey()) < e.getValue())
             return Dears.folk(e.getKey()) + " must think better of you (" + Diplomacy.sign(Reputation.of(e.getKey())) + " of " + Diplomacy.sign(e.getValue()) + ")";
         if (!w.dear.isEmpty() && dear(c, w.dear) == null) return "nobody among them is fond of you (+" + Dears.FOND + ")";
-        if (w.line && inside()) return ShelterAi.radio(Menus.pl.production) ? "" : "over the shelter's line: the communication account opens it (A terminal)";
+        if (w.radio && inside()) return !Quests.working(Menus.pl, "Radio station") ? "over the radio, and ours does not work" : ShelterAi.radio(Menus.pl.production) ? "" : "over the radio: the communication account operates it (A terminal)";
         if (!w.with.isEmpty() && w.dear.isEmpty() && !with(w.with)) return "with " + Dears.folk(w.with) + " in person, or by radio";
         return "";   // its skill is tried: below the need a roll ({@link Quests#tried})
     }
@@ -316,6 +322,7 @@ final class Affairs {
         FalloutakPlugin pl = Menus.pl;
         if (!w.mood.isEmpty()) { ShelterPeople.feel(pl, k.group, w.mood, w.moodDays, d.name); pl.roster.save(); }
         for (var e : w.brings.entrySet()) { String[] i = e.getKey().split("\\|"); pl.base.addUnits(i[0], Integer.parseInt(i[1]), 1, e.getValue(), i.length > 2 ? List.of(i[2]) : List.of()); }
+        if (w.mend > 0) { for (Production.Building b : pl.production.buildings) if (b.kind.equals(w.building) && !b.site) b.condition = Math.max(b.condition, w.mend); pl.production.save(); }
         if (w.room != null) { pl.production.addSpace("dug" + pl.production.nextId++, w.room.name, w.room.m2, false, true); pl.production.save(); }
         if (!w.out.isEmpty()) { ShelterAi.st.tunnel = w.out; ShelterAi.save(); }
         if (!w.favour.isEmpty()) Diplomacy.favour(w.favour, Diplomacy.US, 1);
@@ -372,7 +379,7 @@ final class Affairs {
                         else lines.add(line("  · " + w.button + ": " + no + ".", NamedTextColor.DARK_GRAY));
                         continue;
                     }
-                    if (!w.kind.equals("deal") && !w.kind.equals("tame")) { lines.add(line("  · " + Quests.label(d, w) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
+                    if (!w.kind.equals("deal") && !w.kind.equals("tame")) { lines.add(line("  · " + (w.kind.equals("walk") || w.kind.equals("works") ? w.button + ": " + w.text : Quests.label(d, w)) + Quests.progress(k, w) + (Quests.resolves(w) ? "" : " (the GM's call)"), NamedTextColor.WHITE)); Quests.wayButton(pl, p, k, w, b); continue; }
                     String no = wants(k, c, w);
                     double left = hoursLeft(k, s, w);
                     if (!w.pays.isEmpty() && no.isEmpty()) lines.add(line("  · " + label(c, w) + ": it takes " + pays(w) + " from the store.", NamedTextColor.WHITE));
@@ -387,7 +394,7 @@ final class Affairs {
                 }
             }
         }
-        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && wait(k, s) > 0) lines.add(line("On the way here: " + s.side + (wait(k, s) == 1 ? ", tomorrow." : ", in " + wait(k, s) + " days."), NamedTextColor.GRAY));
+        for (Quests.Stage s : d.stages) if (!settled(k, d, s.id) && wait(k, s) > 0 && (!Quests.shared(d) || ready(k, d, s) && s.from == 0)) lines.add(line("On the way here: " + s.side + (wait(k, s) == 1 ? ", tomorrow." : ", in " + wait(k, s) + " days."), NamedTextColor.GRAY));
     }
 
     /** The GM's buttons on them. */
@@ -428,7 +435,7 @@ final class Affairs {
             if (s.within > 0 != (s.late != null)) l.add(d.key + "/" + s.id + ": a term and what comes after it belong together");
             for (Quests.Way w : s.ways) if (w.vote != null) { for (var e : w.vote.voters.entrySet()) if (e.getValue() <= 0) l.add(d.key + "/" + s.id + ": nobody knows how many " + e.getKey() + " are"); if (w.vote.rivals.isEmpty() || w.fail == null || !w.fail.closes) l.add(d.key + "/" + s.id + ": a vote wants somebody else who stands, and what comes when he wins"); }
         }
-        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) if (!w.marked.isEmpty() && !marks.contains("+" + w.marked.substring(1))) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + w.marked);
+        for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) if (!w.marked.isEmpty() && !(w.marked.contains(":") ? Quests.defs.containsKey(w.marked.split(":")[0]) && marks(Quests.defs.get(w.marked.split(":")[0])).contains(w.marked.split(":", 2)[1]) : marks.contains("+" + w.marked.substring(1)))) l.add(d.key + "/" + s.id + ": nothing leaves the mark " + w.marked);
         Speech.errors(d.key + "/the end", d.end.speech, marks, l);
         for (Quests.Stage s : d.stages) {
             Speech.errors(d.key + "/" + s.id, s.speech, marks, l);

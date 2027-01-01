@@ -31,10 +31,20 @@ class ShelterQuestsTest extends MockGame {
                {"id": "on", "side": "Below", "after": ["hole"], "name": "Farther", "text": "It goes on.", "done": "Air.", "size": 1, "ways": [
                  {"kind": "work", "recipe": "drive-a-drift", "count": 2, "button": "Dig on", "text": "a job of the base's", "room": {"name": "The well room", "m2": 25}, "out": "down the well and up the hill"}]}],
               "end": {"text": "That was the well.", "size": 0.5}},
+             {"key": "counted", "name": "Counted", "level": 1, "when": "day:10", "starts": "One too many.",
+              "stages": [
+               {"id": "set", "side": "The set", "name": "The set", "text": "Dead.", "done": "It hums.", "size": 0.5, "ways": [
+                 {"kind": "works", "building": "Radio station", "button": "Mend it", "text": "as any room"},
+                 {"kind": "deal", "marked": "well:+quiet", "button": "Out of spare parts", "text": "enough for it", "building": "Radio station", "mend": 40, "passes": ["+swept"]}]},
+               {"id": "rats", "side": "Below", "after": ["set"], "name": "Teeth", "text": "Fat.", "done": "Quiet.", "size": 1, "ways": [
+                 {"kind": "fight", "foe": "creature:rats", "den": "drift", "count": 1, "button": "Go in", "text": "all of you"}]},
+               {"id": "gap", "side": "Below", "after": ["rats"], "name": "Where from", "text": "Somewhere.", "from": 12, "done": "A gap.", "size": 1, "ways": [
+                 {"kind": "walk", "den": "drift", "button": "Walk to its end", "text": "with a lamp", "room": {"name": "The passage", "m2": 30}}]}],
+              "end": {"text": "Counted.", "size": 0.5}},
              {"key": "voices", "name": "The voices", "level": 1, "when": "account:communication", "starts": "Somebody types.",
               "stages": [
                {"id": "hello", "side": "The line", "name": "Hello", "text": "They wait.", "done": "They answer.", "size": 0.5, "ways": [
-                 {"kind": "deal", "line": true, "with": "community:villages", "button": "Answer", "text": "a word", "rep": {"community:villages": 10}}]}],
+                 {"kind": "deal", "radio": true, "with": "community:villages", "button": "Answer", "text": "a word", "rep": {"community:villages": 10}}]}],
               "end": {"text": "You know each other.", "size": 0.5}}]}
             """;
     PlayerMock a, b;
@@ -147,22 +157,109 @@ class ShelterQuestsTest extends MockGame {
     }
 
     @Test
-    void theSheltersLine() {
+    void theSheltersRadio() {
         ShelterAi.st.in.add(ShelterAi.COMMUNICATION);
         Quests.shelter(plugin);
         Quests.Kept k = kept("voices");
         Quests.Stage s = Quests.def(k).stages.get(0);
+        assertTrue(Affairs.deal(k, s, s.ways.get(0), plugin.character(a)).startsWith("! over the radio, and ours does not work"));
+        radio().condition = 40;
         ShelterAi.st.in.remove(ShelterAi.COMMUNICATION);
-        assertTrue(Affairs.deal(k, s, s.ways.get(0), plugin.character(a)).startsWith("! over the shelter's line"));
+        assertTrue(Affairs.deal(k, s, s.ways.get(0), plugin.character(a)).startsWith("! over the radio: the communication account"));
         ShelterAi.st.in.add(ShelterAi.COMMUNICATION);
         assertEquals("They answer.", Affairs.deal(k, s, s.ways.get(0), plugin.character(a)));
         assertEquals(10, Reputation.of("community:villages"));
         // the next step named, and no empty "What now" while it only comes with the days
         assertEquals("What now: Hello.", Quests.now(List.of(s)));
         assertEquals("", Quests.now(List.of()));
-        // outside the cable is of no use: in person, or by radio
+        // outside: in person, or by radio as any other
         plugin.production.prologue = false;
         assertTrue(Affairs.wants(plugin.character(a), s.ways.get(0)).startsWith("with "));
+    }
+
+    private Production.Building radio() { return plugin.production.buildings.stream().filter(x -> x.kind.equals("Radio station")).findFirst().orElseThrow(); }
+
+    private Quests.Kept counted() {
+        plugin.roster.pop.worldHours = plugin.production.prologueStart + 8 * 24;
+        Quests.shelter(plugin);
+        assertNull(kept("counted"), "the ninth day");
+        plugin.roster.pop.worldHours += 24;
+        Quests.shelter(plugin);
+        return kept("counted");
+    }
+
+    @Test
+    void aRoomMendedPassesItsStep() {
+        Quests.Kept k = counted();
+        assertEquals(0, radio().condition, "the shelter's radio starts dead");
+        Quests.works(plugin);
+        assertFalse(k.passed.containsKey("set"));
+        Quests.Way w = Quests.def(k).stages.get(0).ways.get(1);
+        assertTrue(Affairs.past(k, w), "nothing of it while no other quest has left the mark");
+        radio().condition = 3;
+        Quests.shelter(plugin);
+        assertTrue(k.passed.containsKey("set"), "however it was mended");
+    }
+
+    @Test
+    void aMarkOfAnotherQuestOpensAWayThatMendsTheRoom() {
+        Quests.Kept k = counted();
+        plugin.production.addSpace("dug1", "New room", 10, false, true);
+        Quests.shelter(plugin);
+        kept("well").passed.put("+quiet", "quietly");
+        Quests.Stage s = Quests.def(k).stages.get(0);
+        assertFalse(Affairs.past(k, s.ways.get(1)));
+        assertFalse(Quests.marked("+swept"));
+        assertEquals("It hums.", Affairs.deal(k, s, s.ways.get(1), plugin.character(a)));
+        assertEquals(40, radio().condition);
+        assertTrue(Quests.marked("+swept"), "what one quest leaves is everybody's");
+    }
+
+    @Test
+    void theGapIsSeenByWhoComesNear() {
+        Arena.use = world;
+        Quests.Kept k = counted();
+        k.passed.put("set", "x");
+        // in the fight: the mark waits for the fight won
+        Quests.Def d = Quests.def(k);
+        assertTrue(Drift.enter(plugin, a, k, d.stages.get(1).ways.get(0)).startsWith("AMBUSHED"));
+        assertEquals(2, Affairs.wait(k, d.stages.get(2)), "the tenth day: not before the twelfth");
+        plugin.roster.pop.worldHours += 48;
+        assertEquals(0, Affairs.wait(k, d.stages.get(2)));
+        Drift.tick();
+        assertFalse(k.passed.containsKey(Drift.MARK), "not from the way in");
+        a.teleport(new org.bukkit.Location(world, Drift.X0 + Drift.GAP_X + 0.5, Arena.Y, Drift.Z0 + Drift.GAP_FROM + 2.5));
+        Drift.tick();
+        assertTrue(k.passed.containsKey(Drift.MARK));
+        assertFalse(k.passed.containsKey("gap"), "the rats first");
+        Quests.onFight(List.of(a), List.of("creature:rats"), true);
+        assertTrue(Quests.over(k, d), "won, and the gap already seen: " + k.passed);
+        assertTrue(plugin.production.spaces.stream().anyMatch(s -> s.name.equals("The passage")));
+        plugin.battle.stop(a);
+    }
+
+    @Test
+    void afterTheFightTheyWalkThere() {
+        Arena.use = world;
+        Quests.Kept k = counted();
+        k.passed.put("set", "x");
+        k.passed.put("rats", "x");
+        plugin.roster.pop.worldHours += 48;
+        org.bukkit.Location home = a.getLocation().clone();
+        Prologue.menu(plugin, a);
+        click("Side quest: Counted");
+        clickAndClose("Walk to its end");
+        assertTrue(a.getLocation().getX() >= Drift.X0 && !plugin.battle.inBattle(a), "in the drift, and no fight");
+        Drift.tick();
+        assertFalse(k.passed.containsKey("gap"));
+        a.teleport(new org.bukkit.Location(world, Drift.X0 + Drift.GAP_X + 0.5, Arena.Y, Drift.Z0 + Drift.GAP_FROM + 2.5));
+        Drift.tick();
+        assertEquals(Drift.HOW, k.passed.get("gap"));
+        assertEquals(Material.AIR, world.getBlockAt(Drift.X0 + Drift.GAP_X, Arena.Y + 1, Drift.Z0 + Drift.GAP_FROM - 1).getType(), "open to the eye");
+        assertEquals(Material.COBBLESTONE_SLAB, world.getBlockAt(Drift.X0 + Drift.GAP_X, Arena.Y + 1, Drift.Z0 + 1).getType(), "and too low for a man");
+        a.teleport(new org.bukkit.Location(world, Drift.X0 + 16.5, Arena.Y, Drift.Z0 + Drift.SIZE - 0.5));
+        Drift.tick();
+        assertTrue(a.getLocation().distance(home) < 0.1 && Drift.walking.isEmpty(), "out by the way in");
     }
 
     private static cz.lollywood.falloutak.Path.World walk(World w) {
@@ -255,16 +352,18 @@ class ShelterQuestsTest extends MockGame {
         Files.writeString(dir.resolve("quests.json"), Files.readString(Path.of(f)));
         Quests.load(dir);
         List<String> ours = Quests.defs.values().stream().filter(Quests::shared).map(d -> d.key).toList();
-        assertEquals(3, ours.size(), ours.toString());
+        assertEquals(5, ours.size(), ours.toString());
         Character c = plugin.character(a);
-        for (String s : List.of("Engineering", "Survival", "Sneak", "Leadership", "Rhetorics", "Economy", "Medicine")) c.points[Rules.skillIndex(s)] += 120;
+        for (String s : List.of("Engineering", "Survival", "Sneak", "Leadership", "Rhetorics", "Economy", "Medicine", "Computer Science")) c.points[Rules.skillIndex(s)] += 120;
         plugin.production.addSpace("dug1", "New room", 10, false, true);
         ShelterAi.st.in.addAll(List.of(ShelterAi.AUDITOR, ShelterAi.COMMUNICATION));
+        plugin.roster.pop.worldHours = plugin.production.prologueStart + 40 * 24;
         for (int take = 0; take < 3; take++) {
             Quests.kept.clear();
             ShelterAi.st.tunnel = "";
+            radio().condition = 0;
             Quests.shelter(plugin);
-            assertEquals(3, Quests.kept.size());
+            assertEquals(5, Quests.kept.size());
             for (Quests.Kept k : List.copyOf(Quests.kept)) {
                 Quests.Def d = Quests.def(k);
                 assertEquals(List.of(), Affairs.errors(d));
@@ -273,14 +372,17 @@ class ShelterQuestsTest extends MockGame {
                     Quests.page(plugin, a, k);
                     assertFalse(page().text().isBlank());
                     List<Quests.Stage> open = Quests.open(k, d);
-                    if (open.isEmpty()) { k.since -= 30; continue; }   // somebody's message is still on its way
+                    if (open.isEmpty()) { k.since -= 30; plugin.roster.pop.worldHours = plugin.production.prologueStart + 350 * 24; continue; }   // somebody's message is still on its way
                     Quests.Stage s = open.get(0);
-                    Quests.Way w = s.ways.get(take % s.ways.size());
+                    List<Quests.Way> can = s.ways.stream().filter(x -> !Affairs.past(k, x)).toList();
+                    Quests.Way w = can.get(take % can.size());
                     String r;
                     if (w.kind.equals("fight")) { Quests.onFight(List.of(a), List.of(w.foe), true); r = ""; }
+                    else if (w.kind.equals("walk")) { Quests.gap(k); r = ""; }
+                    else if (w.kind.equals("works")) { radio().condition = 50; Quests.works(plugin); r = ""; }
                     else if (w.kind.equals("work")) { r = ""; for (int i = 0; i < w.count; i++) r = Quests.ran(w.recipe); }
                     else if (!w.at.isEmpty()) r = Quests.stageDone(k, d, s, w, "there in person");
-                    else r = Affairs.deal(k, s, w, c);
+                    else { if (w.radio) radio().condition = Math.max(1, radio().condition); r = Affairs.deal(k, s, w, c); }
                     assertFalse(r.startsWith("!"), d.key + "/" + s.id + ": " + r);
                     assertTrue(Affairs.passed(k, s.id), d.key + "/" + s.id);
                 }
@@ -289,7 +391,7 @@ class ShelterQuestsTest extends MockGame {
                 if (d.stages.stream().anyMatch(s -> s.ways.stream().anyMatch(w -> w.kind.equals("work")))) assertEquals(take % 2 == 0, !ShelterAi.st.tunnel.isEmpty(), "dug on, or left");
             }
         }
-        assertEquals(1, Diplomacy.st.favours.values().stream().mapToInt(x -> x).sum(), "the bargain of the second time");
+        assertEquals(2, Diplomacy.st.favours.values().stream().mapToInt(x -> x).sum(), "the bargain of the second time, with two of them");
         Diplomacy.st.favours.clear();
     }
 }

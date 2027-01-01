@@ -214,6 +214,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getLogger().info(gang.load(getDataFolder().toPath()));   // 12-04: the cellar gang's gates and people under Jihlava
         getLogger().info(anomalies.loadFields(getDataFolder().toPath()));   // 12-05 (2): the map's own anomaly fields
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
+        getServer().getScheduler().runTaskTimer(this, Drift::tick, 20L, 10L);   // the 284th: the gap in the old drift
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
         Joining.oldSaves(roster.pop);   // the 232nd: slaves at work from before the law on them
@@ -299,6 +300,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     public void onDisable() {
         GeneLooks.clear(this);
         if (possess != null) for (java.util.UUID g : new java.util.ArrayList<>(Possess.byGm.keySet())) { Player gm = getServer().getPlayer(g); if (gm != null) possess.leave(gm); }
+        for (Player q : getServer().getOnlinePlayers()) Drift.back(q);
         battle.stopAll(); anomalies.clearAllFigures(); if (ravens != null) ravens.clear(); if (gang != null) gang.clear(); saveAll(); Log.flush(); }
 
     /** /sounds: Fallout 2's sounds (the player's own private pack) or Minecraft's, a man's or a woman's body, a test, the list. */
@@ -460,6 +462,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         if (battle.inBattle(e.getPlayer())) battle.stop(e.getPlayer());   // a battle map sends him back first
         if (Places.road.contains(e.getPlayer().getUniqueId())) MapView.land(e.getPlayer());   // TODO 74: back over the banner as he joins again
         else if (MapView.viewing(e.getPlayer())) MapView.back(e.getPlayer());
+        Drift.back(e.getPlayer());   // the 284th
         Locals.back(this, e.getPlayer(), false);   // TODO 282: his own pack and character before they are saved
         roster.done(e.getPlayer().getUniqueId());
         save(e.getPlayer().getUniqueId());

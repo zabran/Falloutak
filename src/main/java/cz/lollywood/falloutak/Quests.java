@@ -127,8 +127,11 @@ final class Quests {
         boolean closes;
         /** The people choose ({@link Election}): who votes, who stands beside the player who asks. */
         Election.Ballot vote;
-        /** The 283rd, the shelter's side quests ({@link Def#when}): done over the line between two shelters while the year runs, else with them in person or by radio ({@code with}). */
-        boolean line;
+        /** The 283rd, the shelter's side quests ({@link Def#when}): done over the shelter's own radio while the year runs (mended, and its account ours), else with them in person or by radio ({@code with}). */
+        boolean radio;
+        /** The 284th: a "works" way: done once this kind of room works again; another way's {@code mend}: it works again by it, at so many per cent. */
+        String building = "";
+        int mend;
         /** ... what it does to the groups' feelings, by days ({@link ShelterPeople#feel}: "his", the group it is about, "others", "all"); what comes into the store ("Medicine|2|Antiseptic" -> how many);
          *  a room it opens; a second way out of the shelter, as it is told ({@link ShelterAi.State#tunnel}). */
         Map<String, Integer> mood = new LinkedHashMap<>(), brings = new LinkedHashMap<>();
@@ -161,6 +164,8 @@ final class Quests {
         String name = "", text = "", done = "";
         /** So many days after the quest began it opens: somebody is on his way (255). */
         int wait;
+        /** The 284th: ... or not before this day of the shelter's year (over, it is open). */
+        int from;
         /** An affair's ({@link Affairs}): its own name, whose side it is, what it comes after, what makes it needless, after what it is too late. */
         String id = "", side = "", until = "";
         List<String> after = new ArrayList<>(), skip = new ArrayList<>();
@@ -232,7 +237,7 @@ final class Quests {
     }
 
     /** The kinds of way built so far; any other is the GM's call. */
-    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt", "research", "luck", "work");
+    static final List<String> BUILT = List.of("check", "tame", "care", "give", "deliver", "fight", "visit", "track", "hunt", "research", "luck", "work", "walk", "works");
 
     static boolean delivers(Way w) { return w.kind.equals("give") || w.kind.equals("deliver"); }
 
@@ -383,11 +388,13 @@ final class Quests {
     /** Does what begins it hold now? */
     static boolean begins(FalloutakPlugin pl, String when) {
         if (when.equals("dug")) return pl.production.spaces.stream().anyMatch(s -> s.dug);
+        if (when.startsWith("day:")) return Prologue.day(pl) >= Integer.parseInt(when.substring(4));
         return when.startsWith("account:") && ShelterAi.in(when.substring(8));
     }
 
     /** The shelter's year: what begins by itself does (each day, and as the shelter's page is opened), once somebody is there to hear of it. */
     static void shelter(FalloutakPlugin pl) {
+        works(pl);
         if (!pl.production.prologue) return;
         Player who = null;
         for (Player p : ShelterAi.voters()) if (Cos.created(pl.character(p))) { who = p; break; }
@@ -397,6 +404,30 @@ final class Quests {
             tellParty(k, "A side quest, \"" + d.name + "\" (the shelter's page): " + d.starts);
             ShelterStory.write(pl, ShelterStory.INSIDE, d.starts);
         }
+    }
+
+    /** Somebody of ours has left this mark in a quest that is everybody's ("+swept"). */
+    static boolean marked(String mark) { return kept.stream().anyMatch(k -> shared(k) && k.passed.containsKey(mark)); }
+
+    /** A room of this kind works. */
+    static boolean working(FalloutakPlugin pl, String kind) { return pl.production.buildings.stream().anyMatch(b -> b.kind.equals(kind) && !b.site && b.condition > 0); }
+
+    /** The steps that only wait for a room to work again. */
+    static void works(FalloutakPlugin pl) {
+        for (Kept k : List.copyOf(kept)) {
+            Def d = def(k);
+            if (!Affairs.is(d)) continue;
+            for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("works") && working(pl, w.building)) { stageDone(k, d, s, w, label(d, w)); break; }
+        }
+    }
+
+    /** The old drift's gap seen ({@link Drift}): its step is passed; seen in the fight before it, it is passed by the fight won. */
+    static void gap(Kept k) {
+        if (k == null || !kept.contains(k)) return;
+        k.passed.putIfAbsent(Drift.MARK, Drift.HOW);
+        Def d = def(k);
+        for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("walk")) { stageDone(k, d, s, w, Drift.HOW); return; }
+        save();
     }
 
     /** A new prologue: its side quests begin anew. */
@@ -712,6 +743,7 @@ final class Quests {
                 Def d = def(k);
                 for (Stage s : open(k, d)) for (Way w : s.ways)
                     if (w.kind.equals("fight") && kinds.contains(w.foe) || w.kind.equals("hunt") && kinds.contains("quest:" + w.foe) && foes.get(w.foe) != null && foes.get(w.foe).core() == null) { stageDone(k, d, s, w, "the fight won"); break; }   // TODO 94: a hunt that ends as any fight
+                if (k.passed.containsKey(Drift.MARK)) gap(k);
             }
     }
 
@@ -1251,6 +1283,7 @@ final class Quests {
             }));
         if (w.kind.equals("fight") && !w.den.isEmpty())
             b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> { String r = Drift.enter(pl, x, k, w); say(x, r); if (r.startsWith("!")) page(pl, x, k); }));
+        if (w.kind.equals("walk")) b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> { String r = Drift.walk(pl, x, k); say(x, r); if (r.startsWith("!")) page(pl, x, k); }));
         if (delivers(w))
             b.add(btn(label(d, w) + progress(k, w), (w.atHome ? "at " + homeText(k) : "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are") + "; you carry " + countGiven(p, w),
                     x -> { say(x, give(x, k, w)); Speech.after(pl, x, k); }));
