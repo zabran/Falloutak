@@ -96,6 +96,9 @@ final class Raids {
         List<Population.Person> people = new ArrayList<>();
         Map<String, Integer> heads = new LinkedHashMap<>();
         Map<String, List<Children.Child>> young = new LinkedHashMap<>();
+        /** 292: the players' own characters among them, by the player ({@link Held}); an army's ask what they know ({@code asks}), a raider's work as slaves. */
+        Map<String, Held.Own> players = new LinkedHashMap<>();
+        boolean asks;
         int n() { return people.size() + heads.values().stream().mapToInt(x -> x).sum(); }
     }
 
@@ -108,6 +111,8 @@ final class Raids {
         Map<String, Double> quiet = new LinkedHashMap<>();
         List<Laid> traps = new ArrayList<>();
         List<Taken> taken = new ArrayList<>();
+        /** Who knows all about our base, and the world's hour till which it is news (the GM's word: {@link Held#decide}). */
+        Map<String, Double> told = new LinkedHashMap<>();
         /** The base's middle on the detailed map, where the players said; null: before the shelter's steps, a new base's prepared site. */
         Yard.Middle middle;
         List<String> past = new ArrayList<>();
@@ -180,9 +185,11 @@ final class Raids {
     /** The characters who are at home and can stand. */
     static List<Player> athome(FalloutakPlugin pl) {
         List<Player> l = new ArrayList<>();
-        for (Player q : pl.getServer().getOnlinePlayers()) if (here(pl.character(q))) l.add(q);
+        for (Player q : pl.getServer().getOnlinePlayers()) if (here(pl, q)) l.add(q);
         return l;
     }
+
+    static boolean here(FalloutakPlugin pl, Player q) { return !Held.is(pl, q) && here(pl.character(q)); }
 
     static boolean here(Character c) { return c != null && !c.dead && !Boolean.FALSE.equals(c.created) && c.hp > 0 && (Travel.map == null || Places.home()); }
 
@@ -285,7 +292,7 @@ final class Raids {
         for (Near n : near) {
             Will w = will(n.key());
             if (w == Will.ASK && !of().isEmpty()) w = Will.STAY;   // they ask the town, not a group of it
-            if (rnd.nextDouble() >= chance(w, n.hungry()) || bound(n.key(), now)) continue;
+            if (rnd.nextDouble() >= chance(w, n.hungry()) * (st.told.getOrDefault(n.key(), -1.0) > now ? Held.TOLD_TIMES : 1) || bound(n.key(), now)) continue;
             double ours = ours(pl), one = Crews.harm(new WorldMap.Encounter(Travel.map.kinds.get(n.key()), "fight", 1), rnd);
             int c = count(ours, one, n.fighters(), n.party());
             if (c == 0) { tellGm("raids: " + Travel.map.kinds.get(n.key()).name() + " looked the base over and went by: it is too strong for them (" + Txt.f(Math.round(ours)) + ")"); continue; }
@@ -331,7 +338,7 @@ final class Raids {
 
     /** One of ours keeps the watch so that a raid never surprises the base (the GM's grant). */
     private static boolean neverSurprised(FalloutakPlugin pl) {
-        for (Player q : pl.getServer().getOnlinePlayers()) { Character c = pl.character(q); if (here(c) && c.other("base_watch") > 0) return true; }
+        for (Player q : pl.getServer().getOnlinePlayers()) if (here(pl, q) && pl.character(q).other("base_watch") > 0) return true;
         return false;
     }
 
@@ -391,7 +398,7 @@ final class Raids {
         for (Player q : pl.getServer().getOnlinePlayers()) {
             if (pl.battle.inBattle(q) || by != null && !q.equals(by) && q.hasPermission("falloutak.gm")) continue;
             Character c = pl.character(q);
-            if (here(c)) { party.add(q); continue; }
+            if (here(pl, q)) { party.add(q); continue; }
             Locals.One w = wish.remove(q.getUniqueId()), o = null;
             for (Locals.One f : free) if (w != null && f.id().equals(w.id())) o = f;
             if (o == null && !free.isEmpty()) o = free.get(0);
@@ -644,7 +651,7 @@ final class Raids {
             h.j = by ? (int) Math.floor(Travel.pj) : old.j();
             if (!by && !Double.isNaN(Travel.pi) && Travel.map.km(Travel.pi, Travel.pj, old.i() + 0.5, old.j() + 0.5) <= Vehicles.NEAR_KM) { Travel.pi = h.i + 0.5; Travel.pj = h.j + 0.5; Travel.save(); }   // whoever was home runs with them
             WorldMap.Src camp = new WorldMap.Src(e.key, "camp", Travel.map.bases.stream().filter(x -> x.key.equals(e.key)).map(x -> x.group).findFirst().orElse(""), "raiders", old.i(), old.j(), e.count, 0, 8, 8, false, false);
-            if (taken > 0) lead(pl, held, e, old);
+            if (taken > 0) lead(pl, held, e.key, e.name, old.i(), old.j());
             Travel.map.bases.add(camp);   // they sit in it now
             if (Travel.tick != null && Travel.tickFile != null) Travel.tick.save(Travel.tickFile);
         }
@@ -731,11 +738,11 @@ final class Raids {
 
     // ------------------------------------------------------------------ those carried off (285)
     /** They lead them off to their nearest camp, or keep them in the base they took. */
-    private static void lead(FalloutakPlugin pl, Taken t, Event e, WorldMap.Place old) {
-        t.key = e.key; t.name = e.name;
-        t.fi = t.i = old.i(); t.fj = t.j = old.j();
+    static void lead(FalloutakPlugin pl, Taken t, String key, String name, int i, int j) {
+        t.key = key; t.name = name;
+        t.fi = t.i = i; t.fj = t.j = j;
         t.day = Travel.dayNow(pl);
-        WorldMap.Src b = nearest(e.key, old.i(), old.j());
+        WorldMap.Src b = nearest(key, i, j);
         if (b != null) { t.i = b.i; t.j = b.j; }
         st.taken.add(t);
     }
@@ -790,6 +797,8 @@ final class Raids {
     static String home(FalloutakPlugin pl, Taken t, String why) {
         Population pop = pl.roster.pop;
         st.taken.remove(t);
+        String own = Held.freed(pl, t, why);   // 292
+        if (t.n() == 0) { save(); return own; }
         for (Population.Person p : t.people) { if (pop.person(p.name) != null) p.name += " (back)"; pop.people.add(p); }
         t.heads.forEach((g, n) -> pop.groupOrNew(g).heads += n);
         t.young.forEach((g, l) -> pop.groupOrNew(g).young.addAll(l));
@@ -825,6 +834,12 @@ final class Raids {
         t.known = true;
         save();
         return "Ours are with " + t.name + ", " + place(t) + ".";
+    }
+
+    /** Whom and what they have of ours. */
+    static String whom(Taken t) {
+        String own = Held.names(t);
+        return t.n() == 0 ? own : t.n() + " of ours" + (own.isEmpty() ? "" : ", " + own);
     }
 
     static String place(Taken t) {
@@ -1009,6 +1024,7 @@ final class Raids {
     }
 
     static void menu(FalloutakPlugin pl, Player p) {
+        if (Held.is(pl, p)) { Held.menu(pl, p); return; }
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Event e = st.event;
@@ -1039,7 +1055,7 @@ final class Raids {
         } else if (e != null && (e.seen || e.gate)) {
             lines.add(line(e.gate ? "ALARM: " + who(e) + (e.unseen ? " are in the yard." : " are at the walls.") : who(e) + " are on the road, " + Hud.hours(Math.max(0, e.at - now(pl))) + " away.", NamedTextColor.RED));
             Character c = pl.character(p);
-            boolean in = here(c);
+            boolean in = here(pl, p);
             List<Locals.One> free = free(pl);
             Locals.One w = wish.get(p.getUniqueId());
             lines.add(line(in ? "You are here and stand on the wall yourself." : free.isEmpty() ? "Your own character is not here, and nobody is left whom you could play."
@@ -1049,8 +1065,8 @@ final class Raids {
             if (obeyed) b.add(btn(e.gate ? "Give the base up" : "Leave the base to them", e.gate ? "half of our people get away, with what they can grab" : "there is time: everyone goes with what he can carry (" + Math.round(load(pl)) + " kg together), the herd and the carts too", x -> sure(pl, x)));
         } else lines.add(line("Nobody is at the gate.", NamedTextColor.GRAY));
         for (Taken t : st.taken) {
-            lines.add(line(t.n() + " of ours are in the hands of " + t.name + (t.known ? ": " + place(t) + ". Beat the whole camp, and they are free" + (camp(t) == null ? "" : " (" + Math.round(camp(t).fighters) + " fighters)") + "." : Travel.dayNow(pl) <= t.day + Tracks.KEEP_DAYS
-                    ? ". Their trail leads out of the lost base: look for tracks there (Travel), until day " + (t.day + Tracks.KEEP_DAYS) + "." : ". The trail is cold: a town may have heard, a patrol knows of hidden camps, or a raider you hold tells."), NamedTextColor.GOLD));
+            lines.add(line(Hud.cap(whom(t)) + " in the hands of " + t.name + (t.known ? ": " + place(t) + ". Beat the whole camp, and " + (whom(t).startsWith("the things") ? "they are yours again" : "they are free") + (camp(t) == null ? "" : " (" + Math.round(camp(t).fighters) + " fighters)") + "." : Travel.dayNow(pl) <= t.day + Tracks.KEEP_DAYS
+                    ? ". Their trail leads off from where they were taken: look for tracks there (Travel), until day " + (t.day + Tracks.KEEP_DAYS) + "." : ". The trail is cold: a town may have heard, a patrol knows of hidden camps, or a raider you hold tells."), NamedTextColor.GOLD));
             boolean push = Travel.marched >= Travel.MARCH_H - 1e-9;   // the day's march is behind them
             if (t.known) b.add(btn((push ? "Push on to them (" : "To them (") + place(t) + ")", "the march to the camp of " + t.name + "; there you see them first" + (push ? ". You have marched 8 hours today: it costs sleep" : ""),
                     x -> { say(x, march(pl, x, t, push)); if (Travel.scene.isEmpty()) menu(pl, x); else Travel.menu(pl, x); }));
@@ -1127,7 +1143,7 @@ final class Raids {
     }
 
     static String lay(FalloutakPlugin pl, Player p, String name, String id) {
-        if (!here(pl.character(p))) return "! you are not at the base";
+        if (!here(pl, p)) return "! you are not at the base";
         if (Battle.removeIds(p, x -> x.equals(id), 1) < 1) return "! no " + name + " with you";
         Laid l = new Laid();
         l.name = name;
@@ -1157,9 +1173,10 @@ final class Raids {
             b.add(btn("Call it off", "they turn back; nobody minds", x -> { st.event = null; past(pl, e.name + " turned back"); gmPage(pl, x); }));
         }
         for (Taken t : st.taken) {
-            lines.add(line(t.n() + " carried off by " + t.name + ", kept " + place(t) + (t.known ? ", the players know it." : "."), NamedTextColor.GOLD));
+            lines.add(line(Hud.cap(whom(t)) + " carried off by " + t.name + ", kept " + place(t) + (t.known ? ", the players know it." : "."), NamedTextColor.GOLD));
             if (!t.known) b.add(btn("Tell the players where " + t.name + " keep theirs", place(t), x -> { all(told(t), NamedTextColor.GOLD); gmPage(pl, x); }));
-            b.add(btn("Bring those " + t.n() + " home", "they come back by themselves", x -> { home(pl, t, "they got away by themselves"); gmPage(pl, x); }));
+            if (t.asks && !t.players.isEmpty()) b.add(btn("What " + t.name + " decide", "over " + Held.names(t), x -> Held.decide(pl, x, t)));
+            b.add(btn(t.players.isEmpty() ? "Bring those " + t.n() + " home" : "Bring home: " + whom(t), "they come back by themselves", x -> { home(pl, t, "they got away by themselves"); gmPage(pl, x); }));
         }
         lines.add(line("What a stranger sees of the base's strength: " + Txt.f(Math.round(ours(pl))) + ".", NamedTextColor.WHITE));
         for (Near n : near()) {

@@ -114,6 +114,7 @@ final class Bivouac {
         if (Travel.map == null || Double.isNaN(Travel.pi)) return "! no world map is loaded";
         if (!Travel.scene.isEmpty()) return "! an encounter waits (" + Travel.sceneShort() + ")";
         if (pl.battle.inBattle(p)) return "! not in a fight";
+        if (Held.is(pl, p)) return "! " + Held.of(pl, p).name + " hold you";
         hours = Math.max(1, Math.min(LONGEST + 12, hours));
         List<Player> ps = Travel.party(p);
         List<Character> cs = new ArrayList<>();

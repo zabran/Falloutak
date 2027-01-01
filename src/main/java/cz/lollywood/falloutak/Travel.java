@@ -372,6 +372,7 @@ final class Travel {
         for (Entity e : p.getNearbyEntities(PARTY_BLOCKS, PARTY_BLOCKS, PARTY_BLOCKS)) if (e instanceof Player q) l.add(q);
         if (Places.road.contains(p.getUniqueId()))   // TODO 74: on the road one party, however far they fly apart over the map
             for (java.util.UUID u : Places.road) { Player q = org.bukkit.Bukkit.getPlayer(u); if (q != null && !l.contains(q)) l.add(q); }
+        if (!Raids.st.taken.isEmpty() && Menus.pl != null) l.removeIf(q -> Held.of(Menus.pl, q) != Held.of(Menus.pl, p));   // 292: who is held is with those held with him
         return l;
     }
 
@@ -769,6 +770,7 @@ final class Travel {
 
     /** The march to a point of the map ({@code pace}: 1, a trail's {@link Tracks#PACE}). */
     static String goTo(FalloutakPlugin pl, Player p, String toName, double ti, double tj, double pace, boolean push, Random rnd) {
+        if (Held.is(pl, p)) return "! you go nowhere: " + Held.of(pl, p).name + " hold you";
         Places.follow(p);   // TODO 74
         List<Player> ps = party(p);
         List<Character> cs = new ArrayList<>();
@@ -1642,6 +1644,7 @@ final class Travel {
     }
 
     static void menu(FalloutakPlugin pl, Player p) {
+        if (Held.is(pl, p)) { Held.menu(pl, p); return; }   // 292
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         Places.follow(p);   // TODO 74: the banner where he walked to on a local map

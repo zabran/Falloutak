@@ -302,6 +302,7 @@ final class Menus {
         if (!pl.battle.patients(p, s).isEmpty())   // TODO 15
             b.add(btn("Help another (a medic's dose)", "by hand within " + Txt.f(MedDarts.HAND_REACH) + " blocks (" + MedDarts.HAND_AP
                     + " AP), or a plain dart filled with the dose and shot (a Dart gun or a Blowgun in hand)", Menus::helpPick));
+        Held.button(p, pl.battle, s, b);   // 293: give up
         if (b.isEmpty()) lines.add(line("Nothing here now: no standing shield, no trap, no weapon in hand, nobody to help.", NamedTextColor.DARK_GRAY));
         menu(p, "In the fight", lines, b, null);
     }

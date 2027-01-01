@@ -309,6 +309,9 @@ final class Arena {
     /** The marks by the statblock's key (declared before {@link #FOES}: its loading fills them). */
     static final Map<String, Mutated> MARKS = new HashMap<>();
 
+    /** 292: the creatures to whom a man on the ground is no food (the statblock's {@code eats_people}: false). */
+    static final java.util.Set<String> SPARES = new java.util.HashSet<>();
+
     /** The rows of those whose people may have arms of their own: a guard's, a raider's ({@link #armed}). */
     private static final Map<String, JsonObject> BARE = new HashMap<>();
 
@@ -357,6 +360,7 @@ final class Arena {
         int tplHp = o.has("template_hp") ? o.get("template_hp").getAsInt() : Rules.BODY_TEMPLATE_HP;
         double body = o.has("body_kg") ? o.get("body_kg").getAsDouble() : Rules.BODY_KG;   // OPEN 69 (RULED 12-04 (9)): its template's own body
         JsonArray iso = o.has("iso") ? o.getAsJsonArray("iso") : null;
+        if (o.has("eats_people") && !o.get("eats_people").getAsBoolean()) SPARES.add(o.get("key").getAsString());
         if (o.has("mutated")) {   // TODO 107
             JsonObject mu = o.getAsJsonObject("mutated");
             MARKS.put(o.get("key").getAsString(), new Mutated(mu.has("radiation") && mu.get("radiation").getAsBoolean(),
@@ -959,6 +963,7 @@ final class Arena {
                 t.flees = g.flees() && !t.machine;   // TODO 28: a robot attacked fights back (*"they fight only if attacked"*)
                 t.field = lay.box();
                 t.group = gi;
+                t.from = g.kind().key();
                 if (Travel.map != null && Travel.map.relentless.contains(g.kind().key())) { t.relentless = true; t.runAway = 0; }   // TODO 268
                 t.peaceable = peaceable(g.kind(), foe.key());
                 t.net = t.machine && !mind && (g.kind().key().startsWith("army:") || g.kind().key().startsWith("patrol:") || g.count() > 1);   // TODO 230: commanded, or several together: they speak

@@ -32,8 +32,8 @@ final class Judge {
     /** No danger: a drone that only looks, and whoever is out of the fight already (out cold, netted, its link cut). */
     static boolean harmless(Battle.Target o) { return looker(o) || o.outOfIt(); }
 
-    /** ... and a player who is down: unconscious, or knocked out with his next turn gone. */
-    static boolean harmless(Battle.State s, Character c) { return c.unconscious() || s != null && s.lostTurns > 0 && s.stance() == 2; }
+    /** ... and a player who is down (unconscious, or knocked out with his next turn gone) or has given up (293). */
+    static boolean harmless(Battle.State s, Character c) { return c.unconscious() || s != null && (s.gaveUp || s.lostTurns > 0 && s.stance() == 2); }
 
     static boolean hurts(double raw, double through) { return through >= Math.max(1, HURT * raw) - 1e-9; }
 

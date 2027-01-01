@@ -161,6 +161,9 @@ final class Raiders {
                     return;
                 }
                 Object prey = prey(f, u, ps);
+                if (Held.ours(f, prey) && Held.turn(this, f, u, tu)) return;   // 292: nobody of ours is up
+                if (Held.standsDown(b, f, tu)) { b.tell(f, tu.name + (tu.machine || tu.melee ? " stands down with you." : " lays down his weapon with you."), NamedTextColor.GRAY); return; }   // 293
+                if (prey instanceof Player down && Held.spares(b, tu, down)) prey = null;   // 293: who takes prisoners or leaves shoots nobody on the ground
                 if (prey == null && tu != null && tu.owner != null) { b.tell(f, tu.name + " sees none of them: it hovers.", NamedTextColor.GRAY); return; }   // TODO 28
                 if (tu != null && tu.under && tu.inFight() && !(prey instanceof Player)   // TODO 77: nobody moves over it
                         && Burrow.listens(b, f, b.pl.getServer().getEntity(u) instanceof LivingEntity ul ? ul : null, tu)) return;
@@ -202,7 +205,7 @@ final class Raiders {
             if (g.stream().noneMatch(Morale::able)) continue;
             Morale.Guard theirs = Morale.guard(g);
             double party = 0, group = 0;
-            for (Player p : ps) party += Morale.power(b.pl.character(p), b.carried(p), theirs);
+            for (Player p : ps) if (!b.state(p).gaveUp) party += Morale.power(b.pl.character(p), b.carried(p), theirs);
             for (Battle.Target a : f.targets.values()) if (a.ally) party += Morale.power(a, theirs);
             for (Battle.Target t : g) group += Morale.power(t, partyGuard);
             Morale.Choice ch = Morale.choose(group, party, g.stream().anyMatch(t -> t.touched), f.forced);
@@ -369,6 +372,17 @@ final class Raiders {
         t.ap -= n * cost;
     }
 
+    /** The ground a man walks over, where nobody of {@code taken} stands. */
+    static Path.World ground(World w, Set<Path.P> taken) {
+        return new Path.World() {
+            public boolean canStand(int x, int y, int z) {
+                Block fb = w.getBlockAt(x, y, z);
+                return Yard.way(fb) && Yard.way(fb.getRelative(0, 1, 0)) && fb.getRelative(0, -1, 0).getType().isSolid() && !taken.contains(new Path.P(x, y, z));
+            }
+            public boolean free(int x, int y, int z) { return Yard.way(w.getBlockAt(x, y, z)); }
+        };
+    }
+
     /**
      * TODO 280: who came for something ({@link Battle.Fight#aim}, the base's yard) and sees nobody goes on toward it: as many blocks as his AP walk him, round what is in the
      * way, by the walk of anyone of them (the party's traps on his way too). False: he is there, cannot walk, or there is no way: he holds.
@@ -388,13 +402,7 @@ final class Raiders {
         int can = (int) Math.floor(t.ap / per + 1e-9);
         if (now <= 3 || can < 1) return false;
         Set<Path.P> taken = taken(s, u, any);
-        Path.World world = new Path.World() {
-            public boolean canStand(int x, int y, int z) {
-                Block fb = w.getBlockAt(x, y, z);
-                return Yard.way(fb) && Yard.way(fb.getRelative(0, 1, 0)) && fb.getRelative(0, -1, 0).getType().isSolid() && !taken.contains(new Path.P(x, y, z));
-            }
-            public boolean free(int x, int y, int z) { return Yard.way(w.getBlockAt(x, y, z)); }
-        };
+        Path.World world = ground(w, taken);
         List<Path.P> path = null;
         for (double gain = Math.min(can, now - 2); path == null && gain >= 1; gain /= 2) {   // straight on if he can; else whatever brings him nearer
             double to = now - gain * 0.75;

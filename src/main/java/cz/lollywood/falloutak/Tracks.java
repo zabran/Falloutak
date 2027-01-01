@@ -108,7 +108,7 @@ final class Tracks {
             WorldMap.Src b = Raids.camp(k);
             WorldMap.Kind who = b == null ? null : m.kinds.get(b.key);
             if (who == null || Travel.today > k.day + KEEP_DAYS || off(m, i, j, k) > CAST_KM) continue;
-            int n = k.n() + Raids.host(b);
+            int n = k.n() + k.players.size() + Raids.host(b);
             all.add(new Sign(b, who, n, km(m, i, j, b), need(who, n, false, t, weather, hour, nose), true, true));
         }
         all.sort(Comparator.comparingDouble(Sign::km));

@@ -535,6 +535,8 @@ public final class Battle implements Listener {
          *  operator down): it hovers or holds, no attack, no spotting ({@link Jammer}). */
         UUID operator, flies;
         boolean linkLost, piloting;
+        /** The world map's kind he came as ("" the GM's own figures): what he does with a party that is down ({@link Held#fate}). */
+        String from = "";
         /** 291: the round he last found no way to the one he went for ({@link Judge#goes}). */
         int noWay = -9;
         /** TODO 28: the comrades a wheeled robot of the party carries ({@link PlayerDrones}). */
@@ -665,6 +667,8 @@ public final class Battle implements Listener {
         /** Rounds kept without danger (`09b` round 11): the player's own choice, or the Black Rain's warning; why. */
         boolean hold;
         String holdWhy = "";
+        /** 293: he gave up ({@link Held#giveUp}): weapon down, hands raised, for the rest of this fight. */
+        boolean gaveUp;
         /** The guns jammed (05 §9, round 11): firing one again is the clearing check. */
         final Set<String> jammed = new HashSet<>();
         /** Of them those a fumble has jammed fast ({@link Try}): cleared only after the fight. */
@@ -5616,6 +5620,7 @@ public final class Battle implements Listener {
         if (wakes) { out = false; lost = false; }
         else if (s.fight != null && BeastGifts.runs(c, lost)) { tell(s.fight, BeastGifts.told(c, lost), NamedTextColor.GOLD); s.moveOnly = true; out = false; lost = false; }   // TODO 272
         else if (up.length() > 0) lost = true;
+        if (s.gaveUp) { lost = true; wakes = s.moveOnly = false; }   // 293
         if (Capers.rule("dodge")) s.carry = 0;
         String over = rageOver(p, s, c);   // a rage ends before the AP are counted: the crash's AP come at once
         if (over != null) { s.noAim = false; Log.send(p, Component.text(Cos.rageEnd(c, over), NamedTextColor.DARK_RED)); }
@@ -5635,13 +5640,14 @@ public final class Battle implements Listener {
         if (shockAp > 0) Log.send(p, Component.text("The shock still in your muscles: " + shockAp + " AP less this turn.", NamedTextColor.RED));
         Sfx.to(p, lost ? "ap.lacking" : "turn.start");
         String pass = s.env ? "end the round from the Pip-Boy" : "click the clock to pass it";
-        Log.send(p, Component.text("Round " + s.round + ": your turn" + (out ? " (UNCONSCIOUS: " + pass + ")." : lost ? " (lost: " + pass + ")." : "."), NamedTextColor.AQUA));
+        Log.send(p, Component.text("Round " + s.round + ": your turn" + (out ? " (UNCONSCIOUS: " + pass + ")." : s.gaveUp ? " (you gave up)." : lost ? " (lost: " + pass + ")." : "."), NamedTextColor.AQUA));
         if (s.fight != null && s.fight.talk != null) {
             Talk k = s.fight.talk;
             Log.send(p, Component.text((p.getUniqueId().equals(k.speaker) ? "You talk to " + k.who : k.speakerName + " talks to " + k.who) + " (round " + s.round
                     + " of " + TALK_ROUNDS + "): move into position. An attack breaks the talk and catches them off guard; the talk can still go wrong.", NamedTextColor.YELLOW));
         }
         Lead.turn(this, p, s, c);
+        if (s.gaveUp) { Held.wait(this, p, s); return; }
         show(p, s, c, out ? "unconscious" : lost ? "this turn is lost" : "your turn: " + s.ap + " AP" + (c.bleeding > 0 ? "; bleeding " + Txt.f(c.bleeding) + " Blood a round" : ""));
     }
 
