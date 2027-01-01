@@ -274,7 +274,7 @@
      "rarity": 1,
      "count": 0,
      "what": "flashlights, LED lamps, laptops to take apart",
-     "kg": 0.7,
+     "kg": 0.11,
      "share": 1.0,
      "names": []
     }
@@ -363,7 +363,171 @@
      "rarity": 1,
      "count": 0,
      "what": "tents, sleeping bags, jackets",
-     "kg": 0.4,
+     "kg": 0.125,
+     "share": 1.0,
+     "names": []
+    }
+   ]
+  },
+  {
+   "id": "gunshop",
+   "name": "The gun shop",
+   "shop": "the gun shop",
+   "note": "a hunting rifle and a double-barrelled shotgun, assembled when going out; primers for 150 rounds loaded at home",
+   "book_kg": 0,
+   "items": [
+    {
+     "type": "Firearm parts",
+     "tier": 3,
+     "rarity": 2,
+     "count": 247,
+     "what": "a hunting rifle",
+     "kg": 0.011,
+     "share": 0,
+     "names": [
+      "Rifles|Hunting rifle"
+     ]
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 3,
+     "rarity": 2,
+     "count": 44,
+     "what": "its stock",
+     "kg": 0.011,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Firearm parts",
+     "tier": 2,
+     "rarity": 1,
+     "count": 70,
+     "what": "a double-barrelled shotgun",
+     "kg": 0.03,
+     "share": 0,
+     "names": [
+      "Shotguns|Double-barrel shotgun"
+     ]
+    },
+    {
+     "type": "Light weapon parts",
+     "tier": 2,
+     "rarity": 1,
+     "count": 36,
+     "what": "its stock",
+     "kg": 0.03,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "rarity": 1,
+     "count": 120,
+     "what": "the cartridges on the counter",
+     "kg": 0.0175,
+     "share": 0,
+     "names": [
+      "Hunting rounds|hunting ball",
+      "12 ga shells|12 ga buckshot"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "rarity": 2,
+     "count": 8,
+     "what": "a box of 150 primers",
+     "kg": 0.03,
+     "share": 0,
+     "names": [
+      "Factory primers"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "hunting clothes, rucksacks",
+     "kg": 0.125,
+     "share": 0.5,
+     "names": []
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "rarity": 1,
+     "count": 0,
+     "what": "brass cases, bags of lead shot",
+     "kg": 1,
+     "share": 0.35,
+     "names": [
+      "Recast metal"
+     ]
+    },
+    {
+     "type": "Ammo",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "more cartridges",
+     "kg": 0.0175,
+     "share": 0.15,
+     "names": []
+    }
+   ]
+  },
+  {
+   "id": "clothes",
+   "name": "The clothes shop",
+   "shop": "the clothes shop",
+   "note": "warm clothes for the first days outside, and cloth: 60 rags sew 18 soft armour parts",
+   "book_kg": 0,
+   "items": [
+    {
+     "type": "Soft armour parts",
+     "tier": 3,
+     "rarity": 1,
+     "count": 20,
+     "what": "a biker's leather jacket and a pair of boots",
+     "kg": 0.15,
+     "share": 0,
+     "names": [
+      "Body armour|Combat Leather Jacket",
+      "Footwear|Army boots"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "rarity": 2,
+     "count": 20,
+     "what": "the down of four winter jackets",
+     "kg": 0.1,
+     "share": 0,
+     "names": [
+      "Body armour|Down jacket"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "rarity": 1,
+     "count": 20,
+     "what": "their cloth",
+     "kg": 0.2,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "jackets, jeans, sweaters, blankets",
+     "kg": 0.125,
      "share": 1.0,
      "names": []
     }

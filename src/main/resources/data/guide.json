@@ -674,13 +674,19 @@
     },
     {
      "at": 50,
-     "en": "a program for your robots and drones that keeps watch (one that carries 40, searches 70, fights by itself 90; every version after + 30); on a terminal you see which characters of a password were right; in a fight you read a machine's key, a character a go for every 50",
-     "cs": "program pro vaše roboty a drony, který hlídá (nosí 40, prohledává 70, sám bojuje 90; každá další verze + 30); na terminálu vidíte, které znaky hesla byly správně; v boji čtete klíč stroje, znak na pokus za každých 50"
+     "en": "a program for your robots and drones that keeps watch (one that carries 40, searches 70, fights by itself 90; every version after + 30); on a terminal you see which characters of a password were right; in a fight you read a machine's key, a character a go for every 50; the base's own AI takes your rules, and its log your hand (50 and 25 a version)",
+     "cs": "program pro vaše roboty a drony, který hlídá (nosí 40, prohledává 70, sám bojuje 90; každá další verze + 30); na terminálu vidíte, které znaky hesla byly správně; v boji čtete klíč stroje, znak na pokus za každých 50; vlastní AI základny přijme vaše pravidla a její záznam vaši ruku (50 a 25 za verzi)"
     },
     {
      "at": 50,
-     "en": "2 research projects: Implant salvage, Libraries",
-     "cs": "2 výzkumné projekty: Implant salvage, Libraries",
+     "en": "1 recipe (to 50): Read an old archive",
+     "cs": "1 recept (do 50): Read an old archive",
+     "work": true
+    },
+    {
+     "at": 50,
+     "en": "3 research projects: Implant salvage, Libraries, Old archives",
+     "cs": "3 výzkumné projekty: Implant salvage, Libraries, Old archives",
      "work": true
     },
     {
@@ -688,6 +694,18 @@
      "en": "perks: Comprehension, Power User",
      "cs": "perky: Comprehension, Power User",
      "perk": true
+    },
+    {
+     "at": 75,
+     "en": "1 recipe (to 75): Write the control programs",
+     "cs": "1 recept (do 75): Write the control programs",
+     "work": true
+    },
+    {
+     "at": 75,
+     "en": "1 research project: Control systems",
+     "cs": "1 výzkumný projekt: Control systems",
+     "work": true
     },
     {
      "at": 75,
@@ -702,8 +720,14 @@
     },
     {
      "at": 100,
-     "en": "5 research projects: Drones III, Drones III R2, Floodlights and sensors, Radio ...",
-     "cs": "5 výzkumných projektů: Drones III, Drones III R2, Floodlights and sensors, Radio ...",
+     "en": "3 recipes (to 100): Write machine vision, Write the fleet control, Write the forecasts",
+     "cs": "3 recepty (do 100): Write machine vision, Write the fleet control, Write the forecasts",
+     "work": true
+    },
+    {
+     "at": 100,
+     "en": "8 research projects: Drones III, Electronic implants, Machine vision, The fleet ...",
+     "cs": "8 výzkumných projektů: Drones III, Electronic implants, Machine vision, The fleet ...",
      "work": true
     },
     {
@@ -719,8 +743,14 @@
     },
     {
      "at": 150,
-     "en": "2 research projects: Cybernetics, Microelectronics",
-     "cs": "2 výzkumné projekty: Cybernetics, Microelectronics",
+     "en": "2 recipes (to 150): Let it wake, Teach it to learn",
+     "cs": "2 recepty (do 150): Let it wake, Teach it to learn",
+     "work": true
+    },
+    {
+     "at": 150,
+     "en": "4 research projects: A mind of its own, Cybernetics, Machine learning, Microelectronics",
+     "cs": "4 výzkumné projekty: A mind of its own, Cybernetics, Machine learning, Microelectronics",
      "work": true
     },
     {
@@ -1020,14 +1050,14 @@
     },
     {
      "at": 50,
-     "en": "21 recipes (to 70): Convert a car, Set up a small hydro turbine, Etch circuit boards, Raise a grow room to IV, Build electronic implants ...",
-     "cs": "21 receptů (do 70): Convert a car, Set up a small hydro turbine, Etch circuit boards, Raise a grow room to IV, Build electronic implants ...",
+     "en": "22 recipes (to 70): Convert a car, Set up a server room, Convert a truck, Raise a grow room to IV, Build electronic implants ...",
+     "cs": "22 receptů (do 70): Convert a car, Set up a server room, Convert a truck, Raise a grow room to IV, Build electronic implants ...",
      "work": true
     },
     {
      "at": 50,
-     "en": "4 research projects: Coil winder, Engines without electronics, Wood gas, Wood-gas engines",
-     "cs": "4 výzkumné projekty: Coil winder, Engines without electronics, Wood gas, Wood-gas engines",
+     "en": "5 research projects: Coil winder, Engines without electronics, Wood gas, Wood-gas engines ...",
+     "cs": "5 výzkumných projektů: Coil winder, Engines without electronics, Wood gas, Wood-gas engines ...",
      "work": true
     },
     {
@@ -1049,14 +1079,14 @@
     },
     {
      "at": 100,
-     "en": "10 recipes (to 120): Raise a laboratory to III, Rebuild an electric car, Rebuild pre-war microelectronics, Build a biochem lab, Raise an infirmary to IV ...",
-     "cs": "10 receptů (do 120): Raise a laboratory to III, Rebuild an electric car, Rebuild pre-war microelectronics, Build a biochem lab, Raise an infirmary to IV ...",
+     "en": "12 recipes (to 120): Build a work robot, Raise a water filtration to IV, Rebuild pre-war microelectronics, Refill fusion microcells, Raise an infirmary to IV ...",
+     "cs": "12 receptů (do 120): Build a work robot, Raise a water filtration to IV, Rebuild pre-war microelectronics, Refill fusion microcells, Raise an infirmary to IV ...",
      "work": true
     },
     {
      "at": 100,
-     "en": "19 research projects: Accessories III, Electric fences, Small hydro, Workshop III ...",
-     "cs": "19 výzkumných projektů: Accessories III, Electric fences, Small hydro, Workshop III ...",
+     "en": "21 research projects: Accelerator servers, Electric fences, Small hydro, Workshop III ...",
+     "cs": "21 výzkumných projektů: Accelerator servers, Electric fences, Small hydro, Workshop III ...",
      "work": true
     },
     {
@@ -1067,14 +1097,14 @@
     },
     {
      "at": 150,
-     "en": "3 recipes (to 150): Build a fusion reactor, Raise a laboratory to IV, Raise a workshop to IV",
-     "cs": "3 recepty (do 150): Build a fusion reactor, Raise a laboratory to IV, Raise a workshop to IV",
+     "en": "4 recipes (to 150): Build a fusion reactor, Raise a laboratory to IV, Raise a server room to IV, Raise a workshop to IV",
+     "cs": "4 recepty (do 150): Build a fusion reactor, Raise a laboratory to IV, Raise a server room to IV, Raise a workshop to IV",
      "work": true
     },
     {
      "at": 150,
-     "en": "15 research projects: 2040s tools, Energy weapons IV, Mines IV, Workshop IV ...",
-     "cs": "15 výzkumných projektů: 2040s tools, Energy weapons IV, Mines IV, Workshop IV ...",
+     "en": "16 research projects: 2040s tools, Electric drives, Mines IV, Workshop IV ...",
+     "cs": "16 výzkumných projektů: 2040s tools, Electric drives, Mines IV, Workshop IV ...",
      "work": true
     },
     {

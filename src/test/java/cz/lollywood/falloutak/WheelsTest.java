@@ -320,8 +320,8 @@ class WheelsTest extends MockGame {
             for (int k = 0; k < 200 && s.enemyTurn; k++) server.getScheduler().performTicks(5);
             for (String m; (m = p.nextMessage()) != null; ) all.append(m).append('\n');
         }
-        String log = all.toString();
-        if (log.contains("fires at you") || log.contains("attacks you")) assertTrue(log.contains("-40 in Car") || log.contains("\u221240 in Car"), log);
+        String log = all.toString();   // whoever the dice brought: a gun fires, a bow looses an arrow, a knife flies
+        if (log.contains(" at you, ") || log.contains("attacks you")) assertTrue(log.contains("-40 in Car") || log.contains("\u221240 in Car"), log);
         else fail("nobody attacked: " + log);
         assertTrue(!log.contains("It strikes Car") || t.hp <= first, log);
     }

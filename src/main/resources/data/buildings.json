@@ -1878,6 +1878,47 @@
    ]
   },
   {
+   "kind": "Server room",
+   "makes": "the base's own AI: the compute it thinks with",
+   "slots": 2,
+   "power": 0,
+   "water": 0,
+   "daily": true,
+   "automatic": false,
+   "produces": {},
+   "upkeep_skill": "Engineering",
+   "note": "T II a rack of rebuilt computers, III an accelerator server, IV the 2040s accelerators; who writes its programs works here; without power it is off and all it runs stands still",
+   "water_use": "",
+   "water_per_person": 0,
+   "condensate": 0,
+   "fuel_water": 0,
+   "fuel_days": 0,
+   "power_tiers": [
+    0,
+    2,
+    10,
+    10
+   ],
+   "slots_tiers": [
+    0,
+    1,
+    2,
+    2
+   ],
+   "compute": [
+    0,
+    4,
+    12,
+    40
+   ],
+   "floor_tiers": [
+    0.0,
+    10.0,
+    20.0,
+    30.0
+   ]
+  },
+  {
    "kind": "Radio station",
    "makes": "the news on the air: the few who also hold a set",
    "slots": 1,

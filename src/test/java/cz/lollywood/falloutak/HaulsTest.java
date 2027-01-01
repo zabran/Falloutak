@@ -1,6 +1,8 @@
 package cz.lollywood.falloutak;
 
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -17,7 +19,13 @@ class HaulsTest extends MockGame {
      *  actually bring more things."*; the 280th: *"count carry capacity until their movement gets slowed on the world map in this case."* */
     @Test
     void aHaulIsWhatHeRunsWith() {
-        assertEquals(8, Hauls.HAULS.size());
+        assertEquals(10, Hauls.HAULS.size());   // the 282nd: the gun shop, the clothes shop
+        // a unit weighs what it weighs (A9's finer units): half a laptop is boards, a jacket is cloth
+        for (Hauls.Haul h : Hauls.HAULS.values()) for (Hauls.Item i : h.items()) if (List.of("Electronics", "Textile").contains(i.type()) && i.share() > 0)
+            assertTrue(i.kg() <= 2 * Items.unitKg(i.type(), i.tier(), i.rarity()), h.name() + ": " + i.kg() + " kg for a unit of " + Items.unitKg(i.type(), i.tier(), i.rarity()));
+        // the gun shop's two guns can be put together out of what it holds, and a run of rounds loaded
+        for (String[] g : new String[][]{{"Rifles", "Hunting rifle"}, {"Shotguns", "Double-barrel shotgun"}}) for (Production.Part p : Production.design(g[0], g[1]).parts)
+            assertTrue(Hauls.HAULS.get("gunshop").items().stream().anyMatch(i -> i.type().equals(p.type) && i.tier() == p.tier && i.rarity() == p.rarity(Production.design(g[0], g[1])) && i.count() >= p.count), g[1] + ": " + p.type);
         assertEquals("15 Electronics III (a grow lamp) + 4 Seeds III (seed potatoes) + 2 Wood II (shelf boards) + 1 Gear and tools II (a spade) + 26 Stone and glass I (bags of potting soil)",
                 Hauls.HAULS.get("flowerpots").contents(AVERAGE));
         assertEquals("3 Gear and tools III (power tools) + 2 Gear and tools III (respirators) + 3 Gear and tools II (a saw, an axe, a crowbar) + 11 Machinery III (screws, hinges, small motors)"

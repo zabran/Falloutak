@@ -95,7 +95,7 @@ final class Programs {
 
     /** The Computer Science the next version takes. */
     static int need(Population pop, String foe, Task t, int v) {
-        double n = t.need + (military(foe) ? MILITARY : 0) + STEP * (v - 1);
+        double n = t.need + (military(foe) ? MILITARY : 0) + STEP * (v - 1) - (BaseAi.sees() ? BaseAi.VISION_EASIER : 0);   // TODO 295
         return (int) Math.ceil(n * (adapts(pop, foe, t, v) ? Hack.ADAPT_PCT / 100.0 : 1));
     }
 
@@ -187,7 +187,7 @@ final class Programs {
     /** The base's watch, in untaught dogs ({@link Taming#guard}). */
     static double guards(Population pop) { double n = 0; for (Population.Person p : running(pop, Task.WATCH, "")) n += 2 * by(version(pop, p.from, Task.WATCH), V_GUARD); return n; }
 
-    static double guards() { Population p = pop(); return p == null ? 0 : guards(p); }
+    static double guards() { Population p = pop(); return p == null ? 0 : guards(p) + (Menus.pl.production == null ? 0 : BaseAi.guards(Menus.pl.production, p)); }
 
     /** The best eyes with the party, as a nose's level ({@link Training#hidden}): a robot's beside them, or a fusion recon's over them (a battery's half an hour is no march). */
     static int eyes(Population pop, List<Player> party) {

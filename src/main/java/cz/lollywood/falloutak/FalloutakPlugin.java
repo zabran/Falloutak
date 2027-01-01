@@ -61,6 +61,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     String a = p.activity == null ? "" : p.activity.trim().toLowerCase(java.util.Locale.ROOT);
                     if (!(a.isEmpty() || a.equals("idling") || a.equals("idle") || a.equals("production") || a.equals("gathering")) || p.group.isBlank()) continue;
                     Character sb = sheet(sheets, p.group);
+                    if (BaseAi.runs(production, p.name)) { l.add(new Production.Worker("person:" + p.name, p.name + " (run by the AI)", BaseAi.sheet(sb), 1, p.group)); continue; }   // TODO 295
                     l.add(new Production.Worker("person:" + p.name, p.name + " (" + p.group + ")", sb, 1, p.group));
                 }
                 // TODO 14: a slave works as the base's people do, still guarded, at 25 % + the best guard's Leadership / 4 % of his skill
@@ -85,6 +86,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
                     Character c = character(pl);
                     if (c.working && !c.dead) l.add(new Production.Worker("pc:" + pl.getUniqueId(), c.name.isBlank() ? pl.getName() : c.name, c, 1, c.group));
                 }
+                l.addAll(BaseAi.workers(production));   // TODO 295
                 return l;
             }
 
@@ -108,6 +110,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             }
 
             @Override public double hours(String id) {   // the society's stage 3: his group's shift (06b §6); a PC or a slave the whole day
+                if (id.startsWith("person:") && BaseAi.runs(production, id.substring(7))) return 24;   // TODO 295
                 String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
                         : Population.isHead(id) ? Population.headGroup(id) : "";
                 if (group == null || group.isBlank() || roster.pop.group(group) == null) return 24;
@@ -115,6 +118,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             }
 
             @Override public double pace(String id) {   // the society's stage 2: his group's mood and dues
+                if (BaseAi.is(id) || id.startsWith("person:") && BaseAi.runs(production, id.substring(7))) return BaseAi.pace();   // TODO 295
                 String group = id.startsWith("person:") ? (roster.pop.person(id.substring(7)) == null ? "" : roster.pop.person(id.substring(7)).group)
                         : Population.isHead(id) ? Population.headGroup(id) : "";
                 if (group == null || group.isBlank()) return 1;
@@ -162,6 +166,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         };
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
         ShelterAi.load(getDataFolder().toPath());     // TODO 119: the shelter's AI
+        BaseAi.load(getDataFolder().toPath());        // TODO 295: the base's own
         ShelterPeople.load(getDataFolder().toPath()); // TODO 118: who leads the shelter
         ShelterStory.load(getDataFolder().toPath());  // TODO 288: its year as one story
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
@@ -735,6 +740,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             double at = (Math.floor(before / 24) + d) * 24;
             boolean week = Math.floorDiv((long) at, 168L) != Math.floorDiv((long) (at - 24), 168L);
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
+            List<String> ai = BaseAi.day(production, base, roster.pop, at, rnd);   // TODO 295
+            BaseAi.tell(ai);
+            BaseAi.save();
+            for (String x : ai) out.add(x.startsWith("* ") ? x.substring(2) : x);
             Vitamins.mood(production, ours);   // TODO 2
             List<String> wants = Wants.day(this, ours);   // the 197th
             if (production.prologue) { tellShelter(wants); ShelterStory.write(this, ShelterStory.LEADS, wants); }

@@ -1065,7 +1065,7 @@ class WorthSim extends MockGame {
                 }
                 int deg = direct && r.crit() ? r.degree() : 0;
                 Combat.CritEffects fx = Combat.critEffects(Rules.Part.TORSO, deg, b.t.a);
-                int base = (int) Math.round((w.blastMin + rnd.nextInt(w.blastMax - w.blastMin + 1)) * pf);
+                int base = (int) Math.round((w.blastMin + rnd.nextInt(w.blastMax - w.blastMin + 1)) * pf * (1 + loadMods[0]));   // the load's warhead, as the battle's (left out until 0.390.0: a scrap shell burst like an HE one)
                 harm(b.t, Battle.spread(b.t, null, null, base, Combat.critMultiplier(Rules.Part.TORSO, deg), fx.bypass(), w.damageType), fx);
             }
             return false;

@@ -94,6 +94,7 @@ final class Minds {
         String s = says(m);
         if (s.isEmpty() || m.hostile()) return;
         b.add(Menus.btn("A word with their robot", "one that thinks for itself: where it lives, and why there", x -> {
+            Research.deed("a-mind-of-its-own", 1);   // TODO 295
             Menus.say(x, "The robot turns its lamps on you. \"" + s + (m.mind == Part.NONE ? "" : " Between the towns I go with people. Alone I would not get far: some see only parts.") + "\"");
             Travel.menu(pl, x);
         }));

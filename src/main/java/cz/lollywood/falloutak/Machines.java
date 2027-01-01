@@ -85,6 +85,7 @@ final class Machines {
         p.activity = STOPPED;
         p.state = "stopped";
         pop.people.add(p);
+        Research.deed("work-robots", 1);   // TODO 295
         return p;
     }
 
@@ -98,6 +99,7 @@ final class Machines {
         p.group = group;
         p.activity = "Idling";
         p.state = "";
+        Research.deed("the-fleet", 1);   // TODO 295
     }
 
     static String describe(Population.Person p) {

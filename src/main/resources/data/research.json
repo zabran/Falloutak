@@ -6728,6 +6728,471 @@
    "basic": true
   },
   {
+   "id": "rebuilt-computers",
+   "name": "Rebuilt computers",
+   "recipes": [
+    "set-up-a-server-room"
+   ],
+   "science": "Engineering",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "artificial minds",
+    "electronics"
+   ],
+   "needs": [],
+   "eureka": {
+    "kind": "stored",
+    "type": "Electronics",
+    "tier": 3,
+    "count": 300,
+    "text": "Twenty kilos of working electronics in the store",
+    "model": "Have 3 specialty districts → Computers",
+    "auto": true
+   },
+   "notes": [
+    "180 Electronics III: found (the boards of old office machines, laptops, a shop's shelf)"
+   ],
+   "experiment": {
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "a room for the base's own AI: 4 compute",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "accelerator-servers",
+   "name": "Accelerator servers",
+   "recipes": [
+    "raise-a-server-room-to-iii"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 2,
+   "lines": [
+    "artificial minds",
+    "electronics"
+   ],
+   "needs": [
+    "circuit-boards",
+    "iron-from-ore",
+    "precision-parts"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Server room",
+    "tier": 2,
+    "count": 1,
+    "text": "Set up a server room",
+    "model": "Build a Research Lab → Robotics",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 60,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "12 compute",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "accelerators-of-the-2040s",
+   "name": "Accelerators of the 2040s",
+   "recipes": [
+    "raise-a-server-room-to-iv"
+   ],
+   "science": "Engineering",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 3,
+   "lines": [
+    "artificial minds",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "microelectronics",
+    "iron-from-ore",
+    "servos-and-turbines"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Server room",
+    "tier": 3,
+    "count": 1,
+    "text": "A server room of Tier III stands",
+    "model": "Build 2 Research Labs → Quantum",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
+   },
+   "better": "40 compute",
+   "parked": false,
+   "basic": true
+  },
+  {
+   "id": "control-systems",
+   "name": "Control systems",
+   "recipes": [
+    "write-the-control-programs"
+   ],
+   "science": "Computer Science",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 75,
+   "lab": 2,
+   "lines": [
+    "artificial minds",
+    "electronics"
+   ],
+   "needs": [
+    "rebuilt-computers"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 1,
+    "text": "The AI's rules written by your own hand (its version 1)",
+    "model": "Build 2 Workshops → Industrialization",
+    "auto": true
+   },
+   "notes": [],
+   "experiment": {
+    "electronics": 10,
+    "machinery": 2,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "the AI's version 2: a fitted room runs one work place by itself, day and night",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "the-fleet",
+   "name": "The fleet",
+   "recipes": [
+    "write-the-fleet-control"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "artificial minds",
+    "machinery"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "control-systems",
+    "accelerator-servers"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 1,
+    "text": "Wake a robot taken whole",
+    "model": "Own 3 tanks → Combined Arms",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 2,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "the AI's version 3: our robots work, guard and carry by themselves",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "machine-learning",
+   "name": "Machine learning",
+   "recipes": [
+    "teach-it-to-learn"
+   ],
+   "science": "Computer Science",
+   "tier": 4,
+   "rarity": 1,
+   "points": 1600,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "artificial minds",
+    "research"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "the-fleet",
+    "accelerators-of-the-2040s"
+   ],
+   "eureka": {
+    "kind": "cards",
+    "count": 25,
+    "text": "Twenty-five cards done: a record to learn from",
+    "model": "Build 2 Universities → Scientific Theory",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 1,
+    "machinery_items": []
+   },
+   "better": "the AI's version 4: a researcher's seat in the laboratory, day and night",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "a-mind-of-its-own",
+   "name": "A mind of its own",
+   "recipes": [
+    "let-it-wake"
+   ],
+   "science": "Computer Science",
+   "tier": 4,
+   "rarity": 2,
+   "points": 3200,
+   "gate": 150,
+   "lab": 4,
+   "lines": [
+    "artificial minds"
+   ],
+   "needs": [
+    "laboratory-iv",
+    "machine-learning",
+    "accelerators-of-the-2040s"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 1,
+    "text": "Have a word with a mind that woke (among the keepers of the Vír dam, the Dukovanites, some traders)",
+    "model": "— (one who knows)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics IV: from Microelectronics (or found)",
+    "the experiments' Machinery IV: from Servos and turbines (or found)"
+   ],
+   "experiment": {
+    "electronics": 48,
+    "machinery": 2,
+    "machinery_items": []
+   },
+   "better": "the AI's version 5: a member of the base, its work by its mood",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "machine-vision",
+   "name": "Machine vision",
+   "recipes": [
+    "write-machine-vision"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "artificial minds"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "control-systems",
+    "accelerator-servers"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 1,
+    "text": "Strip the wreck of a robot: what it saw with",
+    "model": "— (a working example)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "every program for our robots and drones 20 easier",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "forecasts",
+   "name": "Forecasts",
+   "recipes": [
+    "write-the-forecasts"
+   ],
+   "science": "Computer Science",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "artificial minds",
+    "research"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "control-systems",
+    "accelerator-servers"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 60,
+    "text": "Sixty days of weather written down by our AI (version 1 or better)",
+    "model": "— (the record it learns from)",
+    "auto": true
+   },
+   "notes": [
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 30,
+    "machinery": 1,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "two weeks of weather and the next harvest known ahead",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "old-archives",
+   "name": "Old archives",
+   "recipes": [
+    "read-an-old-archive"
+   ],
+   "science": "Computer Science",
+   "tier": 2,
+   "rarity": 1,
+   "points": 400,
+   "gate": 50,
+   "lab": 2,
+   "lines": [
+    "artificial minds",
+    "research"
+   ],
+   "needs": [
+    "rebuilt-computers"
+   ],
+   "eureka": {
+    "kind": "building",
+    "building": "Library",
+    "tier": 2,
+    "count": 1,
+    "text": "Fit out a library",
+    "model": "Build 2 Libraries → Printing",
+    "auto": true
+   },
+   "notes": [
+    "15 Electronics III: found (a dead machine's disk)"
+   ],
+   "experiment": {
+    "electronics": 10,
+    "machinery": 1,
+    "machinery_items": [
+     "Mechanical parts"
+    ]
+   },
+   "better": "a pre-war disk read: a find of 10 % for a card that waits",
+   "parked": false,
+   "basic": false
+  },
+  {
+   "id": "work-robots",
+   "name": "Work robots",
+   "recipes": [
+    "build-a-work-robot"
+   ],
+   "science": "Engineering",
+   "tier": 3,
+   "rarity": 1,
+   "points": 900,
+   "gate": 100,
+   "lab": 3,
+   "lines": [
+    "machinery",
+    "electronics"
+   ],
+   "needs": [
+    "laboratory-iii",
+    "iron-from-ore",
+    "precision-parts",
+    "circuit-boards",
+    "edison-cell",
+    "workshop-iii"
+   ],
+   "eureka": {
+    "kind": "deed",
+    "count": 1,
+    "text": "Take a stopped robot whole to the base",
+    "model": "Build 2 Armies → Ballistics",
+    "auto": true
+   },
+   "notes": [
+    "Power III: from Edison cell (or Pasted plates)",
+    "the experiments' Electronics III: from Circuit boards (or found)",
+    "the experiments' Machinery III: from Precision parts (or found)"
+   ],
+   "experiment": {
+    "electronics": 45,
+    "machinery": 4,
+    "machinery_items": [
+     "Precision parts"
+    ]
+   },
+   "better": "a work robot of our own",
+   "parked": false,
+   "basic": false
+  },
+  {
    "id": "kiln-iii",
    "name": "Kiln III",
    "recipes": [

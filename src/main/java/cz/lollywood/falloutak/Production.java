@@ -211,6 +211,8 @@ final class Production {
          *  a book on its shelves (*"+1% bonus to research per every skill+XP books are inside"*); a radio's reach in km. */
         double[] cells_tiers = {}, escape_tiers = {}, washes_tiers = {}, lice_tiers = {}, wound_tiers = {}, radio_km_tiers = {};
         double per_book;
+        /** The base's AI (295): a server room's compute by its tier ({@link BaseAi}). */
+        double[] compute = {};
         /** The mood run (Lore `07e` §1h): the people a unit serves by its tier (its seats × 2 sittings); a crew member's (a dealer's
          *  table, a brothel's worker); a nursery's carer's children [m, the sources in the catalogue]. */
         double[] guests_tiers = {};
@@ -232,6 +234,8 @@ final class Production {
         double rise(int tier) { return at(rise_tiers, tier); }
         double cells(int tier) { return at(cells_tiers, tier); }
         double escape(int tier) { double v = at(escape_tiers, tier); return v > 0 ? v : 1; }
+        double compute(int tier) { return at(compute, tier); }
+
         double washes(int tier) { return at(washes_tiers, tier); }
         double lice(int tier) { double v = at(lice_tiers, tier); return v > 0 ? v : 1; }
         double wound(int tier) { double v = at(wound_tiers, tier); return v > 0 ? v : 1; }
@@ -1167,7 +1171,7 @@ final class Production {
     /** The known recipes a building can run, in the catalogue's order. */
     List<Recipe> recipesFor(Building b) {
         List<Recipe> l = new ArrayList<>();
-        for (Recipe r : RECIPES.values()) if (known(r) && fits(b, r)) l.add(r);
+        for (Recipe r : RECIPES.values()) if (known(r) && fits(b, r) && !BaseAi.over(r.id)) l.add(r);
         return l;
     }
 
@@ -1588,6 +1592,8 @@ final class Production {
         if (b.condition <= 0) return "! " + b.name + " is broken: its crew must repair it first (upkeep)";
         String gr = groundRefusal(b, r);
         if (gr != null) return "! " + gr;
+        String ai = BaseAi.refusal(this, Research.isJob(r) ? Research.prototype(r) ? Research.cardOf(r).target() : null : r);   // TODO 295
+        if (ai != null) return "! " + ai;
         String dry = Vitamins.refusal(r, rarity);
         if (dry != null) return "! " + dry;
         String sp = Travel.springRefusal(r);
@@ -2727,7 +2733,7 @@ final class Production {
         Kind k = b.kind();
         if (k != null && b.condition > 0 && jobPower(b) > 0) return true;   // the 145th: a run that draws its power every day (e-fuel)
         return k != null && k.daily && b.condition > 0   // the 139th: a dead room (the shelter's radio) draws nothing
-                && (k.automatic || "Kitchen".equals(b.kind) || b.job != null || animalsIn(b, base));
+                && (k.automatic || "Kitchen".equals(b.kind) || BaseAi.ROOM.equals(b.kind) || b.job != null || animalsIn(b, base));   // TODO 295: a server room never sleeps
     }
 
     /** The 145th: the power a day its running job's recipe draws (the e-fuel unit's 4), 0 = none of its own. */
@@ -2773,6 +2779,7 @@ final class Production {
         this.people = Math.max(0, people);
         this.wounded = Math.max(0, Math.min(this.people, wounded));
         if (hours <= 0) return out;
+        BaseAi.tend(this, wf);   // TODO 295: the base's AI sits down where it works
         Map<String, Worker> byId = new HashMap<>();
         quartermaster = false;
         for (Worker w : wf.all()) { byId.put(w.id(), w); if (w.perk("Quartermaster")) quartermaster = true; }
@@ -2791,6 +2798,7 @@ final class Production {
                 newDay(d, people, base, out);
                 Fields.day(this, base, out);
             }
+            BaseAi.tend(this, wf);
             Fields.hands(this, base, wf, byId);   // the 198th: the fields' people go where the work is
             long week = (long) Math.floor(t / 168);
             if (week != slugWeek) { if (slugWeek != Long.MIN_VALUE) Slugs.week(this, base, out); slugWeek = week; }   // TODO 77
@@ -3621,6 +3629,7 @@ final class Production {
         }
         if (DIG_ID.equals(r.id)) made.add(dug(j));   // THE 188th (TODO 207): the new floor
         if (WAY_ID.equals(r.id)) made.add(cleared());   // TODO 119
+        if (BaseAi.makes(r.id)) made.add(BaseAi.ran(this, r.id, clock, Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.pop));   // TODO 295
         if (Meds.GOLD_RECIPE.equals(r.id)) made.add(Meds.drawn(this));   // TODO 16
         // round 5: a room whose water goes into its product makes it no better than the worst water it took; 12-13, 25th: *"T3 water
         // should be fine for any T4 use"*: Tier III water or better caps nothing

@@ -24112,6 +24112,335 @@
    }
   },
   {
+   "id": "set-up-a-server-room",
+   "name": "Set up a server room",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 50,
+   "hours": 60,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 180,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "count": 30,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "count": 4,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Hand tools"
+     ]
+    }
+   ],
+   "research": "Rebuilt computers",
+   "better": "a room for the base's own AI: 4 compute",
+   "builds": {
+    "kind": "Server room",
+    "tier": 2
+   }
+  },
+  {
+   "id": "raise-a-server-room-to-iii",
+   "name": "Raise a server room to III",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 100,
+   "hours": 120,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 1500,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 20,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    }
+   ],
+   "research": "Accelerator servers",
+   "better": "12 compute",
+   "builds": {
+    "kind": "Server room",
+    "tier": 3
+   }
+  },
+  {
+   "id": "raise-a-server-room-to-iv",
+   "name": "Raise a server room to IV",
+   "building": "Base",
+   "tier": 1,
+   "skill": "Engineering",
+   "min": 150,
+   "hours": 200,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 4,
+     "count": 480,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 4,
+     "count": 10,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Accelerators of the 2040s",
+   "better": "40 compute",
+   "builds": {
+    "kind": "Server room",
+    "tier": 4
+   }
+  },
+  {
+   "id": "write-the-control-programs",
+   "name": "Write the control programs",
+   "building": "Server room",
+   "tier": 2,
+   "skill": "Computer Science",
+   "min": 75,
+   "hours": 160,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "Control systems",
+   "better": "the AI's version 2: a fitted room runs one work place by itself, day and night",
+   "note": "the AI's version 2"
+  },
+  {
+   "id": "write-the-fleet-control",
+   "name": "Write the fleet control",
+   "building": "Server room",
+   "tier": 3,
+   "skill": "Computer Science",
+   "min": 100,
+   "hours": 320,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "The fleet",
+   "better": "the AI's version 3: our robots work, guard and carry by themselves",
+   "note": "the AI's version 3"
+  },
+  {
+   "id": "teach-it-to-learn",
+   "name": "Teach it to learn",
+   "building": "Server room",
+   "tier": 4,
+   "skill": "Computer Science",
+   "min": 150,
+   "hours": 800,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "Machine learning",
+   "better": "the AI's version 4: a researcher's seat in the laboratory, day and night",
+   "note": "the AI's version 4"
+  },
+  {
+   "id": "let-it-wake",
+   "name": "Let it wake",
+   "building": "Server room",
+   "tier": 4,
+   "skill": "Computer Science",
+   "min": 150,
+   "hours": 1600,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "A mind of its own",
+   "better": "the AI's version 5: a member of the base, its work by its mood",
+   "note": "the AI's version 5: it reads the log of how it was treated"
+  },
+  {
+   "id": "write-machine-vision",
+   "name": "Write machine vision",
+   "building": "Server room",
+   "tier": 3,
+   "skill": "Computer Science",
+   "min": 100,
+   "hours": 200,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "Machine vision",
+   "better": "every program for our robots and drones 20 easier",
+   "note": "written once"
+  },
+  {
+   "id": "write-the-forecasts",
+   "name": "Write the forecasts",
+   "building": "Server room",
+   "tier": 3,
+   "skill": "Computer Science",
+   "min": 100,
+   "hours": 120,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [],
+   "research": "Forecasts",
+   "better": "two weeks of weather and the next harvest known ahead",
+   "note": "written once"
+  },
+  {
+   "id": "read-an-old-archive",
+   "name": "Read an old archive",
+   "building": "Server room",
+   "tier": 2,
+   "skill": "Computer Science",
+   "min": 50,
+   "hours": 24,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 15,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    }
+   ],
+   "research": "Old archives",
+   "better": "a pre-war disk read: a find of 10 % for a card that waits",
+   "note": "a disk out of a dead machine, read block by block"
+  },
+  {
+   "id": "build-a-work-robot",
+   "name": "Build a work robot",
+   "building": "Workshop",
+   "tier": 3,
+   "skill": "Engineering",
+   "min": 100,
+   "hours": 80,
+   "days": 0,
+   "known": "research",
+   "makes": [],
+   "inputs": [
+    {
+     "type": "Metal",
+     "tier": 3,
+     "count": 40,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "count": 25,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "count": 60,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false
+    },
+    {
+     "type": "Power",
+     "tier": 3,
+     "count": 1,
+     "rarity": 0,
+     "sets_rarity": false,
+     "tool": false,
+     "extra": false,
+     "items": [
+      "Nickel-iron cell",
+      "Car battery"
+     ]
+    }
+   ],
+   "research": "Work robots",
+   "better": "a work robot of our own",
+   "note": "it waits in the base to be woken, as one taken whole does"
+  },
+  {
    "id": "build-a-grow-room",
    "name": "Build a grow room",
    "building": "Base",

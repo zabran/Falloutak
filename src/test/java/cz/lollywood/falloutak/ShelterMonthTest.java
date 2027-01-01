@@ -138,6 +138,35 @@ class ShelterMonthTest {
         assertEquals(1, base.count("Textile", 2, 0), "ten of the eleven");
     }
 
+    /** TODO 295, the 282nd (*"what can be build teoretically with the hauls?"*): the electronics shop's and the hardware store's hauls in an average man's hands give the base's AI its
+     *  server room and a fitted workshop, behind the shut door; the two cards out of the laboratory the shelter can build. */
+    @Test
+    void twoHaulsGiveTheAiItsRoomInsideTheShutShelter() {
+        for (String h : List.of("electronics", "hardware")) for (Hauls.Item i : Hauls.HAULS.get(h).brings(HaulsTest.AVERAGE)) base.addUnits(i.type(), i.tier(), i.rarity(), i.count(), i.names());
+        BaseAi.reset();
+        open("storeroom", "parts");
+        Production.Recipe cast = ProductionTest.recipe("recast-scrap");
+        step("recast-scrap", (int) Math.ceil((30.0 - base.count("Metal", 2, 1)) / cast.makes.get(0).count));
+        for (String c : List.of("rebuilt-computers", "control-systems")) {
+            assertEquals(2, Research.CARDS.get(c).lab, c);
+            pr.known.addAll(Research.CARDS.get(c).recipes);
+        }
+        crew.list.add(ProductionTest.worker("Radim", "Engineering", 50));   // one of the players
+        step("set-up-a-server-room", 1, "storeroom");
+        for (int k = 0; k < 2; k++) pr.advance(24, at += 24, base, crew, 0);   // its first charge
+        assertTrue(BaseAi.compute(pr) >= 4, "the reactor feeds it: " + BaseAi.compute(pr));
+        BaseAi.st.version = 1;
+        crew.list.add(ProductionTest.worker("Ada", "Computer Science", 75));
+        step("write-the-control-programs", 1);
+        assertEquals(2, BaseAi.st.version);
+        Production.Building ws = pr.buildings.stream().filter(b -> b.kind.equals("Workshop")).findFirst().orElseThrow();
+        assertFalse(BaseAi.fit(base, ws, 50).startsWith("!"));
+        assertFalse(BaseAi.give(pr, new BaseAi.Task("place", ws.id)).startsWith("!"));
+        BaseAi.tend(pr, crew);
+        assertTrue(ws.crew.contains(BaseAi.ID + ws.id));
+        BaseAi.reset();
+    }
+
     /** "no matter what is left": an empty store, one man, no tool, no timber. */
     @Test
     void oneManWithNothingDigsOut() {

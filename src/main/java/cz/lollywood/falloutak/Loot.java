@@ -357,6 +357,7 @@ final class Loot {
     static String strip(FalloutakPlugin pl, Player p, Body x) {
         if (!x.machine || x.stripped || x.kept) return "! nothing to strip";
         x.stripped = true;
+        Research.deed("machine-vision", 1);   // TODO 295
         int n = Machines.salvage(x.massKg, x.stopped && !x.dead);
         boolean twice = Feats.doubleLoot(pl.character(p));   // TODO 58
         if (twice) n *= 2;

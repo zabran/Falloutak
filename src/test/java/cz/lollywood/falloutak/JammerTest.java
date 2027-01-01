@@ -295,7 +295,7 @@ class JammerTest extends MockGame {
         d.peaceable = false;   // the control: a raider's drone there, a grenade under it (291: one that only looks is let be)
         d.bombs = 1;
         f.targets.get(caravanE.getUniqueId()).skill = 150;   // the little thing is hard to hit: under one in ten he would let it be
-        assertEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), "a raider's drone beside it: the caravan goes for it");
+        assertEquals(guard.flies, plugin.battle.raiders.prey(f, caravanE.getUniqueId(), plugin.battle.players(f)), scene(f, caravanE, de, d, a));
         plugin.battle.stop(a);
     }
 
@@ -395,5 +395,17 @@ class JammerTest extends MockGame {
         e1.getValue().dead = true;
         assertTrue(plugin.battle.checkOver(a, s, c), "nothing of theirs left to fight: over");
         plugin.battle.stop(a);
+    }
+
+    /** It failed once in some 1 300 draws (0.390.0's release) and never again when looked for: if it does, this is what he saw. */
+    private String scene(Battle.Fight f, LivingEntity le, LivingEntity de, Battle.Target d, PlayerMock a) {
+        Battle.Target t = f.targets.get(le.getUniqueId());
+        StringBuilder b = new StringBuilder("a raider's drone beside it: the caravan goes for it. " + t.name + ", " + (t.gun == null ? "no gun" : t.gun.name + " " + t.gun.range + " blocks, chance "
+                + Combat.toHit(plugin.battle.raiders.aimAt(f, le, t, de, d, t.gun.modes.get(0))).chance() + ", a line to it " + Raiders.sees(le, de, t.gun.range) + ", to the player " + Raiders.sees(le, a, t.gun.range))
+                + "; flees " + t.flees + ", groups " + t.group + "/" + d.group + ", it fights " + d.inFight() + ", talks " + d.talking + ", under " + d.under + ", seen " + plugin.battle.perceives(t, le, de) + ", harmless " + Judge.harmless(d)
+                + ", goes " + Judge.goes(f, t) + "; " + Travel.weather + ", season " + Travel.season + ";");
+        Location l = a.getLocation();
+        for (int y = 0; y <= 4; y++) { b.append(" y").append(y).append(':'); for (int x = 0; x <= 4; x++) b.append(world.getBlockAt(l.getBlockX() + x, l.getBlockY() + y, l.getBlockZ()).getType()).append(' '); }
+        return b.toString();
     }
 }

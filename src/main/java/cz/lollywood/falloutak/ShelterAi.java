@@ -315,7 +315,7 @@ final class ShelterAi implements Listener {
     static boolean radio(Production p) { return !p.prologue || in(COMMUNICATION) || in(LEADERSHIP) || in(MAINTENANCE); }
 
     /** The reactor's and the air's own systems, shut down for service and not only watched: their wear events half as often, the checks {@link #SERVICE} easier. */
-    static boolean serviced(String room) { return in(MAINTENANCE) && (room.equals("Reactor") || room.equals("Air scrubbers")); }
+    static boolean serviced(String room) { return in(MAINTENANCE) && (room.equals("Reactor") || room.equals("Air scrubbers")) || BaseAi.st.version > 0 && Menus.pl != null && BaseAi.on(Menus.pl.production); }   // TODO 295: under our rules it sees the wear coming in every room
 
     static final double SERVICE = 10;
 

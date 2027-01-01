@@ -74,10 +74,12 @@ final class Works {
         if (ShelterPeople.open(pl, p, "outside")) b.add(btn("Gathering outside", "wood, stone, water, herbs, hunting (0 XP until the local map, part 9)", x -> site(x, "Outside")));
         b.add(btn("All known recipes", pr.known.size() + " known beyond the start", Works::recipes));
         b.add(btn("Research", "the research cards (part 8): theory and experiments in a laboratory, the prototype and its test", Labs::main));
+        BaseAi.button(pl, b);   // TODO 295
         if (obeyed) b.add(btn("Washing water", washing(pr), Works::washForm));
         b.add(btn("The gene bank (" + pl.base.banked().size() + ")", "the genes a course can be loaded with (TODO 99)", Works::bank));
         if (!pr.library.isEmpty()) b.add(btn("The base's books (" + pr.library.size() + ")", "XP books: each title read once a person, a group's members into its pool", Hauls::library));
         if (gm(p)) b.add(btn("GM: buildings and recipes", "add the shelter, build or remove a building, unlock a recipe, the harvest", Works::gmPage));
+        if (gm(p)) b.add(btn("GM: the base's AI", "its version (295)", x -> BaseAi.gm(pl, x)));
         menu(p, "Production", lines, b, Menus::actions);
     }
 
@@ -191,6 +193,7 @@ final class Works {
         if (k != null) lines.add(line("Power " + Math.round(k.power(x.tier)) + ", water " + Math.round(k.water(x.tier)) + " l " + (k.daily ? "every day" : "a working day")
                 + Production.yields(k, x.tier) + " · " + x.slots() + (x.slots() == 1 ? " slot" : " slots"), NamedTextColor.GRAY));
         if (Vehicles.is(x)) lines.add(line(Vehicles.text(x), NamedTextColor.GOLD));   // TODO 82
+        if (BaseAi.ROOM.equals(x.kind)) lines.add(line("Compute " + BaseAi.compute(pr) + ", " + BaseAi.used() + " of it held by " + ShelterAi.NAME + " (version " + BaseAi.st.version + ").", NamedTextColor.GOLD));   // TODO 295
         if (Vehicles.GARAGE.equals(x.kind)) lines.add(line(Vehicles.shopText(x.tier), NamedTextColor.GOLD));   // the 199th
         if (Fields.is(x)) {   // TODO 96, the 198th
             lines.add(line(Fields.line(pr, x), NamedTextColor.GOLD));

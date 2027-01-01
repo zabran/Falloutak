@@ -634,6 +634,8 @@ final class Research {
             pr.known.addAll(c.recipes);
             StringJoiner made = new StringJoiner(", ");
             give(pr, base, r.makes, r.builds, r.makes.isEmpty() ? 0 : r.makes.get(0).tier, rarity, made, space);
+            Production.Recipe way = c.target();
+            if (way != null && BaseAi.makes(way.id)) made.add(BaseAi.ran(pr, way.id, pr.clock, Menus.pl == null || Menus.pl.roster == null ? null : Menus.pl.roster.pop));   // TODO 295: a program, a robot
             long xp = cz.lollywood.falloutak.Rules.researchXp(c.tier, c.rarity);
             for (String id : p.researchers) wf.award(id, xp, "research: " + c.name);
             out.add(b.name + ": " + r.name + ": " + test + ": PASSED. The base knows " + c.name + " now (" + c.better + "); "
@@ -642,7 +644,9 @@ final class Research {
                     + (p.researchers.size() == 1 ? " researcher" : " researchers"));
         } else {
             p.failures++;
-            if (rarity > 1) {
+            if (c.target() != null && BaseAi.makes(c.target().id)) {   // TODO 295: a program that does not pass is no goods for the GM to rule
+                out.add(b.name + ": " + r.name + ": " + test + ": FAILED. It falls over in the first hour; a new prototype and test are needed");
+            } else if (rarity > 1) {
                 StringJoiner made = new StringJoiner(", ");
                 give(pr, base, r.makes, r.builds, 0, rarity - 1, made, space);
                 out.add(b.name + ": " + r.name + ": " + test + ": FAILED. The prototype works, one rarity lower (" + made + "); a new prototype and test are needed");

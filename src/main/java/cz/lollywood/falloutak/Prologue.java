@@ -58,6 +58,8 @@ final class Prologue {
         p.lockDoors(true);                        // *"at the start, only some of the doors are unlocked"* (the 192nd)
         ShelterAi.reset();
         ShelterAi.save();
+        BaseAi.reset();   // TODO 295: the regulation again
+        BaseAi.save();
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
         ShelterStory.reset();   // TODO 288
@@ -119,6 +121,7 @@ final class Prologue {
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         b.add(btn("The food store", "what there is to eat, how long it lasts and what is missing", x -> Vitamins.page(pl, x)));   // TODO 2
         ShelterAi.buttons(pl, b);                // TODO 119
+        BaseAi.button(pl, b);                    // TODO 295
         if (!pl.production.hauls.containsKey(p.getUniqueId().toString()))
             b.add(btn("The last-minute haul", "day D: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         b.add(btn("Production", "the rooms' jobs, crews, upkeep and repairs", Works::main));

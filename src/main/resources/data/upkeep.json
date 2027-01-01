@@ -2434,6 +2434,46 @@
      "Wood|2|1": 1.8
     }
    }
+  },
+  "Server room": {
+   "1": {
+    "hours": 1.477,
+    "parts": {
+     "Electronics|3|1": 20.7,
+     "Gear and tools|2|1": 0.46,
+     "Metal|2|1": 0.18
+    }
+   },
+   "2": {
+    "hours": 1.477,
+    "parts": {
+     "Electronics|3|1": 20.7,
+     "Gear and tools|2|1": 0.46,
+     "Metal|2|1": 0.18
+    }
+   },
+   "3": {
+    "hours": 6.071,
+    "parts": {
+     "Electronics|3|1": 193.2,
+     "Gear and tools|2|1": 0.46,
+     "Machinery|3|1": 2.3,
+     "Metal|2|1": 0.18,
+     "Metal|3|1": 6.9
+    }
+   },
+   "4": {
+    "hours": 23.111,
+    "parts": {
+     "Electronics|3|1": 193.2,
+     "Electronics|4|1": 55.2,
+     "Gear and tools|2|1": 0.46,
+     "Machinery|3|1": 2.3,
+     "Machinery|4|1": 1.15,
+     "Metal|2|1": 0.18,
+     "Metal|3|1": 13.8
+    }
+   }
   }
  },
  "split": {

@@ -100,7 +100,8 @@ class OwnGearTest extends MockGame {
         st.ammo.put(g.tag, 0);
         assertTrue(Battle.reload(st, g));
         assertEquals(40, Battle.rangeOf(st, g), "today's rocket keeps the old range");
-        assertEquals(0, Battle.ammoMods(st, g)[0], 1e-9, "and its damage");
+        assertEquals(-0.25, Battle.ammoMods(st, g)[0], 1e-9, "a pipe full of home-made powder: a quarter less than today's HE, as the 40 mm's");
+        assertEquals(-0.5, Production.design("Rockets", "Firework rocket").dmg, 1e-9);
     }
 
     @Test
