@@ -29,7 +29,7 @@ class ShelterQuestsTest extends MockGame {
                {"id": "rats", "side": "Below", "after": ["hole"], "name": "What lives there", "text": "Teeth.", "done": "Quiet now.", "size": 1, "ways": [
                  {"kind": "fight", "foe": "creature:rats", "den": "drift", "count": 3, "button": "Go in", "text": "all of you"}]},
                {"id": "on", "side": "Below", "after": ["hole"], "name": "Farther", "text": "It goes on.", "done": "Air.", "size": 1, "ways": [
-                 {"kind": "work", "recipe": "drive-a-drift", "count": 2, "button": "Dig on", "text": "a job of the base's", "room": {"name": "The well room", "m2": 25}, "out": "down the well and up the hill"}]}],
+                 {"kind": "work", "recipe": "drive-a-drift", "count": 2, "button": "Dig on", "text": "a job of the base's", "den": "", "room": {"name": "The well room", "m2": 25}, "out": "down the well and up the hill"}]}],
               "end": {"text": "That was the well.", "size": 0.5}},
              {"key": "counted", "name": "Counted", "level": 1, "when": "day:10", "starts": "One too many.",
               "stages": [
@@ -81,6 +81,7 @@ class ShelterQuestsTest extends MockGame {
         q.groups.clear(); q.people.clear(); q.laws.clear(); q.offices.clear(); q.plots.clear(); q.leader = ""; q.worldHours = 0;
         plugin.roster.save();
         ShelterAi.reset(); ShelterStory.reset(); ShelterPeople.reset();
+        Drift.place = null; Drift.walking.clear();
         Arena.use = null; Arena.current = null;
     }
 
@@ -260,6 +261,71 @@ class ShelterQuestsTest extends MockGame {
         a.teleport(new org.bukkit.Location(world, Drift.X0 + 16.5, Arena.Y, Drift.Z0 + Drift.SIZE - 0.5));
         Drift.tick();
         assertTrue(a.getLocation().distance(home) < 0.1 && Drift.walking.isEmpty(), "out by the way in");
+    }
+
+    /** The 285th: the passage on the real map: the way in opened, the fight there and nobody sent back from it, the metres dug by the job's runs, the gap walled up, a new prologue as it was. */
+    @Test
+    void onTheRealMapTheWorldItselfChanges() throws Exception {
+        Path dir = Files.createTempDirectory("drift");
+        Files.writeString(dir.resolve("drift.json"), """
+                {"worlds": ["nowhere", "%s"], "opens": [[100, 70, 100, "bricks"]], "lamps": [[101, 70, 101, "lantern"]], "gap": [100, 71, 80], "field": [90, 70, 40, 60, 80],
+                 "party": [[100, 70, 104], [101, 70, 104]], "far": [[100, 70, 90], [102, 70, 90]], "ring": [[100, 70, 98], [102, 70, 98]],
+                 "runs": [[[100, 70, 79, "air", "gravel"]], [[100, 70, 78, "air", "stone"]]], "walled": [[100, 71, 80, "bricks", "air"]]}""".formatted(world.getName()));
+        for (int x = 92; x < 112; x++) for (int z = 72; z < 108; z++) world.getBlockAt(x, 69, z).setType(Material.STONE);
+        Drift.load(dir);
+        Quests.Kept k = counted();
+        k.passed.put("set", "x");
+        Drift.shape();
+        assertEquals(Material.AIR, world.getBlockAt(100, 70, 100).getType(), "its step stands open: so does the way in");
+        assertEquals(Material.LANTERN, world.getBlockAt(101, 70, 101).getType());
+        Quests.Def d = Quests.def(k);
+        assertTrue(Drift.enter(plugin, a, k, d.stages.get(1).ways.get(0)).startsWith("AMBUSHED"));
+        assertEquals(100.5, a.getLocation().getX(), 0.6, "on the real map");
+        plugin.battle.stop(a);
+        assertEquals(104, a.getLocation().getBlockZ(), "and there he stays");
+        assertTrue(Drift.walking.isEmpty(), "he was in this world before");
+        a.teleport(new org.bukkit.Location(world, 100.5, 70, 84.5));
+        Drift.tick();
+        assertTrue(k.passed.containsKey(Drift.MARK), "the gap seen");
+        Quests.fresh();
+        assertEquals(Material.BRICKS, world.getBlockAt(100, 70, 100).getType(), "a new prologue: bricked up again");
+        // the job's runs are metres
+        Quests.kept.clear();
+        plugin.production.addSpace("dug1", "New room", 10, false, true);
+        Quests.shelter(plugin);
+        Quests.Kept w = kept("well");
+        w.passed.put("hole", "x"); w.passed.put("rats", "x");
+        Quests.kept.removeIf(x -> x != w);
+        Quests.ran("drive-a-drift");
+        assertEquals(Material.AIR, world.getBlockAt(100, 70, 79).getType(), "the first run");
+        assertEquals(Material.STONE, world.getBlockAt(100, 70, 78).getType(), "the second still rock");
+        Quests.ran("drive-a-drift");
+        assertTrue(w.passed.containsKey("on"));
+        w.passed.put(Drift.WALLED, "x");
+        Drift.shape();
+        assertEquals(Material.BRICKS, world.getBlockAt(100, 71, 80).getType());
+    }
+
+    @Test
+    void whatWasToldInTheOpenIsKnownWhenTheDoorOpens() {
+        Quests.Kept k = counted();
+        Quests.Way w = new Quests.Way();
+        w.treaty = new Quests.Pact(); w.treaty.with = "community:villages"; w.treaty.kinds = List.of("trade", "defensive");
+        w.book = new Hauls.Book(); w.book.title = "Two pages"; w.book.tier = 2; w.book.kind = Hauls.SKILL; w.book.skill = "Medicine";
+        Affairs.bring(k, Quests.def(k), w, "x");
+        assertEquals(1, Diplomacy.treaties(Diplomacy.US, "community:villages").size(), "the trade pact; a defensive one wants +20 (06c)");
+        Reputation.values.put("community:villages", 20);
+        Affairs.bring(k, Quests.def(k), w, "x");
+        assertEquals(2, Diplomacy.treaties(Diplomacy.US, "community:villages").size(), "signed once each");
+        Hauls.Book b = Hauls.book(plugin.production, "Two pages");
+        assertEquals("Medicine", b.skill);
+        assertEquals(1, plugin.production.library.stream().filter(x -> x.title.equals("Two pages")).count());
+        Diplomacy.st.treaties.clear(); plugin.production.library.remove(b);
+        Quests.opened(plugin);
+        assertTrue(Raids.st.told.isEmpty(), "they said nothing");
+        k.passed.put("+told", "x");
+        Quests.opened(plugin);   // nobody hostile in reach of a test's base: nobody hears it
+        assertTrue(Raids.st.told.isEmpty());
     }
 
     private static cz.lollywood.falloutak.Path.World walk(World w) {

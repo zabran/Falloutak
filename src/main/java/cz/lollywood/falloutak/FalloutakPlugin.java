@@ -178,6 +178,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Locks.load(getDataFolder().toPath());   // TODO 136: the locked gun cabinets found
         Raids.load(getDataFolder().toPath());   // TODO 280: who comes at the base, and where it is
         Quests.load(getDataFolder().toPath());   // TODO 94: the hidden quests (their private quests.json)
+        Drift.load(getDataFolder().toPath());   // the 285th
         getLogger().info(Cos.load(getDataFolder().toPath()));   // TODO 97: the CoS shop's options (the private cos.json)
         production = Production.load(getDataFolder().toPath());
         Diseases.home = production;   // A1b: the latrines and beds in the household chances
@@ -215,6 +216,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         getLogger().info(anomalies.loadFields(getDataFolder().toPath()));   // 12-05 (2): the map's own anomaly fields
         getServer().getScheduler().runTaskTimer(this, gang::draw, 40L, 20L);   // their figures where a player is near
         getServer().getScheduler().runTaskTimer(this, Drift::tick, 20L, 10L);   // the 284th: the gap in the old drift
+        getServer().getScheduler().runTaskLater(this, Drift::shape, 40L);
         getServer().getScheduler().runTaskTimer(this, () -> Npcs.tick(this), 20L, 10L);   // the GM's followers walk after their leader
         roster = new Roster(this);
         Joining.oldSaves(roster.pop);   // the 232nd: slaves at work from before the law on them
@@ -370,6 +372,9 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         else if (e.getStatus() != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.ACCEPTED
                 && e.getStatus() != org.bukkit.event.player.PlayerResourcePackStatusEvent.Status.DOWNLOADED) Sfx.f2Loaded.remove(e.getPlayer().getUniqueId());
     }
+
+    @EventHandler
+    public void onWorld(org.bukkit.event.world.WorldLoadEvent e) { Drift.loaded(e.getWorld()); }
 
     @EventHandler
     public void onQuitSounds(org.bukkit.event.player.PlayerQuitEvent e) {

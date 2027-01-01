@@ -183,8 +183,9 @@ final class Company {
         l.removeIf(o -> !o.needs());
         if (l.isEmpty()) return null;
         if (!c.outside) {   // at home the base feeds them
-            for (One o : l) for (Rules.Stat st : BARS) put(o, st, max(o, st));
-            saved(pl, l);
+            List<One> fed = l.stream().filter(o -> BARS.stream().anyMatch(st -> lack(o, st) > 1e-6)).toList();   // who was full stays so: a week passed at home is no seven saves
+            for (One o : fed) for (Rules.Stat st : BARS) put(o, st, max(o, st));
+            if (!fed.isEmpty()) saved(pl, fed);
             return null;
         }
         List<Player> packs = new ArrayList<>();

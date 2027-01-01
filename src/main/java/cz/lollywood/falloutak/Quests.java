@@ -132,6 +132,9 @@ final class Quests {
         /** The 284th: a "works" way: done once this kind of room works again; another way's {@code mend}: it works again by it, at so many per cent. */
         String building = "";
         int mend;
+        /** The 285th: pacts signed with a people by it ({@link Diplomacy#TERMS}), a book onto the base's shelf ({@link Hauls.Book}). */
+        Pact treaty;
+        Hauls.Book book;
         /** ... what it does to the groups' feelings, by days ({@link ShelterPeople#feel}: "his", the group it is about, "others", "all"); what comes into the store ("Medicine|2|Antiseptic" -> how many);
          *  a room it opens; a second way out of the shelter, as it is told ({@link ShelterAi.State#tunnel}). */
         Map<String, Integer> mood = new LinkedHashMap<>(), brings = new LinkedHashMap<>();
@@ -188,6 +191,8 @@ final class Quests {
     }
 
     /** So many of a people's hands of one job. */
+    static final class Pact { String with = ""; List<String> kinds = new ArrayList<>(); }
+
     static final class Hands { String from = "", job = ""; int n; }
 
     /** A creature that comes to live with the players by this way: its statblock, the name it is kept by, what it can be taught ({@link Training.Task}), how much of it. */
@@ -412,6 +417,17 @@ final class Quests {
     /** A room of this kind works. */
     static boolean working(FalloutakPlugin pl, String kind) { return pl.production.buildings.stream().anyMatch(b -> b.kind.equals(kind) && !b.site && b.condition > 0); }
 
+    /** The door opens: what they once told the whole air ("+told") the nearest who would come for it know, as from one who left them in anger ({@link ShelterPeople#fate}). */
+    static void opened(FalloutakPlugin pl) {
+        if (!marked("+told")) return;
+        for (Raids.Near n : Raids.near()) if (Raids.will(n.key()) != Raids.Will.STAY) {
+            Raids.st.told.merge(n.key(), pl.roster.pop.worldHours + Held.TOLD_DAYS * 24, Math::max);
+            Raids.save();
+            tellGm("what they told over the radio in the open was heard: " + Reputation.name(n.key()) + " know all about the base for " + Math.round(Held.TOLD_DAYS / 30) + " months");
+            return;
+        }
+    }
+
     /** The steps that only wait for a room to work again. */
     static void works(FalloutakPlugin pl) {
         for (Kept k : List.copyOf(kept)) {
@@ -419,6 +435,12 @@ final class Quests {
             if (!Affairs.is(d)) continue;
             for (Stage s : open(k, d)) for (Way w : s.ways) if (w.kind.equals("works") && working(pl, w.building)) { stageDone(k, d, s, w, label(d, w)); break; }
         }
+    }
+
+    /** The quest that has an old drift, if one goes on. */
+    static Kept den() {
+        for (Kept k : kept) { Def d = def(k); if (d != null) for (Stage s : d.stages) for (Way w : s.ways) if (!w.den.isEmpty()) return k; }
+        return null;
     }
 
     /** The old drift's gap seen ({@link Drift}): its step is passed; seen in the fight before it, it is passed by the fight won. */
@@ -431,7 +453,7 @@ final class Quests {
     }
 
     /** A new prologue: its side quests begin anew. */
-    static void fresh() { if (kept.removeIf(Quests::shared)) save(); }
+    static void fresh() { if (kept.removeIf(Quests::shared)) save(); Drift.shape(); }
 
     /** The shelter page's buttons. */
     static void shelterButtons(FalloutakPlugin pl, List<Ui.Btn> b) {
@@ -454,6 +476,7 @@ final class Quests {
             if (w == null) continue;
             int n = k.delivered.merge(dkey(k, w), 1, Integer::sum);
             save();
+            Drift.shape();   // the metres dug, on the real map
             if (n >= w.count) return stageDone(k, def(k), of(k, w), w, label(def(k), w));
             return n + " of " + w.count;
         }
@@ -1025,6 +1048,7 @@ final class Quests {
         Speech.aloud(k, words, () -> tellParty(k, ("Quest '" + d.name + "': " + done + " " + next).trim()));
         Affairs.terms(k);
         save();
+        Drift.shape();
         return done;
     }
 

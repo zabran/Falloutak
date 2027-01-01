@@ -322,6 +322,13 @@ final class Affairs {
         FalloutakPlugin pl = Menus.pl;
         if (!w.mood.isEmpty()) { ShelterPeople.feel(pl, k.group, w.mood, w.moodDays, d.name); pl.roster.save(); }
         for (var e : w.brings.entrySet()) { String[] i = e.getKey().split("\\|"); pl.base.addUnits(i[0], Integer.parseInt(i[1]), 1, e.getValue(), i.length > 2 ? List.of(i[2]) : List.of()); }
+        if (w.treaty != null) for (String kind : w.treaty.kinds) if (Diplomacy.holds(Diplomacy.US, w.treaty.with, kind) == null && Reputation.of(w.treaty.with) >= Diplomacy.TERMS.get(kind).min()) Diplomacy.sign(Diplomacy.US, w.treaty.with, kind, "the quest '" + d.name + "'");
+        if (w.book != null && Hauls.book(pl.production, w.book.title) == null) {
+            Hauls.Book b = new Hauls.Book();
+            b.title = w.book.title; b.tier = w.book.tier; b.rarity = w.book.rarity; b.kind = w.book.kind; b.skill = w.book.skill; b.from = "the quest '" + d.name + "'";
+            pl.production.library.add(b);
+            pl.production.save();
+        }
         if (w.mend > 0) { for (Production.Building b : pl.production.buildings) if (b.kind.equals(w.building) && !b.site) b.condition = Math.max(b.condition, w.mend); pl.production.save(); }
         if (w.room != null) { pl.production.addSpace("dug" + pl.production.nextId++, w.room.name, w.room.m2, false, true); pl.production.save(); }
         if (!w.out.isEmpty()) { ShelterAi.st.tunnel = w.out; ShelterAi.save(); }

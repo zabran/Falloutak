@@ -79,6 +79,7 @@ final class Prologue {
         Production p = pl.production;
         if (!p.prologue) return "! the prologue is not running";
         int d = day(pl), people = pl.roster.pop.total();
+        Quests.opened(pl);   // the 285th
         ShelterStory.close(pl, people, ShelterPeople.fate(pl));   // TODO 288: the closing page, out of what there is
         p.prologue = false;
         Vitamins.box(p, pl.base, false);

@@ -22,6 +22,8 @@ import java.util.UUID;
  * The 283rd: AN OLD DRIFT, a battle map of its own underground, for a quest's way with a {@code den} ({@link Quests.Way}). A miners' passage cut by hand, two wide and two high, bends twice past an old
  * working, a niche and a wider place to the fall that ends it. Who lives in it waits there, or comes out of it when the party was loud. What lives in a closed hole goes in and out somewhere (the 284th): over
  * the fall a GAP stays open, a hand high; whoever comes near it sees it ({@link #tick}), in the fight or on a walk ({@link #walk}), and that is the way to dig. Its shape and its numbers [mine, EXAMPLE].
+ * The 285th (<i>"why not stuck them together?"</i>): where the server has the private {@code drift.json} (Lore {@code _tools/mc_drift.py}) the passage lies on its real map ({@link Place}): the fight is there, the way in is opened,
+ * the metres are dug and the gap walled up in the world itself ({@link #shape}); without it, on a map of its own as before.
  */
 final class Drift {
     private Drift() {}
@@ -38,6 +40,94 @@ final class Drift {
     static final double SEEN = 5;
     /** So few at the least, however few come. */
     static final int LEAST = 4;
+
+    // ------------------------------------------------------------------ the real map's
+    private record Cell(int x, int y, int z, String block, String was) {}
+
+    /** What the quest changes on the real map: what stands before the way in, the lamps behind it, the metres to dig run by run, the gap walled up; where the party and they stand. */
+    static final class Place {
+        final List<String> worlds = new ArrayList<>();
+        final List<Cell> opens = new ArrayList<>(), lamps = new ArrayList<>(), walled = new ArrayList<>();
+        final List<List<Cell>> runs = new ArrayList<>();
+        final List<Arena.Spot> party = new ArrayList<>(), far = new ArrayList<>(), ring = new ArrayList<>();
+        int[] gap = new int[3], field = new int[5];
+    }
+
+    static Place place;
+    /** As each world was last made to look. */
+    private static final Map<String, String> shaped = new HashMap<>();
+
+    static void load(java.nio.file.Path folder) {
+        place = null;
+        shaped.clear();
+        java.nio.file.Path f = folder.resolve("drift.json");
+        if (!java.nio.file.Files.isRegularFile(f)) return;
+        try {
+            com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject();
+            Place p = new Place();
+            for (var w : o.getAsJsonArray("worlds")) p.worlds.add(w.getAsString());
+            p.opens.addAll(cells(o.getAsJsonArray("opens")));
+            p.lamps.addAll(cells(o.getAsJsonArray("lamps")));
+            p.walled.addAll(cells(o.getAsJsonArray("walled")));
+            for (var r : o.getAsJsonArray("runs")) p.runs.add(cells(r.getAsJsonArray()));
+            for (var e : Map.of("party", p.party, "far", p.far, "ring", p.ring).entrySet())
+                for (var s : o.getAsJsonArray(e.getKey())) { var a = s.getAsJsonArray(); e.getValue().add(new Arena.Spot(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); }
+            for (int i = 0; i < 3; i++) p.gap[i] = o.getAsJsonArray("gap").get(i).getAsInt();
+            for (int i = 0; i < 5; i++) p.field[i] = o.getAsJsonArray("field").get(i).getAsInt();
+            place = p;
+        } catch (java.io.IOException | RuntimeException e) { Menus.tellGm("the old drift's file is not read: " + e); }
+    }
+
+    private static List<Cell> cells(com.google.gson.JsonArray a) {
+        List<Cell> l = new ArrayList<>();
+        for (var x : a) { var c = x.getAsJsonArray(); l.add(new Cell(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt(), c.get(3).getAsString(), c.size() > 4 ? c.get(4).getAsString() : "air")); }
+        return l;
+    }
+
+    /** The real map it is on for him: the world he stands in, else the first one loaded; null: none, a map of its own. */
+    private static World real(Player p) {
+        if (place == null) return null;
+        if (p != null && place.worlds.contains(p.getWorld().getName())) return p.getWorld();
+        for (String n : place.worlds) { World w = org.bukkit.Bukkit.getWorld(n); if (w != null) return w; }
+        return null;
+    }
+
+    private static void put(World w, Cell c, boolean now) {
+        String s = now ? c.block : c.was;
+        Battle.cosmetic(() -> {
+            org.bukkit.block.data.BlockData d = org.bukkit.Bukkit.createBlockData("minecraft:" + s);
+            Block b = w.getBlockAt(c.x, c.y, c.z);
+            if (b.getType() != d.getMaterial()) b.setBlockData(d, false);
+        });
+    }
+
+    /** The quest's drift, its way in open, so many runs dug, its gap walled up. */
+    static void shape() {
+        if (place == null) return;
+        Quests.Kept k = Quests.den();
+        boolean open = false, walled = false;
+        int dug = 0;
+        if (k != null) {
+            Quests.Def d = Quests.def(k);
+            walled = k.passed.containsKey(WALLED);
+            for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) {
+                if (w.kind.equals("fight") && !w.den.isEmpty()) open |= Affairs.passed(k, s.id) || Quests.open(k, d).contains(s);
+                if (w.kind.equals("work") && !walled) dug = Math.max(dug, Affairs.passed(k, s.id) ? place.runs.size() : Math.min(place.runs.size(), place.runs.size() * Quests.deliveredOf(k, w) / Math.max(1, w.count)));
+            }
+        }
+        for (String n : place.worlds) {
+            World w = org.bukkit.Bukkit.getWorld(n);
+            String look = open + "|" + dug + "|" + walled;
+            if (w == null || look.equals(shaped.put(n, look))) continue;
+            for (Cell c : place.opens) put(w, new Cell(c.x, c.y, c.z, c.block, "air"), !open);
+            for (Cell c : place.lamps) put(w, c, open);
+            for (Cell c : place.walled) put(w, c, walled);
+            if (!walled) for (int i = 0; i < place.runs.size(); i++) for (Cell c : place.runs.get(i)) put(w, c, i < dug);
+        }
+    }
+
+    /** A world has been loaded: it is made to look as the quest stands. */
+    static void loaded(World w) { if (place != null && place.worlds.contains(w.getName())) { shaped.remove(w.getName()); shape(); } }
 
     // ------------------------------------------------------------------ the map
     static Arena.Layout build(World w, long seed) {
@@ -113,6 +203,7 @@ final class Drift {
         if (Arena.current != null && !Arena.current.over && !pl.battle.players(Arena.current).isEmpty()) return "! another fight is on a battle map";
         Arena.Foe f = Arena.foe(w.foe);
         if (!w.foe.startsWith("creature:") || f == null) return "! nobody knows what lives there (" + w.foe + ")";
+        World real = real(p);
         List<Player> party = Travel.party(p);
         long seed = pl.rnd.nextLong();
         here = k;
@@ -120,15 +211,22 @@ final class Drift {
         int n = Math.max(LEAST, w.count * party.size());
         boolean quiet = Affairs.passed(k, QUIET);
         WorldMap.Kind kind = new WorldMap.Kind(w.foe, f.name(), 1, 0, 1, new double[]{1, 1, 1, 1}, "sight", 1, 0, 20, 0);
-        return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), quiet ? Arena.Mode.AMBUSH : Arena.Mode.AMBUSHED, seed, () -> { }, build(Arena.world(), shape(k)), "the old drift");
+        Arena.Mode mode = quiet ? Arena.Mode.AMBUSH : Arena.Mode.AMBUSHED;
+        if (real != null) {
+            shape();
+            for (Player q : party) if (q.getWorld() != real) walking.putIfAbsent(q.getUniqueId(), q.getLocation().clone());   // he came from elsewhere: a button takes him back
+            Arena.Layout lay = new Arena.Layout("drift", place.field[0], place.field[1], place.field[2], place.party, place.party, place.far, place.ring, place.field[3], place.field[4]);
+            return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, lay, real, "the old drift", true);
+        }
+        return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, build(Arena.world(), form(k)), "the old drift");
     }
 
     /** The same passage each time, in the fight and on a walk. */
-    private static long shape(Quests.Kept k) { return java.util.Objects.hash(k.quest, k.since, k.group); }
+    private static long form(Quests.Kept k) { return java.util.Objects.hash(k.quest, k.since, k.group); }
 
     // ------------------------------------------------------------------ the gap (the 284th)
     /** What the one who finds it reads, and the mark it leaves while the fight still stands before it. */
-    static final String NOTICE = "You see a gap", HOW = "the gap seen", MARK = "+gap";
+    static final String NOTICE = "You see a gap", HOW = "the gap seen", MARK = "+gap", WALLED = "+walled";
 
     /** Whose drift it is now; who has seen the gap on this visit; who walks in it without a fight, and where he came from. */
     private static Quests.Kept here;
@@ -139,18 +237,20 @@ final class Drift {
     static String walk(FalloutakPlugin pl, Player p, Quests.Kept k) {
         if (Arena.current != null && !Arena.current.over && !pl.battle.players(Arena.current).isEmpty()) return "! a fight is on a battle map";
         if (pl.battle.inBattle(p)) return "! not in a fight";
-        World w = Arena.world();
-        List<Arena.Spot> in = build(w, shape(k)).cover();
+        World real = real(p), w = real != null ? real : Arena.world();
+        List<Arena.Spot> in = real != null ? place.party : build(w, form(k)).cover();
+        if (real != null) shape();
         here = k;
         told.clear();
         int i = 0;
         for (Player q : Travel.party(p)) {
             if (pl.battle.inBattle(q)) continue;
+            if (real != null && q.getWorld() == real && within(q.getLocation())) { Log.send(q, Component.text("The passage is behind the room, to the north. Take a lamp.", NamedTextColor.AQUA)); continue; }   // he stands by it: on his own feet
             walking.putIfAbsent(q.getUniqueId(), q.getLocation().clone());
             Location at = in.get(Math.min(in.size() - 1, i++)).at(w);
             at.setYaw(180);   // the passage goes north
             q.teleport(at);
-            Log.send(q, Component.text("The old drift, by lamplight. Back to the shelter: by the way you came in, or Actions, Back to the shelter.", NamedTextColor.AQUA));
+            Log.send(q, Component.text("The old drift, by lamplight. Back to where you were: Actions, Back out of the drift.", NamedTextColor.AQUA));
         }
         return "You go in. Nothing moves any more.";
     }
@@ -162,13 +262,17 @@ final class Drift {
     }
 
     static void button(Player p, List<Ui.Btn> b) {
-        if (walking.containsKey(p.getUniqueId())) b.add(Menus.btn("Back to the shelter", "out of the old drift", x -> { back(x); Menus.actions(x); }));
+        if (walking.containsKey(p.getUniqueId())) b.add(Menus.btn("Back out of the drift", "to where you stood before", x -> { back(x); Menus.actions(x); }));
     }
 
-    static boolean seen(Location l) { return Math.hypot(l.getX() - X0 - GAP_X - 0.5, l.getZ() - Z0 - GAP_FROM - 0.5) <= SEEN; }
+    /** On the real map, in its field. */
+    private static boolean within(Location l) { return l.getX() >= place.field[0] && l.getX() < place.field[0] + place.field[2] && l.getZ() >= place.field[1] && l.getZ() < place.field[1] + place.field[2] && l.getY() >= place.field[3] && l.getY() <= place.field[4]; }
+
+    static boolean seen(Location l) { return place != null && place.worlds.contains(l.getWorld().getName()) ? Math.hypot(l.getX() - place.gap[0] - 0.5, l.getZ() - place.gap[2] - 0.5) <= SEEN && Math.abs(l.getY() - place.gap[1]) <= 3 : Math.hypot(l.getX() - X0 - GAP_X - 0.5, l.getZ() - Z0 - GAP_FROM - 0.5) <= SEEN; }
 
     /** Twice a second: the draught out of the gap, who has come near it, who walks out by the way in. */
     static void tick() {
+        if (place != null) { onTheMap(); return; }
         if (here == null) return;
         World w = Arena.use != null ? Arena.use : org.bukkit.Bukkit.getWorld(Arena.WORLD);
         if (w == null) return;
@@ -179,6 +283,23 @@ final class Drift {
             Battle.cosmetic(() -> p.spawnParticle(Particle.WHITE_SMOKE, new Location(w, X0 + GAP_X + 0.5, Arena.Y + 1.7, Z0 + GAP_FROM - 2.5), 0, 0, 0.02, 0.12, 1));   // it drifts into the room
             if (seen(l) && told.add(p.getUniqueId())) notice(p);
             if (walking.containsKey(p.getUniqueId()) && z >= SIZE - 1) back(p);
+        }
+    }
+
+    private static void onTheMap() {
+        Quests.Kept k = null;
+        for (String n : place.worlds) {
+            World w = org.bukkit.Bukkit.getWorld(n);
+            if (w == null) continue;
+            for (Player p : w.getPlayers()) {
+                Location l = p.getLocation();
+                if (!within(l)) continue;
+                if (k == null && (k = Quests.den()) == null) return;
+                if (k.passed.containsKey(WALLED)) return;
+                Battle.cosmetic(() -> p.spawnParticle(Particle.WHITE_SMOKE, new Location(w, place.gap[0] + 0.5, place.gap[1] + 0.7, place.gap[2] - 1.5), 0, 0, 0.02, 0.12, 1));
+                here = k;
+                if (seen(l) && !k.passed.containsKey(MARK) && told.add(p.getUniqueId())) notice(p);
+            }
         }
     }
 
