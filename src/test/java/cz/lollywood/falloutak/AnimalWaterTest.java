@@ -31,6 +31,22 @@ class AnimalWaterTest {
         assertNotNull(b);
     }
 
+    /** The weather's (0.388.0): over 25 °C they drink twice as much, and the store's water shows it. */
+    @Test
+    void onAHotDayTheyDrinkTwiceAsMuch() {
+        Base base = new Base(null);
+        base.addUnits("Livestock", 3, 2, 10);
+        Production pr = new Production();
+        Production.Building a = pr.build("Pens", 2, "Shed");
+        double before = Travel.air;
+        try {
+            Travel.air = 25;
+            assertEquals(290, pr.herdShare(a, base), 1e-9, "a warm day is no hot one");
+            Travel.air = 31;
+            assertEquals(580, pr.herdShare(a, base), 1e-9);
+        } finally { Travel.air = before; }
+    }
+
     @Test
     void aDayWithoutWaterIsTheirCareMissed() {
         Base base = new Base(null);

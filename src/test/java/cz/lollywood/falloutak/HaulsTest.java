@@ -10,21 +10,67 @@ import static org.junit.jupiter.api.Assertions.*;
  * *"Should I build the hauls into the plugin now - yes, it will be part of prologue."*): one haul a player, clicked through the pages.
  */
 class HaulsTest extends MockGame {
+    /** What an average character runs with: 45 % of (25 + 25 × Strength 5 + Athletics 15) × 0.5 kg; a weak and a strong one's. */
+    static final double AVERAGE = 37.125, WEAK = 25.9, STRONG = 65.2;
+
+    /** The 279th: *"just use reasonable amount of what they could bring. The only max should be carry weight, so some characters can
+     *  actually bring more things."*; the 280th: *"count carry capacity until their movement gets slowed on the world map in this case."* */
     @Test
-    void theEightHaulsAreTheRuledTable() {
+    void aHaulIsWhatHeRunsWith() {
         assertEquals(8, Hauls.HAULS.size());
-        // A9 (the 115th): the split rows in today's finer units (Electronics III x15, Textile III x9, Soft armour parts III x6)
-        assertEquals("10 Stone and glass I (potting soil and pots) + 15 Electronics III (a grow lamp) + 2 Seeds III (seed potatoes, packets)",
-                Hauls.HAULS.get("flowerpots").contents());
-        assertEquals("4 Medicine III (sterile kits, IV fluids) + 7 Medicine III (a course of pre-war antibiotics (7 doses))", Hauls.HAULS.get("pharmacy").contents());   // 04i: a course 7 doses, Tier III
-        assertEquals("2 Gear and tools III (power tools) + 2 Machinery III (precision parts, small motors)", Hauls.HAULS.get("hardware").contents());
-        assertEquals("45 Electronics III (LED lamps, circuit boards) + 2 Power III (batteries)", Hauls.HAULS.get("electronics").contents());
-        assertEquals("36 Textile III (canvas, nylon) + 12 Soft armour parts III (jackets, boots)", Hauls.HAULS.get("outdoor").contents());
-        assertEquals("2 XP books of Tier III (300 XP to each reader, once a title)", Hauls.HAULS.get("bookshop").contents());
-        assertEquals("6 Stone and glass III (concrete, clear glass) + 4 Metal III (mild steel)", Hauls.HAULS.get("builders").contents());
-        assertEquals("1 Salvage III (a car to strip) + 4 Fuel III R2 (siphoned petrol)", Hauls.HAULS.get("carpark").contents());
-        // every type is one of the store's
-        for (Hauls.Haul h : Hauls.HAULS.values()) for (Hauls.Item i : h.items()) assertTrue(Production.TYPES.containsKey(i.type()), i.type());
+        assertEquals("15 Electronics III (a grow lamp) + 4 Seeds III (seed potatoes) + 2 Wood II (shelf boards) + 1 Gear and tools II (a spade) + 26 Stone and glass I (bags of potting soil)",
+                Hauls.HAULS.get("flowerpots").contents(AVERAGE));
+        assertEquals("3 Gear and tools III (power tools) + 2 Gear and tools III (respirators) + 3 Gear and tools II (a saw, an axe, a crowbar) + 11 Machinery III (screws, hinges, small motors)"
+                + " + 6 Metal III (pipe, sheet, wire) + 4 Wood III (plywood)", Hauls.HAULS.get("hardware").contents(AVERAGE));
+        assertEquals("3 XP books of Tier III (300 XP to each reader, once a title)", Hauls.HAULS.get("bookshop").contents(AVERAGE));
+        for (Hauls.Haul h : Hauls.HAULS.values()) {
+            double before = -1;
+            for (double cap : new double[]{1, 12, WEAK, AVERAGE, STRONG, 140}) {   // never more than he runs with; the stronger bring more
+                double kg = h.brings(cap).stream().mapToDouble(i -> i.count() * i.kg()).sum() + h.books(cap) * h.bookKg();
+                int n = h.brings(cap).stream().mapToInt(Hauls.Item::count).sum() + h.books(cap);
+                if (cap >= 12) assertTrue(kg <= cap + 1e-9, h.name() + ": " + kg + " of " + cap + " kg");
+                assertTrue(h.bookKg() > 0 ? n >= Math.max(1, before) : cap <= WEAK ? n >= before : n > before, h.name() + " at " + cap + " kg: " + n);
+                before = n;
+                if (cap == AVERAGE && h.bookKg() == 0) assertTrue(kg > cap - 3, h.name() + " leaves " + (cap - kg) + " kg");
+            }
+            for (Hauls.Item i : h.items()) {   // every type is one of the store's; whatever it names there is
+                assertTrue(Production.TYPES.containsKey(i.type()), i.type());
+                for (String n : i.names()) if (n.contains("|")) assertNotNull(Production.DESIGNS.get(n), n);
+            }
+        }
+        // at his full pace: over the marching load he would be slower
+        Character c = plugin.character(player());
+        assertEquals(1, Rules.loadPace(Hauls.carries(c), c.capacityKg(), false), 1e-9);
+        assertTrue(Rules.loadPace(Hauls.carries(c) + 1, c.capacityKg(), false) < 1);
+    }
+
+    /** Round 8: *"needing 2 players with flowerpots to get grow room"*: two of them have all it takes, one never does, and it can be begun inside. */
+    @Test
+    void twoFlowerpotsHaulsHaveTheWholeGrowRoom() {
+        Production.Recipe build = Production.RECIPES.get("build-a-grow-room");
+        for (double cap : new double[]{WEAK, AVERAGE, 140}) for (Production.Ttr in : build.inputs) {
+            int one = Hauls.HAULS.get("flowerpots").brings(cap).stream().filter(x -> x.type().equals(in.type) && x.tier() >= in.tier).mapToInt(Hauls.Item::count).sum();
+            assertTrue(2 * one >= in.count, "two at " + cap + " kg: " + 2 * one + " of " + in.count + " " + in.type);
+        }
+        int lamps = Hauls.HAULS.get("flowerpots").brings(140).stream().filter(x -> x.type().equals("Electronics")).mapToInt(Hauls.Item::count).sum();
+        assertTrue(lamps < 30, "one alone never");
+    }
+
+    @Test
+    void theStrongerBringMore() {
+        Production pr = plugin.production;
+        Base base = plugin.base;
+        PlayerMock a = player(), b = player();
+        plugin.character(b).base[Rules.S] = 8;
+        double ca = Hauls.carries(plugin.character(a)), cb = Hauls.carries(plugin.character(b));
+        assertTrue(cb > ca + 15, ca + " and " + cb);
+        Hauls.pick(pr, base, a, "carpark");
+        int one = base.count("Fuel", 3, 2);
+        assertEquals((int) Math.floor((ca - 21) / 1.05 + 1e-9), one);
+        Hauls.pick(pr, base, b, "carpark");
+        assertEquals((int) Math.floor((cb - 21) / 1.05 + 1e-9), base.count("Fuel", 3, 2) - one);
+        Hauls.page(b);
+        assertTrue(page().text().contains("runs with " + Math.round(cb) + " kg at full pace"), page().text());
     }
 
     @Test
@@ -37,11 +83,11 @@ class HaulsTest extends MockGame {
         assertTrue(page().text().contains("You have not grabbed yours yet."), page().text());
         click("Flowerpots and seeds");
         click("Grab it");
-        assertTrue(said(a).contains("You grab Flowerpots and seeds in the garden shop on the way down: 10 Stone and glass I"), "the pick told");
+        assertTrue(said(a).contains("You grab Flowerpots and seeds in the garden shop on the way down, all you can carry at a run: 15 Electronics III"), "the pick told");
         assertTrue(page().text().contains("You grabbed: Flowerpots and seeds."), page().text());
-        assertEquals(10, base.count("Stone and glass", 1, 1));
+        assertTrue(base.count("Stone and glass", 1, 1) >= 10, "the soil");
         assertEquals(15, base.count("Electronics", 3, 1));
-        assertEquals(2, base.count("Seeds", 3, 1));
+        assertEquals(4, base.count("Seeds", 3, 1));
         // once a player: the Actions page drops the button, a second pick is refused
         Menus.actions(a);
         assertFalse(page().labels().contains("The last-minute haul"), page().labels().toString());
@@ -49,7 +95,6 @@ class HaulsTest extends MockGame {
         assertEquals(0, base.count("Medicine", 3, 1));
         // round 8: "needing 2 players with flowerpots to get grow room": the second one makes the soil and the lamps of Build a grow room
         Hauls.pick(pr, base, b, "flowerpots");
-        base.addUnits("Wood", 2, 1, 4);
         Production.Recipe build = Production.RECIPES.get("build-a-grow-room");
         for (Production.Ttr in : build.inputs) assertTrue(base.count(in.type, in.tier, 0) >= in.count, in.type + " " + in.tier);
         assertEquals(2, pr.hauls.size());
@@ -66,17 +111,19 @@ class HaulsTest extends MockGame {
         Base base = plugin.base;
         PlayerMock a = player(), b = player();
         Hauls.pick(pr, base, a, "bookshop");
+        int each = Hauls.HAULS.get("bookshop").books(Hauls.carries(plugin.character(a)));
+        assertEquals(each, pr.library.size());
         Hauls.pick(pr, base, b, "bookshop");
-        // a new pair of titles for each player who picks the bookshop
-        assertEquals(4, pr.library.size());
-        assertEquals(Hauls.TITLES.subList(0, 4), pr.library.stream().map(x -> x.title).toList());
+        // new titles for each player who picks the bookshop
+        assertEquals(2 * each, pr.library.size());
+        assertEquals(Hauls.TITLES.subList(0, 2 * each), pr.library.stream().map(x -> x.title).toList());
         assertEquals(a.getName(), pr.library.get(0).from);
         String t = Hauls.TITLES.get(0);
         Character c = plugin.character(a);
         long xp0 = c.xp;
         Menus.actions(a);
         click("Production");
-        click("The base's books (4)");
+        click("The base's books (" + 2 * each + ")");
         click(t + " · 300 XP");
         click("Read it (" + c.name + ")");
         assertEquals(xp0 + 300, c.xp);                                                   // 100 × tier III × rarity 1
@@ -92,11 +139,11 @@ class HaulsTest extends MockGame {
         assertTrue(Hauls.groupRead(pr, g.name, t).startsWith("! " + g.name + " has read"));
         // the GM takes back the second bookshop (unread); the first stays (read)
         assertTrue(Hauls.undo(pr, base, b.getUniqueId().toString()).contains("may pick again"));
-        assertEquals(2, pr.library.size());
+        assertEquals(each, pr.library.size());
         assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).contains("has been read: the pick stays"));
         // b picks again: the shelf's next free titles
         Hauls.pick(pr, base, b, "bookshop");
-        assertEquals(Hauls.TITLES.subList(0, 4), pr.library.stream().map(x -> x.title).toList());
+        assertEquals(Hauls.TITLES.subList(0, 2 * each), pr.library.stream().map(x -> x.title).toList());
     }
 
     @Test
@@ -105,13 +152,14 @@ class HaulsTest extends MockGame {
         Base base = plugin.base;
         PlayerMock a = player();
         Hauls.pick(pr, base, a, "carpark");
-        assertEquals(4, base.count("Fuel", 3, 2));   // A6 (TODO 70): the pre-war petrol is Fuel III R2
+        int petrol = base.count("Fuel", 3, 2);   // A6 (TODO 70): the pre-war petrol is Fuel III R2
+        assertTrue(petrol > 5, petrol + " units of petrol");
         base.takeUnits("Fuel", 3, 2, 1);                                                  // a can of petrol used
-        assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).startsWith("! the store no longer holds 4 Fuel III R2"));
+        assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).startsWith("! the store no longer holds " + petrol + " Fuel III R2"));
         base.addUnits("Fuel", 3, 2, 1);
         assertTrue(Hauls.undo(pr, base, a.getUniqueId().toString()).contains("taken back"));
         assertEquals(0, base.count("Fuel", 3, 2));
-        assertEquals(0, base.count("Salvage", 3, 1));
+        assertEquals(0, base.count("Power", 3, 1));
         assertTrue(pr.hauls.isEmpty());
         // saved with the base's production state and read back
         Hauls.pick(pr, base, a, "pharmacy");

@@ -378,7 +378,7 @@ final class ShelterAi implements Listener {
     /** A player says yes, or takes it back; at more than half they go out. Returns what he is told. */
     static String agree(FalloutakPlugin pl, Player p, boolean yes) {
         if (!pl.production.prologue) return "! the shelter is open already";
-        List<String> bars = bars(pl.production);
+        List<String> bars = ShelterStory.ready(pl);
         if (!bars.isEmpty()) return "! there is no way out yet: " + String.join("; ", bars);
         String id = p.getUniqueId().toString();
         if (!yes) { st.agree.remove(id); save(); return "You would rather wait."; }
@@ -386,16 +386,24 @@ final class ShelterAi implements Listener {
         int n = agreed(), need = needed(voters().size());
         if (n < need) {
             save();
-            tell(name(pl, p) + " wants to open the shelter: " + n + " of the " + need + " it takes. (The shelter's page → The way out)");
+            tell(ShelterStory.DOOR, name(pl, p) + " wants to open the shelter: " + n + " of the " + need + " it takes. (The shelter's page → The way out)");
             return "You want the shelter open.";
         }
         int d = Prologue.day(pl);
-        tell("The shelter opens on day " + d + ". " + Prologue.stop(pl));
+        ShelterStory.write(pl, ShelterStory.DOOR, "The shelter opens on day " + d + ".");
+        tell(ShelterStory.DOOR, "The shelter opens on day " + d + ". " + Prologue.stop(pl));
+        ShelterStory.show(pl);
         tellGm("the shelter opened on day " + d + (d <= YEAR ? ", " + (YEAR + 1 - d) + " days before the regulation's year ends: the first year outside is far harder" : ""));
         return "";
     }
 
-    private static void tell(String s) { for (Player o : Bukkit.getOnlinePlayers()) Log.send(o, Component.text(s, NamedTextColor.GOLD)); }
+    private static void tell(String s) { tell(ShelterStory.DOORS, s); }
+
+    /** What everybody hears, into the journal's chapter too (TODO 288). */
+    private static void tell(int chapter, String s) {
+        ShelterStory.write(Menus.pl, chapter, s);
+        for (Player o : Bukkit.getOnlinePlayers()) Log.send(o, Component.text(s, NamedTextColor.GOLD));
+    }
 
     // ------------------------------------------------------------------ who does a step
     /** Who does it: a player, or a group's best in his place. */
@@ -486,13 +494,13 @@ final class ShelterAi implements Listener {
         List<Ui.In> in = new ArrayList<>();
         if (in(a.key())) {
             for (String s : files(pl, a.key())) lines.add(line(s, NamedTextColor.GRAY));
-            for (Production.Space s : opens(pl.production, a.key())) b.add(btn("Unlock: " + s.name, Txt.f(s.floor) + " m2", x -> { s.locked = ""; pl.production.save(); tell(s.name + " is unlocked."); page(pl, x, a); }));
+            for (Production.Space s : opens(pl.production, a.key())) b.add(btn("Unlock: " + s.name, Txt.f(s.floor) + " m2", x -> { tell(s.name + " is unlocked" + inside(pl, s)); page(pl, x, a); }));
             if (a.key().equals(LEADERSHIP) && !st.unblocked) b.add(btn("Unblock the maintenance account", "it still wants its key", x -> { st.unblocked = true; save(); tell("The maintenance account is unblocked."); page(pl, x, a); }));
             if (!st.quiet && List.of(COMMUNICATION, LEADERSHIP, MAINTENANCE).contains(a.key())) b.add(btn("Turn the announcements off", "the speakers are a file like any other", x -> { st.quiet = true; save(); tell(NAME + " says nothing more over the speakers."); page(pl, x, a); }));
             if (a.key().equals(MAINTENANCE) && !st.bolts) b.add(btn("Open the bolts of the outer door", "behind it the stairwell and its rubble; the street is shut off by it still", x -> {
                 st.bolts = true;
                 save();
-                tell(NAME + ": the bolts of the outer door are open. This is against the regulation. It has been written down.");
+                tell(ShelterStory.DOOR, NAME + ": the bolts of the outer door are open. This is against the regulation. It has been written down.");
                 tellGm("the shelter's outer door unbolted by " + x.getName() + " (the maintenance account)");
                 page(pl, x, a);
             }));
@@ -520,6 +528,13 @@ final class ShelterAi implements Listener {
             page(pl, x, a);
         }));
         Menus.menu(p, "Log in: " + a.key(), lines, in, b, x -> terminal(pl, x), 2);
+    }
+
+    /** A room opened, and what lay in it now in the store (THE 280th). */
+    private static String inside(FalloutakPlugin pl, Production.Space s) {
+        String got = pl.production.unlock(s, pl.base);
+        pl.production.save();
+        return got.isEmpty() ? "." : ". Inside, now in the store: " + got + ".";
     }
 
     static void into(FalloutakPlugin pl, Account a, String who) {
@@ -627,7 +642,7 @@ final class ShelterAi implements Listener {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         int d = Prologue.day(pl);
-        List<String> bars = bars(pl.production);
+        List<String> bars = ShelterStory.ready(pl);
         lines.add(line("Day " + d + ". The way out: the airlock, the outer door, the stairwell, 20 m up to the street.", NamedTextColor.GOLD));
         for (String s : bars) lines.add(line("Still in the way: " + s + ".", NamedTextColor.RED));
         if (!st.bolts) lines.add(line("By the regulation the bolts open in " + Math.max(0, YEAR + 1 - d) + " days; before that only the maintenance account opens them.", NamedTextColor.GRAY));
@@ -636,7 +651,7 @@ final class ShelterAi implements Listener {
             int need = needed(voters().size());
             boolean mine = st.agree.contains(p.getUniqueId().toString());
             lines.add(line("Nothing keeps you in but you: " + agreed() + " of the " + need + " it takes want to go. Once the shelter is open, its year is over.", NamedTextColor.WHITE));
-            if (!mine) b.add(btn("Open the shelter", "your word; it opens when more than half of the players online want it", x -> { String r = agree(pl, x, true); if (r.isEmpty()) Menus.actions(x); else { say(x, r); wayOut(pl, x); } }));
+            if (!mine) b.add(btn("Open the shelter", "your word; it opens when more than half of the players online want it", x -> { String r = agree(pl, x, true); if (!r.isEmpty()) { say(x, r); wayOut(pl, x); } }));
             else b.add(btn("Rather wait", "take your word back", x -> { say(x, agree(pl, x, false)); wayOut(pl, x); }));
         }
         Menus.menu(p, "The way out", lines, b, x -> Prologue.menu(pl, x));
@@ -649,7 +664,7 @@ final class ShelterAi implements Listener {
         lines.add(line("The network's passwords: " + String.join(", ", st.passwords.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).toList()) + ". Logged in: " + String.join(", ", st.in)
                 + (hacked() ? "; the key is theirs" : "") + ". Locked: " + locks(pl.production) + "; the outer door " + (st.bolts ? "unbolted" : "bolted") + "; " + Txt.f(Math.max(0, pl.production.rubble)) + " m3 of rubble", NamedTextColor.GRAY));
         for (Account a : ACCOUNTS) if (!in(a.key())) b.add(btn("Their own way: the " + a.key() + " account", "talked out of somebody, tricked, found: whatever they did, it worked", x -> { st.in.add(a.key()); save(); into(pl, a, "their own way"); Prologue.gmMenu(pl, x); }));
-        for (Production.Space s : pl.production.spaces) if (!s.locked.isEmpty()) b.add(btn("Forced: " + s.name, "the door gave way", x -> { s.locked = ""; pl.production.save(); tell(s.name + " is open."); Prologue.gmMenu(pl, x); }));
+        for (Production.Space s : pl.production.spaces) if (!s.locked.isEmpty()) b.add(btn("Forced: " + s.name, "the door gave way", x -> { tell(s.name + " is open" + inside(pl, s)); Prologue.gmMenu(pl, x); }));
         if (pl.production.rubble > 0) b.add(btn("The way in is clear", "the rubble gone by the players' own way", x -> { pl.production.rubble = 0; pl.production.save(); Prologue.gmMenu(pl, x); }));
     }
 }

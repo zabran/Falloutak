@@ -355,11 +355,11 @@ final class Production {
     static final class Station { String place = "", who = "", airs = ""; }
     static final List<Station> STATIONS = new ArrayList<>();
     /** The 144th: the base package's stores ({@code buildings.json} "shelter_stores"): a row, how many, the names it opens. */
-    static final class Stock { String type = ""; int tier = 1, rarity = 1, count; List<String> names = new ArrayList<>(); }
+    static final class Stock { String type = "", what = ""; int tier = 1, rarity = 1, count; List<String> names = new ArrayList<>(); }
     static final List<Stock> SHELTER_STORES = new ArrayList<>();
     /** THE 188th ({@code buildings.json} "spaces"): the shelter's own rooms as spaces, from the Minecraft build's plan: its key and name,
      *  the shelter room that stands in it ("" = free floor), what already fills it ("" = free), walled up (it must be opened first). */
-    static final class Plan { String key = "", name = "", room = "", use = "", opens = ""; double m2; boolean sealed; }
+    static final class Plan { String key = "", name = "", room = "", use = "", opens = ""; double m2; boolean sealed; /** THE 280th: what lies behind its locked door. */ List<Stock> holds = new ArrayList<>(); }
     static final List<Plan> PLAN = new ArrayList<>();
     /** THE 188th ({@code buildings.json} "dig"): a run's new floor in m2, the room's height, the work-hours a m3 of rock, the units of
      *  stone a work-hour the spoil gives, the kg of logs for the props. */
@@ -1095,6 +1095,8 @@ final class Production {
         boolean outdoors, sealed, dug;
         /** TODO 119 (the 192nd): locked on day D, the lowest account of the shelter's network that opens it; "" = open. */
         String locked = "";
+        /** THE 280th: what lay in it is in the store. */
+        boolean emptied;
     }
 
     final List<Space> spaces = new ArrayList<>();
@@ -1349,6 +1351,18 @@ final class Production {
 
     /** TODO 119: day D's locked rooms ({@code on}), or every door open. */
     void lockDoors(boolean on) { for (Plan p : PLAN) { Space s = space(p.key); if (s != null) s.locked = on ? p.opens : ""; } }
+
+    /** A locked room opened (THE 280th): what lies in it goes into the store, once; what that was ("" nothing). */
+    String unlock(Space s, Base base) {
+        s.locked = "";
+        StringJoiner j = new StringJoiner(", ");
+        if (!s.emptied) for (Plan p : PLAN) if (p.key.equals(s.id)) for (Stock x : p.holds) {
+            base.addUnits(x.type, x.tier, x.rarity, x.count, x.names);
+            j.add(x.count + " " + x.type + " " + Rules.roman(x.tier) + " (" + x.what + ")");
+        }
+        s.emptied = true;
+        return j.toString();
+    }
 
     /** The open ground: outside the shelter the base has its grounds (the prologue has none: the door is shut). */
     Space ground() {
@@ -1742,8 +1756,7 @@ final class Production {
      * 11 m3 a 100 a year); dogs 1.5 (40-60 ml a kg, Cornell, x 30 kg); geese 1.0 (the same decree, 36 m3 a 100). [inf]: the big beasts 10
      * (a tiger ~5.5, a tonne snake ~16 by a python's 16 ml a kg turnover, Chaiyabutr 2022, a giant boar ~20, the mole's from its worms,
      * the Ropák a dog's), the escapees 1.0 (a deer's 4, a fox and a raccoon by a dog's rate, an owl and a spider from their prey), rats
-     * and pigeons 0.05. The giant bees drink outside (a colony 0.1-0.6 l, Le Bivic 2025). Hot days (over 25 °C, x2, Alberta Agdex 716)
-     * wait for the weather (TODO 23).
+     * and pigeons 0.05. The giant bees drink outside (a colony 0.1-0.6 l, Le Bivic 2025). Hot days: {@link #thirst}.
      */
     static final double[][] HEAD_WATER = {{}, {0, 0.05, 0.05, 0.05, 0.05}, {0, 0.3, 1.5, 1.5, 1.5}, {0, 7, 29, 10, 10}, {0, 1.0, 0, 1.0, 1.0}};
 
@@ -1845,7 +1858,15 @@ final class Production {
     double herdShare(Building b, Base base) {
         if (!"Pens".equals(b.kind) && !GENE_PENS.equals(b.kind)) return 0;
         long n = buildings.stream().filter(x -> b.kind.equals(x.kind) && x.condition > 0).count();
-        return herdWater(base, b.kind) / Math.max(1, n);
+        return herdWater(base, b.kind) * thirst() / Math.max(1, n);
+    }
+
+    /** A10: on a day over this many °C the animals drink twice as much (Alberta Agdex 716). */
+    static final double HOT_DAY = 25;
+
+    static double thirst() {
+        double top = !Double.isNaN(Travel.air) ? Travel.air : Weather.on() ? Weather.day(Weather.today()).hi() + Weather.home() : 0;
+        return top > HOT_DAY ? 2 : 1;
     }
 
     /** The 144th: an automated barn (Pens IV) halves the keepers' hours: robotic feeding took feeding labour from 33.2 to 16.4 s a cow

@@ -297,6 +297,7 @@ final class Affairs {
         for (var e : w.steps.entrySet()) { String m = Peoples.move(e.getKey(), e.getValue()); if (!m.isEmpty()) k.log.add(Quests.dayTag() + m.trim()); }
         if (Menus.pl != null && Menus.pl.base != null) for (var e : w.pays.entrySet()) { String[] i = e.getKey().split("\\|"); Menus.pl.base.takeUnits(i[0], Integer.parseInt(i[1]), 0, e.getValue()); }
         if (w.hands != null && Menus.pl != null && Menus.pl.roster != null) k.log.add(Quests.dayTag() + Joining.arrive(Menus.pl.roster.pop, w.hands.from, w.hands.job, w.hands.n) + ".");
+        if (!w.coach.isEmpty() && Menus.pl != null) k.log.add(Quests.dayTag() + ShelterPeople.settled(Menus.pl, w.coach));   // the 280th
         if (!w.chest.isEmpty()) Quests.chest(k, d, w.chest);
         if (w.beast != null && Menus.pl != null && Menus.pl.production != null && Menus.pl.base != null) {
             Production.Beast b = Training.give(Menus.pl.production, Menus.pl.base, Training.own(w.beast), List.of());

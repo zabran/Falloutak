@@ -237,8 +237,8 @@ final class ShelterYear {
 
     /** What it costs from the store: all of it there, and taken; false (nothing taken) when short. */
     private static boolean pay(World w, Event e) {
-        for (String c : e.cost) { String[] a = split(c); if (units(w.base(), a[0], num(a[1])) < num(a[2])) return false; }
-        for (String c : e.cost) { String[] a = split(c); take(w.base(), a[0], num(a[1]), num(a[2])); }
+        for (String c : e.cost) { String[] a = split(c); int n = 0; for (int t = num(a[1]); t <= 4; t++) n += units(w.base(), a[0], t); if (n < num(a[2])) return false; }
+        for (String c : e.cost) { String[] a = split(c); int left = num(a[2]); for (int t = num(a[1]); t <= 4 && left > 0; t++) left -= take(w.base(), a[0], t, left); }   // the 280th: a better one serves too, the plainest first
         return true;
     }
 
@@ -301,7 +301,7 @@ final class ShelterYear {
 
     static int take(Base b, String type, int tier, int n) {
         int got = 0;
-        for (int r = 1; r <= 4 && got < n; r++) { int k = Math.min(n - got, b.count(type, tier, r)); if (k > 0) got += b.takeUnits(type, tier, r, k); }
+        for (int r = 1; r <= 4 && got < n; r++) { int k = Math.min(n - got, b.count(type, tier, r)); if (k > 0 && b.takeUnits(type, tier, r, k) > 0) got += k; }   // it returns the rarity taken
         return got;
     }
 
@@ -310,7 +310,7 @@ final class ShelterYear {
         int got = 0;
         for (int t = 1; t <= 4; t++) for (int r = 1; r <= 4; r++) {
             int k = (int) Math.round(b.count(type, t, r) * pct / 100);
-            if (k > 0) got += b.takeUnits(type, t, r, k);
+            if (k > 0 && b.takeUnits(type, t, r, k) > 0) got += k;
         }
         return got;
     }
@@ -513,13 +513,15 @@ final class ShelterYear {
         b.add(Menus.btn("An event now", "one of the deck, at once", x -> Menus.pick(x, "An event now", "It comes whatever its day or condition.", DECK.stream().map(e -> String.valueOf(e.n)).toList(),
                 s -> event(Integer.parseInt(s)).name + " (" + event(Integer.parseInt(s)).tier + ")", s -> event(Integer.parseInt(s)).says, (y, s) -> {
                     st.day = Prologue.day(pl);
-                    pl.tellShelter(start(w, event(Integer.parseInt(s)), st.day, pl.rnd));
+                    List<String> came = start(w, event(Integer.parseInt(s)), st.day, pl.rnd);
+                    ShelterStory.write(pl, ShelterStory.INSIDE, came);
+                    pl.tellShelter(came);
                     keep(pl);
                     Prologue.gmMenu(pl, y);
                 }, y -> Prologue.gmMenu(pl, y))));
         for (Open o : st.open) {
             Event e = event(o.n);
-            b.add(Menus.btn("Met their own way: " + e.name, "closed as met; give its XP (" + xp(e) + ") to who took part by the GM's XP button", x -> { pl.tellShelter(close(w, o, true, pl.rnd)); keep(pl); Prologue.gmMenu(pl, x); }));
+            b.add(Menus.btn("Met their own way: " + e.name, "closed as met; give its XP (" + xp(e) + ") to who took part by the GM's XP button", x -> { pl.tellShelter(close(w, o, true, pl.rnd)); ShelterStory.write(pl, ShelterStory.INSIDE, e.name + ": you met it."); keep(pl); Prologue.gmMenu(pl, x); }));
             b.add(Menus.btn("Over: " + e.name, "closed with nothing more", x -> { close(w, o, false, pl.rnd); keep(pl); Prologue.gmMenu(pl, x); }));
         }
     }

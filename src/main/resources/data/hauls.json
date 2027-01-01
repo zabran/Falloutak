@@ -8,7 +8,15 @@
   "Popular Science Yearbook 2045",
   "The Czech Lands: a travel guide",
   "The Good Soldier Švejk",
-  "Erben's Bouquet of Folk Legends"
+  "Erben's Bouquet of Folk Legends",
+  "The Household Handbook",
+  "Stars and Planets: an atlas of the sky",
+  "Karel Čapek: collected works",
+  "How Things Work, vol. 1",
+  "How Things Work, vol. 2",
+  "Birds, Beasts and Plants of Europe",
+  "Božena Němcová: The Grandmother and the tales",
+  "A Short History of Medicine"
  ],
  "book_tier": 3,
  "source_rules": "07-PRODUCTION.md §16 (RULED round 9, 11-21): one haul a player on day D; the titles [mine, EXAMPLE]",
@@ -17,29 +25,64 @@
    "id": "flowerpots",
    "name": "Flowerpots and seeds",
    "shop": "the garden shop",
-   "note": "two of them build a Grow room III (Build a grow room: 20 Stone and glass I + 30 Electronics III + 4 Wood II)",
-   "books": 0,
+   "note": "two of them build a Grow room III, the only fresh food inside (Build a grow room: 20 Stone and glass I + 30 Electronics III + 4 Wood II)",
+   "book_kg": 0,
    "items": [
-    {
-     "type": "Stone and glass",
-     "tier": 1,
-     "rarity": 1,
-     "count": 10,
-     "what": "potting soil and pots"
-    },
     {
      "type": "Electronics",
      "tier": 3,
      "rarity": 1,
      "count": 15,
-     "what": "a grow lamp"
+     "what": "a grow lamp",
+     "kg": 0.4,
+     "share": 0,
+     "names": []
     },
     {
      "type": "Seeds",
      "tier": 3,
      "rarity": 1,
+     "count": 4,
+     "what": "seed potatoes",
+     "kg": 0.25,
+     "share": 0,
+     "names": [
+      "Seed potatoes"
+     ]
+    },
+    {
+     "type": "Wood",
+     "tier": 2,
+     "rarity": 1,
      "count": 2,
-     "what": "seed potatoes, packets"
+     "what": "shelf boards",
+     "kg": 1,
+     "share": 0,
+     "names": [
+      "Planks"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 1,
+     "what": "a spade",
+     "kg": 2,
+     "share": 0,
+     "names": [
+      "Hand tools"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "rarity": 1,
+     "count": 0,
+     "what": "bags of potting soil",
+     "kg": 1,
+     "share": 1.0,
+     "names": []
     }
    ]
   },
@@ -48,21 +91,88 @@
    "name": "The pharmacy's shelves",
    "shop": "the pharmacy",
    "note": "",
-   "books": 0,
+   "book_kg": 0,
    "items": [
     {
      "type": "Medicine",
      "tier": 3,
      "rarity": 1,
-     "count": 4,
-     "what": "sterile kits, IV fluids"
+     "count": 28,
+     "what": "four courses of antibiotics (7 doses each)",
+     "kg": 0.05,
+     "share": 0,
+     "names": [
+      "Amoxicillin",
+      "Doxycycline"
+     ]
+    },
+    {
+     "type": "Chems",
+     "tier": 3,
+     "rarity": 1,
+     "count": 12,
+     "what": "painkillers",
+     "kg": 0.03,
+     "share": 0,
+     "names": [
+      "Ibuprofen",
+      "Paracetamol",
+      "Aspirin"
+     ]
     },
     {
      "type": "Medicine",
      "tier": 3,
      "rarity": 1,
-     "count": 7,
-     "what": "a course of pre-war antibiotics (7 doses)"
+     "count": 10,
+     "what": "iodine tablets",
+     "kg": 0.02,
+     "share": 0,
+     "names": [
+      "Potassium iodide"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 3,
+     "rarity": 1,
+     "count": 12,
+     "what": "sterile kits",
+     "kg": 0.5,
+     "share": 0,
+     "names": [
+      "Povidone-iodine",
+      "Hemostatic gauze"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "rarity": 1,
+     "count": 0,
+     "what": "bandages, antiseptic, rehydration salts, saline",
+     "kg": 0.5,
+     "share": 0.6,
+     "names": [
+      "Bandage",
+      "Antiseptic",
+      "Rehydration salts",
+      "Saline"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
+     "rarity": 1,
+     "count": 0,
+     "what": "soap, spirit, disinfectant",
+     "kg": 1,
+     "share": 0.4,
+     "names": [
+      "Soap",
+      "Spirit",
+      "Bleach"
+     ]
     }
    ]
   },
@@ -70,22 +180,74 @@
    "id": "hardware",
    "name": "The hardware store",
    "shop": "the DIY store",
-   "note": "Tier III tools: a Tier III room's upkeep, the water filtration's too (round 8: *\"If players use it to fix water filter, it is fine.\"*)",
-   "books": 0,
+   "note": "Tier III tools: a Tier III room's upkeep and repair, the radio's too (round 8: *\"If players use it to fix water filter, it is fine.\"*)",
+   "book_kg": 0,
    "items": [
     {
      "type": "Gear and tools",
      "tier": 3,
      "rarity": 1,
+     "count": 3,
+     "what": "power tools",
+     "kg": 3,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 3,
+     "rarity": 1,
      "count": 2,
-     "what": "power tools"
+     "what": "respirators",
+     "kg": 0.5,
+     "share": 0,
+     "names": [
+      "Small gas mask"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 3,
+     "what": "a saw, an axe, a crowbar",
+     "kg": 1.5,
+     "share": 0,
+     "names": [
+      "Hand tools"
+     ]
     },
     {
      "type": "Machinery",
      "tier": 3,
      "rarity": 1,
-     "count": 2,
-     "what": "precision parts, small motors"
+     "count": 0,
+     "what": "screws, hinges, small motors",
+     "kg": 1,
+     "share": 0.5,
+     "names": [
+      "Precision parts"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "pipe, sheet, wire",
+     "kg": 1,
+     "share": 0.3,
+     "names": []
+    },
+    {
+     "type": "Wood",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "plywood",
+     "kg": 1,
+     "share": 0.2,
+     "names": []
     }
    ]
   },
@@ -94,21 +256,27 @@
    "name": "The electronics store",
    "shop": "the electronics shop",
    "note": "Marek 11-13: *\"even just LED lights to see anything\"*",
-   "books": 0,
+   "book_kg": 0,
    "items": [
-    {
-     "type": "Electronics",
-     "tier": 3,
-     "rarity": 1,
-     "count": 45,
-     "what": "LED lamps, circuit boards"
-    },
     {
      "type": "Power",
      "tier": 3,
      "rarity": 1,
-     "count": 2,
-     "what": "batteries"
+     "count": 6,
+     "what": "batteries, power banks",
+     "kg": 0.8,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "flashlights, LED lamps, laptops to take apart",
+     "kg": 0.7,
+     "share": 1.0,
+     "names": []
     }
    ]
   },
@@ -116,22 +284,88 @@
    "id": "outdoor",
    "name": "The outdoor shop",
    "shop": "the sports shop",
-   "note": "",
-   "books": 0,
+   "note": "a crossbow (26 parts), its arrows (36) and two hunting knives (76): assembled when going out",
+   "book_kg": 0,
    "items": [
     {
-     "type": "Textile",
+     "type": "Light weapon parts",
      "tier": 3,
      "rarity": 1,
-     "count": 36,
-     "what": "canvas, nylon"
+     "count": 92,
+     "what": "a crossbow, arrows, hunting knives",
+     "kg": 0.03,
+     "share": 0,
+     "names": [
+      "Bows|Compound crossbow",
+      "Arrows|Carbon arrows",
+      "Knives|Hunting knife"
+     ]
+    },
+    {
+     "type": "Hard weapon parts",
+     "tier": 3,
+     "rarity": 1,
+     "count": 45,
+     "what": "their steel",
+     "kg": 0.03,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Machinery",
+     "tier": 3,
+     "rarity": 1,
+     "count": 1,
+     "what": "the crossbow's winch",
+     "kg": 0.5,
+     "share": 0,
+     "names": [
+      "Precision parts"
+     ]
     },
     {
      "type": "Soft armour parts",
      "tier": 3,
      "rarity": 1,
      "count": 12,
-     "what": "jackets, boots"
+     "what": "a pair of boots",
+     "kg": 0.15,
+     "share": 0,
+     "names": []
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 1,
+     "what": "a climbing rope",
+     "kg": 3,
+     "share": 0,
+     "names": [
+      "Climbing rope"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 3,
+     "rarity": 2,
+     "count": 5,
+     "what": "gas cartridges",
+     "kg": 1,
+     "share": 0,
+     "names": [
+      "Propane"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 3,
+     "rarity": 1,
+     "count": 0,
+     "what": "tents, sleeping bags, jackets",
+     "kg": 0.4,
+     "share": 1.0,
+     "names": []
     }
    ]
   },
@@ -139,30 +373,79 @@
    "id": "bookshop",
    "name": "The bookshop",
    "shop": "the bookshop",
-   "note": "XP books instead of skill books (round 8): 100 x tier x rarity XP to each reader, once a title (07 §4.11)",
-   "books": 2,
+   "note": "XP books instead of skill books (round 8): 100 x tier x rarity XP to each reader, once a title (07 §4.11); a title is a set of volumes, 12 kg",
+   "book_kg": 12,
    "items": []
   },
   {
-   "id": "builders",
-   "name": "The builders' merchant",
-   "shop": "the DIY store's yard",
-   "note": "",
-   "books": 0,
+   "id": "supermarket",
+   "name": "The supermarket",
+   "shop": "the supermarket",
+   "note": "the shelter has food for years; the toilet paper was gone first",
+   "book_kg": 0,
    "items": [
     {
-     "type": "Stone and glass",
-     "tier": 3,
-     "rarity": 1,
-     "count": 6,
-     "what": "concrete, clear glass"
+     "type": "Chemicals",
+     "tier": 1,
+     "rarity": 2,
+     "count": 4,
+     "what": "salt",
+     "kg": 1,
+     "share": 0,
+     "names": [
+      "Salt"
+     ]
     },
     {
-     "type": "Metal",
+     "type": "Water",
      "tier": 3,
+     "rarity": 3,
+     "count": 10,
+     "what": "coffee",
+     "kg": 0.25,
+     "share": 0,
+     "names": [
+      "Coffee"
+     ]
+    },
+    {
+     "type": "Food",
+     "tier": 3,
+     "rarity": 2,
+     "count": 10,
+     "what": "honey",
+     "kg": 0.65,
+     "share": 0,
+     "names": [
+      "Honey"
+     ]
+    },
+    {
+     "type": "Chemicals",
+     "tier": 2,
      "rarity": 1,
-     "count": 4,
-     "what": "mild steel"
+     "count": 0,
+     "what": "soap, spirit, bleach",
+     "kg": 1,
+     "share": 0.6,
+     "names": [
+      "Soap",
+      "Spirit",
+      "Bleach"
+     ]
+    },
+    {
+     "type": "Fuel",
+     "tier": 2,
+     "rarity": 1,
+     "count": 0,
+     "what": "candles, lamp oil",
+     "kg": 1,
+     "share": 0.4,
+     "names": [
+      "Beeswax",
+      "Rapeseed oil"
+     ]
     }
    ]
   },
@@ -171,21 +454,57 @@
    "name": "The car park",
    "shop": "the cars outside",
    "note": "",
-   "books": 0,
+   "book_kg": 0,
    "items": [
     {
-     "type": "Salvage",
+     "type": "Power",
      "tier": 3,
      "rarity": 1,
      "count": 1,
-     "what": "a car to strip"
+     "what": "a car battery",
+     "kg": 15,
+     "share": 0,
+     "names": [
+      "Car battery"
+     ]
+    },
+    {
+     "type": "Medicine",
+     "tier": 2,
+     "rarity": 1,
+     "count": 12,
+     "what": "three cars' first-aid kits",
+     "kg": 0.25,
+     "share": 0,
+     "names": [
+      "Bandage",
+      "Tourniquet",
+      "Splint"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 2,
+     "what": "a jack, a wrench",
+     "kg": 1.5,
+     "share": 0,
+     "names": [
+      "Hand tools"
+     ]
     },
     {
      "type": "Fuel",
      "tier": 3,
      "rarity": 2,
-     "count": 4,
-     "what": "siphoned petrol"
+     "count": 0,
+     "what": "siphoned petrol, in a can",
+     "kg": 1.05,
+     "share": 1.0,
+     "names": [
+      "Petrol"
+     ]
     }
    ]
   }

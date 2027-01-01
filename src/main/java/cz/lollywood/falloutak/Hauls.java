@@ -19,30 +19,58 @@ import static cz.lollywood.falloutak.Menus.*;
  * by LollyWood-Lore `_tools/fallout_catalogue.py`, `07b` §8). Marek 11-21 (verbatim): *"Are the hauls' contents and numbers in the
  * table right? - yes, now it seems fine."* · *"Should I build the hauls into the plugin now - yes, it will be part of prologue."* On
  * day D each player grabs ONE haul for the base on the way down from the Jihlava shopping centre into the shelter: its items go into
- * the base's store once, the bookshop's XP books onto the base's shelf. Books are knowledge, not items (07 §2): the shelf keeps each
+ * the base's store once, the bookshop's XP books onto the base's shelf. **How much** (the 279th, 2027-01-01): *"they can have different
+ * value, just use reasonable amount of what they could bring. The only max should be carry weight, so some characters can actually
+ * bring more things."*; the 280th: *"count carry capacity until their movement gets slowed on the world map ... Any slowdown could cause
+ * them to not get inside the shelter in time"*: the first things whole, then as much of the rest as he carries at his full pace
+ * ({@link #carries}). Books are knowledge, not items (07 §2): the shelf keeps each
  * title and who has read it; an XP book gives 100 × tier × rarity XP to each reader, once a title a person, and a group's members each
  * add that much to its pool (07 §4.11, RULED round 3).
  */
 final class Hauls {
     private Hauls() {}
 
-    record Item(String type, int tier, int rarity, int count, String what) {
+    /** A thing of a haul: {@code count} of it, each {@code kg} as carried (its box, bottle or can with it); or, with a {@code share}, that
+     *  part of what he can still carry once the counted things are on his back; the {@code names} it opens, things and designs. */
+    record Item(String type, int tier, int rarity, int count, String what, double kg, double share, List<String> names) {
+        Item of(int n) { return new Item(type, tier, rarity, n, what, kg, 0, names); }
+        String key() { return type + "|" + tier + "|" + rarity; }
         String text() { return count + " " + type + " " + Rules.roman(tier) + (rarity > 1 ? " R" + rarity : "") + (what.isEmpty() ? "" : " (" + what + ")"); }
     }
 
-    record Haul(String id, String name, String shop, String note, int books, List<Item> items) {
-        String contents() {
+    record Haul(String id, String name, String shop, String note, double bookKg, List<Item> items) {
+        /** What a character who can carry {@code cap} kg brings: the counted things in their order while they fit, then the shares. */
+        List<Item> brings(double cap) {
+            List<Item> out = new ArrayList<>();
+            double room = cap;
+            for (Item i : items) if (i.share == 0) {
+                int n = Math.min(i.count, (int) Math.floor(room / i.kg + 1e-9));
+                if (n > 0) { out.add(i.of(n)); room -= n * i.kg; }
+            }
+            for (Item i : items) if (i.share > 0) {
+                int n = (int) Math.floor(room * i.share / i.kg + 1e-9);
+                if (n > 0) out.add(i.of(n));
+            }
+            return out;
+        }
+
+        /** The bookshop's titles: a title is a set of volumes of {@code bookKg}; at least one. */
+        int books(double cap) { return bookKg <= 0 ? 0 : Math.max(1, (int) Math.floor(cap / bookKg + 1e-9)); }
+
+        String contents(double cap) {
             StringJoiner j = new StringJoiner(" + ");
-            for (Item i : items) j.add(i.text());
-            if (books > 0) j.add(books + " XP books of Tier " + Rules.roman(BOOK_TIER) + " (" + 100 * BOOK_TIER + " XP to each reader, once a title)");
+            for (Item i : brings(cap)) j.add(i.text());
+            int b = books(cap);
+            if (b > 0) j.add(b + (b == 1 ? " XP book" : " XP books") + " of Tier " + Rules.roman(BOOK_TIER) + " (" + 100 * BOOK_TIER + " XP to each reader, once a title)");
             return j.toString();
         }
     }
 
-    /** A player's pick: who grabbed it (his name then), which haul, the titles it put on the shelf. */
+    /** A player's pick: who grabbed it (his name then), which haul, what it put into the store (type|tier|rarity → units), its titles. */
     static final class Pick {
         String player = "";
         String haul = "";
+        final Map<String, Integer> brought = new LinkedHashMap<>();
         final List<String> books = new ArrayList<>();
     }
 
@@ -82,10 +110,10 @@ final class Hauls {
                     for (JsonElement x : h.getAsJsonArray("items")) {
                         JsonObject i = x.getAsJsonObject();
                         items.add(new Item(i.get("type").getAsString(), i.get("tier").getAsInt(), i.get("rarity").getAsInt(), i.get("count").getAsInt(),
-                                i.get("what").getAsString()));
+                                i.get("what").getAsString(), i.get("kg").getAsDouble(), i.get("share").getAsDouble(), i.getAsJsonArray("names").asList().stream().map(JsonElement::getAsString).toList()));
                     }
                     HAULS.put(h.get("id").getAsString(), new Haul(h.get("id").getAsString(), h.get("name").getAsString(), h.get("shop").getAsString(),
-                            h.get("note").getAsString(), h.get("books").getAsInt(), List.copyOf(items)));
+                            h.get("note").getAsString(), h.get("book_kg").getAsDouble(), List.copyOf(items)));
                 }
             }
         } catch (Exception e) {
@@ -104,7 +132,7 @@ final class Hauls {
         return null;
     }
 
-    /** The bookshop's next title not yet on the shelf (a new pair for each player who picks it). */
+    /** The bookshop's next title not yet on the shelf (new ones for each player who picks it). */
     static String nextTitle(Production pr) {
         for (String t : TITLES) if (book(pr, t) == null) return t;
         return null;
@@ -114,6 +142,9 @@ final class Hauls {
     static String reader(Player p, Character c) { return "pc:" + p.getUniqueId() + ":" + c.name; }
 
     // ------------------------------------------------------------------ the rules
+    /** What he brings down at a run: his marching load ({@link Rules#marchKg}), over it he would be too slow for the door. */
+    static double carries(Character c) { return Rules.marchKg(c.capacityKg()); }
+
     /** The player grabs a haul: once a player; its items into the store, its books onto the shelf. Returns what to tell him. */
     static String pick(Production pr, Base base, Player p, String id) {
         Haul h = HAULS.get(id);
@@ -123,8 +154,9 @@ final class Hauls {
         Pick k = new Pick();
         k.player = p.getName();
         k.haul = id;
-        for (Item i : h.items) base.addUnits(i.type, i.tier, i.rarity, i.count);
-        for (int n = 0; n < h.books; n++) {
+        double cap = carries(pl.character(p));
+        for (Item i : h.brings(cap)) { base.addUnits(i.type, i.tier, i.rarity, i.count, i.names); k.brought.merge(i.key(), i.count, Integer::sum); }
+        for (int n = h.books(cap); n > 0; n--) {
             String t = nextTitle(pr);
             if (t == null) break;
             Book b = new Book();
@@ -136,7 +168,7 @@ final class Hauls {
         }
         pr.hauls.put(p.getUniqueId().toString(), k);
         pr.save();
-        return "You grab " + h.name + " in " + h.shop + " on the way down: " + h.contents()
+        return "You grab " + h.name + " in " + h.shop + " on the way down, all you can carry at a run: " + h.contents(cap)
                 + (k.books.isEmpty() ? "" : ". On the base's shelf: " + String.join("; ", k.books)) + ".";
     }
 
@@ -149,17 +181,27 @@ final class Hauls {
     static String undo(Production pr, Base base, String who) {
         Pick k = pr.hauls.get(who);
         if (k == null) return "! no pick";
-        Haul h = HAULS.get(k.haul);
-        if (h != null)
-            for (Item i : h.items)
-                if (base.count(i.type, i.tier, i.rarity) < i.count)
-                    return "! the store no longer holds " + i.text() + ": part of " + h.name + " is used, so it stays";
+        for (Map.Entry<String, Integer> e : k.brought.entrySet()) {
+            String[] t = e.getKey().split("\\|");
+            if (base.count(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2])) < e.getValue())
+                return "! the store no longer holds " + units(e) + ": part of " + name(k.haul) + " is used, so it stays";
+        }
         for (String t : k.books) { Book b = book(pr, t); if (b != null && !b.readBy.isEmpty()) return "! " + t + " has been read: the pick stays"; }
-        if (h != null) for (Item i : h.items) base.takeUnits(i.type, i.tier, i.rarity, i.count);
+        StringJoiner out = new StringJoiner(" + ");
+        for (Map.Entry<String, Integer> e : k.brought.entrySet()) {
+            String[] t = e.getKey().split("\\|");
+            base.takeUnits(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2]), e.getValue());
+            out.add(units(e));
+        }
         pr.library.removeIf(b -> k.books.contains(b.title));
         pr.hauls.remove(who);
         pr.save();
-        return k.player + "'s " + name(k.haul) + " taken back: " + (h == null ? "" : h.contents()) + " out of the store; " + k.player + " may pick again.";
+        return k.player + "'s " + name(k.haul) + " taken back" + (out.length() == 0 ? "" : ": " + out + " out of the store") + "; " + k.player + " may pick again.";
+    }
+
+    private static String units(Map.Entry<String, Integer> e) {
+        String[] t = e.getKey().split("\\|");
+        return new Item(t[0], Integer.parseInt(t[1]), Integer.parseInt(t[2]), e.getValue(), "", 0, 0, List.of()).text();
     }
 
     /** A character reads a book: once a title a person; an XP book 100 × tier × rarity XP (into his group's pool too, part 6), a skill
@@ -279,9 +321,12 @@ final class Hauls {
     static void page(Player p) {
         Production pr = pr();
         Pick mine = pr.hauls.get(p.getUniqueId().toString());
+        Character c = pl.character(p);
+        double cap = carries(c);
         List<Component> lines = new ArrayList<>();
         lines.add(line("Day D: on the way down from the Jihlava shopping centre into the shelter, each player grabs ONE haul for the base"
-                + " (once). Its items go into the base's store, the bookshop's XP books onto the base's shelf.", NamedTextColor.GRAY));
+                + " (once), as much as he carries without slowing down. Its items go into the base's store, the bookshop's XP books onto the base's shelf.", NamedTextColor.GRAY));
+        lines.add(line(c.name + " runs with " + Math.round(cap) + " kg at full pace (the marching load: Strength, Athletics, Strong Back); any slower and the door is shut. The first things whole, then as much of the rest as still fits: the amounts below are yours.", NamedTextColor.WHITE));
         lines.add(line(mine == null ? "You have not grabbed yours yet." : "You grabbed: " + name(mine.haul) + ".",
                 mine == null ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
         StringJoiner others = new StringJoiner("; ");
@@ -290,7 +335,7 @@ final class Hauls {
         List<Ui.Btn> b = new ArrayList<>();
         for (Haul h : HAULS.values()) {
             long n = pr.hauls.values().stream().filter(k -> k.haul.equals(h.id)).count();
-            b.add(btn(h.name + (n > 0 ? " (" + n + ")" : ""), h.shop + ": " + h.contents() + (h.note.isEmpty() ? "" : " · " + h.note),
+            b.add(btn(h.name + (n > 0 ? " (" + n + ")" : ""), h.shop + ": " + h.contents(cap) + (h.note.isEmpty() ? "" : " · " + h.note),
                     x -> confirm(x, h.id)));
         }
         if (!pr.library.isEmpty()) b.add(btn("The base's books (" + pr.library.size() + ")", "XP books: read each title once", Hauls::library));
@@ -300,7 +345,7 @@ final class Hauls {
     static void confirm(Player p, String id) {
         Haul h = HAULS.get(id);
         if (pr().hauls.containsKey(p.getUniqueId().toString())) { say(p, pick(pr(), pl.base, p, id)); page(p); return; }
-        ask(p, h.name, h.shop + ": " + h.contents() + (h.note.isEmpty() ? "" : ". " + h.note) + ". One haul a player: this is yours?", List.of(),
+        ask(p, h.name, h.shop + ": " + h.contents(carries(pl.character(p))) + (h.note.isEmpty() ? "" : ". " + h.note) + ". One haul a player: this is yours?", List.of(),
                 btn("Grab it", "into the base's store, once", x -> { say(x, pick(pr(), pl.base, x, id)); page(x); }), Hauls::page);
     }
 
@@ -320,6 +365,7 @@ final class Hauls {
             b.add(btn(k.title + (read ? " · read" : " · " + gives), describe(k) + " · brought by " + k.from + " · read by "
                     + (k.readBy.isEmpty() ? "nobody yet" : readers(k)), x -> book(x, k.title)));
         }
+        ShelterStory.kept(pl, b);   // TODO 288: the year in the shelter, once it is over
         if (pr.library.isEmpty()) lines.add(line("No books yet.", NamedTextColor.RED));
         menu(p, "The base's books", lines, b, Works::main);
     }

@@ -163,6 +163,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         ShelterYear.load(getDataFolder().toPath());   // TODO 120: the prologue's events
         ShelterAi.load(getDataFolder().toPath());     // TODO 119: the shelter's AI
         ShelterPeople.load(getDataFolder().toPath()); // TODO 118: who leads the shelter
+        ShelterStory.load(getDataFolder().toPath());  // TODO 288: its year as one story
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
         Venereal.arrivals = this::arrivals;
         Venereal.deaths = this::diseaseDeaths;
@@ -605,11 +606,15 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
 
     /** TODO 120: a day of the shelter year; the players hear the "* " lines, the GM all of them. */
     List<String> shelterDay(long day) {
-        List<String> l = new ArrayList<>(ShelterYear.day(shelterWorld(), day, rnd));
+        List<String> l = new ArrayList<>(ShelterYear.day(shelterWorld(), day, rnd)), part;
+        ShelterStory.write(this, ShelterStory.INSIDE, l);   // TODO 288: each into its chapter of the journal
         for (String s : l) { int i = s.indexOf(", unmet: "); if (s.startsWith("* ") && i > 0) ShelterPeople.unmet(this, s.substring(2, i)); }
-        l.addAll(ShelterAi.day(production, day));   // TODO 119
-        l.addAll(ShelterPeople.day(this, day));     // TODO 118
-        l.addAll(Vitamins.news(this));              // TODO 2
+        l.addAll(part = ShelterAi.day(production, day));   // TODO 119
+        if (day > ShelterAi.YEAR) ShelterStory.write(this, ShelterStory.DOOR, part);   // its weekly warnings are no news
+        l.addAll(part = ShelterPeople.day(this, day));     // TODO 118
+        ShelterStory.write(this, ShelterStory.LEADS, part);
+        l.addAll(part = Vitamins.news(this));              // TODO 2
+        ShelterStory.write(this, ShelterStory.INSIDE, part);
         tellShelter(l);
         ShelterYear.save();
         ShelterAi.save();
@@ -697,17 +702,20 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
     /** TODO 65: a head leaves the count (dead, made a PC): the ids stay 1 … heads, the lists follow. */
     boolean removeHead(String id) {
         boolean ok = roster.pop.removeHead(id, this::renameWorker);
-        if (ok) { roster.save(); production.save(); Crews.save(); Caravans.save(); }
+        if (ok) { buried(1); roster.save(); production.save(); Crews.save(); Caravans.save(); }
         return ok;
     }
+
+    /** TODO 288: behind the shut door a head gone is a head dead: the shelter's journal counts them. */
+    private void buried(int heads) { if (production != null && production.prologue) { ShelterStory.st.dead += heads; ShelterStory.save(); } }
 
     /** TODO 65: several heads leave at once (a fight's dead): the highest ids first, so each rename moves a living head. */
     void removeHeads(java.util.Collection<String> ids) {
         List<String> l = new ArrayList<>(ids);
         l.sort(java.util.Comparator.comparing(Population::headGroup).thenComparing(Population::headIndex, java.util.Comparator.reverseOrder()));
-        boolean any = false;
-        for (String id : l) any |= roster.pop.removeHead(id, this::renameWorker);   // saved once for all: a lost base loses hundreds (0.374.0)
-        if (any) { roster.save(); production.save(); Crews.save(); Caravans.save(); }
+        int gone = 0;
+        for (String id : l) if (roster.pop.removeHead(id, this::renameWorker)) gone++;   // saved once for all: a lost base loses hundreds (0.374.0)
+        if (gone > 0) { buried(gone); roster.save(); production.save(); Crews.save(); Caravans.save(); }
     }
 
     /**
@@ -729,10 +737,10 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
             if (production.prologue) out.addAll(shelterDay(1 + (long) Math.floor(Math.max(0, at - production.prologueStart) / 24)));   // TODO 120
             Vitamins.mood(production, ours);   // TODO 2
             List<String> wants = Wants.day(this, ours);   // the 197th
-            if (production.prologue) tellShelter(wants);
+            if (production.prologue) { tellShelter(wants); ShelterStory.write(this, ShelterStory.LEADS, wants); }
             out.addAll(wants);
             List<String> young = Children.day(this, ours, Math.min(now, at));   // TODO 191
-            if (production.prologue) tellShelter(young);
+            if (production.prologue) { tellShelter(young); ShelterStory.write(this, ShelterStory.INSIDE, young); }
             out.addAll(young);
             politics(ours);   // stage 3: the leader, the government, the offices, the laws
             production.pour(base);   // the mood run: the pubs pour from the store, or the day is dry

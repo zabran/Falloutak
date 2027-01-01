@@ -15546,7 +15546,7 @@
     {
      "type": "Hard armour parts",
      "tier": 3,
-     "count": 70
+     "count": 72
     }
    ],
    "inputs": [
@@ -15747,7 +15747,7 @@
     {
      "type": "Hard weapon parts",
      "tier": 4,
-     "count": 5
+     "count": 20
     }
    ],
    "inputs": [
@@ -20621,7 +20621,7 @@
    "tier": 1,
    "skill": "Engineering",
    "min": 40,
-   "hours": 70,
+   "hours": 86,
    "days": 0,
    "known": "research",
    "makes": [],
@@ -20654,22 +20654,21 @@
      "extra": false
     },
     {
-     "type": "Power",
-     "tier": 3,
-     "count": 820,
-     "rarity": 0,
+     "type": "Salvage",
+     "tier": 4,
+     "count": 410,
+     "rarity": 1,
      "sets_rarity": false,
      "tool": false,
      "extra": false,
      "items": [
-      "Nickel-iron cell",
-      "Car battery"
+      "Electric car"
      ]
     }
    ],
    "research": "Solar array",
    "better": "power from the sun with no fuel: 1.21 a day, x0.47 in winter",
-   "note": "10 kWp of 20 % modules on ~50 m2 of roof [inf]: glass 8.81, aluminium frames 2.13, cells ~0.5 kg a m2; the roof mounting 2.84 kg of aluminium and 1.5 of steel a m2; the inverter ~2.3 kg a kW (IEA PVPS LCI 2020 [R]); two 12.8 kWh LFP stacks of 205 kg (BYD HVS [X]) as Power III; 6.9 worker-hours a kW for rooftop PV (NREL [X])",
+   "note": "10 kWp of 20 % modules on ~50 m2 of roof [inf]: glass 8.81, aluminium frames 2.13, cells ~0.5 kg a m2; the roof mounting 2.84 kg of aluminium and 1.5 of steel a m2; the inverter ~2.3 kg a kW (IEA PVPS LCI 2020 [R]); two 12.8 kWh LFP stacks of 205 kg (BYD HVS [X]): half a wrecked electric car's pack (the fleet mostly electric by 2046, `09f` §2), cut out, its cells tested and put together again, 16 h [inf] (by hand 820 nickel-iron cells were 6 600 h, more than the array ever gives back); 6.9 worker-hours a kW for rooftop PV (NREL [X])",
    "builds": {
     "kind": "Solar array",
     "tier": 3

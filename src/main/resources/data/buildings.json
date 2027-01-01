@@ -234,7 +234,19 @@
    "room": "",
    "use": "the watch",
    "sealed": false,
-   "opens": "leadership"
+   "opens": "leadership",
+   "holds": [
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 10,
+     "what": "gas filters",
+     "names": [
+      "Gas filter"
+     ]
+    }
+   ]
   },
   {
    "key": "wash",
@@ -260,7 +272,39 @@
    "room": "",
    "use": "",
    "sealed": false,
-   "opens": "communication"
+   "opens": "communication",
+   "holds": [
+    {
+     "type": "Wood",
+     "tier": 1,
+     "rarity": 1,
+     "count": 900,
+     "what": "timber props",
+     "names": [
+      "Logs"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 4,
+     "what": "picks and shovels",
+     "names": [
+      "Hand tools"
+     ]
+    },
+    {
+     "type": "Textile",
+     "tier": 2,
+     "rarity": 1,
+     "count": 60,
+     "what": "blankets",
+     "names": [
+      "Woven cloth"
+     ]
+    }
+   ]
   },
   {
    "key": "common",
@@ -277,7 +321,47 @@
    "room": "",
    "use": "",
    "sealed": false,
-   "opens": "communication"
+   "opens": "communication",
+   "holds": [
+    {
+     "type": "Metal",
+     "tier": 1,
+     "rarity": 1,
+     "count": 40,
+     "what": "pipe clamps, offcuts",
+     "names": [
+      "Scrap metal"
+     ]
+    },
+    {
+     "type": "Electronics",
+     "tier": 1,
+     "rarity": 1,
+     "count": 20,
+     "what": "LED strips, fuses",
+     "names": []
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "rarity": 1,
+     "count": 10,
+     "what": "bar stock",
+     "names": [
+      "Recast metal"
+     ]
+    },
+    {
+     "type": "Machinery",
+     "tier": 2,
+     "rarity": 1,
+     "count": 6,
+     "what": "valves, bearings",
+     "names": [
+      "Mechanical parts"
+     ]
+    }
+   ]
   },
   {
    "key": "grow",

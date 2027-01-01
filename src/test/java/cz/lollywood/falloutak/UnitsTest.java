@@ -84,8 +84,8 @@ class UnitsTest extends MockGame {
         Talks.loadWorths();
         Production.Design shiv = Production.design("Knives", "Shiv");
         double parts = shiv.parts.stream().mapToDouble(p -> p.count * Talks.valueD(p.type, p.tier, 1)).sum();
-        assertEquals(Math.round(parts), Talks.worth(Items.madeId(shiv)), "its parts' exact worth (Hard weapon parts I: 1.5 a unit)");
-        assertTrue(Talks.valueD("Hard weapon parts", 1, 1) < 2, "a finer unit keeps its decimals: " + Talks.valueD("Hard weapon parts", 1, 1));
+        assertEquals(Math.round(parts), Talks.worth(Items.madeId(shiv)), "its parts' exact worth (Hard weapon parts I: some 3 a unit)");
+        assertNotEquals(Math.rint(Talks.valueD("Hard weapon parts", 1, 1)), Talks.valueD("Hard weapon parts", 1, 1), "a finer unit keeps its decimals: " + Talks.valueD("Hard weapon parts", 1, 1));
         // a kind's market is set in the OLD units: the split does not shrink it
         double t = (Talks.valueD("Textile", 1, 1) * Units.k("Textile", 1) + Talks.valueD("Textile", 2, 1) * Units.k("Textile", 2)) / 40.0;
         assertEquals(t, Barter.unitScale("Textile"), 1e-9);

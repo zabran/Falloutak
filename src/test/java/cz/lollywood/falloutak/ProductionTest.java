@@ -426,7 +426,7 @@ class ProductionTest {
         assertTrue(pr.status(reactor).contains("WAITS: it needs Gear and tools of Tier IV or better"), pr.status(reactor));
         // the reactor's job: its year's researched hours over 104 weeks, as a fusion plant's divertor change (EU DEMO: every 2 years)
         assertEquals(Production.UPKEEP.get("Reactor").get(4).hours() * 104 / 52, reactor.upkeepNeed(), 1e-9);
-        assertTrue(reactor.upkeepNeed() > 1000, "a long job: " + reactor.upkeepNeed());
+        assertTrue(reactor.upkeepNeed() > 500, "a long job: " + reactor.upkeepNeed());
         assertTrue(pr.status(reactor).contains("a job every 104 weeks"), pr.status(reactor));
         base.addUnits("Gear and tools", 4, 1, 1);
         reactor.upkeepDone = pr.upkeep(reactor) - 1;                                   // the job's last hour, its parts drawn

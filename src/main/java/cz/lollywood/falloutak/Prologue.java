@@ -60,7 +60,9 @@ final class Prologue {
         ShelterAi.save();
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
+        ShelterStory.reset();   // TODO 288
         ShelterPeople.start(pl, gathering);   // TODO 118
+        ShelterStory.save();
         ShelterPeople.save();
         pl.roster.save();
         p.save();
@@ -73,12 +75,13 @@ final class Prologue {
     static String stop(FalloutakPlugin pl) {
         Production p = pl.production;
         if (!p.prologue) return "! the prologue is not running";
-        int d = day(pl);
+        int d = day(pl), people = pl.roster.pop.total();
+        ShelterStory.close(pl, people, ShelterPeople.fate(pl));   // TODO 288: the closing page, out of what there is
         p.prologue = false;
         Vitamins.box(p, pl.base, false);
         p.ground();   // THE 188th: the door is open, the base has its grounds outside
         p.rubble = 0;
-        p.lockDoors(false);
+        for (Production.Space s : p.spaces) if (!s.locked.isEmpty()) p.unlock(s, pl.base);   // every door inside, and what lay behind it
         ShelterPeople.end(pl);
         pl.roster.save();
         ShelterAi.reset();
@@ -111,6 +114,7 @@ final class Prologue {
         List<Component> lines = new ArrayList<>();
         List<Ui.Btn> b = new ArrayList<>();
         for (String s : page(pl)) lines.add(line(s, s.startsWith("Day ") ? NamedTextColor.GOLD : s.startsWith("Notice") ? NamedTextColor.AQUA : NamedTextColor.GRAY));
+        ShelterStory.button(pl, b);   // TODO 288
         ShelterPeople.buttons(pl, p, lines, b);   // TODO 118
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         b.add(btn("The food store", "what there is to eat, how long it lasts and what is missing", x -> Vitamins.page(pl, x)));   // TODO 2
@@ -144,7 +148,7 @@ final class Prologue {
         if (on) ShelterYear.gmButtons(pl, g, lines, b);
         if (on) Vitamins.gmButtons(pl, lines, b);
         if (on) ShelterAi.gmButtons(pl, lines, b);
-        if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting, the door stands open (the players open it themselves on The way out)", x -> { say(x, stop(pl)); gmMenu(pl, x); }));
+        if (on) b.add(btn("End the prologue", "the GM's: the shelter's days stop counting, the door stands open (the players open it themselves on The way out)", x -> { say(x, stop(pl)); ShelterStory.show(pl); gmMenu(pl, x); }));
         Menus.menu(g, "The prologue", lines, b, Menus::gm);
     }
 }

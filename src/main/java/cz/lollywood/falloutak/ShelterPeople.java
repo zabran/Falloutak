@@ -101,6 +101,8 @@ final class ShelterPeople {
         boolean met, ruled, cut, shown, paid;
         /** The players have been told that they are obeyed. */
         boolean told;
+        /** The coach has a place among them again (a peace made); he was brought down the hard way: his record shown, or by force. */
+        boolean place, hurt;
         long metAt, since, offered = -1000, leadSince;
         Map<String, Long> talked = new LinkedHashMap<>();
         /** What he put aside, the {@code tins} and the medicines by the store's row, and what of these there was at first. */
@@ -138,13 +140,9 @@ final class ShelterPeople {
         pop.government = "assembly";   // strangers with nobody's order over them
         pop.leader = "";
         st.coach = COACH;
-        Population.Person c = new Population.Person();   // he came alone: a row of his own, in no group
-        c.name = COACH;
-        c.born = 2002;
-        c.skills.putAll(HIS);
-        c.hp = c.hpMax = Character.blank(COACH, "Human").hpMax();
+        ShelterStory.st.came = 1;
         pop.people.removeIf(x -> x.name.equalsIgnoreCase(COACH));
-        pop.people.add(c);
+        pop.people.add(row(COACH));   // he came alone
     }
 
     private static boolean ours(Population.Group g) { return g != null && g.faction.isEmpty(); }
@@ -172,6 +170,7 @@ final class ShelterPeople {
         if (second && !Gifts.waits(c, "group")) return "! you have your group: " + c.group;
         Population.Group g = pop(pl).groupOrNew(n);
         g.heads = TEN;
+        if (pl.production.prologue) ShelterStory.st.came += TEN;
         if (second) Gifts.took(c, "group"); else c.group = g.name;
         g.leanings.put("kids", 0);
         Children.among(g, children, now(pl), pl.rnd);   // TODO 191: among its ten, nobody added
@@ -279,6 +278,7 @@ final class ShelterPeople {
         for (Map.Entry<String, Double> e : pl.cloutNow().entrySet()) if (e.getValue() >= 0.2 - 1e-9 && !seated.contains(e.getKey()))
             return pop.leader + " gives one of " + e.getKey() + " an office (Groups, The faction): a powerful group without one turns on you" + (calm(pl) ? " from day " + (st.leadSince + SETTLE) : "");
         if (pop.offices.isEmpty()) return pop.leader + " fills the first office (Groups, The faction)";
+        if (adrift(pl)) return st.coach + " has no place among you: make peace with him (Who leads) or give him an office, or he goes when the door opens, and not as a friend";
         return "";
     }
 
@@ -509,6 +509,7 @@ final class ShelterPeople {
             keep(pl);
             return out;
         }
+        st.hurt = true;   // a coup, a murder, the GM's word: nobody asked the people
         List<String> out = new ArrayList<>(List.of("* " + st.coach + " leads no more" + (lead.isEmpty() ? ": nobody does, call a gathering." : ": " + lead + " does.")));
         out.addAll(fell(pl));
         out.addAll(opened(pl));
@@ -578,6 +579,7 @@ final class ShelterPeople {
 
     /** An event of the year met by a player, before everybody's eyes. */
     static void deed(FalloutakPlugin pl, String who, String what) {
+        ShelterStory.write(pl, ShelterStory.INSIDE, what + ": " + who + " met it.");
         if (st.on && !obeyed(pl)) for (Population.Group g : groups(pl)) Society.add(g.players, "", who + ": " + what, DEED, DEED_DAYS, now(pl));
     }
 
@@ -608,7 +610,7 @@ final class ShelterPeople {
     static boolean record() { return st.ruled && !st.shown && !st.aside.isEmpty() && ShelterAi.in(ShelterAi.AUDITOR); }
 
     static List<String> show(FalloutakPlugin pl) {
-        st.shown = true;
+        st.shown = st.hurt = true;
         for (Population.Group g : groups(pl)) Society.add(g.loyaltyLines, "record", "what he put aside", SHOWN, SHOWN_DAYS, now(pl));
         programme(pl);
         return List.of("* The store's record is on every wall: " + hoard() + " signed out \"for the leadership\", the rations cut while the food lasts " + Math.round(ShelterYear.days(pl.shelterWorld()) / 365) + " years.");
@@ -630,9 +632,83 @@ final class ShelterPeople {
         return pl.coupOrBattle(p);
     }
 
+    // ------------------------------------------------------------------ the coach afterwards
+    /** What a peace with him takes: as any talk, more when he was shamed or thrown down; a week between two tries. */
+    static final double PEACE = 50, PEACE_HURT = 70;
+
+    /** The 279th (Marek: *"unless resolved in good way, he could emigrate and turn against them"*): he leads no more, or never did, and has neither an office nor a peace. */
+    static boolean adrift(FalloutakPlugin pl) {
+        return st.on && !st.place && !st.coach.isEmpty() && obeyed(pl) && pop(pl).person(st.coach) != null && !holds(pl);
+    }
+
+    private static boolean holds(FalloutakPlugin pl) { return pop(pl).offices.values().stream().anyMatch(st.coach::equalsIgnoreCase); }
+
+    /** A player makes peace with him, by the better of Rhetorics and Leadership: "" when done, else "! why". */
+    static String peace(FalloutakPlugin pl, Character c) {
+        if (!adrift(pl)) return "! there is nothing to settle with him";
+        String again = Try.again(c, "coach");
+        if (!again.isEmpty()) return again;
+        Try.Roll roll = Feats.by(c, () -> Try.at(c, Math.max(c.skill("Rhetorics"), c.skill("Leadership")), st.hurt ? PEACE_HURT : PEACE, pl.rnd));
+        if (!roll.ok()) { Try.wait(c, "coach", WEEK * 24); return "! he does not want to hear it" + roll.text("Rhetorics or Leadership"); }
+        st.place = true;
+        return "";
+    }
+
+    /** The side quest of the coach who left, by its key in the server's private quests. */
+    static final String GONE = "coach";
+
+    /** It is settled: he is back among us, or has nothing more to tell; either way nobody knows the base from him any more. Its line in the journal. */
+    static String settled(FalloutakPlugin pl, String how) {
+        ShelterStory.State s = ShelterStory.st;
+        if (!s.told.isEmpty()) { Raids.st.told.remove(s.told); Raids.save(); }
+        String name = s.gone.isEmpty() ? COACH : s.gone;
+        if (how.equals("back") && pop(pl).person(name) == null) { pop(pl).people.add(row(name)); pl.roster.save(); }
+        s.gone = s.told = "";
+        ShelterStory.save();
+        return how.equals("back") ? name + " lives with you again." : "They have nothing more to hear from " + name + ".";
+    }
+
+    /** His row: a man of his own, in no group. */
+    private static Population.Person row(String name) {
+        Population.Person c = new Population.Person();
+        c.name = name;
+        c.born = 2002;
+        c.skills.putAll(HIS);
+        c.hp = c.hpMax = Character.blank(name, "Human").hpMax();
+        return c;
+    }
+
+    /**
+     * The door opens: what becomes of him, in a line ("" when there is none). With an office or a peace he stays. Else he goes the first
+     * night, to those in reach who would come for the base, and they know all about it ({@link Held#TOLD_DAYS}); where he is only the GM hears.
+     */
+    static String fate(FalloutakPlugin pl) {
+        Population pop = pop(pl);
+        if (st.ruled) { pop.leader = ""; fell(pl); }   // with the door open nobody has to follow him
+        Population.Person c = st.on && !st.coach.isEmpty() ? pop.person(st.coach) : null;
+        if (c == null) return "";
+        if (holds(pl)) return st.coach + " keeps his office: he has found what he is good for.";
+        if (st.place) return st.coach + " stays: he has a place among you.";
+        pop.people.remove(c);
+        String to = "";
+        for (Raids.Near n : Raids.near()) if (to.isEmpty() && Raids.will(n.key()) != Raids.Will.STAY) to = n.key();
+        if (!to.isEmpty()) { Raids.st.told.put(to, now(pl) + Held.TOLD_DAYS * 24); Raids.save(); }
+        ShelterStory.st.gone = st.coach;
+        ShelterStory.st.told = to;
+        Quests.Def d = Quests.defs.get(GONE);   // the 280th: *"if he leaves, turn it into a trivial side quest"*, in the server's private file
+        Player who = ShelterAi.voters().stream().findFirst().orElse(null);
+        if (d != null && who != null && !Quests.live(GONE)) Quests.take(who, pl.character(who), d);
+        tellGm("the coach: " + st.coach + " has left the base" + (to.isEmpty() ? "; nobody hostile lives in reach, so he is on the road" : " and gone to " + Reputation.name(to) + ": they know all about the base, for "
+                + Math.round(Held.TOLD_DAYS / 30) + " months their raids on it are twice as likely") + ". He talks well and bears you a grudge" + (d != null && who != null ? "; the side quest about him has begun." : ": yours to play."));
+        return st.coach + " had no place among you. The first night outside he took his things and went, and he knows every door, every store and all your names.";
+    }
+
     // ------------------------------------------------------------------ the pages
     /** What everyone hears, and the GM. */
-    static void tell(FalloutakPlugin pl, List<String> lines) { pl.tellShelter(lines); for (String s : lines) tellGm("shelter: " + s); }
+    static void tell(FalloutakPlugin pl, List<String> lines) {
+        for (String s : lines) ShelterStory.write(pl, !st.met && s.contains(" helped") ? ShelterStory.STAIRS : ShelterStory.LEADS, List.of(s));
+        pl.tellShelter(lines);
+        for (String s : lines) tellGm("shelter: " + s); }
 
     static void buttons(FalloutakPlugin pl, Player p, List<Component> lines, List<Ui.Btn> b) {
         if (!st.on) return;
@@ -726,6 +802,17 @@ final class ShelterPeople {
                             form("Rise now", "", (v, y) -> { List<String> r = rise(pl); for (String l : r) Menus.say(y, l); for (String l : r) tellGm("society: " + l); keep(pl); again.accept(y); }), again)));
             lines.add(line("Or your own way: tell the GM.", NamedTextColor.GRAY));
         }
+        if (adrift(pl)) {
+            lines.add(line(st.coach + " has no place among you. He still talks well, and nobody listens. When the door opens he will go, and not as a friend.", NamedTextColor.YELLOW));
+            double s = Math.max(c.skill("Rhetorics"), c.skill("Leadership")), need = st.hurt ? PEACE_HURT : PEACE;
+            if (mine) b.add(btn("Make peace with " + st.coach, "the better of your Rhetorics and Leadership " + Math.round(s) + " against " + Txt.f(need) + (st.hurt ? " (he was shamed before everybody)" : "") + ", " + Try.odds(s, need)
+                    + "; once a week each. An office (Groups, The faction) settles it too", x -> {
+                String r = peace(pl, pl.character(x));
+                if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(need, false), "peace with the coach"); tell(pl, List.of("* " + pl.character(x).name + " made peace with " + st.coach + ": he has a place among you.")); } else say(x, r);
+                keep(pl);
+                again.accept(x);
+            }));
+        }
         if (st.met && !obeyed(pl) && mine) Menus.schemes(p, b, again);   // the 195th: Groups and The faction only to read till one of them leads
         Menus.menu(p, "Who leads", lines, b, x -> Prologue.menu(pl, x));
     }
@@ -810,14 +897,14 @@ final class ShelterPeople {
             for (Player o : Bukkit.getOnlinePlayers()) { Character c = pl.character(o); if (Cos.created(c) && !c.name.isBlank() && !o.hasPermission("falloutak.gm")) pcs.add(c.name); }
             if (!pcs.isEmpty()) b.add(btn("The players take power their own way", "whatever they thought of: who leads now", x -> Menus.pick(x, "Who leads now?", "", pcs, s -> s, s -> "", (y, s) -> { tell(pl, power(pl, s, "their own way")); keep(pl); back.accept(y); }, back)));
         }
+        if (adrift(pl)) b.add(btn("The coach has his place", "settled the players' own way: he stays when the door opens", x -> { st.place = true; tell(pl, List.of("* " + st.coach + " has a place among you.")); keep(pl); back.accept(x); }));
         if (coach(pl)) b.add(btn("The coach: " + st.coach + ", Rhetorics " + Math.round(pl.skillOf(st.coach, "Rhetorics")), "his name and how well he talks, yours to change", x -> Menus.ask(x, "The coach", "", List.of(
                 Ui.In.text("n", Component.text("Name")).initial(st.coach).maxLength(40).build(), Ui.In.numberRange("r", Component.text("Rhetorics"), 30, 200).step(5f).initial(Math.clamp(Math.round(pl.skillOf(st.coach, "Rhetorics")), 30, 200)).width(300).build()),
                 form("Set", "", (v, y) -> { pop(pl).person(st.coach).skills.put("Rhetorics", Math.round(v.getFloat("r"))); rename(pl, v.getText("n").trim()); keep(pl); back.accept(y); }), back)));
     }
 
-    /** The prologue ends: with the door open nobody has to follow the coach; the groups stay what they are. */
+    /** The prologue ends ({@link #fate} before it): the groups stay what they are. */
     static void end(FalloutakPlugin pl) {
-        if (st.ruled) { pop(pl).leader = ""; fell(pl); }
         if (st.on) tell(pl, OUT);
         reset();
         save();

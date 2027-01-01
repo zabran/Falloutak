@@ -1561,6 +1561,8 @@ class WorthSim extends MockGame {
         for (Fighter f : FIGHTERS) fs.put(f.name(), f.a());
         all.put("fighters", fs);
         if (only.isEmpty() || System.getenv().containsKey("FALLOUTAK_SIM_ARMOUR")) {
+            // the armours in parts (next22/parts.py): only those whose name FALLOUTAK_SIM_ARMOUR matches; empty or 1 = all
+            String suits = System.getenv().getOrDefault("FALLOUTAK_SIM_ARMOUR", "").replaceAll("^1?$", ".*");
             Map<String, Object> as = new LinkedHashMap<>();
             rnd = new Random(11);
             double none = killTime(List.of());
@@ -1571,6 +1573,7 @@ class WorthSim extends MockGame {
             md.append("\n| armour | kg | AP | D (the fire a kill of him costs / unarmoured) | D against blows | O (his own kill rate) |\n|---|---|---|---|---|---|\n");
             Map<Integer, Double> eAt = new LinkedHashMap<>();
             for (Data.Armour a : Data.ARMOUR.values()) {
+                if (!a.name().matches(suits)) continue;
                 rnd = new Random(a.name().hashCode());
                 double d = killTime(List.of(a.name())) / none;
                 rnd = new Random(a.name().hashCode() + 1);
@@ -1585,13 +1588,14 @@ class WorthSim extends MockGame {
                 md.append(String.format(Locale.ROOT, "| %s | %.1f | %d | %.3f | %.3f | %.3f |%n", a.name(), a.weightKg(), ap, d, dm, o));
             }
             for (Data.Armour a : Data.ARMOUR.values()) {   // the 114th: a partial set as a full suit of its own protection
-                if (a.pieces().containsAll(HIT_SLOTS) || as.containsKey(a.name() + FULL)) continue;   // a suit is measured as it is; a lone piece (the boots too: TODO 123, they take their hits) as if it covered all
+                if (!a.name().matches(suits) || a.pieces().containsAll(HIT_SLOTS) || as.containsKey(a.name() + FULL)) continue;   // a suit is measured as it is; a lone piece (the boots too: TODO 123, they take their hits) as if it covered all
                 String nm = a.name() + FULL;
                 rnd = new Random(nm.hashCode());
                 double d = killTime(List.of(nm)) / none;
                 rnd = new Random(nm.hashCode() + 1);
                 double dm = blows ? killTime(List.of(nm), MELEE_THREATS) / noneM : 0;
                 int ap = classAp(List.of(a.name()));
+                if (!eAt.containsKey(ap)) { rnd = new Random(8 + ap); eAt.put(ap, (Double) weapon(ref, ap).get("E")); }
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("D", d); m.put("D_melee", dm); m.put("O", eAt.get(ap) / eAt.get(0)); m.put("ap", ap); m.put("full", a.name());
                 as.put(nm, m);
@@ -1605,12 +1609,14 @@ class WorthSim extends MockGame {
             combos.put("Ballistic helmet + Bio-silk vest + Ballistic leg plates + Army boots",
                     List.of("Ballistic helmet", "Bio-silk vest", "Ballistic leg plates", "Army boots"));
             for (Map.Entry<String, List<String>> e : combos.entrySet()) {
+                if (!e.getKey().matches(suits)) continue;
                 rnd = new Random(e.getKey().hashCode());
                 double d = killTime(e.getValue()) / none;
                 rnd = new Random(e.getKey().hashCode() + 1);
                 double dm = blows ? killTime(e.getValue(), MELEE_THREATS) / noneM : 0;
                 int ap = classAp(e.getValue());
                 if (!eAt.containsKey(ap)) { rnd = new Random(8 + ap); eAt.put(ap, (Double) weapon(ref, ap).get("E")); }
+                if (!eAt.containsKey(0)) { rnd = new Random(8); eAt.put(0, (Double) weapon(ref, 0).get("E")); }
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("D", d); m.put("D_melee", dm); m.put("O", eAt.get(ap) / eAt.get(0)); m.put("ap", ap); m.put("pieces", e.getValue());
                 as.put(e.getKey(), m);
