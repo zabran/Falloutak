@@ -577,10 +577,14 @@ public final class Character {
     /** Sounds the body makes (a shock, the heart stopping): the model has no player, the HUD plays them ({@link Sfx}). */
     public final transient List<String> cues = new ArrayList<>();
 
-    /** The news since it was last read, or null. */
+    /** The most news told at once: weeks of a body in crisis nobody looked at made one line of 100 kB, more than a client's message can hold (the bots, 0.389.0). */
+    static final int NEWS_MOST = 20;
+
+    /** The news since it was last read (the last {@link #NEWS_MOST} of them), or null. */
     public String takeNews() {
         if (news.isEmpty()) return null;
-        String s = String.join("; ", news);
+        int more = news.size() - NEWS_MOST;
+        String s = (more > 0 ? more + " things before that; " : "") + String.join("; ", news.subList(Math.max(0, more), news.size()));
         news.clear();
         return s;
     }

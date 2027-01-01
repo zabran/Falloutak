@@ -712,6 +712,8 @@ final class Production {
         /** This run: the work done (in hours at the minimum skill), when its inputs were taken (world hours), the extra in use. */
         double work, startedAt = -1;
         boolean inputsTaken, extra;
+        /** The 281st: no Tier I tool in the store, so this run goes with what lies about ({@link Production#BARE}). */
+        boolean bare;
         /** 52nd: the tier of the Gear and tools this run's tool input took (a better one than asked serves and speeds it); 0 = none. */
         int toolTier;
         /** 183 (Marek's 124th: *"yes, heigher tier can also be used for lower tier job"*): the player's choice at the start (a dearer thing
@@ -1128,7 +1130,7 @@ final class Production {
         int n = 0;
         vit.perHead = perHead;
         for (Stock s : SHELTER_STORES) {
-            if (perHead && !(s.type.equals("Food") && !Vitamins.holds(s.tier, s.rarity))) continue;
+            if (perHead && Vitamins.share(s)) continue;   // those come with each group
             base.addUnits(s.type, s.tier, s.rarity, s.count, s.names);
             n += s.count;
         }
@@ -3175,7 +3177,7 @@ final class Production {
         b.job.waiting = "";
         if (free > 0 && (b.kind() == null || !b.kind().automatic)) b.ranHours += dt;
         if (Research.theory(r)) { Research.theoryHour(this, b, r, crew, free * efficiency(b), dt, wf, out); return; }   // part 8
-        b.job.work += free * efficiency(b) * (foreman ? 1.25 : 1) * (b.job.extra ? 1.5 : 1);
+        b.job.work += free * efficiency(b) * (foreman ? 1.25 : 1) * (b.job.extra ? 1.5 : 1) * (b.job.bare ? BARE : 1);
         if (land) b.job.work = Math.min(can, b.job.work);
         if (b.job.work >= need(b, r, hands) - 1e-9) {
             double ready = b.job.startedAt + r.days * 24;
@@ -3183,6 +3185,12 @@ final class Production {
             else if (setsAside(b, r)) { asideReady = ready; try { finish(b, r, base, wf, hands, out); } finally { asideReady = -1; } }   // 40th
         }
     }
+
+    /** The 281st (Marek: *"they must be able to dig out without any issue, no matter what is left"*): a Tier I tool is a stone, a bed's leg, a bar; a job
+     *  that wants one and finds none goes on with what lies about, half as fast [the half mine]. A better tool (Tier II on) has nothing to stand in for it. */
+    static final double BARE = 0.5;
+
+    static boolean bare(Base base, Ttr i) { return equipment(i) && i.tier <= 1 && bestTool(base, i) == 0; }
 
     /** A recipe that takes found junk apart (Salvager, 02c: *"taking items apart gives +50 % materials"*): Salvage is its only input. */
     static boolean salvage(Recipe r) {
@@ -3346,7 +3354,7 @@ final class Production {
         StringJoiner miss = new StringJoiner(", ");
         for (Ttr i : r.inputs) {   // 0.60.0: a named input only while one of its items is unlocked (salt: brought in, later traded)
             if (i.extra) continue;      // 0.61.0: a named EXTRA (the salt lick) is only left out, never a reason to wait
-            if (equipment(i) && bestTool(base, i) > i.tier) continue;   // 52nd: a better tool serves, whatever name the recipe asked
+            if (equipment(i) && bestTool(base, i) > i.tier || bare(base, i)) continue;   // 52nd: a better tool serves, whatever name the recipe asked
             boolean named = i.items != null && !i.items.isEmpty();
             if (!named) {               // RULED 12-07 (3): a nameless input (a part, a reagent) waits while its row is locked
                 if (base.rowLocked(i.type, i.tier)) miss.add(i.count + " " + Base.rowKey(i.type, i.tier) + " (locked)");
@@ -3357,13 +3365,14 @@ final class Production {
         }
         if (miss.length() > 0) return miss.toString();
         for (Ttr i : r.inputs) {
-            if (i.extra) continue;
-            int have = i.tool ? (equipment(i) ? Math.min(1, bestTool(base, i)) : base.count(i.type, i.tier, 0)) : 0;
-            if (!i.tool) for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers); tt++) have += base.count(i.type, tt, wantRarity(b, i));
-            if (have < (i.tool ? 1 : need(b, r, i, crew))) miss.add((i.tool ? Research.count(r, i, crew) : need(b, r, i, crew)) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
+            if (i.extra || bare(base, i)) continue;
+            double have = i.tool ? (equipment(i) ? Math.min(1, bestTool(base, i)) : base.count(i.type, i.tier, 0)) : 0;
+            if (!i.tool) for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers); tt++) have += base.count(i.type, tt, wantRarity(b, i)) * like(i, tt);
+            if (have + 1e-6 < (i.tool ? 1 : need(b, r, i, crew))) miss.add((i.tool ? Research.count(r, i, crew) : need(b, r, i, crew)) + " " + i.type + " " + Rules.roman(i.tier) + (i.sets_rarity && b.job.rarity > 1 ? " R" + b.job.rarity : ""));
         }
         if (miss.length() > 0) return miss.toString();
         b.job.toolTier = 0;
+        b.job.bare = r.inputs.stream().anyMatch(i -> bare(base, i));
         for (Ttr i : r.inputs) if (equipment(i)) b.job.toolTier = Math.max(b.job.toolTier, bestTool(base, i));
         int rarity = 99;
         for (Ttr i : r.inputs) {
@@ -3376,13 +3385,14 @@ final class Production {
                 b.job.extra = open && base.count(i.type, i.tier, rr) >= xn && base.takeUnits(i.type, i.tier, rr, xn) > 0;
                 continue;
             }
-            int used = 99, left = need(b, r, i, crew);
-            for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers) && left > 0; tt++) {   // the exact tier first, then a better one
-                int n = Math.min(left, base.count(i.type, tt, wantRarity(b, i)));
+            int used = 99;
+            double left = need(b, r, i, crew);
+            for (int tt = fromTier(r, i, b.job.betterTiers); tt <= topTier(r, i, b.job.betterTiers) && left > 1e-6; tt++) {   // the exact tier first, then a better one
+                int n = Math.min((int) Math.ceil(left / like(i, tt) - 1e-6), base.count(i.type, tt, wantRarity(b, i)));
                 if (n <= 0) continue;
                 if ("Seeds".equals(i.type)) b.job.seedTier = tt;   // TODO 79
                 used = Math.min(used, base.takeUnits(i.type, tt, wantRarity(b, i), n));
-                left -= n;
+                left -= n * like(i, tt);
             }
             if (i.sets_rarity) rarity = Math.min(rarity, used);
         }
@@ -3501,6 +3511,10 @@ final class Production {
      *  weapons' and armour's parts are other things by tier, and a better Gear and tools serves only as a tool (52nd). */
     static final Set<String> STANDS_IN = Set.of("Metal", "Machinery", "Electronics", "Stone and glass", "Wood", "Textile", "Chemicals",
             "Power", "Fuel", "Food");
+
+    /** How many of an input's units one unit of tier {@code tt} stands for: as much of the thing, by the rows' finer units ({@link Units}: a unit of woven
+     *  cloth is six of rags). Unit for unit since A9 (0.281.0), cloth sewn for rags cost six times itself, a lamp's board a third. */
+    static double like(Ttr i, int tt) { return Units.k(i.type, i.tier) / (double) Units.k(i.type, tt); }
 
     static int topTier(Recipe r, Ttr i, boolean better) {
         if (better && potatoSeed(r, i)) return SEED_CLEAN;   // TODO 79: the clean seed potatoes stand in for the saved seed
@@ -3795,7 +3809,8 @@ final class Production {
         Recipe r = b.job == null ? null : recipe(b.job.recipe);
         sb.append(r == null ? "no job" : r.name + (b.job.runs == 0 ? " (until stopped" : " (" + b.job.done + " of " + b.job.runs) + ", this run "
                 + Math.round(100 * Math.min(1, b.job.work / Math.max(0.01, r.hours * toolFactor(b, r) * Fields.plots(b) * b.job.tilth))) + " %)"
-                + (toolFactor(b, r) < 1 ? " · its tools: " + Txt.f(r.hours * toolFactor(b, r)) + " h of the recipe's " + Txt.f(r.hours) : ""));
+                + (toolFactor(b, r) < 1 ? " · its tools: " + Txt.f(r.hours * toolFactor(b, r)) + " h of the recipe's " + Txt.f(r.hours) : "")
+                + (b.job.bare ? " · no tool: with what lies about, half as fast" : ""));
         sb.append(" · crew ").append(b.crew.size()).append(b.site ? "" : "/" + b.slots());
         if (b.kind() != null && b.kind().fuel_water > 0 && b.fuelStock >= 0)   // the 119th
             sb.append(" · heavy water for ").append(Math.round(b.fuelStock)).append(" days");

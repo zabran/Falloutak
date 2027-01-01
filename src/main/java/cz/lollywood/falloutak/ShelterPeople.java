@@ -103,6 +103,9 @@ final class ShelterPeople {
         boolean told;
         /** The coach has a place among them again (a peace made); he was brought down the hard way: his record shown, or by force. */
         boolean place, hurt;
+        /** Who killed him, and on which day ("" he lives, or went). */
+        String killer = "";
+        long killed;
         long metAt, since, offered = -1000, leadSince;
         Map<String, Long> talked = new LinkedHashMap<>();
         /** What he put aside, the {@code tins} and the medicines by the store's row, and what of these there was at first. */
@@ -654,6 +657,34 @@ final class ShelterPeople {
         return "";
     }
 
+    /**
+     * The 281st (Marek: *"they can also just kill him. The most natural solution in the wastelands."*): before everybody's eyes, on any day, whatever he is then. No roll: he has a
+     * microphone. Those behind him take it as a murder found out ({@link Society#FOUND_LOSS}, a scheme's own): against who leads once a player does, before it
+     * against the players; his orders and his hoard end as when he falls. In secret it is a scheme (Lore `06e` §2).
+     */
+    static List<String> kill(FalloutakPlugin pl, String who) {
+        Population pop = pop(pl);
+        Population.Person him = st.on && !st.coach.isEmpty() ? pop.person(st.coach) : null;
+        if (him == null) return List.of("! he is not here");
+        List<String> all = new ArrayList<>(List.of(st.coach));
+        all.addAll(st.standing);
+        boolean behind = !obeyed(pl), led = st.ruled;
+        List<Population.Group> his = groups(pl).stream().filter(g -> behind && backs(pl, g, all).equals(st.coach)).toList();
+        st.killer = who;
+        st.killed = Prologue.day(pl);
+        List<String> out = new ArrayList<>(List.of("* " + who + " has killed " + st.coach + (his.isEmpty() ? ". Nobody asks why." : " before everybody's eyes. "
+                + String.join(", ", his.stream().map(g -> g.name).toList()) + (his.size() == 1 ? " was" : " were") + " behind him, and will not forget it soon.")));
+        pop.people.remove(him);
+        pop.offices.values().removeIf(st.coach::equalsIgnoreCase);
+        ShelterStory.st.dead++;
+        ShelterStory.save();
+        if (led) { pop.leader = ""; out.addAll(sync(pl)); }
+        for (Population.Group g : his) Society.add(g.players, "killed", "you killed " + st.coach, -Society.FOUND_LOSS, Society.SWAY_DAYS, now(pl));
+        programme(pl);
+        keep(pl);
+        return out;
+    }
+
     /** The side quest of the coach who left, by its key in the server's private quests. */
     static final String GONE = "coach";
 
@@ -686,7 +717,7 @@ final class ShelterPeople {
         Population pop = pop(pl);
         if (st.ruled) { pop.leader = ""; fell(pl); }   // with the door open nobody has to follow him
         Population.Person c = st.on && !st.coach.isEmpty() ? pop.person(st.coach) : null;
-        if (c == null) return "";
+        if (c == null) return st.killer.isEmpty() ? "" : st.coach + " stays under the rubble of the stairwell. " + st.killer + " killed him on day " + st.killed + ", and nobody outside will hear of your doors from him.";
         if (holds(pl)) return st.coach + " keeps his office: he has found what he is good for.";
         if (st.place) return st.coach + " stays: he has a place among you.";
         pop.people.remove(c);
@@ -813,6 +844,10 @@ final class ShelterPeople {
                 again.accept(x);
             }));
         }
+        if (mine && st.on && !st.coach.isEmpty() && pop.person(st.coach) != null)
+            b.add(btn("Kill " + st.coach, "before everybody's eyes; he has a microphone, no roll. Whoever is behind him holds it against you: −" + Txt.f(Society.FOUND_LOSS) + " for " + Txt.f(Society.SWAY_DAYS) + " days" + (st.met ? " (in secret: Start a scheme)" : ""),
+                    x -> Menus.ask(x, "Kill " + st.coach, "He is in the middle of a sentence. He will not be there for its end.", List.of(),
+                            form("Kill him", "", (v, y) -> { tell(pl, kill(pl, pl.character(y).name)); again.accept(y); }), again)));
         if (st.met && !obeyed(pl) && mine) Menus.schemes(p, b, again);   // the 195th: Groups and The faction only to read till one of them leads
         Menus.menu(p, "Who leads", lines, b, x -> Prologue.menu(pl, x));
     }

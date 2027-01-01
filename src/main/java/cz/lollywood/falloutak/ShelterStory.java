@@ -132,8 +132,6 @@ final class ShelterStory {
     /** What still keeps them in: the bolts, the rubble, and that none of them leads (the 279th: the faction is theirs before the door opens). */
     static List<String> ready(FalloutakPlugin pl) {
         List<String> l = new ArrayList<>(ShelterAi.bars(pl.production));
-        double left = pl.production.rubble, logs = Math.ceil(left / Production.DIG.way_run) * Production.DIG.way_run * 10;
-        if (left > 0 && pl.base.count("Wood", 1, 0) < logs) l.add("the digging wants " + Math.round(logs) + " kg of timber for props, and the store has " + pl.base.count("Wood", 1, 0) + (pl.production.space("storeroom") != null && !pl.production.space("storeroom").locked.isEmpty() ? " (the store room is locked)" : ""));
         if (!ShelterPeople.obeyed(pl)) l.add("none of you leads the shelter, and the people go out behind a leader of theirs (Who leads)");
         return l;
     }

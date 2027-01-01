@@ -119,11 +119,14 @@ final class Vitamins {
     /** The shelter's first half year: the potatoes in its food store are all of one age and do not rot yet. */
     static boolean keeping(Production pr) { return pr.prologue && pr.day - pr.prologueStart / 24 <= KEEPS; }
 
+    /** What of the shelter's stores is counted by the head (the potatoes, the tablets); the rest stands there on day D whoever comes. */
+    static boolean share(Production.Stock s) { return s.type.equals("Medicine") || s.type.equals("Food") && holds(s.tier, s.rarity); }
+
     /** The people who come down bring their share of the bunks' potatoes and tablets (RULED: 45 and 55 a person). */
     static void arrive(Production pr, Base base, int heads) {
         if (!pr.vit.perHead || base == null) return;
         for (Production.Stock s : Production.SHELTER_STORES) {
-            if (s.type.equals("Food") && !holds(s.tier, s.rarity)) continue;
+            if (!share(s)) continue;
             int n = (int) Math.ceil(s.count * heads / (double) BUNKS - 1e-9);   // a bottle begun is a bottle
             if (s.type.equals("Medicine")) pr.vit.tablets += n * Meds.VITAMIN_C_DAYS; else base.addUnits(s.type, s.tier, s.rarity, n, s.names);
         }

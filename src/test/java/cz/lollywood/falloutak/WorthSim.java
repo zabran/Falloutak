@@ -1413,6 +1413,7 @@ class WorthSim extends MockGame {
                 Production.Design d = li < ls.size() ? ls.get(li) : null;
                 loadKey = d == null ? null : d.category + "|" + d.name;
                 loadMods = d == null ? new double[]{0, 0} : new double[]{d.dmg == null ? 0 : d.dmg, d.pen == null ? 0 : d.pen};
+                if (d != null && Battle.HOT_CHAMBER.equals(w.provides) && !Battle.HOT_CHAMBER.equals(d.needs)) loadMods[0] = Battle.todaysLoad(loadMods[0]);   // the battle's own (TODO 108): left out until 0.389.0, so a 2040s load was worth no more than today's
                 rnd = new Random(w.name.hashCode());
                 Map<String, Object> oi = weapon(w, 0);
                 if (d != null) {

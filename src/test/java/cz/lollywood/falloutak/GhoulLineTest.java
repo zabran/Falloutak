@@ -283,4 +283,16 @@ class GhoulLineTest {
         h.necrosis = false;
         assertEquals(st, h.attr(Rules.S, true), "and cured");
     }
+
+    /** A body nobody looked at for weeks: the last of its news, never more than a message holds (the bots' round of 0.389.0: 100 kB). */
+    @Test
+    void newsNobodyReadIsToldByItsEnd() {
+        Character c = new Character();
+        for (int i = 1; i <= 1000; i++) c.news.add("thing " + i);
+        String s = c.takeNews();
+        assertTrue(s.startsWith("980 things before that; thing 981;") && s.endsWith("thing 1000"), s);
+        assertNull(c.takeNews(), "read once");
+        c.news.add("one");
+        assertEquals("one", c.takeNews());
+    }
 }

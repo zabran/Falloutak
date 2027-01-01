@@ -225,7 +225,8 @@ class DiggingTest {
         Production pr = shelter();
         Production.Recipe r = ProductionTest.recipe(Production.DIG_ID);
         assertTrue(r.atStart());
-        assertEquals(Production.DIG.m2 * Production.DIG.high * Production.DIG.rock_h, r.hours, 1e-9, "10 m2 x 4 m x 10 h a m3");
+        assertEquals(Production.DIG.m2 * Production.DIG.high * Production.DIG.rock_h * 1.5, r.hours, 1e-9, "10 m2 x 4 m x 10 h a m3, half as long again with no props (the 281st)");
+        assertTrue(r.inputs.stream().allMatch(i -> i.extra || Production.equipment(i) && i.tier == 1), "nothing it cannot do without");
         ProductionTest.Crew wf = new ProductionTest.Crew(ProductionTest.worker("D", "Survival", 40));
         Base base = stocked(r, 2);
         assertFalse(pr.digging());

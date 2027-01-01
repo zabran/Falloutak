@@ -112,6 +112,56 @@
     "Grain",
     "Tinned food"
    ]
+  },
+  {
+   "type": "Wood",
+   "tier": 2,
+   "rarity": 1,
+   "count": 3700,
+   "what": "the boards of the pallets under the food",
+   "names": [
+    "Planks"
+   ]
+  },
+  {
+   "type": "Wood",
+   "tier": 1,
+   "rarity": 1,
+   "count": 1300,
+   "what": "the pallets' blocks",
+   "names": [
+    "Logs"
+   ]
+  },
+  {
+   "type": "Textile",
+   "tier": 2,
+   "rarity": 1,
+   "count": 1450,
+   "what": "spare bedding",
+   "names": [
+    "Woven cloth"
+   ]
+  },
+  {
+   "type": "Metal",
+   "tier": 1,
+   "rarity": 1,
+   "count": 300,
+   "what": "the food store's emptied racks",
+   "names": [
+    "Scrap metal"
+   ]
+  },
+  {
+   "type": "Fuel",
+   "tier": 2,
+   "rarity": 1,
+   "count": 400,
+   "what": "the kitchen's cooking oil",
+   "names": [
+    "Rapeseed oil"
+   ]
   }
  ],
  "spaces": [
@@ -263,7 +313,40 @@
    "room": "",
    "use": "",
    "sealed": false,
-   "opens": "leadership"
+   "opens": "leadership",
+   "holds": [
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "rarity": 1,
+     "count": 700,
+     "what": "bricks and panes for its benches",
+     "names": [
+      "Brick",
+      "Rough glass"
+     ]
+    },
+    {
+     "type": "Metal",
+     "tier": 2,
+     "rarity": 1,
+     "count": 75,
+     "what": "pipes and frames",
+     "names": [
+      "Recast metal"
+     ]
+    },
+    {
+     "type": "Gear and tools",
+     "tier": 2,
+     "rarity": 1,
+     "count": 75,
+     "what": "its instruments, still in crates",
+     "names": [
+      "Hand tools"
+     ]
+    }
+   ]
   },
   {
    "key": "storeroom",
@@ -298,10 +381,21 @@
      "type": "Textile",
      "tier": 2,
      "rarity": 1,
-     "count": 60,
+     "count": 300,
      "what": "blankets",
      "names": [
       "Woven cloth"
+     ]
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 2,
+     "rarity": 1,
+     "count": 100,
+     "what": "the builders' spare bricks and panes",
+     "names": [
+      "Brick",
+      "Rough glass"
      ]
     }
    ]
@@ -370,7 +464,37 @@
    "room": "",
    "use": "",
    "sealed": false,
-   "opens": "leadership"
+   "opens": "leadership",
+   "holds": [
+    {
+     "type": "Electronics",
+     "tier": 3,
+     "rarity": 1,
+     "count": 60,
+     "what": "grow lamps in their boxes",
+     "names": []
+    },
+    {
+     "type": "Stone and glass",
+     "tier": 1,
+     "rarity": 1,
+     "count": 40,
+     "what": "trays of clay pebbles",
+     "names": [
+      "Clay"
+     ]
+    },
+    {
+     "type": "Seeds",
+     "tier": 3,
+     "rarity": 1,
+     "count": 4,
+     "what": "the seed stock",
+     "names": [
+      "Seed potatoes"
+     ]
+    }
+   ]
   },
   {
    "key": "reserve",

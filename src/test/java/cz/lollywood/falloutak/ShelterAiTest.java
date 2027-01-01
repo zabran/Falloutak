@@ -265,7 +265,7 @@ class ShelterAiTest {
         Production pr = shelter();
         Production.Recipe r = Production.RECIPES.get(Production.WAY_ID);
         assertEquals(72, pr.rubble);
-        assertEquals(48, r.hours, "12 m3 at 4 work-hours");
+        assertEquals(72, r.hours, "12 m3 at 4 work-hours, half as long again with no props (the 281st)");
         assertTrue(pr.siteRecipes("Base").contains(r));
         Base base = DiggingTest.stocked(r, 6);
         ProductionTest.Crew wf = DiggingTest.crew();

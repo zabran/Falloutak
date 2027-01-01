@@ -5671,7 +5671,7 @@
    "tier": 1,
    "skill": "Survival",
    "min": 20,
-   "hours": 400,
+   "hours": 600.0,
    "days": 0,
    "known": "start",
    "makes": [
@@ -5687,10 +5687,11 @@
      "tier": 1,
      "count": 400,
      "rarity": 0,
-     "sets_rarity": true,
+     "sets_rarity": false,
      "tool": false,
-     "extra": false,
+     "extra": true,
      "items": [
+      "Sticks and deadwood",
       "Logs"
      ]
     },
@@ -5707,7 +5708,7 @@
      ]
     }
    ],
-   "note": "10 m2 of new floor, 4 m high: 40 m3 of rock at 10 work-hours a m3 (the ILO/ASIST hand norms [X]); the spoil swells ~70 % (FHWA [R]) and is mostly waste: the usable stone is what the same work would gather [m]; 400 kg of logs for the props (the cave-in #11)"
+   "note": "10 m2 of new floor, 4 m high: 40 m3 of rock at 10 work-hours a m3 (the ILO/ASIST hand norms [X]); the spoil swells ~70 % (FHWA [R]) and is mostly waste: the usable stone is what the same work would gather [m]; 400 kg of wood for the props saves a third of the time"
   },
   {
    "id": "clear-the-way-in",
@@ -5716,7 +5717,7 @@
    "tier": 1,
    "skill": "Survival",
    "min": 20,
-   "hours": 48,
+   "hours": 72.0,
    "days": 0,
    "known": "start",
    "makes": [
@@ -5732,10 +5733,11 @@
      "tier": 1,
      "count": 120,
      "rarity": 0,
-     "sets_rarity": true,
+     "sets_rarity": false,
      "tool": false,
-     "extra": false,
+     "extra": true,
      "items": [
+      "Sticks and deadwood",
       "Logs"
      ]
     },

@@ -85,6 +85,56 @@ class ShelterStoryTest extends MockGame {
 
     private void lead(String how) { assertFalse(ShelterPeople.power(plugin, "Hero1", how).isEmpty()); assertTrue(ShelterPeople.obeyed(plugin)); }
 
+    /** The 281st: *"they can also just kill him"*: before they have ever gathered; nobody talks better than you any more, and he goes nowhere. */
+    @Test
+    void killedBeforeTheGathering() {
+        PlayerMock p = all.get(0);
+        int people = pop.total();
+        ShelterPeople.page(plugin, p);
+        click("Kill " + COACH);
+        click("Kill him");
+        assertNull(pop.person(COACH));
+        assertFalse(ShelterPeople.coach(plugin));
+        assertEquals(people - 1, pop.total());
+        assertEquals(1, ShelterStory.st.dead);
+        assertTrue(journal(ShelterStory.LEADS).contains("Hero1 has killed " + COACH), journal(ShelterStory.LEADS));
+        for (Population.Group g : ShelterPeople.groups(plugin)) assertEquals(-Society.FOUND_LOSS, Society.sum(g.players, pop.worldHours), 1e-9, "all three were behind him: " + g.name);
+        assertTrue(ShelterPeople.kill(plugin, "Hero2").get(0).startsWith("!"), "once");
+        days(5);   // they gather by themselves, and nobody stands
+        assertEquals("", pop.leader);
+        lead("the gathering");
+        way();
+        open();
+        assertTrue(String.join(" ", ShelterStory.st.end).contains("Hero1 killed him on day 1"), ShelterStory.st.end.toString());
+        assertEquals("", ShelterStory.st.gone, "he told nobody");
+        assertTrue(Raids.st.told.isEmpty());
+    }
+
+    /** While he leads: his programme, his orders and his hoard end as when he falls, and nobody leads until they gather again. */
+    @Test
+    void killedWhileHeLeads() {
+        days(4);
+        assertEquals(COACH, pop.leader);
+        ShelterPeople.st.aside.put("tins", 40);
+        int tins = plugin.base.count("Food", 3, 4);
+        List<String> said = ShelterPeople.kill(plugin, "Hero2");
+        assertEquals("", pop.leader);
+        assertFalse(ShelterPeople.st.ruled);
+        assertEquals(tins + 40, plugin.base.count("Food", 3, 4), "what he had put aside is found");
+        assertTrue(said.stream().anyMatch(x -> x.contains("leads no more")), said.toString());
+        assertFalse(ShelterPeople.adrift(plugin));
+        // a player leads already: nobody holds it against him, he was nobody's any more
+        clear();
+        dayD();
+        days(4);
+        lead("their own way");
+        assertTrue(ShelterPeople.adrift(plugin));
+        double before = Society.loyalty(pop.group("G1"), pop.worldHours);
+        assertTrue(ShelterPeople.kill(plugin, "Hero1").get(0).contains("Nobody asks why"));
+        assertEquals(before, Society.loyalty(pop.group("G1"), pop.worldHours), 1e-9);
+        assertFalse(ShelterPeople.adrift(plugin));
+    }
+
     @Test
     void theYearIsWrittenIntoItsFiveChapters() {
         PlayerMock p = all.get(0);
@@ -233,23 +283,21 @@ class ShelterStoryTest extends MockGame {
         } finally { Quests.defs.remove(d.key); Quests.kept.clear(); Quests.file = was; }
     }
 
-    /** The 280th: a shut shelter has to hold what it takes to get out of it: the props lie behind the store room's door. */
+    /** The 280th: what the locked rooms hold; the 281st: the way out wants nothing of it. */
     @Test
-    void theTimberForTheWayOutLiesInTheLockedStoreRoom() {
+    void theLockedRoomsHoldWhatIsGoodToHaveAndNothingTheWayOutNeeds() {
         Production pr = plugin.production;
         Base base = plugin.base;
-        int need = (int) Math.ceil(pr.rubble / Production.DIG.way_run) * Production.RECIPES.get(Production.WAY_ID).inputs.get(0).count;
-        assertEquals(720, need);
-        assertEquals(0, base.count("Wood", 1, 0));
-        assertTrue(String.join("; ", ShelterStory.ready(plugin)).contains("the digging wants 720 kg of timber for props, and the store has 0 (the store room is locked)"), ShelterStory.ready(plugin).toString());
+        assertEquals(3700, base.count("Wood", 2, 0), "the boards of the pallets the food stands on");
+        int blocks = base.count("Wood", 1, 0);
+        assertFalse(String.join("; ", ShelterStory.ready(plugin)).contains("timber"));
         ShelterAi.st.in.add(ShelterAi.COMMUNICATION);
         ShelterAi.page(plugin, all.get(0), ShelterAi.account(ShelterAi.COMMUNICATION));
         click("Unlock: The store room");
         assertTrue(said(all.get(1)).contains("The store room is unlocked. Inside, now in the store: 900 Wood I (timber props)"));
-        assertTrue(base.count("Wood", 1, 0) >= need && base.unlockedName("Logs") && base.count("Gear and tools", 2, 0) > 0, "and something to dig with");
-        assertFalse(String.join("; ", ShelterStory.ready(plugin)).contains("timber"));
+        assertTrue(base.count("Wood", 1, 0) == blocks + 900 && base.unlockedName("Logs") && base.count("Gear and tools", 2, 0) > 0, "and something to dig with");
         assertEquals("", pr.unlock(pr.space("storeroom"), base), "once");
-        for (Production.Plan p : Production.PLAN) for (Production.Stock x : p.holds) assertTrue(x.tier <= 2, "the start holds no Tier III: " + x.type);
+        for (Production.Plan p : Production.PLAN) for (Production.Stock x : p.holds) assertTrue(x.tier <= 2 || p.key.equals("grow"), "no Tier III but the grow room's own lamps and seeds: " + x.type);
         // whoever goes out without having opened them finds them all the same
         int metal = base.count("Metal", 1, 0);
         Prologue.stop(plugin);
@@ -262,6 +310,7 @@ class ShelterStoryTest extends MockGame {
         Base base = plugin.base;
         ShelterYear.Event pipe = ShelterYear.event(4);
         assertEquals(List.of("Metal 1 5"), pipe.cost);
+        base.pools.clear();
         base.addUnits("Metal", 1, 1, 2);
         base.addUnits("Metal", 3, 1, 10);
         ShelterYear.start(plugin.shelterWorld(), pipe, 20, plugin.rnd);
