@@ -1328,7 +1328,7 @@ final class Quests {
                 Speech.after(pl, x, k);
             }));
         if (w.kind.equals("fight") && !w.den.isEmpty())
-            b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> { String r = Drift.enter(pl, x, k, w); say(x, r); if (r.startsWith("!")) page(pl, x, k); }));
+            b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> FightSchool.before(x, k, w)));   // the 289th: first what they have with them
         if (w.kind.equals("walk")) b.add(btn(w.button, w.text + "; whoever of you stands near comes along", x -> { String r = Drift.walk(pl, x, k); say(x, r); if (r.startsWith("!")) page(pl, x, k); }));
         if (delivers(w))
             b.add(btn(label(d, w) + progress(k, w), (w.atHome ? "at " + homeText(k) : "in person, where " + Reputation.name(w.with.isEmpty() ? d.giver : w.with) + " are") + "; you carry " + countGiven(p, w),

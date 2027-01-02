@@ -104,7 +104,7 @@ final class Tape {
         if (v instanceof UUID u) return now(u, id);
         if (v instanceof Part p) { put(p.of(), p.is(), id, Set.of()); return p.of(); }
         if (v instanceof Battle.TurnBlock t) return new Battle.TurnBlock(t.party(), new ArrayList<>(t.who().stream().map(u -> now(u, id)).toList()));
-        if (v instanceof Battle.Landed l) return new Battle.Landed(l.name(), l.at(), l.in() == null ? null : now(l.in(), id));
+        if (v instanceof Battle.Landed l) return new Battle.Landed(l.name(), l.at(), l.in() == null ? null : now(l.in(), id), l.tag(), l.mark());
         if (v instanceof Map<?, ?> m) { Map<Object, Object> n = new LinkedHashMap<>(); m.forEach((k, x) -> n.put(out(k, id), out(x, id))); return n; }
         if (v instanceof Set<?> s) { Set<Object> n = new LinkedHashSet<>(); for (Object x : s) n.add(out(x, id)); return n; }
         if (v instanceof List<?> s) { List<Object> n = new ArrayList<>(); for (Object x : s) n.add(out(x, id)); return n; }

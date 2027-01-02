@@ -202,6 +202,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         Items.FIT = new org.bukkit.NamespacedKey(this, "fo_fit");
         Items.MARK = new org.bukkit.NamespacedKey(this, "fo_mark");   // the 171st: a faction's mark on a piece (its trim)
         Menus.pl = this;
+        FightSchool.pl = this;
         hud = new Hud(this);
         battle = new Battle(this);
         ravens = new Ravens(this);

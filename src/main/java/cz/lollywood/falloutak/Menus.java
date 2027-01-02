@@ -246,6 +246,8 @@ final class Menus {
         List<Ui.Btn> b = new ArrayList<>();
         List<Component> lines = new ArrayList<>();
         lines.add(line("AP " + s.ap + " · the fight's own actions (Q)", NamedTextColor.WHITE));
+        FightSchool.opened(p);   // the 288th
+        if (s.fight.demo) b.add(btn("Learn to fight", "the practice: what to try now, or leave it", FightSchool::menu));
         Data.Shield sd = s.shield == null ? null : Data.SHIELDS.get(s.shield);
         LeftHand.fightButtons(p, pl.battle, s, c, b);   // the 287th
         if (sd != null && sd.stands() && !s.slung)
@@ -427,6 +429,7 @@ final class Menus {
                     + Emp.MEND_PER_TIER + " a tier (an hour; below it a roll)", x -> { say(x, Emp.mend(c, c.skill("Engineering"), pl.rnd)); String t = pl.battle.inBattle(x) ? null : Hud.pass(c, 60); if (t != null) say(x, t); actions(x); }));
         }
         // TODO 33 (RULED 11-28 evening: every player action without a typed command)
+        if (able) b.add(btn("Learn to fight", "is everything ready for a fight? · a practice with a borrowed pistol, three minutes", FightSchool::menu));   // the 288th
         if (able && !pl.battle.inBattle(p)) b.add(btn("Your hands in a fight", "a second weapon or a shield in the left hand", LeftHand::page));   // the 287th
         if (able && (Accessories.held(p) != null || Items.worn(p.getInventory().getItemInMainHand()) != null))
             b.add(btn("Fit to what you hold", "a gun's or a bow's accessories, an armour piece's upgrades: fit or take off (Crafting "
@@ -435,6 +438,7 @@ final class Menus {
             if (c.bleeding > 0 || (c.hp < c.hpMax() && c.inSlot("treatment:dressing") == null))
                 b.add(btn(c.bleeding > 0 ? "First aid (stop your bleeding)" : "Dress your wounds", c.bleeding > 0 ? "the bleeding stops"
                         : "Medicine 20 (" + Try.odds(c.skill("Medicine"), 20) + ") and a dressing: the healing rate +1 for the next 24 hours", x -> { say(x, firstAid(x, c, c, "your")); actions(x); }));
+            if (!pl.battle.inBattle(p)) wounds(p, c, lines, b, Menus::actions);
             // round 9: outside the base a character's own days since a wash count; a wash ends them
             b.add(btn(c.outside ? "Back in the base" : "Leave the base", c.outside ? "the base's daily washing covers you again"
                     : "outside, your own days since a wash count (Dirty from 3, Filthy from 7)", x -> { c.outside = !c.outside; actions(x); }));
@@ -556,6 +560,7 @@ final class Menus {
             b.add(btn("The last-minute haul", "day D, the prologue: grab ONE haul for the base on the way down into the shelter (once)", Hauls::page));
         if (ShelterPeople.open(pl, p, "outside"))   // the 194th: the prologue's pages open one by one
             b.add(btn("Travel (the world map)", "the party's journey to a place: a roll every 4 hours on the way (part 9d)", x -> Travel.menu(pl, x)));
+        else if (!Loot.bodies.isEmpty() && !pl.battle.inBattle(p)) b.add(btn("The field: " + Loot.bodies.size() + " bod" + (Loot.bodies.size() == 1 ? "y" : "ies"), "search, butcher (Survival), treat or take samples (Medicine)", x -> Loot.menu(pl, x)));   // the 289th: the shelter's own fights
         Drift.button(p, b);   // the 284th
         b.addAll(Quests.buttons(pl, p));   // TODO 94: what he found and keeps
         b.addAll(Bees.actions(pl, p));   // RULED 12-03 (2): the bees he carries, a colony founded
@@ -755,6 +760,25 @@ final class Menus {
     }
 
     // ------------------------------------------------------------------ actions on another character (a player or an NPC)
+    /** His own open wounds (the 289th: until then only another's had a button): all of them at once, one litre or one dose each. */
+    static void wounds(Player p, Character c, List<Component> lines, List<Ui.Btn> b, Consumer<Player> back) {
+        int n = c.openWounds.size();
+        if (n == 0) return;
+        double worst = 0, left = 0;
+        boolean wash = false, clean = false;
+        for (Wounds.Wound w : c.openWounds) {
+            worst = Math.max(worst, w.clean ? 0 : Wounds.pct(c, w));
+            left = Math.max(left, Wounds.WINDOW - (c.now() - w.at));
+            wash |= !w.irrigated;
+            clean |= !w.antiseptic;
+        }
+        lines.add(line("You have " + n + (n == 1 ? " open wound" : " open wounds") + ": up to " + Txt.f(worst) + " % that one festers, settled within " + Math.round(Math.max(0, left) * 60) + " minutes. Clean them before that: a bite is the dirtiest there is.", NamedTextColor.RED));
+        String water = Wounds.waterOf(p), anti = Wounds.antisepticOf(p);
+        if (wash && water != null) b.add(btn("Wash your wounds out (" + n + ")", "clean water (" + water + "), a litre each: the infection roll one class better", x -> { say(x, Wounds.all(x, c, "irrigate", c.skill("Medicine"), pl.rnd)); back.accept(x); }));
+        if (clean && anti != null) b.add(btn("Antiseptic on your wounds (" + n + ")", anti + " (" + Math.round(Wounds.ANTISEPTICS.get(anti)) + " %), one each: one class better; it stings", x -> { say(x, Wounds.all(x, c, "antiseptic", c.skill("Medicine"), pl.rnd)); back.accept(x); }));
+        if (wash && water == null && anti == null) lines.add(line("Nothing to clean them with: boiled, chlorinated or purified water, saline, an antiseptic.", NamedTextColor.GRAY));
+    }
+
     static void on(Player p, Who o) {
         if (o == null) return;
         Character me = pl.character(p), t = o.c();

@@ -219,9 +219,15 @@ final class Drift {
             shape();
             for (Player q : party) if (q.getWorld() != real) walking.putIfAbsent(q.getUniqueId(), q.getLocation().clone());   // he came from elsewhere: a button takes him back
             Arena.Layout lay = new Arena.Layout("drift", place.field[0], place.field[1], place.field[2], place.party, place.party, place.far, place.ring, place.field[3], place.field[4]);
-            return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, lay, real, "the old drift", true);
+            return taught(party, Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, lay, real, "the old drift", true));
         }
-        return Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, build(Arena.world(), form(k)), "the old drift");
+        return taught(party, Arena.inside(pl, party, List.of(new Arena.Group(kind, n, false)), mode, seed, () -> { }, build(Arena.world(), form(k)), "the old drift"));
+    }
+
+    /** The 289th: the shelter's first fight is where one learns to fight ({@link FightSchool#real}). */
+    private static String taught(List<Player> party, String r) {
+        if (!r.startsWith("!")) for (Player q : party) FightSchool.real(q);
+        return r;
     }
 
     /** The same passage each time, in the fight and on a walk. */

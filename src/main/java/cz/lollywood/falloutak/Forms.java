@@ -479,6 +479,7 @@ public final class Forms {
         if (old != null && (old.dead || old.retired)) try { pl.store.saveFallen(pp.getUniqueId(), old); } catch (Exception e) { pl.getLogger().warning("could not keep " + old.name + ": " + e); }
         pl.characters.put(pp.getUniqueId(), draft);
         Log.send(pp, Component.text("Character " + draft.name + " created.", NamedTextColor.GREEN));
+        if (!pl.production.prologue) Log.send(pp, Component.text("New to the fights? Actions (the Pip-Boy), Learn to fight: what to have ready, and a practice of three minutes.", NamedTextColor.GOLD));   // the 288th; the 289th: in the shelter its first fight teaches it
         Hearts.heir(pl, pp, old, draft, x -> SheetView.open(x, draft, SheetView.Page.OVERVIEW));
     }
 

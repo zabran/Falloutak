@@ -380,6 +380,45 @@ class TwoHandsTest extends MockGame {
         plugin.battle.stop(p);
     }
 
+    /** The 288th: *"there should be option to drop a weapon or shield on ground for free"*. */
+    @Test
+    void whatHeHoldsIsDroppedForNothing() {
+        PlayerMock p = player();
+        Character c = plugin.character(p);
+        var inv = p.getInventory();
+        inv.clear();
+        inv.setItem(0, made("Pistols", "9mm pistol", 1, 80));
+        inv.setItem(21, shield());
+        inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
+        Battle.State s = fight(p);
+        Battle.Weapon gun = plugin.battle.heldWeapon(p);
+        int ap = s.ap;
+        assertTrue(LeftHand.drop(plugin.battle, p, s, c, true).startsWith("You drop the "));
+        assertFalse(Battle.shieldUp(s));
+        assertEquals(ap, s.ap, "free");
+        assertTrue(LeftHand.strap(plugin.battle, p, s, c).startsWith("! your "), "it lies on the ground");
+        assertTrue(LeftHand.drop(plugin.battle, p, s, c, false).contains("9mm pistol"));
+        assertEquals("Fists", plugin.battle.heldWeapon(p).name);
+        assertEquals(ap, s.ap);
+        assertTrue(LeftHand.drop(plugin.battle, p, s, c, false).startsWith("!"), "nobody drops his fists");
+        assertEquals(2, plugin.battle.reachable(p, s).size());
+        // taken up again: 2 AP each, as they were
+        for (Battle.Landed l : List.copyOf(s.landed)) assertTrue(plugin.battle.pickUp(p, c, l).startsWith("Picked the "));
+        assertEquals(ap - 4, s.ap);
+        assertSame(gun, plugin.battle.heldWeapon(p));
+        assertTrue(Battle.shieldUp(s));
+        assertEquals(0.8, plugin.battle.cond(s, gun), 1e-9);
+        assertTrue(s.landed.isEmpty());
+        // whoever leaves the field without it has lost it
+        LeftHand.drop(plugin.battle, p, s, c, false);
+        LeftHand.drop(plugin.battle, p, s, c, true);
+        s.fight.fled.add(p.getUniqueId());
+        plugin.battle.stop(p);
+        assertNull(inv.getItem(0));
+        assertNull(inv.getItem(21));
+        assertEquals(60, inv.getItem(20).getAmount(), "the rounds are in his pack");
+    }
+
     /** The pack's view is not played by MockBukkit: the rule itself. */
     @Test
     void theSlotIsNotDraggedInAFight() {
@@ -466,8 +505,8 @@ class TwoHandsTest extends MockGame {
         Loot.Body body = new Loot.Body(t, new java.util.Random(1));
         assertEquals("9mm pistol", body.second);
         assertEquals(100 * t.secondCond, body.secondCond, 1e-9);
-        // a bad shot keeps to one
-        t.secondOut = false; t.secondAmmo = 9; t.skill = 35; t.ap = 8;
+        // a bad shot keeps to one (from 40 % on both do more: 35 and crouched is 42)
+        t.secondOut = false; t.secondAmmo = 9; t.skill = 25; t.ap = 8;
         said(p);
         plugin.battle.raiders.volley(p, s, plugin.character(p), (LivingEntity) r[1], t, 0);
         assertFalse(said(p).contains("two weapons at once"));

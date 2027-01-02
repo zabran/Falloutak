@@ -190,6 +190,27 @@ final class Wounds {
         return null;
     }
 
+    /** The 289th: one act on every open wound it has not been done to, as long as what it takes lasts (one of it a wound); what happened, or "! why not". */
+    static String all(Player p, Character c, String act, double medicine, Random rnd) {
+        boolean water = act.equals("irrigate");
+        int n = 0;
+        double from = 0, to = 0;
+        for (int i = 0; i < c.openWounds.size(); i++) {
+            Wound w = c.openWounds.get(c.openWounds.size() - 1 - i);
+            if (water ? w.irrigated : w.antiseptic) continue;
+            String with = water ? waterOf(p) : antisepticOf(p);
+            if (with == null) break;
+            double before = pct(c, w);
+            if (treat(c, i, act, water ? 0 : ANTISEPTICS.get(with), medicine, rnd).startsWith("!")) continue;
+            takeOne(p, with);
+            n++;
+            from = Math.max(from, before);
+            to = Math.max(to, pct(c, w));
+        }
+        if (n == 0) return "! nothing left to do, or nothing to do it with";
+        return (n == 1 ? "a wound" : n + " wounds") + (water ? " washed out with clean water" : " cleaned with an antiseptic, and it stings") + ": the infection roll " + Txt.f(from) + " → " + Txt.f(to) + " %";
+    }
+
     static boolean carries(Player p, String name) {
         for (Map.Entry<String, Integer> e : Items.carried(p).entrySet()) {
             String[] t = Items.thing(e.getKey());

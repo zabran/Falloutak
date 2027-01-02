@@ -85,6 +85,7 @@ class ShelterQuestsTest extends MockGame {
         ShelterAi.reset(); ShelterStory.reset(); ShelterPeople.reset();
         Drift.place = null; Drift.walking.clear();
         Arena.use = null; Arena.current = null;
+        FightSchool.RUNS.clear(); Loot.clear();
     }
 
     private static Quests.Kept kept(String key) { return Quests.kept.stream().filter(k -> k.quest.equals(key)).findFirst().orElse(null); }
@@ -367,7 +368,10 @@ class ShelterQuestsTest extends MockGame {
         assertTrue(rat.hp() >= 2 && rat.hp() <= 6 && rat.maxDmg() <= 2, "a rat is a rat: HP " + rat.hp());
         Prologue.menu(plugin, a);
         click("Side quest: The well");
-        clickAndClose("Go in");
+        click("Go in");
+        assertTrue(page().text().contains("Before you go in") || page().labels().contains("Go in as you are"), "first what he has with him: " + page().labels());
+        assertNull(Arena.current, "nobody is in there yet");
+        clickAndClose("Go in as you are");
         Battle.Fight f = Arena.current;
         assertNotNull(f);
         assertEquals(Drift.LEAST, f.targets.size(), "one of them alone: " + Drift.LEAST);
@@ -377,6 +381,93 @@ class ShelterQuestsTest extends MockGame {
         Quests.onFight(List.of(a), List.of("creature:rats"), true);
         assertTrue(k.passed.containsKey("rats"), k.passed.toString());
         plugin.battle.stop(a);
+    }
+
+    private static org.bukkit.inventory.ItemStack made(String category, String name, int n) { return Items.made(Production.design(category, name), n, 90); }
+
+    private void round(int n) { Battle.State s = plugin.battle.state(a); s.fight.round = s.round = n; }
+
+    /** The 289th: the shelter's first fight teaches it: what they have with them, one thing at a time in his own turns, what is left to do after it. */
+    @Test
+    void theFirstFightTeachesFighting() {
+        Arena.use = world;
+        plugin.production.addSpace("dug1", "New room", 10, false, true);
+        Quests.shelter(plugin);
+        Quests.Kept k = kept("well");
+        Affairs.deal(k, Quests.def(k).stages.get(0), Quests.def(k).stages.get(0).ways.get(0), plugin.character(a));
+        Quests.Way w = Quests.def(k).stages.get(1).ways.get(0);
+        var inv = a.getInventory();
+        inv.clear();
+        inv.setItem(1, null);
+        FightSchool.before(a, k, w);
+        assertTrue(page().labels().containsAll(List.of("Go in as you are", "Assemble items to take out", "Look again")), page().labels().toString());
+        assertTrue(page().text().contains("nothing but your fists") && page().text().contains("The store's parts make spears"), page().text());
+        inv.setItem(0, made("Spears", "Metal spear", 1));
+        inv.setItem(1, made("Knives", "Combat knife", 1));
+        inv.setItem(2, Items.make("gear:Stimpak", 2));
+        // somebody near him with nothing in his hands comes along, and everybody is told
+        PlayerMock c = hero("Hero3", "G3", 3.5);
+        c.getInventory().clear();
+        said(c);
+        click("Look again");
+        assertFalse(page().text().contains("nothing but your fists"), page().text());
+        assertTrue(page().text().contains("Hero3 comes along: look at the right hand"), page().text());
+        assertTrue(said(c).contains("is about to go in"));
+        c.teleport(c.getLocation().add(300, 0, 0));
+        assertEquals(List.of(a), Travel.party(a), "he stays behind");
+        click("Look again");
+        said(a);
+        clickAndClose("Go in");
+        FightSchool.Run r = FightSchool.RUNS.get(a.getUniqueId());
+        Battle.State s = plugin.battle.state(a);
+        Character me = plugin.character(a);
+        assertNotNull(r, "the lesson has begun");
+        assertEquals(1, r.step, "his turn: the first blow");
+        assertTrue(said(a).contains("Strike: walk up to one of them"), "a spear is no gun");
+        FightSchool.look(a);
+        assertEquals(1, r.step, "nothing done yet");
+        s.attacked = true; FightSchool.look(a);
+        assertEquals(2, r.step, "then the end of a turn");
+        s.enemyTurn = true; FightSchool.look(a);
+        assertEquals(-1, r.step, "theirs: he waits");
+        // bitten half dead: the Stimpak before anything else
+        me.hp = Math.max(1, me.hpMax() / 3);
+        s.enemyTurn = false; s.attacked = false; round(2); FightSchool.look(a);
+        assertEquals(0, r.step);
+        s.used.merge("stim", 1, Integer::sum); me.hp = me.hpMax(); FightSchool.look(a);
+        assertEquals(3, r.step, "where to stand");
+        a.teleport(a.getLocation().add(1, 0, 0)); FightSchool.look(a);
+        assertEquals(4, r.step, "another way to use it");
+        round(4); FightSchool.look(a);
+        assertEquals(5, r.step, "two turns without it: the next thing");
+        inv.setHeldItemSlot(1); FightSchool.look(a);
+        assertEquals(6, r.step);
+        Menus.fightActions(a); FightSchool.look(a);
+        assertEquals(FightSchool.FIRST.size(), r.step);
+        assertTrue(said(a).contains("The rest of this one is yours"));
+        // the end: the wounds, the field, the weapon
+        for (Battle.Target t : Arena.current.targets.values()) { t.hp = 0; t.dead = true; t.touched = t.byParty = true; }
+        assertTrue(plugin.battle.checkOver(a, s, me));
+        assertTrue(said(a).contains("(Actions: The field)"), "no Travel page in a shut shelter");
+        plugin.battle.stop(a);
+        assertTrue(FightSchool.RUNS.isEmpty());
+        server.getScheduler().performTicks(40);
+        assertTrue(page().text().contains("A fight is over when three things are done"), page().text());
+        assertFalse(page().labels().stream().anyMatch(l -> l.startsWith("Wash your wounds")), "no wound");
+        // two bites, one litre: one of them is washed out, the other waits for the next
+        Wounds.open(me, "bite", false); Wounds.open(me, "bite", false);
+        inv.addItem(Items.make("thing:Water|2|1|Boiled water", 1));
+        FightSchool.after(a);
+        assertTrue(page().text().contains("You have 2 open wounds: up to 40 %"), page().text());
+        click("Wash your wounds out (2)");
+        assertEquals(1, me.openWounds.stream().filter(x -> x.irrigated).count());
+        assertTrue(said(a).contains("a wound washed out with clean water: the infection roll 40 → 15 %"));
+        assertTrue(page().text().contains("Nothing to clean them with"), page().text());
+        click("The field: " + Drift.LEAST + " bodies");
+        assertTrue(page().labels().contains("Leave the field"));
+        Menus.actions(a);
+        click("The field: " + Drift.LEAST + " bodies");
+        Loot.clear();
     }
 
     @Test

@@ -1447,6 +1447,13 @@ public final class Battle implements Listener {
             double cond = Math.max(0, Math.min(100, s.health.get(w.kept) / w.maxHealth * 100));
             recondition(p, e.getValue(), s.cos.get(e.getKey()), cond, s.acc.get(e.getKey()), s.from.getOrDefault(e.getKey(), -1));   // 05d §5: its accessories stay on it
         }
+        if (!held) for (Landed l : s.landed) {   // the 288th: what he let go and left behind
+            String id = l.tag().isEmpty() ? null : l.tag().equals(LeftHand.SHIELD) ? s.shieldSource : s.source.get(l.tag());
+            if (id == null) continue;
+            removeIds(p, x -> x.equals(id), 1);
+            Log.send(p, Component.text("Your " + l.name() + " stays where you dropped it.", NamedTextColor.RED));
+            if (l.tag().equals(LeftHand.SHIELD)) s.shieldSource = null;
+        }
         if (s.shield != null && s.shieldSource != null) {   // 05c §11: the shield goes back at its condition (broken = 0 %, repairable)
             Data.Shield sd = Data.SHIELDS.get(s.shield);
             Production.Design d = Items.made(s.shieldSource);
@@ -1527,6 +1534,7 @@ public final class Battle implements Listener {
 
     void stop(Player p) {
         State s = states.remove(p.getUniqueId());
+        FightSchool.stop(p);   // the 288th
         if (s == null) return;
         if (s.env) { p.hideBossBar(s.bar); Log.send(p, Component.text("The rounds end.", NamedTextColor.AQUA)); return; }
         if (s.flight != null) drones.land(p, s);   // TODO 28: back in his body first
@@ -1541,6 +1549,7 @@ public final class Battle implements Listener {
             if (!f.settled) settle(f, f.died.isEmpty() && f.fled.containsAll(f.members));   // all got away = slipped past
         }
         removeWall(s);   // 05c §11: the pavise goes back with him
+        for (Landed l : s.landed) LeftHand.unmark(l);
         if (s.burning) p.setVisualFire(false);
         if (s.gunfire && roofed(p)) {   // 03b §3c: a gunfight indoors without ear protection rings the ears for an hour
             String r = pl.character(p).ring(1);
@@ -3032,6 +3041,9 @@ public final class Battle implements Listener {
         try { r.run(); } finally { s.dual = was; }
     }
 
+    /** What a click with it would do now. */
+    Mode modeNow(State s, Weapon w, Player p) { return mode(s, w, p.getLocation().toBlockLocation()); }
+
     private Mode mode(State s, Weapon w, Location at) {
         List<Mode> ms = modes(s, w, at);
         // "Steady" comes before the first mode after a step; whoever had chosen another keeps it (until 0.394.0 an aimed shot became a plain one by a step)
@@ -3275,8 +3287,8 @@ public final class Battle implements Listener {
     /** The enemy under the crosshair, the body part the crosshair is on (null = beside the body) and the distance. */
     record Aim(LivingEntity target, Rules.Part part, double dist) {}
 
-    /** 98th: a thrown blade where it lies: stuck in a body ({@code in}, that one's), or on the ground near whom it missed. */
-    record Landed(String name, Location at, UUID in) {}
+    /** 98th: a thrown blade where it lies: stuck in a body ({@code in}, that one's), or on the ground near whom it missed. The 288th: a weapon or the shield he let go ({@code tag}, {@link LeftHand#drop}), its look on the field. */
+    record Landed(String name, Location at, UUID in, String tag, UUID mark) { Landed(String name, Location at, UUID in) { this(name, at, in, "", null); } }
 
     /** Picking a thrown blade up in a fight (as a dropped weapon, 2 AP) and the reach it lies within [mine]. */
     static final int PICKUP_AP = 2;
@@ -3314,6 +3326,7 @@ public final class Battle implements Listener {
         if (s == null || !s.landed.contains(l)) return "! it is not there";
         if (s.enemyTurn) return "! the enemies' turn: wait";
         if (!reachable(p, s).contains(l)) return "! it lies out of reach (" + PICKUP_REACH + " blocks" + (l.in() != null ? ", or in one still standing" : "") + ")";
+        if (!l.tag().isEmpty()) return LeftHand.take(this, p, s, c, l);   // the 288th: what he let go
         if (!pay(p, s, c, PICKUP_AP, "picking it up")) return "! not enough AP (" + PICKUP_AP + ")";
         s.landed.remove(l);
         for (Weapon w : GEAR.values())
@@ -5331,7 +5344,7 @@ public final class Battle implements Listener {
         if (here.isEmpty()) return;
         int n = Loot.collect(f, rnd);
         if (n > 0) for (Player q : here) Log.send(q, Component.text("The field is yours: " + n + " bod" + (n == 1 ? "y" : "ies")
-                + " to loot (the Travel menu: The field): search, butcher (Survival), treat or take samples (Medicine).", NamedTextColor.GOLD));
+                + " to loot (" + (Loot.indoors(pl, q) ? "Actions" : "the Travel menu") + ": The field): search, butcher (Survival), treat or take samples (Medicine).", NamedTextColor.GOLD));
     }
 
     /** A player at the battle map's edge gets away (09d round 3: *"get out of the map by going to the edge (just like hunted animals)"*). */

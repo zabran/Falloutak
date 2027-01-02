@@ -149,7 +149,7 @@ class EncounterRoundFourTest extends MockGame {
         // the raider: his own weapon (09d round 5: a pistol, a bow or a melee weapon) and what he had left; treated he lives, a captive
         String r = Loot.search(plugin, a, raider);
         assertTrue(r.contains(raider.weapon), r);
-        assertEquals(1, count(a, raider.weapon));
+        assertEquals(raider.second.equals(raider.weapon) ? 2 : 1, count(a, raider.weapon), "one in six has a second one like it (300)");
         // every check is a comparison (02c): a Medicine and a Survival far above every need
         c.points[Rules.skillIndex("Medicine")] += 200;
         c.points[Rules.skillIndex("Survival")] += 200;

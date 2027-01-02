@@ -233,9 +233,14 @@ final class Loot {
         for (Body x : bodies) b.add(btn(x.name + " (" + x.state() + ")", x.person ? "a person: search, treat, samples, organs, blood, implants, the rest of him" : x.machine ? "a machine: strip it for salvage" + (x.stopped ? ", or take it whole" : "")
                 : "a creature: butcher, treat, samples",
                 q -> body(pl, q, x)));
-        b.add(btn("Leave the field", "the bodies stay behind", q -> { clear(); say(q, "You leave the field."); Travel.menu(pl, q); }));
-        Menus.menu(p, "The field", lines, b, q -> Travel.menu(pl, q));
+        b.add(btn("Leave the field", "the bodies stay behind", q -> { clear(); say(q, "You leave the field."); back(pl, q); }));
+        Menus.menu(p, "The field", lines, b, q -> back(pl, q));
     }
+
+    /** In the shut shelter there is no Travel page yet (the 194th): the field is on the Actions' own. */
+    static boolean indoors(FalloutakPlugin pl, Player p) { return !ShelterPeople.open(pl, p, "outside"); }
+
+    private static void back(FalloutakPlugin pl, Player p) { if (indoors(pl, p)) Menus.actions(p); else Travel.menu(pl, p); }
 
     static void body(FalloutakPlugin pl, Player p, Body x) {
         Character c = pl.character(p);

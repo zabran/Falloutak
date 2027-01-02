@@ -82,6 +82,7 @@ final class LeftHand {
     static String strap(Battle b, Player p, Battle.State s, Character c) {
         if (s.shield == null) return "! no shield with you";
         if (s.wall != null) return "! your " + s.shield + " stands on the ground: take it up first";
+        if (lies(s, SHIELD)) return "! your " + s.shield + " lies on the ground: pick it up first";
         boolean up = s.slung;
         Battle.Weapon was = s.left;
         int to = -1;
@@ -99,6 +100,67 @@ final class LeftHand {
         return up ? "The " + s.shield + " is up in your left hand (" + STRAP_AP + " AP)" + (to >= 0 ? ", the " + was.name + " back on your belt." : ".") : "The " + s.shield + " hangs on your back (" + STRAP_AP + " AP): your left hand is free.";
     }
 
+    // ------------------------------------------------------------------ let go (the 288th: "there should be option to drop a weapon or shield on ground for free")
+    /** The shield's tag among what lies on the ground. */
+    static final String SHIELD = "shield";
+
+    static boolean lies(Battle.State s, String tag) { return s.landed.stream().anyMatch(l -> l.tag().equals(tag)); }
+
+    private static boolean droppable(Battle.Weapon w) { return w != null && !w.thrown && w != Battle.GEAR.get("Fists"); }
+
+    /** What his left hand ({@code left}) or his right one holds falls at his feet: 0 AP; {@link Battle#PICKUP_AP} to take it up again; who leaves the field without it has lost it. */
+    static String drop(Battle b, Player p, Battle.State s, Character c, boolean left) {
+        if (s.enemyTurn) return "! the enemies' turn: wait";
+        Battle.Weapon w = left ? s.left : b.heldWeapon(p);
+        boolean shield = left && Battle.shieldUp(s);
+        if (!shield && !droppable(w)) return "! nothing to drop in that hand";
+        ItemStack look = shield ? s.shieldItem : left ? at(p, SLOT) : p.getInventory().getItemInMainHand();
+        String name = shield ? s.shield : w.name;
+        s.landed.add(new Battle.Landed(name, p.getLocation().clone(), null, shield ? SHIELD : w.tag, mark(p, look)));
+        if (shield) { s.slung = true; s.oneHand = false; }
+        else if (left) s.left = null;
+        else slot(b, p, s, p.getInventory().getHeldItemSlot(), Battle.GEAR.get("Fists"));
+        draw(b, p, s);
+        Sfx.at(p.getLocation(), "weapon.drop");
+        b.show(p, s, c, "the " + name + " dropped (0 AP)");
+        return "You drop the " + name + " at your feet (0 AP). Picking it up: " + Battle.PICKUP_AP + " AP (Q); leave the field without it and it is lost.";
+    }
+
+    /** Taken up again: the shield into a free left hand (else on his back), a weapon to an empty place of the hotbar (else into a free left hand). */
+    static String take(Battle b, Player p, Battle.State s, Character c, Battle.Landed l) {
+        boolean shield = l.tag().equals(SHIELD);
+        Battle.Weapon fists = Battle.GEAR.get("Fists"), w = null;
+        for (Battle.Weapon x : List.of(Battle.GEAR.getOrDefault(l.name(), fists), Battle.TWIN.getOrDefault(l.name(), fists), Battle.SMG, Battle.KNIFE)) if (x.tag.equals(l.tag())) w = x;
+        int to = -1, held = p.getInventory().getHeldItemSlot();
+        if (!shield) {
+            if (w == null) return "! it is not there";
+            if (held <= LAST && (empty(at(p, held)) || b.heldWeapon(p) == fists)) to = held;
+            for (int i = 0; i <= LAST && to < 0; i++) if (empty(at(p, i)) || b.weaponOf(at(p, i)) == fists) to = i;
+            if (to < 0 && (s.left != null || Battle.shieldUp(s) || !Battle.oneHanded(w))) return "! no free hand and no free place on your belt";
+        }
+        if (!b.pay(p, s, c, Battle.PICKUP_AP, "picking it up")) return "! not enough AP (" + Battle.PICKUP_AP + ")";
+        s.landed.remove(l);
+        unmark(l);
+        if (shield) s.slung = s.left != null;
+        else if (to >= 0) slot(b, p, s, to, w);
+        else s.left = w;
+        draw(b, p, s);
+        Sfx.at(p.getLocation(), "weapon.pickup");
+        b.show(p, s, c, "picked the " + l.name() + " up (" + Battle.PICKUP_AP + " AP)");
+        return "Picked the " + l.name() + " up (" + Battle.PICKUP_AP + " AP)" + (shield && s.slung ? ": on your back, your left hand holds the " + s.left.name : "") + ".";
+    }
+
+    /** Its look on the ground (a server without display entities shows none). */
+    private static java.util.UUID mark(Player p, ItemStack it) {
+        try {
+            org.bukkit.Location l = p.getLocation().clone().add(0, 0.05, 0);
+            l.setPitch(90);
+            return p.getWorld().spawn(l, org.bukkit.entity.ItemDisplay.class, x -> { x.setItemStack(it.clone()); x.setPersistent(false); }).getUniqueId();
+        } catch (RuntimeException e) { return null; }
+    }
+
+    static void unmark(Battle.Landed l) { org.bukkit.entity.Entity e = l.mark() == null ? null : org.bukkit.Bukkit.getEntity(l.mark()); if (e != null) e.remove(); }
+
     /** In a fight the slot is changed by F and the buttons, never by a hand in the pack. */
     static boolean dragged(int slot, boolean his, org.bukkit.event.inventory.ClickType how) { return slot == SLOT && his || how == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND; }
 
@@ -111,7 +173,9 @@ final class LeftHand {
         if (!Battle.shieldUp(s) && (Battle.oneHanded(held) || s.left != null))
             l.add(Menus.btn(Battle.oneHanded(held) ? "The " + held.name + " into the left hand" : "The " + s.left.name + " into the right hand", "F, 0 AP. The left hand holds " + says(s)
                     + "; with a weapon in each, right click finds \"" + Battle.BOTH + "\" among the modes", x -> { Menus.say(x, swap(b, x, s)); b.show(x, s, c, null); Menus.fightActions(x); }));
-        if (s.shield != null && s.wall == null)
+        if (droppable(held)) l.add(Menus.btn("Drop the " + held.name, "0 AP, at your feet; " + Battle.PICKUP_AP + " AP to take it up again", x -> { Menus.say(x, drop(b, x, s, c, false)); Menus.fightActions(x); }));
+        if (Battle.shieldUp(s) || droppable(s.left)) l.add(Menus.btn("Drop the " + (Battle.shieldUp(s) ? s.shield : s.left.name) + " (left hand)", "0 AP, at your feet; " + Battle.PICKUP_AP + " AP to take it up again", x -> { Menus.say(x, drop(b, x, s, c, true)); Menus.fightActions(x); }));
+        if (s.shield != null && s.wall == null && !lies(s, SHIELD))
             l.add(Menus.btn(s.slung ? "Take up the shield" : "The shield on your back", STRAP_AP + " AP: " + (s.slung ? "the " + s.shield + " into the left hand" + (s.left == null ? "" : ", the " + s.left.name + " back on the belt")
                     : "the left hand free for a second weapon"), x -> { Menus.say(x, strap(b, x, s, c)); Menus.fightActions(x); }));
     }
