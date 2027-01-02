@@ -1280,6 +1280,7 @@ final class Barter implements Listener {
         if (Talks.angry == 2) return "! they will not deal with you any more";
         if (theirs <= 0) return "! take something of theirs first";
         if (mine < required(theirs)) return "! your offer (" + money(mine) + ") is short of their price (" + money(required(theirs)) + ")";
+        Lessons.did("trade");   // TODO 301
         int lost = 0;   // their loss at the things' plain worth (20th)
         for (Map.Entry<String, Integer> e : s.theirs.entrySet()) lost += value(Appraisal.real(e.getKey())) * e.getValue();   // what they really gave
         for (Map.Entry<String, Integer> e : s.mine.entrySet()) lost -= value(e.getKey()) * e.getValue();

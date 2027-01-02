@@ -63,6 +63,7 @@ final class Prologue {
         ShelterYear.reset(pl.shelterWorld());   // TODO 120
         ShelterYear.save();
         ShelterStory.reset();   // TODO 288
+        Lessons.reset();   // TODO 301
         Quests.fresh();   // the 283rd
         ShelterPeople.start(pl, gathering);   // TODO 118
         ShelterStory.save();
@@ -82,6 +83,7 @@ final class Prologue {
         Quests.opened(pl);   // the 285th
         ShelterStory.close(pl, people, ShelterPeople.fate(pl));   // TODO 288: the closing page, out of what there is
         p.prologue = false;
+        Lessons.opened(pl);   // TODO 301
         Vitamins.box(p, pl.base, false);
         p.ground();   // THE 188th: the door is open, the base has its grounds outside
         p.rubble = 0;
@@ -121,6 +123,7 @@ final class Prologue {
         ShelterStory.button(pl, b);   // TODO 288
         Quests.shelter(pl);
         Quests.shelterButtons(pl, b);   // the 283rd
+        Lessons.inside(pl, p, lines, b);   // TODO 301: under who leads
         ShelterPeople.buttons(pl, p, lines, b);   // TODO 118
         ShelterYear.buttons(pl, p, lines, b);   // TODO 120
         b.add(btn("The food store", "what there is to eat, how long it lasts and what is missing", x -> Vitamins.page(pl, x)));   // TODO 2

@@ -168,6 +168,7 @@ public class FalloutakPlugin extends JavaPlugin implements Listener {
         ShelterAi.load(getDataFolder().toPath());     // TODO 119: the shelter's AI
         BaseAi.load(getDataFolder().toPath());        // TODO 295: the base's own
         ShelterPeople.load(getDataFolder().toPath()); // TODO 118: who leads the shelter
+        Lessons.load(getDataFolder().toPath());   // TODO 301
         ShelterStory.load(getDataFolder().toPath());  // TODO 288: its year as one story
         Venereal.load(getDataFolder().toPath());      // the 187th: the towns our people stopped at
         Venereal.arrivals = this::arrivals;

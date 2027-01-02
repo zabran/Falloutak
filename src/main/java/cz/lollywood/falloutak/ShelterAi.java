@@ -481,9 +481,9 @@ final class ShelterAi implements Listener {
         if (!has(AUDITOR) && !in(AUDITOR)) step(pl, p, b, "Search the rooms for a password", "Survival", SEARCH, "somebody always writes it down", "the auditor's password was on the back of a calendar.", x -> terminal(pl, x),
                 (h, day) -> search(h.id(), h.skill("Survival"), day, pl.rnd));
         if (!has(COMMUNICATION) && !in(COMMUNICATION)) {
-            step(pl, p, b, "Pick the cabinet in the command post", "Sneak", PICK, "a cylinder lock", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
+            step(pl, p, b, "Pick the cabinet in the command post", "Sneak", PICK, "a cylinder lock, and nobody hears it", "the cabinet is open, and nobody has heard it: the duty officer's envelope, sealed.", x -> terminal(pl, x),
                     (h, day) -> cabinet(h.id(), h.skill("Sneak") + Feats.fingers(h.c()), false, day, pl.rnd));
-            step(pl, p, b, "Force the cabinet in the command post", "Crafting", FORCE, "a crowbar and a hammer, everybody hears it", "the cabinet is open: the duty officer's envelope, sealed.", x -> terminal(pl, x),
+            step(pl, p, b, "Force the cabinet in the command post", "Crafting", FORCE, "a crowbar and a hammer, everybody hears it", "the cabinet is open: the duty officer's envelope, sealed. The whole floor has heard it. In here that costs nothing; outside, noise brings whoever is near.", x -> terminal(pl, x),
                     (h, day) -> cabinet(h.id(), h.skill("Crafting"), true, day, pl.rnd));
         }
         Menus.menu(p, "A terminal", lines, b, x -> Prologue.menu(pl, x));
@@ -658,6 +658,8 @@ final class ShelterAi implements Listener {
             if (!mine) b.add(btn("Open the shelter", "your word; it opens when more than half of the players online want it", x -> { String r = agree(pl, x, true); if (!r.isEmpty()) { say(x, r); wayOut(pl, x); } }));
             else b.add(btn("Rather wait", "take your word back", x -> { say(x, agree(pl, x, false)); wayOut(pl, x); }));
         }
+        lines.add(line("Out there are people with guns. Who has never crouched behind cover or aimed at a leg tries it here first: Practise a fight.", NamedTextColor.GRAY));   // TODO 301
+        b.add(btn("Practise a fight", "three minutes, a borrowed pistol, two raiders: nothing of it is kept", x -> say(x, FightSchool.start(x))));
         Menus.menu(p, "The way out", lines, b, x -> Prologue.menu(pl, x));
     }
 

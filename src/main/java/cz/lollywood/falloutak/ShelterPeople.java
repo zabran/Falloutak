@@ -205,6 +205,7 @@ final class ShelterPeople {
         if (day <= st.helped.getOrDefault(id, -1000L)) return "! enough for today: one group's trouble a day";
         Try.Roll roll = Try.at(null, skill, NEED, pl.rnd);
         st.helped.put(id, day);
+        Lessons.did(Lessons.CHECK);
         if (!roll.ok()) return "! a day's work, and it is no better" + roll.text(t.skill()) + ": one of you may know more";
         solved(pl, g, who);
         return "";
@@ -887,7 +888,8 @@ final class ShelterPeople {
         Trouble t = trouble(pl, g);
         if (t != null) {
             lines.add(line("In trouble: " + t.says() + ".", NamedTextColor.RED));
-            b.add(btn("Help them: " + t.done(), t.skill() + " " + Txt.f(NEED) + " (yours " + Math.round(c.skill(t.skill())) + "), a day's work: +" + Txt.f(HELPED) + " with them for " + Txt.f(WON_DAYS) + " days", x -> {
+            Lessons.check(lines);   // TODO 301
+            b.add(btn("Help them: " + t.done(), t.skill() + " " + Txt.f(NEED) + " (yours " + Math.round(c.skill(t.skill())) + ": " + Try.odds(c.skill(t.skill()), NEED) + "), a day's work: +" + Txt.f(HELPED) + " with them for " + Txt.f(WON_DAYS) + " days", x -> {
                 String r = solve(pl, id, me, pl.character(x).skill(t.skill()), g, day);
                 if (r.isEmpty()) { pl.roster.award(x, Rules.checkXp(NEED, false), "helping " + g.name); programme(pl); tell(pl, List.of("* " + me + " helped " + g.name + ".")); }
                 else say(x, r);

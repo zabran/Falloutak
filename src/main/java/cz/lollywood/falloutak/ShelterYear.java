@@ -266,6 +266,7 @@ final class ShelterYear {
         String again = Try.again(c, "event" + e.n);
         if (!again.isEmpty()) return List.of(again);
         if (!pay(w, e)) return List.of("! The store lacks " + costText(e) + ".");
+        if (e.check()) Lessons.did(Lessons.CHECK);
         Try.Roll roll = Feats.by(c, () -> Try.at(c, s, need(e), rnd));
         if (!roll.ok()) { Try.wait(c, "event" + e.n, 24); return List.of("! It did not work" + roll.text(e.skill) + "; you may try again tomorrow, another of you at once."); }
         List<String> out = new ArrayList<>();
@@ -495,12 +496,14 @@ final class ShelterYear {
             Event e = event(o.n);
             Production.Building r = w.production().building(o.room);
             lines.add(Component.text("Unmet: " + e.name + (r == null ? "" : " (" + r.name + ")") + ". " + e.says, NamedTextColor.RED));
+            if (e.check()) Lessons.check(lines);   // TODO 301
             b.add(Menus.btn("Meet it: " + e.name, e.meet + ": " + e.skill + " " + Txt.f(need(e)) + " (yours " + Math.round(pl.character(p).skill(e.skill)) + ")" + (e.cost.isEmpty() ? "" : ", " + costText(e)), x -> {
                 List<String> got = meet(w, o, pl.character(x), x.getUniqueId().toString(), pl.rnd);
                 for (String s : got) Menus.say(x, s);
                 if (!got.get(0).startsWith("!")) { pl.roster.award(x, xp(e), "the shelter: " + e.name); Menus.tellGm("shelter: " + x.getName() + " met " + e.name); ShelterPeople.deed(pl, pl.character(x).name, e.name); keep(pl); }
                 Prologue.menu(pl, x);
             }));
+            if (r != null) b.add(Menus.btn("The room: " + r.name + " (" + Production.pct(r.condition) + " %)", "its condition, its upkeep and its repair: a room kept at 80 % and more goes wrong less often", x -> Works.building(x, r.id)));   // TODO 301
             b.add(Menus.btn("Another way: " + e.name, "your own idea: the GM rules what comes of it", x -> Menus.ask(x, "Another way: " + e.name, "What do you do? The GM decides.",
                     List.of(Ui.In.text("i", Component.text("Your idea")).maxLength(200).build()),
                     Menus.form("Tell the GM", "", (v, y) -> { Menus.tellGm("shelter: " + y.getName() + " on " + e.name + ": " + v.getText("i")); Menus.say(y, "The GM has it."); Prologue.menu(pl, y); }),

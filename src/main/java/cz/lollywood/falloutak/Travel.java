@@ -764,7 +764,7 @@ final class Travel {
         for (Player q : party(p)) cs.add(pl.character(q));
         boolean homeward = Crews.home() != null && to.name().equals(Crews.home().name());   // TODO 272
         String r = goTo(pl, p, to.name(), to.i() + 0.5, to.j() + 0.5, homeward ? BeastGifts.homing(cs) : 1, push, rnd);
-        if (!r.startsWith("!")) { dest = to.name(); save(); }
+        if (!r.startsWith("!")) { dest = to.name(); save(); Lessons.did("go"); }
         return r;
     }
 
@@ -1662,6 +1662,7 @@ final class Travel {
             return;
         }
         lines.add(line("The party (you and the players within " + (int) PARTY_BLOCKS + " blocks) is " + where() + ".", NamedTextColor.WHITE));
+        Lessons.travel(pl, p, lines, b);   // TODO 301
         Component water = Waters.line();   // TODO 94
         if (water != null) lines.add(water);
         String scout = Feats.scout(party(p).stream().map(pl::character).toList());   // TODO 59

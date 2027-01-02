@@ -364,6 +364,7 @@ final class Forage {
         double soot = Travel.soot(lead);
         double hour0 = lead.hourOfDay();
         Travel.Walk wk = Travel.stay(hours, hour0, Travel.geiger(pl, ps), rnd);   // the world goes on: something may come; 77th: the hot patch
+        Lessons.did("forage");   // TODO 301
         int spent = (int) Math.max(1, Math.round(wk.hours()));
         StringBuilder out = new StringBuilder(String.format(Locale.ROOT, "%s, %d h %s (%s, %s):", activityName(activity), spent, Travel.where(),
                 WorldMap.SEASONS[Travel.season], Travel.weather));

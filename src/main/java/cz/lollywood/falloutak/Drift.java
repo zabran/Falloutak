@@ -226,7 +226,13 @@ final class Drift {
 
     /** The 289th: the shelter's first fight is where one learns to fight ({@link FightSchool#real}). */
     private static String taught(List<Player> party, String r) {
-        if (!r.startsWith("!")) for (Player q : party) FightSchool.real(q);
+        if (r.startsWith("!")) return r;
+        boolean quiet = Arena.current != null && Arena.current.ambush;   // TODO 301: what it was worth
+        for (Player q : party) {
+            Log.send(q, Component.text(quiet ? "That is what being quiet is worth: all of you act first, and whoever you have not touched yet takes a critical hit twice as easily."
+                    : "That is what the noise cost: they were waiting for you, and they act first.", NamedTextColor.GOLD));
+            FightSchool.real(q);
+        }
         return r;
     }
 
