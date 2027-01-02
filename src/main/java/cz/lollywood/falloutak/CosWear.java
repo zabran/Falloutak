@@ -159,7 +159,7 @@ final class CosWear {
     static boolean whole(Battle.State s, Character c, String option) {
         if (s == null || !his(c, option) || Cos.WEAPON_OF.containsKey(option) && !s.cos.containsValue(option)) return false;
         for (Thing t : OF.getOrDefault(option, List.of()))
-            if (t.as().equals("shield") ? !option.equals(s.shieldCos) || s.wall != null || s.shieldHealth <= 0 : c.effects.stream().noneMatch(e -> e.slot().equals(t.effect(true)))) return false;
+            if (t.as().equals("shield") ? !option.equals(s.shieldCos) || !Battle.shieldUp(s) || s.shieldHealth <= 0 : c.effects.stream().noneMatch(e -> e.slot().equals(t.effect(true)))) return false;
         return true;
     }
 

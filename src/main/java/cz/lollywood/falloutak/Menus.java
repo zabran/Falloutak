@@ -247,7 +247,8 @@ final class Menus {
         List<Component> lines = new ArrayList<>();
         lines.add(line("AP " + s.ap + " · the fight's own actions (Q)", NamedTextColor.WHITE));
         Data.Shield sd = s.shield == null ? null : Data.SHIELDS.get(s.shield);
-        if (sd != null && sd.stands())
+        LeftHand.fightButtons(p, pl.battle, s, c, b);   // the 287th
+        if (sd != null && sd.stands() && !s.slung)
             b.add(btn(s.wall == null ? "Set down the " + sd.name() : "Take up the " + sd.name(), Battle.PAVISE_AP + " AP: " + (s.wall == null
                     ? "a wall a block in front of you, facing where you look" : "within 2 blocks of it"), x -> { say(x, pl.battle.pavise(x, c)); fightActions(x); }));
         Set<String> kinds = new LinkedHashSet<>();
@@ -426,6 +427,7 @@ final class Menus {
                     + Emp.MEND_PER_TIER + " a tier (an hour; below it a roll)", x -> { say(x, Emp.mend(c, c.skill("Engineering"), pl.rnd)); String t = pl.battle.inBattle(x) ? null : Hud.pass(c, 60); if (t != null) say(x, t); actions(x); }));
         }
         // TODO 33 (RULED 11-28 evening: every player action without a typed command)
+        if (able && !pl.battle.inBattle(p)) b.add(btn("Your hands in a fight", "a second weapon or a shield in the left hand", LeftHand::page));   // the 287th
         if (able && (Accessories.held(p) != null || Items.worn(p.getInventory().getItemInMainHand()) != null))
             b.add(btn("Fit to what you hold", "a gun's or a bow's accessories, an armour piece's upgrades: fit or take off (Crafting "
                     + Accessories.FIT_CRAFTING + ")", x -> fitPage(x, c)));

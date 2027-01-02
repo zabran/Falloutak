@@ -110,9 +110,11 @@ final class Raiders {
     /** The 237th: how this attack is made once more, by the GM's word: at whoever he is now. */
     private void again(Battle.Fight f, Battle.Target t, Battle.Target o, java.util.function.BiConsumer<LivingEntity, LivingEntity> how) {
         if (f == null) return;
+        final Battle.Weapon hand = LeftHand.in(t);   // 300: with the weapon of that hand
+        final int both = t.both;
         Tape.again(() -> {
             LivingEntity le = Tape.body(f, t), ol = o == null ? null : Tape.body(f, o);
-            if (le != null && !le.isDead() && (o == null || ol != null && !ol.isDead())) how.accept(le, ol);
+            if (le != null && !le.isDead() && (o == null || ol != null && !ol.isDead())) LeftHand.as(t, hand, both, () -> how.accept(le, ol));
         });
     }
 
@@ -367,9 +369,8 @@ final class Raiders {
             if (t.ap >= shotAp(t) && t.ammo > 0) q.add(() -> crossVolley(f, any, le, t, ol, o, 0));
             return;
         }
-        int n = Math.max(0, t.ap / cost);
-        for (int k = 0; k < n; k++) q.add(() -> strike(f, le, t, ol, o));
-        t.ap -= n * cost;
+        LeftHand.queue(t, q, LeftHand.second(t, 0, true, null, 0, () -> Combat.toHit(aimAt(f, le, t, ol, o, t.gun.modes.get(0))).chance(), () -> t.skill - o.ac, o.dtAt(Rules.Part.TORSO), o.drAt(Rules.Part.TORSO)),
+                () -> strike(f, le, t, ol, o), () -> { if (o.dead || o.escaped || ol.isDead()) return; if (!t.melee) fireAt(f, any, le, t, ol, o, t.gun.modes.get(0), false); else if (LeftHand.near(le, ol) <= t.reach + 0.75) strike(f, le, t, ol, o); });
     }
 
     /** The ground a man walks over, where nobody of {@code taken} stands. */
@@ -479,6 +480,7 @@ final class Raiders {
         int pack = Training.pack(f, t, ol.getUniqueId());   // the 214th, Alpha
         t.prey = ol.getUniqueId();
         sh.skill = t.skill + t.led + pack * Training.ALPHA_HIT;
+        LeftHand.term(t, sh);   // 300
         sh.blocks = Math.max(1, (int) Math.round(le.getEyeLocation().distance(ol.getEyeLocation())));
         sh.range = t.reach + 1;
         sh.perception = t.a[Rules.P];
@@ -579,8 +581,12 @@ final class Raiders {
                 return;
             }
         }
-        t.ap -= m.ap();
-        fireAt(f, any, le, t, ol, o, m, t.owner != null);   // TODO 28: the party's own drone's shot is the party's doing
+        final Battle.Mode one = t.gun.modes.get(0);
+        Battle.Weapon two = LeftHand.second(t, LeftHand.near(le, ol), true, m == burst ? burst : null, m == burst ? Combat.toHit(aimAt(f, le, t, ol, o, burst)).chance() : 0, () -> Combat.toHit(aimAt(f, le, t, ol, o, t.gun.modes.get(0))).chance(), () -> t.skill - o.ac, o.dtAt(Rules.Part.TORSO), o.drAt(Rules.Part.TORSO));
+        if (two == null) {
+            t.ap -= m.ap();
+            fireAt(f, any, le, t, ol, o, m, t.owner != null);   // TODO 28: the party's own drone's shot is the party's doing
+        } else LeftHand.both(t, two, () -> fireAt(f, any, le, t, ol, o, one, false), () -> { if (o.dead || o.escaped || ol.isDead()) return; if (t.melee) strike(f, le, t, ol, o); else fireAt(f, any, le, t, ol, o, t.gun.modes.get(0), false); });
         final int n = fired + 1;
         if (t.ap >= shotAp(t) && t.ammo > 0 && !t.dead && !o.dead) f.pending.addFirst(() -> crossVolley(f, any, le, t, ol, o, n));
     }
@@ -631,6 +637,7 @@ final class Raiders {
             default -> { }
         }
         if (m.ammo() > 1 && Battle.recoilBonus(t.a[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", Battle.recoilBonus(t.a[Rules.S], w));
+        LeftHand.term(t, sh);   // 300
         Battle.veil(b.pl.zones, eye, ol.getEyeLocation(), sh, false);
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = Battle.lit(ol.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, o.beam > 0);   // the 114th: lamps
@@ -1116,8 +1123,10 @@ final class Raiders {
                 if (t.gun.blastMax > 0 && !rocketSafe(mindedRadius(Combat.GRENADE_RADIUS, t.a[Rules.I]), le.getLocation().distance(p.getLocation()), ownSide(s, le, t, p.getLocation()))) {
                     say(p, t.name + " holds his fire: you are too near for his rocket (" + (le.getLocation().distance(p.getLocation()) <= Combat.GRENADE_RADIUS ? "it would burst on him" : "one of his own stands by you") + ").");
                 } else {
-                    t.ap -= m.ap();
-                    shoot(p, s, c, le, t, m);
+                    final Battle.Mode one = t.gun.modes.get(0);
+                    Battle.Weapon two = atHim(p, s, c, le, t, LeftHand.near(le, p), m == burst ? burst : null);
+                    if (two == null) { t.ap -= m.ap(); shoot(p, s, c, le, t, m); }
+                    else LeftHand.both(t, two, () -> shoot(p, s, c, le, t, one), () -> other(p, s, c, le, t));
                     final int n = fired + 1;
                     if (t.ap >= shotAp(t) && t.ammo > 0 && !t.dead) { s.pending.addFirst(() -> volley(p, s, c, le, t, n)); return; }
                     fired = n;
@@ -1130,6 +1139,17 @@ final class Raiders {
             say(p, t.name + " crouches (2 AP: AC +2, his shots +5).");
             b.label(le, t);
         }
+    }
+
+    /** 300: the weapon his other hand strikes this player with too, if that does more ({@link LeftHand#second}). */
+    private Battle.Weapon atHim(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t, double dist, Battle.Mode burst) {
+        return LeftHand.second(t, dist, true, burst, burst == null ? 0 : chanceNow(p, s, c, le, t, burst), () -> chanceNow(p, s, c, le, t, t.gun.modes.get(0)), () -> Combat.toHit(swing(p, s, c, le, t)).chance(), c.dtAt(Rules.Part.TORSO, "Normal"), c.drAt(Rules.Part.TORSO, "Normal"));
+    }
+
+    /** ... and its attack. */
+    private void other(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p)) return;
+        if (!t.melee) shoot(p, s, c, le, t, t.gun.modes.get(0)); else if (reaches(le.getLocation(), p, t)) bite(p, s, c, le, t);
     }
 
     /** The distances from where his rocket would burst to the others of his side still in the fight. */
@@ -1846,6 +1866,7 @@ final class Raiders {
             default -> { }
         }
         if (m.ammo() > 1 && Battle.recoilBonus(t.a[Rules.S], w) > 0) sh.extra.put("Strength over the minimum", Battle.recoilBonus(t.a[Rules.S], w));
+        LeftHand.term(t, sh);   // 300
         Battle.veil(b.pl.zones, eye, p.getEyeLocation(), sh, false);   // the Trhač's pollen hides the player from him too
         sh.part = Rules.Part.TORSO;
         sh.lightLevel = Battle.lit(p.getEyeLocation().getBlock().getLightLevel(), t.beam, sh.blocks, Battle.lamp(p) > 0);   // the 114th: lamps
@@ -1917,7 +1938,7 @@ final class Raiders {
         dir.normalize();
         for (double k = 0.6; k < len; k += 0.5) le.getWorld().spawnParticle(Particle.CRIT, eye.clone().add(dir.clone().multiply(k)), 1, 0, 0, 0, 0);
         StringBuilder log = new StringBuilder(t.name).append(w.skill.equals("Bows") ? " looses an arrow at you, " : w.blastMax > 0 ? " fires a rocket at you, "
-                : burst ? " fires a burst of " + shots + " at you, " : called != null ? " AIMS at your " + called.label + " and fires, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(m.ap() + (called != null ? 1 : 0)).append(" AP). To hit ").append(th.chance()).append(" % =");
+                : burst ? " fires a burst of " + shots + " at you, " : called != null ? " AIMS at your " + called.label + " and fires, " : " fires at you, ").append(sh.blocks).append(" blocks (").append(LeftHand.told(t, m.ap() + (called != null ? 1 : 0))).append("). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? w.skill + " " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;
@@ -2105,9 +2126,7 @@ final class Raiders {
                 q.add(() -> say(p, t.name + " moves " + n + " block(s)" + (there ? " to you" : " toward you") + "."));
             }
         }
-        int attacks = Math.max(0, t.ap / t.attackAp);
-        for (int i = 0; i < attacks; i++) q.add(() -> bite(p, s, c, le, t));
-        t.ap -= attacks * t.attackAp;
+        LeftHand.queue(t, q, atHim(p, s, c, le, t, 0, null), () -> bite(p, s, c, le, t), () -> other(p, s, c, le, t));
     }
 
     /** From this spot the player is within its reach (a step up or down allowed). */
@@ -2131,7 +2150,7 @@ final class Raiders {
      * Sets the shot's part and pays the AP; null: not aimed.
      */
     Rules.Part called(Battle.Target t, Combat.Shot sh) {
-        if (t.ap < 1 || t.a[Rules.I] < CALLED_WIT || b.rnd.nextInt(calledEvery(t.foe)) != 0) return null;
+        if (t.both >= 0 || t.ap < 1 || t.a[Rules.I] < CALLED_WIT || b.rnd.nextInt(calledEvery(t.foe)) != 0) return null;
         Rules.Part x = CALLED[b.rnd.nextInt(CALLED.length)];
         if (x == Rules.Part.TORSO) return null;   // Fallout 2 draws the torso too: that is the shot he had
         sh.part = x;
@@ -2154,26 +2173,12 @@ final class Raiders {
 
     static final Set<String> BLUNT = Set.of("punch", "kick", "stomp", "strike", "the butt of an empty gun");
 
-    /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the part it struck). */
-    void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
-        if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
-        if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
-        if (!reaches(le.getLocation(), p, t)) {
-            String mount = b.wheels.bitten(p, s, le, t);   // TODO 82: up in a howdah, it bites what carries him
-            say(p, mount.isEmpty() ? t.name + " cannot reach you." : mount);
-            return;
-        }
-        if (t.unseen) {   // TODO 77, the ghost dog: *"unseen until it bites"*: it shows itself as it bites
-            t.unseen = false;
-            Battle.cosmetic(() -> le.setInvisible(false));
-            say(p, t.name + " appears at your side: its chameleon skin hid it.");
-        }
-        Location face = le.getLocation().clone();
-        face.setDirection(p.getLocation().toVector().subtract(face.toVector()).setY(0));
-        le.teleport(face);
+    /** Its blow's terms at the player, as he stands. */
+    private Combat.Shot swing(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
         Combat.Shot sh = new Combat.Shot();
         sh.melee = true;
         sh.skill = t.skill + t.led;
+        LeftHand.term(t, sh);   // 300
         sh.blocks = 1;
         sh.range = t.reach + 1;
         int[] gas = gasOn(le, t);
@@ -2193,6 +2198,27 @@ final class Raiders {
         }
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82
         CosWear.near(sh, s, c, le.getLocation().distance(p.getLocation()));   // TODO 52
+        return sh;
+    }
+
+    /** A creature's attack on the player by the rules the player hits by (melee: no distance term; a crit's degree on the part it struck). */
+    void bite(Player p, Battle.State s, Character c, LivingEntity le, Battle.Target t) {
+        if (!b.inBattle(p) || t.dead || t.dying() || t.down || t.out || t.frozen || t.escaped) return;
+        if (t.snatched != null) return;   // TODO 77: the eagle-owl holds what it snatched: no more strikes, it flies off on its turn
+        if (!reaches(le.getLocation(), p, t)) {
+            String mount = b.wheels.bitten(p, s, le, t);   // TODO 82: up in a howdah, it bites what carries him
+            say(p, mount.isEmpty() ? t.name + " cannot reach you." : mount);
+            return;
+        }
+        if (t.unseen) {   // TODO 77, the ghost dog: *"unseen until it bites"*: it shows itself as it bites
+            t.unseen = false;
+            Battle.cosmetic(() -> le.setInvisible(false));
+            say(p, t.name + " appears at your side: its chameleon skin hid it.");
+        }
+        Location face = le.getLocation().clone();
+        face.setDirection(p.getLocation().toVector().subtract(face.toVector()).setY(0));
+        le.teleport(face);
+        Combat.Shot sh = swing(p, s, c, le, t);
         Rules.Part called = t.stoop || t.fromBelow ? null : called(t, sh);
         Combat.ToHit th = Combat.toHit(sh);
         StringBuilder fate = new StringBuilder();
@@ -2200,7 +2226,7 @@ final class Raiders {
         Combat.Roll r = Feats.against(s, c, Combat.roll(th.chance(), Rules.critChance(t.a, 0), Combat.partTerm(sh.part, sh.aimed, sh.blocks), t.a[Rules.L], 0, b.jinxed(c), b.d100), b.d100, fate);   // TODO 58, 59
         Tape.fell(r);
         Creatures.play(le, Creatures.strike(t));
-        StringBuilder log = new StringBuilder(t.name).append(called != null ? " aims at your " + called.label + " (" : " attacks you (").append(t.attack).append(", ").append(t.attackAp).append(" AP). To hit ").append(th.chance()).append(" % =");
+        StringBuilder log = new StringBuilder(t.name).append(called != null ? " aims at your " + called.label + " (" : " attacks you (").append(t.attack).append(", ").append(LeftHand.told(t, t.attackAp)).append("). To hit ").append(th.chance()).append(" % =");
         th.terms().forEach((k, v) -> log.append(" ").append(k.equals("skill") ? "skill " + v : Battle.sign(v) + " " + k));
         log.append(". Rolled ").append(r.d100()).append(r.d100() >= 100 ? " (a 100 always misses)" : "").append(fate).append(": ");
         String result;

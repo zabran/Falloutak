@@ -52,7 +52,7 @@ final class Tape {
             "State.pending", "State.then", "State.dual", "State.struck", "State.bar", "State.task", "State.lastLeft", "State.lastRight", "State.lastShown", "State.lastEventAt", "State.lastBarText", "State.lastEvent", "State.seat", "State.flight", "State.clouds", "Work.cells");
     /** What an attack spends or wears out: it stays paid when the GM changes its roll. */
     private static final Set<String> PAID = Set.of("State.ap", "State.apAtAnchor", "State.legs", "State.ammo", "State.reserve", "State.used", "State.heat", "State.health", "State.fired", "State.mode", "State.steadyFirst", "State.free",
-            "State.fusionShots", "State.landed", "State.quick", "State.held", "State.steadied", "State.smokeRound", "Target.ap", "Target.ammo", "Target.reserve", "Target.gunHealth", "Target.heat", "Target.stance");
+            "State.fusionShots", "State.landed", "State.quick", "State.held", "State.steadied", "State.smokeRound", "Target.ap", "Target.ammo", "Target.reserve", "Target.gunHealth", "Target.secondCond", "Target.secondAmmo", "Target.heat", "Target.stance");
     /** The changing things inside the lists: the same object stays, its fields go back. */
     private static final Set<Class<?>> PARTS = Set.of(Combat.Heat.class, Zones.Zone.class, Battle.Trap.class, Battle.Wall.class, Battle.Talk.class, Production.Building.class, Production.Drone.class, Chase.Land.class, Ground.Work.class);
     /** The same for everybody, or never changed inside a fight: the reference is enough ({@code TapeTest} names whatever is in neither list). */

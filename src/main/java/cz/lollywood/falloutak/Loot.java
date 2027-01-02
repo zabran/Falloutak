@@ -79,6 +79,9 @@ final class Loot {
         final String weapon;
         final boolean bow;
         final double gunCond;
+        /** 300: the weapon of his other hand ("" none), its condition. */
+        final String second;
+        final double secondCond;
         final int rounds;
         boolean searched, butchered, treated, sampled, bled;
         /** The 214th, *Snatcher*: choked or beaten down by one who meant to take him alive. */
@@ -120,6 +123,8 @@ final class Loot {
             boolean ranged = t.gun != null && t.weaponName.equals(t.gun.name);
             gunCond = !person && !(t.machine && ranged) || t.broken ? 0 : ranged ? Math.max(1, 100 * t.gunHealth / t.gun.maxHealth) : 30 + rnd.nextInt(41);
             rounds = (person || t.machine) && ranged ? Math.max(0, t.ammo) + Math.max(0, Math.min(99, t.reserve)) : 0;
+            second = person && t.second != null ? t.second.name : "";   // 300
+            secondCond = Math.max(1, 100 * t.secondCond);
             massKg = t.massKg;
             seed = t.geneSeed;   // the 249th: the sample holds the genes it fought with
             salvageTier = t.machine ? Machines.tier(t.foe) : 0;
@@ -336,10 +341,12 @@ final class Loot {
         Production.Design gun = x.weapon.isEmpty() ? null : named(x.weapon);
         Production.Design rounds = x.bow ? named("Metal-headed arrows") : roundsFor(x.weapon);
         if (x.gunCond > 0 && gun != null) got.add(Items.made(gun, 1, x.gunCond));
+        Production.Design second = x.second.isEmpty() ? null : named(x.second);   // 300
+        if (second != null) got.add(Items.made(second, 1, x.secondCond));
         if (x.rounds > 0 && rounds != null) for (int n = x.rounds; n > 0; n -= 64) got.add(Items.made(rounds, Math.min(64, n), 100));
         for (Character.Worn w : x.worn) got.add(Items.piece(w));   // TODO 34: what he wore
         give(p, got);
-        return got.isEmpty() ? "Nothing on " + x.name + " worth taking." : "On " + x.name + ": " + (x.gunCond > 0 && gun != null ? "his " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "no weapon")
+        return got.isEmpty() ? "Nothing on " + x.name + " worth taking." : "On " + x.name + ": " + (x.gunCond > 0 && gun != null ? "his " + x.weapon + " (" + Math.round(x.gunCond) + " %)" : "no weapon") + (second == null ? "" : ", a second weapon, the " + x.second + " (" + Math.round(x.secondCond) + " %)")
                 + (x.rounds > 0 ? ", " + x.rounds + (x.bow ? " arrows" : " rounds") : "") + pieces(x.worn) + ".";
     }
 

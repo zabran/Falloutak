@@ -15,7 +15,7 @@ import java.util.function.IntSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The 286th (2027-01-02): two weapons at once, a two-handed one in one hand ({@link Battle#BOTH}). */
+/** The 286th and 287th (2027-01-02): two weapons at once, a two-handed one in one hand ({@link Battle#BOTH}), the left hand's slot and the foes' choice ({@link LeftHand}). */
 class TwoHandsTest extends MockGame {
     @BeforeEach
     void map() { Arena.use = world; Travel.use(WorldMapTest.fixture()); Travel.here("Roadside"); }
@@ -80,11 +80,11 @@ class TwoHandsTest extends MockGame {
         var inv = p.getInventory();
         inv.clear();
         inv.setItem(0, made("Pistols", "9mm pistol", 1, 90));
-        inv.setItem(1, made("Pistols", "9mm pistol", 1, 80));
+        inv.setItemInOffHand(made("Pistols", "9mm pistol", 1, 80));
         inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
         Battle.State s = fight(p);
-        Battle.Weapon r = s.hands[0], l = s.hands[1];
-        assertSame(Battle.GEAR.get("9mm pistol"), r);
+        Battle.Weapon r = plugin.battle.heldWeapon(p), l = s.left;
+        assertSame(Battle.GEAR.get("9mm pistol"), l);
         assertNotSame(r, l);
         assertEquals(r.name, l.name);
         assertSame(l, plugin.battle.carried(p).stream().filter(w -> w.tag.equals(l.tag)).findFirst().orElseThrow(), "the second is a weapon like any other");
@@ -121,7 +121,7 @@ class TwoHandsTest extends MockGame {
         s.health.put(l.kept, 0.3 * l.maxHealth);
         plugin.battle.stop(p);
         assertTrue(Items.madeCondition(inv.getItem(0)) > 85, "" + Items.madeCondition(inv.getItem(0)));
-        assertEquals(30, Items.madeCondition(inv.getItem(1)), 1, "after the fight each has its own wear");
+        assertEquals(30, Items.madeCondition(inv.getItemInOffHand()), 1, "after the fight each has its own wear");
     }
 
     @Test
@@ -130,10 +130,10 @@ class TwoHandsTest extends MockGame {
         var inv = p.getInventory();
         inv.clear();
         inv.setItem(0, made("Knives", "Combat knife", 1, 100));
-        inv.setItem(1, made("Pistols", "9mm pistol", 1, 100));
+        inv.setItemInOffHand(made("Pistols", "9mm pistol", 1, 100));
         inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
         Battle.State s = fight(p);
-        Battle.Weapon knife = s.hands[0], gun = s.hands[1];
+        Battle.Weapon knife = plugin.battle.heldWeapon(p), gun = s.left;
         before(p, s, 8);
         choose(p, s, knife, Battle.BOTH);
         plugin.battle.d100 = dice(1, 90);
@@ -164,11 +164,11 @@ class TwoHandsTest extends MockGame {
         var inv = p.getInventory();
         inv.clear();
         inv.setItem(0, made("Rifles", "7.62 assault rifle", 1, 100));
-        inv.setItem(1, made("Swords", "Machete", 1, 100));
+        inv.setItemInOffHand(made("Swords", "Machete", 1, 100));
         inv.setItem(20, made("7.62x39 rounds", Production.DESIGNS.values().stream().filter(d -> d.category.equals("7.62x39 rounds")).findFirst().orElseThrow().name, 60, 100));
         Character c = plugin.character(p);
         Battle.State s = fight(p);
-        Battle.Weapon ak = s.hands[0];
+        Battle.Weapon ak = plugin.battle.heldWeapon(p);
         assertEquals(4, ak.minStrength);
         assertEquals(4, Battle.strengthFor(c, ak, false));
         assertEquals(8, Battle.strengthFor(c, ak, true));
@@ -208,8 +208,16 @@ class TwoHandsTest extends MockGame {
         inv.setItem(1, made("Bows", "Self bow", 1, 100));
         inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
         Battle.State s = fight(p);
-        assertFalse(has(p, s, s.hands[0], Battle.BOTH));
-        assertFalse(has(p, s, s.hands[1], Battle.BOTH));
+        Battle.Weapon gun = Battle.GEAR.get("9mm pistol"), bow = Battle.GEAR.get("Self bow");
+        inv.setHeldItemSlot(1);
+        assertSame(bow, plugin.battle.heldWeapon(p));
+        assertTrue(LeftHand.swap(plugin.battle, p, s).startsWith("! the Self bow needs both hands"));
+        assertNull(s.left);
+        inv.setHeldItemSlot(0);
+        assertFalse(LeftHand.swap(plugin.battle, p, s).startsWith("!"));
+        assertSame(gun, s.left);
+        assertSame(bow, plugin.battle.heldWeapon(p), "the right hand takes the next weapon");
+        assertFalse(has(p, s, bow, Battle.BOTH));
         plugin.battle.stop(p);
     }
 
@@ -224,7 +232,7 @@ class TwoHandsTest extends MockGame {
         Battle.State s = fight(p);
         Character c = plugin.character(p);
         c.base[Rules.S] = 9;
-        Battle.Weapon spear = s.hands[0];
+        Battle.Weapon spear = plugin.battle.heldWeapon(p);
         assertEquals(sd.name, s.shield);
         Location front = p.getLocation().clone().add(0, 0, 5);
         s.faceYaw = 0;
@@ -253,7 +261,7 @@ class TwoHandsTest extends MockGame {
         inv.setItem(0, made("Pistols", "9mm pistol", 1, 100));
         inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
         Battle.State s = fight(p);
-        Battle.Weapon w = s.hands[0];
+        Battle.Weapon w = plugin.battle.heldWeapon(p);
         choose(p, s, w, "Aimed");
         plugin.battle.show(p, s, plugin.character(p), null);
         assertTrue(s.lastBarText.contains(": Aimed"), s.lastBarText);
@@ -267,6 +275,246 @@ class TwoHandsTest extends MockGame {
         p.teleport(p.getLocation().add(1, 0, 0));
         plugin.battle.show(p, s, plugin.character(p), null);
         assertTrue(s.lastBarText.contains(": Steady"), "the plain shot: steadying is offered first, as ever " + s.lastBarText);
+        plugin.battle.stop(p);
+    }
+
+    // ------------------------------------------------------------------ the left hand's slot (the 287th)
+    private static ItemStack shield() {
+        Production.Design sd = Production.DESIGNS.values().stream().filter(d -> d.category.equals("Shields") && !Data.SHIELDS.get(d.name).stands()).findFirst().orElseThrow();
+        return Items.made(sd, 1, 100);
+    }
+
+    private void f(PlayerMock p) { server.getPluginManager().callEvent(new org.bukkit.event.player.PlayerSwapHandItemsEvent(p, p.getInventory().getItemInMainHand(), p.getInventory().getItemInOffHand())); }
+
+    @Test
+    void theLeftHandHoldsAShieldOrAWeaponNeverBoth() {
+        PlayerMock p = player();
+        var inv = p.getInventory();
+        inv.clear();
+        inv.setItem(0, made("Pistols", "9mm pistol", 1, 100));
+        inv.setItem(1, made("Knives", "Combat knife", 1, 100));
+        inv.setItem(21, shield());
+        inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
+        Battle.State s = fight(p);
+        Battle.Weapon gun = plugin.battle.heldWeapon(p);
+        assertTrue(Battle.shieldUp(s), "nothing put in the left hand: the shield of the pack is up");
+        assertEquals(Material.SHIELD, inv.getItemInOffHand().getType(), "and it is seen there");
+        assertFalse(has(p, s, gun, Battle.BOTH));
+        f(p);
+        assertEquals("Combat knife", plugin.battle.heldWeapon(p).name, "with the shield up F changes the right hand's weapon, as ever");
+        assertNull(s.left);
+        int ap = s.ap;
+        assertTrue(LeftHand.strap(plugin.battle, p, s, plugin.character(p)).contains("on your back"));
+        assertEquals(ap - 4, s.ap);
+        assertFalse(Battle.shieldUp(s));
+        assertTrue(inv.getItemInOffHand().getType().isAir());
+        Location front = p.getLocation().clone().add(0, 0, 5);
+        s.faceYaw = 0;
+        assertEquals(20, plugin.battle.shieldTake(p, s, plugin.character(p), front, 20, 0, false, new StringBuilder()), 1e-9, "a shield on the back stops nothing from the front");
+        f(p);
+        assertEquals("Combat knife", s.left.name);
+        assertSame(gun, plugin.battle.heldWeapon(p));
+        assertTrue(has(p, s, gun, Battle.BOTH));
+        assertEquals(java.util.Set.of("Combat knife", "9mm pistol", "Fists"), plugin.battle.carried(p).stream().map(w -> w.name).collect(java.util.stream.Collectors.toSet()), "nothing lost");
+        f(p);
+        assertEquals("9mm pistol", s.left.name, "F again: changed over");
+        assertEquals("Combat knife", plugin.battle.heldWeapon(p).name);
+        assertEquals(ap - 4, s.ap, "changing hands is free");
+        // the shield up again: the second weapon makes room
+        assertTrue(LeftHand.strap(plugin.battle, p, s, plugin.character(p)).contains("back on your belt"));
+        assertNull(s.left);
+        assertTrue(Battle.shieldUp(s));
+        assertFalse(has(p, s, plugin.battle.heldWeapon(p), Battle.BOTH));
+        assertEquals(3, plugin.battle.carried(p).size(), "the pistol, the knife, the fists");
+        s.shieldHealth /= 2;
+        plugin.battle.stop(p);
+        assertEquals(50, Items.madeCondition(inv.getItem(21)), 1, "the shield back in its place, as worn as it is");
+        assertTrue(inv.getItemInOffHand().getType().isAir());
+    }
+
+    @Test
+    void whatLiesInTheSlotBeforeTheFightDecides() {
+        PlayerMock p = player();
+        var inv = p.getInventory();
+        inv.clear();
+        inv.setItem(0, made("Pistols", "9mm pistol", 1, 100));
+        inv.setItem(1, made("Pistols", "9mm pistol", 1, 70));
+        inv.setItem(21, shield());
+        inv.setItem(20, made("9x19 rounds", "9x19 ball", 60, 100));
+        // by the page's buttons
+        assertEquals("9mm pistol in your left hand.", LeftHand.move(p, 1).replaceFirst("^.*?(9mm pistol in)", "$1"));
+        assertEquals(70, Items.madeCondition(inv.getItemInOffHand()), 1);
+        assertNull(inv.getItem(1));
+        LeftHand.page(p);
+        Battle.State s = fight(p);
+        assertEquals("9mm pistol", s.left.name);
+        assertFalse(Battle.shieldUp(s), "never two weapons and a shield");
+        assertTrue(s.slung);
+        assertTrue(has(p, s, plugin.battle.heldWeapon(p), Battle.BOTH));
+        // nothing is dragged in or out of it in the pack
+        plugin.battle.stop(p);
+        assertEquals(70, Items.madeCondition(inv.getItemInOffHand()), 1, "where he put it");
+        // the shield there, the pistols at the belt
+        assertTrue(LeftHand.move(p, 21).endsWith("in your left hand."));
+        assertEquals("9mm pistol", Items.made(Items.id(inv.getItem(21))).name, "what was there takes its place");
+        s = fight(p);
+        assertTrue(Battle.shieldUp(s));
+        assertNull(s.left);
+        assertFalse(has(p, s, plugin.battle.heldWeapon(p), Battle.BOTH));
+        plugin.battle.stop(p);
+        assertEquals("Your left hand is free.", LeftHand.clear(p));
+        assertTrue(inv.getItemInOffHand().getType().isAir());
+        assertTrue(LeftHand.clear(p).startsWith("!"));
+        // throwing knives: half of them
+        Production.Design knives = Production.DESIGNS.values().stream().filter(d -> Battle.GEAR.containsKey(d.name) && Battle.GEAR.get(d.name).thrown && Battle.oneHanded(Battle.GEAR.get(d.name))
+                && Battle.GEAR.get(d.name).throwsName.isEmpty()).findFirst().orElseThrow();
+        inv.clear();
+        inv.setItem(0, Items.made(knives, 5, 100));
+        LeftHand.move(p, 0);
+        assertEquals(2, inv.getItemInOffHand().getAmount());
+        assertEquals(3, inv.getItem(0).getAmount());
+        s = fight(p);
+        assertEquals(2, Battle.ammoOf(s, s.left));
+        assertEquals(3, Battle.ammoOf(s, plugin.battle.heldWeapon(p)));
+        assertTrue(has(p, s, plugin.battle.heldWeapon(p), Battle.BOTH));
+        plugin.battle.stop(p);
+    }
+
+    /** The pack's view is not played by MockBukkit: the rule itself. */
+    @Test
+    void theSlotIsNotDraggedInAFight() {
+        assertTrue(LeftHand.dragged(LeftHand.SLOT, true, org.bukkit.event.inventory.ClickType.LEFT));
+        assertFalse(LeftHand.dragged(LeftHand.SLOT, false, org.bukkit.event.inventory.ClickType.LEFT), "another inventory's forty-first place");
+        assertFalse(LeftHand.dragged(3, true, org.bukkit.event.inventory.ClickType.LEFT));
+        assertTrue(LeftHand.dragged(3, true, org.bukkit.event.inventory.ClickType.SWAP_OFFHAND), "F over an item in the pack");
+    }
+
+    // ------------------------------------------------------------------ the foes (300)
+    @Test
+    void aFoeUsesBothHandsOnlyWhenTheyDoMore() {
+        // two like pistols at 5 AP of 8: one shot, or one with each: from 40 in a hundred up the pair does more
+        assertFalse(LeftHand.pays(8, 5, 400, 5, 40, 10, 5, 40, 10));
+        assertTrue(LeftHand.pays(8, 5, 450, 5, 45, 10, 5, 45, 10));
+        // a machine pistol's three rounds at him for a little more: the burst
+        assertFalse(LeftHand.pays(8, 6, 3 * 450, 5, 45, 10, 5, 45, 10));
+        // the other one weak, or hardly through his armour: not worth it
+        assertFalse(LeftHand.pays(8, 5, 600, 5, 60, 10, 3, 60, 2));
+        // a slow second weapon costs him his second blow
+        assertFalse(LeftHand.pays(6, 3, 560, 3, 70, 8, 5, 70, 8));
+        assertFalse(LeftHand.pays(4, 5, 900, 5, 90, 10, 5, 90, 10), "no AP for it");
+    }
+
+    private Object[] raider(PlayerMock p, Battle.State s, double dz) {
+        Battle.Target t = before(p, s, dz);
+        t.foe = "raider";
+        t.machine = false; t.melee = false; t.gun = Battle.SIDEARM; t.gunHealth = t.gun.maxHealth; t.ammo = t.gun.magazine; t.reserve = 20; t.skill = 110; t.ap = 8; t.second = null; t.both = -1;
+        t.a[Rules.I] = 4;   // he never calls his shots
+        return new Object[]{t, server.getEntity(s.fight.dummies.get(0))};
+    }
+
+    @Test
+    void aGunmanAtArmsLengthUsesHisKnifeToo() {
+        PlayerMock p = player();
+        p.getInventory().clear();
+        Battle.State s = fight(p);
+        Object[] r = raider(p, s, 1.2);
+        Battle.Target t = (Battle.Target) r[0];
+        Character c = plugin.character(p);
+        plugin.battle.d100 = dice(90);   // both miss: a hit could throw him back out of the knife's reach
+        said(p);
+        plugin.battle.raiders.volley(p, s, c, (LivingEntity) r[1], t, 0);
+        String log = said(p);
+        assertTrue(log.contains("fires at you") && log.contains("his other hand"), log);
+        assertEquals(2, log.split("−20 two weapons at once", -1).length - 1, log);
+        assertEquals(4, t.ap, log);
+        assertEquals(-1, t.both);
+        assertFalse(t.melee, "the gun is his first weapon as before");
+        assertSame(Battle.SIDEARM, t.gun);
+        // farther off he has only the gun
+        r = raider(p, s, 6);
+        said(p);
+        plugin.battle.d100 = dice(1, 90);
+        plugin.battle.raiders.volley(p, s, c, (LivingEntity) r[1], t, 0);
+        log = said(p);
+        assertTrue(log.contains("fires a") && !log.contains("knife") && !log.contains("two weapons"), log);
+        plugin.battle.stop(p);
+    }
+
+    @Test
+    void aSecondPistolFiresItsOwnRoundsAndIsFoundOnHim() {
+        PlayerMock p = player();
+        p.getInventory().clear();
+        Battle.State s = fight(p);
+        Object[] r = raider(p, s, 6);
+        Battle.Target t = (Battle.Target) r[0];
+        t.second = Battle.SIDEARM; t.secondCond = 0.9; t.secondAmmo = 1;
+        int mag = t.ammo;
+        plugin.battle.d100 = dice(90);
+        said(p);
+        plugin.battle.raiders.volley(p, s, plugin.character(p), (LivingEntity) r[1], t, 0);
+        String log = said(p);
+        assertEquals(2, log.split("fires at you", -1).length - 1, log);
+        assertEquals(mag - 1, t.ammo);
+        assertEquals(0, t.secondAmmo);
+        assertTrue(t.secondOut, "emptied: he goes on with one");
+        assertTrue(t.secondCond < 0.9);
+        t.ap = 8;
+        said(p);
+        plugin.battle.raiders.volley(p, s, plugin.character(p), (LivingEntity) r[1], t, 0);
+        log = said(p);
+        assertTrue(log.contains("fires a") && !log.contains("two weapons at once"), log);
+        Loot.Body body = new Loot.Body(t, new java.util.Random(1));
+        assertEquals("9mm pistol", body.second);
+        assertEquals(100 * t.secondCond, body.secondCond, 1e-9);
+        // a bad shot keeps to one
+        t.secondOut = false; t.secondAmmo = 9; t.skill = 35; t.ap = 8;
+        said(p);
+        plugin.battle.raiders.volley(p, s, plugin.character(p), (LivingEntity) r[1], t, 0);
+        assertFalse(said(p).contains("two weapons at once"));
+        plugin.battle.stop(p);
+    }
+
+    @Test
+    void oneInSoManyCarriesASecondWeaponOfHisKind() {
+        java.util.Random rnd = new java.util.Random(7);
+        int blades = 0, guns = 0, n = 3000;
+        Arena.Foe brawler = Arena.FOES.get("raider-melee"), gunman = Arena.FOES.get("raider");
+        for (int i = 0; i < n; i++) {
+            Battle.Target t = Arena.target(brawler, "x", rnd, 60);
+            if (t.second != null) { blades++; assertTrue(t.second.melee() && !t.second.twoHanded, t.second.name); assertFalse(Battle.GEAR.get(t.weaponName).twoHanded, t.weaponName); }
+            Battle.Target g = Arena.target(gunman, "y", rnd, 60);
+            if (g.second != null) { guns++; assertSame(Battle.SIDEARM, g.second); }
+        }
+        assertEquals(1.0 / LeftHand.SECOND_GUN, guns / (double) n, 0.03);
+        assertTrue(blades > n / 12 && blades < n / 3, "" + blades);
+    }
+
+    @Test
+    void aBrawlersTwoBlades() {
+        PlayerMock p = player();
+        p.getInventory().clear();
+        Battle.State s = fight(p);
+        Object[] r = raider(p, s, 1.2);
+        Battle.Target t = (Battle.Target) r[0];
+        t.foe = "raider-melee";
+        t.weaponName = "Machete";
+        Battle.Weapon m = Battle.GEAR.get("Machete");
+        t.melee = true; t.minDmg = m.minDmg; t.maxDmg = m.maxDmg; t.reach = 1; t.attackAp = m.modes.get(0).ap(); t.attack = "machete";
+        t.second = Battle.GEAR.get("Hatchet"); t.secondCond = 0.5;
+        t.ap = Math.max(t.attackAp, t.second.modes.get(0).ap());
+        plugin.battle.d100 = dice(90);
+        java.util.ArrayDeque<Runnable> q = new java.util.ArrayDeque<>();
+        Battle.Weapon two = LeftHand.second(t, 0, true, null, 0, () -> 0, () -> 80, 0, 0);
+        assertSame(t.second, two);
+        LeftHand.queue(t, q, two, () -> plugin.battle.raiders.bite(p, s, plugin.character(p), (LivingEntity) r[1], t), () -> plugin.battle.raiders.bite(p, s, plugin.character(p), (LivingEntity) r[1], t));
+        assertEquals(1, q.size());
+        assertEquals(0, t.ap);
+        said(p);
+        q.remove().run();
+        String log = said(p);
+        assertTrue(log.contains("(machete, both hands") && log.contains("(hatchet, his other hand)"), log);
+        assertEquals("machete", t.attack);
+        assertEquals(m.maxDmg, t.maxDmg);
         plugin.battle.stop(p);
     }
 }

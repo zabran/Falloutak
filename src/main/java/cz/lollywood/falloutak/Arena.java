@@ -1183,6 +1183,7 @@ final class Arena {
         t.echo = foe.echo(); t.rabies = foe.rabies(); t.slime = foe.slime(); t.gnaws = foe.gnaws(); t.leaves = foe.leaves();   // TODO 77: the bats
         t.cloud = foe.cloud() > 0;   // TODO 77: a cloud of animals a hit fells one at a time (the bats, 12-04)
         arm(t, foe, r);
+        LeftHand.arm(t, foe, outfits);   // 300
         if (!foe.nemesis().isEmpty()) t.kind = foe.nemesis();
         if (foe.gun() && foe.weapons().isEmpty()) t.gunHealth = Math.max(1, t.gun.maxHealth * (0.25 + 0.35 * r.nextDouble()));   // used guns (05 §9, round 11)
         if (t.machine) { t.shooter = !t.melee; t.gunHealth = t.gun.maxHealth; t.runAway = 0; }   // its own gun, kept; no morale (TODO 28)
