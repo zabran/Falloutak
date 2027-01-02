@@ -55,6 +55,33 @@ class BarterTest extends MockGame {
         assertEquals(12, theirs);
     }
 
+    /** 296 (the 285th: *"what you still pay for is getting one when you do not have any ... and the service in buying well conditioned gun"*): a gun's seller asks his four hours on top, nobody pays them to a stranger; the arms' worth goes by the years. */
+    @Test
+    void aGunCostsItsSellersHoursToo() {
+        PlayerMock p = player();
+        Barter.Screen s = open(p);
+        String gun = made("9mm pistol"), knife = made("Combat knife"), bow = made("Self bow");
+        assertEquals(Talks.SERVICE * Talks.K, Talks.service(gun), 1e-9);
+        assertTrue(Talks.service(gun) > 0);
+        assertEquals(0, Talks.service(knife), 1e-9);
+        assertEquals(0, Talks.service(bow), 1e-9);
+        assertEquals(0, Talks.service(made("Pipe pistol")), 1e-9);
+        assertEquals(0, Talks.service(made("9x19 ball")), 1e-9);
+        double f = Talks.buyFactor(Talks.diff(plugin.character(p).skill("Economy"), Talks.TRADERS, false, 0));
+        assertTrue(plugin.barter.price(s, gun) > Talks.worthD(gun) * f * 0.5 + Talks.service(gun) * 0.5, "its parts and his work");
+        assertTrue(plugin.barter.worth(s, gun) < plugin.barter.price(s, gun), "never a pump");
+        for (var e : Talks.BY_YEAR.entrySet()) {
+            assertEquals(e.getValue()[0], Talks.yearWorth(e.getKey(), 0), 1e-9, e.getKey());
+            assertEquals(e.getValue()[e.getValue().length - 1], Talks.yearWorth(e.getKey(), 99), 1e-9);
+            double mid = (Talks.WORTH_YEARS[0] + Talks.WORTH_YEARS[1]) / 2;
+            assertEquals((e.getValue()[0] + e.getValue()[1]) / 2, Talks.yearWorth(e.getKey(), mid), 1e-9, "a line between the years");
+        }
+        assertFalse(Talks.BY_YEAR.isEmpty());
+        assertNull(Talks.yearWorth("Wood|1|1", 3));
+    }
+
+    private static String made(String name) { return Items.madeId(Production.DESIGNS.values().stream().filter(d -> d.name.equals(name)).findFirst().orElseThrow()); }
+
     @Test
     void yourOfferForTheirsWhenItIsWorthAsMuchAndNoChange() {
         PlayerMock p = player();

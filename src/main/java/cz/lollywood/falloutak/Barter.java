@@ -1107,7 +1107,7 @@ final class Barter implements Listener {
         if (absolute(id)) return value(id);
         double v = valueD(id);   // A9: exact, ceiled once
         if (v <= 0) return 0;
-        double ask = v * Talks.buyFactor(base(s, false) + PLENTY * asking(Talks.oligopoly(id), plentyAt(s, id, moved)));
+        double ask = (v + Talks.service(idOf(id))) * Talks.buyFactor(base(s, false) + PLENTY * asking(Talks.oligopoly(id), plentyAt(s, id, moved)));
         if (Feats.is(pl.character(s.p), "Master Trader")) ask = Math.max(Math.min(ask, worthAt(s, id, moved)), 0.75 * ask);   // TODO 59: a quarter cheaper, never under what they would pay him for it
         return (int) Math.ceil(ask);
     }

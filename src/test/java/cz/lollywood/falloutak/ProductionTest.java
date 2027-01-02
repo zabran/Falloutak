@@ -828,28 +828,30 @@ class ProductionTest {
         // 162 (a), 96th (*"repair repairs what it is worth as well"*): a run's work = the worth it restores less its material's, over K
         // (a work hour's worth), at the minimum skill; a flat hour returned ~x7 on dear parts and lost on cheap ones
         Talks.loadWorths();
+        final String PART = "Light weapon parts";   // 0.395.0: a dear part of the same gun (Firearm parts IV cost less than the metal now)
         Production pr = new Production();
         Production.Building wb = pr.build("Workbench", 4, "B");
         Base base = new Base(null);
         Production.Design p40 = Production.design("Pistols", "2040s pistol");
-        int floor = 3 * Units.k("Firearm parts", 4);   // A9: the rule's 3 parts a run are 3 OLD units
-        base.disassemble(p40, (int) Math.ceil((double) floor / BaseTest.count(p40, "Firearm parts")), 50);   // that many Firearm parts IV or more at 50 %
-        base.addUnits("Metal", 4, 1, 2);
-        Production.Recipe r = Production.repairRecipe("Firearm parts", 4);
+        int floor = 3 * Units.k(PART, 4);   // A9: the rule's 3 parts a run are 3 OLD units
+        base.disassemble(p40, (int) Math.ceil((double) floor / BaseTest.count(p40, PART)), 50);   // that many Light weapon parts IV or more at 50 %
+        Production.Recipe r = Production.repairRecipe(PART, 4);
+        String mat = r.inputs.get(0).type;
+        base.addUnits(mat, 4, 1, 2 * Units.k(mat, 4));
         Crew crew = new Crew(worker("M", "Crafting", 25));                            // the minimum: 15 points, at its pace
         pr.start(wb, r, 1, 1, crew);
         pr.advance(1, 0, base, crew, 0);
-        double v = Talks.valueD("Firearm parts", 4, 1), mv = Talks.valueD("Metal", 4, 1);
-        int worn = base.worn("Firearm parts", 4, 1);
+        double v = Talks.valueD(PART, 4, 1), mv = Talks.valueD(mat, 4, 1) * Units.k(mat, 4);
+        int worn = base.worn(PART, 4, 1);
         int n4 = Math.min(worn, Math.max(floor, (int) Math.ceil(mv / (0.15 * v))));
         assertEquals(n4, wb.job.repairParts);
         assertEquals(15, wb.job.repairPoints, 1e-9);
         assertEquals((n4 * 0.15 * v - mv) / Talks.K, wb.job.repairNeed, 1e-9);
         assertTrue(wb.job.repairNeed > 5, "a dear part's run is long: " + wb.job.repairNeed);
-        assertEquals(worn, base.worn("Firearm parts", 4, 1), "not mended within the hour");
+        assertEquals(worn, base.worn(PART, 4, 1), "not mended within the hour");
         pr.advance(Math.ceil(wb.job.repairNeed), 1, base, crew, 0);
         assertNull(wb.job, "the one run done");
-        assertEquals((n4 * 65 + (worn - n4) * 50) / (double) worn, base.pools.get(Base.key("Firearm parts", 4, 1)).average(), 1e-9);
+        assertEquals((n4 * 65 + (worn - n4) * 50) / (double) worn, base.pools.get(Base.key(PART, 4, 1)).average(), 1e-9);
         // a cheap part whose material is dearer than one mend: as many parts a run as cover the material, the least run
         Production.Building wb1 = pr.build("Workbench", 1, "C");
         Production.Design robes = Production.design("Body armour", "Robes");

@@ -56,6 +56,11 @@ final class Talks {
      *  worth by year 5; the better rounds by their kills and the gun's wear); a row it holds overrides `worths.json`'s. */
     static double[] MONEY_YEARS = new double[0];
     static final Map<String, int[]> MONEY = new java.util.HashMap<>();
+    /** 296 (the 284th: "... and then use that to get the value for people in the tiny location at specific time"): what the arms' parts are worth by the years since day D ({@code worths.json} "by_year": the guns outlast the people, so they
+     *  get cheaper); the hours a gun's seller puts into it (found, mended, tried, vouched for: the 285th's "service in buying well conditioned gun"). */
+    static double[] WORTH_YEARS = new double[0];
+    static final Map<String, double[]> BY_YEAR = new java.util.HashMap<>();
+    static double SERVICE = 0;
 
     static final int NEWS_KM = 15;
     /** A toll a head, the price of news: an hour's work each (93's scale) [mine]. */
@@ -312,6 +317,12 @@ final class Talks {
             com.google.gson.JsonObject o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
             K = o.has("k") ? o.get("k").getAsDouble() : 0;
             for (var e : o.getAsJsonObject("rows").entrySet()) WORTHS.put(e.getKey(), e.getValue().getAsDouble());
+            SERVICE = o.has("service") ? o.get("service").getAsDouble() : 0;
+            if (o.has("by_year")) {
+                var y = o.getAsJsonObject("by_year");
+                WORTH_YEARS = doubles(y.getAsJsonArray("years"));
+                for (var e : y.getAsJsonObject("rows").entrySet()) BY_YEAR.put(e.getKey(), doubles(e.getValue().getAsJsonArray()));
+            }
             if (o.has("markups")) for (var e : o.getAsJsonObject("markups").entrySet()) MARKUPS.put(e.getKey(), e.getValue().getAsDouble());
         } catch (Exception e) { WORTHS.put("", 0.0); }
         try (java.io.InputStream in = Talks.class.getResourceAsStream("/data/money.json")) {
@@ -327,6 +338,25 @@ final class Talks {
                 MONEY.put(e.getKey(), v);
             }
         } catch (Exception e) { MONEY.clear(); }
+    }
+
+    private static double[] doubles(com.google.gson.JsonArray a) { double[] v = new double[a.size()]; for (int i = 0; i < v.length; i++) v[i] = a.get(i).getAsDouble(); return v; }
+
+    /** A row's worth at the years since day D, as {@link #moneyWorth}; null: the same in every year. */
+    static Double yearWorth(String row, double years) {
+        double[] v = BY_YEAR.get(row);
+        if (v == null || v.length != WORTH_YEARS.length || v.length == 0) return null;
+        if (years <= WORTH_YEARS[0]) return v[0];
+        for (int i = 1; i < v.length; i++) if (years <= WORTH_YEARS[i]) return v[i - 1] + (years - WORTH_YEARS[i - 1]) / (WORTH_YEARS[i] - WORTH_YEARS[i - 1]) * (v[i] - v[i - 1]);
+        return v[v.length - 1];
+    }
+
+    /** What a seller of guns asks on top of the thing: he has found it, mended it, tried it, and stands by it. Nobody pays it to a stranger, nor for a pipe gun made while you wait. */
+    static double service(String id) {
+        if (WORTHS.isEmpty()) loadWorths();
+        Production.Design d = SERVICE <= 0 || id == null ? null : Items.design(id);
+        Battle.Weapon w = d == null || d.armour() ? null : Battle.GEAR.get(d.name);
+        return w != null && d.tier >= 2 && !w.melee() && !w.thrown && List.of("Guns", "Energy Weapons", "Rockets").contains(w.skill) ? SERVICE * K : 0;
     }
 
     /** A round's worth at the years since day D (linear between the table's years, its ends beyond), or null when the table lacks the row. */
@@ -367,6 +397,8 @@ final class Talks {
         int r = Math.max(1, rarity);
         Integer m = "Ammo".equals(type) ? moneyWorth(type + "|" + tier + "|" + r, Travel.years()) : null;   // 160: by the world's clock
         if (m != null) return m;
+        Double y = type == null ? null : yearWorth(type + "|" + tier + "|" + r, Travel.years());
+        if (y != null) return y;
         Double w = type == null ? null : WORTHS.get(type + "|" + tier + "|" + r);
         if (w == null && type != null) for (int q = 1; q < r; q++) {   // a row the market has not priced yet: never under what its commoner ones come to (the Rh-null bag over the blood bag's)
             Double w1 = WORTHS.get(type + "|" + tier + "|" + q);

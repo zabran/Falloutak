@@ -5,8 +5,8 @@
    "name": "Strength",
    "cs_name": "Strength",
    "kind": "attribute",
-   "en": "What you can hold, carry and throw (the farther the lighter it is). Every weapon has a minimum: each point you are short of it costs 20 to hit, so with Strength 2 a hunting rifle shoots at −60. Each point: 12.5 kg carried, 1 HP; a burst steadier by 5 a point over the gun's minimum (15 at most).",
-   "cs": "Co udržíte, unesete a dohodíte (čím lehčí, tím dál). Každá zbraň má minimum: každý chybějící bod stojí 20 k zásahu, takže se Strength 2 se z lovecké pušky střílí s −60. Každý bod: nosnost 12,5 kg, 1 HP; dávka jistější o 5 za bod nad minimem zbraně (nejvýš 15).",
+   "en": "What you can hold, carry and throw (the farther the lighter it is). Every weapon has a minimum: each point you are short of it costs 20 to hit, so with Strength 2 a hunting rifle shoots at −60. A two-handed one held in one hand asks for twice as much. Each point: 12.5 kg carried, 1 HP; a burst steadier by 5 a point over the gun's minimum (15 at most).",
+   "cs": "Co udržíte, unesete a dohodíte (čím lehčí, tím dál). Každá zbraň má minimum: každý chybějící bod stojí 20 k zásahu, takže se Strength 2 se z lovecké pušky střílí s −60. Obouruční zbraň v jedné ruce chce dvojnásobek. Každý bod: nosnost 12,5 kg, 1 HP; dávka jistější o 5 za bod nad minimem zbraně (nejvýš 15).",
    "skills": {
     "Athletics": 2,
     "Biology": 1
