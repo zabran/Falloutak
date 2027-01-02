@@ -57,6 +57,8 @@ public final class Combat {
 
     /** The sheet's bonus against a target knocked down or out (its T20), RULED back 11-14 over F1/F2's +40. */
     public static final int TARGET_DOWN = 10;
+    /** To hit for each point of Strength short of what the weapon asks for (Fallout 2). */
+    public static final int STRENGTH_SHORT = -20;
 
     /** The chance and its terms in order, for the log (only the non-zero ones). */
     public record ToHit(int chance, Map<String, Integer> terms, boolean outOfRange) {}
@@ -138,7 +140,7 @@ public final class Combat {
         t.put("Accurate", hasPerk(s.weaponPerk, "Accurate") ? 20 : 0);
         t.put("in the way", -10 * s.obstacles * (s.huge ? 2 : 1));
         t.put("huge target", s.huge ? 15 : 0);
-        t.put("Strength", -20 * Math.max(0, s.minStrength - s.strength));
+        t.put("Strength", STRENGTH_SHORT * Math.max(0, s.minStrength - s.strength));
         t.put(Rules.STANCES[s.stance], s.melee ? Rules.STANCE_MELEE[s.stance] : Rules.STANCE_RANGED[s.stance]);
         // the sheet's +10 against a target knocked down or out, RULED back 11-14: F1 and F2 give +40, but they have no crawling, and
         // with crawling +40 would make a fallen man far easier to hit than a crawling one (Marek 11-14: *"maybe tak was because of

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * store, a room, a job of the base's, a second way out, the shelter's line; the old drift's map and its rats.
  */
 class ShelterQuestsTest extends MockGame {
+    private final java.util.Set<String> pools = new java.util.HashSet<>(WildGenes.POOLS.keySet());   // a quest's own beasts leave with the test
     static final String WELL = """
             {"foes": [], "quests": [
              {"key": "well", "name": "The well", "level": 1, "when": "dug", "starts": "Something drips.",
@@ -73,6 +74,7 @@ class ShelterQuestsTest extends MockGame {
 
     @AfterEach
     void clear() {
+        WildGenes.POOLS.keySet().retainAll(pools);
         Quests.defs.clear(); Quests.foes.clear(); Quests.kept.clear(); Quests.file = null; Quests.defsFile = null;
         Production p = plugin.production;
         p.prologue = false; p.buildings.clear(); p.spaces.clear(); p.shelterStocked = false; p.save();
@@ -270,7 +272,7 @@ class ShelterQuestsTest extends MockGame {
         Files.writeString(dir.resolve("drift.json"), """
                 {"worlds": ["nowhere", "%s"], "opens": [[100, 70, 100, "bricks"]], "lamps": [[101, 70, 101, "lantern"]], "gap": [100, 71, 80], "field": [90, 70, 40, 60, 80],
                  "party": [[100, 70, 104], [101, 70, 104]], "far": [[100, 70, 90], [102, 70, 90]], "ring": [[100, 70, 98], [102, 70, 98]],
-                 "runs": [[[100, 70, 79, "air", "gravel"]], [[100, 70, 78, "air", "stone"]]], "walled": [[100, 71, 80, "bricks", "air"]]}""".formatted(world.getName()));
+                 "runs": [[[100, 70, 79, "air", "gravel"]], [[100, 70, 78, "air", "stone"]]], "walled": [[100, 71, 80, "bricks", "air"]], "heap": [[102, 70, 82, "air", "cobblestone"]]}""".formatted(world.getName()));
         for (int x = 92; x < 112; x++) for (int z = 72; z < 108; z++) world.getBlockAt(x, 69, z).setType(Material.STONE);
         Drift.load(dir);
         Quests.Kept k = counted();
@@ -301,6 +303,10 @@ class ShelterQuestsTest extends MockGame {
         assertEquals(Material.STONE, world.getBlockAt(100, 70, 78).getType(), "the second still rock");
         Quests.ran("drive-a-drift");
         assertTrue(w.passed.containsKey("on"));
+        assertEquals(Material.COBBLESTONE, world.getBlockAt(102, 70, 82).getType(), "the foot of the fall lies as it fell");
+        w.passed.put(Drift.CLEARED, "x");
+        Drift.shape();
+        assertEquals(Material.AIR, world.getBlockAt(102, 70, 82).getType(), "and is cleared by whoever lifts the stones (the 286th)");
         w.passed.put(Drift.WALLED, "x");
         Drift.shape();
         assertEquals(Material.BRICKS, world.getBlockAt(100, 71, 80).getType());
@@ -407,6 +413,46 @@ class ShelterQuestsTest extends MockGame {
         click("Bring them something sweet");
         assertEquals(10, g.loyaltyLines.stream().filter(l -> l.key.equals(Treats.KEY)).mapToDouble(l -> l.value).sum(), 1e-9);
         assertEquals(25 - n, plugin.base.count("Food", 3, 2));
+    }
+
+    /** A walled-up room of the base's nobody knows of: no page names it while a side quest keeps it, and the quest opens that one, not a new one beside it. */
+    @Test
+    void aRoomNobodyKnowsOfIsOpenedByItsQuest() {
+        Production p = plugin.production;
+        Production.Space s = p.space("reserve");
+        assertTrue(s.sealed);
+        Works.spaces(a);
+        assertTrue(page().labels().contains("Break open: " + s.name), "no quest keeps it: as it was");
+        Quests.defs.get("well").hides = "reserve";
+        double all = p.spaces.stream().filter(x -> !x.outdoors).mapToDouble(x -> x.floor).sum();
+        for (boolean begun : new boolean[]{false, true}) {
+            if (begun) { p.addSpace("dug1", "New room", 10, false, true); all += 10; Quests.shelter(plugin); assertNotNull(kept("well")); }
+            Works.spaces(a);
+            assertTrue(page().labels().stream().noneMatch(l -> l.startsWith("Break open")) && !page().text().contains(s.name), page().text());
+            assertTrue(page().text().contains(" of " + Txt.f(all - s.floor) + " m2"), "not even in the sum");
+        }
+        Quests.Kept k = kept("well");
+        Quests.Way w = Quests.def(k).stages.get(0).ways.get(0);
+        w.room = new Quests.Room();
+        w.room.space = "reserve"; w.room.name = "The uncounted room"; w.room.m2 = 12;
+        int n = p.spaces.size();
+        double free = p.freeFloor();
+        assertFalse(Affairs.deal(k, Quests.def(k).stages.get(0), w, plugin.character(a)).startsWith("!"));
+        assertEquals(n, p.spaces.size(), "no second room");
+        assertEquals(free + s.floor, p.freeFloor(), 1e-9);
+        Works.spaces(a);
+        assertTrue(page().text().contains("The uncounted room: 56 m2, 56 m2 free"), page().text());
+        // a new prologue: walled up again, and nobody knows of it
+        p.prologue = false;
+        Prologue.start(plugin, true);
+        s = p.space("reserve");
+        assertTrue(s.sealed && s.name.equals("The sealed reserve") && Quests.hidden(p, s));
+        // the year over and the quest never begun: nobody will ever open it but they themselves
+        s.sealed = true;
+        Quests.kept.clear();
+        assertTrue(Quests.hidden(p, s));
+        p.prologue = false;
+        assertFalse(Quests.hidden(p, s));
     }
 
     /** The server's own (never in this repository): each is played to its end, whichever way is taken at each step; every page opens on the way. */

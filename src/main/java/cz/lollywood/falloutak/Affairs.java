@@ -330,7 +330,12 @@ final class Affairs {
             pl.production.save();
         }
         if (w.mend > 0) { for (Production.Building b : pl.production.buildings) if (b.kind.equals(w.building) && !b.site) b.condition = Math.max(b.condition, w.mend); pl.production.save(); }
-        if (w.room != null) { pl.production.addSpace("dug" + pl.production.nextId++, w.room.name, w.room.m2, false, true); pl.production.save(); }
+        if (w.room != null) {
+            Production.Space s = w.room.space.isEmpty() ? null : pl.production.space(w.room.space);
+            if (s != null) { pl.production.unseal(s); if (!w.room.name.isEmpty()) s.name = w.room.name; }   // the base's own, walled up until now
+            else pl.production.addSpace("dug" + pl.production.nextId++, w.room.name, w.room.m2, false, true);
+            pl.production.save();
+        }
         if (!w.out.isEmpty()) { ShelterAi.st.tunnel = w.out; ShelterAi.save(); }
         if (!w.favour.isEmpty()) Diplomacy.favour(w.favour, Diplomacy.US, 1);
     }

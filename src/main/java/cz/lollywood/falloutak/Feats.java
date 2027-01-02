@@ -210,14 +210,16 @@ final class Feats {
 
     static boolean mechanical(Battle.Target t) { return t != null && (t.machine || t.wheels != null); }
 
-    /** The to-hit terms of his perks and traits, by name. */
-    static void toHit(Battle.State s, Character c, Battle.Weapon w, boolean aimed, boolean bodyPart, Battle.Target t, Combat.Shot sh) {
+    static void toHit(Battle.State s, Character c, Battle.Weapon w, boolean aimed, boolean bodyPart, Battle.Target t, Combat.Shot sh) { toHit(s, c, w, !w.twoHanded, aimed, bodyPart, t, sh); }
+
+    /** The to-hit terms of his perks and traits, by name; {@code single}: the weapon in one hand. */
+    static void toHit(Battle.State s, Character c, Battle.Weapon w, boolean single, boolean aimed, boolean bodyPart, Battle.Target t, Combat.Shot sh) {
         Map<String, Integer> x = sh.extra;
         boolean hands = w.skill.equals("Unarmed");
         if (is(c, "Grease Monkey") && mechanical(t)) x.put("Grease Monkey", 15);
         if (is(c, "Living Anatomy") && aimed && bodyPart && living(t)) x.put("Living Anatomy", 15);
         if (is(c, "Drunken Master") && w.melee() && drunk(c)) x.put("Drunken Master", 20);
-        if (c.has("One Hander") && !hands) x.put("One Hander", w.twoHanded ? -40 : 20);
+        if (c.has("One Hander") && !hands) x.put("One Hander", single ? 20 : -40);   // the 286th: by how it is held
         if (c.has("Good Natured")) x.put("Good Natured", -10);
         if (c.has("Way of the Squeezins") && !w.melee() && drunk(c)) x.put("drunk", -15);
         if (c.has("Two-Pump Chump") && s.ownTurns > 0) x.put("Two-Pump Chump", s.ownTurns <= 2 ? 25 : -15);

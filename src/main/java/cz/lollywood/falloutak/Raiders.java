@@ -2188,7 +2188,7 @@ final class Raiders {
         sh.huge = c.tpl().huge();
         Battle.Weapon held = b.heldWeapon(p);   // 05d round 5: his guard, a blade or his fists ready (a gun: none)
         if (s.stance() != 2 && !t.fromBelow && (held == null || held.melee())) {   // TODO 77: no guard against the ground
-            int g = Battle.guardAc(Battle.weaponSkill(c, held == null ? "Unarmed" : held.skill));
+            int g = Battle.guardAc(Battle.weaponSkill(c, held == null ? "Unarmed" : held.skill));   // of two weapons the one in the hand he leads with
             if (g > 0) sh.extra.put("your guard", -g);
         }
         sh.extra.putAll(b.wheels.cover(p, s));   // TODO 82

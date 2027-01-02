@@ -147,8 +147,8 @@ final class Quests {
         String favour = "";
     }
 
-    /** A room a way opens ({@link Production#addSpace}). */
-    static final class Room { String name = ""; double m2; }
+    /** A room a way opens: one of the base's own that was walled up ({@code space}, {@link Production#unseal}), else a new one ({@link Production#addSpace}). */
+    static final class Room { String space = "", name = ""; double m2; }
 
     /** The ground within {@code km} of a place gets a class better every so many days, from the day it was done; {@code worse}: a class worse, to heavy ground at last. */
     static final class Clean { String place = ""; double km; int days, from; boolean worse; }
@@ -234,6 +234,8 @@ final class Quests {
         String when = "";
         /** An event's first journal line instead of "the giver asked you" (a visit arrives: nobody asks). */
         String starts = "";
+        /** A walled-up space of the base nobody knows of until this quest opens it ({@link #hidden}); "" none. */
+        String hides = "";
         Find find = new Find();
         Care care = new Care();
         List<Stage> stages = new ArrayList<>();
@@ -414,6 +416,16 @@ final class Quests {
     /** Somebody of ours has left this mark in a quest that is everybody's ("+swept"). */
     static boolean marked(String mark) { return kept.stream().anyMatch(k -> shared(k) && k.passed.containsKey(mark)); }
 
+    /** A walled-up room nobody of the base knows of: a side quest opens it, and that one is not over (or can still begin: the shelter's year runs). */
+    static boolean hidden(Production pr, Production.Space s) {
+        if (s == null || !s.sealed) return false;
+        for (Def d : defs.values()) if (s.id.equals(d.hides)) {
+            for (Kept k : kept) if (k.quest.equals(d.key)) return !over(k, d);
+            return pr.prologue;
+        }
+        return false;
+    }
+
     /** A room of this kind works. */
     static boolean working(FalloutakPlugin pl, String kind) { return pl.production.buildings.stream().anyMatch(b -> b.kind.equals(kind) && !b.site && b.condition > 0); }
 
@@ -452,8 +464,18 @@ final class Quests {
         save();
     }
 
-    /** A new prologue: its side quests begin anew. */
-    static void fresh() { if (kept.removeIf(Quests::shared)) save(); Drift.shape(); }
+    /** A new prologue: its side quests begin anew, and the room one of them opens is walled up again (a building that stands in it stays, and so does the way in). */
+    static void fresh() {
+        if (kept.removeIf(Quests::shared)) save();
+        Production pr = Menus.pl == null ? null : Menus.pl.production;
+        if (pr != null) for (Def d : defs.values()) for (Production.Plan p : Production.PLAN) {
+            Production.Space s = d.hides.isEmpty() || !p.key.equals(d.hides) || !p.sealed ? null : pr.space(p.key);
+            if (s == null || s.sealed || pr.buildings.stream().anyMatch(b -> p.key.equals(b.space))) continue;
+            s.sealed = true;
+            s.name = p.name;
+        }
+        Drift.shape();
+    }
 
     /** The shelter page's buttons. */
     static void shelterButtons(FalloutakPlugin pl, List<Ui.Btn> b) {

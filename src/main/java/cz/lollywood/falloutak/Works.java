@@ -119,10 +119,10 @@ final class Works {
         List<Component> lines = new ArrayList<>();
         lines.add(line("Every building takes floor in the space it stands in; the digging (Work anywhere in the base → Dig a room) cuts "
                 + Txt.f(Production.DIG.m2) + " m2 of new room out of the rock a run.", NamedTextColor.GRAY));
-        lines.add(line("The rooms: " + Txt.f(pr.freeFloor()) + " m2 free of " + Txt.f(pr.spaces.stream().filter(s -> !s.outdoors).mapToDouble(s -> s.floor).sum())
+        lines.add(line("The rooms: " + Txt.f(pr.freeFloor()) + " m2 free of " + Txt.f(pr.spaces.stream().filter(s -> !s.outdoors && !Quests.hidden(pr, s)).mapToDouble(s -> s.floor).sum())
                 + " m2." + (pr.prologue ? " No open ground while the shelter's door is shut." : ""), NamedTextColor.WHITE));
         List<Ui.Btn> open = new ArrayList<>();
-        for (Production.Space s : pr.spaces) if (s.sealed) open.add(btn("Break open: " + s.name, "its wall comes down: " + Txt.f(s.floor) + " m2 more", x -> {
+        for (Production.Space s : pr.spaces) if (s.sealed && !Quests.hidden(pr, s)) open.add(btn("Break open: " + s.name, "its wall comes down: " + Txt.f(s.floor) + " m2 more", x -> {
             String m = pr().unseal(pr().space(s.id));
             pr().save();
             say(x, m);
@@ -131,6 +131,7 @@ final class Works {
         }));
         if (pr.spaces.isEmpty()) lines.add(line("No spaces yet: the GM puts the shelter in place, or the base stands on open ground.", NamedTextColor.RED));
         for (Production.Space s : pr.spaces) {
+            if (Quests.hidden(pr, s)) continue;
             StringJoiner in = new StringJoiner(", ");
             if (!s.use.isEmpty()) in.add(s.use);
             for (Production.Building x : pr.buildings) if (s.id.equals(x.space)) in.add(x.name + " (" + Txt.f(Production.floorOf(x)) + " m2)");

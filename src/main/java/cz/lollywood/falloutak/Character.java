@@ -1950,6 +1950,9 @@ public final class Character {
         return k < 0 && Genes.nerves(this) ? k / 2 : k;   // TODO 46: nerves grow around the damage, so a poorer hand loses half as much
     }
 
+    /** ... with the left arm alone: the second of two weapons at once (the 286th). */
+    public int leftToHit() { int k = Rules.prostheticToHit(efficiency("left_arm")); return k < 0 && Genes.nerves(this) ? k / 2 : k; }
+
     /** The Strength of the arm that strikes, throws or lifts (03c §2; TODO 49): {@code s} × what that arm is worth, two hands together their mean [the mean mine]. The body's own S (HP, Athletics, a gun's minimum) is untouched. */
     public int armStrength(int s, boolean both) { return (int) Math.round(s * (both ? (efficiency("right_arm") + efficiency("left_arm")) / 2 : efficiency("right_arm")) / 100); }
 

@@ -44,10 +44,10 @@ final class Drift {
     // ------------------------------------------------------------------ the real map's
     private record Cell(int x, int y, int z, String block, String was) {}
 
-    /** What the quest changes on the real map: what stands before the way in, the lamps behind it, the metres to dig run by run, the gap walled up; where the party and they stand. */
+    /** What the quest changes on the real map: what stands before the way in, the lamps behind it, the metres to dig run by run, the gap walled up, the stones at the foot of the fall and what lies under them (the 286th); where the party and they stand. */
     static final class Place {
         final List<String> worlds = new ArrayList<>();
-        final List<Cell> opens = new ArrayList<>(), lamps = new ArrayList<>(), walled = new ArrayList<>();
+        final List<Cell> opens = new ArrayList<>(), lamps = new ArrayList<>(), walled = new ArrayList<>(), heap = new ArrayList<>();
         final List<List<Cell>> runs = new ArrayList<>();
         final List<Arena.Spot> party = new ArrayList<>(), far = new ArrayList<>(), ring = new ArrayList<>();
         int[] gap = new int[3], field = new int[5];
@@ -69,6 +69,7 @@ final class Drift {
             p.opens.addAll(cells(o.getAsJsonArray("opens")));
             p.lamps.addAll(cells(o.getAsJsonArray("lamps")));
             p.walled.addAll(cells(o.getAsJsonArray("walled")));
+            if (o.has("heap")) p.heap.addAll(cells(o.getAsJsonArray("heap")));
             for (var r : o.getAsJsonArray("runs")) p.runs.add(cells(r.getAsJsonArray()));
             for (var e : Map.of("party", p.party, "far", p.far, "ring", p.ring).entrySet())
                 for (var s : o.getAsJsonArray(e.getKey())) { var a = s.getAsJsonArray(); e.getValue().add(new Arena.Spot(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt())); }
@@ -101,15 +102,16 @@ final class Drift {
         });
     }
 
-    /** The quest's drift, its way in open, so many runs dug, its gap walled up. */
+    /** The quest's drift, its way in open, so many runs dug, its gap walled up, the foot of its fall cleared. */
     static void shape() {
         if (place == null) return;
         Quests.Kept k = Quests.den();
-        boolean open = false, walled = false;
+        boolean open = false, walled = false, cleared = false;
         int dug = 0;
         if (k != null) {
             Quests.Def d = Quests.def(k);
             walled = k.passed.containsKey(WALLED);
+            cleared = k.passed.containsKey(CLEARED);
             for (Quests.Stage s : d.stages) for (Quests.Way w : s.ways) {
                 if (w.kind.equals("fight") && !w.den.isEmpty()) open |= Affairs.passed(k, s.id) || Quests.open(k, d).contains(s);
                 if (w.kind.equals("work") && !walled) dug = Math.max(dug, Affairs.passed(k, s.id) ? place.runs.size() : Math.min(place.runs.size(), place.runs.size() * Quests.deliveredOf(k, w) / Math.max(1, w.count)));
@@ -117,11 +119,12 @@ final class Drift {
         }
         for (String n : place.worlds) {
             World w = org.bukkit.Bukkit.getWorld(n);
-            String look = open + "|" + dug + "|" + walled;
+            String look = open + "|" + dug + "|" + walled + "|" + cleared;
             if (w == null || look.equals(shaped.put(n, look))) continue;
             for (Cell c : place.opens) put(w, new Cell(c.x, c.y, c.z, c.block, "air"), !open);
             for (Cell c : place.lamps) put(w, c, open);
             for (Cell c : place.walled) put(w, c, walled);
+            for (Cell c : place.heap) put(w, c, cleared);
             if (!walled) for (int i = 0; i < place.runs.size(); i++) for (Cell c : place.runs.get(i)) put(w, c, i < dug);
         }
     }
@@ -226,7 +229,7 @@ final class Drift {
 
     // ------------------------------------------------------------------ the gap (the 284th)
     /** What the one who finds it reads, and the mark it leaves while the fight still stands before it. */
-    static final String NOTICE = "You see a gap", HOW = "the gap seen", MARK = "+gap", WALLED = "+walled";
+    static final String NOTICE = "You see a gap", HOW = "the gap seen", MARK = "+gap", WALLED = "+walled", CLEARED = "+cleared";
 
     /** Whose drift it is now; who has seen the gap on this visit; who walks in it without a fight, and where he came from. */
     private static Quests.Kept here;

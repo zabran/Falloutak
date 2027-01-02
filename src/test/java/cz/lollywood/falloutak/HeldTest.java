@@ -57,6 +57,7 @@ class HeldTest extends MockGame {
         a.teleport(c.clone().add(6, 0, 0));
         b.teleport(c.clone().add(0, 0, 12));
         t.a[Rules.P] = 10;
+        t.flees = false;   // drawn with a bow alone he had judged the two of them the stronger and backed off before they fell (1 in 30)
     }
 
     private void faint(PlayerMock p) { plugin.character(p).survival.put(Rules.Stat.OXYGEN, 0.0); }

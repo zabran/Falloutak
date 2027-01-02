@@ -172,15 +172,15 @@ final class Strange {
     private String held(Player p) {
         Battle.State s = pl.battle.state(p);
         Weaponry w = weapon(p, s);
-        return w == null || !steel(w.name(), w.skill()) || s != null && s.dropped.contains(w.name()) ? "" : w.name();
+        return w == null || !steel(w.name(), w.skill()) || s != null && s.dropped.contains(w.kept()) ? "" : w.name();
     }
 
-    private record Weaponry(String name, String skill) { }
+    private record Weaponry(String name, String skill, String kept) { }
 
     private Weaponry weapon(Player p, Battle.State s) {
-        if (s != null && !s.env) { Battle.Weapon w = pl.battle.heldWeapon(p); return w == null ? null : new Weaponry(w.name, w.skill); }
+        if (s != null && !s.env) { Battle.Weapon w = pl.battle.heldWeapon(p); return w == null ? null : new Weaponry(w.name, w.skill, w.kept); }
         Battle.Weapon w = Battle.beltWeapon(p.getInventory().getItemInMainHand());
-        return w == null ? null : new Weaponry(w.name, w.skill);
+        return w == null ? null : new Weaponry(w.name, w.skill, w.kept);
     }
 
     private String freezes(Player p, Character c) {
@@ -197,7 +197,7 @@ final class Strange {
         if (r.ok()) return r.sure() ? "" : "the magnet pulls at the " + w + ": you hold it" + r.text("Strength");
         Battle.State s = pl.battle.state(p);
         Sfx.at(p.getLocation(), "weapon.drop");
-        if (s != null && !s.env) { s.dropped.add(w); return "the magnet tears the " + w + " from your hand" + r.text("Strength") + ": left click picks it up again (2 AP)"; }
+        if (s != null && !s.env) { s.dropped.add(pl.battle.heldWeapon(p).kept); return "the magnet tears the " + w + " from your hand" + r.text("Strength") + ": left click picks it up again (2 AP)"; }
         ItemStack it = p.getInventory().getItemInMainHand();
         p.getInventory().setItemInMainHand(null);
         p.getWorld().dropItem(z.centre(p.getWorld()), it);
